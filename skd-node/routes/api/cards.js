@@ -38,7 +38,11 @@ router.get('/:code', (req, res) => {
 
   CardModel.findById(req.params.code)
     .then(card => {
-      res.status(200).return(card.json())
+      if (card) {
+        res.status(200).json(card.json())
+      } else {
+        return Promise.reject(new RequestError(404, `Card ${req.params.code} does not exist`))
+      }
     })
     .catch(err => {
       if (err.status) {
@@ -58,12 +62,12 @@ router.post('/', (req, res) => {
   log.debug(`Posting new card: ${JSON.stringify(req.body)}`)
 
   const card = new CardModel(req.body)
-  CardModel.findById()
+  CardModel.findById(card.code)
     .then(found => {
       if (found) {
         return Promise.reject(new RequestError(409, `Карта с кодом ${req.body.code} уже существует`))
       } else {
-        return card.record
+        return card.record()
       }
     })
     .then(() => {
@@ -98,8 +102,9 @@ router.put('/:code', (req, res) => {
         if (card.user_uuid !== req.body.user_uuid) {
           return Promise.reject(new RequestError(400, `Field user_uuid can't be modified from cards api`))
         }
-
         return card.update(req.body)
+      } else {
+        return Promise.reject(new RequestError(404, `Card ${req.params.code} does not exist`))
       }
     })
     .then(() => {
@@ -117,8 +122,34 @@ router.put('/:code', (req, res) => {
     })
 })
 
+/**
+ * Delete card
+ */
 router.delete('/:code', (req, res) => {
-  // const 
+  const log = intel.getLogger(`SERVER.API.CARD.DELETE.${req.params.code}`)
+  log.debug(`Deleting card ${req.params.code}`)
+
+  CardModel.findById(req.params.code)
+    .then(card => {
+      if (card) {
+        return card.delete()
+      } else {
+        return Promise.reject(new RequestError(404, `Card ${req.params.code} does not exist`))
+      }
+    })
+    .then(() => {
+      log.info(`Successfully deleted card ${req.params.code}`)
+      res.status(200).json({ sucess: true })
+    })
+    .catch(err => {
+      log.error(`Error deleting card ${req.params.code}: ${err}`)
+      if (err.status) {
+        res.status(err.status)
+      } else {
+        res.status(500)
+      }
+      res.json({ success: false, message: err.message })
+    })
 })
 
 module.exports = router

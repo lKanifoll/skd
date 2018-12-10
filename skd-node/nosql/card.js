@@ -43,14 +43,14 @@ class CardModel {
     })
   }
 
-  findById(code) {
+  static findById(code) {
     return new Promise((resolve, reject) => {
       db.hgetall(`card:${code}`, (err, result) => {
         if (err) {
           reject(new Error(`Error getting card ${code} from db: ${err}`))
         } else {
-          if (result && result.length > 0) {
-            return new CardModel(result)
+          if (result && result.length !== 0) {
+            resolve(new CardModel(result))
           } else {
             resolve(null)
           }
@@ -94,6 +94,27 @@ class CardModel {
   update(data) {
     this.data_ = data
     return this.record()
+  }
+
+  delete() {
+    return new Promise((resolve, reject) => {
+      const multi = db.multi()
+      if (this.user_uuid !== '') {
+        multi.hdel(`staff:${this.user_uuid}`, `card:${this.data_.code}`, err => {
+          if (err) { log.error(`Error removing staff card attachment card:${this.data_.code}: ${err}`) }
+        })
+      }
+      multi.del(`card:${this.data_.code}`, err => {
+        if (err) { log.error(`Error deleting key card:${this.data_.code}: ${err}`) }
+      })
+      multi.exec(err => {
+        if (err) {
+          reject(new Error(`Error deleting card:${this.data_.code}: ${err}`))
+        } else {
+          resolve()
+        }
+      })
+    })
   }
 
   json() {

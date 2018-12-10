@@ -4,7 +4,7 @@ info:
   description: "Api for SKD node"
   version: "0.0.1"
   title: "skd-api"
-host: "localhost:5000"
+host: "172.16.30.88:5000"
 basePath: "/v1"
 schemes:
 - "http"
@@ -26,7 +26,7 @@ paths:
       - in: "body"
         name: "staff"
         description: "Creates new employee in staff database"
-        required: false
+        required: true
         schema:
           $ref: "#/definitions/staff"
       responses:
@@ -114,12 +114,16 @@ paths:
       - in: "body"
         name: "card"
         description: "Creates new card in database"
-        required: false
+        required: true
         schema:
           $ref: "#/definitions/card"
       responses:
-        200:
+        201:
           description: "Card has been successfully added"
+        400:
+          description: "Bad request"
+        409:
+          description: "Card already exists"
   /cards/{code}:
     get:
       description: "Get specified card data"
@@ -151,7 +155,19 @@ paths:
         200:
           description: "Successfully modified card data"
         400:
-          description: "Bad request"
+          description: "Invalid parameters"
+        404:
+          description: "Specified card does not exist"
+    delete:
+      description: "Delete card"
+      parameters:
+      - name: "code"
+        in: "path"
+        required: true
+        type: "integer"
+      responses:
+        200:
+          description: "Successfully deleted card"
         404:
           description: "Specified card does not exist"
   /devices:
@@ -191,17 +207,6 @@ definitions:
         type: "array"
         items:
           type: "integer"
-    example:
-      access_profile: "access_profile"
-      cards:
-      - 0
-      - 0
-      surname: "surname"
-      name: "name"
-      second_name: "second_name"
-      position: "position"
-      department: "department"
-      uuid: "uuid"
   card:
     type: "object"
     required:

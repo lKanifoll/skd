@@ -28,7 +28,7 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
     middleware.CORS(),
     middleware.files(),
     middleware.parseRequest(),
-    middleware.validateRequest(),
+    middleware.validateRequest()
   )
 
   app.use(express.static(path.join(__dirname, 'public')))
@@ -38,12 +38,12 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
   app.use('/v1/cards', cards)
 
   // Error handling
-  app.use((err, _req, res) => {
+  app.use((err, _req, res, _next) => {
     if (!err.status) {
       err.status = 500
     }
     log.error(`Error with status ${err.status}: ${err.message}`)
-    res.status(err.status).type('text').send(`${err.status}: ${err.message}`)
+    res.status(err.status).json({ success: false, message: err.message })
   })
 
   app.listen(5000, () => {
