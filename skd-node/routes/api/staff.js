@@ -1,0 +1,144 @@
+const express = require('express')
+const redis = require('redis')
+const intel = require('intel')
+const path = require('path')
+const validator = require('validator')
+const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
+const RequestError = require(path.join(__dirname, '../../util/request-error'))
+
+const router = express.Router()
+const db = redis.createClient()
+
+const redisLog = intel.getLogger('SERVER.API.STAFF.REDIS')
+db.on('error', err => redisLog.error(`${err}`))
+
+/**
+ * Get all staff
+ */
+router.get('/', (_req, res) => {
+  const log = intel.getLogger('SERVER.API.STAFF.GET')
+
+  StaffModel.readAll()
+    .then(staff => {
+      log.debug(`Sending ${staff.length} employees`)
+      res.status(200).json(staff.map(employee => { return employee.json() }))
+    }).catch(err => {
+      log.error(`Error processing request: ${err.message}`)
+      res.status(500).json({ success: false })
+    })
+})
+
+/**
+ * Get employee by UUID
+ */
+router.get('/:uuid', (req, res) => {
+  const log = intel.getLogger(`SERVER.API.STAFF.GET.${req.params.uuid}`)
+  log.debug(`Searching for employee ${req.params.uuid}`)
+
+  // Validate uuid
+  if (!validator.isUUID(req.params.uuid)) {
+    log.error(`"${req.params.uuid}" is not valid UUID!`)
+    res.status(400).json({ success: false, message: 'Неверный UUID'})
+    return
+  }
+
+  StaffModel.findById(req.params.uuid)
+    .then(employee => {
+      if (employee) {
+        res.status(200).json(employee.json())
+      } else {
+        throw new RequestError(404, `Employee with UUID ${req.params.uuid} was not found`)
+      }
+    }).catch(err => {
+      log.error(`Error getting employee: ${err.message}`)
+      res.status(500)
+      if (err.status) {
+        res.status(err.status)
+      }
+      res.json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Add new employee to staff
+ */
+router.post('/', (req, res) => {
+  const log = intel.getLogger('SERVER.API.STAFF.POST')
+  const employee = new StaffModel(req.body)
+
+  log.info(`Adding staff: ${JSON.stringify(employee.json())}`)
+
+  employee.create().then(() => {
+    log.info(`Successfully added new employee ${employee.uuid} to staff`)
+    res.status(201).json({ success: true })
+  }).catch(err => {
+    log.error(`Error adding new employee to staff: ${err.message}`)
+    res.status(500).json({ success: false, message: err.message })
+  })
+})
+
+/**
+ * Edit employee
+ */
+router.put('/:uuid', (req, res) => {
+  const log = intel.getLogger(`SERVER.API.STAFF.PUT.${req.params.uuid}`)
+  if (req.params.uuid !== req.body.uuid) {
+    log.error(`UUID path and body parameters mismatch!, path: ${req.params.uuid}, body: ${req.body.uuid}`)
+    res.status(400).json({ success: false, message: 'Неверный запрос' })
+    return
+  }
+
+  log.info(`Editing employee ${req.params.uuid}: ${JSON.stringify(req.body)}`)
+
+  StaffModel.findById(req.params.uuid)
+    .then(employee => {
+      if (employee) {
+        return employee.update(req.body)
+      } else {
+        const err = new RequestError(404, `Employee does not exists`)
+        return Promise.reject(err)
+      }
+    })
+    .then(() => {
+      res.status(200).json({ success: true })
+    })
+    .catch(err => {
+      log.error(`Error editing employee: ${err.message}`)
+      if (err.status) {
+        res.status(err.status).json({ success: false, message: err.message })
+      } else {
+        res.status(500).json({ success: false, messge: err.message })
+      }
+    })
+})
+
+/**
+ * Delete employee
+ */
+router.delete('/:uuid', (req, res) => {
+  const log = intel.getLogger(`SERVER.API.STAFF.DELETE.${req.params.uuid}`)
+
+  log.debug(`Deleting emplyee ${req.params.uuid}`)
+  if (!validator.isUUID(req.params.uuid)) {
+    log.error(`Error deleting employee: "${req.params.uuid}" is not valid UUID!`)
+    res.status(400).send({ success: false, message: `"${req.params.uuid}" не верный идентификатор`})
+    return
+  }
+
+  StaffModel.findById(req.params.uuid)
+    .then(employee => {
+      if (employee) {
+        return employee.delete()
+      } else {
+        return Promise.reject(new RequestError(404, `Employee ${req.params.uuid} does not exists`))
+      }
+    }).then(() => {
+      log.info(`Successfully deleted employee ${req.params.uuid}`)
+      res.status(200).json({ success: true })
+    }).catch(err => {
+      log.error(`Error deleting employee ${req.params.uuid}: ${err.message}`)
+      res.status(500).json({ success: false, message: err.message })
+    })
+})
+
+module.exports = router
