@@ -1,5 +1,4 @@
 const express = require('express')
-const redis = require('redis')
 const intel = require('intel')
 const path = require('path')
 const validator = require('validator')
@@ -7,24 +6,33 @@ const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 
 const router = express.Router()
-const db = redis.createClient()
-
-const redisLog = intel.getLogger('SERVER.API.STAFF.REDIS')
-db.on('error', err => redisLog.error(`${err}`))
 
 /**
  * Get all staff
  */
-router.get('/', (_req, res) => {
+router.get('/', (req, res) => {
   const log = intel.getLogger('SERVER.API.STAFF.GET')
 
-  StaffModel.readAll()
+  let promise = null
+  if (req.body) {
+    const search = req.body
+    if (!search.department && !search.surname) {
+      log.error(`Bad search parameters: ${JSON.stringify(search)}`)
+      res.status(400).json({ success: false, message: 'Bad search parameters' })
+      return
+    }
+    promise = StaffModel.search(search)
+  } else {
+    promise = StaffModel.readAll()
+  }
+
+  promise
     .then(staff => {
       log.debug(`Sending ${staff.length} employees`)
       res.status(200).json(staff.map(employee => { return employee.json() }))
     }).catch(err => {
       log.error(`Error processing request: ${err.message}`)
-      res.status(500).json({ success: false })
+      res.status(500).json({ success: false, message: err.message })
     })
 })
 

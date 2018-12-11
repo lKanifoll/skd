@@ -1,7 +1,10 @@
+process.env.NODE_APP_INSTANCE = 'skd-node'
+
 const express = require('express')
 const intel = require('intel')
 const path = require('path')
 const swagger = require('swagger-express-middleware')
+const config = require('config')
 
 // Import routes
 const staff = require(path.join(__dirname, 'routes/api/staff'))
@@ -46,7 +49,9 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
     res.status(err.status).json({ success: false, message: err.message })
   })
 
-  app.listen(5000, () => {
-    log.info('Started server on port 5000')
+  app.listen(config.port, () => {
+    log.info(`Started server on port ${config.port}`)
   })
 })
+
+module.exports = app

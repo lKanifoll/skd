@@ -6,10 +6,6 @@ const CardModel = require(path.join(__dirname, '../../nosql/card'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 
 const router = express.Router()
-const db = redis.createClient()
-
-const redisLog = intel.getLogger('SERVER.API.CARD.REDIS')
-db.on('error', err => redisLog.error(`${err}`))
 
 /**
  * Get all cards
@@ -87,9 +83,9 @@ router.post('/', (req, res) => {
 */
 router.put('/:code', (req, res) => {
   const log = intel.getLogger(`SERVER.API.CARD.PUT.${req.params.code}`)
-  log.debug(`Updating card ${code}`)
+  log.debug(`Updating card ${req.params.code}`)
 
-  if (req.parms.code !== req.body.code) {
+  if (parseInt(req.params.code) !== req.body.code) {
     const message = `Card code from params ${req.params.code} does not match code from db ${req.body.code}`
     log.error(message)
     res.status(400).send({ success: false, message: message })
@@ -118,7 +114,7 @@ router.put('/:code', (req, res) => {
       } else {
         res.status(500)
       }
-      res.json({ sucess: false, message: err.message })
+      res.json({ success: false, message: err.message })
     })
 })
 
@@ -139,7 +135,7 @@ router.delete('/:code', (req, res) => {
     })
     .then(() => {
       log.info(`Successfully deleted card ${req.params.code}`)
-      res.status(200).json({ sucess: true })
+      res.status(200).json({ success: true })
     })
     .catch(err => {
       log.error(`Error deleting card ${req.params.code}: ${err}`)

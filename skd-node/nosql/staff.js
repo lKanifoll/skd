@@ -2,12 +2,19 @@ const redis = require('redis')
 const intel = require('intel')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
+const config = require('config')
 
-const db = redis.createClient()
+const db = redis.createClient(config.redis)
 const log = intel.getLogger('SERVER.MODEL.STAFF')
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 
+/**
+ * Test two arrays on equality
+ * @param  {array}  cards1 first array
+ * @param  {array}  cards2 second array
+ * @return {Boolean}        equal or not
+ */
 function isEqual(cards1, cards2) {
   if (cards1.length !== cards2.length) {
     return false
@@ -47,20 +54,7 @@ class StaffModel {
     })
     // Get all fields for every staff entry
     .then(() => {
-      const promises = []
-      staff.forEach(employee => {
-        promises.push(new Promise((resolve, reject) => {
-          db.hgetall(employee, (err, result) => {
-            if (err) {
-              reject(new Error(`Error getting employee ${employee} from db: ${err}`))
-            } else {
-              resolve(new StaffModel(result))
-            }
-          })
-        }))
-      })
-
-      return Promise.all(promises)
+      return StaffModel.readStaffData(staff)
     })
   }
 
@@ -85,6 +79,71 @@ class StaffModel {
         }
       })
     })
+  }
+
+  static search(options) {
+    return new Promise((resolve, reject) => {
+      let match = ''
+      const staff = []
+
+      // Setup scan match pattern
+      if (options.department) {
+        match = `dep_${options.department}*`
+      } else {
+        match = `sns_${options.surname}*`
+        if (options.name) {
+          match = `sns_${options.surname}_${options.name}*`
+          if (options.second_name) {
+            match = `sns_${options.surname}_${options.name}_${second_name}*`
+          }
+        }
+      }
+
+      // Scan with pattern
+      Util.scan(db, '0', match, staff, (err, res) => {
+        if (err) {
+          reject(new Error(`Error scanning db: ${err}`))
+        } else {
+          resolve(res)
+        }
+      })
+    })
+    .then(search => {
+      const multi = db.multi()
+      search.forEach(found => {
+        multi.get(found, err => {
+          if (err) { log.error(`Error getting search key-value: ${err}`)}
+        })
+      })
+      return new Promise((resolve, reject) => {
+        multi.exec((err, result) => {
+          if (err) {
+            reject(new Error(`Error getting search uuids: ${err}`))
+          } else {
+            resolve(result)
+          }
+        })
+      })
+    }).then(uuids => {
+      return StaffModel.readStaffData(uuids.map(uuid => { return `staff:${uuid}`}))
+    })
+  }
+
+  static readStaffData(staff) {
+    const promises = []
+    staff.forEach(employee => {
+      promises.push(new Promise((resolve, reject) => {
+        db.hgetall(employee, (err, result) => {
+          if (err) {
+            reject(new Error(`Error getting employee ${employee} from db: ${err}`))
+          } else {
+            resolve(new StaffModel(result))
+          }
+        })
+      }))
+    })
+
+    return Promise.all(promises)
   }
 
   /**
@@ -117,8 +176,8 @@ class StaffModel {
   get uuid() { return this.data_.uuid }
   get name() { return this.data_.name }
   get department() { return this.data_.department }
-  get department_search_key()  { return `${this.department}_${this.uuid}` }
-  get name_search_key() { return `${this.data_.surname}_${this.data_.name}_${this.data_.second_name}_${this.uuid}` }
+  get department_search_key()  { return `dep_${this.department}_${this.uuid}` }
+  get name_search_key() { return `sns_${this.data_.surname}_${this.data_.name}_${this.data_.second_name}_${this.uuid}` }
   get cards() { return this.data_.cards }
   /** @} */
 

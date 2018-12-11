@@ -2,12 +2,17 @@ const redis = require('redis')
 const intel = require('intel')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
+const config = require('config')
 
-const db = redis.createClient()
+const db = redis.createClient(config.redis)
 const log = intel.getLogger('SERVER.MODEL.CARD')
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 
+/**
+ * @class CardModel
+ * Represents card
+ */
 class CardModel {
   /**
   * @brief Get all cards from database
@@ -43,6 +48,11 @@ class CardModel {
     })
   }
 
+  /**
+   * Find card by it's code
+   * @param  {integer} code card code
+   * @return {Promise<CardModel>} promise with instance of CardModel or error
+   */
   static findById(code) {
     return new Promise((resolve, reject) => {
       db.hgetall(`card:${code}`, (err, result) => {
@@ -59,6 +69,11 @@ class CardModel {
     })
   }
 
+  /**
+   * Create CardModel instance from card parameters:
+   * {code: {integer}, privilege: {integer}, user_uuid: {string}, comment: {string}}
+   * @param {CardModel} data card parameters
+   */
   constructor(data) {
     this.data_ = data
     this.data_.code = parseInt(this.data_.code)
@@ -68,11 +83,20 @@ class CardModel {
     }
   }
 
+  /**
+   * @name Getters
+   * @{
+   */
   get code() { return this.data_.code }
   get privilege() { return this.data_.privilege }
   get user_uuid() { return this.data_.user_uuid }
   get comment() { return this.data_.comment }
+  /**@}*/
 
+  /**
+   * Record card data to data base
+   * @return {Promise<>} empty promise or error
+   */
   record() {
     return new Promise((resolve, reject) => {
       db.hmset([
@@ -91,11 +115,20 @@ class CardModel {
     })
   }
 
+  /**
+   * Update card data
+   * @param  {data} data card data update
+   * @return {Promise<>} empty promise or error
+   */
   update(data) {
     this.data_ = data
     return this.record()
   }
 
+  /**
+   * Delete card from database
+   * @return {Promise<>} empty promise or error
+   */
   delete() {
     return new Promise((resolve, reject) => {
       const multi = db.multi()
@@ -117,6 +150,10 @@ class CardModel {
     })
   }
 
+  /**
+   * Get card model internal data as json
+   * @return {object} card data
+   */
   json() {
     return this.data_
   }
