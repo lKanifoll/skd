@@ -16,8 +16,27 @@ class CardModel {
         })
         resolve(loadedCards)
       }).catch(err => {
-        reject(new Error(err))
+        return new Error(err)
       })
+    })
+  }
+
+  static load(code) {
+    return new Promise(resolve => {
+      m.request({
+        method: 'GET',
+        url: `v1/cards/${code}`,
+        extract: xhr => { return { status: xhr.status, body: JSON.parse(xhr.responseText) } }
+      })
+        .then(res => {
+          if (res.status === 200) {
+            const loaded = new CardModel(res.body)
+            CardModel.addToLoaded(loaded)
+            resolve(loaded)
+          } else {
+            reject(new Error(`Server responded with status: ${res.status}`))
+          }
+        }).catch(err => { return new Error(err) })
     })
   }
 
@@ -79,7 +98,7 @@ class CardModel {
     }
   }
 
-  save() {
+  create() {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'POST',
@@ -91,6 +110,13 @@ class CardModel {
       }).catch(err => {
         reject(err)
       })
+    })
+  }
+
+  save() {
+    return new Promise((resolve, reject) => {
+      resolve()
+      // m.request({ method })
     })
   }
 }

@@ -40,7 +40,7 @@ class CardForm {
           oninput: m.withAttr('value', (value) => { this.card_.comment = value })
         })
       ]),
-      m('button', { class: 'btn btn-outline-dark', onclick: () => { this.card_.save() } }, 'Добавить')
+      m('button', { class: 'btn btn-outline-dark', onclick: () => { this.card_.create() } }, 'Добавить')
     ])
   }
 }

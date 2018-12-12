@@ -28,7 +28,7 @@ class CardList {
             user = m('td', 'не привязана')
           }
           return m('tr', { key: `card#${idx}`, scope: 'row' }, [
-            m('td', `${card.code}`),
+            m('td', m(`a[href=/cards/${card.code}]`, { oncreate: m.route.link }, card.code)),
             m('td', `${card.privilege}`),
             user,
             m('td', `${card.comment}`)

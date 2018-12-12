@@ -149,7 +149,9 @@ export default class Employee {
         m('h5', { class: 'card-title' }, 'Карты'),
         m('ul', { class: 'list-group' }, [
           this.myCards_.map(card => {
-            return m('li', { key: `card#${card.code}`, class: 'list-group-item' }, card.description)
+            return m('li', { key: `card#${card.code}`, class: 'list-group-item' },
+              m(`a[href=/cards/${card.code}]`, { oncreate: m.route.link }, card.description)
+            )
           })
         ]),
         m('div', { class: 'input-group' }, [

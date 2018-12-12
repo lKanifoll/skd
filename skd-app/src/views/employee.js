@@ -8,7 +8,7 @@ export default class PersonView {
     return m('person_view', [
       m(Navigation),
       m('br'),
-      m('div', { class: 'container' }, m(EmployeeEdit))
+      m('div', { class: 'container' }, m(EmployeeEdit)),
     ])
   }
 }
