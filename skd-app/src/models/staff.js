@@ -5,6 +5,102 @@ import uuid from 'uuid/v1'
 let loadedStaff = []
 
 class StaffModel {
+
+  static addToLoaded(employee) {
+    const found = loadedStaff.find((item, idx) => {
+      if (item.uuid === employee.uuid) {
+         loadedStaff[idx] = employee
+       }
+    })
+    if (!found) {
+      loadedStaff.push(employee)
+    }
+  }
+
+  static load(uuid) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `v1/staff/${uuid}`,
+        extract: xhr => { return { status: xhr.status, body: xhr.responseText } }
+      }).then(res => {
+        if (res.status === 200) {
+          const person = new StaffModel(JSON.parse(res.body))
+          StaffModel.addToLoaded(person)
+          resolve(person)
+        } else {
+          reject(new Error(`Server responded with unexpected status ${res.status}`))
+        }
+      }).catch(err => {
+        reject(new Error(`${JSON.parse(err.message).message}`))
+      })
+    })
+  }
+
+  static loadAll() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: 'v1/staff'
+      })
+      .then(data => {
+        loadedStaff = []
+        data.forEach(person => {
+          loadedStaff.push(new StaffModel(person))
+        })
+        resolve(loadedStaff)
+      })
+      .catch(err => {
+        reject(new Error(`Error loading stuff: ${err.message}`))
+      })
+    })
+  }
+
+  /**
+   * Search for staff matching one of patterns:
+   * 1: surname-name-second_name*
+   * 2: department*
+   * @param  {object} options search parameters
+   * @return {array<StaffModel>}         array of found employees
+   */
+  static search(options) {
+    if (!options.surname && !options.department) {
+      return StaffModel.loadAll()
+    }
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: 'v1/staff',
+        data: options,
+        extract: xhr => { return { status: xhr.status, body: xhr.responseText } }
+      })
+      .then(res => {
+        if (res.status === 200 ) {
+          const data = JSON.parse(res.body)
+          loadedStaff = []
+          data.forEach(employee => {
+            loadedStaff.push(new StaffModel(employee))
+          })
+          resolve(loadedStaff)
+        } else {
+          alert(`${res.body}`)
+          let message = 'Unknown error'
+          if (res.body.message) {
+            message = res.body.message
+          }
+          reject(new Error(`Error searching for staff: ${message}`))
+        }
+      })
+      .catch(err => {
+        reject(new Error(`Error making search request: ${JSON.parse(err.message).message}`))
+      })
+    })
+  }
+
+  static getLoaded() {
+    return loadedStaff
+  }
+
   constructor(data) {
     if (!data) {
       this.data_ = {
@@ -46,6 +142,7 @@ class StaffModel {
       m.request({
         method: 'POST',
         url: 'v1/staff',
+        useBody: true,
         data: this.data_
       }).then(() => {
         StaffModel.addToLoaded(this)
@@ -60,6 +157,7 @@ class StaffModel {
     return m.request({
       method: 'PUT',
       url: `v1/staff/${this.uuid}`,
+      useBody: true,
       data: this.data_
     }).then(() => {
       return
@@ -80,57 +178,6 @@ class StaffModel {
     } else {
       return false
     }
-  }
-
-  static addToLoaded(employee) {
-    const found = loadedStaff.find((item, idx) => {
-      if (item.uuid === employee.uuid) {
-         loadedStaff[idx] = employee
-       }
-    })
-    if (!found) {
-      loadedStaff.push(employee)
-    }
-  }
-
-  static load(uuid) {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: `v1/staff/${uuid}`,
-        extract: xhr => { return { status: xhr.status, body: xhr.responseText } }
-      }).then(res => {
-        if (res.status === 200) {
-          const person = new StaffModel(JSON.parse(res.body))
-          StaffModel.addToLoaded(person)
-          resolve(person)
-        } else {
-          reject(new Error(`Server responded with unexpected status ${res.status}`))
-        }
-      }).catch(err => {
-        reject(new Error(`${err.message}`))
-      })
-    })
-  }
-
-  static loadAll() {
-    return new Promise(resolve => {
-      m.request({
-        method: 'GET',
-        url: 'v1/staff'
-      })
-      .then(data => {
-        loadedStaff = []
-        data.forEach(person => {
-          loadedStaff.push(new StaffModel(person))
-        })
-        resolve(loadedStaff)
-      })
-    })
-  }
-
-  static getLoaded() {
-    return loadedStaff
   }
 
 }

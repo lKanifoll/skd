@@ -94,7 +94,7 @@ class StaffModel {
         if (options.name) {
           match = `sns_${options.surname}_${options.name}*`
           if (options.second_name) {
-            match = `sns_${options.surname}_${options.name}_${second_name}*`
+            match = `sns_${options.surname}_${options.name}_${options.second_name}*`
           }
         }
       }

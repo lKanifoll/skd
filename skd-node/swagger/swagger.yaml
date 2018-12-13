@@ -13,7 +13,7 @@ paths:
     get:
       description: Returns staff list
       parameters:
-      - in: body
+      - in: query
         name: search
         description: |
           Search properties can be {name, second_name, surname} and in this case search will be by pattern <surname><name><second_name>*; or {department} and in this case search will be by <department>*

@@ -78,7 +78,7 @@ export default class StaffForm {
       ]),
       m('button', {
         class: 'btn btn-outline-dark',
-        onclick: () => { this.person_.create().then(() => { this.person_ = new StaffModel }) }
+        onclick: () => { this.person_.create().then(() => { this.person_ = new StaffModel() }) }
       }, 'Добавить')
     ])
   }

@@ -14,8 +14,8 @@ router.get('/', (req, res) => {
   const log = intel.getLogger('SERVER.API.STAFF.GET')
 
   let promise = null
-  if (req.body) {
-    const search = req.body
+  if (req.query && Object.keys(req.query).length > 1) {
+    const search = req.query
     if (!search.department && !search.surname) {
       log.error(`Bad search parameters: ${JSON.stringify(search)}`)
       res.status(400).json({ success: false, message: 'Bad search parameters' })

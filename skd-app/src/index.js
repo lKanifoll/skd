@@ -1,5 +1,6 @@
 'use strict'
 import m from 'mithril'
+import 'bootstrap/dist/css/bootstrap.min.css'
 import CardsView from './views/cards'
 import CardView from './views/card'
 import StaffView from './views/staff'
