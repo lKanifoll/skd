@@ -6,10 +6,36 @@ import StaffModel from '../models/staff'
 export default class StaffForm {
   constructor() {
     this.person_ = new StaffModel()
+    this.status_ = m('div', { id: 'status' })
+  }
+
+  set error(message) {
+    this.status_ = m('div', { class: 'alert alert-danger', role: 'alert' }, message)
+  }
+
+  set success(message) {
+    this.status_ = m('div', { class: 'alert alert-success', role: 'alert' }, message)
+  }
+
+  createPerson() {
+    this.status_ = m('div', { id: 'status' })
+    this.person_.create()
+      .then(() => {
+        this.success = m(
+          `a[href=/staff/${this.person_.uuid}]`,
+          { oncreate: m.route.link },
+          `Сотрудник ${this.person_.full_name} успешно добавлен`
+        )
+        this.person_ = new StaffModel()
+      })
+      .catch(err => {
+        this.error = `Ошибка при добавлении нового сотрудника: ${err.message}`
+      })
   }
 
   view() {
     return m('form',[
+      this.status_,
       m('p', { class: 'h3 text-center' }, 'Добавить нового сотрудника'),
       m('div', { class: 'form-group' }, [
         m('label', { for: 'uuid' }, 'ID'),
@@ -78,7 +104,7 @@ export default class StaffForm {
       ]),
       m('button', {
         class: 'btn btn-outline-dark',
-        onclick: () => { this.person_.create().then(() => { this.person_ = new StaffModel() }) }
+        onclick: () => { this.createPerson() }
       }, 'Добавить')
     ])
   }

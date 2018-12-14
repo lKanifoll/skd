@@ -6,6 +6,10 @@ let loadedStaff = []
 
 class StaffModel {
 
+  /**
+   * Add employee to currently loaded staff list
+   * @param {StaffModel} employee - loaded employee
+   */
   static addToLoaded(employee) {
     const found = loadedStaff.find((item, idx) => {
       if (item.uuid === employee.uuid) {
@@ -17,6 +21,11 @@ class StaffModel {
     }
   }
 
+  /**
+   * Load employee from server by UUID and add it to loaded list
+   * @param  {string} uuid - employee UUID
+   * @return {Promise<StaffModel>}      Promise with loaded employee or error
+   */
   static load(uuid) {
     return new Promise((resolve, reject) => {
       m.request({
@@ -37,6 +46,10 @@ class StaffModel {
     })
   }
 
+  /**
+   * Load all staff from server and update loaded list
+   * @return {Promise<array<StaffModel>>} Promise with staff array or error
+   */
   static loadAll() {
     return new Promise((resolve, reject) => {
       m.request({
@@ -60,7 +73,7 @@ class StaffModel {
    * Search for staff matching one of patterns:
    * 1: surname-name-second_name*
    * 2: department*
-   * @param  {object} options search parameters
+   * @param  {object} options - search parameters
    * @return {array<StaffModel>}         array of found employees
    */
   static search(options) {
@@ -97,10 +110,18 @@ class StaffModel {
     })
   }
 
+  /**
+   * Get currently loaded staff
+   * @return {array<StaffModel>} loaded staff list
+   */
   static getLoaded() {
     return loadedStaff
   }
 
+  /**
+   * Constructs new employee from server data
+   * @param {object} data - employee description
+   */
   constructor(data) {
     if (!data) {
       this.data_ = {
@@ -137,6 +158,10 @@ class StaffModel {
   set department(newDepartment) { this.data_.department = newDepartment }
   set access_profile(newProfile) { this.data_.access_profile = newProfile }
 
+  /**
+   * Create new employee on server
+   * @return {Promise<null>} Empty promise or error
+   */
   create() {
     return new Promise((resolve, reject) => {
       m.request({
@@ -153,11 +178,14 @@ class StaffModel {
     })
   }
 
+  /**
+   * Save employee data to server
+   * @return {Promise<null>} Empty promise or error
+   */
   save() {
     return m.request({
       method: 'PUT',
       url: `v1/staff/${this.uuid}`,
-      useBody: true,
       data: this.data_
     }).then(() => {
       return
@@ -166,10 +194,25 @@ class StaffModel {
     })
   }
 
-  addCard(code) {
-    if (code) {
-      this.data_.cards.push(parseInt(code))
-    }
+  /**
+   * Delete employee from server
+   * @return {Promise<null>} Empty promise or error
+   */
+  delete() {
+    return m.request({
+      method: 'DELETE',
+      url: `v1/staff/${this.uuid}`
+    }).then(() => { return })
+  }
+
+  addCard(card) {
+    this.data_.cards.push(card.code)
+    card.user_uuid = this.uuid
+  }
+
+  removeCard(card) {
+    this.data_.cards = this.data_.cards.filter(code => { return code !== card.code })
+    card.user_uuid = ''
   }
 
   hasCard(code) {
@@ -179,7 +222,6 @@ class StaffModel {
       return false
     }
   }
-
 }
 
 export default StaffModel

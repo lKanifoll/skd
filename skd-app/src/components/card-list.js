@@ -3,7 +3,7 @@ import m from 'mithril'
 import validator from 'validator'
 import CardModel from '../models/card'
 
-const theads = ['Код', 'Уровень', 'Пользователь', 'Описание']
+const theads = ['Код', 'Уровень', 'Пользователь', 'Описание', '']
 
 class CardList {
   constructor() {
@@ -28,10 +28,11 @@ class CardList {
             user = m('td', 'не привязана')
           }
           return m('tr', { key: `card#${idx}`, scope: 'row' }, [
-            m('td', m(`a[href=/cards/${card.code}]`, { oncreate: m.route.link }, card.code)),
-            m('td', `${card.privilege}`),
+            m('td', { class: 'align-middle' }, m(`a[href=/cards/${card.code}]`, { oncreate: m.route.link }, card.code)),
+            m('td', { class: 'align-middle' }, `${card.privilege}`),
             user,
-            m('td', `${card.comment}`)
+            m('td', { class: 'align-middle' }, `${card.comment}`),
+            m('td', { class: 'align-middle' }, m('button', { class: 'btn btn-outline-danger btn-sm' }, 'X'))
           ])
         }))
       ]),

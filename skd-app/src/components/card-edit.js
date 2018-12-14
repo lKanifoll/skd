@@ -69,15 +69,17 @@ export default class CardEdit {
     })
 
     // User reference
-    components.push(m('div', { class: 'input-group' }, [
-      m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'Пользователь' }, 'Пользователь')),
-      m(`a[href=/staff/${this.card_.user_uuid}]`, {
-        class: 'form-control',
-        'aria-label': 'Пользователь',
-        'aria-describedby': 'Пользователь',
-        oncreate: m.route.link
-      }, this.card_.user_name)
-    ]))
+    if (this.card_.user_uuid) {      
+      components.push(m('div', { class: 'input-group' }, [
+        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'Пользователь' }, 'Пользователь')),
+        m(`a[href=/staff/${this.card_.user_uuid}]`, {
+          class: 'form-control',
+          'aria-label': 'Пользователь',
+          'aria-describedby': 'Пользователь',
+          oncreate: m.route.link
+        }, this.card_.user_name)
+      ]))
+    }
 
     return m('card_edit',
       this.status_,

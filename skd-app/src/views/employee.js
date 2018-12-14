@@ -1,14 +1,14 @@
 'use strict'
 import m from 'mithril'
 import Navigation from '../components/navigation'
-import EmployeeEdit from '../components/employee-edit'
+import StaffEdit from '../components/staff-edit'
 
-export default class PersonView {
+export default class EmployeeView {
   view() {
     return m('person_view', [
       m(Navigation),
       m('br'),
-      m('div', { class: 'container' }, m(EmployeeEdit)),
+      m('div', { class: 'container' }, m(StaffEdit)),
     ])
   }
 }

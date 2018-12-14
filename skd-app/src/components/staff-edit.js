@@ -17,6 +17,10 @@ export default class Employee {
     this.status_ = m('div', { class: 'alert alert-danger', role: 'alert' }, message)
   }
 
+  set success(message) {
+    this.status_ = m('div', { class: 'alert alert-success', role: 'alert' }, message)
+  }
+
   oncreate() {
     // Load employee
     const uuid = m.route.param('uuid')
@@ -25,7 +29,7 @@ export default class Employee {
       StaffModel.load(uuid).then(employee => {
         this.employee_ = employee
         // Load cards
-        CardModel.loadAll().then(cards => {
+        CardModel.loadAll().then(() => {
           this.updateCardsView()
         }).catch(err => {
           this.error = `Ошибка при загрузке карт: ${err.message}`
@@ -43,6 +47,8 @@ export default class Employee {
     this.freeCards_ = cards.filter(card => { return !validator.isUUID(card.user_uuid) })
     if (this.freeCards_.length > 0) {
       this.selectedCard_ = this.freeCards_[0]
+    } else {
+      this.selectedCard_ = null
     }
     this.myCards_ = cards.filter(card => { return this.employee_.hasCard(card.code) })
   }
@@ -50,12 +56,37 @@ export default class Employee {
   saveEmployee() {
     this.status_ = m('div')
     this.employee_.save().then(() => {
-      this.status_ = m('div', { class: 'alert alert-success', role: 'alert' }, 'Успех')
+      this.success = `Данные сохранены`
       this.updateCardsView()
     }).catch(err => {
-      this.status_ = m('div', { class: 'alert alert-danger', role: 'alert' }, `Неудача: ${err.message}`)
+      this.error = `Ошибка при сохранинии данных: ${err.message}`
       this.updateCardsView()
     })
+  }
+
+  detachCard(card) {
+    this.status_ = m('div', { id: 'status' })
+    this.employee_.removeCard(card)
+    this.employee_.save()
+      .then(() => {
+        card.user_uuid = ''
+        this.updateCardsView()
+        this.success = `Карта ${card.code}:${card.comment} отвязана`
+      })
+      .catch(err => {
+        this.error = `Ошибка при отвязывании карты ${card.code}: ${err.message}`
+      })
+  }
+
+  deleteEmployee() {
+    this.status_ = m('div', { id: 'status' })
+    this.employee_.delete()
+      .then(() => {
+        m.route.set('/staff')
+      })
+      .catch(err => {
+        this.error = `Не удалось удалить: ${err.message}`
+      })
   }
 
   getPersonView() {
@@ -112,7 +143,7 @@ export default class Employee {
           'aria-describedby': 'position' })
       ]),
       m('div', { class: 'input-group' }, [
-        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'department' }, 'Отдел')),
+        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'department' }, 'Подразделение')),
         m('input', {
           type: 'text',
           class: 'form-control',
@@ -138,44 +169,71 @@ export default class Employee {
     ])
   }
 
+  getCardsView() {
+    return m('div', { class: 'card-body' }, [
+      m('h5', { class: 'card-title' }, 'Карты'),
+      m('ul', { class: 'list-group' }, [
+        this.myCards_.map(card => {
+          return m('li', { key: `card#${card.code}`, class: 'list-group-item' },
+            m(`a[href=/cards/${card.code}]`, { class: 'align-middle', oncreate: m.route.link }, card.description),
+            m('button', { class: 'btn btn-outline-danger btn-sm float-right', onclick: () => { this.detachCard(card) } }, 'X')
+          )
+        })
+      ]),
+      m('div', { class: 'input-group' }, [
+        m('div', { class: 'input-group-prepend' }, [
+          m('button', {
+            class: 'btn btn-outline-success',
+            type: 'button',
+            onclick: () => {
+              if (!this.selectedCard_) {
+                return
+              }
+              this.employee_.addCard(this.selectedCard_)
+              this.selectedCard_.user_uuid
+              this.freeCards_ = this.freeCards_.filter(card => { return !this.employee_.hasCard(card.code) })
+              this.saveEmployee()
+            }
+          }, 'Добавить'),
+        ]),
+        m('select', { class: 'form-control', oninput: m.withAttr('value', value => { this.selectedCard_ = value }) }, [
+          this.freeCards_.map((card, idx) => {
+            return m('option', { key: card.code, selected: idx === 0, value: card }, card.description)
+          })
+        ])
+      ]),
+    ])
+  }
+
+  createDeleteDialog() {
+    return m('div', { class: 'modal fade', id: 'deleteDialog', tabindes: '-1', role: 'dialog', 'aria-hidden': 'true', 'aria-labelledby': 'modTitle' },
+      m('div', { class: 'modal-dialog modal-dialog-centered', role: 'document' },
+        m('div', { class: 'modal-content'}, [
+          m('div', { class: 'modal-header' }, [
+            m('h5', { class: 'modal-title', id: 'modTitle' }, `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`),
+          ]),
+          m('div', { class: 'modal-footer' }, [
+            m('button', { type: 'button', class: 'btn btn-outline-secondary', 'data-dismiss': 'modal'}, 'Отмена'),
+            m('button', { type: 'button', class: 'btn btn-outline-danger' }, 'Да')
+          ])
+        ])
+      )
+    )
+  }
+
   view() {
-    return m('person_edit', [
+    return m('employee_edit', [
       m('div', { class: 'card-body' }, [
         m('h5', { class: 'card-title' }, 'Личные данные сотрудника'),
         this.getPersonView(),
       ]),
       // Cards
+      this.getCardsView(),
       m('div', { class: 'card-body' }, [
-        m('h5', { class: 'card-title' }, 'Карты'),
-        m('ul', { class: 'list-group' }, [
-          this.myCards_.map(card => {
-            return m('li', { key: `card#${card.code}`, class: 'list-group-item' },
-              m(`a[href=/cards/${card.code}]`, { oncreate: m.route.link }, card.description)
-            )
-          })
-        ]),
-        m('div', { class: 'input-group' }, [
-          m('div', { class: 'input-group-prepend' }, [
-            m('button', {
-              class: 'btn btn-outline-success',
-              type: 'button',
-              onclick: () => {
-                if (!this.selectedCard_) {
-                  return
-                }
-                this.employee_.addCard(this.selectedCard_.code)
-                this.freeCards_ = this.freeCards_.filter(card => { return !this.employee_.hasCard(card.code) })
-                this.saveEmployee()
-              }
-            }, 'Добавить'),
-          ]),
-          m('select', { class: 'form-control', oninput: m.withAttr('value', value => { this.selectedCard_ = value }) }, [
-            this.freeCards_.map((card, idx) => {
-              return m('option', { key: card.code, selected: idx === 0, value: card }, card.description)
-            })
-          ])
-        ]),
-      ]),
+        m('button', { class: 'btn btn-outline-danger', onclick: () => { this.deleteEmployee() } }, 'Удалить сотрудника'),
+        // m('button', { class: 'btn btn-outline-danger', 'data-toggle': 'modal', 'data-target': '#deleteDialog' }, 'Удалить сотрудника'),
+        // this.createDeleteDialog()
+      ])
     ])
   }
 }
