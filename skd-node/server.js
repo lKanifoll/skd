@@ -1,0 +1,57 @@
+process.env.NODE_APP_INSTANCE = 'skd-node'
+
+const express = require('express')
+const intel = require('intel')
+const path = require('path')
+const swagger = require('swagger-express-middleware')
+const config = require('config')
+
+// Import routes
+const staff = require(path.join(__dirname, 'routes/api/staff'))
+const cards = require(path.join(__dirname, 'routes/api/cards'))
+
+// Configure logging
+intel.basicConfig({
+  format: {
+    format: '%(date)s %(name)s %(levelname)s: %(message)s',
+    datefmt: '%d.%m.%Y %H:%M:%S',
+    colorize: true
+  },
+  level: intel.ALL
+})
+
+const log = intel.getLogger('SERVER')
+const app = express()
+const middleware = new swagger.Middleware(app)
+
+// Init swagger
+middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
+  app.use(
+    middleware.metadata(),
+    middleware.CORS(),
+    middleware.files(),
+    middleware.parseRequest(),
+    middleware.validateRequest()
+  )
+
+  app.use(express.static(path.join(__dirname, 'public')))
+
+  // Routings
+  app.use('/v1/staff', staff)
+  app.use('/v1/cards', cards)
+
+  // Error handling
+  app.use((err, _req, res, _next) => {
+    if (!err.status) {
+      err.status = 500
+    }
+    log.error(`Error with status ${err.status}: ${err.message}`)
+    res.status(err.status).json({ success: false, message: err.message })
+  })
+
+  app.listen(config.port, () => {
+    log.info(`Started server on port ${config.port}`)
+  })
+})
+
+module.exports = app

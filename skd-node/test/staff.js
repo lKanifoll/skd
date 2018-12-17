@@ -1,0 +1,143 @@
+process.env.NODE_ENV = 'test'
+
+const chai = require('chai')
+      chaiHttp = require('chai-http')
+      path = require('path')
+      server = require(path.join(__dirname, '../server'))
+      uuid = require('uuid/v1')
+      redis = require('redis')
+      config = require('config')
+      intel = require('intel')
+
+chai.use(chaiHttp)
+const should = chai.should()
+
+const db = redis.createClient(config.redis)
+const log = intel.getLogger('TEST.STAFF')
+db.on('error', err => { log.error(`Redis error: ${err}`) })
+
+const testEmployee = {
+  'uuid': uuid(),
+  'name': 'mocha_test_name',
+  'second_name': 'mocha_test_second_name',
+  'surname': 'mocha_test_surname',
+  'position': 'mocha_test_position',
+  'department': 'mocha_test_department',
+  'access_profile': 'mocha_test_access_profile',
+  'cards': [222222]
+}
+
+const modifiedEmployee = {
+  'uuid': testEmployee.uuid,
+  'name': 'mocha_test_name_modified',
+  'second_name': 'mocha_test_second_name_modified',
+  'surname': 'mocha_test_surname_modified',
+  'position': 'mocha_test_position_modified',
+  'department': 'mocha_test_department_modified',
+  'access_profile': 'mocha_test_access_profile',
+  'cards': [999999, 111111]
+}
+
+describe('staff', () => {
+  before(done => {
+    db.flushdb(err => {
+      if (err) { log.error(`Error flushing redis before testing: ${err}`) }
+    })
+    done()
+  })
+
+  after(done => {
+    db.flushdb(err => {
+      if (err) { log.error(`Error flushing redis after testing: ${err}`) }
+    })
+    done()
+  })
+
+  it('should add new employee on /v1/staff POST', done => {
+    chai.request(server).post('/v1/staff').send(testEmployee).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(201)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get employee on /v1/staff/<uuid> GET', done => {
+    chai.request(server).get(`/v1/staff/${testEmployee.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.deep.equal(testEmployee)
+      done()
+    })
+  })
+
+  it('should search for staff by <surname><name><second_name>* on /v1/staff GET with appropriate search request in body', done => {
+    chai.request(server).get(`/v1/staff/`).send({ surname: 'mocha_test' }).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body[0].should.deep.equal(testEmployee)
+      done()
+    })
+  })
+
+  it('should search for staff by <department>* on /v1/staff GET with appropriate search request in body', done => {
+    chai.request(server).get(`/v1/staff/`).send({ department: 'mocha_test_dep' }).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body[0].should.deep.equal(testEmployee)
+      done()
+    })
+
+  })
+
+  it('should modify employee on /v1/staff/<uuid> PUT', done => {
+    chai.request(server).put(`/v1/staff/${testEmployee.uuid}`).send(modifiedEmployee).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get employee on /v1/staff GET', done => {
+    chai.request(server).get('/v1/staff/').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body[0].should.deep.equal(modifiedEmployee)
+      done()
+    })
+  })
+
+  it('should delete employee on /v1/staff/<uuid> DELETE', done => {
+    chai.request(server).delete(`/v1/staff/${testEmployee.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+})

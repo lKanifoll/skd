@@ -1,0 +1,49 @@
+'use strict'
+import m from 'mithril'
+
+const menus = [
+  { path: 'card', name: 'Карты' },
+  { path: 'staff', name: 'Персонал', submenus: [
+    { name: 'Поиск', href: '/staff' },
+    { name: 'Добавить', href: '/staff/add' }
+  ] },
+  { path: 'visitors', name: 'Посетители', submenus: [
+    { name: 'Поиск', href: '/visitors' },
+    { name: 'Создать заявку', href: '/staff/add' }
+  ] }
+]
+
+export default class Navigation {
+  view(vnode) {
+    return m('nav', { class: 'navbar navbar-expand-lg navbar-dark bg-dark' }, [
+      m(`a[href=/]`, { class: 'navbar-brand', oncreate: () => { m.route.link } }, 'SKD'),
+      m('button', { class: 'navbar-toggler', type: 'button', 'data-toggle': 'collapse', 'data-target':'#navbarContent' }),
+      m('div', { class: 'collapse navbar-collapse', id: 'navbarContent'},
+        m('ul', { class: 'navbar-nav mr-auto' }, menus.map((menu, idx) => {
+          let realClass = 'nav-item'
+          if (menu.path === vnode.attrs.path) {
+            realClass = 'nav-item active'
+          }
+          if (menu.submenus) {
+            return m('li', { class: `${realClass} dropdown`, key: idx }, [
+              m('a', {
+                class: 'nav-link dropdown-toggle',
+                href: `#`,
+                id: `${menu.path}Dropdown`,
+                role: 'button',
+                'data-toggle': 'dropdown',
+                'aria-haspopup': 'true',
+                'aria-expanded': 'false'
+              }, menu.name),
+              m('div', { class: 'dropdown-menu', 'aria-labelledby': `${menu.path}Dropdown` }, menu.submenus.map(sub => {
+                return m(`a[href=${sub.href}]`, { class: 'dropdown-item', href: sub.href, oncreate: m.route.link }, sub.name)
+              }))
+            ])
+          } else {
+            return m('li', { class: realClass }, m('a', { id: `path#${idx}`, class: 'nav-link', href: `#!/${menu.path}` }, menu.name))
+          }
+        }))
+      )
+    ])
+  }
+}
