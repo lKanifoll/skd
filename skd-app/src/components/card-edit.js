@@ -2,6 +2,7 @@
 import m from 'mithril'
 import CardModel from '../models/card'
 import StaffModel from '../models/staff'
+import ConfirmDialog from '../components/confirm-dialog'
 
 export default class CardEdit {
   constructor() {
@@ -13,13 +14,14 @@ export default class CardEdit {
       { prop: 'privilege', name: 'Уровень привилегий', disabled: false, setValue: value => { this.card_.privilege = parseInt(value) } },
       { prop: 'comment', name: 'Описание', disabled: false, setValue: value => { this.card_.comment = value } }
     ]
+    this.deleteDialog_ = m('div')
   }
 
   set error(message) {
     this.status_ = m('div', { class: 'alert alert-danger', role: 'alert' }, message)
   }
 
-  set seccess(message) {
+  set success(message) {
     this.status_ = m('div', { class: 'alert alert-success', role: 'alert' }, message)
   }
 
@@ -36,17 +38,28 @@ export default class CardEdit {
       })
       .catch(err => {
         this.error = `Ошибка при загрузке данных: ${err.message}`
-        m.redraw()
       })
   }
 
   saveCard() {
+    this.status_ = m('div')
     this.card_.save()
       .then(() => {
         this.success = 'Данные карты успешно сохранены'
       })
       .catch(err => {
         this.error = `Ошибка при сохранении данных: ${err.message}`
+      })
+  }
+
+  deleteCard() {
+    this.status_ = m('div')
+    this.card_.delete()
+      .then(() => {
+        m.route.set('/cards')
+      })
+      .catch(err => {
+        this.error = `Ошибка удаления карты: ${err.message}`
       })
   }
 
@@ -69,7 +82,7 @@ export default class CardEdit {
     })
 
     // User reference
-    if (this.card_.user_uuid) {      
+    if (this.card_.user_uuid) {
       components.push(m('div', { class: 'input-group' }, [
         m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'Пользователь' }, 'Пользователь')),
         m(`a[href=/staff/${this.card_.user_uuid}]`, {
@@ -81,14 +94,22 @@ export default class CardEdit {
       ]))
     }
 
-    return m('card_edit',
+    return m('card_edit', [
       this.status_,
       m('div', { class: 'card-body' },
         m('h5', { class: 'card-title' }, 'Данные карты'),
         components,
         m('br'),
-        m('button', { class: 'btn btn-outline-dark', onclick: () => { this.saveCard() } }, 'Сохранить')
+        m('button', { class: 'btn btn-outline-dark', onclick: () => { this.saveCard() } }, 'Сохранить'),
+        m('button', { class: 'btn btn-outline-danger float-right', 'data-toggle': 'modal', 'data-target': '#deleteCard', onclick: () => {
+          this.deleteDialog_ = m(ConfirmDialog, {
+            id: 'deleteCard',
+            question: `Вы действительно хотите удалить карту #${this.card_.code}?`,
+            callback: () => { this.deleteCard() }
+          })
+        } }, 'Удалить' ),
+        this.deleteDialog_
       )
-    )
+    ])
   }
 }

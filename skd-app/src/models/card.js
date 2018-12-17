@@ -4,42 +4,50 @@ import m from 'mithril'
 let loadedCards = []
 
 class CardModel {
+
+  /**
+   * Load all cards from server. Loaded cards cached
+   * @return {Promise<array<CardModel>>} promise with array of loaded cards or error
+   */
   static loadAll() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: 'v1/cards'
-      }).then(data => {
-        loadedCards = []
-        data.forEach(item => {
-          loadedCards.push(new CardModel(item))
-        })
-        resolve(loadedCards)
-      }).catch(err => {
-        return new Error(err)
+    return m.request({
+      method: 'GET',
+      url: 'v1/cards'
+    }).then(data => {
+      loadedCards = []
+      data.forEach(item => {
+        loadedCards.push(new CardModel(item))
       })
+      return loadedCards
     })
   }
 
+  /**
+   * Load card from server by code
+   * @param  {integer} code card code
+   * @return {Promise<CardModel>}      loaded card or error
+   */
   static load(code) {
-    return new Promise(resolve => {
-      m.request({
-        method: 'GET',
-        url: `v1/cards/${code}`,
-        extract: xhr => { return { status: xhr.status, body: JSON.parse(xhr.responseText) } }
-      })
-        .then(res => {
-          if (res.status === 200) {
-            const loaded = new CardModel(res.body)
-            CardModel.addToLoaded(loaded)
-            resolve(loaded)
-          } else {
-            reject(new Error(`Server responded with status: ${res.status}`))
-          }
-        }).catch(err => { return new Error(err) })
+    return m.request({
+      method: 'GET',
+      url: `v1/cards/${code}`,
+      extract: xhr => { return { status: xhr.status, body: JSON.parse(xhr.responseText) } }
+    })
+    .then(res => {
+      if (res.status === 200) {
+        const loaded = new CardModel(res.body)
+        CardModel.addToLoaded(loaded)
+        return loaded
+      } else {
+        return Promise.reject(new Error(`Server responded with status: ${res.status}`))
+      }
     })
   }
 
+  /**
+   * Add card to cache
+   * @param {CardModel} card card to save in cache
+   */
   static addToLoaded(card) {
     const found = loadedCards.find((item, idx) => {
       if (item.code === card.code) {
@@ -53,6 +61,10 @@ class CardModel {
     }
   }
 
+  /**
+   * Get cached cards
+   * @return {array<CardModel>} loaded cards cache
+   */
   static getLoadedCards() {
     return loadedCards
   }
@@ -89,6 +101,10 @@ class CardModel {
   set comment(value) { this.comment_ = value }
   set user_uuid(value) { this.userUuid_ = value }
 
+  /**
+   * Convert to JSON object
+   * @return {object} JSON card representation sutable for server requests
+   */
   json() {
     return {
       code: this.code_,
@@ -99,25 +115,25 @@ class CardModel {
   }
 
   create() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'POST',
-        url: 'v1/cards',
-        data: this.json()
-      }).then(() => {
-        CardModel.addToLoaded(this)
-        resolve(this)
-      }).catch(err => {
-        reject(err)
-      })
+    return m.request({
+      method: 'POST',
+      url: 'v1/cards',
+      data: this.json()
+    }).then(() => {
+      CardModel.addToLoaded(this)
+      return this
     })
   }
 
   save() {
-    return new Promise((resolve, reject) => {
-      resolve()
-      // m.request({ method })
-    })
+    return m.request({ method: 'PUT', url: `/v1/cards/${this.code_}`, data: this.json() })
+  }
+
+  delete() {
+    return m.request({ method: 'DELETE', url: `/v1/cards/${this.code_}` })
+      .then(() => {
+        loadedCards = loadedCards.filter(card => { return card.code !== this.code })
+      })
   }
 }
 

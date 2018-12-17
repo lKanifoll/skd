@@ -3,6 +3,7 @@ import m from 'mithril'
 import validator from 'validator'
 import StaffModel from '../models/staff'
 import CardModel from '../models/card'
+import ConfirmDialog from '../components/confirm-dialog'
 
 export default class Employee {
   constructor() {
@@ -11,6 +12,7 @@ export default class Employee {
     this.myCards_ = []
     this.status_ = m('div')
     this.selectedCard_ = null
+    this.deleteDialog_ = m('div')
   }
 
   set error(message) {
@@ -21,7 +23,7 @@ export default class Employee {
     this.status_ = m('div', { class: 'alert alert-success', role: 'alert' }, message)
   }
 
-  oncreate() {
+  oninit() {
     // Load employee
     const uuid = m.route.param('uuid')
     if (uuid) {
@@ -205,20 +207,14 @@ export default class Employee {
     ])
   }
 
-  createDeleteDialog() {
-    return m('div', { class: 'modal fade', id: 'deleteDialog', tabindes: '-1', role: 'dialog', 'aria-hidden': 'true', 'aria-labelledby': 'modTitle' },
-      m('div', { class: 'modal-dialog modal-dialog-centered', role: 'document' },
-        m('div', { class: 'modal-content'}, [
-          m('div', { class: 'modal-header' }, [
-            m('h5', { class: 'modal-title', id: 'modTitle' }, `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`),
-          ]),
-          m('div', { class: 'modal-footer' }, [
-            m('button', { type: 'button', class: 'btn btn-outline-secondary', 'data-dismiss': 'modal'}, 'Отмена'),
-            m('button', { type: 'button', class: 'btn btn-outline-danger' }, 'Да')
-          ])
-        ])
-      )
-    )
+  confirmDelete() {
+    this.employee_.delete()
+      .then(() => {
+        m.route.set('/staff')
+      })
+      .catch(err => {
+        this.error = `Ошибка при удалении сотрудника: ${err.message}`
+      })
   }
 
   view() {
@@ -230,9 +226,14 @@ export default class Employee {
       // Cards
       this.getCardsView(),
       m('div', { class: 'card-body' }, [
-        m('button', { class: 'btn btn-outline-danger', onclick: () => { this.deleteEmployee() } }, 'Удалить сотрудника'),
-        // m('button', { class: 'btn btn-outline-danger', 'data-toggle': 'modal', 'data-target': '#deleteDialog' }, 'Удалить сотрудника'),
-        // this.createDeleteDialog()
+        m('button', { class: 'btn btn-outline-danger', 'data-toggle': 'modal', 'data-target': '#deleteDialog', onclick: () => {
+          this.deleteDialog_ = m(ConfirmDialog, {
+            question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
+            callback: () => { this.confirmDelete() },
+            id: 'deleteDialog'
+          })
+        } }, 'Удалить сотрудника'),
+        this.deleteDialog_
       ])
     ])
   }
