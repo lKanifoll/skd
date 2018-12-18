@@ -1,0 +1,46 @@
+staff:
+  type: object
+  required:
+  - access_profile
+  - cards
+  - department
+  - name
+  - position
+  - second_name
+  - surname
+  - uuid
+  properties:
+    uuid:
+      type: string
+    name:
+      type: string
+    second_name:
+      type: string
+    surname:
+      type: string
+    position:
+      type: string
+    department:
+      type: string
+    access_profile:
+      type: string
+    cards:
+      type: array
+      items:
+        type: integer
+
+search:
+  type: object
+  properties:
+    name:
+      type: string
+    second_name:
+      type: string
+    surname:
+      type: string
+    department:
+      type: string
+  inline_response_400:
+    properties:
+      message:
+        type: string

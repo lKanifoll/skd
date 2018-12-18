@@ -1,0 +1,31 @@
+get:
+  description: Returns staff list
+  parameters:
+  - in: query
+    name: search
+    description: |
+      Search properties can be {name, second_name, surname} and in this case search will be by pattern <surname><name><second_name>*; or {department} and in this case search will be by <department>*
+    required: false
+    schema:
+      $ref: '../definitions/staff.yaml#/search'
+  responses:
+    200:
+      description: Successfully returned list of staff
+      schema:
+        type: array
+        items:
+          $ref: '../definitions/staff.yaml#/staff'
+post:
+  description: Add new employee to staff
+  parameters:
+  - in: body
+    name: staff
+    description: Creates new employee in staff database
+    required: true
+    schema:
+      $ref: '../definitions/staff.yaml#/staff'
+  responses:
+    201:
+      description: Successfully added new employee to staff
+      schema:
+        $ref: '../definitions/status.yaml'

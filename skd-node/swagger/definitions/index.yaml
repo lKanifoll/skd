@@ -1,0 +1,6 @@
+card:
+  $ref: ./card.yaml
+staff:
+  $ref: ./staff.yaml
+status:
+  $ref: ./status.yaml

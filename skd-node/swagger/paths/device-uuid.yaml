@@ -1,0 +1,31 @@
+get:
+  description: Get device by UUID
+  parameters:
+  - in: path
+    name: uuid
+    required: true
+    type: string
+  responses:
+    200:
+      description: Successfully returned device data
+      schema:
+        $ref: '../definitions/device.yaml'
+    404:
+      description: Specified device does not exist
+put:
+  description: Modify device data
+  parameters:
+  - in: path
+    name: uuid
+    required: true
+    type: string
+  - in: body
+    name: device
+    required: true
+    schema:
+      $ref: '../definitions/device.yaml'
+  responses:
+    200:
+      description: Successfully modified device
+      schema:
+        $ref: '../definitions/status.yaml'

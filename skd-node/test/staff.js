@@ -42,8 +42,8 @@ describe('staff', () => {
   before(done => {
     db.flushdb(err => {
       if (err) { log.error(`Error flushing redis before testing: ${err}`) }
+      done()
     })
-    done()
   })
 
   after(done => {
@@ -78,8 +78,8 @@ describe('staff', () => {
     })
   })
 
-  it('should search for staff by <surname><name><second_name>* on /v1/staff GET with appropriate search request in body', done => {
-    chai.request(server).get(`/v1/staff/`).send({ surname: 'mocha_test' }).end((err, res) => {
+  it('should search for staff by <surname><name><second_name>* on /v1/staff GET with appropriate search query', done => {
+    chai.request(server).get(`/v1/staff/`).query({ surname: 'mocha_test' }).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -91,7 +91,7 @@ describe('staff', () => {
   })
 
   it('should search for staff by <department>* on /v1/staff GET with appropriate search request in body', done => {
-    chai.request(server).get(`/v1/staff/`).send({ department: 'mocha_test_dep' }).end((err, res) => {
+    chai.request(server).get(`/v1/staff/`).query({ department: 'mocha_test_dep' }).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

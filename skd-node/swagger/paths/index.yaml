@@ -1,0 +1,8 @@
+/staff:
+  $ref: './staff.yaml'
+/staff/{uuid}:
+  $ref: './staff-uuid.yaml'
+/cards:
+  $ref: './cards.yaml'
+/cards/{code}:
+  $ref: './cards-code.yaml'

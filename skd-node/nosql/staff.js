@@ -4,7 +4,7 @@ const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 const config = require('config')
 
-const db = redis.createClient(config.redis)
+const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('SERVER.MODEL.STAFF')
 
 db.on('error', err => log.error(`Redis error: ${err}`))

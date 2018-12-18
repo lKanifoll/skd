@@ -4,7 +4,8 @@
   "description": "SKD db server",
   "main": "server.js",
   "scripts": {
-    "test": "mocha"
+    "test": "mocha test/index.js",
+    "docs": "jsdoc ./nosql/card.js"
   },
   "keywords": [
     "SKD"
@@ -21,6 +22,7 @@
     "config": "^3.0.0",
     "express": "^4.16.4",
     "intel": "^1.2.0",
+    "jsdoc": "^3.5.5",
     "node-redis": "^0.1.7",
     "redis": "^2.8.0",
     "swagger-express-middleware": "^1.2.0",

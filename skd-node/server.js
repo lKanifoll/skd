@@ -51,6 +51,7 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
 
   app.listen(config.port, () => {
     log.info(`Started server on port ${config.port}`)
+    app.emit('SkdStarted')
   })
 })
 

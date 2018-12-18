@@ -1,0 +1,45 @@
+get:
+  description: Get specified card data
+  parameters:
+  - name: code
+    in: path
+    required: true
+    type: integer
+  responses:
+    200:
+      description: Successfully got card with specified code
+    400:
+      description: Bad request (card code is not valid integer)
+    404:
+      description: Specified card does not exist
+put:
+  description: Modify specified card data
+  parameters:
+  - name: code
+    in: path
+    required: true
+    type: integer
+  - in: body
+    name: card
+    required: true
+    schema:
+      $ref: '../definitions/card.yaml'
+  responses:
+    200:
+      description: Successfully modified card data
+    400:
+      description: Invalid parameters
+    404:
+      description: Specified card does not exist
+delete:
+  description: Delete card
+  parameters:
+  - name: code
+    in: path
+    required: true
+    type: integer
+  responses:
+    200:
+      description: Successfully deleted card
+    404:
+      description: Specified card does not exist

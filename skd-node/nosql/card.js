@@ -1,16 +1,16 @@
 const redis = require('redis')
 const intel = require('intel')
 const path = require('path')
-const Util = require(path.join(__dirname, './util'))
 const config = require('config')
+const Util = require(path.join(__dirname, './util'))
 
-const db = redis.createClient(config.redis)
+const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('SERVER.MODEL.CARD')
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 
 /**
- * @class CardModel
+ * Class CardModel
  * Represents card
  */
 class CardModel {
@@ -83,15 +83,10 @@ class CardModel {
     }
   }
 
-  /**
-   * @name Getters
-   * @{
-   */
   get code() { return this.data_.code }
   get privilege() { return this.data_.privilege }
   get user_uuid() { return this.data_.user_uuid }
   get comment() { return this.data_.comment }
-  /**@}*/
 
   /**
    * Record card data to data base

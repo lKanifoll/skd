@@ -1,0 +1,15 @@
+type: object
+required:
+  - uuid
+  - controller
+  - address
+  - is_online
+properties:
+  uuid:
+    type: string
+  controller:
+    type: string
+  address:
+    type: string
+  is_online:
+    type: boolean

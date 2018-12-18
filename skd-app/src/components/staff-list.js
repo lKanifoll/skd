@@ -29,10 +29,6 @@ class StaffList {
     })
   }
 
-  oncreate() {
-    // this.update()
-  }
-
   search() {
     this.status_ = m('div', { id: status })
     StaffModel.search(this.search_)

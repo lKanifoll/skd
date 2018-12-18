@@ -1,0 +1,55 @@
+get:
+  description: Returns employee by uuid
+  parameters:
+  - name: uuid
+    in: path
+    required: true
+    type: string
+  responses:
+    200:
+      description: Seccessfully returned employee by uuid
+      schema:
+        $ref: '../definitions/staff.yaml'
+    404:
+      description: Specified employee was no found
+      schema:
+        $ref: '../definitions/status.yaml'
+put:
+  description: Edit employee data
+  parameters:
+  - name: uuid
+    in: path
+    required: true
+    type: string
+  - in: body
+    name: staff
+    required: true
+    schema:
+      $ref: '../definitions/staff.yaml'
+  responses:
+    200:
+      description: Successfully edited employee
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified employee does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+delete:
+  description: Delete specified employee
+  parameters:
+  - name: uuid
+    in: path
+    required: true
+    type: string
+  responses:
+    200:
+      description: Successfully deleted emplyee
+    400:
+      description: Bad request
+    404:
+      description: Specified employee does not exist

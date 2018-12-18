@@ -1,0 +1,10 @@
+get:
+  description: Returns list of devices
+  parameters: []
+  responses:
+    200:
+      description: Successfully returned list of registered devices
+      schema:
+        type: array
+        items:
+          $ref: '../definitions/devices.yaml'
