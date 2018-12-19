@@ -9,6 +9,7 @@ const config = require('config')
 // Import routes
 const staff = require(path.join(__dirname, 'routes/api/staff'))
 const cards = require(path.join(__dirname, 'routes/api/cards'))
+const devices = require(path.join(__dirname, 'routes/api/devices'))
 
 // Configure logging
 intel.basicConfig({
@@ -39,6 +40,7 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
   // Routings
   app.use('/v1/staff', staff)
   app.use('/v1/cards', cards)
+  app.use('/v1/devices', devices)
 
   // Error handling
   app.use((err, _req, res, _next) => {

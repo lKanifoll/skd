@@ -1,16 +1,27 @@
 /**
- * @class Util
- * Redis utilities
+ * Redis utility module
+ * @module nosql/util
+ */
+
+/**
+ * @class Util represents redis utilities
  */
 class Util {
+  /**
+   * Util.scan callback called on completeon or error
+   * @see module:nosql/util~Util.scan
+   * @callback module:nosql/util~Util#scanCallback
+   * @param {Object} error - error object or null
+   * @param {string[]} result - results of redis scan command
+   */
 
   /**
-   * Scan db with pattern
-   * @param  {object}   db       redis db instance
-   * @param  {string}   cursor   cursor to search from
-   * @param  {string}   pattern  match pattern
-   * @param  {array}   out    output array of found instances
-   * @param  {Function(err, result)} callback called on completeon or error
+   * Scan redis database with match pattern
+   * @param  {object}   db      - redis db instance
+   * @param  {string}   cursor  - cursor to search from
+   * @param  {string}   pattern - match pattern
+   * @param  {array}   out      - output array of found instances
+   * @param  {module:nosql/util~Util#scanCallback} callback - called on completeon or error
    */
   static scan(db, cursor, pattern, out, callback) {
     db.scan(cursor, 'match', pattern, (err, result) => {
@@ -27,6 +38,7 @@ class Util {
       }
     })
   }
+
 }
 
 module.exports = Util

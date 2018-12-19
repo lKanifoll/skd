@@ -21,6 +21,7 @@ class CardForm {
     this.card_.create()
       .then(() => {
         this.success = m(`a[href=/cards/${this.card_.code}]`, { oncreate: m.route.link }, `Карта ${this.card_.code} успешно добавлена`)
+        this.card_ = new CardModel()
       })
       .catch(err => {
         this.error = `Не удалось добавить карту: ${err.message}`

@@ -11,7 +11,7 @@ const intel = require('intel')
 
 chai.use(chaiHttp)
 
-const db = redis.createClient(config.redis)
+const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('TEST.CARDS')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 

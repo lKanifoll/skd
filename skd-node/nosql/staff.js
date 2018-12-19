@@ -1,3 +1,10 @@
+/**
+ * Staff model module
+ * @module nosql/staff
+ * @see module:nosql/staff
+ * @see module:nosql/card
+ */
+
 const redis = require('redis')
 const intel = require('intel')
 const path = require('path')
@@ -11,9 +18,11 @@ db.on('error', err => log.error(`Redis error: ${err}`))
 
 /**
  * Test two arrays on equality
- * @param  {array}  cards1 first array
- * @param  {array}  cards2 second array
- * @return {Boolean}        equal or not
+ * @private
+ * @static
+ * @param  {array}  cards1 - first array
+ * @param  {array}  cards2 - second array
+ * @returns {Boolean}        equal or not
  */
 function isEqual(cards1, cards2) {
   if (cards1.length !== cards2.length) {
@@ -30,14 +39,25 @@ function isEqual(cards1, cards2) {
 }
 
 /**
- * @class StaffModel
- * Represents employee
+ * Class StaffModel represents employee
+ * @alias StaffModel
  */
 class StaffModel {
   /**
-   * Get all staff from database
-   * @details Scan for staff, then get fields for every employee in found staff
-   * @return {Promise<array<StaffModel>>} promise with staff array
+   * @typedef StaffModel.StaffParameters
+   * @type {Object}
+   * @property {string} uuid
+   * @property {string} name
+   * @property {string} second_name
+   * @property {string} department
+   * @property {string} access_profile - employee access profile UUID
+   * @property {number[]} cards - array of attached cards codes ({@link module:nosql/card})
+   */
+
+  /**
+   * Get all staff from database.
+   * Scans for staff, then gets fields for every employee in found staff
+   * @returns {Promise<StaffModel[]>} promise with staff array
    */
   static readAll() {
     const cursor = '0'
@@ -61,7 +81,7 @@ class StaffModel {
   /**
    * Find employee with specified UUID from staff
    * @param  {string} uuid - employee's UUID
-   * @return {Promise<StaffModel>}      found employee or null
+   * @returns {Promise<StaffModel>}      found employee or null
    */
   static findById(uuid) {
     return new Promise((resolve, reject) => {
@@ -81,6 +101,16 @@ class StaffModel {
     })
   }
 
+  /**
+   * Search for staff by parameters. If department specified in options,
+   * then staff will be searched by department, otherwise staff will be searched by SNS
+   * @param {Object} options             - search parameters
+   * @param {string} options.surname     - employee surname prefix
+   * @param {string} options.name        - employee name prefix
+   * @param {string} options.second_name - employee second name prefix
+   * @param {string} options.department  - employee
+   * @return {Promise<StaffModel[]>}         promise with found StaffModel array or error
+   */
   static search(options) {
     return new Promise((resolve, reject) => {
       let match = ''
@@ -129,6 +159,12 @@ class StaffModel {
     })
   }
 
+  /**
+   * Read staff data from db for list of staff UUIDs
+   * @private
+   * @param  {string[]} staff - list of staff UUIDs
+   * @return {Promise<StaffModel[]>}       promise with array of StaffModels or error
+   */
   static readStaffData(staff) {
     const promises = []
     staff.forEach(employee => {
@@ -147,13 +183,18 @@ class StaffModel {
   }
 
   /**
-   * A constructor
    * Creates new employee from db data.
-   * Converts attached cards to cards codes array
-   * @param {Object} data - db data with key value pairs describing employee
+   * Converts attached cards ({@link CardModel}) to cards codes array
+   * @param {StaffModel.StaffParameters} data - db data with key value pairs describing employee
    */
   constructor(data) {
+    /**
+     * Raw employee data
+     * @type {StaffModel.StaffParameters}
+     * @private
+     */
     this.data_ = {}
+
     Object.assign(this.data_, data)
     if (!data.cards) {
       this.data_.cards = []
@@ -170,20 +211,29 @@ class StaffModel {
   }
 
   /**
-   * @name Properties getters
-   * @{
+   * @type {string}
+   * @readonly
    */
   get uuid() { return this.data_.uuid }
+  /** @type {string} */
   get name() { return this.data_.name }
+  /** @type {string} */
   get department() { return this.data_.department }
+  /** @type {string} */
   get department_search_key()  { return `dep_${this.department}_${this.uuid}` }
+  /** @type {string} */
   get name_search_key() { return `sns_${this.data_.surname}_${this.data_.name}_${this.data_.second_name}_${this.uuid}` }
+
+  /**
+   * Array of attached cards codes
+   * @type {number[]}
+   * @see CardModel
+   */
   get cards() { return this.data_.cards }
-  /** @} */
 
   /**
    * Write employee to database
-   * @return {Promise<StaffModel>} promise with this or error
+   * @returns {Promise<StaffModel>} promise with this or error
    */
   create() {
     return new Promise((resolve, reject) => {
@@ -208,7 +258,7 @@ class StaffModel {
 
   /**
    * Check for existance id db
-   * @return {Promise<boolean>} promise with yes/no or error
+   * @returns {Promise<boolean>} promise with yes/no or error
    */
   exists() {
     return Promise((resolve, reject) => {
@@ -224,8 +274,8 @@ class StaffModel {
 
   /**
    * Update employee with data
-   * @param  {object} data - employee data
-   * @return {Promise<>} empty promise or error
+   * @param  {StaffModel.StaffParameters} data - employee data
+   * @returns {Promise} empty promise or error
    */
   update(data) {
     const update = new StaffModel(data)
@@ -249,9 +299,9 @@ class StaffModel {
   }
 
   /**
-   * Record employee data to database and update @CardModel user_uuid field for
+   * Record employee data to database and update {@link module:nosql/card~CardModel} user_uuid field for
    * attached cards
-   * @return {Promise<>} empty promise or error
+   * @returns {Promise} empty promise or error
    */
   record() {
     const key = `staff:${this.uuid}`
@@ -312,7 +362,7 @@ class StaffModel {
 
   /**
    * Delete user from database
-   * @return {Promise} empty promise or error
+   * @returns {Promise} empty promise or error
    */
   delete() {
     return this.deleteSearchKeys()
@@ -334,7 +384,8 @@ class StaffModel {
 
   /**
    * Delete employee search keys
-   * @return {Promise<>} empty promise or error
+   * @private
+   * @returns {Promise} empty promise or error
    */
   deleteSearchKeys() {
     return new Promise((resolve, reject) => {
@@ -362,7 +413,8 @@ class StaffModel {
 
   /**
    * Detach cards from employee
-   * @return {Promise<>} empty promise or error
+   * @private
+   * @returns {Promise} empty promise or error
    */
   detachCards() {
     return new Promise((resolve, reject) => {
@@ -393,7 +445,7 @@ class StaffModel {
 
   /**
    * Get JSON representation of employee
-   * @return {Object} employee in JSON representation
+   * @returns {StaffModel.StaffParameters} employee in JSON representation
    */
   json() {
     return this.data_

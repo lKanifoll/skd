@@ -12,7 +12,7 @@ const chai = require('chai')
 chai.use(chaiHttp)
 const should = chai.should()
 
-const db = redis.createClient(config.redis)
+const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('TEST.STAFF')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
