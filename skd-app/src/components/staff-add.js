@@ -55,7 +55,7 @@ export default class StaffForm {
           id: 'person_surname',
           placeholder: 'Введите фамилию сотрудника',
           oninput: m.withAttr('value', (value) => { this.person_.surname = value }),
-          value: this.person_.surname_
+          value: this.person_.surname
         })
       ]),
       m('div', { class: 'form-group' }, [

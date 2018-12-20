@@ -24,6 +24,14 @@ const testDevice = {
   access_point: ''
 }
 
+const update = {
+  uuid: testDevice.uuid,
+  controller: config.serial,
+  address: '0x998877',
+  type: 'reader',
+  access_point: uuid()
+}
+
 describe('devices', () => {
   before(done => {
     db.flushdb(err => {
@@ -51,6 +59,58 @@ describe('devices', () => {
       res.body.should.be.a('array')
       res.body.length.should.equal(1)
       res.body[0].should.deep.equal(testDevice)
+      done()
+    })
+  })
+
+  it('should modify device on /v1/devices/<UUID> PUT', done => {
+    chai.request(server).put(`/v1/devices/${testDevice.uuid}`).send(update).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get device on /v1/devices/<UUID> GET', done => {
+    chai.request(server).get(`/v1/devices/${testDevice.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.deep.equal(update)
+      done()
+    })
+  })
+
+  it('should delete device on /v1/devices/<UUID> DELETE', done => {
+    chai.request(server).delete(`/v1/devices/${testDevice.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should return 404 error on /v1/devices/<UUID> GET for deleted device', done => {
+    chai.request(server).get(`/v1/devices/${testDevice.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(404)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(false)
+      res.body.should.have.property('message')
       done()
     })
   })

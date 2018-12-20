@@ -21,6 +21,7 @@ router.get('/', (req, res) => {
       res.status(400).json({ success: false, message: 'Bad search parameters' })
       return
     }
+    log.debug(`Searching for staff by query: ${JSON.stringify(search)}`)
     promise = StaffModel.search(search)
   } else {
     promise = StaffModel.readAll()

@@ -39,6 +39,7 @@ class CardForm {
           class: 'form-control',
           id: 'card_code',
           placeholder: 'Введите код карты',
+          value: this.card_.code,
           oninput: m.withAttr('value', (value) => { this.card_.code = value })
         })
       ]),
@@ -49,6 +50,7 @@ class CardForm {
           class: 'form-control',
           id: 'card_privilege',
           placeholder: 'Введите уровень привилегий',
+          value: this.card_.privilege,
           oninput: m.withAttr('value', (value) => { this.card_.privilege = value })
         })
       ]),
@@ -59,6 +61,7 @@ class CardForm {
           class: 'form-control',
           id: 'card_comment',
           placeholder: 'Введите описание',
+          value: this.card_.comment,
           oninput: m.withAttr('value', (value) => { this.card_.comment = value })
         })
       ]),

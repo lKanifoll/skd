@@ -60,11 +60,10 @@ class StaffModel {
    * @returns {Promise<StaffModel[]>} promise with staff array
    */
   static readAll() {
-    const cursor = '0'
-    const staff = []
     return new Promise((resolve, reject) => {
       // Get all staff entries
-      Util.scan(db, cursor, 'staff:*', staff, err => {
+      const staff = []
+      Util.scan(db, '0', 'staff:*', staff, err => {
         if (err) {
           reject(new Error(`Error scanning db for staff: ${err}`))
         } else {
@@ -73,7 +72,7 @@ class StaffModel {
       })
     })
     // Get all fields for every staff entry
-    .then(() => {
+    .then(staff => {
       return StaffModel.readStaffData(staff)
     })
   }
@@ -84,21 +83,7 @@ class StaffModel {
    * @returns {Promise<StaffModel>}      found employee or null
    */
   static findById(uuid) {
-    return new Promise((resolve, reject) => {
-      db.hgetall(`staff:${uuid}`, (err, result) => {
-        if (err) {
-          const message = `Error getting employee #${uuid} from db: ${err}`
-          log.error(`Error getting employee #${uuid} from db: ${err}`)
-          reject(new Error(message))
-        } else {
-          if (result && result.length !== 0) {
-            resolve(new StaffModel(result))
-          } else {
-            resolve(null)
-          }
-        }
-      })
-    })
+    return Util.readModel(db, `staff:${uuid}`, StaffModel, 'employee')
   }
 
   /**
@@ -162,24 +147,11 @@ class StaffModel {
   /**
    * Read staff data from db for list of staff UUIDs
    * @private
-   * @param  {string[]} staff - list of staff UUIDs
+   * @param  {string[]} staff - list of staff:<UUID> keys
    * @return {Promise<StaffModel[]>}       promise with array of StaffModels or error
    */
   static readStaffData(staff) {
-    const promises = []
-    staff.forEach(employee => {
-      promises.push(new Promise((resolve, reject) => {
-        db.hgetall(employee, (err, result) => {
-          if (err) {
-            reject(new Error(`Error getting employee ${employee} from db: ${err}`))
-          } else {
-            resolve(new StaffModel(result))
-          }
-        })
-      }))
-    })
-
-    return Promise.all(promises)
+    return Util.readModels(db, staff, StaffModel, 'employee')
   }
 
   /**
@@ -220,9 +192,9 @@ class StaffModel {
   /** @type {string} */
   get department() { return this.data_.department }
   /** @type {string} */
-  get department_search_key()  { return `dep_${this.department}_${this.uuid}` }
+  get department_search_key()  { return `dep_${this.department.toLowerCase()}_${this.uuid}` }
   /** @type {string} */
-  get name_search_key() { return `sns_${this.data_.surname}_${this.data_.name}_${this.data_.second_name}_${this.uuid}` }
+  get name_search_key() { return `sns_${this.data_.surname.toLocaleLowerCase()}_${this.data_.name.toLocaleLowerCase()}_${this.data_.second_name.toLocaleLowerCase()}_${this.uuid}` }
 
   /**
    * Array of attached cards codes
@@ -232,7 +204,7 @@ class StaffModel {
   get cards() { return this.data_.cards }
 
   /**
-   * Write employee to database
+   * Create new employee in database. Returns error if employee already exists
    * @returns {Promise<StaffModel>} promise with this or error
    */
   create() {
@@ -361,7 +333,7 @@ class StaffModel {
   }
 
   /**
-   * Delete user from database
+   * Delete employee from database
    * @returns {Promise} empty promise or error
    */
   delete() {

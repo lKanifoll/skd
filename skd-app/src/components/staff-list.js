@@ -37,10 +37,11 @@ class StaffList {
         if (staff.length === 0) {
           this.success = "Ничего не найдено"
         }
-        this.cerateStaffTable()
+        this.createStaffTable()
       }).catch(err => {
         this.error = `Ошибка поиска: ${err.message}`
         this.staff_ = []
+        this.createStaffTable()
       })
   }
 
@@ -55,7 +56,7 @@ class StaffList {
       })
   }
 
-  cerateStaffTable() {
+  createStaffTable() {
     this.staffTable_ = m('table', { class: 'table table-hover' }, [
       m('thead', { class: 'thead-dark' }, m('tr', thead.map((item, idx) => {
         return m('th', { key: `thead#${idx}`, scope: 'col' }, item)

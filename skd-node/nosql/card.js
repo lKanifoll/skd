@@ -37,32 +37,7 @@ class CardModel {
   * @returns {Promise<CardModel[]>} promise with array of cards
   */
   static readAll() {
-    const cursor = '0'
-    const cards = []
-    return new Promise((resolve, reject) => {
-      Util.scan(db, cursor, 'card:*', cards, err => {
-        if (err) {
-          reject(new Error(`Error scanning db for cards: ${err}`))
-        } else {
-          resolve(cards)
-        }
-      })
-    }).then(() => {
-      const promises = []
-      cards.forEach(card => {
-        promises.push(new Promise((resolve, reject) => {
-          db.hgetall(card, (err, result) => {
-            if (err) {
-              reject(new Error(`Error getting card ${card} from db: ${err}`))
-            } else {
-              resolve(new CardModel(result))
-            }
-          })
-        }))
-      })
-
-      return Promise.all(promises)
-    })
+    return Util.scanModels(db, 'card:', CardModel, 'card')
   }
 
   /**
@@ -71,19 +46,7 @@ class CardModel {
    * @returns {Promise<CardModel>} promise with instance of CardModel or error
    */
   static findById(code) {
-    return new Promise((resolve, reject) => {
-      db.hgetall(`card:${code}`, (err, result) => {
-        if (err) {
-          reject(new Error(`Error getting card ${code} from db: ${err}`))
-        } else {
-          if (result && result.length !== 0) {
-            resolve(new CardModel(result))
-          } else {
-            resolve(null)
-          }
-        }
-      })
-    })
+    return Util.readModel(db, `card:${code}`, CardModel, 'card')
   }
 
   /**

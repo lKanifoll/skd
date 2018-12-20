@@ -29,3 +29,24 @@ put:
       description: Successfully modified device
       schema:
         $ref: '../definitions/status.yaml'
+
+delete:
+  description: Deletes device with specified UUID
+  parameters:
+  - in: path
+    name: uuid
+    required: true
+    type: string
+  responses:
+    200:
+      description: Successfully deleted device
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: UUID is not valid
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Internal server error
+      schema:
+        $ref: '../definitions/status.yaml'

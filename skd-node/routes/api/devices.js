@@ -56,8 +56,8 @@ router.put('/:uuid', (req, res) => {
     return
   }
 
-  if (!req.param.uuid !== req.body.uuid) {
-    const message = `UUID from path (${req.param.uuid}) and body (${req.body.uuid}) mismatch!`
+  if (req.params.uuid !== req.body.uuid) {
+    const message = `UUID from path (${req.params.uuid}) and body (${req.body.uuid}) mismatch!`
     log.error(message)
     res.status(400).json({ success: false, message: message })
   }
@@ -78,13 +78,37 @@ router.put('/:uuid', (req, res) => {
       }
     })
     .catch(err => {
-      log.error(`Error modifying device ${req.parms.uuid}: ${err.message}`)
+      log.error(`Error modifying device ${req.params.uuid}: ${err.message}`)
       res.status(500).json({ success: false, message: err.message})
     })
 })
 
-router.delete('/:uuid', (_req, res) => {
-  res.status(501).json({ success: false, message: 'Method not implemented yet' })
+/**
+ * Delete device by uuid
+ */
+router.delete('/:uuid', (req, res) => {
+  log = intel.getLogger('SERVER.API.DEVICE.DELETE')
+
+  if (!validator.isUUID(req.params.uuid)) {
+    const message = `${req.params.uuid} is not a valid UUID`
+    log.error(`Error deleting device: ${message}`)
+    res.status(400).json({ success: false, message: message })
+    return
+  }
+
+  DeviceModel.findById(req.params.uuid)
+    .then(device => {
+      log.debug(`Deleting device ${device.uuid}`)
+      return device.delete()
+    })
+    .then(() => {
+      log.info(`Successfully deleted device ${req.params.uuid}`)
+      res.status(200).json({ success: true })
+    })
+    .catch(err => {
+      log.error(`Error deleting device ${req.params.uuid}: ${err.message}`)
+      res.status(500).json({ success: false, message: err.message })
+    })
 })
 
 module.exports = router

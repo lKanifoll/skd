@@ -6,3 +6,7 @@
   $ref: './cards.yaml'
 /cards/{code}:
   $ref: './cards-code.yaml'
+/devices:
+  $ref: './devices.yaml'
+/devices/{uuid}:
+  $ref: './device-uuid.yaml'

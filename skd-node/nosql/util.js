@@ -10,7 +10,7 @@ class Util {
   /**
    * Util.scan callback called on completeon or error
    * @see module:nosql/util~Util.scan
-   * @callback module:nosql/util~Util#scanCallback
+   * @callback module:nosql/util~Util.scan#scanCallback
    * @param {Object} error - error object or null
    * @param {string[]} result - results of redis scan command
    */
@@ -36,6 +36,76 @@ class Util {
           Util.scan(db, cursor, pattern, out, callback)
         }
       }
+    })
+  }
+
+
+  /**
+   * Scan and read models instances from db
+   * @param  {object} db              - redis handler
+   * @param  {string} namespace       - namespace to scan in
+   * @param  {function} Model         - model class prototype
+   * @param  {string} [name='object'] - model instance name for error message
+   * @return {[type]}                 promise with array of models instances or error
+   */
+  static scanModels(db, namespace, Model, name) {
+    return new Promise((resolve, reject) => {
+      const found = []
+      const match = `${namespace}*`
+      Util.scan(db, '0', match, found, err => {
+        if (err) {
+          reject(new Error(`Error scanning db with '${match}': ${err}`))
+        } else {
+          resolve(found)
+        }
+      })
+    }).then(found => {
+      return Util.readModels(db, found, Model, name)
+    })
+  }
+
+  /**
+   * Read nultiple models instances from db
+   * @param  {object} db               - redis database handler
+   * @param  {string[]} keys           - array of instances keys
+   * @param  {function} Model          - model class prototype
+   * @param  {string} [name='object']  - model instance name for error message
+   * @return {Promise<Model[]>}        promise with array of model instances or error
+   */
+  static readModels(db, keys, Model, name) {
+    const promises = []
+    keys.forEach(key => {
+      promises.push(Util.readModel(db, key, Model, name))
+    })
+    return Promise.all(promises)
+      .then(instances => {
+        // Filter dangling instances if any
+        return instances.filter(instance => { return instance !== null })
+      })
+  }
+
+  /**
+   * Read model instance from db
+   * @param  {object} db               - redis database handler
+   * @param  {string} key              - model instance key
+   * @param  {function} Model          - model class prototype
+   * @param  {string} [name='object']  - model instance name for error message
+   * @return {Promise<Model>}          promise with model instance or null or error
+   */
+  static readModel(db, key, Model, name) {
+    if (!name) { name = 'object' }
+    return new Promise((resolve, reject) => {
+      db.hgetall(key, (err, result) => {
+        if (err) {
+          reject(new Error(`Error getting ${name} ${key} from db: ${err}`))
+        } else {
+          if (result && typeof result === 'object') {
+            resolve(new Model(result))
+          } else {
+            resolve(null)
+          }
+        }
+      })
     })
   }
 

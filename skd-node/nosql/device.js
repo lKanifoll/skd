@@ -17,11 +17,12 @@ const db = redis.createClient(config.redis_config)
 db.on('error', err => log.error(`Redis error: ${err}`))
 
 /**
- * @class DeviceModel represents device
+ * Class DeviceModel represents device
+ * @alias DeviceModel
  */
 class DeviceModel {
   /**
-   * @typedef module:nosql/device~DeviceModel#DeviceParameters
+   * @typedef DeviceModel.DeviceParameters
    * @type {Object}
    * @property {string} controller   - device host controller serial number
    * @property {string} address      - device address on host controller bus
@@ -34,31 +35,7 @@ class DeviceModel {
    * @return {Promise<DeviceModel[]>} promise with array of devices or error
    */
   static readAll() {
-    return new Promise((resolve, reject) => {
-      let cursor = '0'
-      let devices = []
-      Util.scan(db, cursor, 'device:*', devices, err => {
-        if (err) {
-          reject(new Error(`Error scanning db for devices: ${err}`))
-        } else {
-          resolve(devices)
-        }
-      })
-    }).then(devices => {
-      const promises = []
-      devices.forEach(id => {
-        promises.push(new Promise((resolve, reject) => {
-          db.hgetall(id, (err, result) => {
-            if (err) {
-              reject(new Error(`Error getting ${id} data: ${err}`))
-            } else {
-              resolve(new DeviceModel(result))
-            }
-          })
-        }))
-      })
-      return Promise.all(promises)
-    })
+    return Util.scanModels(db, 'device:', DeviceModel, 'device')
   }
 
   /**
@@ -67,21 +44,12 @@ class DeviceModel {
    * @return {Promise<DeviceModel>}      promise with found device, null or error
    */
   static findById(uuid) {
-    return new Promise((resolve, reject) => {
-      db.hgetall(`device:${uuid}`, (err, result) => {
-        if (err) {
-          reject(`Error getting device:${this.uuid} data from redis: ${err}`)
-        } else {
-          if (result) { return resolve(new DeviceModel(result)) }
-          else { return resolve(null)}
-        }
-      })
-    })
+    return Util.readModel(db, `device:${uuid}`, DeviceModel, 'device')
   }
 
   /**
    * Constructs DeviceModel object
-   * @param {module:nosql/device~DeviceModel#DeviceParameters} data - device parameters
+   * @param {DeviceModel.DeviceParameters} data - device parameters
    */
   constructor(data) {
     if (data) { this.data_ = data }
@@ -89,7 +57,7 @@ class DeviceModel {
       /**
        * Raw device data
        * @private
-       * @type {module:nosql/device~DeviceModel#DeviceParameters}
+       * @type {DeviceModel.DeviceParameters}
        */
       this.data_ = {
         uuid: uuid(),
@@ -132,8 +100,44 @@ class DeviceModel {
   get access_point() { return this.data_.access_point }
 
   /**
+   * Update device with new data
+   * @param  {DeviceModel.DeviceParameters} data - updated parameters
+   * @return {Promise}      empty promise or error
+   */
+  update(data) {
+    this.data_ = data
+    return this.record()
+  }
+
+  /**
+   * Record device data to db
+   * @return {Promise} empty promise or error
+   */
+  record() {
+    return new Promise((resolve, reject) => {
+      db.hmset(`device:${this.uuid}`, this.data_, err => {
+        if (err) { reject(new Error(`Error recording device data: ${err}`)) }
+        else { resolve() }
+      })
+    })
+  }
+
+  /**
+   * Delete device from db
+   * @return {Promise} empty promise or error
+   */
+  delete() {
+    return new Promise((resolve, reject) => {
+      db.del(`device:${this.uuid}`, err => {
+        if (err) { reject(new Error(err)) }
+        else { resolve() }
+      })
+    })
+  }
+
+  /**
    * Get JSON representation of DeviceModel
-   * @return {module:nosql/device~DeviceModel#DeviceParameters} raw device data
+   * @return {DeviceModel.DeviceParameters} raw device data
    */
   json() {
     return this.data_
