@@ -1,0 +1,26 @@
+type: object
+required:
+  - uuid
+  - name
+  - side_a_reader
+  - side_b_reader
+  - side_a_terra
+  - side_b_terra
+  - devices
+properties:
+  uuid:
+    type: string
+  name:
+    type: string
+  side_a_reader:
+    type: string
+  side_b_reader:
+    type: string
+  side_a_terra:
+    type: string
+  side_b_terra:
+    type: string
+  devices:
+    type: array
+    items:
+      type: string

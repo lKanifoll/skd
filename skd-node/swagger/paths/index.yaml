@@ -9,4 +9,8 @@
 /devices:
   $ref: './devices.yaml'
 /devices/{uuid}:
-  $ref: './device-uuid.yaml'
+  $ref: './devices-uuid.yaml'
+/access_points:
+  $ref: './access_points.yaml'
+/access_points/{uuid}:
+  $ref: './access_points-uuid.yaml'

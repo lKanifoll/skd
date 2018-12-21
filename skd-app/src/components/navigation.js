@@ -7,10 +7,10 @@ const menus = [
     { name: 'Поиск', href: '/staff' },
     { name: 'Добавить', href: '/staff/add' }
   ] },
-  { path: 'visitors', name: 'Посетители', submenus: [
-    { name: 'Поиск', href: '/visitors' },
-    { name: 'Создать заявку', href: '/staff/add' }
-  ] }
+  // { path: 'visitors', name: 'Посетители', submenus: [
+  //   { name: 'Поиск', href: '/visitors' },
+  //   { name: 'Создать заявку', href: '/staff/add' }
+  // ] }
 ]
 
 export default class Navigation {

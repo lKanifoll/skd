@@ -11,4 +11,5 @@ describe('all', () => {
   require(path.join(__dirname, './cards'))
   require(path.join(__dirname, './staff'))
   require(path.join(__dirname, './devices'))
+  require(path.join(__dirname, './access_points'))
 })

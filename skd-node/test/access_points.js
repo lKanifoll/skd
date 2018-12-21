@@ -1,0 +1,135 @@
+process.env.NODE_ENV = 'test'
+
+const chai = require('chai')
+const chaiHttp = require('chai-http')
+const path = require('path')
+const server = require(path.join(__dirname, '../server'))
+const should = chai.should()
+const redis = require('redis')
+const config = require('config')
+const intel = require('intel')
+const uuid = require('uuid/v1')
+
+chai.use(chaiHttp)
+
+const db = redis.createClient(config.redis_main)
+const log = intel.getLogger('TEST.CARDS')
+db.on('error', err => { log.error(`Redis error: ${err}`) })
+
+const testDevice1 = {
+  uuid: uuid(),
+  controller: config.serial,
+  address: '0x998877',
+  type: 'reader',
+  access_point: ''
+}
+
+const testDevice2 = {
+  uuid: uuid(),
+  controller: config.serial,
+  address: '0x112233',
+  type: 'reader',
+  access_point: ''
+}
+
+const testPoint = {
+  uuid: uuid(),
+  name: 'Дверь в туалет',
+  side_a_reader: testDevice1.uuid,
+  side_b_reader: testDevice2.uuid,
+  side_a_terra: 'Офис',
+  side_b_terra: 'Туалет',
+  devices: []
+}
+
+const update = {
+  uuid: testPoint.uuid,
+  name: 'Дверь из проходной в офис',
+  side_a_reader: testPoint.side_a_reader,
+  side_b_reader: uuid(),
+  side_a_terra: 'Офис',
+  side_b_terra: 'Проходная',
+  devices: []
+}
+
+
+describe('access_points', () => {
+  before(done => {
+    db.flushdb(err => {
+      if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
+      done()
+    })
+  })
+
+  after(done => {
+    db.flushdb(err => {
+      if (err) { throw new Error(`Error flushing redis after testing: ${err}`) }
+      done()
+    })
+  })
+
+  it('sould add new access point on /v1/access_points POST', done => {
+    chai.request(server).post('/v1/access_points').send(testPoint).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(201)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('sould get all access points on /v1/access_points GET', done => {
+    chai.request(server).get('/v1/access_points').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.deep.equal(testPoint)
+      done()
+    })
+  })
+
+  it('should modify access point on /v1/access_points/<UUID> PUT', done => {
+    chai.request(server).put(`/v1/access_points/${testPoint.uuid}`).send(update).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get access point on /v1/access_points/<UUID> GET', done => {
+    chai.request(server).get(`/v1/access_points/${testPoint.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.deep.equal(update)
+      done()
+    })
+  })
+
+  it('should delete access point on /v1/access_points/<UUID> DELETE', done => {
+    chai.request(server).delete(`/v1/access_points/${testPoint.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+})

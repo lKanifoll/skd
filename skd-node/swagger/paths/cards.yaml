@@ -11,10 +11,7 @@ get:
     400:
       description: Invalid request
       schema:
-        type: object
-        properties:
-          message:
-            type: string
+        $ref: '../definitions/status.yaml'
 post:
   description: Add new card to system
   parameters:

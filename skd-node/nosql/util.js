@@ -109,6 +109,26 @@ class Util {
     })
   }
 
+  /**
+   * Test two arrays on equality
+   * @param  {array}  arr1 - first array
+   * @param  {array}  arr2 - second array
+   * @returns {Boolean}        equal or not
+   */
+  static checkArraysEqual(arr1, arr2) {
+    if (arr1.length !== arr2.length) {
+      return false
+    }
+
+    for (let i = 0; i < arr1.length; ++i) {
+      if (arr1[i] !== arr2[i]) {
+        return false
+      }
+    }
+
+    return true
+  }
+
 }
 
 module.exports = Util

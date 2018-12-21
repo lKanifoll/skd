@@ -2,8 +2,9 @@ const router = require('express').Router()
 const intel = require('intel')
 const validator = require('validator')
 const path = require('path')
+const RequestError = require(path.join(__dirname, '../../util/request-error'))
 
-const AccessPointModel = require(path.json(__dirname, '../../nosql/access-point'))
+const AccessPointModel = require(path.join(__dirname, '../../nosql/access-point'))
 
 /**
  * Get all access points in system
@@ -54,25 +55,90 @@ router.post('/', (req, res) => {
   const log = intel.getLogger('SERVER.API.ACCESS_POINT.POST')
 
   const point = new AccessPointModel(req.body)
-  point.record()
+  point.create()
     .then(() => {
       log.info(`Successfully added new access point ${JSON.stringify(point.json())}`)
-      res.status(200).json({ success: true })
+      res.status(201).json({ success: true })
     })
     .catch(err => {
+      if (err.status) { res.status(err.status) }
+      else { res.status(500) }
       log.error(`Error posting new access_point: ${err.message}`)
-      res.status(500).json({ success: false, message: err.message })
+      res.json({ success: false, message: err.message })
     })
 })
 
 /**
  * Modify access point
  */
-router.put('/:uuid', (_req, res) => {
+router.put('/:uuid', (req, res) => {
   const log = intel.getLogger('SERVER.API.ACCESS_POINT.PUT')
 
-  log.error('Not implemented')
-  res.status(501).json({ success: false, message: 'Not implemented'})
+  if (!validator.isUUID(req.params.uuid)) {
+    const message = `${req.params.uuid} is not valid UUID`
+    log.error(message)
+    res.status(400).json({ success: false, message: message })
+    return
+  }
+
+  if (req.params.uuid !== req.body.uuid) {
+    const message = `UUID from path (${req.params.uuid}) and body (${req.body.uuid}) mismatch!`
+    log.error(message)
+    res.status(400).json({ success: false, message: message })
+    return
+  }
+
+  AccessPointModel.findById(req.params.uuid)
+    .then(point => {
+      if (point) {
+        return point.update(req.body)
+      } else {
+        return Promise.reject(new RequestError(404, `Access point ${req.params.uuid} does not exist`))
+      }
+    })
+    .then(() => {
+      res.status(200).json({ success: true })
+    })
+    .catch(err => {
+      if (err.status) { res.status(err.status) }
+      else { res.status(500) }
+      log.error(`Error modifying access point ${req.params.uuid}: ${err.message}`)
+      res.json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Delete access point
+ */
+router.delete('/:uuid', (req, res) => {
+  const log = intel.getLogger(`SERVER.API.ACCESS_POINT.${req.params.uuid}`)
+
+  if (!validator.isUUID(req.params.uuid)) {
+    const message = `${req.params.uuid} is not valid UUID`
+    log.error(message)
+    res.status(400).json({ success: false, message: message })
+    return
+  }
+
+  log.debug(`Deleting access point ${req.params.uuid}`)
+
+  AccessPointModel.findById(req.params.uuid)
+    .then(point => {
+      if (point) {
+        return point.delete()
+      } else {
+        return Promise.reject(new RequestError(404, `Access point ${req.params.uuid} does not exist`))
+      }
+    })
+    .then(() => {
+      res.status(200).json({ success: true })
+    })
+    .catch(err => {
+      if (err.status) { res.status(err.status) }
+      else { res.status(500) }
+      log.error(`Error deleting access point ${req.params.uuid}: ${err.message}`)
+      res.json({ success: false, message: err.message })
+    })
 })
 
 module.exports = router

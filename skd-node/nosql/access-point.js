@@ -16,13 +16,196 @@ const log = intel.getLogger('SERVER.MODEL.ACCESS_POINT')
 const db = redis.createClient(config.redis_main)
 db.on('error', err => log.error(`Redis error: ${err}`))
 
-/** Class AccessPointModel represents access point */
+/**
+ * Class AccessPointModel represents access point
+ * @alias AccessPointModel
+ */
 class AccessPointModel {
+  /**
+   * typedef AccessPointModel.AccessPointParameters
+   * @type {Object}
+   * @property {string} uuid
+   * @property {string} name
+   * @property {string} side_a_reader - side A reader UUID
+   * @property {string} side_b_reader - side B reader UUID
+   * @property {string} side_a_terra  - side A territory
+   * @property {string} side_b_terra  - side B territory
+   * @property {string[]} devices     - attached devices including readers
+   */
+
+  /**
+   * Read all access points from database
+   * @return {Promise<AccessPointModel[]} - promise with array of access points or error
+   */
   static readAll() {
+    return Util.scanModels(db, `access_point:`, AccessPointModel, 'access point')
+  }
+
+  /**
+   * Find access point by UUID
+   * @param  {string} uuid - UUID to search
+   * @return {Promise<AccessPointModel>}      promise with found access point or null or error
+   */
+  static findById(uuid) {
+    return Util.readModel(db, `access_point:${uuid}`, AccessPointModel, 'access point')
+  }
+
+  /**
+   * Constructs new access point from AccessPointParameters. Parameters can have
+   * devices array or multiple device:<UUID> fields. In second case device fields
+   * will be converted to devices array
+   * @param {AccessPointModel} data - access point parameters
+   */
+  constructor(data) {
+    this.data_ = { uuid: uuid() }
+
+    Object.assign(this.data_, data)
+    if (!data.devices) {
+      this.data_.devices = []
+      Object.keys(this.data_).forEach(key => {
+        if(key.includes('device:')) {
+          this.data_.devices.push(this.data_[key])
+          delete this.data_[key]
+        }
+      })
+    }
+  }
+
+  /** @type {string} */
+  get uuid() { return this.data_.uuid }
+  /** @type {string} */
+  get name() { return this.data_.name }
+  /** @type {string[]} - array of attached devices UUIDs */
+  get name() { return this.data_.devices }
+
+  /**
+   * Record access point data to db
+   * @return {Promise} empty promise or error
+   */
+  record(multi) {
+    if (!multi) { multi = db.multi() }
     return new Promise((resolve, reject) => {
-      let result = []
-      Util.scan(db, '0', `access_point:*`, )
+      const args = [`access_point:${this.uuid}`]
+      Object.keys(this.data_).forEach(key => {
+        if (key === 'devices') {
+          this.data_[key].forEach(uuid => { args.push(`device:${uuid}`, uuid) })
+        } else {
+          args.push(key, this.data_[key])
+        }
+      })
+      // Set non-array properties
+      multi.hmset(args, err => {
+        if (err) { `Error recording access point ${this.uuid} data to db: ${err}` }
+      })
+      // Set devices
+      this.data_.devices.forEach(uuid => {
+        multi.hset(`device:${uuid}`, 'access_point', this.uuid, err => {
+          if (err) { log.error(`Error setting device ${uuid} access point to ${this.uuid}: ${err}`) }
+        })
+      })
+      multi.exec((err, result) => {
+        if (err) {
+          reject(new Error(`Error recording access point ${this.uuid} to db: ${err}`))
+        } else {
+          for (let res of result) {
+            if (res instanceof redis.RedisError) {
+              reject(new Error(`Error recording access point ${this.uuid} to db: ${res}`))
+              return
+            }
+            resolve()
+          }
+        }
+      })
     })
+  }
+
+  /**
+   * Create access point in db. Rejects error if access point already exists
+   * @return {Promise}  empty promise or error
+   */
+  create() {
+    return new Promise((resolve, reject) => {
+      db.exists(`access_point:${this.uuid}`, (err, result) => {
+        if (err) { reject(new Error(`Error testing access point ${this.uuid} for existance: ${err}`))}
+        else {
+          if (result === 0) {
+            resolve()
+          } else {
+            const err = new Error(`Access point ${this.uuid} already exists`)
+            err.status = 409
+            reject(err)
+          }
+        }
+      })
+    })
+    .then(() => {
+      return this.record()
+    })
+  }
+
+  /**
+   * Detach devices from this access point
+   * @private
+   * @param  {object} multi - redis multi object to send requests
+   */
+  detachDevices(multi) {
+    this.data_.devices.forEach(uuid => {
+      multi.hset(`device:${uuid}`, 'access_point', '', err => {
+        if (err) { log.error(`Error detaching device ${uuid} from ${this.uuid}: ${err}`) }
+      })
+    })
+  }
+
+  /**
+   * Update access point data
+   * @param  {AccessPointParameters} data - updated parameters
+   * @return {Promise}      empty promise or error
+   */
+  update(data) {
+    if (!Util.checkArraysEqual(this.data_.devices, data.devices)) {
+      const multi = db.multi()
+      this.detachDevices(multi)
+      this.data_ = data
+      return this.record(multi)
+    }
+
+    this.data_ = data
+    return this.record()
+  }
+
+  /**
+   * Delete access point from db
+   * @return {Promise} empty promise or error
+   */
+  delete() {
+    const multi = db.multi()
+    this.detachDevices(multi)
+    multi.del(`access_point:${this.uuid}`, err => {
+      if (err) { log.error(`Error deleting access point ${this.uuid}: ${err}`) }
+    })
+    return new Promise((resolve, reject) => {
+      multi.exec((err, result) => {
+        if (err) {
+          reject(new Error(`Error deleting access point ${this.uuid} from db: ${err}`))
+        } else {
+          for( let res of result ) {
+            if (res instanceof redis.RedisError) {
+              reject(new Error(`Error deleting access point ${this.uuid} from db: ${err}`))
+              return
+            }
+          }
+          resolve()
+        }
+      })
+    })
+  }
+
+  /**
+   * Get access point JSON representation
+   * @return {AccessPointParameters}
+   */
+  json() {
+    return this.data_
   }
 }
 

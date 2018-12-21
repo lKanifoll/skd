@@ -17,28 +17,6 @@ const log = intel.getLogger('SERVER.MODEL.STAFF')
 db.on('error', err => log.error(`Redis error: ${err}`))
 
 /**
- * Test two arrays on equality
- * @private
- * @static
- * @param  {array}  cards1 - first array
- * @param  {array}  cards2 - second array
- * @returns {Boolean}        equal or not
- */
-function isEqual(cards1, cards2) {
-  if (cards1.length !== cards2.length) {
-    return false
-  }
-
-  for (let i = 0; i < cards1.length; ++i) {
-    if (cards1[i] !== cards2[i]) {
-      return false
-    }
-  }
-
-  return true
-}
-
-/**
  * Class StaffModel represents employee
  * @alias StaffModel
  */
@@ -60,21 +38,7 @@ class StaffModel {
    * @returns {Promise<StaffModel[]>} promise with staff array
    */
   static readAll() {
-    return new Promise((resolve, reject) => {
-      // Get all staff entries
-      const staff = []
-      Util.scan(db, '0', 'staff:*', staff, err => {
-        if (err) {
-          reject(new Error(`Error scanning db for staff: ${err}`))
-        } else {
-          resolve(staff)
-        }
-      })
-    })
-    // Get all fields for every staff entry
-    .then(staff => {
-      return StaffModel.readStaffData(staff)
-    })
+    return Util.scanModels(db, 'staff:', StaffModel, 'employee')
   }
 
   /**
@@ -103,13 +67,13 @@ class StaffModel {
 
       // Setup scan match pattern
       if (options.department) {
-        match = `dep_${options.department}*`
+        match = `staff_dep_*${options.department}*`
       } else {
-        match = `sns_${options.surname}*`
+        match = `staff_sns_*${options.surname.toLocaleLowerCase()}*_*_*_*`
         if (options.name) {
-          match = `sns_${options.surname}_${options.name}*`
+          match = `staff_sns_*${options.surname.toLocaleLowerCase()}*_*${options.name.toLocaleLowerCase()}*_*_*`
           if (options.second_name) {
-            match = `sns_${options.surname}_${options.name}_${options.second_name}*`
+            match = `staff_sns_*${options.surname.toLocaleLowerCase()}*_*${options.name.toLocaleLowerCase()}*_*${options.second_name.toLocaleLowerCase()}*_*`
           }
         }
       }
@@ -155,7 +119,9 @@ class StaffModel {
   }
 
   /**
-   * Creates new employee from db data.
+   * Creates new employee from db data. StaffParameters can have cards array
+   * or multiple fields with keys card:<UUID>. In second case, card fields
+   * converted to cards array
    * Converts attached cards ({@link CardModel}) to cards codes array
    * @param {StaffModel.StaffParameters} data - db data with key value pairs describing employee
    */
@@ -192,9 +158,9 @@ class StaffModel {
   /** @type {string} */
   get department() { return this.data_.department }
   /** @type {string} */
-  get department_search_key()  { return `dep_${this.department.toLowerCase()}_${this.uuid}` }
+  get department_search_key()  { return `staff_dep_${this.department.toLocaleLowerCase()}_${this.uuid}` }
   /** @type {string} */
-  get name_search_key() { return `sns_${this.data_.surname.toLocaleLowerCase()}_${this.data_.name.toLocaleLowerCase()}_${this.data_.second_name.toLocaleLowerCase()}_${this.uuid}` }
+  get name_search_key() { return `staff_sns_${this.data_.surname.toLocaleLowerCase()}_${this.data_.name.toLocaleLowerCase()}_${this.data_.second_name.toLocaleLowerCase()}_${this.uuid}` }
 
   /**
    * Array of attached cards codes
@@ -217,7 +183,7 @@ class StaffModel {
           if (result === 0) {
             resolve()
           } else {
-            const err = new Error(`Employee #${this.uuid} already exists`)
+            const err = new Error(`Employee ${this.uuid} already exists`)
             err.status = 409
             reject(err)
           }
@@ -259,7 +225,7 @@ class StaffModel {
         resolve()
       }
     }).then(() => {
-      if (isEqual(this.data_.cards, update.cards)) {
+      if (Util.checkArraysEqual(this.data_.cards, update.cards)) {
         return Promise.resolve()
       } else {
         return this.detachCards()
@@ -281,10 +247,9 @@ class StaffModel {
       const args = [key]
       Object.entries(this.data_).forEach(([key, value]) => {
         if (key === 'cards') {
-          value.forEach(code => { args.push(`card:${code}`); args.push(`${code}`) })
+          value.forEach(code => { args.push(`card:${code}`, `${code}`) })
         } else {
-          args.push(key)
-          args.push(value)
+          args.push(key, value)
         }
       })
       const multi = db.multi()
@@ -317,16 +282,13 @@ class StaffModel {
           if (err) {
             reject(new Error(`Error executing multi commands: ${err}`))
           } else {
-            let hasError = false
-            result.forEach(item => {
-              if (item instanceof redis.RedisError && !hasError) {
-                hasError = true
-                reject(new Error(`Error recording employee: ${item}`))
+            for (let res of result) {
+              if (res instanceof redis.RedisError) {
+                reject(new Error(`Error recording employee ${this.uuid} to db: ${res}`))
+                return
               }
-            })
-            if (!hasError) {
-              resolve()
             }
+            resolve()
           }
         })
     })
