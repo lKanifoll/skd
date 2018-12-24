@@ -3,6 +3,7 @@ required:
   - uuid
   - controller
   - address
+  - name
   # - is_online
   - access_point
 properties:
@@ -11,6 +12,8 @@ properties:
   controller:
     type: string
   address:
+    type: string
+  name:
     type: string
   # is_online:
   #   type: boolean

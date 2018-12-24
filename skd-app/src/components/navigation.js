@@ -11,6 +11,11 @@ const menus = [
   //   { name: 'Поиск', href: '/visitors' },
   //   { name: 'Создать заявку', href: '/staff/add' }
   // ] }
+  { path: 'devices', name: 'Устройства' },
+  { path: 'access_point', name: 'Точки прохода', submenus: [
+    { name: 'Редактировать', href: '/access_points' },
+    { name: 'Создать', href: '/access_points/add' }
+  ] },
 ]
 
 export default class Navigation {

@@ -6,12 +6,18 @@ import CardsView from './views/cards'
 import CardView from './views/card'
 import StaffView from './views/staff'
 import EmployeeView from './views/employee'
-import StaffAdd from './views/staff-add'
+import StaffAddView from './views/staff-add'
+import DevicesView from './views/devices'
+import AccessPointsView from './views/access-points'
+import AccessPointsAddView from './views/access-points-add'
 
 m.route(document.body, '/cards', {
   '/cards': CardsView,
   '/cards/:code': CardView,
   '/staff': StaffView,
-  '/staff/add': StaffAdd,
-  '/staff/:uuid': EmployeeView
+  '/staff/add': StaffAddView,
+  '/staff/:uuid': EmployeeView,
+  '/devices': DevicesView,
+  '/access_points': AccessPointsView,
+  '/access_points/add': AccessPointsAddView
 })

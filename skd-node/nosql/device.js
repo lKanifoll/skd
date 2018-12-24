@@ -92,6 +92,9 @@ class DeviceModel {
    */
   get type() { return this.data_.type }
 
+  /** @type {string} */
+  get name() { return this.data_.name }
+
   /**
    * Attached access point UUID
    * @see module:nosql/access_point~AccessPointModel

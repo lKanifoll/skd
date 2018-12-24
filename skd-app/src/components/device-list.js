@@ -1,0 +1,138 @@
+'use strict'
+import m from 'mithril'
+import DeviceModel from '../models/device'
+
+export default class DeviceList {
+  constructor() {
+    this.mCtrlDevices_ = new Map()
+    this.status_ = m('div')
+  }
+
+  oncreate() {
+    this.status_ = m('div')
+    DeviceModel.loadAll()
+      .then(devices => {
+        this.mCtrlDevices_.clear()
+        devices.forEach(device => {
+          let array = this.mCtrlDevices_.get(device.controller)
+          if (!array) {
+            array = []
+            this.mCtrlDevices_.set(device.controller, array)
+          }
+          array.push(device)
+        })
+        if (this.mCtrlDevices_.size === 0) {
+          this.success = 'Нет подключённых устройств'
+        } else {
+          // Sort devices by name
+          this.mCtrlDevices_.forEach(value => {
+            value.sort((a, b) => {
+              if (a.address > b.address) { return 1 }
+              else if (a.address < b.address) { return -1 }
+              else { return 0 }
+            })
+          })
+        }
+      })
+      .catch(err => {
+        this.error = `Не удалось загрузить список устройств: ${err.message}`
+      })
+  }
+
+  set success(message) {
+    this.status_ = m('div', { class: 'alert  alert-success', role: 'alert' }, message)
+  }
+
+  set error(message) {
+    this.status_ = m('div', { class: 'alert  alert-danger', role: 'alert' }, message)
+  }
+
+  saveModifiedDevices(devices) {
+    this.status_ = m('div')
+    const promises = []
+    devices.forEach(device => {
+      if (device.modifyed) {
+        promises.push(device.save())
+      }
+    })
+    if (promises.length) {
+      Promise.all(promises)
+      .then(() => { this.success = `Изменения успешно сохранены` })
+      .catch(err => {
+        this.error = `Не удалось сохранить изменения: ${err.message}`
+        m.redraw()
+      })
+    } else {
+      this.success = `Нет изменений`
+    }
+  }
+
+  createDeviceInput(device) {
+    let access_point = device.access_point
+    if (!access_point) {
+      access_point = 'не привязано'
+    }
+
+    return m('form', { key: device.uuid }, [
+      m('div', { class: 'form-row align-items-center' }, [
+        // m('div', { class: 'col-auto'}, m('label', { for: `${device.uuid}.name` }, 'Устройство')),
+        m('div', { class: 'col-auto' },[
+          m('input', {
+            type: 'text',
+            class: 'form-control',
+            id: `${device.uuid}.name`,
+            value: device.name,
+            oninput: m.withAttr('value', (value) => { device.name = value; device.modifyed = true })
+          })
+        ]),
+        m('div', { class: 'col-auto' }, [
+          m('input', {
+            type: 'text',
+            class: 'form-control',
+            id: `${device.uuid}.address`,
+            disabled: true,
+            value: device.address
+          }),
+        ]),
+        m('div', { class: 'col-auto' }, m('input', {
+          type: 'text',
+          class: 'form-control',
+          id: `${device.uuid}.type`,
+          disabled: true,
+          value: device.type
+        })),
+        m('div', { class: 'col-auto' }, m('input', {
+          type: 'text',
+          class: 'form-control',
+          id: `${device.uuid}.access_point`,
+          disabled: true,
+          value: access_point
+        }))
+      ])
+    ])
+  }
+
+  createControllerCard(controller, devices) {
+    return m('div', { class: 'card' }, [
+      m('div', { class: 'card-header' },[
+        m('h5', `Контроллер ${controller}`, m('button', { class: 'btn btn-outline-dark float-right', onclick: () => { this.saveModifiedDevices(devices) } }, 'Сохранить')),
+      ]),
+      devices.map(device => {
+        return m('div', { class: 'card-body' }, [
+          this.createDeviceInput(device)
+        ])
+      })
+    ])
+  }
+
+  view() {
+    const cards = []
+    this.mCtrlDevices_.forEach((devices, controller) => {
+      cards.push(this.createControllerCard(controller, devices))
+    })
+    return m('device_list', [
+      this.status_,
+      cards
+    ])
+  }
+}

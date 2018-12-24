@@ -21,6 +21,7 @@ const testDevice = {
   controller: config.serial,
   address: '0x998877',
   type: 'reader',
+  name: 'reader 0x998877',
   access_point: ''
 }
 
@@ -29,6 +30,7 @@ const update = {
   controller: config.serial,
   address: '0x998877',
   type: 'reader',
+  name: 'reader of toilet door',
   access_point: uuid()
 }
 
