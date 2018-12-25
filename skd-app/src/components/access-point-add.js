@@ -7,16 +7,17 @@ export default class AccessPointAdd {
   constructor() {
     this.point_ = new AccessPointModel()
     this.readers_ = []
+    this.nonReaders_ = []
     this.status_ = m('div')
     this.fields_ = [
       { prop: 'uuid', name: 'ID', placeholder: 'UUID', disabled: true, oninput: null },
-      { prop: 'name', name: 'Имя', placeholder: 'Введите имя', disabled: false, oninput: (value) => { this.point_.name = value } },
-      { prop: 'trraA', name: 'Территория на стороне А', placeholder: 'Укажите территорию на стороне А', disabled: false, oninput: (value) => { this.point_.terraA = value } },
-      { prop: 'trraB', name: 'Территория на стороне B', placeholder: 'Укажите территорию на стороне Б', disabled: false, oninput: (value) => { this.point_.terraB = value } }
+      { prop: 'name', name: 'Имя', placeholder: 'Введите имя', disabled: false, oninput: value => { this.point_.name = value } },
+      { prop: 'trraA', name: 'Территория на стороне А', placeholder: 'Укажите территорию на стороне А', disabled: false, oninput: value => { this.point_.terraA = value } },
+      { prop: 'trraB', name: 'Территория на стороне B', placeholder: 'Укажите территорию на стороне Б', disabled: false, oninput: value => { this.point_.terraB = value } }
     ]
     this.selects_ = [
-      { prop: 'readerA', name: 'Считыватель на стороне А', options: this.readers_, oninput: (value) => { this.point_.readerA = value.uuid } },
-      { prop: 'readerB', name: 'Считыватель на стороне B', options: this.readers_, oninput: (value) => { this.point_.readerB = value.uuid } }
+      { prop: 'readerA', name: 'Считыватель на стороне А', options: this.readers_, oninput: value => { this.point_.readerA = value.uuid } },
+      { prop: 'readerB', name: 'Считыватель на стороне B', options: this.readers_, oninput: value => { this.point_.readerB = value.uuid } }
     ]
   }
 
@@ -31,10 +32,10 @@ export default class AccessPointAdd {
   createAccessPoint() {
     this.point_.create()
       .then(() => {
-        this.success = `Точка доступа ${this.point_.name} успешно создана`
+        this.success = `Точка прохода ${this.point_.name} успешно создана`
       })
       .catch(err => {
-        this.error = `Не удолось создать точку доступа: ${err.message}`
+        this.error = `Не удолось создать точку прохода: ${err.message}`
       })
   }
 
@@ -59,9 +60,9 @@ export default class AccessPointAdd {
 
   view() {
     return m('access_point_add', [
+      m('p', { class: 'h3 text-center' }, 'Создать точку прохода'),
       this.status_,
-      m('p', { class: 'h3 text-center' }, 'Создать точку доступа'),
-      m('form', [
+      m('div', [
         this.fields_.map(field => {
           return m('div', { class: 'form-group', key: field.prop }, [
             m('label', { for: field.prop }, field.name ),
@@ -78,12 +79,22 @@ export default class AccessPointAdd {
         }),
 
         this.selects_.map(select => {
-          // alert(JSON.stringify(select.options))
           return m('div', { class: 'form-group', key: select.prop }, [
-            m('label', { for: `select${select.prop}`}, select.name),
-            m('select', { class: 'form-control', id: `select${select.prop}` }, [
+            m('label', { for: `select_${select.prop}`}, select.name),
+            m('select', {
+              class: 'form-control',
+              id: `select${select.prop}`,
+              value: this.point_[select.prop],
+              key: select.prop,
+              oninput: m.withAttr('value', value => { this.point_[select.prop] = value })
+            }, [
+              m('option', { key: '123', value: '' }, ''),
               select.options.map(option => {
-                return m('option', option.name)
+                return m('option', {
+                  key: option.uuid,
+                  value: option.uuid,
+                  selected: option.uuid === this.point_[select.prop]
+                }, option.name)
               })
             ]),
           ])

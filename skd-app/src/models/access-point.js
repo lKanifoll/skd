@@ -38,7 +38,7 @@ export default class AccessPointModel {
         name: '',
         side_a_reader: '',
         side_b_reader: '',
-        sede_a_terra: '',
+        side_a_terra: '',
         side_b_terra: '',
         devices: []
       }
@@ -54,8 +54,18 @@ export default class AccessPointModel {
   get devices() { return this.data_.devices }
 
   set name(value)  { this.data_.name = value }
-  set readerA(uuid) { this.data_.side_a_reader = uuid }
-  set readerB(uuid) { this.data_.side_b_reader = uuid }
+  set readerA(uuid) {
+    if (uuid === this.data_.side_b_reader) {
+      this.data_.side_b_reader = ''
+    }
+    this.data_.side_a_reader = uuid
+  }
+  set readerB(uuid) {
+    if (uuid === this.data_.side_a_reader) {
+      this.data_.side_a_reader = ''
+    }
+    this.data_.side_b_reader = uuid
+  }
   set terraA(name) { this.data_.side_a_terra = name }
   set terraB(name) { this.data_.side_b_terra = name }
 
@@ -75,5 +85,11 @@ export default class AccessPointModel {
     return m.request({ method: 'DELETE', url: `/v1/access_points/${this.uuid}` })
       .then(() => { return Promise.resolve() })
       .catch(err => { return Promise.reject(new Error(`${err}`)) })
+  }
+
+  addDevice(uuid) {
+    if (!this.data_.devices.find(item => { return item === uuid })) {
+      this.data_.devices.push(uuid)
+    }
   }
 }

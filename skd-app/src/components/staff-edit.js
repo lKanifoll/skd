@@ -192,15 +192,18 @@ export default class Employee {
                 return
               }
               this.employee_.addCard(this.selectedCard_)
-              this.selectedCard_.user_uuid
+              this.selectedCard_.user_uuid = this.employee_.uuid
               this.freeCards_ = this.freeCards_.filter(card => { return !this.employee_.hasCard(card.code) })
               this.saveEmployee()
             }
           }, 'Добавить'),
         ]),
-        m('select', { class: 'form-control', oninput: m.withAttr('value', value => { this.selectedCard_ = value }) }, [
+        m('select', { class: 'form-control', oninput: m.withAttr('value', value => {
+          value = parseInt(value)
+          this.selectedCard_ = this.freeCards_.find(card => { return card.code === value })
+        }) }, [
           this.freeCards_.map((card, idx) => {
-            return m('option', { key: card.code, selected: idx === 0, value: card }, card.description)
+            return m('option', { key: card.code, selected: idx === 0, value: card.code }, card.description)
           })
         ])
       ]),

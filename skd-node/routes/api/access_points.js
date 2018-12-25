@@ -54,6 +54,7 @@ router.get('/:uuid', (req, res) => {
 router.post('/', (req, res) => {
   const log = intel.getLogger('SERVER.API.ACCESS_POINT.POST')
 
+  log.debug(`Creating new access point: ${JSON.stringify(req.body)}`)
   const point = new AccessPointModel(req.body)
   point.create()
     .then(() => {
@@ -97,6 +98,7 @@ router.put('/:uuid', (req, res) => {
       }
     })
     .then(() => {
+      log.debug(`Successfully updated access point ${req.params.uuid}`)
       res.status(200).json({ success: true })
     })
     .catch(err => {

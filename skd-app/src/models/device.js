@@ -24,6 +24,7 @@ export default class DeviceModel {
   get type() { return this.data_.type }
   get name() { return this.data_.name }
   get access_point() { return this.data_.access_point }
+  get description() { return `${this.data_.name} ${this.data_.address}`}
 
   set name(value) { return this.data_.name = value }
 

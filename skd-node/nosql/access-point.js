@@ -14,7 +14,9 @@ const Util = require(path.join(__dirname, './util'))
 
 const log = intel.getLogger('SERVER.MODEL.ACCESS_POINT')
 const db = redis.createClient(config.redis_main)
-db.on('error', err => log.error(`Redis error: ${err}`))
+const configDb = redis.createClient(config.redis_config)
+db.on('error', err => log.error(`Redis main db error: ${err}`))
+configDb.on('error', err => log.error(`Redis config db error: ${err}`))
 
 /**
  * Class AccessPointModel represents access point
@@ -84,38 +86,80 @@ class AccessPointModel {
    */
   record(multi) {
     if (!multi) { multi = db.multi() }
+    return this.attachDevices()
+      .then(() => {
+        return new Promise((resolve, reject) => {
+          const args = [`access_point:${this.uuid}`]
+          Object.keys(this.data_).forEach(key => {
+            if (key === 'devices') {
+              this.data_[key].forEach(uuid => { args.push(`device:${uuid}`, uuid) })
+            } else {
+              args.push(key, this.data_[key])
+            }
+          })
+          // Set non-array properties
+          multi.hmset(args, err => {
+            if (err) { `Error recording access point ${this.uuid} data to db: ${err}` }
+          })
+
+          // Send request pack to db
+          multi.exec((err, result) => {
+            if (err) {
+              reject(new Error(`Error recording access point ${this.uuid} to db: ${err}`))
+            } else {
+              for (let res of result) {
+                if (res instanceof redis.RedisError) {
+                  reject(new Error(`Error recording access point ${this.uuid} to db: ${res}`))
+                  return
+                }
+                resolve()
+              }
+            }
+          })
+        })
+      })
+  }
+
+  /**
+   * Attach devices to access point
+   * @return {Promise} empty promise or error
+   */
+  attachDevices() {
+    const devices = this.data_.devices.slice(0)
+    if (this.data_.side_a_reader) {
+      devices.push(this.data_.side_a_reader)
+    }
+    if (this.data_.side_b_reader) {
+      devices.push(this.data_.side_b_reader)
+    }
+
+    log.info(`Attaching ${devices.length} devices`)
+    if (devices.length === 0) {
+      return Promise.resolve()
+    }
+
     return new Promise((resolve, reject) => {
-      const args = [`access_point:${this.uuid}`]
-      Object.keys(this.data_).forEach(key => {
-        if (key === 'devices') {
-          this.data_[key].forEach(uuid => { args.push(`device:${uuid}`, uuid) })
-        } else {
-          args.push(key, this.data_[key])
-        }
-      })
-      // Set non-array properties
-      multi.hmset(args, err => {
-        if (err) { `Error recording access point ${this.uuid} data to db: ${err}` }
-      })
-      // Set devices
-      this.data_.devices.forEach(uuid => {
+      const multi = configDb.multi()
+      devices.forEach(uuid => {
         multi.hset(`device:${uuid}`, 'access_point', this.uuid, err => {
           if (err) { log.error(`Error setting device ${uuid} access point to ${this.uuid}: ${err}`) }
         })
       })
+
       multi.exec((err, result) => {
         if (err) {
-          reject(new Error(`Error recording access point ${this.uuid} to db: ${err}`))
+          reject(new Error(`Error attaching devices to access point ${this.uuid}: ${err}`))
         } else {
           for (let res of result) {
             if (res instanceof redis.RedisError) {
-              reject(new Error(`Error recording access point ${this.uuid} to db: ${res}`))
+              reject(new Error(`Error attaching devices to access point ${this.uuid}: ${res}`))
               return
             }
             resolve()
           }
         }
       })
+
     })
   }
 
@@ -145,13 +189,37 @@ class AccessPointModel {
 
   /**
    * Detach devices from this access point
-   * @private
-   * @param  {object} multi - redis multi object to send requests
+   * @return {Promise} empty promise or error
    */
-  detachDevices(multi) {
-    this.data_.devices.forEach(uuid => {
-      multi.hset(`device:${uuid}`, 'access_point', '', err => {
-        if (err) { log.error(`Error detaching device ${uuid} from ${this.uuid}: ${err}`) }
+  detachDevices() {
+    const devices = this.data_.devices.slice(0)
+    if (this.data_.side_a_reader) {
+      devices.push(this.data_.side_a_reader)
+    }
+    if (this.data_.side_b_reader) {
+      devices.push(this.data_.side_b_reader)
+    }
+
+    return new Promise((resolve, reject) => {
+      const multi = configDb.multi()
+      devices.forEach(uuid => {
+        multi.hset(`device:${uuid}`, 'access_point', '', err => {
+          if (err) { log.error(`Error detaching device ${uuid} from ${this.uuid}: ${err}`) }
+        })
+      })
+
+      multi.exec((err, result) => {
+        if (err) {
+          reject(new Error(`Error attaching devices to access point ${this.uuid}: ${err}`))
+        } else {
+          for (let res of result) {
+            if (res instanceof redis.RedisError) {
+              reject(new Error(`Error attaching devices to access point ${this.uuid}: ${err}`))
+              return
+            }
+          }
+          resolve()
+        }
       })
     })
   }
@@ -162,15 +230,20 @@ class AccessPointModel {
    * @return {Promise}      empty promise or error
    */
   update(data) {
-    if (!Util.checkArraysEqual(this.data_.devices, data.devices)) {
-      const multi = db.multi()
-      this.detachDevices(multi)
-      this.data_ = data
-      return this.record(multi)
+    if (Util.checkArraysEqual(this.data_.devices, data.devices)
+        && data.side_a_reader === data.side_b_reader
+        && data.side_b_reader === data.side_b_reader) {
+      return this.record()
+    } else {
+      return this.detachDevices()
+        .then(() => {
+          return this.attachDevices()
+        })
+        .then(() => {
+          this.data_ = data
+          return this.record()
+        })
     }
-
-    this.data_ = data
-    return this.record()
   }
 
   /**
@@ -179,23 +252,25 @@ class AccessPointModel {
    */
   delete() {
     const multi = db.multi()
-    this.detachDevices(multi)
-    multi.del(`access_point:${this.uuid}`, err => {
-      if (err) { log.error(`Error deleting access point ${this.uuid}: ${err}`) }
-    })
-    return new Promise((resolve, reject) => {
-      multi.exec((err, result) => {
-        if (err) {
-          reject(new Error(`Error deleting access point ${this.uuid} from db: ${err}`))
-        } else {
-          for( let res of result ) {
-            if (res instanceof redis.RedisError) {
-              reject(new Error(`Error deleting access point ${this.uuid} from db: ${err}`))
-              return
+    this.detachDevices()
+    .then(() => {
+      multi.del(`access_point:${this.uuid}`, err => {
+        if (err) { log.error(`Error deleting access point ${this.uuid}: ${err}`) }
+      })
+      return new Promise((resolve, reject) => {
+        multi.exec((err, result) => {
+          if (err) {
+            reject(new Error(`Error deleting access point ${this.uuid} from db: ${err}`))
+          } else {
+            for( let res of result ) {
+              if (res instanceof redis.RedisError) {
+                reject(new Error(`Error deleting access point ${this.uuid} from db: ${err}`))
+                return
+              }
             }
+            resolve()
           }
-          resolve()
-        }
+        })
       })
     })
   }

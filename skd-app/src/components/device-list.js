@@ -1,16 +1,21 @@
 'use strict'
 import m from 'mithril'
 import DeviceModel from '../models/device'
+import AccessPointModel from '../models/access-point'
 
 export default class DeviceList {
   constructor() {
     this.mCtrlDevices_ = new Map()
     this.status_ = m('div')
+    this.points_ = new Map()
   }
 
   oncreate() {
-    this.status_ = m('div')
-    DeviceModel.loadAll()
+    AccessPointModel.loadAll()
+      .then(points => {
+        points.forEach(point => { this.points_.set(point.uuid, point.name) })
+        return DeviceModel.loadAll()
+      })
       .then(devices => {
         this.mCtrlDevices_.clear()
         devices.forEach(device => {
@@ -68,15 +73,14 @@ export default class DeviceList {
   }
 
   createDeviceInput(device) {
-    let access_point = device.access_point
+    let access_point = this.points_.get(device.access_point)
     if (!access_point) {
       access_point = 'не привязано'
     }
 
     return m('form', { key: device.uuid }, [
       m('div', { class: 'form-row align-items-center' }, [
-        // m('div', { class: 'col-auto'}, m('label', { for: `${device.uuid}.name` }, 'Устройство')),
-        m('div', { class: 'col-auto' },[
+        m('div', { class: 'col-lg' },[
           m('input', {
             type: 'text',
             class: 'form-control',
@@ -101,7 +105,7 @@ export default class DeviceList {
           disabled: true,
           value: device.type
         })),
-        m('div', { class: 'col-auto' }, m('input', {
+        m('div', { class: 'col-lg' }, m('input', {
           type: 'text',
           class: 'form-control',
           id: `${device.uuid}.access_point`,

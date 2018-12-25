@@ -139,7 +139,7 @@ class StaffList {
     return m('staff_list', [
       this.status_,
       // Staff search form
-      m('form',
+      m('div',
         m('div', { class: 'form-row align-items-center' }, [
           m('div', { class: 'col-auto' },
             m('select', {
