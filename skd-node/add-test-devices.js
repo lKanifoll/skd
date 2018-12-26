@@ -52,6 +52,15 @@ const devices = [
     name: 'reader 0x443322',
     access_point: ''
   },
+
+  {
+    uuid: 'fbbf7294-30ed-49a4-9dc6-11a39c8f92fa',
+    controller: config.serial,
+    address: '0x556677',
+    type: 'lock',
+    name: 'lock 0x556677',
+    access_point: ''
+  },
 ]
 
 devices.forEach(device => {

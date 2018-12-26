@@ -188,13 +188,12 @@ export default class Employee {
             class: 'btn btn-outline-success',
             type: 'button',
             onclick: () => {
-              if (!this.selectedCard_) {
-                return
+              if (this.selectedCard_) {
+                this.employee_.addCard(this.selectedCard_)
+                this.selectedCard_.user_uuid = this.employee_.uuid
+                this.freeCards_ = this.freeCards_.filter(card => { return !this.employee_.hasCard(card.code) })
+                this.saveEmployee()
               }
-              this.employee_.addCard(this.selectedCard_)
-              this.selectedCard_.user_uuid = this.employee_.uuid
-              this.freeCards_ = this.freeCards_.filter(card => { return !this.employee_.hasCard(card.code) })
-              this.saveEmployee()
             }
           }, 'Добавить'),
         ]),

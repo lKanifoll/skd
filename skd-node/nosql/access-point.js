@@ -2,6 +2,7 @@
  * Device model module
  * @module nosql/access-point
  * @see module:nosql/access-point
+ * @see AccessPointModel
  * @see module:nosql/device
  */
 
@@ -11,6 +12,7 @@ const config = require('config')
 const uuid = require('uuid/v1')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
+const RequestError = require(path.join(__dirname, '../util/request-error'))
 
 const log = intel.getLogger('SERVER.MODEL.ACCESS_POINT')
 const db = redis.createClient(config.redis_main)
@@ -24,7 +26,7 @@ configDb.on('error', err => log.error(`Redis config db error: ${err}`))
  */
 class AccessPointModel {
   /**
-   * typedef AccessPointModel.AccessPointParameters
+   * @typedef AccessPointModel.AccessPointParameters
    * @type {Object}
    * @property {string} uuid
    * @property {string} name
@@ -37,7 +39,7 @@ class AccessPointModel {
 
   /**
    * Read all access points from database
-   * @return {Promise<AccessPointModel[]} - promise with array of access points or error
+   * @return {Promise<AccessPointModel.AccessPointParameters[]>} - promise with array of access points or error
    */
   static readAll() {
     return Util.scanModels(db, `access_point:`, AccessPointModel, 'access point')
@@ -56,7 +58,7 @@ class AccessPointModel {
    * Constructs new access point from AccessPointParameters. Parameters can have
    * devices array or multiple device:<UUID> fields. In second case device fields
    * will be converted to devices array
-   * @param {AccessPointModel} data - access point parameters
+   * @param {AccessPointModel.AccessPointParameters} data - access point parameters
    */
   constructor(data) {
     this.data_ = { uuid: uuid() }
@@ -77,7 +79,11 @@ class AccessPointModel {
   get uuid() { return this.data_.uuid }
   /** @type {string} */
   get name() { return this.data_.name }
-  /** @type {string[]} - array of attached devices UUIDs */
+
+  /**
+   * array of attached devices UUIDs
+   * @type {string[]}
+   */
   get name() { return this.data_.devices }
 
   /**
@@ -133,7 +139,7 @@ class AccessPointModel {
       devices.push(this.data_.side_b_reader)
     }
 
-    log.info(`Attaching ${devices.length} devices`)
+    log.debug(`Attaching ${devices.length} devices`)
     if (devices.length === 0) {
       return Promise.resolve()
     }
@@ -183,12 +189,15 @@ class AccessPointModel {
       })
     })
     .then(() => {
+      return this.checkDeviceCollision(this.data_.devices)
+    })
+    .then(() => {
       return this.record()
     })
   }
 
   /**
-   * Detach devices from this access point
+   * Detach devices
    * @return {Promise} empty promise or error
    */
   detachDevices() {
@@ -200,6 +209,8 @@ class AccessPointModel {
       devices.push(this.data_.side_b_reader)
     }
 
+    log.debug(`Detaching ${JSON.stringify(devices)}`)
+
     return new Promise((resolve, reject) => {
       const multi = configDb.multi()
       devices.forEach(uuid => {
@@ -210,11 +221,56 @@ class AccessPointModel {
 
       multi.exec((err, result) => {
         if (err) {
-          reject(new Error(`Error attaching devices to access point ${this.uuid}: ${err}`))
+          reject(new Error(`Error detaching devices to access point ${this.uuid}: ${err}`))
         } else {
           for (let res of result) {
             if (res instanceof redis.RedisError) {
-              reject(new Error(`Error attaching devices to access point ${this.uuid}: ${err}`))
+              reject(new Error(`Error detaching devices to access point ${this.uuid}: ${err}`))
+              return
+            }
+          }
+          resolve()
+        }
+      })
+
+    })
+    .then(() => {
+      const multi = db.multi()
+      this.data_.devices.forEach(uuid => {
+        multi.hdel(`access_point:${this.uuid}`, `device:${uuid}`, err => {
+          if (err) { log.error(`Error deleting access point device:${uuid} key: ${err}`) }
+        })
+      })
+
+      this.data_.devices = []
+      return Promise.resolve(multi)
+    })
+  }
+
+  /**
+   * Check devices to attach for not being attached by another access point
+   * @param  {string[]} devices - array of devices UUIDs
+   * @return {Promise}         empty promise or error
+   */
+  checkDeviceCollision(devices) {
+    return new Promise((resolve, reject) => {
+      const multi = configDb.multi()
+      devices.forEach(uuid => {
+        multi.hget(`device:${uuid}`, 'access_point', err => {
+          if (err) { log.error(`Error checking devices collision: ${err}`) }
+        })
+      })
+      multi.exec((err, result) => {
+        if (err) {
+          reject(new Error(`Error checking devices collision: ${err}`))
+        } else {
+          for (let res of result) {
+            if (res instanceof redis.RedisError) {
+              reject(new Error(`Error checking devices collision: ${res}`))
+              return
+            }
+            if (res !== '' && res !== this.uuid) {
+              reject(new RequestError(409, `Device collision with access point ${res}`))
               return
             }
           }
@@ -226,22 +282,19 @@ class AccessPointModel {
 
   /**
    * Update access point data
-   * @param  {AccessPointParameters} data - updated parameters
+   * @param  {AccessPointModel.AccessPointParameters} data - updated parameters
    * @return {Promise}      empty promise or error
    */
   update(data) {
     if (Util.checkArraysEqual(this.data_.devices, data.devices)
         && data.side_a_reader === data.side_b_reader
         && data.side_b_reader === data.side_b_reader) {
-      return this.record()
+      return this.checkDeviceCollision(data.devices).then(() => { return this.record() })
     } else {
-      return this.detachDevices()
-        .then(() => {
-          return this.attachDevices()
-        })
-        .then(() => {
+      return this.checkDeviceCollision(data.devices).then(() => { return this.detachDevices() })
+        .then(multi => {
           this.data_ = data
-          return this.record()
+          return this.record(multi)
         })
     }
   }
@@ -277,7 +330,7 @@ class AccessPointModel {
 
   /**
    * Get access point JSON representation
-   * @return {AccessPointParameters}
+   * @return {AccessPointModel.AccessPointParameters}
    */
   json() {
     return this.data_

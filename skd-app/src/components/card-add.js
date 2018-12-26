@@ -29,7 +29,7 @@ class CardForm {
   }
 
   view() {
-    return m('form', [
+    return m('div', [
       this.status_,
       m('p', { class: 'h3 text-center' }, 'Добавить карту'),
       m('div', { class: 'form-group' }, [

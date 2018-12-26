@@ -46,7 +46,7 @@ class Util {
    * @param  {string} namespace       - namespace to scan in
    * @param  {function} Model         - model class prototype
    * @param  {string} [name='object'] - model instance name for error message
-   * @return {[type]}                 promise with array of models instances or error
+   * @return {Promise<Model[]>}                 promise with array of models instances or error
    */
   static scanModels(db, namespace, Model, name) {
     return new Promise((resolve, reject) => {

@@ -31,7 +31,18 @@ class StaffList {
 
   search() {
     this.status_ = m('div', { id: status })
-    StaffModel.search(this.search_)
+    let search = {}
+    if (this.searchBy_ === 'sns') {
+      search = {
+        surname: this.search_.surname,
+        name: this.search_.name,
+        second_name: this.search_.second_name
+      }
+    } else {
+      search = { department: this.search_.department }
+    }
+
+    StaffModel.search(search)
       .then(staff => {
         this.staff_ = staff
         if (staff.length === 0) {

@@ -78,7 +78,7 @@ export default class DeviceList {
       access_point = 'не привязано'
     }
 
-    return m('form', { key: device.uuid }, [
+    return m('div', { key: device.uuid }, [
       m('div', { class: 'form-row align-items-center' }, [
         m('div', { class: 'col-lg' },[
           m('input', {
@@ -119,13 +119,18 @@ export default class DeviceList {
   createControllerCard(controller, devices) {
     return m('div', { class: 'card' }, [
       m('div', { class: 'card-header' },[
-        m('h5', `Контроллер ${controller}`, m('button', { class: 'btn btn-outline-dark float-right', onclick: () => { this.saveModifiedDevices(devices) } }, 'Сохранить')),
+        m('h5', `Контроллер ${controller}`, m('button', {
+          class: 'btn btn-outline-dark float-right',
+          onclick: () => { this.saveModifiedDevices(devices) }
+        }, 'Сохранить')),
       ]),
-      devices.map(device => {
-        return m('div', { class: 'card-body' }, [
-          this.createDeviceInput(device)
-        ])
-      })
+      m('div', { class: 'list-group list-group-flush' }, [
+        devices.map(device => {
+          return m('div', { class: 'list-group-item' }, [
+            this.createDeviceInput(device)
+          ])
+        })
+      ])
     ])
   }
 

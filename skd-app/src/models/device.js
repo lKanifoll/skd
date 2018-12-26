@@ -26,7 +26,8 @@ export default class DeviceModel {
   get access_point() { return this.data_.access_point }
   get description() { return `${this.data_.name} ${this.data_.address}`}
 
-  set name(value) { return this.data_.name = value }
+  set name(value) { this.data_.name = value }
+  set access_point(value) { this.data_.access_point = value }
 
   save() {
     return m.request({ method: 'PUT', url: `/v1/devices/${this.uuid}`, data: this.data_ })
