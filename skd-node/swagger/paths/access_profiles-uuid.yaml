@@ -1,0 +1,61 @@
+get:
+  definitions: Get specified access profile
+  parameters:
+  - in: path
+    name: uuid
+    type: string
+    required: true
+  responses:
+    200:
+      description: Got specified access profile
+      schema:
+        $ref: '../definitions/access_profile'
+    404:
+      description: Specified access profile was not found
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../definitions/status.yaml'
+put:
+  description: Modify access profile
+  parameters:
+  - in: path
+    name: uuid
+    type: string
+    required: true
+  responses:
+    200:
+      description: Access profile successfully modified
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified access profile does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+
+delete:
+  description: Delete access profile
+  parameters:
+  - in: path
+    name: uuid
+    type: string
+    required: true
+  responses:
+    200:
+      description: Access profile successfully deleted
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified access profile does not exist
+      schema:
+        $ref: '../definitions/status.yaml'

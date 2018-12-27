@@ -44,7 +44,7 @@ class StaffModel {
   /**
    * Find employee with specified UUID from staff
    * @param  {string} uuid - employee's UUID
-   * @returns {Promise<StaffModel>}      found employee or null
+   * @returns {Promise<StaffModel|null>}      found employee or null
    */
   static findById(uuid) {
     return Util.readModel(db, `staff:${uuid}`, StaffModel, 'employee')

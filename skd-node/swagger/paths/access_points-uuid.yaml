@@ -12,6 +12,8 @@ get:
         $ref: '../definitions/status.yaml'
     404:
       description: Specified access point does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
 put:
   description: Modify access point data
   parameters:
@@ -31,8 +33,12 @@ put:
         $ref: '../definitions/status.yaml'
     400:
       description: Invalid request parameters
+      schema:
+        $ref: '../definitions/status.yaml'
     404:
       description: Specified access point does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
 delete:
   description: Delete access point
   parameters:
@@ -47,3 +53,5 @@ delete:
         $ref: '../definitions/status.yaml'
     404:
       description: Specified access point does not exist
+      schema:
+        $ref: '../definitions/status.yaml'

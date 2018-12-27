@@ -1,0 +1,14 @@
+type: object
+required:
+  - uuid
+  - name
+  - access_points
+properties:
+  uuid:
+    type: string
+  name:
+    type: string
+  access_points:
+    type: array
+      items:
+        type: string

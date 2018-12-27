@@ -10,10 +10,3 @@ schemes:
 - http
 paths:
   $ref: './paths/index.yaml'
-  /devices:
-    get:
-      description: Get all devices controlled by system
-      parameters: []
-      responses:
-        200:
-          description: Successfully got list of devices

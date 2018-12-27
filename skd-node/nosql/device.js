@@ -41,7 +41,7 @@ class DeviceModel {
   /**
    * Find device by UUID
    * @param  {string} uuid - device UUID
-   * @return {Promise<DeviceModel>}      promise with found device, null or error
+   * @return {Promise<DeviceModel|null>}      promise with found device, null or error
    */
   static findById(uuid) {
     return Util.readModel(db, `device:${uuid}`, DeviceModel, 'device')

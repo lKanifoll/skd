@@ -43,7 +43,7 @@ class CardModel {
   /**
    * Find card by it's code
    * @param  {number} code card code
-   * @returns {Promise<CardModel>} promise with instance of CardModel or error
+   * @returns {Promise<CardModel|null>} promise with instance of CardModel or error
    */
   static findById(code) {
     return Util.readModel(db, `card:${code}`, CardModel, 'card')
