@@ -11,6 +11,7 @@ const intel = require('intel')
 const path = require('path')
 const uuid = require('uuid/v1')
 const Util = require(path.join(__dirname, './util'))
+const RequestError = require(path.join(__dirname, '../util/request-error'))
 
 const log = intel.getLogger('SERVER.MODEL.ACCESS_PROFILE')
 const db = redis.createClient(config.redis_main)
@@ -41,7 +42,7 @@ class AccessProfileModel {
         profiles.forEach(profile => {
           promises.push(profile.readAccessPoints())
         })
-        return Promise.all()
+        return Promise.all(promises).then(() => { return profiles })
       })
    }
 
@@ -51,7 +52,8 @@ class AccessProfileModel {
     * @return {Promise<AccessProfileModel|null>}      promise with access point model instance or null
     */
    static findById(uuid) {
-     return Util.readModel(db, `access_profile:${uuid}`)
+     return Util.readModel(db, `access_profile:${uuid}`, AccessProfileModel, 'access_profile')
+      .then(profile => { return profile.readAccessPoints().then(() => { return profile }) })
    }
 
    /**
@@ -61,6 +63,8 @@ class AccessProfileModel {
   constructor(data) {
     if (data) {
       this.data_ = data
+      this.access_points_ = data.access_points
+      delete this.data_.access_points
     } else {
       this.data_.uuid = uuid()
       this.data_.name = 'access profile'
@@ -72,13 +76,19 @@ class AccessProfileModel {
   get name() { return this.data_.name }
   get access_points() { return this.access_points_ }
 
+  /**
+   * Create new access profile in data base. Returnes RequestError instance
+   * if profile already exists
+   * @return {Promise} empty promise or RequestError
+   * @see RequestError
+   */
   create() {
     return new Promise((resolve, reject) => {
-      db.hexists(`access_profile:${this.uuid}`, (err, res) => {
+      db.exists(`access_profile:${this.uuid}`, (err, res) => {
         if (err) {
           reject(new Error(`Error checking access profile ${this.uuid} for existance ${err}`))
         } else {
-          if (res === '0') {
+          if (res === 0) {
             resolve()
           } else {
             reject(new RequestError(409, `Access profile ${this.uuid} already exists`))
@@ -91,22 +101,67 @@ class AccessProfileModel {
     })
   }
 
+  /**
+   * Record access profile data to data base
+   * @return {Promise} empty promise or error
+   */
   record() {
     return new Promise((resolve, reject) => {
       const multi = db.multi()
       multi.hmset(`access_profile:${this.uuid}`, this.data_, err => {
-        if (err) {
-          log.error(`Error recording access profile ${this.uuid}: ${err}`)
-          // reject(new Error(`Error recording access profile ${this.uuid}: ${err}`))
-        }
+        if (err) { log.error(`Error recording access profile ${this.uuid}: ${err}`) }
       })
-      multi.del(`access_profile_points_${this.uuid}`, this.data_, err => {
-        if (err) { log.error(`Error deleting profile access points`) }
+      multi.del(`access_profile_points_${this.uuid}`, err => {
+        if (err) { log.error(`Error deleting profile ${this.uuid} access points: ${err}`) }
       })
       this.access_points.forEach(point => {
         multi.sadd(`access_profile_points_${this.uuid}`, point, err => {
           if (err) { log.error(`Error recording access profile ${this.uuid} access points: ${err}`) }
         })
+      })
+
+      multi.exec((err, result) => {
+        if (err) {
+          reject(new Error(`Error recording access profile ${this.uuid} data: ${err}`))
+        } else {
+          for (let res of result) {
+            if (res instanceof redis.RedisError) {
+              reject(new Error(`Error recording access profile ${this.uuid} data: ${res}`))
+              return
+            }
+            resolve()
+          }
+        }
+      })
+
+    })
+  }
+
+  /**
+   * Remove access profile data from data base
+   * @return {Promise} empty promise or error
+   */
+  delete() {
+    return new Promise((resolve, reject) => {
+      const multi = db.multi()
+      multi.del(`access_profile:${this.uuid}`, err => {
+        if (err) { log.error(`Error deleting access profile ${this.uuid} hash: ${err}`) }
+      })
+      multi.del(`access_profile_points_${this.uuid}`, err => {
+        if (err) { log.error(`Error deleting access profile ${this.uuid} points: ${err}`)}
+      })
+      multi.exec((err, result) => {
+        if (err) {
+          reject(new Error(`Error deleting access profile ${this.uuid}: ${err}`))
+        } else {
+          for (let res of result) {
+            if (res instanceof redis.RedisError) {
+              reject(new Error(`Error deleting access profile ${this.uuid}: ${res}`))
+              return
+            }
+            resolve()
+          }
+        }
       })
     })
   }
@@ -116,7 +171,12 @@ class AccessProfileModel {
    * @return {AccessProfileModel.AccessProfileParameters} - JSON representation of model instance
    */
   json() {
-    return this.data_
+    const ret = {}
+    Object.keys(this.data_).forEach(key => {
+      ret[key] = this.data_[key]
+    })
+    ret.access_points = this.access_points_
+    return ret
   }
 
   /**
@@ -125,7 +185,7 @@ class AccessProfileModel {
   */
   readAccessPoints() {
     return new Promise((resolve, reject) => {
-      db.smembers(`access_profile_points:${this.uuid}`, (err, res) => {
+      db.smembers(`access_profile_points_${this.uuid}`, (err, res) => {
         if (err) {
           reject(new Error(`Error reading access profile ${this.uuid} attached access points`))
         } else {
@@ -135,6 +195,7 @@ class AccessProfileModel {
       })
     })
   }
+
 }
 
 module.exports = AccessProfileModel

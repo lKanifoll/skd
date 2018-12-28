@@ -12,6 +12,12 @@ get:
         $ref: '../definitions/device.yaml'
     404:
       description: Specified device does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../definitions/status.yaml'
 put:
   description: Modify device data
   parameters:
@@ -27,6 +33,10 @@ put:
   responses:
     200:
       description: Successfully modified device
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Bad request parameters
       schema:
         $ref: '../definitions/status.yaml'
 

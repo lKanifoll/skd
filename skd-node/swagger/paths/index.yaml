@@ -14,3 +14,7 @@
   $ref: './access_points.yaml'
 /access_points/{uuid}:
   $ref: './access_points-uuid.yaml'
+/access_profiles/:
+  $ref: './access_profiles.yaml'
+/access_profiles/{uuid}:
+  $ref: './access_profiles-uuid.yaml'

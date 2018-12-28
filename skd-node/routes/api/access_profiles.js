@@ -60,14 +60,15 @@ router.get('/:uuid', (req, res) => {
 router.post('/', (req, res) => {
   const log = intel.getLogger('SERVER.API.ACCESS_PROFILES.POST')
 
-  log.debug(`Adding new access profile: ${res.body}`)
+  log.debug(`Adding new access profile: ${JSON.stringify(req.body)}`)
 
   const profile = new AccessProfileModel(req.body)
   profile.create()
     .then(() => {
-      res.status(200).json({ success: true })
+      res.status(201).json({ success: true })
     })
     .catch(err => {
+      err.status ? res.status(err.status) : res.status(500)
       log.error(`Error adding new access profile: ${err.message}`)
       res.status(500).json({ success: false, message: err.message })
     })
@@ -129,7 +130,7 @@ router.delete('/:uuid', (req, res) => {
 
   log.debug(`Deleting access profile ${req.params.uuid}`)
 
-  AccessProfileModel.findById(req.body.params)
+  AccessProfileModel.findById(req.params.uuid)
     .then(profile => {
       if (profile) {
         return profile.delete()
@@ -138,6 +139,7 @@ router.delete('/:uuid', (req, res) => {
       }
     })
     .then(() => {
+      log.info(`Successfully deleted access profile ${req.params.uuid}`)
       res.status(200).json({ success: true })
     })
     .catch(err => {

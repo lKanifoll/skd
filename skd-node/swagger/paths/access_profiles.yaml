@@ -16,7 +16,7 @@ post:
     description: New access profile properties
     required: true
     schema:
-      $ref: '../definitions/access-point.yaml'
+      $ref: '../definitions/access-profile.yaml'
   responses:
     201:
       description: Successfully created new access profile

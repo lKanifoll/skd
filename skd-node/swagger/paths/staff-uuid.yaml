@@ -14,6 +14,10 @@ get:
       description: Specified employee was no found
       schema:
         $ref: '../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../definitions/status.yaml'
 put:
   description: Edit employee data
   parameters:
@@ -49,7 +53,13 @@ delete:
   responses:
     200:
       description: Successfully deleted emplyee
+      schema:
+        $ref: '../definitions/status.yaml'
     400:
-      description: Bad request
+      description: Bad request parameters
+      schema:
+        $ref: '../definitions/status.yaml'
     404:
       description: Specified employee does not exist
+      schema:
+        $ref: '../definitions/status.yaml'

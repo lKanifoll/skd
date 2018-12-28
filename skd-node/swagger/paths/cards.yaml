@@ -24,7 +24,13 @@ post:
   responses:
     201:
       description: Card has been successfully added
+      schema:
+        $ref: '../definitions/status.yaml'
     400:
       description: Bad request
+      schema:
+        $ref: '../definitions/status.yaml'
     409:
       description: Card already exists
+      schema:
+        $ref: '../definitions/status.yaml'

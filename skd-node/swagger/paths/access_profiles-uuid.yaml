@@ -9,7 +9,7 @@ get:
     200:
       description: Got specified access profile
       schema:
-        $ref: '../definitions/access_profile'
+        $ref: '../definitions/access-profile.yaml'
     404:
       description: Specified access profile was not found
       schema:

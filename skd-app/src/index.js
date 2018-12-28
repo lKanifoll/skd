@@ -10,6 +10,7 @@ import StaffAddView from './views/staff-add'
 import DevicesView from './views/devices'
 import AccessPointsView from './views/access-points'
 import AccessPointsAddView from './views/access-points-add'
+import AccessProfilesView from './views/access-profiles'
 
 m.route(document.body, '/cards', {
   '/cards': CardsView,
@@ -19,5 +20,6 @@ m.route(document.body, '/cards', {
   '/staff/:uuid': EmployeeView,
   '/devices': DevicesView,
   '/access_points': AccessPointsView,
-  '/access_points/add': AccessPointsAddView
+  '/access_points/add': AccessPointsAddView,
+  '/access_profiles': AccessProfilesView
 })
