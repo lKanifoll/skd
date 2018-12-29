@@ -11,7 +11,7 @@ export default class AccessPointEdit {
     this.fields_ = [
       { prop: 'name', prop_name: 'Имя', placeholder: 'Введите имя', oninput: value => { this.point_.name = value } },
       { prop: 'terraA', prop_name: 'Территория на стороне А', placeholder: 'Введите название территории А', oninput: value => { this.point_.terraA = value } },
-      { prop: 'terraB', prop_name: 'Территория на стороне B', placeholder: 'Введите название территории Б', oninput: value => { this.point_.terraA = value } },
+      { prop: 'terraB', prop_name: 'Территория на стороне B', placeholder: 'Введите название территории Б', oninput: value => { this.point_.terraB = value } },
     ]
     this.selects_ = [
       { prop: 'readerA', name: 'Считыватель на стороне А', options: this.readers_, oninput: value => { this.point_.readerA = value.uuid } },

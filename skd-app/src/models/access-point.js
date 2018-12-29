@@ -46,6 +46,13 @@ export default class AccessPointModel {
   constructor(data) {
     if (data) {
       this.data_ = data
+      this.tags_ = []
+      if (!data.side_a_terra && !data.side_b_terra) {
+        this.tags_ = ['без тэга']
+      } else {
+        if (data.side_a_terra) { this.tags_.push(data.side_a_terra) }
+        if (data.side_b_terra) { this.tags_.push(data.side_b_terra) }
+      }
     } else {
       this.data_ = {
         uuid: uuid(),
@@ -56,6 +63,7 @@ export default class AccessPointModel {
         side_b_terra: '',
         devices: []
       }
+      this.tags_ = []
     }
   }
 
@@ -75,6 +83,8 @@ export default class AccessPointModel {
   get readerB() { return this.data_.side_b_reader }
   get terraA() { return this.data_.side_a_terra }
   get terraB() { return this.data_.side_b_terra }
+
+  get tags() { return this.tags_ }
 
   /** @type {string[]} */
   get devices() { return this.data_.devices }

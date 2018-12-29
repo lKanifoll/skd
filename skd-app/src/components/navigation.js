@@ -10,10 +10,11 @@ const menus = [
   { path: 'devices', name: 'Устройства' },
   { path: 'access_point', name: 'Точки прохода', submenus: [
     { name: 'Редактировать', href: '/access_points' },
-    { name: 'Создать', href: '/access_points/add' }
+    { name: 'Добавить', href: '/access_points/add' }
   ] },
   { path: 'access_profiles', name: 'Профили доступа', submenus: [
-    { name: 'Редактировать', href: '/access_profiles' }
+    { name: 'Просмотр', href: '/access_profiles' },
+    { name: 'Создать', href: '/access_profiles/create' }
   ] }
 ]
 

@@ -92,6 +92,7 @@ router.put('/:uuid', (req, res) => {
   AccessPointModel.findById(req.params.uuid)
     .then(point => {
       if (point) {
+        log.debug(`Updating access point ${req.params.uuid} with: ${JSON.stringify(req.body)}`)
         return point.update(req.body)
       } else {
         return Promise.reject(new RequestError(404, `Access point ${req.params.uuid} does not exist`))

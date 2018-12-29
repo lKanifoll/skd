@@ -289,9 +289,10 @@ class AccessPointModel {
     if (Util.checkArraysEqual(this.data_.devices, data.devices)
         && data.side_a_reader === data.side_b_reader
         && data.side_b_reader === data.side_b_reader) {
-      return this.checkDeviceCollision(data.devices).then(() => { return this.record() })
+      return this.checkDeviceCollision(data.devices).then(() => { this.data_ = data; return this.record() })
     } else {
-      return this.checkDeviceCollision(data.devices).then(() => { return this.detachDevices() })
+      return this.checkDeviceCollision(data.devices)
+        .then(() => { return this.detachDevices() })
         .then(multi => {
           this.data_ = data
           return this.record(multi)
@@ -304,9 +305,8 @@ class AccessPointModel {
    * @return {Promise} empty promise or error
    */
   delete() {
-    const multi = db.multi()
     this.detachDevices()
-    .then(() => {
+    .then(multi => {
       multi.del(`access_point:${this.uuid}`, err => {
         if (err) { log.error(`Error deleting access point ${this.uuid}: ${err}`) }
       })

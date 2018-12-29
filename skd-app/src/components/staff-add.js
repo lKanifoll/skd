@@ -34,7 +34,7 @@ export default class StaffForm {
   }
 
   view() {
-    return m('form',[
+    return m('div',[
       this.status_,
       m('p', { class: 'h3 text-center' }, 'Добавить нового сотрудника'),
       m('div', { class: 'form-group' }, [

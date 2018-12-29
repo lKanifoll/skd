@@ -11,6 +11,7 @@ import DevicesView from './views/devices'
 import AccessPointsView from './views/access-points'
 import AccessPointsAddView from './views/access-points-add'
 import AccessProfilesView from './views/access-profiles'
+import AccessProfilesCreateView from './views/access-profiles-create'
 
 m.route(document.body, '/cards', {
   '/cards': CardsView,
@@ -21,5 +22,6 @@ m.route(document.body, '/cards', {
   '/devices': DevicesView,
   '/access_points': AccessPointsView,
   '/access_points/add': AccessPointsAddView,
+  '/access_profiles/create': AccessProfilesCreateView,
   '/access_profiles': AccessProfilesView
 })

@@ -51,12 +51,14 @@ export default class AccessPointList {
   view() {
     return m('access_point_list', [
       this.status_,
-      this.points_.map(point => { return m(AccessPointEdit, {
-        access_point: point,
-        readers: this.readers_,
-        non_readers: this.nonReaders_,
-        delete_callback: point => { this.onAccessPointDelete(point) },
-      }) })
+      this.points_.map(point => {
+        return[ m(AccessPointEdit, {
+          access_point: point,
+          readers: this.readers_,
+          non_readers: this.nonReaders_,
+          delete_callback: point => { this.onAccessPointDelete(point) },
+        }), m('br')]
+      })
     ])
   }
 }

@@ -33,6 +33,7 @@ export default class AccessPointAdd {
     this.point_.create()
       .then(() => {
         this.success = `Точка прохода ${this.point_.name} успешно создана`
+        this.point_ = new AccessPointModel()
       })
       .catch(err => {
         this.error = `Не удолось создать точку прохода: ${err.message}`
