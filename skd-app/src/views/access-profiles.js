@@ -6,7 +6,7 @@ import AccessProfileList from '../components/access-profile-list'
 export default {
   view: () => {
     return m('access_profiles_view', [
-      m(Navigation, { path: 'access_profiles' }),
+      m(Navigation, { path: 'access_profile' }),
       m('br'),
       m('div', { class: 'container' }, m(AccessProfileList))
     ])

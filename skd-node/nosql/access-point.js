@@ -13,6 +13,7 @@ const uuid = require('uuid/v1')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const AccessProfile = require(path.join(__dirname, './access-profile'))
 
 const log = intel.getLogger('SERVER.MODEL.ACCESS_POINT')
 const db = redis.createClient(config.redis_main)
@@ -310,6 +311,9 @@ class AccessPointModel {
       multi.del(`access_point:${this.uuid}`, err => {
         if (err) { log.error(`Error deleting access point ${this.uuid}: ${err}`) }
       })
+      return AccessProfile.onAccessPointDelete(this.uuid, multi)
+    })
+    .then(multi => {
       return new Promise((resolve, reject) => {
         multi.exec((err, result) => {
           if (err) {

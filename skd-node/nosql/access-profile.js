@@ -56,6 +56,30 @@ class AccessProfileModel {
       .then(profile => { return profile.readAccessPoints().then(() => { return profile }) })
    }
 
+   
+   static onAccessPointDelete(uuid, multi) {
+     return new Promise((resolve, reject) => {
+       let sets = []
+       Util.scan(db, '0', `access_profile_points_*`, sets, (err, res) => {
+         if (err) {
+           reject(new Error(`Error scanning for access profile points: ${err}`))
+         } else {
+           resolve(res)
+         }
+       })
+     })
+     .then(sets => {
+       sets.forEach(set => {
+         multi.srem(set, uuid, err => {
+           if (err) {
+             log.error(`Error removing access point ${uuid} from access profile set ${set}: ${err}`)
+           }
+         })
+       })
+       return multi
+     })
+   }
+
    /**
     * Creates new AccessProfileModel instance
     * @param {AccessProfileModel.AccessProfileParameters} data - parameters

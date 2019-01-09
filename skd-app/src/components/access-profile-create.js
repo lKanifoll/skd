@@ -16,6 +16,9 @@ export default class AccessProfileCreate {
     AccessPointModel.loadAll()
       .then(points => {
         this.points_ = points
+        if (this.points_.length) {
+          this.selectedPointUuid_ = this.points_[0].uuid
+        }
       })
       .catch(err => {
         this.error = `Ошибка при загрузке точек прохода: ${err.message}`
@@ -49,6 +52,9 @@ export default class AccessProfileCreate {
           return false
         }
       })
+      if (this.points_.length) {
+        this.selectedPointUuid_ = this.points_[0].uuid
+      }
     }
   }
 
@@ -61,12 +67,10 @@ export default class AccessProfileCreate {
         return false
       }
     })
+    this.selectedPointUuid_ = this.points_[0].uuid
   }
 
   view() {
-    if (this.points_.length) {
-      this.selectedPointUuid_ = this.points_[0].uuid
-    }
     return m('access_profile_create', [
       m('p', { class: 'h3 text-center' }, 'Создать новый профиль'),
       this.status_,

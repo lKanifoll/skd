@@ -15,6 +15,16 @@ export default class AccessProfileModel {
       })
   }
 
+  static loadById(uuid) {
+    return m.request({ method: 'GET', url: `/v1/access_profiles/${uuid}` })
+      .then(data => {
+        return Promise.resolve(new AccessProfileModel(data))
+      })
+      .catch(err => {
+        return Promise.reject(new Error(`Error loading access profile ${uuid}: ${err}`))
+      })
+  }
+
   constructor(data) {
     if (data) {
       this.data_ = data
@@ -39,13 +49,23 @@ export default class AccessProfileModel {
     }
   }
 
+  save() {
+    return m.request({ method: 'PUT', url: `/v1/access_profiles/${this.uuid}`, data: this.data_ })
+      .then(() => {
+        return Promise.resolve()
+      })
+      .catch(err => {
+        return Promise.reject(new Error(`Error putting access profile: ${err}`))
+      })
+  }
+
   create() {
     return m.request({ method: 'POST', url: '/v1/access_profiles', data: this.data_ })
       .then(() => {
         return Promise.resolve()
       })
       .catch(err => {
-        return Promise.reject(new Error(`Error posting access profile: ${err.message}`))
+        return Promise.reject(new Error(`Error posting access profile: ${err}`))
       })
   }
 

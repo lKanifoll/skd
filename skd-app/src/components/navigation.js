@@ -12,7 +12,7 @@ const menus = [
     { name: 'Редактировать', href: '/access_points' },
     { name: 'Добавить', href: '/access_points/add' }
   ] },
-  { path: 'access_profiles', name: 'Профили доступа', submenus: [
+  { path: 'access_profile', name: 'Профили доступа', submenus: [
     { name: 'Просмотр', href: '/access_profiles' },
     { name: 'Создать', href: '/access_profiles/create' }
   ] }

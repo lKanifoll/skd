@@ -79,7 +79,7 @@ export default class AccessProfileList {
             points.map(point => {
               return m('li', { key: point.uuid ,class: 'list-group-item' }, [
                 m('p', { class: 'font-weight-bold' }, `${point.name}:`),
-                m('p', `${point.terraA} <-> ${point.terraB}`) 
+                m('p', `${point.terraA} <-> ${point.terraB}`)
               ])
             })
           ])
@@ -96,6 +96,11 @@ export default class AccessProfileList {
         m('div', { class: 'container' }, m('div', { class: 'row' }, [
           m('div', { class: 'col' }, m('h5', { class: 'align-middle' }, profile.name)),
           m('div', { class: 'col' }),
+          m('button', {
+            type: 'button',
+            class: 'btn btn-outline-dark float-right',
+            onclick: () => { m.route.set(`/access_profiles/${profile.uuid}`) }
+          }, 'Редактировать'),
           m('button', {
             type: 'button',
             class: 'btn btn-outline-danger float-right',

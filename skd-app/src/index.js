@@ -12,6 +12,7 @@ import AccessPointsView from './views/access-points'
 import AccessPointsAddView from './views/access-points-add'
 import AccessProfilesView from './views/access-profiles'
 import AccessProfilesCreateView from './views/access-profiles-create'
+import AccessProfileEditView from './views/access-profile-edit'
 
 m.route(document.body, '/cards', {
   '/cards': CardsView,
@@ -23,5 +24,6 @@ m.route(document.body, '/cards', {
   '/access_points': AccessPointsView,
   '/access_points/add': AccessPointsAddView,
   '/access_profiles/create': AccessProfilesCreateView,
+  '/access_profiles/:uuid': AccessProfileEditView,
   '/access_profiles': AccessProfilesView
 })
