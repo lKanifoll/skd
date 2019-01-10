@@ -3,6 +3,7 @@ import m from 'mithril'
 import AccessProfileModel from '../models/access-profile'
 import AccessPointModel from '../models/access-point'
 import uuid from 'uuid/v1'
+import ConfirmDialog from '../components/confirm-dialog'
 
 export default class AccessProfileList {
   constructor() {
@@ -40,7 +41,9 @@ export default class AccessProfileList {
                 tagPoints = []
                 profile.mTagPoints.set(tag, tagPoints)
               }
-              tagPoints.push(point)
+              if (tagPoints.find(tagPoint => { return tagPoint.uuid === point.uuid }) === undefined) {
+                tagPoints.push(point)
+              }
             })
           })
 
@@ -95,17 +98,30 @@ export default class AccessProfileList {
       m('div', { class: 'card-header' }, [
         m('div', { class: 'container' }, m('div', { class: 'row' }, [
           m('div', { class: 'col' }, m('h5', { class: 'align-middle' }, profile.name)),
-          m('div', { class: 'col' }),
-          m('button', {
-            type: 'button',
-            class: 'btn btn-outline-dark float-right',
-            onclick: () => { m.route.set(`/access_profiles/${profile.uuid}`) }
-          }, 'Редактировать'),
-          m('button', {
-            type: 'button',
-            class: 'btn btn-outline-danger float-right',
-            onclick: () => { this.deleteProfile(profile) }
-          }, 'Удалить')
+          m('div', { class: 'col text-right' }, m('div', { class: 'btn-group' }, [
+            m('button', {
+              type: 'button',
+              class: 'btn btn-outline-dark float-right',
+              onclick: () => { m.route.set(`/access_profiles/${profile.uuid}`) }
+            }, 'Редактировать'),
+            m('button', {
+              type: 'button',
+              class: 'btn btn-outline-danger float-right',
+              'data-toggle': 'modal',
+              'data-target': '#deleteProfile',
+              onclick: () => {
+                m.mount(document.getElementById('confirm_delete_dialog'), {
+                  view: () => {
+                    return m(ConfirmDialog, {
+                      question: `Вы действительно хотите удалить ${profile.name}?`,
+                      on_confirm_cb: () => { this.deleteProfile(profile) },
+                      id: 'deleteProfile'
+                    })
+                  }
+                })
+              }
+            }, 'Удалить')
+          ])),
         ]))
       ]),
       m('div', { class: 'card-body' }, this.createTagsList(profile.mTagPoints))
@@ -115,7 +131,8 @@ export default class AccessProfileList {
   view() {
     return m('access_profile_list', [
       this.status_,
-      this.profiles_.map(profile => { return [ this.createProfileCard(profile), m('br')] })
+      this.profiles_.map(profile => { return [ this.createProfileCard(profile), m('br')] }),
+      m('div', { id: 'confirm_delete_dialog' })
     ])
   }
 }

@@ -105,7 +105,7 @@ export default class CardEdit {
           this.deleteDialog_ = m(ConfirmDialog, {
             id: 'deleteCard',
             question: `Вы действительно хотите удалить карту #${this.card_.code}?`,
-            callback: () => { this.deleteCard() }
+            on_confirm_cb: () => { this.deleteCard() }
           })
         } }, 'Удалить' ),
         this.deleteDialog_

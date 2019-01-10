@@ -56,7 +56,14 @@ class AccessProfileModel {
       .then(profile => { return profile.readAccessPoints().then(() => { return profile }) })
    }
 
-   
+
+   /**
+    * Removes access point from all access profiles by appending remove
+    * commands to specified multi request
+    * @param  {string} uuid  access point UUID
+    * @param  {object} multi redis db multi request to append remove commands to
+    * @return {Promise<object>}       promise with @multi or error
+    */
    static onAccessPointDelete(uuid, multi) {
      return new Promise((resolve, reject) => {
        let sets = []
@@ -96,8 +103,11 @@ class AccessProfileModel {
     }
   }
 
+  /** @type {string} */
   get uuid() { return this.data_.uuid }
+  /** @type {string} */
   get name() { return this.data_.name }
+  /** @type {string[]} */
   get access_points() { return this.access_points_ }
 
   /**
@@ -159,6 +169,18 @@ class AccessProfileModel {
       })
 
     })
+  }
+
+  /**
+   * Update access profile
+   * @param  {AccessProfileParameters} profile - update
+   * @return {Promise}         empty promise or error
+   */
+  update(profile) {
+    this.access_points_ = profile.access_points
+    delete profile.access_points
+    this.data_ = profile
+    return this.record()
   }
 
   /**

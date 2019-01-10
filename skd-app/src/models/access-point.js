@@ -40,19 +40,27 @@ export default class AccessPointModel {
   }
 
   /**
+   * Get access point by UUID
+   * @param  {string} uuid
+   * @return {Promise<AccessPointModel>}      promise with access point model or error
+   */
+  static loadById(uuid) {
+    return m.request({ method: 'GET', url: `/v1/access_points/${uuid}` })
+      .then(data => {
+        return Promise.resolve(new AccessPointModel(data))
+      })
+      .catch(err => {
+        return Promise.reject(new Error(`${err}`))
+      })
+  }
+
+  /**
    * Create new access point instance
    * @param {AccessPointModel.AccessPointParams} data - access point internal data
    */
   constructor(data) {
     if (data) {
       this.data_ = data
-      this.tags_ = []
-      if (!data.side_a_terra && !data.side_b_terra) {
-        this.tags_ = ['без тэга']
-      } else {
-        if (data.side_a_terra) { this.tags_.push(data.side_a_terra) }
-        if (data.side_b_terra) { this.tags_.push(data.side_b_terra) }
-      }
     } else {
       this.data_ = {
         uuid: uuid(),
@@ -63,7 +71,6 @@ export default class AccessPointModel {
         side_b_terra: '',
         devices: []
       }
-      this.tags_ = []
     }
   }
 
@@ -81,28 +88,52 @@ export default class AccessPointModel {
 
   /** @type {string} */
   get readerB() { return this.data_.side_b_reader }
+
+  /** @type {string} */
   get terraA() { return this.data_.side_a_terra }
+
+  /** @type {string} */
   get terraB() { return this.data_.side_b_terra }
 
-  get tags() { return this.tags_ }
+  /** @type {string[]} */
+  get tags() {
+    const tags = []
+    if (!this.data_.side_a_terra && !this.data_.side_b_terra) {
+      tags = ['без тэга']
+    } else {
+      if (this.data_.side_a_terra) { tags.push(this.data_.side_a_terra) }
+      if (this.data_.side_b_terra) { tags.push(this.data_.side_b_terra) }
+    }
+
+    return tags
+  }
 
   /** @type {string[]} */
   get devices() { return this.data_.devices }
 
+  /** @type {string} */
   set name(value)  { this.data_.name = value }
+
+  /** @type {string} */
   set readerA(uuid) {
     if (uuid === this.data_.side_b_reader) {
       this.data_.side_b_reader = ''
     }
     this.data_.side_a_reader = uuid
   }
+
+  /** @type {string} */
   set readerB(uuid) {
     if (uuid === this.data_.side_a_reader) {
       this.data_.side_a_reader = ''
     }
     this.data_.side_b_reader = uuid
   }
+
+  /** @type {string} */
   set terraA(name) { this.data_.side_a_terra = name }
+
+  /** @type {string} */
   set terraB(name) { this.data_.side_b_terra = name }
 
   /**

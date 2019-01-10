@@ -69,7 +69,32 @@ describe('access_profiles', () => {
     })
   })
 
-  it('should delete access profile on /v1/access_profile/<UUID> DELETE', done => {
+  it('should update access profile data on /v1/access_profiles/<UUID> PUT', done => {
+    chai.request(server).put(`/v1/access_profiles/${testProfile.uuid}`).send(update).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get access profile on /v1/access_profiles/<UUID> GET', done => {
+    chai.request(server).get(`/v1/access_profiles/${testProfile.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.deep.equal(update)
+      done()
+    })
+  })
+
+  it('should delete access profile on /v1/access_profiles/<UUID> DELETE', done => {
     chai.request(server).delete(`/v1/access_profiles/${testProfile.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)

@@ -96,7 +96,7 @@ router.put('/:uuid', (req, res) => {
 
   log.debug(`Modifying access point ${req.params.uuid} with data: ${req.body}`)
 
-  AccessProfileModel.findById()
+  AccessProfileModel.findById(req.body.uuid)
     .then(profile => {
       if (profile) {
         return profile.update(req.body)
@@ -105,7 +105,7 @@ router.put('/:uuid', (req, res) => {
       }
     })
     .then(() => {
-      log.dubug(`Successfully updated access profile ${req.params.uuid}`)
+      log.info(`Successfully updated access profile ${req.params.uuid}`)
       res.status(200).json({ success: true })
     })
     .catch(err => {

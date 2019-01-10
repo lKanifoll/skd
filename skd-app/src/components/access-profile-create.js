@@ -1,28 +1,24 @@
 'use strict'
 import m from 'mithril'
 import AccessProfileModel from '../models/access-profile'
-import AccessPointModel from '../models/access-point'
+import AccessProfilePointsEdit from '../components/access-profile-points-edit'
 
 export default class AccessProfileCreate {
   constructor() {
     this.profile_ = new AccessProfileModel()
-    this.points_ = []
-    this.addedPoints_ = []
     this.status_ = m('')
-    this.selectedPointUuid_ = null
   }
 
   oncreate() {
-    AccessPointModel.loadAll()
-      .then(points => {
-        this.points_ = points
-        if (this.points_.length) {
-          this.selectedPointUuid_ = this.points_[0].uuid
-        }
-      })
-      .catch(err => {
-        this.error = `Ошибка при загрузке точек прохода: ${err.message}`
-      })
+    m.mount(document.getElementById('access_profile_points_edit'), {
+      view: () => {
+        return m(AccessProfilePointsEdit, {
+          added_points_ids: [],
+          on_error_callback: err => { this.error = err },
+          on_added_points_change_callback: (addedPoints => { this.onAddedPointsChange(addedPoints) })
+        })
+      }
+    })
   }
 
   set success(message) { this.status_ = m('div', { class: 'alert alert-success', role: 'alert' }, message) }
@@ -33,7 +29,7 @@ export default class AccessProfileCreate {
     this.status_ = m('')
     this.profile_.create()
       .then(() => {
-        this.success = `Профиль ${this.profile_.name} успешно создан`
+        this.success = m(`a[href=/access_profiles/${this.profile_.uuid}]`, { oncreate: m.route.link }, `Профиль "${this.profile_.name}" успешно создан`)
         this.profile_ = new AccessProfileModel()
       })
       .catch(err => {
@@ -41,33 +37,10 @@ export default class AccessProfileCreate {
       })
   }
 
-  addAccessPoint() {
-    if (this.selectedPointUuid_) {
-      this.profile_.addAccessPoint(this.selectedPointUuid_)
-      this.points_ = this.points_.filter(point => {
-        if (point.uuid !== this.selectedPointUuid_) {
-          return true
-        } else {
-          this.addedPoints_.push(point)
-          return false
-        }
-      })
-      if (this.points_.length) {
-        this.selectedPointUuid_ = this.points_[0].uuid
-      }
-    }
-  }
-
-  removeAccessPoint(point) {
-    this.addedPoints_ = this.addedPoints_.filter(item => {
-      if (item.uuid !== point.uuid) {
-        return true
-      } else {
-        this.points_.push(point)
-        return false
-      }
+  onAddedPointsChange(addedPoints) {
+    this.profile_.access_points = addedPoints.map(point => {
+      return point.uuid
     })
-    this.selectedPointUuid_ = this.points_[0].uuid
   }
 
   view() {
@@ -92,37 +65,9 @@ export default class AccessProfileCreate {
       ]),
       // Access points
       m('div', { class: 'form-group' }, [
-        m('label', { for: 'profile_points' }, 'Точки доступа'),
-        m('div', { class: 'input-group' }, [
-          m('div', { class: 'input-group-prepend' }, [
-            m('button', { type: 'button', class: 'btn btn-outline-success', onclick: () => { this.addAccessPoint() } }, 'Добавить')
-          ]),
-          m('select', {
-            id: 'profile_points',
-            class: 'form-control',
-            oninput: m.withAttr('value', value => { this.selectedPointUuid_ = value })
-          }, [
-            this.points_.map(point => {
-              return m('option', {
-                key: point.uuid,
-                selcted: this.selectedPointUuid_ ? point.uuid === this.selectedPointUuid_ : false,
-                value: point.uuid
-              }, point.name)
-            })
-          ])
-        ])
+        m('label', { for: 'access_profile_points_edit' }, 'Точки прохода'),
+        m('div', { id: "access_profile_points_edit" })
       ]),
-
-      this.addedPoints_.length ?
-        m('div', { class: 'form-group' }, m('ul', { class: 'list-group' }, [
-          this.addedPoints_.map(point => {
-            return m('li', { key: point.uuid, class: 'list-group-item' }, [
-              m('span', { class: 'text align-middle', oncreate: m.route.link }, point.name),
-              m('button', { class: 'btn btn-outline-danger btn-sm float-right', onclick: () => { this.removeAccessPoint(point) } }, 'X')
-            ])
-          })
-        ]))
-        : m(''),
 
       m('button', { type: 'submit', class: 'btn btn-outline-dark', onclick: () => this.createProfile() }, 'Создать')
     ])

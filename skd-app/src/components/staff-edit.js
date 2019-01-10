@@ -231,7 +231,7 @@ export default class Employee {
         m('button', { class: 'btn btn-outline-danger', 'data-toggle': 'modal', 'data-target': '#deleteDialog', onclick: () => {
           this.deleteDialog_ = m(ConfirmDialog, {
             question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
-            callback: () => { this.confirmDelete() },
+            on_confirm_cb: () => { this.confirmDelete() },
             id: 'deleteDialog'
           })
         } }, 'Удалить сотрудника'),

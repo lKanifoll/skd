@@ -25,6 +25,11 @@ put:
     name: uuid
     type: string
     required: true
+  - in: body
+    name: access_profile
+    required: true
+    schema:
+      $ref: '../definitions/access-profile.yaml'
   responses:
     200:
       description: Access profile successfully modified

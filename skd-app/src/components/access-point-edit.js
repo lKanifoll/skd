@@ -1,5 +1,6 @@
 'use strict'
 import m from 'mithril'
+import ConfirmDialog from './confirm-dialog'
 
 export default class AccessPointEdit {
   constructor(vnode) {
@@ -129,7 +130,23 @@ export default class AccessPointEdit {
             ]),
             m('div', { class: 'col text-right' }, m('div', { class: 'btn-group', role: 'group' }, [
               m('button', { type: 'button', class: 'btn btn-outline-success', onclick: () => { this.saveAccessPoint() } }, 'Сохранить'),
-              m('button', { type: 'button', class: 'btn btn-outline-danger', onclick: () => { this.deleteAccessPoint() } }, 'Удалить')
+              m('button', {
+                type: 'button',
+                class: 'btn btn-outline-danger',
+                'data-toggle': 'modal',
+                'data-target': `#delete_${this.point_.uuid}`,
+                onclick: () => {
+                  m.mount(document.getElementById('confirm_delete_dialog'), {
+                    view: () => {
+                      return m(ConfirmDialog, {
+                        id: `delete_${this.point_.uuid}`,
+                        question: `Вы действительно хотите удалить "${this.point_.name}"`,
+                        on_confirm_cb: () => { this.deleteAccessPoint() }
+                      })
+                    }
+                  })
+                }
+              }, 'Удалить')
             ])),
           ]))
         ]),
@@ -184,7 +201,9 @@ export default class AccessPointEdit {
           // Add non-reader device
           this.createDevicesSelect()
         ]) // card-body
-      ]) // card
+      ]), // card
+
+      m('div', { id: 'confirm_delete_dialog' })
     ])
   }
 }

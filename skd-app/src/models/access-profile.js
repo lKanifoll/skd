@@ -1,3 +1,8 @@
+/**
+ * Access profile model
+ * @module models/access-profile
+ */
+
 'use strict'
 import m from 'mithril'
 import uuid from 'uuid/v1'
@@ -42,6 +47,7 @@ export default class AccessProfileModel {
   get access_points() { return this.data_.access_points }
 
   set name(value) { this.data_.name = value }
+  set access_points(value) { this.data_.access_points = value }
 
   addAccessPoint(uuid) {
     if (!this.data_.access_points.find(point => { return point === uuid })) {
