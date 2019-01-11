@@ -4,6 +4,10 @@ import uuid from 'uuid/v1'
 
 let loadedStaff = []
 
+/**
+ * @class StaffModel represents staff
+ * @alias StaffModel
+ */
 class StaffModel {
 
   /**

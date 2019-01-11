@@ -9,6 +9,7 @@ staff:
   - second_name
   - surname
   - uuid
+  - access_point
   properties:
     uuid:
       type: string
@@ -23,6 +24,8 @@ staff:
     department:
       type: string
     access_profile:
+      type: string
+    access_point:
       type: string
     cards:
       type: array

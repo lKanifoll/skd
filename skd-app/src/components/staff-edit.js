@@ -3,6 +3,7 @@ import m from 'mithril'
 import validator from 'validator'
 import StaffModel from '../models/staff'
 import CardModel from '../models/card'
+import AccessProfileModel from '../models/access-profile'
 import ConfirmDialog from '../components/confirm-dialog'
 
 export default class Employee {
@@ -13,6 +14,8 @@ export default class Employee {
     this.status_ = m('div')
     this.selectedCard_ = null
     this.deleteDialog_ = m('div')
+    this.profiles_ = []
+    this.selectedProfile_ = null
   }
 
   set error(message) {
@@ -28,19 +31,22 @@ export default class Employee {
     const uuid = m.route.param('uuid')
     if (uuid) {
       this.employee_.uuid = uuid
-      StaffModel.load(uuid).then(employee => {
-        this.employee_ = employee
-        // Load cards
-        CardModel.loadAll().then(() => {
-          this.updateCardsView()
-        }).catch(err => {
-          this.error = `Ошибка при загрузке карт: ${err.message}`
-          m.redraw()
+      StaffModel.load(uuid)
+        .then(employee => {
+          this.employee_ = employee
+          // Load cards
+          return CardModel.loadAll()
         })
-      }).catch(err => {
-        this.error = `Ошибка при загрузке пользователя: ${err.message}`
-        m.redraw()
-      })
+        .then(() => {
+          this.updateCardsView()
+          return AccessProfileModel.loadAll()
+        })
+        .then(profiles => {
+          this.profiles_ = profiles
+        })
+        .catch(err => {
+          this.error = `Ошибка при загрузке данных: ${err.message}`
+        })
     }
   }
 
@@ -93,7 +99,7 @@ export default class Employee {
 
   getPersonView() {
     return m('person', [
-      m('status', this.status_),
+      this.status_,
       m('div', { class: 'input-group' }, [
         m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'uuid' }, 'Индентификатор')),
         m('input', {
@@ -154,24 +160,37 @@ export default class Employee {
           'aria-label': 'department',
           'aria-describedby': 'department' })
       ]),
-      m('div', { class: 'input-group' }, [
-        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'access_profile' }, 'Профиль доступа')),
-        m('select', {
-          class: 'form-control',
-          oninput: m.withAttr('value', value => { this.employee_.access_profile = value }),
-          value: this.employee_.access_profile,
-          'aria-label': 'access_profile',
-          'aria-describedby': 'access_profile'
-        },[
-          m('option', { value: 'нулевой доступ', selected: this.employee_.access_profile === 'нулевой доступ' }, 'нулевой доступ')
-        ])
-      ]),
+      this.createProfileSelect(),
       m('br'),
       m('button', { class: 'btn btn-outline-dark', onclick: () => { this.saveEmployee() } }, 'Сохранить'),
     ])
   }
 
-  getCardsView() {
+  createProfileSelect() {
+    return m('div', { class: 'input-group' }, [
+      m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'access_profile' }, 'Профиль доступа')),
+      m('select', {
+        class: 'form-control',
+        oninput: m.withAttr('value', value => {
+          this.employee_.access_profile = value
+        }),
+        value: this.employee_.access_profile,
+        'aria-label': 'access_profile',
+        'aria-describedby': 'access_profile'
+      },[
+        m('option', { selected: this.employee_.access_profile === '', value: '' } ),
+        this.profiles_.map(profile => {
+          return m('option', {
+            key: profile.uuid,
+            value: profile.uuid,
+            selected: this.employee_.access_profile === profile.uuid,
+          }, profile.name)
+        })
+      ])
+    ])
+  }
+
+  createCardsView() {
     return m('div', { class: 'card-body' }, [
       m('h5', { class: 'card-title' }, 'Карты'),
       m('ul', { class: 'list-group' }, [
@@ -226,7 +245,7 @@ export default class Employee {
         this.getPersonView(),
       ]),
       // Cards
-      this.getCardsView(),
+      this.createCardsView(),
       m('div', { class: 'card-body' }, [
         m('button', { class: 'btn btn-outline-danger', 'data-toggle': 'modal', 'data-target': '#deleteDialog', onclick: () => {
           this.deleteDialog_ = m(ConfirmDialog, {

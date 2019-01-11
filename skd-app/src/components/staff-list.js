@@ -72,7 +72,7 @@ class StaffList {
       m('thead', { class: 'thead-dark' }, m('tr', thead.map((item, idx) => {
         return m('th', { key: `thead#${idx}`, scope: 'col' }, item)
       }))),
-      m('tbody', { class: 'thead-dark' }, this.staff_.map(employee => {
+      m('tbody', this.staff_.map(employee => {
         return m('tr', { key: `${employee.uuid}` , scope: 'row' }, [
           m('td', { class: 'align-middle' }, m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.uuid)),
           m('td', { class: 'align-middle' }, employee.full_name),

@@ -68,6 +68,8 @@ router.get('/:uuid', (req, res) => {
  */
 router.post('/', (req, res) => {
   const log = intel.getLogger('SERVER.API.STAFF.POST')
+
+  req.body.access_point = ''
   const employee = new StaffModel(req.body)
 
   log.info(`Adding staff: ${JSON.stringify(employee.json())}`)

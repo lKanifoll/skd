@@ -10,6 +10,7 @@ const intel = require('intel')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 const config = require('config')
+const AccessTokenModel = require(path.join(__dirname, './access-token'))
 
 const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('SERVER.MODEL.STAFF')
@@ -39,6 +40,13 @@ class StaffModel {
    */
   static readAll() {
     return Util.scanModels(db, 'staff:', StaffModel, 'employee')
+      .then(staff => {
+        const promises = staff.map(employee => {
+          return employee.readAccessToken().then(() => { return employee })
+        })
+
+        return Promise.all(promises)
+      })
   }
 
   /**
@@ -48,6 +56,9 @@ class StaffModel {
    */
   static findById(uuid) {
     return Util.readModel(db, `staff:${uuid}`, StaffModel, 'employee')
+      .then(employee => {
+        return employee.readAccessToken().then(() => { return employee })
+      })
   }
 
   /**
@@ -116,6 +127,13 @@ class StaffModel {
    */
   static readStaffData(staff) {
     return Util.readModels(db, staff, StaffModel, 'employee')
+      .then(read => {
+        const promises = read.map(employee => {
+          return employee.readAccessToken().then(() => { return employee })
+        })
+
+        return Promise.all(promises)
+      })
   }
 
   /**
@@ -133,19 +151,33 @@ class StaffModel {
      */
     this.data_ = {}
 
-    Object.assign(this.data_, data)
-    if (!data.cards) {
-      this.data_.cards = []
-      // Convert attached cards to cards array
-      Object.keys(this.data_).forEach(key => {
-        if(key.includes('card:')) {
-          this.data_.cards.push(parseInt(this.data_[key]))
-          delete this.data_[key]
-        }
+    /**
+     * Underlying access token
+     * @type {AccessTokenModel}
+     */
+    this.token_ = null
+
+    this.data_ = data
+    if (data.cards) {
+      this.token_ = new AccessTokenModel({
+        uuid: data.uuid,
+        access_point: data.access_point,
+        access_profile: data.access_profile,
+        cards: data.cards
       })
-    } else {
-      this.data_.cards = data.cards.map(card => { return parseInt(card) })
+      delete this.data_['access_point']
+      delete this.data_['access_profile']
+      delete this.data_['cards']
     }
+  }
+
+  /**
+   * Read access profile from db
+   * @return {Promise} empty promise
+   */
+  readAccessToken() {
+    return Util.readModel(db, `token:${this.uuid}`, AccessTokenModel, 'access token')
+      .then(token => { this.token_ = token })
   }
 
   /**
@@ -163,11 +195,11 @@ class StaffModel {
   get name_search_key() { return `staff_sns_${this.data_.surname.toLocaleLowerCase()}_${this.data_.name.toLocaleLowerCase()}_${this.data_.second_name.toLocaleLowerCase()}_${this.uuid}` }
 
   /**
-   * Array of attached cards codes
-   * @type {number[]}
-   * @see CardModel
+   * Access token
+   * @type {AccessTokenModel}
+   * @see AccessTokenModel
    */
-  get cards() { return this.data_.cards }
+  get token() { return this.token_ }
 
   /**
    * Create new employee in database. Returns error if employee already exists
@@ -217,23 +249,15 @@ class StaffModel {
    */
   update(data) {
     const update = new StaffModel(data)
-    return new Promise(resolve => {
-      if (update.name_search_key !== this.name_search_key ||
-          update.department_search_key !== this.department_search_key ) {
-        this.deleteSearchKeys().then(resolve())
-      } else {
-        resolve()
-      }
-    }).then(() => {
-      if (Util.checkArraysEqual(this.data_.cards, update.cards)) {
-        return Promise.resolve()
-      } else {
-        return this.detachCards()
-      }
-    }).then(() => {
-      this.data_ = update.json()
-      return this.record()
-    })
+    const multi = db.multi()
+    if (update.name_search_key !== this.name_search_key ||
+        update.department_search_key !== this.department_search_key ) {
+      this.deleteSearchKeys(multi)
+    }
+    this.token_.update(update.token, multi)
+    this.data_ = update.data_
+
+    return this.record()
   }
 
   /**
@@ -242,19 +266,10 @@ class StaffModel {
    * @returns {Promise} empty promise or error
    */
   record() {
-    const key = `staff:${this.uuid}`
     return new Promise((resolve, reject) => {
-      const args = [key]
-      Object.entries(this.data_).forEach(([key, value]) => {
-        if (key === 'cards') {
-          value.forEach(code => { args.push(`card:${code}`, `${code}`) })
-        } else {
-          args.push(key, value)
-        }
-      })
       const multi = db.multi()
         // Set employee data
-        multi.hmset(args, err => {
+        multi.hmset(`staff:${this.uuid}`, this.data_, err => {
           if(err) {
             log.error(`Error posting new employee to staff: ${err}`)
           } else {
@@ -269,15 +284,8 @@ class StaffModel {
             log.debug(`Successfully added new employee name and department search keys`)
           }
         })
-        if (this.data_.cards) {
-          this.data_.cards.forEach(card => {
-            multi.hset(`card:${card}`, 'user_uuid', this.uuid, err => {
-              if (err) {
-                log.error(`Error attaching card to user: ${err}`)
-              }
-            })
-          })
-        }
+        // Record token data
+        this.token_.record(multi),
         multi.exec((err, result) => {
           if (err) {
             reject(new Error(`Error executing multi commands: ${err}`))
@@ -299,21 +307,28 @@ class StaffModel {
    * @returns {Promise} empty promise or error
    */
   delete() {
-    return this.deleteSearchKeys()
-      .then(() => {
-        return this.detachCards()
-      })
-      .then(() => {
-        return new Promise((resolve, reject) => {
-          db.del(`staff:${this.uuid}`, err => {
-            if (err) {
-              reject(new Error(`Error deleting employee #${this.uuid}: ${err}`))
-            } else {
-              resolve()
+    const multi = db.multi()
+    this.deleteSearchKeys(multi)
+    multi.del(`staff:${this.uuid}`, err => {
+      if (err) { log.error(`Error deleting employee record ${this.uuid}: ${err}`) }
+    })
+    this.token_.delete(multi)
+
+    return new Promise((resolve, reject) => {
+      multi.exec((err, results) => {
+        if (err) {
+          reject(new Error(`Error deleting employee ${this.uuid}: ${err}`))
+        } else {
+          for (let res of results) {
+            if (res instanceof redis.RedisError) {
+              reject(new Error(`Error deleting employee ${this.uuid}: ${err}`))
+              break;
             }
-          })
-        })
+            resolve()
+          }
+        }
       })
+    })
   }
 
   /**
@@ -321,59 +336,16 @@ class StaffModel {
    * @private
    * @returns {Promise} empty promise or error
    */
-  deleteSearchKeys() {
-    return new Promise((resolve, reject) => {
-      db.multi()
-        .del(this.name_search_key, (err) => {
-          if (err) {
-            log.error(`Error deleting search key ${this.name_search_key}: ${err}`)
-          }
-        })
-        .del(this.department_search_key, (err) => {
-          if (err) {
-            log.error(`Error deleting search key ${this.department_search_key}: ${err}`)
-          }
-        })
-        .exec(err => {
-          if (err) {
-            reject(new Error(`Error deleting search keys: ${err}`))
-          } else {
-            this.cards_ = []
-            resolve()
-          }
-        })
-    })
-  }
-
-  /**
-   * Detach cards from employee
-   * @private
-   * @returns {Promise} empty promise or error
-   */
-  detachCards() {
-    return new Promise((resolve, reject) => {
-      if (this.data_.cards.length === 0) {
-        resolve()
-        return
+  deleteSearchKeys(multi) {
+    multi.del(this.name_search_key, (err) => {
+      if (err) {
+        log.error(`Error deleting search key ${this.name_search_key}: ${err}`)
       }
-      const multi = db.multi()
-      this.data_.cards.forEach(code => {
-        multi.hdel(`staff:${this.uuid}`, `card:${code}`, err => {
-          if (err) { log.error(`Error deleting card ${code}: ${err}`) }
-        })
-        multi.hset(`card:${code}`, 'user_uuid', '', err => {
-          if (err) { log.error(`Error setting card ${code} user_uuid: ${err}`) }
-        })
-      })
-      multi.exec(err => {
-        if (err) {
-          const message = `Error detaching employee cards: ${err}`
-          log.error(message)
-          reject(new Error(message))
-        } else {
-          resolve()
-        }
-      })
+    })
+    multi.del(this.department_search_key, (err) => {
+      if (err) {
+        log.error(`Error deleting search key ${this.department_search_key}: ${err}`)
+      }
     })
   }
 
@@ -382,7 +354,18 @@ class StaffModel {
    * @returns {StaffModel.StaffParameters} employee in JSON representation
    */
   json() {
-    return this.data_
+    const ret = {}
+
+    Object.keys(this.data_).forEach(key => {
+      ret[key] = this.data_[key]
+    })
+
+    const token = this.token_.json()
+    Object.keys(token).forEach(key => {
+      ret[key] = token[key]
+    })
+
+    return ret
   }
 }
 
