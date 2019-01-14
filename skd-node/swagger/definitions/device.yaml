@@ -15,7 +15,6 @@ properties:
     type: string
   name:
     type: string
-  # is_online:
-  #   type: boolean
+    minLength: 1
   access_point:
     type: string

@@ -39,6 +39,10 @@ put:
       description: Bad request parameters
       schema:
         $ref: '../definitions/status.yaml'
+    404:
+      description: Specified device does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
 
 delete:
   description: Deletes device with specified UUID

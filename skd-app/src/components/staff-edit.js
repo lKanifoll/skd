@@ -75,6 +75,7 @@ export default class Employee {
         })
         .catch(err => {
           this.error = `Ошибка при загрузке данных: ${err.message}`
+          m.redraw()
         })
     }
   }

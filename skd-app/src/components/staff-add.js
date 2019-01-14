@@ -10,15 +10,15 @@ export default class StaffForm {
   }
 
   set error(message) {
-    this.status_ = m('div', { class: 'alert alert-danger', role: 'alert' }, message)
+    m.mount(document.getElementById('status'), { view: () => { return m('div', { class: 'alert alert-danger', role: 'alert' }, message) } })
   }
 
   set success(message) {
-    this.status_ = m('div', { class: 'alert alert-success', role: 'alert' }, message)
+    m.mount(document.getElementById('status'), { view: () => { return m('div', { class: 'alert alert-success', role: 'alert' }, message) } })
   }
 
   createPerson() {
-    this.status_ = m('div', { id: 'status' })
+    m.mount(document.getElementById('status'), null)
     this.person_.create()
       .then(() => {
         this.success = m(
@@ -35,7 +35,7 @@ export default class StaffForm {
 
   view() {
     return m('div',[
-      this.status_,
+      m('div', { id: 'status' }),
       m('p', { class: 'h3 text-center' }, 'Добавить нового сотрудника'),
       m('div', { class: 'form-group' }, [
         m('label', { for: 'uuid' }, 'ID'),
