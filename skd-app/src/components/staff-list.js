@@ -1,12 +1,14 @@
 'use strict'
 import m from 'mithril'
 import StaffModel from '../models/staff'
+import AccessProfileModel from '../models/access-profile'
 
 const thead = ['ID', 'Имя', 'Должность', 'Подразделение', 'Профиль доступа', '']
 
 class StaffList {
   constructor() {
     this.staff_ = []
+    this.profiles_ = []
     this.status_ = m('div', { id: 'status' })
     this.search_ = { surname: '', name: '', second_name: '', department: '' }
     this.staffTable_ = m('div', { id: 'staff-table' })
@@ -21,12 +23,14 @@ class StaffList {
     this.status_ = m('div', { class: 'alert alert-success', role: 'alert', id: 'status' }, message)
   }
 
-  update() {
-    StaffModel.loadAll().then(staff => {
-      this.staff_ = staff
-    }).catch(err => {
-      this.error = `Ошибка при загрузке персонала: ${err.message}`
-    })
+  oncreate() {
+    AccessProfileModel.loadAll()
+      .then(profiles => {
+        this.profiles_ = profiles
+      })
+      .catch(err => {
+        this.error = `Ошибка при загрузке профилей доступа: ${err.message}`
+      })
   }
 
   search() {
@@ -67,6 +71,11 @@ class StaffList {
       })
   }
 
+  getProfileName(profileUuid) {
+    const found = this.profiles_.find(profile => { return profile.uuid === profileUuid })
+    if (found) { return found.name } else { return 'не назначен' }
+  }
+
   createStaffTable() {
     this.staffTable_ = m('table', { class: 'table table-hover' }, [
       m('thead', { class: 'thead-dark' }, m('tr', thead.map((item, idx) => {
@@ -78,7 +87,7 @@ class StaffList {
           m('td', { class: 'align-middle' }, employee.full_name),
           m('td', { class: 'align-middle' }, employee.position),
           m('td', { class: 'align-middle' }, employee.department),
-          m('td', { class: 'align-middle' }, employee.access_profile),
+          m('td', { class: 'align-middle' }, this.getProfileName(employee.access_profile)),
           m('td', { class: 'align-middle' }, m('button', { class: 'btn btn-outline-danger btn-sm', onclick: () => { this.deleteEmployee(employee)} }, 'Х'))
         ])
       }))

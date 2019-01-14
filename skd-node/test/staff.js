@@ -25,7 +25,7 @@ const testEmployee = {
   'department': 'mocha_test_department',
   'access_profile': 'mocha_test_access_profile',
   'access_point': '',
-  'cards': [222222]
+  'cards': [222222, 111111, 333333]
 }
 
 const modifiedEmployee = {
@@ -35,8 +35,8 @@ const modifiedEmployee = {
   'surname': 'mocha_test_surname_modified',
   'position': 'mocha_test_position_modified',
   'department': 'mocha_test_department_modified',
-  'access_profile': 'mocha_test_access_profile',
-  'access_point': '',
+  'access_profile': 'mocha_test_access_profile_modified',
+  'access_point': 'mocha_test_access_point_modified',
   'cards': [999999, 111111]
 }
 

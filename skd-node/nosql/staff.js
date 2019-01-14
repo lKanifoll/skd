@@ -254,20 +254,23 @@ class StaffModel {
         update.department_search_key !== this.department_search_key ) {
       this.deleteSearchKeys(multi)
     }
-    this.token_.update(update.token, multi)
+    this.token_.update(update.token.json(), multi)
     this.data_ = update.data_
 
-    return this.record()
+    return this.record(multi)
   }
 
   /**
    * Record employee data to database and update {@link module:nosql/card~CardModel} user_uuid field for
    * attached cards
+   * @param {object} [multi] - redis multi object for using cammands packet
    * @returns {Promise} empty promise or error
    */
-  record() {
+  record(multi) {
+    if (!multi) {
+      multi = db.multi()
+    }
     return new Promise((resolve, reject) => {
-      const multi = db.multi()
         // Set employee data
         multi.hmset(`staff:${this.uuid}`, this.data_, err => {
           if(err) {

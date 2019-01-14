@@ -79,15 +79,13 @@ class AccessTokenModel {
   set access_point(value) { this.data_.access_point = value }
   /** @type {string} */
   set access_profile(value) { this.data_.access_profile = value }
-  /** @type {string[]} */
-  set cards(value) { this.data_.cards = value }
 
   /**
    * Add token recording command to redis multi packet
    * @param  {object} multi - redis multi object
    */
   record(multi) {
-    const args = [`token:${this.data_.uuid}`]
+    const args = [`token:${this.uuid}`]
     Object.entries(this.data_).forEach(([key, value]) => {
       if (key === 'cards') {
         value.forEach(code => { args.push(`card:${code}`, `${code}`) })
@@ -99,8 +97,8 @@ class AccessTokenModel {
       if (err) { log.error(`Error recording token data: ${err}`) }
     })
     if (this.data_.cards) {
-      this.data_.cards.forEach(card => {
-        multi.hset(`card:${card}`, 'user_uuid', this.uuid, err => {
+      this.data_.cards.forEach(code => {
+        multi.hset(`card:${code}`, 'user_uuid', this.uuid, err => {
           if (err) {
             log.error(`Error attaching card to user ${this.uuid}: ${err}`)
           }
@@ -119,7 +117,6 @@ class AccessTokenModel {
       this.detachCards(multi)
     }
     this.data_ = data
-    this.record(multi)
   }
 
   /**
@@ -141,8 +138,13 @@ class AccessTokenModel {
         if (err) { log.error(`Error setting card ${code} user_uuid: ${err}`) }
       })
     })
+    this.data_.cards = []
   }
 
+  /**
+   * Delete token data from db
+   * @param  {object} multi - redis multi object
+   */
   delete(multi) {
     this.detachCards(multi)
     multi.del(`token:${this.uuid}`, err => {

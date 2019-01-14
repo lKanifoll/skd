@@ -38,9 +38,9 @@ class StaffModel {
         extract: xhr => { return { status: xhr.status, body: xhr.responseText } }
       }).then(res => {
         if (res.status === 200) {
-          const person = new StaffModel(JSON.parse(res.body))
-          StaffModel.addToLoaded(person)
-          resolve(person)
+          const employee = new StaffModel(JSON.parse(res.body))
+          StaffModel.addToLoaded(employee)
+          resolve(employee)
         } else {
           reject(new Error(`Server responded with unexpected status ${res.status}`))
         }
@@ -135,7 +135,8 @@ class StaffModel {
         surname: null,
         position: null,
         department: null,
-        access_profile: 'нулевой доступ',
+        access_profile: '',
+        access_point: '',
         cards: []
       }
     } else {
@@ -151,6 +152,7 @@ class StaffModel {
   get position() { return this.data_.position }
   get department() { return this.data_.department }
   get access_profile() { return this.data_.access_profile }
+  get access_point() { return this.data_.access_point }
   get cards() { return this.data_.cards}
 
   set uuid(newValue) { this.data_.uuid = newValue }
@@ -161,6 +163,7 @@ class StaffModel {
   set position(newPosition) { this.data_.position = newPosition }
   set department(newDepartment) { this.data_.department = newDepartment }
   set access_profile(newProfile) { this.data_.access_profile = newProfile }
+  set access_point(value) { this.data_.access_point = value }
 
   /**
    * Create new employee on server
@@ -206,7 +209,8 @@ class StaffModel {
     return m.request({
       method: 'DELETE',
       url: `v1/staff/${this.uuid}`
-    }).then(() => { return })
+    }).then(() => { return Promise.resolve() })
+      .catch(err => { return Promise.reject(new Error(`Error deleting employee: ${err}`)) })
   }
 
   addCard(card) {
