@@ -1,0 +1,30 @@
+{
+  "name": "skd-dispatcher",
+  "version": "0.0.1",
+  "description": "SKD events dispatcher middleware",
+  "main": "server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "SKD",
+    "events",
+    "dispatcher",
+    "middleware"
+  ],
+  "author": "Andrey Ryatcev",
+  "license": "ISC",
+  "dependencies": {
+    "config": "^3.0.1",
+    "intel": "^1.2.0",
+    "mqtt": "^2.18.8",
+    "redis": "^2.8.0",
+    "uuid": "^3.3.2"
+  },
+  "devDependencies": {
+    "@types/config": "0.0.34",
+    "@types/mqtt": "^2.5.0",
+    "@types/redis": "^2.8.10",
+    "@types/uuid": "^3.4.4"
+  }
+}

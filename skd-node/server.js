@@ -59,9 +59,9 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
     res.status(err.status).json({ success: false, message: err.message })
   })
 
-  app.listen(config.port, () => {
+  const srv = app.listen(config.port, () => {
     log.info(`Started server on port ${config.port}`)
-    app.emit('SkdStarted')
+    app.emit('SkdStarted', srv)
 
     request(`http://localhost:${config.port}/api-docs`, (err, _res, body) => {
       if (!err) {

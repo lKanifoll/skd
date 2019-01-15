@@ -4,6 +4,7 @@ const path = require('path')
 const validator = require('validator')
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
+const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
 const router = express.Router()
 
@@ -75,6 +76,16 @@ router.post('/', (req, res) => {
   employee.create().then(() => {
     log.info(`Successfully added new employee ${employee.uuid} to staff`)
     res.status(201).json({ success: true })
+
+    // Send audit event
+    EventSender.sendEvent({
+      type: EventSender.EVENT_TYPE_CREATE,
+      object_type: StaffModel.type,
+      object_id: employee.uuid,
+      object_name: employee.full_name,
+      author_id: 'admin',
+      author_name: 'admin'
+    })
   }).catch(err => {
     log.error(`Error adding new employee to staff: ${err.message}`)
     res.status(500).json({ success: false, message: err.message })
@@ -97,14 +108,24 @@ router.put('/:uuid', (req, res) => {
   StaffModel.findById(req.params.uuid)
     .then(employee => {
       if (employee) {
-        return employee.update(req.body)
+        return employee.update(req.body).then(() => { return employee })
       } else {
         const err = new RequestError(404, `Employee does not exists`)
         return Promise.reject(err)
       }
     })
-    .then(() => {
+    .then(employee => {
       res.status(200).json({ success: true })
+
+      // Send audit event
+      EventSender.sendEvent({
+        type: EventSender.EVENT_TYPE_MODIFY,
+        object_type: StaffModel.type,
+        object_id: employee.uuid,
+        object_name: employee.full_name,
+        author_id: 'admin',
+        author_name: 'admin'
+      })
     })
     .catch(err => {
       log.error(`Error editing employee: ${err.message}`)
@@ -132,13 +153,23 @@ router.delete('/:uuid', (req, res) => {
   StaffModel.findById(req.params.uuid)
     .then(employee => {
       if (employee) {
-        return employee.delete()
+        return employee.delete().then(() => { return employee })
       } else {
         return Promise.reject(new RequestError(404, `Employee ${req.params.uuid} does not exists`))
       }
-    }).then(() => {
+    }).then(employee => {
       log.info(`Successfully deleted employee ${req.params.uuid}`)
       res.status(200).json({ success: true })
+
+      // Send audit event
+      EventSender.sendEvent({
+        type: EventSender.EVENT_TYPE_DELETE,
+        object_type: StaffModel.type,
+        object_id: employee.uuid,
+        object_name: employee.full_name,
+        author_id: 'admin',
+        author_name: 'admin'
+      })
     }).catch(err => {
       log.error(`Error deleting employee ${req.params.uuid}: ${err.message}`)
       res.status(500).json({ success: false, message: err.message })

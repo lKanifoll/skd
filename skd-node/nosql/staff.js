@@ -33,6 +33,15 @@ class StaffModel {
    * @property {number[]} cards - array of attached cards codes ({@link module:nosql/card})
    */
 
+   /**
+    * Object system type
+    * @type {string}
+    * @readonly
+    */
+   static get type() {
+     return 'staff'
+   }
+
   /**
    * Get all staff from database.
    * Scans for staff, then gets fields for every employee in found staff
@@ -187,6 +196,8 @@ class StaffModel {
   get uuid() { return this.data_.uuid }
   /** @type {string} */
   get name() { return this.data_.name }
+  /** @type {string} */
+  get full_name() { return `${this.data_.surname} ${this.data_.name} ${this.data_.second_name}` }
   /** @type {string} */
   get department() { return this.data_.department }
   /** @type {string} */

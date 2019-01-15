@@ -2,9 +2,12 @@ process.env.NODE_ENV = 'test'
 const path = require('path')
 const server = require(path.join(__dirname, '../server'))
 
+let http = null
+
 describe('all', () => {
   before(done => {
-    server.on('SkdStarted', () => {
+    server.on('SkdStarted', handler => {
+      http = handler
       done()
     })
   })
@@ -13,4 +16,8 @@ describe('all', () => {
   require(path.join(__dirname, './devices'))
   require(path.join(__dirname, './access_points'))
   require(path.join(__dirname, './access_profiles'))
+
+  after(done => {
+    http.close(() => { done(); process.exit() })
+  })
 })

@@ -109,6 +109,32 @@ class Util {
     })
   }
 
+  static zscore(db, zset, start, stop, name) {
+    if (!name) { name = 'zset' }
+    return new Promise((resolve, reject) => {
+      db.zrangebyscore(zset, start, stop, (err, results) => {
+        if (err) { reject(new Error(`Error zrangebyscore ${name} from db: ${err}`)) }
+        else {
+          resolve(results)
+        }
+      })
+    })
+  }
+
+  static readZscoreModels(db, namespace, zset, start, stop, Model, name) {
+    return zscore(db, zset, start, stop, name)
+      .then(items => {
+        const promises = items.map(item => {
+          return readModel(db, `${namespace}${item}`, Model, name)
+        })
+
+        return Promise.all(promises)
+      })
+      .then(instances => {
+        return instances.filter(instance => { return instance !== null })
+      })
+  }
+
   /**
    * Test two arrays on equality
    * @param  {array}  arr1 - first array

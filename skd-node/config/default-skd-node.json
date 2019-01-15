@@ -6,5 +6,10 @@
   "redis_config": {
     "db": 1
   },
-  "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1"
+  "redis_journal": {
+    "db": 0
+  },
+  "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
+  "mqtt_server": "mqtt://localhost",
+  "events_topic": "/events/audit"
 }
