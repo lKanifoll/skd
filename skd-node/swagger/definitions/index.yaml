@@ -1,0 +1,8 @@
+card:
+  $ref: './card.yaml'
+staff:
+  $ref: './staff.yaml'
+status:
+  $ref: './status.yaml'
+access_point:
+  $ref: './access_point.yaml'

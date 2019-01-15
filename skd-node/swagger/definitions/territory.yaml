@@ -1,0 +1,12 @@
+type: object
+  required:
+  - name
+  - access_points
+  properties:
+    name:
+      type: string
+      minLength: 1
+    access_points:
+      type: array
+        item:
+          type: string

@@ -3,7 +3,10 @@ import m from 'mithril'
 import validator from 'validator'
 import StaffModel from '../models/staff'
 import CardModel from '../models/card'
+import AccessProfileModel from '../models/access-profile'
+import AccessPointModel from '../models/access-point'
 import ConfirmDialog from '../components/confirm-dialog'
+import SelectByName from './select-by-name'
 
 export default class Employee {
   constructor() {
@@ -13,6 +16,7 @@ export default class Employee {
     this.status_ = m('div')
     this.selectedCard_ = null
     this.deleteDialog_ = m('div')
+    this.profiles_ = []
   }
 
   set error(message) {
@@ -23,24 +27,56 @@ export default class Employee {
     this.status_ = m('div', { class: 'alert alert-success', role: 'alert' }, message)
   }
 
-  oninit() {
+  oncreate() {
     // Load employee
     const uuid = m.route.param('uuid')
     if (uuid) {
       this.employee_.uuid = uuid
-      StaffModel.load(uuid).then(employee => {
-        this.employee_ = employee
-        // Load cards
-        CardModel.loadAll().then(() => {
+      StaffModel.load(uuid)
+        .then(employee => {
+          this.employee_ = employee
+          // Load cards
+          return CardModel.loadAll()
+        })
+        .then(() => {
           this.updateCardsView()
-        }).catch(err => {
-          this.error = `Ошибка при загрузке карт: ${err.message}`
+          // Access profiles select
+          m.mount(document.getElementById('select_access_profile_container'), {
+            view: () => {
+              return m(SelectByName, {
+                Model: AccessProfileModel,
+                on_select_cb: profile => {
+                  if (profile) { this.employee_.access_profile = profile.uuid }
+                  else { this.employee_.access_profile = profile.uuid }
+                },
+                on_error_cb: err => { this.error = `Ошибка при загрузке данных: ${err}` },
+                selected_uuid: this.employee_.access_profile,
+                label: 'Профиль доступа'
+              })
+            }
+          })
+
+          // Access points select
+          m.mount(document.getElementById('select_access_point_container'), {
+            view: () => { return m(SelectByName, {
+              Model: AccessPointModel,
+              on_select_cb: point => {
+                if (point) {
+                  this.employee_.access_point = point.uuid
+                } else {
+                  this.employee_.access_point = ''
+                }
+              },
+              on_error_cb: err => { this.error = `Ошибка при загрузке данных: ${err}` },
+              selected_uuid: this.employee_.access_point,
+              label: 'Личная точка прохода'
+            })}
+          })
+        })
+        .catch(err => {
+          this.error = `Ошибка при загрузке данных: ${err.message}`
           m.redraw()
         })
-      }).catch(err => {
-        this.error = `Ошибка при загрузке пользователя: ${err.message}`
-        m.redraw()
-      })
     }
   }
 
@@ -91,9 +127,9 @@ export default class Employee {
       })
   }
 
-  getPersonView() {
+  createPersonView() {
     return m('person', [
-      m('status', this.status_),
+      this.status_,
       m('div', { class: 'input-group' }, [
         m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'uuid' }, 'Индентификатор')),
         m('input', {
@@ -154,24 +190,38 @@ export default class Employee {
           'aria-label': 'department',
           'aria-describedby': 'department' })
       ]),
-      m('div', { class: 'input-group' }, [
-        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'access_profile' }, 'Профиль доступа')),
-        m('select', {
-          class: 'form-control',
-          oninput: m.withAttr('value', value => { this.employee_.access_profile = value }),
-          value: this.employee_.access_profile,
-          'aria-label': 'access_profile',
-          'aria-describedby': 'access_profile'
-        },[
-          m('option', { value: 'нулевой доступ', selected: this.employee_.access_profile === 'нулевой доступ' }, 'нулевой доступ')
-        ])
-      ]),
+      m('div', { class: 'input-group', id: 'select_access_profile_container' }),
+      m('div', { class: 'input-group', id: 'select_access_point_container' }),
       m('br'),
       m('button', { class: 'btn btn-outline-dark', onclick: () => { this.saveEmployee() } }, 'Сохранить'),
     ])
   }
 
-  getCardsView() {
+  createProfileSelect() {
+    return m('div', { class: 'input-group' }, [
+      m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'access_profile' }, 'Профиль доступа')),
+      m('select', {
+        class: 'form-control',
+        oninput: m.withAttr('value', value => {
+          this.employee_.access_profile = value
+        }),
+        value: this.employee_.access_profile,
+        'aria-label': 'access_profile',
+        'aria-describedby': 'access_profile'
+      },[
+        m('option', { selected: this.employee_.access_profile === '', value: '' } ),
+        this.profiles_.map(profile => {
+          return m('option', {
+            key: profile.uuid,
+            value: profile.uuid,
+            selected: this.employee_.access_profile === profile.uuid,
+          }, profile.name)
+        })
+      ])
+    ])
+  }
+
+  createCardsView() {
     return m('div', { class: 'card-body' }, [
       m('h5', { class: 'card-title' }, 'Карты'),
       m('ul', { class: 'list-group' }, [
@@ -188,19 +238,21 @@ export default class Employee {
             class: 'btn btn-outline-success',
             type: 'button',
             onclick: () => {
-              if (!this.selectedCard_) {
-                return
+              if (this.selectedCard_) {
+                this.employee_.addCard(this.selectedCard_)
+                this.selectedCard_.user_uuid = this.employee_.uuid
+                this.freeCards_ = this.freeCards_.filter(card => { return !this.employee_.hasCard(card.code) })
+                this.saveEmployee()
               }
-              this.employee_.addCard(this.selectedCard_)
-              this.selectedCard_.user_uuid
-              this.freeCards_ = this.freeCards_.filter(card => { return !this.employee_.hasCard(card.code) })
-              this.saveEmployee()
             }
           }, 'Добавить'),
         ]),
-        m('select', { class: 'form-control', oninput: m.withAttr('value', value => { this.selectedCard_ = value }) }, [
+        m('select', { class: 'form-control', oninput: m.withAttr('value', value => {
+          value = parseInt(value)
+          this.selectedCard_ = this.freeCards_.find(card => { return card.code === value })
+        }) }, [
           this.freeCards_.map((card, idx) => {
-            return m('option', { key: card.code, selected: idx === 0, value: card }, card.description)
+            return m('option', { key: card.code, selected: idx === 0, value: card.code }, card.description)
           })
         ])
       ]),
@@ -221,15 +273,15 @@ export default class Employee {
     return m('employee_edit', [
       m('div', { class: 'card-body' }, [
         m('h5', { class: 'card-title' }, 'Личные данные сотрудника'),
-        this.getPersonView(),
+        this.createPersonView(),
       ]),
       // Cards
-      this.getCardsView(),
+      this.createCardsView(),
       m('div', { class: 'card-body' }, [
         m('button', { class: 'btn btn-outline-danger', 'data-toggle': 'modal', 'data-target': '#deleteDialog', onclick: () => {
           this.deleteDialog_ = m(ConfirmDialog, {
             question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
-            callback: () => { this.confirmDelete() },
+            on_confirm_cb: () => { this.confirmDelete() },
             id: 'deleteDialog'
           })
         } }, 'Удалить сотрудника'),

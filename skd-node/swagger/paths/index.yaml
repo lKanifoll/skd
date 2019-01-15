@@ -1,0 +1,20 @@
+/staff:
+  $ref: './staff.yaml'
+/staff/{uuid}:
+  $ref: './staff-uuid.yaml'
+/cards:
+  $ref: './cards.yaml'
+/cards/{code}:
+  $ref: './cards-code.yaml'
+/devices:
+  $ref: './devices.yaml'
+/devices/{uuid}:
+  $ref: './devices-uuid.yaml'
+/access_points:
+  $ref: './access_points.yaml'
+/access_points/{uuid}:
+  $ref: './access_points-uuid.yaml'
+/access_profiles/:
+  $ref: './access_profiles.yaml'
+/access_profiles/{uuid}:
+  $ref: './access_profiles-uuid.yaml'

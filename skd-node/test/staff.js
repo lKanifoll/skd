@@ -12,7 +12,7 @@ const chai = require('chai')
 chai.use(chaiHttp)
 const should = chai.should()
 
-const db = redis.createClient(config.redis)
+const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('TEST.STAFF')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
@@ -24,7 +24,8 @@ const testEmployee = {
   'position': 'mocha_test_position',
   'department': 'mocha_test_department',
   'access_profile': 'mocha_test_access_profile',
-  'cards': [222222]
+  'access_point': '',
+  'cards': [222222, 111111, 333333]
 }
 
 const modifiedEmployee = {
@@ -34,7 +35,8 @@ const modifiedEmployee = {
   'surname': 'mocha_test_surname_modified',
   'position': 'mocha_test_position_modified',
   'department': 'mocha_test_department_modified',
-  'access_profile': 'mocha_test_access_profile',
+  'access_profile': 'mocha_test_access_profile_modified',
+  'access_point': 'mocha_test_access_point_modified',
   'cards': [999999, 111111]
 }
 
@@ -42,8 +44,8 @@ describe('staff', () => {
   before(done => {
     db.flushdb(err => {
       if (err) { log.error(`Error flushing redis before testing: ${err}`) }
+      done()
     })
-    done()
   })
 
   after(done => {
@@ -78,8 +80,8 @@ describe('staff', () => {
     })
   })
 
-  it('should search for staff by <surname><name><second_name>* on /v1/staff GET with appropriate search request in body', done => {
-    chai.request(server).get(`/v1/staff/`).send({ surname: 'mocha_test' }).end((err, res) => {
+  it('should search for staff by <surname><name><second_name>* on /v1/staff GET with appropriate search query', done => {
+    chai.request(server).get(`/v1/staff/`).query({ surname: 'mocha_test' }).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -91,7 +93,7 @@ describe('staff', () => {
   })
 
   it('should search for staff by <department>* on /v1/staff GET with appropriate search request in body', done => {
-    chai.request(server).get(`/v1/staff/`).send({ department: 'mocha_test_dep' }).end((err, res) => {
+    chai.request(server).get(`/v1/staff/`).query({ department: 'mocha_test_dep' }).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

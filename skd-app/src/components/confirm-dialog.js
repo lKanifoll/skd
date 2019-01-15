@@ -5,7 +5,7 @@ import jquery from 'jquery'
 export default class ConfirmDialog {
   constructor(vnode) {
     this.question_ = vnode.attrs.question
-    this.callback_ = vnode.attrs.callback
+    this.callback_ = vnode.attrs.on_confirm_cb
     this.id_ = vnode.attrs.id
     this.bHide_ = false
   }

@@ -1,12 +1,14 @@
 'use strict'
 import m from 'mithril'
 import StaffModel from '../models/staff'
+import AccessProfileModel from '../models/access-profile'
 
 const thead = ['ID', 'Имя', 'Должность', 'Подразделение', 'Профиль доступа', '']
 
 class StaffList {
   constructor() {
     this.staff_ = []
+    this.profiles_ = []
     this.status_ = m('div', { id: 'status' })
     this.search_ = { surname: '', name: '', second_name: '', department: '' }
     this.staffTable_ = m('div', { id: 'staff-table' })
@@ -21,30 +23,40 @@ class StaffList {
     this.status_ = m('div', { class: 'alert alert-success', role: 'alert', id: 'status' }, message)
   }
 
-  update() {
-    StaffModel.loadAll().then(staff => {
-      this.staff_ = staff
-    }).catch(err => {
-      this.error = `Ошибка при загрузке персонала: ${err.message}`
-    })
-  }
-
   oncreate() {
-    // this.update()
+    AccessProfileModel.loadAll()
+      .then(profiles => {
+        this.profiles_ = profiles
+      })
+      .catch(err => {
+        this.error = `Ошибка при загрузке профилей доступа: ${err.message}`
+      })
   }
 
   search() {
     this.status_ = m('div', { id: status })
-    StaffModel.search(this.search_)
+    let search = {}
+    if (this.searchBy_ === 'sns') {
+      search = {
+        surname: this.search_.surname,
+        name: this.search_.name,
+        second_name: this.search_.second_name
+      }
+    } else {
+      search = { department: this.search_.department }
+    }
+
+    StaffModel.search(search)
       .then(staff => {
         this.staff_ = staff
         if (staff.length === 0) {
           this.success = "Ничего не найдено"
         }
-        this.cerateStaffTable()
+        this.createStaffTable()
       }).catch(err => {
         this.error = `Ошибка поиска: ${err.message}`
         this.staff_ = []
+        this.createStaffTable()
       })
   }
 
@@ -59,18 +71,23 @@ class StaffList {
       })
   }
 
-  cerateStaffTable() {
+  getProfileName(profileUuid) {
+    const found = this.profiles_.find(profile => { return profile.uuid === profileUuid })
+    if (found) { return found.name } else { return 'не назначен' }
+  }
+
+  createStaffTable() {
     this.staffTable_ = m('table', { class: 'table table-hover' }, [
       m('thead', { class: 'thead-dark' }, m('tr', thead.map((item, idx) => {
         return m('th', { key: `thead#${idx}`, scope: 'col' }, item)
       }))),
-      m('tbody', { class: 'thead-dark' }, this.staff_.map(employee => {
+      m('tbody', this.staff_.map(employee => {
         return m('tr', { key: `${employee.uuid}` , scope: 'row' }, [
           m('td', { class: 'align-middle' }, m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.uuid)),
           m('td', { class: 'align-middle' }, employee.full_name),
           m('td', { class: 'align-middle' }, employee.position),
           m('td', { class: 'align-middle' }, employee.department),
-          m('td', { class: 'align-middle' }, employee.access_profile),
+          m('td', { class: 'align-middle' }, this.getProfileName(employee.access_profile)),
           m('td', { class: 'align-middle' }, m('button', { class: 'btn btn-outline-danger btn-sm', onclick: () => { this.deleteEmployee(employee)} }, 'Х'))
         ])
       }))
@@ -142,7 +159,7 @@ class StaffList {
     return m('staff_list', [
       this.status_,
       // Staff search form
-      m('form',
+      m('div',
         m('div', { class: 'form-row align-items-center' }, [
           m('div', { class: 'col-auto' },
             m('select', {

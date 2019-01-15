@@ -1,5 +1,4 @@
 const express = require('express')
-const redis = require('redis')
 const intel = require('intel')
 const path = require('path')
 const CardModel = require(path.join(__dirname, '../../nosql/card'))

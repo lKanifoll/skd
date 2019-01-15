@@ -4,7 +4,8 @@
   "description": "SKD db server",
   "main": "server.js",
   "scripts": {
-    "test": "mocha"
+    "test": "mocha test/index.js",
+    "gen_docs": "jsdoc -a all -d ./docs ./nosql"
   },
   "keywords": [
     "SKD"
@@ -21,14 +22,21 @@
     "config": "^3.0.0",
     "express": "^4.16.4",
     "intel": "^1.2.0",
+    "jsdoc": "^3.5.5",
     "node-redis": "^0.1.7",
     "redis": "^2.8.0",
+    "request": "^2.88.0",
     "swagger-express-middleware": "^1.2.0",
-    "validator": "^10.9.0"
+    "swagger-ui-express": "^4.0.2",
+    "validator": "^10.9.0",
+    "yamljs": "^0.3.0"
   },
   "devDependencies": {
     "@types/chai-http": "^3.0.5",
+    "@types/request": "^2.48.1",
+    "@types/swagger-ui-express": "^3.0.0",
     "@types/uuid": "^3.4.4",
+    "@types/yamljs": "^0.2.30",
     "chai": "^4.2.0",
     "chai-http": "^4.2.0",
     "mocha": "^5.2.0",

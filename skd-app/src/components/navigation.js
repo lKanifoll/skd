@@ -7,10 +7,16 @@ const menus = [
     { name: 'Поиск', href: '/staff' },
     { name: 'Добавить', href: '/staff/add' }
   ] },
-  { path: 'visitors', name: 'Посетители', submenus: [
-    { name: 'Поиск', href: '/visitors' },
-    { name: 'Создать заявку', href: '/staff/add' }
-  ] }
+  { path: 'devices', name: 'Устройства' },
+  { path: 'access_point', name: 'Точки прохода', submenus: [
+    { name: 'Редактировать', href: '/access_points' },
+    { name: 'Создать', href: '/access_points/add' }
+  ] },
+  { path: 'access_profile', name: 'Профили доступа', submenus: [
+    { name: 'Просмотр', href: '/access_profiles' },
+    { name: 'Создать', href: '/access_profiles/create' }
+  ] },
+  { path: 'territories', name: 'Территории' }
 ]
 
 export default class Navigation {

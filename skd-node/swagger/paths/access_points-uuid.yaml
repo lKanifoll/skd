@@ -1,0 +1,57 @@
+get:
+  definitions: Get specified access point
+  parameters:
+  - in: path
+    name: uuid
+    required: true
+    type: string
+  responses:
+    200:
+      description: Successfully got access point with specified uuid
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified access point does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+put:
+  description: Modify access point data
+  parameters:
+  - in: path
+    name: uuid
+    required: true
+    type: string
+  - in: body
+    name: access_point
+    required: true
+    schema:
+      $ref: '../definitions/access-point.yaml'
+  responses:
+    200:
+      description: Access point successfully updated
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Invalid request parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified access point does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+delete:
+  description: Delete access point
+  parameters:
+  - in: path
+    name: uuid
+    required: true
+    type: string
+  responses:
+    200:
+      description: Access point has been successfully deleted
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified access point does not exist
+      schema:
+        $ref: '../definitions/status.yaml'

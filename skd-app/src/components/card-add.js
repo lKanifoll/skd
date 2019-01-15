@@ -21,6 +21,7 @@ class CardForm {
     this.card_.create()
       .then(() => {
         this.success = m(`a[href=/cards/${this.card_.code}]`, { oncreate: m.route.link }, `Карта ${this.card_.code} успешно добавлена`)
+        this.card_ = new CardModel()
       })
       .catch(err => {
         this.error = `Не удалось добавить карту: ${err.message}`
@@ -28,7 +29,7 @@ class CardForm {
   }
 
   view() {
-    return m('form', [
+    return m('div', [
       this.status_,
       m('p', { class: 'h3 text-center' }, 'Добавить карту'),
       m('div', { class: 'form-group' }, [
@@ -38,6 +39,7 @@ class CardForm {
           class: 'form-control',
           id: 'card_code',
           placeholder: 'Введите код карты',
+          value: this.card_.code,
           oninput: m.withAttr('value', (value) => { this.card_.code = value })
         })
       ]),
@@ -48,6 +50,7 @@ class CardForm {
           class: 'form-control',
           id: 'card_privilege',
           placeholder: 'Введите уровень привилегий',
+          value: this.card_.privilege,
           oninput: m.withAttr('value', (value) => { this.card_.privilege = value })
         })
       ]),
@@ -58,6 +61,7 @@ class CardForm {
           class: 'form-control',
           id: 'card_comment',
           placeholder: 'Введите описание',
+          value: this.card_.comment,
           oninput: m.withAttr('value', (value) => { this.card_.comment = value })
         })
       ]),

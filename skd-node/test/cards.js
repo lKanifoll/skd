@@ -11,7 +11,7 @@ const intel = require('intel')
 
 chai.use(chaiHttp)
 
-const db = redis.createClient(config.redis)
+const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('TEST.CARDS')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
@@ -25,20 +25,20 @@ const testCard = {
 describe('cards', () => {
   before(done => {
     db.flushdb(err => {
-      if (err) { log.error(`Error flushing redis before testing: ${err}`) }
+      if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
+      done()
     })
-    done()
   })
 
   after(done => {
     db.flushdb(err => {
-      if (err) { log.error(`Error flushing redis after testing: ${err}`) }
+      if (err) { throw new Error(`Error flushing redis after testing: ${err}`) }
+      done()
     })
-    done()
   })
 
   it('should add new card on /v1/cards POST', done => {
-    chai.request(server).post('/v1/cards/').send(testCard).end((err, res) => {
+    chai.request(server).post('/v1/cards').send(testCard).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(201)
@@ -79,14 +79,15 @@ describe('cards', () => {
 
   it('should list all cards on /v1/cards GET', done => {
     chai.request(server).get('/v1/cards').end((err, res) => {
-        should.not.exist(err)
-        should.exist(res)
-        res.should.have.status(200)
-        res.should.json
-        res.body.should.be.a('array')
-        res.body[0].should.deep.equal(testCard)
-        done()
-      })
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.deep.equal(testCard)
+      done()
+    })
   })
 
   it('should delete card on /v1/cards/<code> DELETE', done => {

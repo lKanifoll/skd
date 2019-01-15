@@ -14,13 +14,9 @@ router.get('/', (req, res) => {
   const log = intel.getLogger('SERVER.API.STAFF.GET')
 
   let promise = null
-  if (req.query && Object.keys(req.query).length > 1) {
-    const search = req.query
-    if (!search.department && !search.surname) {
-      log.error(`Bad search parameters: ${JSON.stringify(search)}`)
-      res.status(400).json({ success: false, message: 'Bad search parameters' })
-      return
-    }
+  const search = req.query
+  if (search.department || search.surname) {
+    log.debug(`Searching for staff by query: ${JSON.stringify(search)}`)
     promise = StaffModel.search(search)
   } else {
     promise = StaffModel.readAll()
@@ -46,7 +42,7 @@ router.get('/:uuid', (req, res) => {
   // Validate uuid
   if (!validator.isUUID(req.params.uuid)) {
     log.error(`"${req.params.uuid}" is not valid UUID!`)
-    res.status(400).json({ success: false, message: 'Неверный UUID'})
+    res.status(400).json({ success: false, message: 'Invalid UUID'})
     return
   }
 
@@ -129,7 +125,7 @@ router.delete('/:uuid', (req, res) => {
   log.debug(`Deleting emplyee ${req.params.uuid}`)
   if (!validator.isUUID(req.params.uuid)) {
     log.error(`Error deleting employee: "${req.params.uuid}" is not valid UUID!`)
-    res.status(400).send({ success: false, message: `"${req.params.uuid}" не верный идентификатор`})
+    res.status(400).send({ success: false, message: `"${req.params.uuid}" is not valid UUID`})
     return
   }
 

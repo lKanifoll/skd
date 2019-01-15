@@ -1,0 +1,36 @@
+get:
+  description: Returns all access points in system
+  parameters: []
+  responses:
+    200:
+      description: Successfully returned list of access points
+      schema:
+        type: array
+        items:
+          $ref: '../definitions/access-point.yaml'
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+post:
+  description: Add new access point
+  parameters:
+  - in: body
+    name: access_point
+    description: Creates new access point
+    required: true
+    schema:
+      $ref: '../definitions/access-point.yaml'
+  responses:
+    201:
+      description: Access point successfully created
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    409:
+      description: Access point already exists
+      schema:
+        $ref: '../definitions/status.yaml'

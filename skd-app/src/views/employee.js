@@ -5,8 +5,8 @@ import StaffEdit from '../components/staff-edit'
 
 export default class EmployeeView {
   view() {
-    return m('person_view', [
-      m(Navigation),
+    return m('employee_view', [
+      m(Navigation, { path: 'staff' }),
       m('br'),
       m('div', { class: 'container' }, m(StaffEdit)),
     ])

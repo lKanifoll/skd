@@ -76,7 +76,7 @@ class CardModel {
       this.comment_ = data.comment
       this.userUuid_ = data.user_uuid
     } else {
-      this.code_ = 0
+      this.code_ = null
       this.privilege_ = null
       this.comment_ = null
       this.userUuid_ = ''

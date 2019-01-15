@@ -1,0 +1,30 @@
+get:
+  description: Returns all access profiles
+  parameters: []
+  responses:
+    200:
+      description: Successfully got all access profiles
+      schema:
+        type: array
+        items:
+          $ref: '../definitions/access-profile.yaml'
+post:
+  description: Add new access profile
+  parameters:
+  - in: body
+    name: access_profile
+    description: New access profile properties
+    required: true
+    schema:
+      $ref: '../definitions/access-profile.yaml'
+  responses:
+    201:
+      description: Successfully created new access profile
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    409:
+      description: Access profile already exists
+      schema:
+        $ref: '../definitions/status.yaml'

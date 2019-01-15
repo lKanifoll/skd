@@ -5,10 +5,16 @@ const intel = require('intel')
 const path = require('path')
 const swagger = require('swagger-express-middleware')
 const config = require('config')
+const swaggerUi = require('swagger-ui-express')
+const yamljs = require('yamljs')
+const request = require('request')
 
 // Import routes
 const staff = require(path.join(__dirname, 'routes/api/staff'))
 const cards = require(path.join(__dirname, 'routes/api/cards'))
+const devices = require(path.join(__dirname, 'routes/api/devices'))
+const access_points = require(path.join(__dirname, 'routes/api/access_points'))
+const access_profiles = require(path.join(__dirname, 'routes/api/access_profiles'))
 
 // Configure logging
 intel.basicConfig({
@@ -31,7 +37,8 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
     middleware.CORS(),
     middleware.files(),
     middleware.parseRequest(),
-    middleware.validateRequest()
+    middleware.validateRequest(),
+    middleware.files({ apiPath: '/v1/api-docs' })
   )
 
   app.use(express.static(path.join(__dirname, 'public')))
@@ -39,6 +46,9 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
   // Routings
   app.use('/v1/staff', staff)
   app.use('/v1/cards', cards)
+  app.use('/v1/devices', devices)
+  app.use('/v1/access_points', access_points)
+  app.use('/v1/access_profiles', access_profiles)
 
   // Error handling
   app.use((err, _req, res, _next) => {
@@ -51,6 +61,13 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
 
   app.listen(config.port, () => {
     log.info(`Started server on port ${config.port}`)
+    app.emit('SkdStarted')
+
+    request(`http://localhost:${config.port}/api-docs`, (err, _res, body) => {
+      if (!err) {
+        app.use('/api-docs/ui', swaggerUi.serve, swaggerUi.setup(yamljs.parse(body)))
+      }
+    })
   })
 })
 
