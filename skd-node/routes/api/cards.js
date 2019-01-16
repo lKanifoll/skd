@@ -3,6 +3,7 @@ const intel = require('intel')
 const path = require('path')
 const CardModel = require(path.join(__dirname, '../../nosql/card'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
+const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
 const router = express.Router()
 
@@ -62,12 +63,22 @@ router.post('/', (req, res) => {
       if (found) {
         return Promise.reject(new RequestError(409, `Карта с кодом ${req.body.code} уже существует`))
       } else {
-        return card.record()
+        return card.record().then(() => card)
       }
     })
-    .then(() => {
+    .then(card => {
       log.info(`Successfully added new card ${card.code}`)
       res.status(201).json({ success: true })
+
+      // Send audit event
+      EventSender.sendEvent({
+        type: EventSender.EVENT_TYPE_CREATE,
+        object_type: CardModel.TYPE,
+        object_id: card.code,
+        object_name: `карта #${card.code}`,
+        author_id: 'admin',
+        author_name: 'admin'
+      })
     })
     .catch(err => {
       res.status(500)
@@ -97,14 +108,24 @@ router.put('/:code', (req, res) => {
         if (card.user_uuid !== req.body.user_uuid) {
           return Promise.reject(new RequestError(400, `Field user_uuid can't be modified from cards api`))
         }
-        return card.update(req.body)
+        return card.update(req.body).then(() => card)
       } else {
         return Promise.reject(new RequestError(404, `Card ${req.params.code} does not exist`))
       }
     })
-    .then(() => {
+    .then(card => {
       log.info(`Successfully updated card with code ${req.params.code}`)
       res.status(200).json({ success: true })
+
+      // Send audit event
+      EventSender.sendEvent({
+        type: EventSender.EVENT_TYPE_MODIFY,
+        object_type: CardModel.TYPE,
+        object_id: card.code,
+        object_name: `карта #${card.code}`,
+        author_id: 'admin',
+        author_name: 'admin'
+      })
     })
     .catch(err => {
       log.error(`Error patching card ${req.params.code}: ${err.message}`)
@@ -127,14 +148,24 @@ router.delete('/:code', (req, res) => {
   CardModel.findById(req.params.code)
     .then(card => {
       if (card) {
-        return card.delete()
+        return card.delete().then(() => card)
       } else {
         return Promise.reject(new RequestError(404, `Card ${req.params.code} does not exist`))
       }
     })
-    .then(() => {
+    .then(card => {
       log.info(`Successfully deleted card ${req.params.code}`)
       res.status(200).json({ success: true })
+
+      // Send audit event
+      EventSender.sendEvent({
+        type: EventSender.EVENT_TYPE_DELETE,
+        object_type: CardModel.TYPE,
+        object_id: card.code,
+        object_name: `карта #${card.code}`,
+        author_id: 'admin',
+        author_name: 'admin'
+      })
     })
     .catch(err => {
       log.error(`Error deleting card ${req.params.code}: ${err}`)

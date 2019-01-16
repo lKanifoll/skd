@@ -1,0 +1,52 @@
+get:
+  description: Return audit events in specified interval
+  parameters:
+  - name: from
+    in: query
+    required: true
+    type: integer
+    description: Unix timestamp to get events happened since (inclusive)
+  - name: to
+    in: query
+    required: true
+    type: integer
+    description: Unix timestamp to get events happened before (inclusive)
+  responses:
+    200:
+      description: Successfully returned events happened in specified time period
+      schema:
+        type: array
+        items:
+          $ref: '../definitions/audit-event.yaml'
+    400:
+      description: Bad search parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+delete:
+  description: Deletes events in specified time interval
+  parameters:
+  - name: from
+    in: query
+    required: true
+    type: integer
+    description: Unix timestamp to delete events happened since (inclusive)
+  - name: to
+    in: query
+    required: true
+    type: integer
+    description: Unix timestamp to delete events happened before (inclusive)
+  responses:
+    200:
+      description: Successfully deleted specified events
+    400:
+      description: Invalid parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'

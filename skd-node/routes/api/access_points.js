@@ -3,8 +3,20 @@ const intel = require('intel')
 const validator = require('validator')
 const path = require('path')
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
-
+const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 const AccessPointModel = require(path.join(__dirname, '../../nosql/access-point'))
+
+const sendAuditEvent = (eventType, point) => {
+  // Send audit event
+  EventSender.sendEvent({
+    type: eventType,
+    object_type: AccessPointModel.TYPE,
+    object_id: point.uuid,
+    object_name: point.name,
+    author_id: 'admin',
+    author_name: 'admin'
+  })
+}
 
 /**
  * Get all access points in system
@@ -60,6 +72,9 @@ router.post('/', (req, res) => {
     .then(() => {
       log.info(`Successfully added new access point ${JSON.stringify(point.json())}`)
       res.status(201).json({ success: true })
+
+      // Send audit event
+      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, point)
     })
     .catch(err => {
       if (err.status) { res.status(err.status) }
@@ -93,14 +108,17 @@ router.put('/:uuid', (req, res) => {
     .then(point => {
       if (point) {
         log.debug(`Updating access point ${req.params.uuid} with: ${JSON.stringify(req.body)}`)
-        return point.update(req.body)
+        return point.update(req.body).then(() => point)
       } else {
         return Promise.reject(new RequestError(404, `Access point ${req.params.uuid} does not exist`))
       }
     })
-    .then(() => {
+    .then(point => {
       log.debug(`Successfully updated access point ${req.params.uuid}`)
       res.status(200).json({ success: true })
+
+      // Send audit event
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY, point)
     })
     .catch(err => {
       if (err.status) { res.status(err.status) }
@@ -128,13 +146,17 @@ router.delete('/:uuid', (req, res) => {
   AccessPointModel.findById(req.params.uuid)
     .then(point => {
       if (point) {
-        return point.delete()
+        return point.delete().then(() => point)
       } else {
         return Promise.reject(new RequestError(404, `Access point ${req.params.uuid} does not exist`))
       }
     })
-    .then(() => {
+    .then(point => {
       res.status(200).json({ success: true })
+      log.info(`Successfully deleted access point ${point.uuid}`)
+
+      // Send audit event
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, point)
     })
     .catch(err => {
       if (err.status) { res.status(err.status) }

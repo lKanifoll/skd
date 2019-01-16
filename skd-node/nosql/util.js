@@ -80,7 +80,7 @@ class Util {
     return Promise.all(promises)
       .then(instances => {
         // Filter dangling instances if any
-        return instances.filter(instance => { return instance !== null })
+        return instances.filter(instance => instance !== null)
       })
   }
 
@@ -122,16 +122,16 @@ class Util {
   }
 
   static readZscoreModels(db, namespace, zset, start, stop, Model, name) {
-    return zscore(db, zset, start, stop, name)
+    return Util.zscore(db, zset, start, stop, name)
       .then(items => {
         const promises = items.map(item => {
-          return readModel(db, `${namespace}${item}`, Model, name)
+          return Util.readModel(db, `${namespace}${item}`, Model, name)
         })
 
         return Promise.all(promises)
       })
       .then(instances => {
-        return instances.filter(instance => { return instance !== null })
+        return instances.filter(instance => instance !== null)
       })
   }
 

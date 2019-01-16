@@ -20,7 +20,8 @@ client.on('error', err => {
 })
 
 const EVENT_TYPE_CREATE = 'CREATE'
-const EVENT_TYPE_MODIFY = 'MODIFY'
+const EVENT_TYPE_MODIFY_DATA = 'MODIFY_DATA'
+const EVENT_TYPE_MODIFY_TOKEN = 'MODIFY_TOKEN'
 const EVENT_TYPE_DELETE = 'DELETE'
 
 /**
@@ -48,7 +49,12 @@ class EventSender {
    * @readonly
    * @type {string}
    */
-  static get EVENT_TYPE_MODIFY() { return EVENT_TYPE_MODIFY }
+  static get EVENT_TYPE_MODIFY_DATA() { return EVENT_TYPE_MODIFY_DATA }
+  /**
+   * @readonly
+   * @type {string}
+   */
+  static get EVENT_TYPE_MODIFY_TOKEN() { return EVENT_TYPE_MODIFY_TOKEN }
   /**
    * @readonly
    * @type {string}
@@ -60,7 +66,7 @@ class EventSender {
    * @param  {EventSender.EventParameters} params - event parameters
    */
   static sendEvent(params) {
-    params.timestamp = Math.floor(new Date()/1000)
+    params.timestamp = Math.round((new Date().getTime())/1000)
     const message = JSON.stringify(params)
     client.publish(topic, message, err => {
       if (err) {

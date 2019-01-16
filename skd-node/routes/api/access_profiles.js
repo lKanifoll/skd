@@ -4,6 +4,19 @@ const intel = require('intel')
 const validator = require('validator')
 const AccessProfileModel = require(path.join(__dirname, '../../nosql/access-profile'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
+const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+
+// Send audit event
+const sendAuditEvent = (eventType, profile) => {
+  EventSender.sendEvent({
+    type: eventType,
+    object_type: AccessProfileModel.TYPE,
+    object_id: profile.uuid,
+    object_name: profile.name,
+    author_id: 'admin',
+    author_name: 'admin'
+  })
+}
 
 /**
  * Get all existing access profiles
@@ -66,6 +79,7 @@ router.post('/', (req, res) => {
   profile.create()
     .then(() => {
       res.status(201).json({ success: true })
+      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, profile)
     })
     .catch(err => {
       err.status ? res.status(err.status) : res.status(500)
@@ -99,14 +113,15 @@ router.put('/:uuid', (req, res) => {
   AccessProfileModel.findById(req.body.uuid)
     .then(profile => {
       if (profile) {
-        return profile.update(req.body)
+        return profile.update(req.body).then(() => profile)
       } else {
         return Promise.reject(new RequestError(404, `Access profile ${req.params.uuid} does not exist`))
       }
     })
-    .then(() => {
+    .then(profile => {
       log.info(`Successfully updated access profile ${req.params.uuid}`)
       res.status(200).json({ success: true })
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY, profile)
     })
     .catch(err => {
       err.status ? res.status(err.status) : res.status(500)
@@ -133,14 +148,15 @@ router.delete('/:uuid', (req, res) => {
   AccessProfileModel.findById(req.params.uuid)
     .then(profile => {
       if (profile) {
-        return profile.delete()
+        return profile.delete().then(() => profile)
       } else {
         return Promise.reject(new RequestError(404, `Access profile ${req.params.uuid} does not exist`))
       }
     })
-    .then(() => {
+    .then(profile => {
       log.info(`Successfully deleted access profile ${req.params.uuid}`)
       res.status(200).json({ success: true })
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, profile)
     })
     .catch(err => {
       err.status ? res.status(err.status) : res.status(500)

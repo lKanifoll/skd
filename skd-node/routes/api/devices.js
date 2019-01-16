@@ -3,6 +3,7 @@ const intel = require('intel')
 const path = require('path')
 const validator = require('validator')
 const DeviceModel = require(path.join(__dirname, '../../nosql/device'))
+const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
 /**
  * Returns all devices in system [{device}, ...]
@@ -67,7 +68,21 @@ router.put('/:uuid', (req, res) => {
       if (device) {
         const data = req.body
         if (data.controller === device.controller && data.address === device.address) {
-          device.update(data).then(() => { res.status(200).json({ success: true }) })
+          device.update(data)
+            .then(() => {
+              log.debug(`Successfully updated device ${device.uuid} data`)
+              res.status(200).json({ success: true })
+
+              // Send audit event
+              EventSender.sendEvent({
+                type: EventSender.EVENT_TYPE_MODIFY,
+                object_type: DeviceModel.TYPE,
+                object_id: device.uuid,
+                object_name: `устройство #${config.serial}:${device.address}`,
+                author_id: 'admin',
+                author_name: 'admin'
+              })
+            })
         } else {
           const message = `Device params 'controller' and 'address' can't be changed from this API`
           log.error(message)
@@ -99,11 +114,21 @@ router.delete('/:uuid', (req, res) => {
   DeviceModel.findById(req.params.uuid)
     .then(device => {
       log.debug(`Deleting device ${device.uuid}`)
-      return device.delete()
+      return device.delete().then(() => device)
     })
-    .then(() => {
+    .then(device => {
       log.info(`Successfully deleted device ${req.params.uuid}`)
       res.status(200).json({ success: true })
+
+      // Send audit event
+      EventSender.sendEvent({
+        type: EventSender.EVENT_TYPE_DELETE,
+        object_type: DeviceModel.TYPE,
+        object_id: device.uuid,
+        object_name: `устройство #${config.serial}:${device.address}`,
+        author_id: 'admin',
+        author_name: 'admin'
+      })
     })
     .catch(err => {
       log.error(`Error deleting device ${req.params.uuid}: ${err.message}`)

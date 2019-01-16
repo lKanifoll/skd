@@ -34,13 +34,11 @@ class StaffModel {
    */
 
    /**
-    * Object system type
+    * Audit events object type
     * @type {string}
     * @readonly
     */
-   static get type() {
-     return 'staff'
-   }
+   static get TYPE() { return 'staff' }
 
   /**
    * Get all staff from database.
@@ -161,6 +159,12 @@ class StaffModel {
     this.data_ = {}
 
     /**
+     * Flag, indicating that data (not token) is modified
+     * @type {boolean}
+     */
+    this.dataModified_ = false
+
+    /**
      * Underlying access token
      * @type {AccessTokenModel}
      */
@@ -204,6 +208,10 @@ class StaffModel {
   get department_search_key()  { return `staff_dep_${this.department.toLocaleLowerCase()}_${this.uuid}` }
   /** @type {string} */
   get name_search_key() { return `staff_sns_${this.data_.surname.toLocaleLowerCase()}_${this.data_.name.toLocaleLowerCase()}_${this.data_.second_name.toLocaleLowerCase()}_${this.uuid}` }
+  /** @type {boolean} */
+  get data_modified() { return this.dataModified_ }
+  /** @type {boolean} */
+  get token_modified() { return this.token_.modified }
 
   /**
    * Access token
@@ -266,6 +274,12 @@ class StaffModel {
       this.deleteSearchKeys(multi)
     }
     this.token_.update(update.token.json(), multi)
+    for (let key in this.data_) {
+      if (this.data_[key] !== update.data_[key]) {
+        this.dataModified_ = true
+        break
+      }
+    }
     this.data_ = update.data_
 
     return this.record(multi)

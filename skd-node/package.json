@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "test": "mocha test/index.js",
-    "gen_docs": "jsdoc -a all -d ./docs ./nosql"
+    "gen_docs": "jsdoc -a all -d ./docs ./nosql ./util"
   },
   "keywords": [
     "SKD"

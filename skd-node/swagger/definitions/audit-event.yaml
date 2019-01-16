@@ -1,0 +1,34 @@
+type: object
+required:
+- uuid
+- type
+- object_type
+- object_id
+- object_name
+- author_id
+- author_name
+properties:
+  uuid:
+    type: string
+    description: Audit event id
+  type:
+    type: string
+    minLength: 1
+    description: Audit event type
+  object_type:
+    type: string
+    minLength: 1
+  object_id:
+    type: string
+    minLength: 1
+    description: Object on which event was triggered
+  object_name:
+    type: string
+    minLength: 1
+  author_id:
+    type: string
+    minLength: 1
+    description: Author of event
+  author_name:
+    type: string
+    minLength: 1

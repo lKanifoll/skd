@@ -15,6 +15,7 @@ const cards = require(path.join(__dirname, 'routes/api/cards'))
 const devices = require(path.join(__dirname, 'routes/api/devices'))
 const access_points = require(path.join(__dirname, 'routes/api/access_points'))
 const access_profiles = require(path.join(__dirname, 'routes/api/access_profiles'))
+const audit_events = require(path.join(__dirname, 'routes/api/audit_events'))
 
 // Configure logging
 intel.basicConfig({
@@ -49,6 +50,7 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
   app.use('/v1/devices', devices)
   app.use('/v1/access_points', access_points)
   app.use('/v1/access_profiles', access_profiles)
+  app.use('/v1/audit_events', audit_events)
 
   // Error handling
   app.use((err, _req, res, _next) => {

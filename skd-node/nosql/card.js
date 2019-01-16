@@ -32,6 +32,13 @@ class CardModel {
    */
 
   /**
+   * Audit events object type
+   * @type {string}
+   * @readonly
+   */
+  static get TYPE() { return 'cards' }
+
+  /**
   * @brief Get all cards from database
   * @details Scan for cards:*, then get fields for every card
   * @returns {Promise<CardModel[]>} promise with array of cards

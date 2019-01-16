@@ -31,6 +31,13 @@ class DeviceModel {
    */
 
   /**
+   * Audit events object type
+   * @type {string}
+   * @readonly
+   */
+  static get TYPE() { return 'devices' }
+
+  /**
    * Read all devices from configuration database
    * @return {Promise<DeviceModel[]>} promise with array of devices or error
    */

@@ -38,6 +38,13 @@ class AccessPointModel {
    * @property {string[]} devices     - attached devices including readers
    */
 
+   /**
+    * Audit event object type
+    * @type {string}
+    * @readonly
+    */
+   static get TYPE() { return 'access_points' }
+
   /**
    * Read all access points from database
    * @return {Promise<AccessPointModel.AccessPointParameters[]>} - promise with array of access points or error
@@ -199,7 +206,7 @@ class AccessPointModel {
 
   /**
    * Detach devices
-   * @return {Promise} empty promise or error
+   * @return {Promise<object>} promise with redis main db multi object or error
    */
   detachDevices() {
     const devices = this.data_.devices.slice(0)
@@ -306,7 +313,7 @@ class AccessPointModel {
    * @return {Promise} empty promise or error
    */
   delete() {
-    this.detachDevices()
+    return this.detachDevices()
     .then(multi => {
       multi.del(`access_point:${this.uuid}`, err => {
         if (err) { log.error(`Error deleting access point ${this.uuid}: ${err}`) }

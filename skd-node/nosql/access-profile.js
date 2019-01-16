@@ -32,6 +32,13 @@ class AccessProfileModel {
    */
 
    /**
+    * Audit event object type
+    * @type {string}
+    * @readonly
+    */
+   static get TYPE() { return 'access_profles' }
+
+   /**
     * Read all access profiles from redis
     * @return {Promise<AccessProfileModel[]>} promise with array of model instances or error
     */

@@ -9,6 +9,7 @@ const intel = require('intel')
 const config = require('config')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
+const EventSender = require(path.join(__dirname, '../util/event-sender'))
 
 const log = intel.getLogger('SERVER.MODEL.TOKEN')
 const db = redis.createClient(config.redis_main)
@@ -47,6 +48,12 @@ class AccessTokenModel {
   constructor(data) {
     this.data_ = {}
 
+    /**
+     * Flag indicating if token was modified after update
+     * @type {boolean}
+     */
+    this.modified_ = false
+
     this.data_ = data
     if (!data.cards) {
       this.data_.cards = []
@@ -74,6 +81,8 @@ class AccessTokenModel {
   get access_profile() { return this.data_.access_profile }
   /** @type {string[]} */
   get cards() { return this.data_.cards }
+
+  get modified() { return this.modified_ }
 
   /** @type {string} */
   set access_point(value) { this.data_.access_point = value }
@@ -114,8 +123,14 @@ class AccessTokenModel {
    */
   update(data, multi) {
     if (!Util.checkArraysEqual(this.cards, data.cards)) {
+      this.modified_ = true
       this.detachCards(multi)
     }
+
+    if (this.data_.access_point !== data.access_point) {
+      this.modified_ = true
+    }
+
     this.data_ = data
   }
 

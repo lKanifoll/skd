@@ -8,6 +8,18 @@ const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
 const router = express.Router()
 
+const sendAuditEvent = (type, employee) => {
+  // Send audit event
+  EventSender.sendEvent({
+    type: type,
+    object_type: StaffModel.TYPE,
+    object_id: employee.uuid,
+    object_name: employee.full_name,
+    author_id: 'admin',
+    author_name: 'admin'
+  })
+}
+
 /**
  * Get all staff
  */
@@ -75,17 +87,8 @@ router.post('/', (req, res) => {
 
   employee.create().then(() => {
     log.info(`Successfully added new employee ${employee.uuid} to staff`)
+    sendAuditEvent(EventSender.EVENT_TYPE_CREATE, employee)
     res.status(201).json({ success: true })
-
-    // Send audit event
-    EventSender.sendEvent({
-      type: EventSender.EVENT_TYPE_CREATE,
-      object_type: StaffModel.type,
-      object_id: employee.uuid,
-      object_name: employee.full_name,
-      author_id: 'admin',
-      author_name: 'admin'
-    })
   }).catch(err => {
     log.error(`Error adding new employee to staff: ${err.message}`)
     res.status(500).json({ success: false, message: err.message })
@@ -115,17 +118,14 @@ router.put('/:uuid', (req, res) => {
       }
     })
     .then(employee => {
-      res.status(200).json({ success: true })
+      if (employee.token_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, employee)
+      }
+      if (employee.data_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, employee)
+      }
 
-      // Send audit event
-      EventSender.sendEvent({
-        type: EventSender.EVENT_TYPE_MODIFY,
-        object_type: StaffModel.type,
-        object_id: employee.uuid,
-        object_name: employee.full_name,
-        author_id: 'admin',
-        author_name: 'admin'
-      })
+      res.status(200).json({ success: true })
     })
     .catch(err => {
       log.error(`Error editing employee: ${err.message}`)
@@ -159,17 +159,17 @@ router.delete('/:uuid', (req, res) => {
       }
     }).then(employee => {
       log.info(`Successfully deleted employee ${req.params.uuid}`)
-      res.status(200).json({ success: true })
 
       // Send audit event
       EventSender.sendEvent({
         type: EventSender.EVENT_TYPE_DELETE,
-        object_type: StaffModel.type,
+        object_type: StaffModel.TYPE,
         object_id: employee.uuid,
         object_name: employee.full_name,
         author_id: 'admin',
         author_name: 'admin'
       })
+      res.status(200).json({ success: true })
     }).catch(err => {
       log.error(`Error deleting employee ${req.params.uuid}: ${err.message}`)
       res.status(500).json({ success: false, message: err.message })
