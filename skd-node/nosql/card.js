@@ -67,6 +67,7 @@ class CardModel {
     if (!this.data_.user_uuid) {
       this.data_.user_uuid = ''
     }
+    this.privilegeModified_ = false
   }
 
   /** @type {number} */
@@ -80,6 +81,8 @@ class CardModel {
   get user_uuid() { return this.data_.user_uuid }
   /** @type {string} */
   get comment() { return this.data_.comment }
+
+  get privilege_modified() { return this.privilegeModified_ }
 
   /**
    * Record card data to data base
@@ -109,6 +112,7 @@ class CardModel {
    * @returns {Promise} empty promise or error
    */
   update(data) {
+    this.privilegeModified_ = this.data_.privilege !== data.privilege
     this.data_ = data
     return this.record()
   }

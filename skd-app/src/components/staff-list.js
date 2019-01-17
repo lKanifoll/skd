@@ -3,11 +3,11 @@ import m from 'mithril'
 import StaffModel from '../models/staff'
 import AccessProfileModel from '../models/access-profile'
 
-const thead = ['ID', 'Имя', 'Должность', 'Подразделение', 'Профиль доступа', '']
+const thead = ['Имя', 'Должность', 'Подразделение', 'Профиль доступа', '']
 
 class StaffList {
   constructor() {
-    this.staff_ = []
+    this.staff_ = StaffModel.getLoaded()
     this.profiles_ = []
     this.status_ = m('div', { id: 'status' })
     this.search_ = { surname: '', name: '', second_name: '', department: '' }
@@ -24,6 +24,7 @@ class StaffList {
   }
 
   oncreate() {
+    if (this.staff_.length) { this.createStaffTable() }
     AccessProfileModel.loadAll()
       .then(profiles => {
         this.profiles_ = profiles
@@ -83,8 +84,7 @@ class StaffList {
       }))),
       m('tbody', this.staff_.map(employee => {
         return m('tr', { key: `${employee.uuid}` , scope: 'row' }, [
-          m('td', { class: 'align-middle' }, m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.uuid)),
-          m('td', { class: 'align-middle' }, employee.full_name),
+          m('td', { class: 'align-middle' }, m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
           m('td', { class: 'align-middle' }, employee.position),
           m('td', { class: 'align-middle' }, employee.department),
           m('td', { class: 'align-middle' }, this.getProfileName(employee.access_profile)),

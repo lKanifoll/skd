@@ -28,7 +28,7 @@ class AuditEventsHandler extends AbstractHandler {
       .exec((err, result) => {
         if (err) { log.error(`Error writing event to db: ${err}`) }
         else {
-          for (res of result) {
+          for (let res of result) {
             if (res instanceof redis.RedisError) {
               log.error(`Error writing event to db: ${res}`)
             }

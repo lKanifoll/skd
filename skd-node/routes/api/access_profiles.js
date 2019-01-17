@@ -12,7 +12,7 @@ const sendAuditEvent = (eventType, profile) => {
     type: eventType,
     object_type: AccessProfileModel.TYPE,
     object_id: profile.uuid,
-    object_name: profile.name,
+    object_name: `профиль доступа "${profile.name}"`,
     author_id: 'admin',
     author_name: 'admin'
   })
@@ -120,8 +120,8 @@ router.put('/:uuid', (req, res) => {
     })
     .then(profile => {
       log.info(`Successfully updated access profile ${req.params.uuid}`)
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, profile)
       res.status(200).json({ success: true })
-      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY, profile)
     })
     .catch(err => {
       err.status ? res.status(err.status) : res.status(500)

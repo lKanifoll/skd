@@ -7,6 +7,19 @@ const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
 const router = express.Router()
 
+const sendAuditEvent = (eventType, card) => {
+  let name = `карта #${card.code}`
+  if (card.comment) { name = `${name} "${card.comment}"` }
+  EventSender.sendEvent({
+    type: eventType,
+    object_type: CardModel.TYPE,
+    object_id: card.code,
+    object_name: name,
+    author_id: 'admin',
+    author_name: 'admin'
+  })
+}
+
 /**
  * Get all cards
  */
@@ -68,17 +81,8 @@ router.post('/', (req, res) => {
     })
     .then(card => {
       log.info(`Successfully added new card ${card.code}`)
+      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, card)
       res.status(201).json({ success: true })
-
-      // Send audit event
-      EventSender.sendEvent({
-        type: EventSender.EVENT_TYPE_CREATE,
-        object_type: CardModel.TYPE,
-        object_id: card.code,
-        object_name: `карта #${card.code}`,
-        author_id: 'admin',
-        author_name: 'admin'
-      })
     })
     .catch(err => {
       res.status(500)
@@ -115,17 +119,12 @@ router.put('/:code', (req, res) => {
     })
     .then(card => {
       log.info(`Successfully updated card with code ${req.params.code}`)
+      if (card.privilege_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, card)
+      } else {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, card)
+      }
       res.status(200).json({ success: true })
-
-      // Send audit event
-      EventSender.sendEvent({
-        type: EventSender.EVENT_TYPE_MODIFY,
-        object_type: CardModel.TYPE,
-        object_id: card.code,
-        object_name: `карта #${card.code}`,
-        author_id: 'admin',
-        author_name: 'admin'
-      })
     })
     .catch(err => {
       log.error(`Error patching card ${req.params.code}: ${err.message}`)
@@ -155,17 +154,8 @@ router.delete('/:code', (req, res) => {
     })
     .then(card => {
       log.info(`Successfully deleted card ${req.params.code}`)
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, card)
       res.status(200).json({ success: true })
-
-      // Send audit event
-      EventSender.sendEvent({
-        type: EventSender.EVENT_TYPE_DELETE,
-        object_type: CardModel.TYPE,
-        object_id: card.code,
-        object_name: `карта #${card.code}`,
-        author_id: 'admin',
-        author_name: 'admin'
-      })
     })
     .catch(err => {
       log.error(`Error deleting card ${req.params.code}: ${err}`)

@@ -75,7 +75,7 @@ router.put('/:uuid', (req, res) => {
 
               // Send audit event
               EventSender.sendEvent({
-                type: EventSender.EVENT_TYPE_MODIFY,
+                type: EventSender.EVENT_TYPE_MODIFY_DATA,
                 object_type: DeviceModel.TYPE,
                 object_id: device.uuid,
                 object_name: `устройство #${config.serial}:${device.address}`,

@@ -64,7 +64,11 @@ class StaffModel {
   static findById(uuid) {
     return Util.readModel(db, `staff:${uuid}`, StaffModel, 'employee')
       .then(employee => {
-        return employee.readAccessToken().then(() => { return employee })
+        if (employee) {
+          return employee.readAccessToken().then(() => { return employee })
+        } else {
+          return null
+        }
       })
   }
 

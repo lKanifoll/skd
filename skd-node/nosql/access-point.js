@@ -71,7 +71,7 @@ class AccessPointModel {
   constructor(data) {
     this.data_ = { uuid: uuid() }
 
-    Object.assign(this.data_, data)
+    Object.keys(data).forEach(key => { this.data_[key] = data[key] })
     if (!data.devices) {
       this.data_.devices = []
       Object.keys(this.data_).forEach(key => {
@@ -92,7 +92,7 @@ class AccessPointModel {
    * array of attached devices UUIDs
    * @type {string[]}
    */
-  get name() { return this.data_.devices }
+  get devices() { return this.data_.devices }
 
   /**
    * Record access point data to db

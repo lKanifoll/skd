@@ -18,7 +18,8 @@ class StaffModel {
     const found = loadedStaff.find((item, idx) => {
       if (item.uuid === employee.uuid) {
          loadedStaff[idx] = employee
-       }
+         return true
+       } else { return false }
     })
     if (!found) {
       loadedStaff.push(employee)

@@ -36,6 +36,7 @@ client.on('connect', () => {
 })
 
 client.on('message', (topic, message) => {
+  log.debug(`Got message: ${message} from ${topic}`)
   const handler = mTopicHandlers.get(topic)
   if (handler) {
     let event = JSON.parse(message)

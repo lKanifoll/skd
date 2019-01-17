@@ -14,6 +14,7 @@ import AccessProfilesView from './views/access-profiles'
 import AccessProfilesCreateView from './views/access-profiles-create'
 import AccessProfileEditView from './views/access-profile-edit'
 import TerritoriesView from './views/territories'
+import JournalView from './views/journal'
 
 m.route(document.body, '/cards', {
   '/cards': CardsView,
@@ -27,5 +28,6 @@ m.route(document.body, '/cards', {
   '/access_profiles/create': AccessProfilesCreateView,
   '/access_profiles/:uuid': AccessProfileEditView,
   '/access_profiles': AccessProfilesView,
-  '/territories': TerritoriesView
+  '/territories': TerritoriesView,
+  '/journal': JournalView
 })

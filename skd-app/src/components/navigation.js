@@ -16,7 +16,8 @@ const menus = [
     { name: 'Просмотр', href: '/access_profiles' },
     { name: 'Создать', href: '/access_profiles/create' }
   ] },
-  { path: 'territories', name: 'Территории' }
+  { path: 'territories', name: 'Территории' },
+  { path: 'journal', name: 'Журнал событий' }
 ]
 
 export default class Navigation {

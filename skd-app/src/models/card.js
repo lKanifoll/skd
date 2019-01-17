@@ -78,15 +78,20 @@ class CardModel {
     } else {
       this.code_ = null
       this.privilege_ = null
-      this.comment_ = null
+      this.comment_ = ''
       this.userUuid_ = ''
     }
   }
 
+  /** @type {number} */
   get code() { return this.code_ }
+  /** @type {number} */
   get privilege() { return this.privilege_ }
+  /** @type {string} */
   get comment() { return this.comment_ }
+  /** @type {string} */
   get user_uuid() { return this.userUuid_ }
+  /** @type {string} */
   get description() {
     const desc = `${this.code_} уровень ${this.privilege_}`
     if (this.comment_ && this.comment_ != '') {
@@ -96,10 +101,12 @@ class CardModel {
     }
   }
 
+  /** @type {number} */
   set code(value) { this.code_ = parseInt(value) }
+  /** @type {number} */
   set privilege(value) { this.privilege_ = parseInt(value) }
+  /** @type {string} */
   set comment(value) { this.comment_ = value }
-  set user_uuid(value) { this.userUuid_ = value }
 
   /**
    * Convert to JSON object

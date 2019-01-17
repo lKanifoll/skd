@@ -36,7 +36,7 @@ class AccessProfileModel {
     * @type {string}
     * @readonly
     */
-   static get TYPE() { return 'access_profles' }
+   static get TYPE() { return 'access_profiles' }
 
    /**
     * Read all access profiles from redis

@@ -12,7 +12,7 @@ const sendAuditEvent = (eventType, point) => {
     type: eventType,
     object_type: AccessPointModel.TYPE,
     object_id: point.uuid,
-    object_name: point.name,
+    object_name: `ТП "${point.name}"`,
     author_id: 'admin',
     author_name: 'admin'
   })
@@ -71,10 +71,8 @@ router.post('/', (req, res) => {
   point.create()
     .then(() => {
       log.info(`Successfully added new access point ${JSON.stringify(point.json())}`)
-      res.status(201).json({ success: true })
-
-      // Send audit event
       sendAuditEvent(EventSender.EVENT_TYPE_CREATE, point)
+      res.status(201).json({ success: true })
     })
     .catch(err => {
       if (err.status) { res.status(err.status) }
@@ -114,11 +112,10 @@ router.put('/:uuid', (req, res) => {
       }
     })
     .then(point => {
-      log.debug(`Successfully updated access point ${req.params.uuid}`)
+      log.info(`Successfully updated access point ${req.params.uuid}`)
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, point)
       res.status(200).json({ success: true })
 
-      // Send audit event
-      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY, point)
     })
     .catch(err => {
       if (err.status) { res.status(err.status) }
@@ -152,11 +149,9 @@ router.delete('/:uuid', (req, res) => {
       }
     })
     .then(point => {
-      res.status(200).json({ success: true })
       log.info(`Successfully deleted access point ${point.uuid}`)
-
-      // Send audit event
       sendAuditEvent(EventSender.EVENT_TYPE_DELETE, point)
+      res.status(200).json({ success: true })
     })
     .catch(err => {
       if (err.status) { res.status(err.status) }
