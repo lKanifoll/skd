@@ -101,6 +101,7 @@ class CardModel {
     }
   }
 
+  set user_uuid(value) { this.userUuid_ = value }
   /** @type {number} */
   set code(value) { this.code_ = parseInt(value) }
   /** @type {number} */
