@@ -1,19 +1,53 @@
 'use-stict'
 import m from 'mithril'
 
+const CACHE_APPEND_SIZE_LIMIT = 200
+
 let cache = []
+let latestTime = new Date(0)
 
 export default class AuditEventModel {
   static find(from, to) {
     cache = []
+    latestTime = new Date(0)
     return m.request({ method: 'GET', url: `/v1/audit_events`, data: { from: Math.round(from/1000), to: Math.round(to/1000) } })
       .then(events => {
-        cache = events.map(event => new AuditEventModel(event))
+        cache = events.map(event => {
+          const model = new AuditEventModel(event)
+          if (latestTime < model.date_time) {
+            latestTime = model.date_time
+          }
+          return model
+        })
         return Promise.resolve(cache)
       })
       .catch(err => {
         return Promise.reject(new Error(`Error loading audit events: ${err}`))
       })
+  }
+
+  static findMore(from, to) {
+    return m.request({ method: 'GET', url: `/v1/audit_events`, data: { from: Math.round(from/1000), to: Math.round(to/1000) } })
+      .then(events => {
+        const models = events.map(event => new AuditEventModel(event))
+        models.reverse().forEach(model => {
+          if (latestTime < model.date_time) {
+            latestTime = model.date_time
+          }
+          cache.unshift(model)
+          while (cache.length > CACHE_APPEND_SIZE_LIMIT) {
+            cache.pop()
+          }
+        })
+        return Promise.resolve(cache)
+      })
+      .catch(err => {
+        return Promise.reject(new Error(`Error loading audit events: ${err}`))
+      })
+  }
+
+  static getLatestCachedTime() {
+    return new Date(latestTime)
   }
 
   static getCached() {
@@ -22,7 +56,8 @@ export default class AuditEventModel {
 
   constructor(data) {
     this.data_ = data
-    this.time_string_ = new Date(this.data_.timestamp*1000).toLocaleString()
+    this.dateTime_ = new Date(this.data_.timestamp*1000)
+    this.timeString_ = this.dateTime_.toLocaleString()
     this.checked_ = false
     this.humanType_ = this.data_.type
     this.rowClass_ = ''
@@ -41,7 +76,9 @@ export default class AuditEventModel {
 
   get row_class() { return this.rowClass_ }
 
-  get time_string() { return this.time_string_ }
+  get time_string() { return this.timeString_ }
+
+  get date_time() { return this.dateTime_ }
 
   get object_id() { return this.data_.object_id }
 
@@ -56,6 +93,9 @@ export default class AuditEventModel {
   get href() {
     if (this.data_.type === 'DELETE') {
       return this.object_name
+    }
+    if (this.data_.object_type === 'devices' || this.data_.object_type === 'access_points') {
+      return m(`a[href=/${this.data_.object_type}]`, { oncreate: m.route.link }, this.object_name)
     }
     return m(`a[href=${this.object_link}]`, { oncreate: m.route.link }, this.object_name)
   }

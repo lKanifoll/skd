@@ -2,20 +2,47 @@
 import m from 'mithril'
 import AuditEventModel from '../models/audit-event'
 
-const headers = ['', '#', 'Время', 'Событие', 'Объект действия', 'Кто совершил' ]
+const headers = ['', '#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
 const row = ['time_string', 'type', 'href', 'author_name']
 
 export default class Journal {
   constructor() {
     this.audit_ = true
     this.access_ = true
+    this.autoUpdate_ = false
+    this.timerId_ = null
+    this.buttonsDisabled_ = false
 
     this.flags_ = [
       { id: 'show_audit_events', name: 'Аудит', key: 'audit_', onclick: () => { this.audit_ = !this.audit_ } },
-      { id: 'show_access_events', name: 'Доступ', key: 'access_', onclick: () => { this.access_ = !this.access_ } }
+      { id: 'show_access_events', name: 'Доступ', key: 'access_', onclick: () => { this.access_ = !this.access_ } },
+      { id: 'show_auto_update', name: 'Авто обновление', key: 'autoUpdate_', onclick: () => { this.toggleAutoUpdate() } }
     ]
 
     this.events_ = AuditEventModel.getCached()
+  }
+
+  toggleAutoUpdate() {
+    this.autoUpdate_ = !this.autoUpdate_
+    if (this.autoUpdate_) {
+      this.buttonsDisabled_ = true
+      this.timerId_ = setInterval(() => { this.onUpdateTimer() }, 1000)
+    } else {
+      clearInterval(this.timerId_)
+      this.timerId_ = null
+      this.buttonsDisabled_ = false
+    }
+  }
+
+  onUpdateTimer() {
+    if (this.audit_) {
+      const from = AuditEventModel.getLatestCachedTime()
+      const to = new Date()
+      AuditEventModel.findMore(from.setSeconds(from.getSeconds() + 1), to)
+        .then(events => {
+          this.events_ = events
+        })
+    }
   }
 
   searchForEvents() {
@@ -74,8 +101,8 @@ export default class Journal {
             m('label', { class: 'custom-control-label', for: flag.id }, flag.name),
           ])
         }),
-        m('button', { type: 'button', class: 'btn btn-outline-primary my-1 mr-sm-2', onclick: () => { this.searchForEvents() } }, 'Найти'),
-        m('button', { type: 'button', class: 'btn btn-outline-danger', onclick: () => { this.deleteEvents() } }, 'Удалить')
+        m('button', { type: 'button', disabled: this.buttonsDisabled_, class: 'btn btn-outline-primary my-1 mr-sm-2', onclick: () => { this.searchForEvents() } }, 'Найти'),
+        m('button', { type: 'button', disabled: this.buttonsDisabled_, class: 'btn btn-outline-danger', onclick: () => { this.deleteEvents() } }, 'Удалить')
       ]),
       m('br'),
       this.createEventsTable()

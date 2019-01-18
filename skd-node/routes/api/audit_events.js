@@ -16,7 +16,7 @@ router.get('/', (req, res) => {
   log.debug(`Getting events from ${from.toLocaleString()} to ${to.toLocaleString()}`)
   AuditEventModel.findByTimeInterval(req.query.from, req.query.to)
     .then(events => {
-      log.info(`Sending ${events.length} audit events`)
+      log.debug(`Sending ${events.length} audit events`)
       res.status(200).json(events.map(event => event.json()))
     })
     .catch(err => {

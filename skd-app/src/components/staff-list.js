@@ -3,7 +3,7 @@ import m from 'mithril'
 import StaffModel from '../models/staff'
 import AccessProfileModel from '../models/access-profile'
 
-const thead = ['Имя', 'Должность', 'Подразделение', 'Профиль доступа', '']
+const thead = ['#', 'Имя', 'Должность', 'Подразделение', 'Профиль доступа', '']
 
 class StaffList {
   constructor() {
@@ -78,12 +78,13 @@ class StaffList {
   }
 
   createStaffTable() {
-    this.staffTable_ = m('table', { class: 'table table-hover' }, [
+    this.staffTable_ = m('table', { class: 'table table-hover table-sm' }, [
       m('thead', { class: 'thead-dark' }, m('tr', thead.map((item, idx) => {
         return m('th', { key: `thead#${idx}`, scope: 'col' }, item)
       }))),
-      m('tbody', this.staff_.map(employee => {
+      m('tbody', this.staff_.map((employee, idx) => {
         return m('tr', { key: `${employee.uuid}` , scope: 'row' }, [
+          m('td', { class: 'align-middle' }, idx + 1),
           m('td', { class: 'align-middle' }, m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
           m('td', { class: 'align-middle' }, employee.position),
           m('td', { class: 'align-middle' }, employee.department),

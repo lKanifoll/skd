@@ -2,6 +2,7 @@ const router = require('express').Router()
 const intel = require('intel')
 const path = require('path')
 const validator = require('validator')
+const config = require('config')
 const DeviceModel = require(path.join(__dirname, '../../nosql/device'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
@@ -71,8 +72,6 @@ router.put('/:uuid', (req, res) => {
           device.update(data)
             .then(() => {
               log.debug(`Successfully updated device ${device.uuid} data`)
-              res.status(200).json({ success: true })
-
               // Send audit event
               EventSender.sendEvent({
                 type: EventSender.EVENT_TYPE_MODIFY_DATA,
@@ -82,6 +81,7 @@ router.put('/:uuid', (req, res) => {
                 author_id: 'admin',
                 author_name: 'admin'
               })
+              res.status(200).json({ success: true })
             })
         } else {
           const message = `Device params 'controller' and 'address' can't be changed from this API`
@@ -118,8 +118,6 @@ router.delete('/:uuid', (req, res) => {
     })
     .then(device => {
       log.info(`Successfully deleted device ${req.params.uuid}`)
-      res.status(200).json({ success: true })
-
       // Send audit event
       EventSender.sendEvent({
         type: EventSender.EVENT_TYPE_DELETE,
@@ -129,6 +127,7 @@ router.delete('/:uuid', (req, res) => {
         author_id: 'admin',
         author_name: 'admin'
       })
+      res.status(200).json({ success: true })
     })
     .catch(err => {
       log.error(`Error deleting device ${req.params.uuid}: ${err.message}`)

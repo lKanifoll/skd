@@ -1,5 +1,5 @@
 get:
-  description: Return audit events in specified interval
+  description: Return audit events in specified interval sorted by timestamp in reverse order
   parameters:
   - name: from
     in: query
