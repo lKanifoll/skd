@@ -47,7 +47,7 @@ export default class Employee {
                 Model: AccessProfileModel,
                 on_select_cb: profile => {
                   if (profile) { this.employee_.access_profile = profile.uuid }
-                  else { this.employee_.access_profile = profile.uuid }
+                  else { this.employee_.access_profile = '' }
                 },
                 on_error_cb: err => { this.error = `Ошибка при загрузке данных: ${err}` },
                 selected_uuid: this.employee_.access_profile,

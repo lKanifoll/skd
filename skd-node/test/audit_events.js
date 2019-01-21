@@ -86,7 +86,7 @@ describe('audit_events', () => {
     .then(() => { done() })
   })
 
-  it('should get audit events in time interval on /v1/audit_events?from=<unix_time>&to=<unix_time> GET', done => {
+  it('should get audit events in time interval in reverse order on /v1/audit_events?from=<unix_time>&to=<unix_time> GET', done => {
     chai.request(server).get(`/v1/audit_events?from=1547561500&to=1547561823`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -95,9 +95,9 @@ describe('audit_events', () => {
       res.body.should.be.a('array')
       res.body.length.should.equal(2)
       res.body[0].should.be.a('object')
-      res.body[0].should.deep.equal(testEvent)
+      res.body[0].should.deep.equal(testEvent1)
       res.body[1].should.be.a('object')
-      res.body[1].should.deep.equal(testEvent1)
+      res.body[1].should.deep.equal(testEvent)
       done()
     })
   })

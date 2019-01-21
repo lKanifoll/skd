@@ -14,16 +14,33 @@ export default class Journal {
     this.buttonsDisabled_ = false
 
     this.flags_ = [
-      { id: 'show_audit_events', name: 'Аудит', key: 'audit_', onclick: () => { this.audit_ = !this.audit_ } },
-      { id: 'show_access_events', name: 'Доступ', key: 'access_', onclick: () => { this.access_ = !this.access_ } },
+      { id: 'show_audit_events', name: 'Аудит', key: 'audit_', onclick: () => { this.audit_ = !this.audit_; localStorage.set('journal_audit', this.audit_) } },
+      { id: 'show_access_events', name: 'Доступ', key: 'access_', onclick: () => { this.access_ = !this.access_; localStorage.set('journal_access', this.audit_) } },
       { id: 'show_auto_update', name: 'Авто обновление', key: 'autoUpdate_', onclick: () => { this.toggleAutoUpdate() } }
     ]
 
     this.events_ = AuditEventModel.getCached()
   }
 
+  oninit() {
+    let flag = localStorage.getItem('journal_auto_update')
+    if (flag !== null) {
+      this.autoUpdate_ = !flag
+      this.toggleAutoUpdate()
+    }
+    flag = localStorage.getItem('journal_audit')
+    if (flag !== null) {
+      this.audit_ = flag
+    }
+    flag = localStorage.getItem('journal_access')
+    if (flag !== null) {
+      this.audit_ = flag
+    }
+  }
+
   toggleAutoUpdate() {
     this.autoUpdate_ = !this.autoUpdate_
+    localStorage.setItem('journal_auto_update', this.autoUpdate_)
     if (this.autoUpdate_) {
       this.buttonsDisabled_ = true
       this.timerId_ = setInterval(() => { this.onUpdateTimer() }, 1000)

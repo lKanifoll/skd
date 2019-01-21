@@ -39,7 +39,7 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
     middleware.files(),
     middleware.parseRequest(),
     middleware.validateRequest(),
-    middleware.files({ apiPath: '/v1/api-docs' })
+    middleware.files({ apiPath: '/api-docs' })
   )
 
   app.use(express.static(path.join(__dirname, 'public')))
@@ -62,14 +62,20 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
   })
 
   const srv = app.listen(config.port, () => {
-    log.info(`Started server on port ${config.port}`)
+    log.info(`Started server on port ${config.plort}`)
     app.emit('SkdStarted', srv)
 
-    request(`http://localhost:${config.port}/api-docs`, (err, _res, body) => {
-      if (!err) {
-        app.use('/api-docs/ui', swaggerUi.serve, swaggerUi.setup(yamljs.parse(body)))
-      }
-    })
+    // Start api docs ui after some time to be shure that yaml files has been parsed
+    setTimeout(() => {
+      request(`http://localhost:${config.port}/api-docs`, (err, res, body) => {
+        if (!err && res.statusCode === 200) {
+          log.info('Starting api docs UI')
+          app.use('/api-docs/ui', swaggerUi.serve, swaggerUi.setup(yamljs.parse(body)))
+        } else {
+          log.error(`Could not start swagger api-doc UI!`)
+        }
+      })
+    }, 5000)
   })
 })
 

@@ -127,7 +127,7 @@ class AccessTokenModel {
       this.detachCards(multi)
     }
 
-    if (this.data_.access_point !== data.access_point) {
+    if (this.data_.access_point !== data.access_point || this.data_.access_profile !== data.access_profile) {
       this.modified_ = true
     }
 
