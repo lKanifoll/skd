@@ -13,6 +13,7 @@ class StaffList {
     this.search_ = { surname: '', name: '', second_name: '', department: '' }
     this.staffTable_ = m('div', { id: 'staff-table' })
     this.searchBy_ = 'sns'
+    this.allChecked_ = false
   }
 
   set error(message) {
@@ -70,6 +71,8 @@ class StaffList {
       .catch(err => {
         this.error = `Ошибка во время удаления пользователя: ${err.message}`
       })
+    this.staff_ = StaffModel.getLoaded()
+    this.createStaffTable()
   }
 
   getProfileName(profileUuid) {
@@ -77,21 +80,57 @@ class StaffList {
     if (found) { return found.name } else { return 'не назначен' }
   }
 
+  deleteSelected() {
+    if (this.allChecked_) {
+      StaffModel.clearLoaded()
+    }
+
+    this.status_ = m('')
+    Promise.all(this.staff_.map(employee => {
+      if (employee.checked || this.allChecked_) {
+        employee.delete()
+      }
+    }))
+    .then(() => {
+      this.success = `Все отмеченные пользователи успешно удалены`
+    })
+    this.staff_ = StaffModel.getLoaded()
+    this.createStaffTable()
+  }
+
   createStaffTable() {
-    this.staffTable_ = m('table', { class: 'table table-hover table-sm' }, [
-      m('thead', { class: 'thead-dark' }, m('tr', thead.map((item, idx) => {
-        return m('th', { key: `thead#${idx}`, scope: 'col' }, item)
-      }))),
-      m('tbody', this.staff_.map((employee, idx) => {
-        return m('tr', { key: `${employee.uuid}` , scope: 'row' }, [
-          m('td', { class: 'align-middle' }, idx + 1),
-          m('td', { class: 'align-middle' }, m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
-          m('td', { class: 'align-middle' }, employee.position),
-          m('td', { class: 'align-middle' }, employee.department),
-          m('td', { class: 'align-middle' }, this.getProfileName(employee.access_profile)),
-          m('td', { class: 'align-middle' }, m('button', { class: 'btn btn-outline-danger btn-sm', onclick: () => { this.deleteEmployee(employee)} }, 'Х'))
-        ])
-      }))
+    this.staffTable_ = m('staff_table', [
+      m('div', { class: 'form-inline'}, [
+        m('div', { class: 'form-group mb-2' }, m('button', { class: 'btn btn-sm btn-outline-danger', onclick: () => { this.deleteSelected() } }, 'Удалить'))
+      ]),
+      m('table', { class: 'table table-hover table-sm' }, [
+        m('thead', { class: 'thead-dark' }, m('tr', [
+          m('th', { scope: 'col' }, m('div', { class: 'form-check form-check-inline' }, m('input', {
+            type: 'checkbox',
+            class: 'form-check-input',
+            checked: this.allChecked_,
+            onclick: () => { this.allChecked_ = !this.allChecked_; this.createStaffTable() }
+          }))),
+          thead.map((item, idx) => {
+            return m('th', { key: `thead#${idx}`, scope: 'col' }, item)
+          })]
+        )),
+        m('tbody', this.staff_.map((employee, idx) => {
+          return m('tr', { key: `${employee.uuid}` , scope: 'row' }, [
+            m('td', { class: 'align-middle' }, m('div', { class: 'form-check form-check-inline' }, m('input', {
+              type: 'checkbox',
+              class: 'form-check-input',
+              checked: employee.checked || this.allChecked_,
+              onclick: () => { employee.checked = !employee.checked }
+            }))),
+            m('td', { class: 'align-middle' }, idx + 1),
+            m('td', { class: 'align-middle' }, m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
+            m('td', { class: 'align-middle' }, employee.position),
+            m('td', { class: 'align-middle' }, employee.department),
+            m('td', { class: 'align-middle' }, this.getProfileName(employee.access_profile)),
+          ])
+        }))
+      ])
     ])
   }
 

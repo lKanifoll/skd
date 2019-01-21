@@ -123,11 +123,17 @@ class StaffModel {
     return loadedStaff
   }
 
+  static clearLoaded() {
+    loadedStaff = []
+  }
+
   /**
    * Constructs new employee from server data
    * @param {object} data - employee description
    */
   constructor(data) {
+    this.checked_ = false
+
     if (!data) {
       this.data_ = {
         uuid: uuid(),
@@ -154,7 +160,8 @@ class StaffModel {
   get department() { return this.data_.department }
   get access_profile() { return this.data_.access_profile }
   get access_point() { return this.data_.access_point }
-  get cards() { return this.data_.cards}
+  get cards() { return this.data_.cards }
+  get checked() { return this.checked_ }
 
   set uuid(newValue) { this.data_.uuid = newValue }
   set name(newValue) { this.data_.name = newValue }
@@ -165,6 +172,7 @@ class StaffModel {
   set department(newDepartment) { this.data_.department = newDepartment }
   set access_profile(newProfile) { this.data_.access_profile = newProfile }
   set access_point(value) { this.data_.access_point = value }
+  set checked(value) { this.checked_ = value }
 
   /**
    * Create new employee on server
@@ -207,6 +215,7 @@ class StaffModel {
    * @return {Promise<null>} Empty promise or error
    */
   delete() {
+    loadedStaff = loadedStaff.filter(employee => employee.uuid !== this.uuid)
     return m.request({
       method: 'DELETE',
       url: `v1/staff/${this.uuid}`

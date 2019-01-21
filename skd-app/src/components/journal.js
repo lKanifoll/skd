@@ -2,7 +2,7 @@
 import m from 'mithril'
 import AuditEventModel from '../models/audit-event'
 
-const headers = ['', '#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
+const headers = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
 const row = ['time_string', 'type', 'href', 'author_name']
 
 export default class Journal {
@@ -12,10 +12,11 @@ export default class Journal {
     this.autoUpdate_ = false
     this.timerId_ = null
     this.buttonsDisabled_ = false
+    this.allChecked_ = false
 
     this.flags_ = [
-      { id: 'show_audit_events', name: 'Аудит', key: 'audit_', onclick: () => { this.audit_ = !this.audit_; localStorage.set('journal_audit', this.audit_) } },
-      { id: 'show_access_events', name: 'Доступ', key: 'access_', onclick: () => { this.access_ = !this.access_; localStorage.set('journal_access', this.audit_) } },
+      { id: 'show_audit_events', name: 'Аудит', key: 'audit_', onclick: () => { this.audit_ = !this.audit_; sessionStorage.setItem('journal_audit', this.audit_.toString()) } },
+      { id: 'show_access_events', name: 'Доступ', key: 'access_', onclick: () => { this.access_ = !this.access_; sessionStorage.setItem('journal_access', this.access_.toString()) } },
       { id: 'show_auto_update', name: 'Авто обновление', key: 'autoUpdate_', onclick: () => { this.toggleAutoUpdate() } }
     ]
 
@@ -23,24 +24,24 @@ export default class Journal {
   }
 
   oninit() {
-    let flag = localStorage.getItem('journal_auto_update')
-    if (flag !== null) {
-      this.autoUpdate_ = !flag
+    let flag = sessionStorage.getItem('journal_auto_update')
+    if (flag !== undefined) {
+      this.autoUpdate_ = !(flag === 'true')
       this.toggleAutoUpdate()
     }
-    flag = localStorage.getItem('journal_audit')
+    flag = sessionStorage.getItem('journal_audit')
     if (flag !== null) {
-      this.audit_ = flag
+      this.audit_ = (flag === 'true')
     }
-    flag = localStorage.getItem('journal_access')
+    flag = sessionStorage.getItem('journal_access')
     if (flag !== null) {
-      this.audit_ = flag
+      this.access_ = (flag === 'true')
     }
   }
 
   toggleAutoUpdate() {
     this.autoUpdate_ = !this.autoUpdate_
-    localStorage.setItem('journal_auto_update', this.autoUpdate_)
+    sessionStorage.setItem('journal_auto_update', this.autoUpdate_.toString())
     if (this.autoUpdate_) {
       this.buttonsDisabled_ = true
       this.timerId_ = setInterval(() => { this.onUpdateTimer() }, 1000)
@@ -75,6 +76,13 @@ export default class Journal {
   deleteEvents() {
     const promises = []
 
+    if (this.allChecked_) {
+      AuditEventModel.clearCache()
+      this.events_.forEach(event => event.delete())
+      this.events_ = []
+      return
+    }
+
     this.events_ = this.events_.filter(event => {
       if (!event.checked) {
         return true
@@ -87,13 +95,21 @@ export default class Journal {
 
   createEventsTable() {
     return m('table', { class: 'table table-sm table-hover' }, [
-      m('thead', m('tr', headers.map(header => m('th', { scope: 'col' }, header)))),
+      m('thead', m('tr', [
+        m('th', { scope: 'col' }, m('div', { class: 'form-check form-check-inline' }, m('input', {
+          type: 'checkbox',
+          class: 'form-check-input',
+          checked: this.allChecked_,
+          onclick: () => { this.allChecked_ = !this.allChecked_ }
+        }))),
+        headers.map(header => m('th', { key: `header_${header}`, scope: 'col' }, header))
+      ])),
       m('tbody', this.events_.map((event, idx) => {
         return m('tr', { key: event.uuid, class: event.row_class }, [
           m('td', m('div', { class: 'form-check' }, m('input', {
             type: 'checkbox',
             class: 'form-check-input',
-            checked: event.checked,
+            checked: event.checked || this.allChecked_,
             onclick: () => { event.checked = !event.checked }
           }))),
           m('th', { scope: 'row' }, idx + 1),

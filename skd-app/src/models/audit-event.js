@@ -46,6 +46,10 @@ export default class AuditEventModel {
       })
   }
 
+  static clearCache() {
+    cache = []
+  }
+
   static getLatestCachedTime() {
     return new Date(latestTime)
   }
@@ -103,6 +107,7 @@ export default class AuditEventModel {
   set checked(value) { this.checked_ = value }
 
   delete() {
+    cache = cache.filter(event => event.uuid !== this.uuid)
     return m.request({ method: 'DELETE', url: `/v1/audit_events/${this.uuid}` })
       .then(() => {
         cache = cache.filter(event => event.uuid !== this.uuid)
