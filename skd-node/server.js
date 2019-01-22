@@ -31,6 +31,10 @@ const log = intel.getLogger('SERVER')
 const app = express()
 const middleware = new swagger.Middleware(app)
 
+// Schedule events cleanup
+const eventCleaner = require(path.join(__dirname, 'util/event-cleaner'))
+eventCleaner.armCleanupTimer()
+
 // Init swagger
 middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
   app.use(
@@ -76,6 +80,10 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
         }
       })
     }, 5000)
+  })
+
+  srv.on('close', () => {
+    eventCleaner.disarmCleanupTimer()
   })
 })
 
