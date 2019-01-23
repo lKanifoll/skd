@@ -1,0 +1,76 @@
+get:
+  description: Returns schedule with specified UUID
+  parameters:
+  - name: uuid
+    in: path
+    required: true
+    type: string
+    minLength: 36
+  responses:
+    200:
+      description: Returns schedule with specified UUID
+      schema:
+        $ref: '../definitions/schedule.yaml'
+    400:
+      description: Specified UUID is not valid
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified schedule does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
+put:
+  description: Updates schedule data
+  parameters:
+  - name: uuid
+    in: path
+    required: true
+    type: string
+    minLength: 36
+  responses:
+    200:
+      description: Update succeeded
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Specified UUID is not valid
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified schedule does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
+delete:
+  description: Delete specified schedule
+  parameters:
+  - name: uuid
+    in: path
+    type: string
+    minLength: 36
+  responses:
+    200:
+      description: Delete succeeded
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Specified UUID is not valid
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified schedule does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'

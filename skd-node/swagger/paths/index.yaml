@@ -22,3 +22,7 @@
   $ref: './audit_events.yaml'
 /audit_events/{uuid}:
   $ref: './audit_events-uuid.yaml'
+/schedules/:
+  $ref: './schedules.yaml'
+/schedules/{uuid}:
+  $ref: './schedules-uuid.yaml'

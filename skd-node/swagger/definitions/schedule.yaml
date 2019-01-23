@@ -1,0 +1,37 @@
+type: object
+required:
+- uuid
+- name
+- calendar
+- intervals
+properties:
+  uuid:
+    type: string
+    minLength: 36
+  name:
+    type: string
+    minLength: 1
+  calendar:
+    type: array
+    minLength: 365
+    maxLength: 366
+    items:
+      type: object
+        # properties:
+    # calendar:
+    # intervals:
+    #   type: array
+    #   items:
+    #     type: object
+    #     required:
+    #     - from
+    #     - to
+    #     properties:
+    #       from:
+    #         type: string
+    #         minLength: 5
+    #         maxLength: 5
+    #       to:
+    #         type: string
+    #         minLength: 5
+    #         maxLength: 5

@@ -13,12 +13,16 @@ get:
       description: Bad request parameters
       schema:
         $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
 post:
   description: Add new employee to staff
   parameters:
   - in: body
     name: staff
-    description: Creates new employee in staff database
+    description: New employee data in staff database
     required: true
     schema:
       $ref: '../definitions/staff.yaml#/staff'
@@ -29,5 +33,9 @@ post:
         $ref: '../definitions/status.yaml'
     400:
       description: Bad request parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
       schema:
         $ref: '../definitions/status.yaml'

@@ -10,3 +10,5 @@ access-profile:
   $ref: './access-profile.yaml'
 audit-event:
   $ref: './audit-event.yaml'
+schedule:
+  $ref: './schedule.yaml'

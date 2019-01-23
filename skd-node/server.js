@@ -69,17 +69,14 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
     log.info(`Started server on port ${config.plort}`)
     app.emit('SkdStarted', srv)
 
-    // Start api docs ui after some time to be shure that yaml files has been parsed
-    setTimeout(() => {
-      request(`http://localhost:${config.port}/api-docs`, (err, res, body) => {
-        if (!err && res.statusCode === 200) {
-          log.info('Starting api docs UI')
-          app.use('/api-docs/ui', swaggerUi.serve, swaggerUi.setup(yamljs.parse(body)))
-        } else {
-          log.error(`Could not start swagger api-doc UI!`)
-        }
-      })
-    }, 5000)
+    request(`http://localhost:${config.port}/api-docs`, (err, res, body) => {
+      if (!err && res.statusCode === 200) {
+        log.info('Starting api docs UI')
+        app.use('/api-docs/ui', swaggerUi.serve, swaggerUi.setup(yamljs.parse(body)))
+      } else {
+        log.error(`Could not start swagger api-doc UI!`)
+      }
+    })
   })
 
   srv.on('close', () => {
