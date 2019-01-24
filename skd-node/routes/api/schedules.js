@@ -1,5 +1,6 @@
 const router = require('express').Router()
 const intel = require('intel')
+const validator = require('validator')
 const path = require('path')
 const ScheduleModel = require(path.join(__dirname, '../../nosql/schedule'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
@@ -40,7 +41,7 @@ router.get('/:uuid', (req, res) => {
   const log = intel.getLogger(`SERVER.API.SCHEDULES.GET.${req.params.uuid}`)
 
   log.debug(`Searching for schedule ${req.params.uuid}`)
-  if (!validator.isUUID(req.params)) {
+  if (!validator.isUUID(req.params.uuid)) {
     const message = `${req.params.uuid} is not a valid UUID`
     log.error(`Error getting schedule: ${message}`)
     res.status(400).json({ success: false, message: message})
@@ -88,7 +89,7 @@ router.post('/', (req, res) => {
 router.delete('/:uuid', (req, res) => {
   const log = intel.getLogger(`SERVER.API.SCHEDULES.DELETE.${req.params.uuid}`)
 
-  if (!validator.isUUID(req.params)) {
+  if (!validator.isUUID(req.params.uuid)) {
     const message = `${req.params.uuid} is not a valid UUID`
     log.error(`Error getting schedule: ${message}`)
     res.status(400).json({ success: false, message: message})
@@ -96,10 +97,10 @@ router.delete('/:uuid', (req, res) => {
   }
 
   log.info(`Deleting schedule ${req.params.uuid}`)
-  ScheduleModel.findById()
+  ScheduleModel.findById(req.params.uuid)
     .then(schedule => {
       if (schedule) {
-        return schedule.delete(schedule)
+        return schedule.delete(schedule).then(() => schedule)
       } else {
         throw new RequestError(404, `Schedule with UUID ${req.params.uuid} does not exist`)
       }
@@ -110,9 +111,9 @@ router.delete('/:uuid', (req, res) => {
       res.status(200).json({ success: true, message: 'OK' })
     })
     .catch(err => {
-      log.error(`Error deleting schedule ${req.params.uuid}: ${err.message}`)
       if (!err.status) { err.status = 500 }
-      res.status(500).json({ success: false, message: err.message })
+      log.error(`Error deleting schedule ${req.params.uuid}: ${err.message}`)
+      res.status(err.status).json({ success: false, message: err.message })
     })
 })
 

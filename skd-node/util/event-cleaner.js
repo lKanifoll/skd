@@ -52,7 +52,7 @@ class EventCleaner {
       .then(count => {
         log.info(`Successfully deleted ${count} events older than ${to.toLocaleString()}`)
       })
-      .then(err => {
+      .catch(err => {
         log.error(`Error deleting events older than ${to.toLocaleString()}: ${err.message}`)
       })
   }

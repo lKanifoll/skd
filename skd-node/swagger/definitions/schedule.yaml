@@ -12,26 +12,23 @@ properties:
     type: string
     minLength: 1
   calendar:
+    type: object
+    minProperties: 365
+    maxProperties: 366
+    description: Describes which dates are work days or holidays
+  intervals:
     type: array
-    minLength: 365
-    maxLength: 366
     items:
       type: object
-        # properties:
-    # calendar:
-    # intervals:
-    #   type: array
-    #   items:
-    #     type: object
-    #     required:
-    #     - from
-    #     - to
-    #     properties:
-    #       from:
-    #         type: string
-    #         minLength: 5
-    #         maxLength: 5
-    #       to:
-    #         type: string
-    #         minLength: 5
-    #         maxLength: 5
+      required:
+      - from
+      - to
+      properties:
+        from:
+          type: string
+          minLength: 4
+          maxLength: 5
+        to:
+          type: string
+          minLength: 4
+          maxLength: 5

@@ -29,6 +29,7 @@ class StaffList {
     AccessProfileModel.loadAll()
       .then(profiles => {
         this.profiles_ = profiles
+        if (this.staff_.length) { this.createStaffTable() }
       })
       .catch(err => {
         this.error = `Ошибка при загрузке профилей доступа: ${err.message}`

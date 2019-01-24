@@ -8,6 +8,7 @@ const config = require('config')
 const swaggerUi = require('swagger-ui-express')
 const yamljs = require('yamljs')
 const request = require('request')
+const io = require('@pm2/io')
 
 // Import routes
 const staff = require(path.join(__dirname, 'routes/api/staff'))
@@ -16,6 +17,7 @@ const devices = require(path.join(__dirname, 'routes/api/devices'))
 const access_points = require(path.join(__dirname, 'routes/api/access_points'))
 const access_profiles = require(path.join(__dirname, 'routes/api/access_profiles'))
 const audit_events = require(path.join(__dirname, 'routes/api/audit_events'))
+const schedules = require(path.join(__dirname, 'routes/api/schedules'))
 
 // Configure logging
 intel.basicConfig({
@@ -26,6 +28,11 @@ intel.basicConfig({
   },
   level: intel.ALL
 })
+
+// Configure pm2 io
+if (process.env.NODE_ENV !== 'test') {
+  io.init({ transactions: true, http: true, metrics: { network: true } })
+}
 
 const log = intel.getLogger('SERVER')
 const app = express()
@@ -55,6 +62,7 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
   app.use('/v1/access_points', access_points)
   app.use('/v1/access_profiles', access_profiles)
   app.use('/v1/audit_events', audit_events)
+  app.use('/v1/schedules', schedules)
 
   // Error handling
   app.use((err, _req, res, _next) => {

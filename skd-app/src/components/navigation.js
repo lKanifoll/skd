@@ -12,9 +12,11 @@ const menus = [
     { name: 'Редактировать', href: '/access_points' },
     { name: 'Создать', href: '/access_points/add' }
   ] },
-  { path: 'access_profile', name: 'Профили доступа', submenus: [
-    { name: 'Просмотр', href: '/access_profiles' },
-    { name: 'Создать', href: '/access_profiles/create' }
+  { path: 'access_profile', name: 'Профили и расписания', submenus: [
+    { name: 'Профили', href: '/access_profiles' },
+    { name: 'Создать профиль', href: '/access_profiles/create' },
+    { name: 'Расписания', href: '/schedules' },
+    { name: 'Создать расписание', href: '/schedules/create' }
   ] },
   { path: 'territories', name: 'Территории' },
   { path: 'journal', name: 'Журнал событий' }

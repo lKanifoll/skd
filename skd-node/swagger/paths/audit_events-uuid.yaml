@@ -28,7 +28,7 @@ delete:
   parameters:
   - name: uuid
     in: path
-    required: false
+    required: true
     type: string
     description: event uuid
   responses:

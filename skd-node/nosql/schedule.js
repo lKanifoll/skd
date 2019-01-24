@@ -1,7 +1,9 @@
 const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
+const path = require('path')
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const Util = require(path.join(__dirname, './util'))
 
 const log = intel.getLogger('SERVER.MODEL.SCHEDULE')
 const db = redis.createClient(config.redis_main)
@@ -67,7 +69,7 @@ class ScheduleModel {
             }
 
             if (data.name) {
-              resolve(new Schedule(data))
+              resolve(new ScheduleModel(data))
             } else {
               resolve(null)
             }
@@ -97,16 +99,16 @@ class ScheduleModel {
     const multi = db.multi()
 
     // Write UUID and name
-    multi.hmset(`schedule:data:${uuid}`, { uuid: this.uuid, name: this.name }, err => {
+    multi.hmset(`schedule:data:${this.uuid}`, { uuid: this.uuid, name: this.name }, err => {
       if (err) { log.error(`Error recording schedule ${this.uuid} UUID and name: ${err}`) }
     })
 
     // Wrtite time intervals
+    multi.del(`schedule:int:${this.uuid}`, err => {
+      if (err) { log.error(`Error deleting schedule ${this.uuid} intervals: ${err}`) }
+    })
     this.data_.intervals.forEach(interval => {
-      multi.del(`schedule:int:${this.uuid}`, err => {
-        if (err) { log.error(`Error deleting schedule ${this.uuid} intervals: ${err}`) }
-      })
-      mutli.rpush(`schedule:int:${this.uuid}`, interval, err => {
+      multi.rpush(`schedule:int:${this.uuid}`, interval, err => {
         if (err) { log.error(`Error recording schedule ${this.uuid} intervals: ${err}`) }
       })
     })
@@ -158,7 +160,7 @@ class ScheduleModel {
   delete() {
     const multi = db.multi()
 
-    multi.del(`schedule:data:${uuid}`, err => {
+    multi.del(`schedule:data:${this.uuid}`, err => {
       if (err) { log.error(`Error removing schedule ${this.uuid} hash: ${err}`) }
     })
     multi.del(`schedule:int:${this.uuid}`, err => {
@@ -167,12 +169,30 @@ class ScheduleModel {
     multi.del(`schedule:calendar:${this.uuid}`, err => {
       if (err) { log.error(`Error deleting schedule ${this.uuid} calendar: ${err}`) }
     })
+
+    return new Promise((resolve, reject) => {
+      multi.exec((err, results) => {
+        if (err) { reject(new Error(`Error deleting schedule ${this.uuid}: ${err}`)) }
+        else {
+          for (let res of results) {
+            if (res instanceof redis.RedisError) {
+              reject(new Error(`Error deleting schedule ${this.uuid}: ${res}`))
+              return
+            }
+
+            resolve()
+          }
+        }
+      })
+    })
   }
 
   json() {
     const ret = {
+      uuid: this.data_.uuid,
       name: this.data_.name,
-      calendar: this.data_.calendar
+      calendar: this.data_.calendar,
+      intervals: []
     }
 
     for (let i = 0; i < this.data_.intervals.length; i += 2) {
