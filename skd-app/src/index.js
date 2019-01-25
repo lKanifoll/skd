@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import 'bootstrap'
-import 'bootstrap/dist/css/bootstrap.min.css'
+import '../scss/custom.scss'
 import CardsView from './views/cards'
 import CardView from './views/card'
 import StaffView from './views/staff'

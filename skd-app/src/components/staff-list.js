@@ -9,19 +9,42 @@ class StaffList {
   constructor() {
     this.staff_ = StaffModel.getLoaded()
     this.profiles_ = []
-    this.status_ = m('div', { id: 'status' })
     this.search_ = { surname: '', name: '', second_name: '', department: '' }
     this.staffTable_ = m('div', { id: 'staff-table' })
     this.searchBy_ = 'sns'
     this.allChecked_ = false
   }
 
+  clearStatus() {
+    m.mount(document.getElementById(`status_container`), null)
+  }
+
   set error(message) {
-    this.status_ = m('div', { class: 'alert alert-danger', role: 'alert', id: 'status' }, message)
+    m.mount(document.getElementById(`status_container`), {
+      view: () => { return m('div', { class: 'alert alert-danger', role: 'alert' }, message) }
+    })
   }
 
   set success(message) {
-    this.status_ = m('div', { class: 'alert alert-success', role: 'alert', id: 'status' }, message)
+    m.mount(document.getElementById(`status_container`), {
+      view: () => { return m('div', { class: 'alert alert-success', role: 'alert' }, message) }
+    })
+  }
+
+  set searching(searching) {
+    if (searching) {
+      const button = document.getElementById('search_button')
+      button.setAttribute('disabled', 'disabled')
+      m.mount(button, {
+        view: () => m('span', { class: 'spinner-grow spinner-grow-sm', role: 'status' })
+      })
+    } else {
+      const button = document.getElementById('search_button')
+      button.removeAttribute('disabled')
+      m.mount(button, {
+        view: () => m('span', 'Найти')
+      })
+    }
   }
 
   oncreate() {
@@ -37,7 +60,10 @@ class StaffList {
   }
 
   search() {
-    this.status_ = m('div', { id: status })
+    this.clearStatus()
+    this.staff_ = []
+    this.createStaffTable()
+    this.searching = true
     let search = {}
     if (this.searchBy_ === 'sns') {
       search = {
@@ -56,15 +82,17 @@ class StaffList {
           this.success = "Ничего не найдено"
         }
         this.createStaffTable()
+        this.searching = false
       }).catch(err => {
         this.error = `Ошибка поиска: ${err.message}`
         this.staff_ = []
         this.createStaffTable()
+        this.searching = false
       })
   }
 
   deleteEmployee(employee) {
-    this.status_ = m('div', { id: status })
+    this.clearStatus()
     employee.delete()
       .then(() => {
         this.success = `Пользователь ${employee.full_name} успешно удалён`
@@ -86,7 +114,7 @@ class StaffList {
       StaffModel.clearLoaded()
     }
 
-    this.status_ = m('')
+    this.clearStatus()
     Promise.all(this.staff_.map(employee => {
       if (employee.checked || this.allChecked_) {
         employee.delete()
@@ -135,6 +163,15 @@ class StaffList {
     ])
   }
 
+  createSearchBtn() {
+    return m('button', {
+      type: 'button',
+      id: 'search_button',
+      class: 'btn btn-outline-success',
+      onclick: () => { this.search() }
+    }, 'Найти')
+  }
+
   createDepartmentSearch() {
     return [
       m('div', { class: 'col-auto' }, [
@@ -148,7 +185,7 @@ class StaffList {
           oninput: m.withAttr('value', value => { this.search_.department = value })
         }),
       ]),
-      m('button', { class: 'btn btn-outline-success', onclick: () => { this.search() } }, 'Найти')
+      this.createSearchBtn()
     ]
   }
 
@@ -186,7 +223,7 @@ class StaffList {
           oninput: m.withAttr('value', value => { this.search_.second_name = value })
         })
       ]),
-      m('button', { class: 'btn btn-outline-success', onclick: () => { this.search() } }, 'Найти')
+      this.createSearchBtn()
     ]
   }
 
@@ -198,7 +235,7 @@ class StaffList {
       search = this.createDepartmentSearch()
     }
     return m('staff_list', [
-      this.status_,
+      m('div', { id: 'status_container' }),
       // Staff search form
       m('div',
         m('div', { class: 'form-row align-items-center' }, [

@@ -23,9 +23,8 @@ class ScheduleModel {
         }
       })
     })
-    .then(uuids => {
-      Promise.all(uuids.map(uuid => findById(uuid)))
-    }).then(schedules => schedules.filter(schedule => schedule !== null))
+    .then(uuids => Promise.all(uuids.map(uuid => findById(uuid))))
+    .then(schedules => schedules.filter(schedule => schedule !== null))
   }
 
   static findById(uuid) {
@@ -60,7 +59,7 @@ class ScheduleModel {
     return new Promise((resolve, reject) => {
       multi.exec((err, results) => {
         if (err) {
-          resolve(new Error(`Error reading schedule ${uuid} from redis: ${err}`))
+          reject(new Error(`Error reading schedule ${uuid} from redis: ${err}`))
         } else {
           for (let res of results) {
             if (res instanceof redis.RedisError) {

@@ -12,7 +12,9 @@ export default class ScheduleList {
   }
 
   set error(message) {
-    m.mount(document.getElementById('status_container'), m('div', { class: 'alert alert-danger', role: 'alert' }, message))
+    m.mount(document.getElementById('status_container'), {
+      view: () => { return m('div', { class: 'alert alert-danger', role: 'alert' }, message) }
+    })
   }
 
   oncreate() {

@@ -33,13 +33,13 @@ export default class ScheduleModel {
       this.data_.name = null
 
       this.data_.calendar = {}
-      let date = DateTime.local()
+      let date = DateTime.local(DateTime.local().year)
       const currentYear = date.year
       while (date.year === currentYear) {
         if (date.weekday === 6 || date.weekday === 7) {
-          this.data_.calendar[`${date.day}:${date.month}`] = '0'
+          this.data_.calendar[`${date.day}.${date.month}`] = '0'
         } else {
-          this.data_.calendar[`${date.day}:${date.month}`] = '1'
+          this.data_.calendar[`${date.day}.${date.month}`] = '1'
         }
         date = date.plus({ days: 1 })
       }
