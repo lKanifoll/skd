@@ -20,29 +20,34 @@ db.on('error', err => { log.error(`Redis error: ${err}`) })
 const testSchedule = {
   uuid: genUuid(),
   name: 'test_schedule',
-  calendar: {},
+  calendars: [],
   intervals: [{ from: '9:00', to: '17.00' }]
 }
 
-// Setup calendar
-let date = luxon.DateTime.local(luxon.DateTime.local().year)
-const currentYear = date.year
-while (date.year === currentYear) {
-  if (date.weekday === 6 || date.weekday === 7) {
-    testSchedule.calendar[`${date.day}.${date.month}`] = '0'
-  } else {
-    testSchedule.calendar[`${date.day}.${date.month}`] = '1'
+// Setup calendars
+
+for (let i = 0; i < 3; ++i) {
+  let date = luxon.DateTime.local(luxon.DateTime.local().year + i)
+  const currentYear = date.year
+  testSchedule.calendars[i] = { year: currentYear, calendar: {} }
+  while (date.year === currentYear) {
+    if (date.weekday === 6 || date.weekday === 7) {
+      testSchedule.calendars[i].calendar[`${date.day}.${date.month}`] = '0'
+    } else {
+      testSchedule.calendars[i].calendar[`${date.day}.${date.month}`] = '1'
+    }
+    date = date.plus({ days: 1 })
   }
-  date = date.plus({ days: 1 })
 }
-let calStr = ''
-Object.keys(testSchedule.calendar).forEach((key, idx) => {
-  calStr += ` ${key}`
-  if (idx%30 === 0) {
-    calStr += '\n'
-  }
-})
-log.debug(`Created schedule calendar: ${calStr}`)
+
+// let calStr = ''
+// Object.keys(testSchedule.calendar).forEach((key, idx) => {
+//   calStr += ` ${key}`
+//   if (idx%30 === 0) {
+//     calStr += '\n'
+//   }
+// })
+// log.debug(`Created schedule calendar: ${calStr}`)
 
 describe('schedules', () => {
   before(done => {

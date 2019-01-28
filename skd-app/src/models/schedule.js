@@ -32,17 +32,19 @@ export default class ScheduleModel {
       this.data_.uuid = genUuid()
       this.data_.name = null
 
-      this.data_.calendar = {}
-      let date = DateTime.local(DateTime.local().year)
-      const currentYear = date.year
-      while (date.year === currentYear) {
-        if (date.weekday === 6 || date.weekday === 7) {
-          this.data_.calendar[`${date.day}.${date.month}`] = '0'
-        } else {
-          this.data_.calendar[`${date.day}.${date.month}`] = '1'
+      this.data_.calendars = []
+      const now = DateTime.local()
+      const years = [now.year, now.year + 1, now.year + 2]
+
+      years.forEach(year => {
+        const calendar = {}
+        let date = DateTime.local(year)
+        while (date.year === year) {
+          calendar[`${date.day}.${date.month}`] = '1'
+          date = date.plus({ days: 1 })
         }
-        date = date.plus({ days: 1 })
-      }
+        this.data_.calendars.push({ year: year, calendar: calendar })
+      })
 
       this.data_.intervals = []
     }
@@ -50,9 +52,11 @@ export default class ScheduleModel {
 
   get uuid() { return this.data_.uuid }
   get name() { return this.data_.name }
-  get calendar() { return this.data_.calendar }
+  get years() { return this.data_.calendars.map(calendar => calendar.year) }
 
   set name(value) { return this.data_.name = value }
+
+  getCalendar(year) { return this.data_.calendars.find(calendar => calendar.year === year).calendar }
 
   create() {
     return m.request({ method: 'POST', url: '/v1/schedules', data: this.data_ })

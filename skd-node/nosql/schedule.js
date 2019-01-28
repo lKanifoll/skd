@@ -33,20 +33,16 @@ class ScheduleModel {
     const data = {
       'uuid': uuid,
       name: '',
-      calendar: {},
+      calendars: [],
       intervals: []
     }
 
-    multi.hget(`schedule:data:${uuid}`, 'name', (err, res) => {
+    let year = null
+    multi.hmget(`schedule:data:${uuid}`, 'name', 'start_year', (err, res) => {
       if (err) { log.error(`Error getting schedule ${uuid} name: ${err}`) }
       else {
-        data.name = res
-      }
-    })
-    multi.hgetall(`schedule:calendar:${uuid}`, (err, res) => {
-      if (err) { log.error(`Error getting schedule ${uuid} calendar: ${err}`) }
-      else {
-        data.calendar = res
+        data.name = res[0]
+        year = res[1]
       }
     })
     multi.lrange(`schedule:int:${uuid}`, 0, -1, (err, res) => {
@@ -76,6 +72,33 @@ class ScheduleModel {
         }
       })
     })
+    // Read calendars
+    .then(schedule => {
+      if (!schedule) { return null }
+      else {
+        const promises = []
+        for (let i = year; i < year + 3; ++i) {
+          promises.push(new Promise((resolve, reject) => {
+            db.hgetall(`schedule:calendar:${i}:${uuid}`, (err, res) => {
+              if (err) {
+                // log.error(`Error getting schedule ${uuid} calendar ${i}: ${err}`)
+                reject(new Error(`Error getting schedule ${uuid} calendar ${i}: ${err}`))
+              }
+              else {
+                resolve(res)
+              }
+            })
+          }))
+        }
+
+        return Promise.all(promises).then(calendars => {
+          calendars.forEach((calendar, idx) => {
+            schedule.data_.calendars.push({ year: year + idx, calendar: calendar })
+          })
+          return schedule
+        })
+      }
+    })
   }
 
   constructor(data) {
@@ -94,11 +117,13 @@ class ScheduleModel {
 
   get name() { return this.data_.name }
 
+  get calendars() { return this.data_.calendars }
+
   record() {
     const multi = db.multi()
 
-    // Write UUID and name
-    multi.hmset(`schedule:data:${this.uuid}`, { uuid: this.uuid, name: this.name }, err => {
+    // Write UUID, name and start year
+    multi.hmset(`schedule:data:${this.uuid}`, { uuid: this.uuid, name: this.name, start_year: this.calendars[0].year }, err => {
       if (err) { log.error(`Error recording schedule ${this.uuid} UUID and name: ${err}`) }
     })
 
@@ -112,12 +137,14 @@ class ScheduleModel {
       })
     })
 
-    // Write work/holiday calendar
-    multi.del(`schedule:calendar:${this.uuid}`, err => {
-      if (err) { log.error(`Error deleting schedule ${this.uuid} calendar: ${err}`) }
-    })
-    multi.hmset(`schedule:calendar:${this.uuid}`, this.data_.calendar, err => {
-      if (err) { log.error(`Error recording schedule ${this.uuid} calendar #${idx}: ${err}`) }
+    // Write work/holiday calendars
+    this.calendars.forEach(calendar => {
+      multi.del(`schedule:calendar:${calendar.year}:${this.uuid}`, err => {
+        if (err) { log.error(`Error deleting schedule ${this.uuid} calendar: ${err}`) }
+      })
+      multi.hmset(`schedule:calendar:${calendar.year}:${this.uuid}`, calendar.calendar, err => {
+        if (err) { log.error(`Error recording schedule ${this.uuid} calendar ${calendar.year}: ${err}`) }
+      })
     })
 
     // Execute
@@ -165,8 +192,11 @@ class ScheduleModel {
     multi.del(`schedule:int:${this.uuid}`, err => {
       if (err) { log.error(`Error deleting schedule ${this.uuid} intervals: ${err}`) }
     })
-    multi.del(`schedule:calendar:${this.uuid}`, err => {
-      if (err) { log.error(`Error deleting schedule ${this.uuid} calendar: ${err}`) }
+
+    this.calendars.forEach(calendar => {
+      multi.del(`schedule:calendar:${calendar.year}:${this.uuid}`, err => {
+        if (err) { log.error(`Error deleting schedule ${this.uuid} calendar ${calendar.year}: ${err}`) }
+      })
     })
 
     return new Promise((resolve, reject) => {
@@ -190,7 +220,7 @@ class ScheduleModel {
     const ret = {
       uuid: this.data_.uuid,
       name: this.data_.name,
-      calendar: this.data_.calendar,
+      calendars: this.data_.calendars,
       intervals: []
     }
 
