@@ -17,6 +17,7 @@ import TerritoriesView from './views/territories'
 import JournalView from './views/journal'
 import SchedulesView from './views/schedules'
 import SchedulesCreateView from './views/schedules-create'
+import ScheduleView from './views/schedule'
 
 m.route(document.body, '/cards', {
   '/cards': CardsView,
@@ -33,5 +34,6 @@ m.route(document.body, '/cards', {
   '/territories': TerritoriesView,
   '/journal': JournalView,
   '/schedules': SchedulesView,
-  '/schedules/create': SchedulesCreateView
+  '/schedules/create': SchedulesCreateView,
+  '/schedules/:uuid': ScheduleView
 })

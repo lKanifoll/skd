@@ -89,7 +89,7 @@ class StaffModel {
 
       // Setup scan match pattern
       if (options.department) {
-        match = `staff_dep_*${options.department}*`
+        match = `staff_dep_*${options.department.toLocaleLowerCase()}*`
       } else {
         match = `staff_sns_*${options.surname.toLocaleLowerCase()}*_*_*_*`
         if (options.name) {

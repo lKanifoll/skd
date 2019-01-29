@@ -131,7 +131,7 @@ export default class Employee {
     return m('person', [
       this.status_,
       m('div', { class: 'input-group' }, [
-        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'uuid' }, 'Индентификатор')),
+        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'uuid' }, 'Идентификатор')),
         m('input', {
           type: 'text',
           class: 'form-control',

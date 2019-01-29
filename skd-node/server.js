@@ -8,7 +8,6 @@ const config = require('config')
 const swaggerUi = require('swagger-ui-express')
 const yamljs = require('yamljs')
 const request = require('request')
-const io = require('@pm2/io')
 
 // Import routes
 const staff = require(path.join(__dirname, 'routes/api/staff'))
@@ -31,6 +30,7 @@ intel.basicConfig({
 
 // Configure pm2 io
 if (process.env.NODE_ENV !== 'test') {
+  const io = require('@pm2/io')
   io.init({ transactions: true, http: true, metrics: { network: true } })
 }
 

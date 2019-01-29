@@ -23,7 +23,7 @@ properties:
       properties:
         year:
           type: integer
-          minimum: 2019
+          minimum: 2016
         calendar:
           type: object
           minProperties: 365

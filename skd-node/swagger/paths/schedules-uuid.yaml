@@ -32,6 +32,11 @@ put:
     required: true
     type: string
     minLength: 36
+  - name: schedule
+    in: body
+    required: true
+    schema:
+      $ref: '../definitions/schedule.yaml'
   responses:
     200:
       description: Update succeeded

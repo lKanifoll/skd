@@ -8,7 +8,7 @@ export default {
     return m('schedule_create_view', [
       m(Navigation, { path: 'access_profile' }),
       m('br'),
-      m('div', { class: 'container' }, m(ScheduleCreate))
+      m('div', { class: 'container' }, m(ScheduleCreate, { edit_form: false }))
     ])
   }
 }

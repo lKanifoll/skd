@@ -7,16 +7,46 @@ import genUuid from 'uuid/v1'
 const templates = ['5/2', '2/2', '1/3', '']
 
 export default class ScheduleCreate {
-  constructor() {
+  constructor(vnode) {
+    this.editForm_ = vnode.attrs.edit_form
     this.schedule_ = new ScheduleModel()
-    this.selectedYear_ = this.schedule_.years[0],
-    this.calendar_ = this.schedule_.getCalendar(this.selectedYear_),
+    this.init()
     this.template_ = templates[0]
-    this.start_ = DateTime.local(this.selectedYear_)
-    this.stop_ = DateTime.local(this.selectedYear_ + 1).minus({ days: 1})
 
     this.selectFromTo_ = ''
     this.manualSelect_ = true
+  }
+
+  init() {
+    this.selectedYear_ = this.schedule_.years[0]
+    this.calendar_ = this.schedule_.getCalendar(this.selectedYear_)
+    this.start_ = DateTime.local(this.selectedYear_)
+    this.stop_ = DateTime.local(this.selectedYear_ + 1).minus({ days: 1})
+  }
+
+  oncreate() {
+    if (this.editForm_) {
+      ScheduleModel.loadById(m.route.param('uuid'))
+        .then(schedule => {
+          this.schedule_ = schedule
+          this.init()
+        })
+        .catch(err => {
+          this.error = err.message
+        })
+    }
+  }
+
+  clearStatus() {
+    m.render(document.getElementById('status_container'), null)
+  }
+
+  set success(message) {
+    m.render(document.getElementById('status_container'), m('.alert.alert-success', { role: 'alert' }, message))
+  }
+
+  set error(message) {
+    m.render(document.getElementById('status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
   }
 
   createWeekRow(date, month) {
@@ -219,23 +249,77 @@ export default class ScheduleCreate {
     }
   }
 
+  createSchedule() {
+    this.clearStatus()
+    this.schedule_.create()
+      .then(() => {
+        this.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+        this.schedule_ = new ScheduleModel()
+      })
+      .catch(err => {
+        this.error = `Не удалось сохранить расписание: ${err.message}`
+      })
+  }
+
+  saveSchedule() {
+    this.clearStatus()
+    this.schedule_.save()
+      .then(() => {
+        this.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+      })
+      .catch(err => {
+        this.error = `Не удалось сохранить расписание: ${err.message}`
+      })
+  }
+
+  deleteSchedule() {
+    this.clearStatus()
+    this.schedule_.delete()
+      .then(() => {
+        m.route.set('/schedules')
+      })
+      .catch(err => {
+        this.error = err.message
+      })
+  }
+
+  createSubmitControls() {
+    let buttons
+    if (this.editForm_) {
+      buttons = [
+        m('button.btn.btn-outline-success.mr-2.mb-4', {
+          type: 'button',
+          onclick: () => { this.saveSchedule() }
+        }, 'Сохранить'),
+        m('button.btn.btn-outline-danger.mb-4', {
+          type: 'button',
+          onclick: () => { this.deleteSchedule() }
+        }, 'Удалить')
+      ]
+    } else {
+      buttons = m('button.btn.btn-outline-success.mb-4', {
+        type: 'button',
+        onclick: () => { this.createSchedule() }
+      }, 'Создать расписание')
+    }
+
+    return m('.form-inline.d-flex.justify-content-center', [
+      m('.input-group.mr-2.mb-4', [
+        m('.input-group-prepend', m('span.input-group-text', 'Имя')),
+        m('input.form-control', {
+          type: 'text',
+          value: this.schedule_.name,
+          oninput: m.withAttr('value', value => { this.schedule_.name = value })
+        })
+      ]),
+      buttons
+    ])
+  }
+
   view() {
     return m('schedule_create', [
-      m('.form-inline.d-flex.justify-content-center', [
-        m('.input-group.mr-2', [
-          m('.input-group-prepend', m('span.input-group-text', 'Имя')),
-          m('input.form-control', {
-            type: 'text',
-            value: this.schedule_.name,
-            oninput: m.withAttr('value', value => { this.schedule_.name = value })
-          })
-        ]),
-        m('button.btn.btn-outline-success', {
-          type: 'button',
-          onclick: () => {}
-        }, 'Создать расписание'),
-      ]),
-      m('br'),
+      m('#status_container'),
+      this.createSubmitControls(),
       this.createToolbox(),
       m('br'),
       m('.d-flex.justify-content-center', [
@@ -255,7 +339,7 @@ export default class ScheduleCreate {
                     this.stop_ = DateTime.local(this.selectedYear_ + 1).minus({ days: 1 })
                   } }, year))
               }
-            })
+            }) // map
           ])
         ]), // nav
       ]),

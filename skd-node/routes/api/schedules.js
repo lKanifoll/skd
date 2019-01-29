@@ -11,7 +11,7 @@ const sendAuditEvent = (type, schedule) => {
     type: type,
     object_type: ScheduleModel.TYPE,
     object_id: schedule.uuid,
-    object_name: `расписание ${schedule.name}`,
+    object_name: `расписание "${schedule.name}"`,
     author_id: 'admin',
     author_name: 'admin'
   })
@@ -53,7 +53,7 @@ router.get('/:uuid', (req, res) => {
       if (schedule) {
         res.status(200).json(schedule.json())
       } else {
-        res.status(404).json({ success: false, message: `Message with UUID ${req.params.uuid} does not exist` })
+        res.status(404).json({ success: false, message: `Schedule with UUID ${req.params.uuid} does not exist` })
       }
     })
     .catch(err => {
@@ -79,6 +79,47 @@ router.post('/', (req, res) => {
     .catch(err => {
       if (!err.status) { err.status = 500 }
       log.error(`Error creating new schedule: ${err.message}`)
+      res.status(err.status).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Update existing schedule
+ */
+router.put('/:uuid', (req, res) => {
+  const log = intel.getLogger(`SERVER.API.SCHEDULES.PUT.${req.params.uuid}`)
+
+  log.info(`Updating schedule ${req.params.uuid}`)
+  if (!validator.isUUID(req.params.uuid)) {
+    const message = `${req.params.uuid} is not a valid UUID!`
+    log.error(message)
+    res.status(400).json({ success: true, message: message })
+    return
+  }
+
+  if (req.body.uuid !== req.params.uuid) {
+    const message = `Request (${req.params.uuid}) and body (${req.body.uuid}) UUID mismatch!`
+    log.error(message)
+    res.status(400).json({ success: false, message: message })
+    return
+  }
+
+  ScheduleModel.findById(req.params.uuid)
+    .then(schedule => {
+      if (schedule) {
+        return schedule.update(req.body).then(() => schedule)
+      } else {
+        throw new RequestError(404, `Schedule ${req.params.uuid} does not exist`)
+      }
+    })
+    .then(schedule => {
+      log.info(`Successfully updated schedule ${req.params.uuid}`)
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, schedule)
+      res.status(200).json({ success: true, message: 'OK' })
+    })
+    .catch(err => {
+      if (!err.status) { err.status = 500 }
+      log.error(`Error updating schedule ${req.params.uuid}: ${err.message}`)
       res.status(err.status).json({ success: false, message: err.message })
     })
 })

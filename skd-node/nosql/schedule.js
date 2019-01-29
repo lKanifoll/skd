@@ -1,3 +1,9 @@
+/**
+ * Scheduel model module
+ * @module nosql/schedule
+ * @see ScheduleModel
+ */
+
 const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
@@ -10,9 +16,37 @@ const db = redis.createClient(config.redis_main)
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
+/**
+ * @class ScheduleModel implements three year schedule
+ * @alias ScheduleModel
+ */
 class ScheduleModel {
+  /**
+   * @typedef ScheduleModel.Calendar
+   * @type {Object}
+   * @property {Number} year - calendar year
+   * @property {Object} calendar - {date -> workday/holiday} map
+   */
+
+  /**
+   * @typedef ScheduleModel.ScheduleParameters
+   * @type {Object}
+   * @property {String} uuid
+   * @property {String} name
+   * @property {Object[ScheduleModel.Calendar]} calendars - schedule calendars for three years in
+   */
+
+  /**
+   * Audit object type
+   * @type {string}
+   * @readonly
+   */
   static get TYPE() { return 'schedules' }
 
+  /**
+   * Read all schedules from database
+   * @return {Promise<ScheduleModel[]>} promise with array of all existing schedules
+   */
   static readAll() {
     return new Promise((resolve, reject) => {
       const found = []
@@ -23,26 +57,31 @@ class ScheduleModel {
         }
       })
     })
-    .then(uuids => Promise.all(uuids.map(uuid => findById(uuid))))
+    .then(uuids => Promise.all(uuids.map(uuid => ScheduleModel.findById(uuid))))
     .then(schedules => schedules.filter(schedule => schedule !== null))
   }
 
+  /**
+   * Find schedule in db by UUID
+   * @param  {string} uuid
+   * @return {Promise<ScheduleModel|null>}      promise with found schedule or null
+   */
   static findById(uuid) {
     const multi = db.multi()
 
     const data = {
       'uuid': uuid,
       name: '',
+      start_year: 2019,
       calendars: [],
       intervals: []
     }
 
-    let year = null
     multi.hmget(`schedule:data:${uuid}`, 'name', 'start_year', (err, res) => {
       if (err) { log.error(`Error getting schedule ${uuid} name: ${err}`) }
       else {
         data.name = res[0]
-        year = res[1]
+        data.start_year = parseInt(res[1])
       }
     })
     multi.lrange(`schedule:int:${uuid}`, 0, -1, (err, res) => {
@@ -77,7 +116,7 @@ class ScheduleModel {
       if (!schedule) { return null }
       else {
         const promises = []
-        for (let i = year; i < year + 3; ++i) {
+        for (let i = data.start_year; i < data.start_year + 3; ++i) {
           promises.push(new Promise((resolve, reject) => {
             db.hgetall(`schedule:calendar:${i}:${uuid}`, (err, res) => {
               if (err) {
@@ -93,7 +132,7 @@ class ScheduleModel {
 
         return Promise.all(promises).then(calendars => {
           calendars.forEach((calendar, idx) => {
-            schedule.data_.calendars.push({ year: year + idx, calendar: calendar })
+            schedule.data_.calendars.push({ year: data.start_year + idx, calendar: calendar })
           })
           return schedule
         })
@@ -101,8 +140,17 @@ class ScheduleModel {
     })
   }
 
+  /**
+   * Create new schedule model object
+   * @param {ScheduleModel.ScheduleParameters} data - schedule parameters or null
+   */
   constructor(data) {
+    /**
+     * Schedule model internal data
+     * @type {object}
+     */
     this.data_ = data
+
     if (data.intervals.length && typeof data.intervals[0] === 'object') {
       const newIntervals = []
       data.intervals.forEach(interval => {
@@ -113,14 +161,40 @@ class ScheduleModel {
     }
   }
 
+  /**
+   * @type string
+   * @readonly
+   */
   get uuid() { return this.data_.uuid }
 
+  /** @type {string} */
   get name() { return this.data_.name }
 
+  /** @type {obejct[]} */
   get calendars() { return this.data_.calendars }
 
-  record() {
-    const multi = db.multi()
+  /** @type {obejct[]} */
+  get intervals() { return this.data_.intervals }
+
+  /** @type {string} */
+  set name(value) { this.data_.name = value }
+
+  /** @type {obejct[]} */
+  set calendars(value) { this.data_.calendars = value }
+
+  /** @type {obejct[]} */
+  set intervals(value) { this.data_.intervals = value }
+
+  /** @type {number} */
+  set start_year(value) { this.data_.start_year = value }
+
+  /**
+   * Record schedule data to db. Uses precreated multi if specified
+   * @param  {object} [multi] - redis multi object to write to db or null
+   * @return {Promise}       empty promise
+   */
+  record(multi) {
+    if (!multi) { multi = db.multi() }
 
     // Write UUID, name and start year
     multi.hmset(`schedule:data:${this.uuid}`, { uuid: this.uuid, name: this.name, start_year: this.calendars[0].year }, err => {
@@ -165,6 +239,10 @@ class ScheduleModel {
     })
   }
 
+  /**
+   * Create new schedule in db. If schedule already exists, returns 409 error
+   * @return {Promise} empty promise
+   */
   create() {
     return new Promise((resolve, reject) => {
       db.exists(`schedule:data:${this.uuid}`, (err, res) => {
@@ -183,6 +261,10 @@ class ScheduleModel {
     })
   }
 
+  /**
+   * Delete schedule from db
+   * @return {Promise} empty promise
+   */
   delete() {
     const multi = db.multi()
 
@@ -216,6 +298,35 @@ class ScheduleModel {
     })
   }
 
+  /**
+   * Update schedule data
+   * @param  {ScheduleModel.ScheduleParameters} data - new parameters
+   * @return {Promise}      empty promise
+   */
+  update(data) {
+    const multi = db.multi()
+
+    this.name = data.name
+    this.intervals = []
+    data.intervals.forEach(interval => {
+      this.intervals.push(interval.from, interval.to)
+    })
+
+    this.calendars.forEach(calendar => {
+      multi.del(`schedule:calendar:${calendar.year}:${this.uuid}`, err => {
+        if (err) { log.error(`Error deleting schedule ${this.uuid} calendar ${calendar.year}: ${err}`) }
+      })
+    })
+    this.start_year = data.calendars[0].year
+    this.calendars = data.calendars
+
+    return this.record(multi)
+  }
+
+  /**
+   * Return JSON representation of schedule model
+   * @return {ScheduleParameters} - schedule model as JSON
+   */
   json() {
     const ret = {
       uuid: this.data_.uuid,

@@ -46,7 +46,7 @@ export default class ScheduleModel {
         this.data_.calendars.push({ year: year, calendar: calendar })
       })
 
-      this.data_.intervals = []
+      this.data_.intervals = [{ from: '9:00', to: '17.00' }]
     }
   }
 
@@ -80,6 +80,16 @@ export default class ScheduleModel {
         } else {
           return Promise.reject(new Error(`Error saving ${this.name}: ${data.message}`))
         }
+      })
+      .catch(err => {
+        return Promise.reject(new Error(`Error saving ${this.name}: ${err}`))
+      })
+  }
+
+  delete() {
+    return m.request({ method: 'DELETE', url: `/v1/schedules/${this.uuid}`})
+      .then(data => {
+        return Promise.resolve()
       })
       .catch(err => {
         return Promise.reject(new Error(`Error saving ${this.name}: ${err}`))

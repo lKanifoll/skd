@@ -8,13 +8,11 @@ export default class ScheduleList {
   }
 
   clearStatus() {
-    m.mount(document.getElementById('status_container'), null)
+    m.render(document.getElementById('status_container'), null)
   }
 
   set error(message) {
-    m.mount(document.getElementById('status_container'), {
-      view: () => { return m('div', { class: 'alert alert-danger', role: 'alert' }, message) }
-    })
+    m.render(document.getElementById('status_container'), m('div', { class: 'alert alert-danger', role: 'alert' }, message))
   }
 
   oncreate() {
@@ -30,8 +28,20 @@ export default class ScheduleList {
 
   view() {
     return m('schedule_list', [
-      m('div', { id: 'status_container' }),
-      m('h3', { class: 'text-center' }, 'Расписания')
+      m('div#status_container'),
+      m('h3.text-center', 'Расписания'),
+      m('br'),
+      m('.list-group', [
+        this.schedules_.map(schedule => {
+          const years = schedule.years
+          let description = `${schedule.name} (${years[0]}, ${years[1]}, ${years[2]})`
+          return m('button.list-group-item list-group-item-action', {
+            type: 'button',
+            class: years[2] === (new Date().getYear()) ? 'text-danger' : '',
+            onclick: () => { m.route.set(`/schedules/${schedule.uuid}`) }
+          }, description)
+        })
+      ])
     ])
   }
 }

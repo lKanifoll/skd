@@ -105,8 +105,9 @@ class StaffList {
   }
 
   getProfileName(profileUuid) {
+    if (!profileUuid) { return m('span', 'не назначен') }
     const found = this.profiles_.find(profile => { return profile.uuid === profileUuid })
-    if (found) { return found.name } else { return 'не назначен' }
+    if (found) { return m('span.text-success', found.name) } else { return m('span.text-danger', 'не существует') }
   }
 
   deleteSelected() {

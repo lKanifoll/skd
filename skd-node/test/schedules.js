@@ -17,6 +17,23 @@ const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('TEST.SCHEDULES')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
+// Setup calendars
+const genCalendars = (startYear, schedule) => {
+  for (let i = 0; i < 3; ++i) {
+    let date = luxon.DateTime.local(startYear + i)
+    const currentYear = date.year
+    schedule.calendars.push({ year: currentYear, calendar: {} })
+    while (date.year === currentYear) {
+      if (date.weekday === 6 || date.weekday === 7) {
+        schedule.calendars[i].calendar[`${date.day}.${date.month}`] = '0'
+      } else {
+        schedule.calendars[i].calendar[`${date.day}.${date.month}`] = '1'
+      }
+      date = date.plus({ days: 1 })
+    }
+  }
+}
+
 const testSchedule = {
   uuid: genUuid(),
   name: 'test_schedule',
@@ -24,30 +41,15 @@ const testSchedule = {
   intervals: [{ from: '9:00', to: '17.00' }]
 }
 
-// Setup calendars
-
-for (let i = 0; i < 3; ++i) {
-  let date = luxon.DateTime.local(luxon.DateTime.local().year + i)
-  const currentYear = date.year
-  testSchedule.calendars[i] = { year: currentYear, calendar: {} }
-  while (date.year === currentYear) {
-    if (date.weekday === 6 || date.weekday === 7) {
-      testSchedule.calendars[i].calendar[`${date.day}.${date.month}`] = '0'
-    } else {
-      testSchedule.calendars[i].calendar[`${date.day}.${date.month}`] = '1'
-    }
-    date = date.plus({ days: 1 })
-  }
+const updateSchedule = {
+  uuid: testSchedule.uuid,
+  name: 'test_schedule_update',
+  calendars: [],
+  intervals: [{ from: '9:00', to: '21.00' }]
 }
 
-// let calStr = ''
-// Object.keys(testSchedule.calendar).forEach((key, idx) => {
-//   calStr += ` ${key}`
-//   if (idx%30 === 0) {
-//     calStr += '\n'
-//   }
-// })
-// log.debug(`Created schedule calendar: ${calStr}`)
+genCalendars(luxon.DateTime.local().year - 2, testSchedule)
+genCalendars(luxon.DateTime.local().year, updateSchedule)
 
 describe('schedules', () => {
   before(done => {
@@ -85,6 +87,31 @@ describe('schedules', () => {
       res.should.json
       res.body.should.be.a('object')
       res.body.should.deep.equal(testSchedule)
+      done()
+    })
+  })
+
+  it('should update schedule on /v1/schedules/<uuid> PUT', done => {
+    chai.request(server).put(`/v1/schedules/${testSchedule.uuid}`).send(updateSchedule).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get all schedules on /v1/schedules/ GET', done => {
+    chai.request(server).get('/v1/schedules').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body[0].should.deep.equal(updateSchedule)
       done()
     })
   })
