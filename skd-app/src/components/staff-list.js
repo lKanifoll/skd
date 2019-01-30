@@ -16,19 +16,15 @@ class StaffList {
   }
 
   clearStatus() {
-    m.mount(document.getElementById(`status_container`), null)
+    m.render(document.getElementById(`status_container`), null)
   }
 
   set error(message) {
-    m.mount(document.getElementById(`status_container`), {
-      view: () => { return m('div', { class: 'alert alert-danger', role: 'alert' }, message) }
-    })
+    m.render(document.getElementById(`status_container`), m('div', { class: 'alert alert-danger', role: 'alert' }, message))
   }
 
   set success(message) {
-    m.mount(document.getElementById(`status_container`), {
-      view: () => { return m('div', { class: 'alert alert-success', role: 'alert' }, message) }
-    })
+    m.render(document.getElementById(`status_container`), m('div', { class: 'alert alert-success', role: 'alert' }, message))
   }
 
   set searching(searching) {
@@ -142,7 +138,8 @@ class StaffList {
             onclick: () => { this.allChecked_ = !this.allChecked_; this.createStaffTable() }
           }))),
           thead.map((item, idx) => {
-            return m('th', { key: `thead#${idx}`, scope: 'col' }, item)
+            if (idx === 0) { return m('th.text-right', { key: `thead_${idx}`, scope: 'col' }, item) }
+            return m('th', { key: `thead_${idx}`, scope: 'col' }, item)
           })]
         )),
         m('tbody', this.staff_.map((employee, idx) => {
@@ -153,11 +150,11 @@ class StaffList {
               checked: employee.checked || this.allChecked_,
               onclick: () => { employee.checked = !employee.checked }
             }))),
-            m('td', { class: 'align-middle' }, idx + 1),
-            m('td', { class: 'align-middle' }, m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
-            m('td', { class: 'align-middle' }, employee.position),
-            m('td', { class: 'align-middle' }, employee.department),
-            m('td', { class: 'align-middle' }, this.getProfileName(employee.access_profile)),
+            m('td.align-middle.text-right', idx + 1),
+            m('td.align-middle', m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
+            m('td.align-middle', employee.position),
+            m('td.align-middle', employee.department),
+            m('td.align-middle', this.getProfileName(employee.access_profile)),
           ])
         }))
       ])

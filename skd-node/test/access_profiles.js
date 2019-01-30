@@ -18,7 +18,10 @@ db.on('error', err => { log.error(`Redis error: ${err}`) })
 const testProfile = {
   uuid: 'e3c862a1-18a0-4f50-95a1-4e0d0825ee25',
   name: 'Test profile',
-  access_points: ["f36fd50e-0c41-4905-859a-8e31543ef8cc"]
+  access_points: [{
+    uuid: "f36fd50e-0c41-4905-859a-8e31543ef8cc",
+    schedule_uuid: 'c70c3391-c7a0-4e6f-93d7-586298eb6a86'
+  }]
 }
 
 const update = {

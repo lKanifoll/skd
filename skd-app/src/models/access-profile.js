@@ -47,12 +47,31 @@ export default class AccessProfileModel {
   get access_points() { return this.data_.access_points }
 
   set name(value) { this.data_.name = value }
-  set access_points(value) { this.data_.access_points = value }
+  // set access_points(value) { this.data_.access_points = value }
 
-  addAccessPoint(uuid) {
-    if (!this.data_.access_points.find(point => { return point === uuid })) {
-      this.data_.access_points.push(uuid)
+  setAccessPointSchedule(pointUuid, scheduleUuid) {
+    const found = this.data_.access_points.find(point => point.uuid === pointUuid )
+    if (found) {
+      found.schedule_uuid = scheduleUuid
     }
+  }
+
+  getAccessPointSchedule(uuid) {
+    const found = this.data_.access_points.find(point => point.uuid === uuid )
+    if (found) { return found.schedule_uuid } else { return null }
+  }
+
+  addAccessPoint(pointUuid, scheduleUuid) {
+    const found = this.data_.access_points.find(point => point.uuid === uuid)
+    if (found) {
+      found.schedule_uuid = scheduleUuid
+    } else {
+      this.data_.access_points.push({ uuid: pointUuid, schedule_uuid: scheduleUuid })
+    }
+  }
+
+  clearAccessPoints() {
+    this.data_.access_points = []
   }
 
   save() {

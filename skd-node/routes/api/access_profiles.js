@@ -108,7 +108,7 @@ router.put('/:uuid', (req, res) => {
     return
   }
 
-  log.debug(`Modifying access point ${req.params.uuid} with data: ${req.body}`)
+  log.debug(`Modifying access point ${req.params.uuid} with data: ${JSON.stringify(req.body)}`)
 
   AccessProfileModel.findById(req.body.uuid)
     .then(profile => {
