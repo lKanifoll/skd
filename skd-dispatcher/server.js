@@ -23,18 +23,6 @@ const log = intel.getLogger('SERVER')
 const mTopicHandlers = new Map()
 mTopicHandlers.set('/' + config.serial + config.audit_events_topic, new AuditEventsHandler())
 
-client.on('connect', () => {
-  mTopicHandlers.forEach((_handler, topic) => {
-    client.subscribe(topic, err => {
-      if (err) {
-        log.error(`Error subscribing to "${topic}": ${err}`)
-      } else {
-        log.info(`Successfully subscribed to "${topic}"`)
-      }
-    })
-  })
-})
-
 client.on('message', (topic, message) => {
   log.debug(`Got message: ${message} from ${topic}`)
   const handler = mTopicHandlers.get(topic)
@@ -48,4 +36,20 @@ client.on('message', (topic, message) => {
   } else {
     log.warn(`Unexpected topic "${topic}"`)
   }
+})
+
+client.on('connect', () => {
+  mTopicHandlers.forEach((_handler, topic) => {
+    client.subscribe(topic, err => {
+      if (err) {
+        log.error(`Error subscribing to "${topic}": ${err}`)
+      } else {
+        log.info(`Successfully subscribed to "${topic}"`)
+      }
+    })
+  })
+})
+
+client.on('error', err => {
+  log.error(`MQTT error: ${err}`)
 })

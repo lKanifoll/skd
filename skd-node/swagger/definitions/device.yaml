@@ -4,15 +4,21 @@ required:
 - controller
 - address
 - name
+- type
 - access_point
 properties:
   uuid:
     type: string
+    minLength: 36
+    maxLength: 36
   controller:
     type: string
   address:
     type: string
   name:
+    type: string
+    minLength: 1
+  type:
     type: string
     minLength: 1
   access_point:
