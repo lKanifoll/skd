@@ -12,7 +12,7 @@ class CardModel {
   static loadAll() {
     return m.request({
       method: 'GET',
-      url: 'v1/cards'
+      url: '/api/v1/cards'
     }).then(data => {
       loadedCards = []
       data.forEach(item => {
@@ -30,7 +30,7 @@ class CardModel {
   static load(code) {
     return m.request({
       method: 'GET',
-      url: `v1/cards/${code}`,
+      url: `/api/v1/cards/${code}`,
       extract: xhr => { return { status: xhr.status, body: JSON.parse(xhr.responseText) } }
     })
     .then(res => {
@@ -125,7 +125,7 @@ class CardModel {
   create() {
     return m.request({
       method: 'POST',
-      url: 'v1/cards',
+      url: '/api/v1/cards',
       data: this.json()
     }).then(() => {
       CardModel.addToLoaded(this)
@@ -134,11 +134,11 @@ class CardModel {
   }
 
   save() {
-    return m.request({ method: 'PUT', url: `/v1/cards/${this.code_}`, data: this.json() })
+    return m.request({ method: 'PUT', url: `/api/v1/cards/${this.code_}`, data: this.json() })
   }
 
   delete() {
-    return m.request({ method: 'DELETE', url: `/v1/cards/${this.code_}` })
+    return m.request({ method: 'DELETE', url: `/api/v1/cards/${this.code_}` })
       .then(() => {
         loadedCards = loadedCards.filter(card => { return card.code !== this.code })
       })

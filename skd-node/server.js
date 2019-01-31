@@ -56,13 +56,13 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
   app.use(express.static(path.join(__dirname, 'public')))
 
   // Routings
-  app.use('/v1/staff', staff)
-  app.use('/v1/cards', cards)
-  app.use('/v1/devices', devices)
-  app.use('/v1/access_points', access_points)
-  app.use('/v1/access_profiles', access_profiles)
-  app.use('/v1/audit_events', audit_events)
-  app.use('/v1/schedules', schedules)
+  app.use('/api/v1/staff', staff)
+  app.use('/api/v1/cards', cards)
+  app.use('/api/v1/devices', devices)
+  app.use('/api/v1/access_points', access_points)
+  app.use('/api/v1/access_profiles', access_profiles)
+  app.use('/api/v1/audit_events', audit_events)
+  app.use('/api/v1/schedules', schedules)
 
   // Error handling
   app.use((err, _req, res, _next) => {

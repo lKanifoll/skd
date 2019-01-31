@@ -28,7 +28,7 @@ export default class AccessPointModel {
    * @return {Promise<AccessPointModel[]>} promise with array of access points or error
    */
   static loadAll() {
-    return m.request({ method: 'GET', url: '/v1/access_points' })
+    return m.request({ method: 'GET', url: '/api/v1/access_points' })
       .then(data => {
         return Promise.resolve(data.map(point => {
           return new AccessPointModel(point)
@@ -45,7 +45,7 @@ export default class AccessPointModel {
    * @return {Promise<AccessPointModel>}      promise with access point model or error
    */
   static loadById(uuid) {
-    return m.request({ method: 'GET', url: `/v1/access_points/${uuid}` })
+    return m.request({ method: 'GET', url: `/api/v1/access_points/${uuid}` })
       .then(data => {
         return Promise.resolve(new AccessPointModel(data))
       })
@@ -141,7 +141,7 @@ export default class AccessPointModel {
    * @return {Promise} empty promise or error
    */
   save() {
-    return m.request({ method: 'PUT', url: `/v1/access_points/${this.uuid}`, data: this.data_ })
+    return m.request({ method: 'PUT', url: `/api/v1/access_points/${this.uuid}`, data: this.data_ })
       .then(() => { return Promise.resolve() })
       .catch(err => { return Promise.reject(new Error(`${err}`)) })
   }
@@ -151,7 +151,7 @@ export default class AccessPointModel {
    * @return {Promise} empty promise or error
    */
   create() {
-    return m.request({ method: 'POST', url: `/v1/access_points`, data: this.data_ })
+    return m.request({ method: 'POST', url: `/api/v1/access_points`, data: this.data_ })
       .then(() => { return Promise.resolve() })
       .catch(err => { return Promise.reject(new Error(`${err}`)) })
   }
@@ -161,7 +161,7 @@ export default class AccessPointModel {
    * @return {Promise} empty promise or error
    */
   delete() {
-    return m.request({ method: 'DELETE', url: `/v1/access_points/${this.uuid}` })
+    return m.request({ method: 'DELETE', url: `/api/v1/access_points/${this.uuid}` })
       .then(() => { return Promise.resolve() })
       .catch(err => { return Promise.reject(new Error(`${err}`)) })
   }

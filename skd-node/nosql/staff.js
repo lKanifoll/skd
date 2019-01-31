@@ -91,13 +91,17 @@ class StaffModel {
       if (options.department) {
         match = `staff_dep_*${options.department.toLocaleLowerCase()}*`
       } else {
-        match = `staff_sns_*${options.surname.toLocaleLowerCase()}*_*_*_*`
-        if (options.name) {
-          match = `staff_sns_*${options.surname.toLocaleLowerCase()}*_*${options.name.toLocaleLowerCase()}*_*_*`
-          if (options.second_name) {
-            match = `staff_sns_*${options.surname.toLocaleLowerCase()}*_*${options.name.toLocaleLowerCase()}*_*${options.second_name.toLocaleLowerCase()}*_*`
-          }
+        let surname = '', name = '', secondName = ''
+        if (options.surname) {
+          surname = options.surname.toLocaleLowerCase()
         }
+        if (options.name) {
+          name = options.name.toLocaleLowerCase()
+        }
+        if (options.second_name) {
+          secondName = options.second_name.toLocaleLowerCase()
+        }
+        match = `staff_sns_*${surname}*_*${name}*_*${secondName}*_*`
       }
 
       // Scan with pattern

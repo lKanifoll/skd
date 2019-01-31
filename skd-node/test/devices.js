@@ -52,8 +52,8 @@ describe('devices', () => {
     })
   })
 
-  it('should get all system devices on /v1/devices GET', done => {
-    chai.request(server).get('/v1/devices').end((err, res) => {
+  it('should get all system devices on /api/v1/devices GET', done => {
+    chai.request(server).get('/api/v1/devices').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -65,8 +65,8 @@ describe('devices', () => {
     })
   })
 
-  it('should modify device on /v1/devices/<UUID> PUT', done => {
-    chai.request(server).put(`/v1/devices/${testDevice.uuid}`).send(update).end((err, res) => {
+  it('should modify device on /api/v1/devices/<UUID> PUT', done => {
+    chai.request(server).put(`/api/v1/devices/${testDevice.uuid}`).send(update).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -78,8 +78,8 @@ describe('devices', () => {
     })
   })
 
-  it('should get device on /v1/devices/<UUID> GET', done => {
-    chai.request(server).get(`/v1/devices/${testDevice.uuid}`).end((err, res) => {
+  it('should get device on /api/v1/devices/<UUID> GET', done => {
+    chai.request(server).get(`/api/v1/devices/${testDevice.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -90,8 +90,8 @@ describe('devices', () => {
     })
   })
 
-  it('should delete device on /v1/devices/<UUID> DELETE', done => {
-    chai.request(server).delete(`/v1/devices/${testDevice.uuid}`).end((err, res) => {
+  it('should delete device on /api/v1/devices/<UUID> DELETE', done => {
+    chai.request(server).delete(`/api/v1/devices/${testDevice.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -103,8 +103,8 @@ describe('devices', () => {
     })
   })
 
-  it('should return 404 error on /v1/devices/<UUID> GET for deleted device', done => {
-    chai.request(server).get(`/v1/devices/${testDevice.uuid}`).end((err, res) => {
+  it('should return 404 error on /api/v1/devices/<UUID> GET for deleted device', done => {
+    chai.request(server).get(`/api/v1/devices/${testDevice.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(404)

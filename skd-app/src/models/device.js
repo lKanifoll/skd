@@ -4,7 +4,7 @@ import m from 'mithril'
 export default class DeviceModel {
   static loadAll() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'GET', url: '/v1/devices', extract: xhr => { return { status: xhr.status, body: JSON.parse(xhr.responseText) } } })
+      m.request({ method: 'GET', url: '/api/v1/devices', extract: xhr => { return { status: xhr.status, body: JSON.parse(xhr.responseText) } } })
         .then(res => {
           resolve(res.body.map(device => { return new DeviceModel(device) }))
         })
@@ -30,7 +30,7 @@ export default class DeviceModel {
   set access_point(value) { this.data_.access_point = value }
 
   save() {
-    return m.request({ method: 'PUT', url: `/v1/devices/${this.uuid}`, data: this.data_ })
+    return m.request({ method: 'PUT', url: `/api/v1/devices/${this.uuid}`, data: this.data_ })
     .then(() => { return Promise.resolve() })
     .catch(err => {
       return Promise.reject(new Error(`Error saving device ${this.name} data: ${err}`))

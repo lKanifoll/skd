@@ -10,7 +10,7 @@ export default class AuditEventModel {
   static find(from, to) {
     cache = []
     latestTime = new Date(0)
-    return m.request({ method: 'GET', url: `/v1/audit_events`, data: { from: Math.round(from/1000), to: Math.round(to/1000) } })
+    return m.request({ method: 'GET', url: `/api/v1/audit_events`, data: { from: Math.round(from/1000), to: Math.round(to/1000) } })
       .then(events => {
         cache = events.map(event => {
           const model = new AuditEventModel(event)
@@ -27,7 +27,7 @@ export default class AuditEventModel {
   }
 
   static findMore(from, to) {
-    return m.request({ method: 'GET', url: `/v1/audit_events`, data: { from: Math.round(from/1000), to: Math.round(to/1000) } })
+    return m.request({ method: 'GET', url: `/api/v1/audit_events`, data: { from: Math.round(from/1000), to: Math.round(to/1000) } })
       .then(events => {
         const models = events.map(event => new AuditEventModel(event))
         models.reverse().forEach(model => {
@@ -108,7 +108,7 @@ export default class AuditEventModel {
 
   delete() {
     cache = cache.filter(event => event.uuid !== this.uuid)
-    return m.request({ method: 'DELETE', url: `/v1/audit_events/${this.uuid}` })
+    return m.request({ method: 'DELETE', url: `/api/v1/audit_events/${this.uuid}` })
       .then(() => {
         cache = cache.filter(event => event.uuid !== this.uuid)
         return Promise.resolve()

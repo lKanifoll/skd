@@ -45,8 +45,8 @@ describe('access_profiles', () => {
     })
   })
 
-  it('should add new access profile on /v1/access_profiles POST', done => {
-    chai.request(server).post('/v1/access_profiles').send(testProfile).end((err, res) => {
+  it('should add new access profile on /api/v1/access_profiles POST', done => {
+    chai.request(server).post('/api/v1/access_profiles').send(testProfile).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(201)
@@ -58,8 +58,8 @@ describe('access_profiles', () => {
     })
   })
 
-  it('should get all access profiles on /v1/access_profiles GET', done => {
-    chai.request(server).get('/v1/access_profiles').end((err, res) => {
+  it('should get all access profiles on /api/v1/access_profiles GET', done => {
+    chai.request(server).get('/api/v1/access_profiles').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -72,8 +72,8 @@ describe('access_profiles', () => {
     })
   })
 
-  it('should update access profile data on /v1/access_profiles/<UUID> PUT', done => {
-    chai.request(server).put(`/v1/access_profiles/${testProfile.uuid}`).send(update).end((err, res) => {
+  it('should update access profile data on /api/v1/access_profiles/<UUID> PUT', done => {
+    chai.request(server).put(`/api/v1/access_profiles/${testProfile.uuid}`).send(update).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -85,8 +85,8 @@ describe('access_profiles', () => {
     })
   })
 
-  it('should get access profile on /v1/access_profiles/<UUID> GET', done => {
-    chai.request(server).get(`/v1/access_profiles/${testProfile.uuid}`).end((err, res) => {
+  it('should get access profile on /api/v1/access_profiles/<UUID> GET', done => {
+    chai.request(server).get(`/api/v1/access_profiles/${testProfile.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -97,8 +97,8 @@ describe('access_profiles', () => {
     })
   })
 
-  it('should delete access profile on /v1/access_profiles/<UUID> DELETE', done => {
-    chai.request(server).delete(`/v1/access_profiles/${testProfile.uuid}`).end((err, res) => {
+  it('should delete access profile on /api/v1/access_profiles/<UUID> DELETE', done => {
+    chai.request(server).delete(`/api/v1/access_profiles/${testProfile.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

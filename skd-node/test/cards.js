@@ -37,8 +37,8 @@ describe('cards', () => {
     })
   })
 
-  it('should add new card on /v1/cards POST', done => {
-    chai.request(server).post('/v1/cards').send(testCard).end((err, res) => {
+  it('should add new card on /api/v1/cards POST', done => {
+    chai.request(server).post('/api/v1/cards').send(testCard).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(201)
@@ -50,8 +50,8 @@ describe('cards', () => {
     })
   })
 
-  it('should get card on /v1/cards/<code> GET', done => {
-    chai.request(server).get(`/v1/cards/${testCard.code}`).end((err, res) => {
+  it('should get card on /api/v1/cards/<code> GET', done => {
+    chai.request(server).get(`/api/v1/cards/${testCard.code}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -62,10 +62,10 @@ describe('cards', () => {
     })
   })
 
-  it('should modify card on /v1/cards/<code> PUT', done => {
+  it('should modify card on /api/v1/cards/<code> PUT', done => {
     testCard.privilege = 3
     testCard.comment = 'mocha test card modified'
-    chai.request(server).put(`/v1/cards/${testCard.code}`).send(testCard).end((err, res) => {
+    chai.request(server).put(`/api/v1/cards/${testCard.code}`).send(testCard).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -77,8 +77,8 @@ describe('cards', () => {
     })
   })
 
-  it('should list all cards on /v1/cards GET', done => {
-    chai.request(server).get('/v1/cards').end((err, res) => {
+  it('should list all cards on /api/v1/cards GET', done => {
+    chai.request(server).get('/api/v1/cards').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -90,8 +90,8 @@ describe('cards', () => {
     })
   })
 
-  it('should delete card on /v1/cards/<code> DELETE', done => {
-    chai.request(server).delete(`/v1/cards/${testCard.code}`).end((err, res) => {
+  it('should delete card on /api/v1/cards/<code> DELETE', done => {
+    chai.request(server).delete(`/api/v1/cards/${testCard.code}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

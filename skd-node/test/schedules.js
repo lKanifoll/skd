@@ -66,8 +66,8 @@ describe('schedules', () => {
     done()
   })
 
-  it('should add new schedule on /v1/schedules POST', done => {
-    chai.request(server).post('/v1/schedules').send(testSchedule).end((err, res) => {
+  it('should add new schedule on /api/v1/schedules POST', done => {
+    chai.request(server).post('/api/v1/schedules').send(testSchedule).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(201)
@@ -79,8 +79,8 @@ describe('schedules', () => {
     })
   })
 
-  it('should get schedule on /v1/schedules/<uuid> GET', done => {
-    chai.request(server).get(`/v1/schedules/${testSchedule.uuid}`).end((err, res) => {
+  it('should get schedule on /api/v1/schedules/<uuid> GET', done => {
+    chai.request(server).get(`/api/v1/schedules/${testSchedule.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -91,8 +91,8 @@ describe('schedules', () => {
     })
   })
 
-  it('should update schedule on /v1/schedules/<uuid> PUT', done => {
-    chai.request(server).put(`/v1/schedules/${testSchedule.uuid}`).send(updateSchedule).end((err, res) => {
+  it('should update schedule on /api/v1/schedules/<uuid> PUT', done => {
+    chai.request(server).put(`/api/v1/schedules/${testSchedule.uuid}`).send(updateSchedule).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -104,8 +104,8 @@ describe('schedules', () => {
     })
   })
 
-  it('should get all schedules on /v1/schedules/ GET', done => {
-    chai.request(server).get('/v1/schedules').end((err, res) => {
+  it('should get all schedules on /api/v1/schedules/ GET', done => {
+    chai.request(server).get('/api/v1/schedules').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -116,8 +116,8 @@ describe('schedules', () => {
     })
   })
 
-  it('should delete schedule on /v1/schedules/<uuid> DELETE', done => {
-    chai.request(server).delete(`/v1/schedules/${testSchedule.uuid}`).end((err, res) => {
+  it('should delete schedule on /api/v1/schedules/<uuid> DELETE', done => {
+    chai.request(server).delete(`/api/v1/schedules/${testSchedule.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

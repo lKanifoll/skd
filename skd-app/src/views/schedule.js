@@ -15,7 +15,7 @@ export default {
     return m('schedule_edit_view', [
       m(Navigation, { path: 'access_profile' }),
       m('br'),
-      m('div', { class: 'container' }, m(ScheduleCreate, { edit_form: editForm }))
+      m('div', { class: 'container-fluid' }, m(ScheduleCreate, { edit_form: editForm }))
     ])
   }
 }

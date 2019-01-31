@@ -18,6 +18,10 @@ get:
       description: Invalid UUID
       schema:
         $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
 put:
   description: Modify device data
   parameters:
@@ -41,6 +45,10 @@ put:
         $ref: '../definitions/status.yaml'
     404:
       description: Specified device does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
       schema:
         $ref: '../definitions/status.yaml'
 

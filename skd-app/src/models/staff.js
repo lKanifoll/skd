@@ -35,7 +35,7 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: `v1/staff/${uuid}`,
+        url: `/api/v1/staff/${uuid}`,
         extract: xhr => { return { status: xhr.status, body: xhr.responseText } }
       }).then(res => {
         if (res.status === 200) {
@@ -59,7 +59,7 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: 'v1/staff'
+        url: '/api/v1/staff'
       })
       .then(data => {
         loadedStaff = []
@@ -76,19 +76,19 @@ class StaffModel {
 
   /**
    * Search for staff matching one of patterns:
-   * 1: surname-name-second_name*
+   * 1: surname*name*second_name*
    * 2: department*
    * @param  {object} options - search parameters
    * @return {array<StaffModel>}         array of found employees
    */
   static search(options) {
-    if (!options.surname && !options.department) {
+    if (!(options.surname || options.name || options.second_name) && !options.department) {
       return StaffModel.loadAll()
     }
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: 'v1/staff',
+        url: '/api/v1/staff',
         data: options,
         extract: xhr => { return { status: xhr.status, body: xhr.responseText } }
       })
@@ -182,7 +182,7 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'POST',
-        url: 'v1/staff',
+        url: '/api/v1/staff',
         useBody: true,
         data: this.data_
       }).then(() => {
@@ -201,7 +201,7 @@ class StaffModel {
   save() {
     return m.request({
       method: 'PUT',
-      url: `v1/staff/${this.uuid}`,
+      url: `/api/v1/staff/${this.uuid}`,
       data: this.data_
     }).then(() => {
       return
@@ -218,7 +218,7 @@ class StaffModel {
     loadedStaff = loadedStaff.filter(employee => employee.uuid !== this.uuid)
     return m.request({
       method: 'DELETE',
-      url: `v1/staff/${this.uuid}`
+      url: `/api/v1/staff/${this.uuid}`
     }).then(() => { return Promise.resolve() })
       .catch(err => { return Promise.reject(new Error(`Error deleting employee: ${err}`)) })
   }

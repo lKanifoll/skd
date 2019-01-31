@@ -86,8 +86,8 @@ describe('audit_events', () => {
     .then(() => { done() })
   })
 
-  it('should get audit events in time interval in reverse order on /v1/audit_events?from=<unix_time>&to=<unix_time> GET', done => {
-    chai.request(server).get(`/v1/audit_events?from=1547561500&to=1547561823`).end((err, res) => {
+  it('should get audit events in time interval in reverse order on /api/v1/audit_events?from=<unix_time>&to=<unix_time> GET', done => {
+    chai.request(server).get(`/api/v1/audit_events?from=1547561500&to=1547561823`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -102,8 +102,8 @@ describe('audit_events', () => {
     })
   })
 
-  it('should get audit event by UUID on /v1/audit_events/<UUID> GET', done => {
-    chai.request(server).get(`/v1/audit_events/${testEvent.uuid}`).end((err, res) => {
+  it('should get audit event by UUID on /api/v1/audit_events/<UUID> GET', done => {
+    chai.request(server).get(`/api/v1/audit_events/${testEvent.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -114,8 +114,8 @@ describe('audit_events', () => {
     })
   })
 
-  it('should delete audit event by UUID on /v1/audit_events/<UUID> DELETE', done => {
-    chai.request(server).delete(`/v1/audit_events/${testEvent3.uuid}`).end((err, res) => {
+  it('should delete audit event by UUID on /api/v1/audit_events/<UUID> DELETE', done => {
+    chai.request(server).delete(`/api/v1/audit_events/${testEvent3.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -127,8 +127,8 @@ describe('audit_events', () => {
     })
   })
 
-  it('should return not found error on /v1/audit_events/<deleted_event_UUID> GET', done => {
-    chai.request(server).get(`/v1/audit_events/${testEvent3.uuid}`).end((err, res) => {
+  it('should return not found error on /api/v1/audit_events/<deleted_event_UUID> GET', done => {
+    chai.request(server).get(`/api/v1/audit_events/${testEvent3.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(404)
@@ -140,8 +140,8 @@ describe('audit_events', () => {
     })
   })
 
-  it('should delete audit events in time interval on /v1/audit_events?from=<unix_time>$to=<unix_time> DELETE' , done => {
-    chai.request(server).delete(`/v1/audit_events?from=1547561500&to=1547561823`).end((err, res) => {
+  it('should delete audit events in time interval on /api/v1/audit_events?from=<unix_time>$to=<unix_time> DELETE' , done => {
+    chai.request(server).delete(`/api/v1/audit_events?from=1547561500&to=1547561823`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -153,8 +153,8 @@ describe('audit_events', () => {
     })
   })
 
-  it('should get zero number of audit events in time interval on /v1/audit_events?from=<unix_time>&to=<unix_time> GET', done => {
-    chai.request(server).get(`/v1/audit_events?from=1547561500&to=1547561823`).end((err, res) => {
+  it('should get zero number of audit events in time interval on /api/v1/audit_events?from=<unix_time>&to=<unix_time> GET', done => {
+    chai.request(server).get(`/api/v1/audit_events?from=1547561500&to=1547561823`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

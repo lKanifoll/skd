@@ -68,8 +68,8 @@ describe('access_points', () => {
     })
   })
 
-  it('sould add new access point on /v1/access_points POST', done => {
-    chai.request(server).post('/v1/access_points').send(testPoint).end((err, res) => {
+  it('sould add new access point on /api/v1/access_points POST', done => {
+    chai.request(server).post('/api/v1/access_points').send(testPoint).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(201)
@@ -81,8 +81,8 @@ describe('access_points', () => {
     })
   })
 
-  it('sould get all access points on /v1/access_points GET', done => {
-    chai.request(server).get('/v1/access_points').end((err, res) => {
+  it('sould get all access points on /api/v1/access_points GET', done => {
+    chai.request(server).get('/api/v1/access_points').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -94,8 +94,8 @@ describe('access_points', () => {
     })
   })
 
-  it('should modify access point on /v1/access_points/<UUID> PUT', done => {
-    chai.request(server).put(`/v1/access_points/${testPoint.uuid}`).send(update).end((err, res) => {
+  it('should modify access point on /api/v1/access_points/<UUID> PUT', done => {
+    chai.request(server).put(`/api/v1/access_points/${testPoint.uuid}`).send(update).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -107,8 +107,8 @@ describe('access_points', () => {
     })
   })
 
-  it('should get access point on /v1/access_points/<UUID> GET', done => {
-    chai.request(server).get(`/v1/access_points/${testPoint.uuid}`).end((err, res) => {
+  it('should get access point on /api/v1/access_points/<UUID> GET', done => {
+    chai.request(server).get(`/api/v1/access_points/${testPoint.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -119,8 +119,8 @@ describe('access_points', () => {
     })
   })
 
-  it('should delete access point on /v1/access_points/<UUID> DELETE', done => {
-    chai.request(server).delete(`/v1/access_points/${testPoint.uuid}`).end((err, res) => {
+  it('should delete access point on /api/v1/access_points/<UUID> DELETE', done => {
+    chai.request(server).delete(`/api/v1/access_points/${testPoint.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

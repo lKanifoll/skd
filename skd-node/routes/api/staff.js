@@ -27,7 +27,7 @@ router.get('/', (req, res) => {
 
   let promise = null
   const search = req.query
-  if (search.department || search.surname) {
+  if (search.department || search.surname || search.name || search.second_name) {
     log.debug(`Searching for staff by query: ${JSON.stringify(search)}`)
     promise = StaffModel.search(search)
   } else {

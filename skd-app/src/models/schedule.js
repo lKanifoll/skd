@@ -5,7 +5,7 @@ import { DateTime } from 'luxon'
 
 export default class ScheduleModel {
   static loadAll() {
-    return m.request({ method: 'GET', url: '/v1/schedules' })
+    return m.request({ method: 'GET', url: '/api/v1/schedules' })
       .then(schedules => {
         return Promise.resolve(schedules.map(data => new ScheduleModel(data)))
       })
@@ -15,7 +15,7 @@ export default class ScheduleModel {
   }
 
   static loadById(uuid) {
-    return m.request({ method: 'GET', url: `/v1/schedules/${uuid}` })
+    return m.request({ method: 'GET', url: `/api/v1/schedules/${uuid}` })
       .then(data => {
         return Promise.resolve(new ScheduleModel(data))
       })
@@ -46,20 +46,23 @@ export default class ScheduleModel {
         this.data_.calendars.push({ year: year, calendar: calendar })
       })
 
-      this.data_.intervals = [{ from: '9:00', to: '17.00' }]
+      this.data_.intervals = [{ from: '9:00', to: '17:00' }]
     }
   }
 
   get uuid() { return this.data_.uuid }
   get name() { return this.data_.name }
   get years() { return this.data_.calendars.map(calendar => calendar.year) }
+  get intervals() { return this.data_.intervals }
 
   set name(value) { return this.data_.name = value }
 
   getCalendar(year) { return this.data_.calendars.find(calendar => calendar.year === year).calendar }
 
+  removeInterval(index) { this.data_.intervals = this.data_.intervals.filter((_inteval, idx) => idx !== index) }
+
   create() {
-    return m.request({ method: 'POST', url: '/v1/schedules', data: this.data_ })
+    return m.request({ method: 'POST', url: '/api/v1/schedules', data: this.data_ })
       .then(data => {
         if (data.success) {
           return Promise.resolve()
@@ -73,7 +76,7 @@ export default class ScheduleModel {
   }
 
   save() {
-    return m.request({ method: 'PUT', url: `/v1/schedules/${this.uuid}`, data: this.data_ })
+    return m.request({ method: 'PUT', url: `/api/v1/schedules/${this.uuid}`, data: this.data_ })
       .then(data => {
         if (data.success) {
           return Promise.resolve()
@@ -87,8 +90,8 @@ export default class ScheduleModel {
   }
 
   delete() {
-    return m.request({ method: 'DELETE', url: `/v1/schedules/${this.uuid}`})
-      .then(data => {
+    return m.request({ method: 'DELETE', url: `/api/v1/schedules/${this.uuid}`})
+      .then(() => {
         return Promise.resolve()
       })
       .catch(err => {

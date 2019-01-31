@@ -55,8 +55,8 @@ describe('staff', () => {
     done()
   })
 
-  it('should add new employee on /v1/staff POST', done => {
-    chai.request(server).post('/v1/staff').send(testEmployee).end((err, res) => {
+  it('should add new employee on /api/v1/staff POST', done => {
+    chai.request(server).post('/api/v1/staff').send(testEmployee).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(201)
@@ -68,8 +68,8 @@ describe('staff', () => {
     })
   })
 
-  it('should get employee on /v1/staff/<uuid> GET', done => {
-    chai.request(server).get(`/v1/staff/${testEmployee.uuid}`).end((err, res) => {
+  it('should get employee on /api/v1/staff/<uuid> GET', done => {
+    chai.request(server).get(`/api/v1/staff/${testEmployee.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -80,8 +80,8 @@ describe('staff', () => {
     })
   })
 
-  it('should search for staff by <surname><name><second_name>* on /v1/staff GET with appropriate search query', done => {
-    chai.request(server).get(`/v1/staff/`).query({ surname: 'mocha_test' }).end((err, res) => {
+  it('should search for staff by *<surname>*<name>*<second_name>* on /api/v1/staff GET with appropriate search query', done => {
+    chai.request(server).get(`/api/v1/staff/`).query({ surname: 'mocha_test' }).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -92,8 +92,20 @@ describe('staff', () => {
     })
   })
 
-  it('should search for staff by <department>* on /v1/staff GET with appropriate search request in body', done => {
-    chai.request(server).get(`/v1/staff/`).query({ department: 'mocha_test_dep' }).end((err, res) => {
+  it('should search for staff by *<name>* on /api/v1/staff GET with appropriate search query', done => {
+    chai.request(server).get(`/api/v1/staff/`).query({ name: 'name' }).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body[0].should.deep.equal(testEmployee)
+      done()
+    })
+  })
+
+  it('should search for staff by <department>* on /api/v1/staff GET with appropriate search request in body', done => {
+    chai.request(server).get(`/api/v1/staff/`).query({ department: 'mocha_test_dep' }).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -105,8 +117,8 @@ describe('staff', () => {
 
   })
 
-  it('should modify employee on /v1/staff/<uuid> PUT', done => {
-    chai.request(server).put(`/v1/staff/${testEmployee.uuid}`).send(modifiedEmployee).end((err, res) => {
+  it('should modify employee on /api/v1/staff/<uuid> PUT', done => {
+    chai.request(server).put(`/api/v1/staff/${testEmployee.uuid}`).send(modifiedEmployee).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -118,8 +130,8 @@ describe('staff', () => {
     })
   })
 
-  it('should get employee on /v1/staff GET', done => {
-    chai.request(server).get('/v1/staff/').end((err, res) => {
+  it('should get employee on /api/v1/staff GET', done => {
+    chai.request(server).get('/api/v1/staff/').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -130,8 +142,8 @@ describe('staff', () => {
     })
   })
 
-  it('should delete employee on /v1/staff/<uuid> DELETE', done => {
-    chai.request(server).delete(`/v1/staff/${testEmployee.uuid}`).end((err, res) => {
+  it('should delete employee on /api/v1/staff/<uuid> DELETE', done => {
+    chai.request(server).delete(`/api/v1/staff/${testEmployee.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
