@@ -11,8 +11,12 @@ export default class ScheduleList {
     m.render(document.getElementById('status_container'), null)
   }
 
+  set success(message) {
+    m.render(document.getElementById('status_container'), m('.alert.alert-success', { role: 'alert' }, message))
+  }
+
   set error(message) {
-    m.render(document.getElementById('status_container'), m('div', { class: 'alert alert-danger', role: 'alert' }, message))
+    m.render(document.getElementById('status_container'), m('div.alert.alert-danger', { role: 'alert' }, message))
   }
 
   oncreate() {
@@ -20,6 +24,9 @@ export default class ScheduleList {
     ScheduleModel.loadAll()
       .then(schedules => {
         this.schedules_ = schedules
+        if (!schedules.length) {
+          this.success = 'Нет расписаний'
+        }
       })
       .catch(err => {
         this.error = err.message
@@ -28,8 +35,8 @@ export default class ScheduleList {
 
   view() {
     return m('schedule_list', [
-      m('div#status_container'),
       m('h3.text-center', 'Расписания'),
+      m('div#status_container'),
       m('br'),
       m('.list-group', [
         this.schedules_.map(schedule => {

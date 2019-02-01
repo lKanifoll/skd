@@ -12,7 +12,7 @@
     "dispatcher",
     "middleware"
   ],
-  "author": "Andrey Ryatcev",
+  "author": "Andrei Ryabcev",
   "license": "ISC",
   "dependencies": {
     "config": "^3.0.1",

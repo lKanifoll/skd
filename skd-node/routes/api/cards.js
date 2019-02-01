@@ -2,6 +2,7 @@ const express = require('express')
 const intel = require('intel')
 const path = require('path')
 const CardModel = require(path.join(__dirname, '../../nosql/card'))
+const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
@@ -15,6 +16,40 @@ const sendAuditEvent = (eventType, card) => {
     object_type: CardModel.TYPE,
     object_id: card.code,
     object_name: name,
+    author_id: 'admin',
+    author_name: 'admin'
+  })
+}
+
+async function updateCardUser(code, userUuid, log) {
+  if (!userUuid) { return null }
+
+  const user = await StaffModel.findById(userUuid)
+  if (!user) {
+    log.warn(`Token without user ${userUuid}!`)
+    return null
+  }
+
+  const cards = user.token.cards.filter(item => item === code)
+  if (cards.length === user.token.cards) {
+    return Promise.resolve(null)
+  }
+
+  await new Promise((resolve, reject) => {
+    db.hdel(`token:${userUuid}`, `card:${code}`, err => {
+      if (err) {
+        reject(new Error(`Error deleting card:${code} from token ${userUuid}: ${err}`))
+      } else {
+        resolve()
+      }
+    })
+  })
+
+  EventSender.sendEvent({
+    type: EventSender.EVENT_TYPE_MODIFY_TOKEN,
+    object_type: StaffModel.TYPE,
+    object_id: userUuid,
+    object_name: user.full_name,
     author_id: 'admin',
     author_name: 'admin'
   })
@@ -147,7 +182,9 @@ router.delete('/:code', (req, res) => {
   CardModel.findById(req.params.code)
     .then(card => {
       if (card) {
-        return card.delete().then(() => card)
+        // Update related access token cards fields and then actually delete card
+        return updateCardUser(card.code, card.user_uuid, log)
+          .then(() => card.delete().then(() => card))
       } else {
         return Promise.reject(new RequestError(404, `Card ${req.params.code} does not exist`))
       }

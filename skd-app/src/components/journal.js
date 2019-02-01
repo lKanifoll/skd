@@ -70,6 +70,9 @@ export default class Journal {
         .then(events => {
           this.events_ = events
         })
+        .catch(_err => {
+
+        })
     }
   }
 
@@ -121,9 +124,9 @@ export default class Journal {
 
   view() {
     return m('journal', [
-      m('div', { class: 'form-inline' }, [
+      m('.form-inline', [
         this.flags_.map(flag => {
-          return m('div', { class: 'custom-control custom-switch my-1 mr-sm-2' }, [
+          return m('.custom-control.custom-switch.my-1.mr-2', [
             m('input', {
               type: 'checkbox',
               class: 'custom-control-input',
@@ -131,11 +134,19 @@ export default class Journal {
               checked: this[flag.key],
               onclick: flag.onclick
             }),
-            m('label', { class: 'custom-control-label', for: flag.id }, flag.name),
+            m('label.custom-control-label', { for: flag.id }, flag.name),
           ])
         }),
-        m('button', { type: 'button', disabled: this.buttonsDisabled_, class: 'btn btn-outline-primary my-1 mr-sm-2', onclick: () => { this.searchForEvents() } }, 'Найти'),
-        m('button', { type: 'button', disabled: this.buttonsDisabled_, class: 'btn btn-outline-danger', onclick: () => { this.deleteEvents() } }, 'Удалить')
+        m('button#search_btn.btn.btn-outline-primary.my-1.mr-2.mb-2', {
+          type: 'button',
+          disabled: this.buttonsDisabled_,
+          onclick: () => { this.searchForEvents() }
+        }, 'Найти'),
+        m('button#delete_btn.btn.btn-outline-danger', {
+          type: 'button',
+          disabled: this.buttonsDisabled_,
+          onclick: () => { this.deleteEvents() }
+        }, 'Удалить')
       ]),
       m('br'),
       this.createEventsTable()

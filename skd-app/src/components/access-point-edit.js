@@ -122,10 +122,10 @@ export default class AccessPointEdit {
 
   view() {
     return m('access_point_edit', { key: this.point_.uuid }, [
-      m('div', { class: 'card' }, [
-        m('div', { class: 'card-header align-center' }, [
-          m('div', { class: 'container' }, m('div', { class: 'row' }, [
-            m('div', { class: 'col' }, [
+      m('.card', [
+        m('.card-header align-center', [
+          m('.container', m('.row', [
+            m('.col', [
               m('h5', `Точка прохода "${this.point_.name}"`)
             ]),
             m('div', { class: 'col text-right' }, m('div', { class: 'btn-group', role: 'group' }, [

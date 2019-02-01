@@ -162,66 +162,61 @@ class StaffList {
   }
 
   createSearchBtn() {
-    return m('button', {
+    return m('button.btn.btn-outline-success.mb-2', {
       type: 'button',
       id: 'search_button',
-      class: 'btn btn-outline-success',
       onclick: () => { this.search() }
     }, 'Найти')
   }
 
   createDepartmentSearch() {
     return [
-      m('div', { class: 'col-auto' }, [
+      m('.col-auto', [
         m('label', { for: 'department', class: 'sr-only' }, 'Департамент'),
-        m('input', {
+        m('input.form-control.mb-2', {
           type: 'text',
-          class: 'form-control',
           id: 'department',
           placeholder: 'Подразделение',
           value: this.search_.department,
           oninput: m.withAttr('value', value => { this.search_.department = value })
         }),
       ]),
-      this.createSearchBtn()
+      m('.col-auto', this.createSearchBtn())
     ]
   }
 
   createSnsSearch() {
     return [
-      m('div', { class: 'col-auto' }, [
+      m('.col-auto', [
         m('label', { for: 'surname', class: 'sr-only' }, 'Фамилия'),
-        m('input', {
+        m('input.form-control.mb-2', {
           type: 'text',
-          class: 'form-control',
           id: 'surname',
           placeholder: 'Фамилия',
           value: this.search_.surname,
           oninput: m.withAttr('value', value => { this.search_.surname = value })
         })
       ]),
-      m('div', { class: 'col-auto' }, [
+      m('.col-auto', [
         m('label', { for: 'name', class: 'sr-only' }, 'Имя'),
-        m('input', {
+        m('input.form-control.mb-2', {
           type: 'text',
-          class: 'form-control',
           id: 'name',
           placeholder: 'Имя',
           value: this.search_.name,
           oninput: m.withAttr('value', value => { this.search_.name = value })
         })
       ]),
-      m('div', { class: 'col-auto' }, [
+      m('.col-auto', [
         m('label', { for: 'second_name', class: 'sr-only' }, 'Отчество'),
-        m('input', {
+        m('input.form-control.mb-2', {
           type: 'text',
-          class: 'form-control',
           placeholder: 'Отчество',
           value: this.search_.second_name,
           oninput: m.withAttr('value', value => { this.search_.second_name = value })
         })
       ]),
-      this.createSearchBtn()
+      m('.col-auto', this.createSearchBtn())
     ]
   }
 
@@ -238,7 +233,7 @@ class StaffList {
       m('div',
         m('div', { class: 'form-row align-items-center' }, [
           m('div', { class: 'col-auto' },
-            m('select', {
+            m('select.mb-2', {
               class: 'custom-select',
               oninput: m.withAttr('value', (value) => { this.searchBy_ = value })
             }, [

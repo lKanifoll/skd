@@ -73,9 +73,10 @@ class AuditEventModel {
    * @param  {number} to   - unix timestamp to search to (inclusive)
    * @return {Promise<number>}      promise with number of deleted events
    */
-  static deleteByTimeInterval(from, to) {
-    return AuditEventModel.findIdsByTimeInterval(from ,to)
-      .then(ids => AuditEventModel.deleteGroup(ids).then(() => ids.length))
+  static async deleteByTimeInterval(from, to) {
+    const ids = await AuditEventModel.findIdsByTimeInterval(from ,to)
+    await AuditEventModel.deleteGroup(ids)
+    return ids.length
   }
 
   /**

@@ -1,6 +1,13 @@
 {
   "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
   "mqtt_server": "mqtt://localhost",
+  "rest_api": {
+    "host": "localhost",
+    "port": 5000
+  },
   "hardware_events_topic": "/events/hardware",
   "hardware_commands_topic": "/commands/hardware/",
+  "redis_config": {
+    "db": 1
+  }
 }
