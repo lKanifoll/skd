@@ -15,6 +15,11 @@ const log = intel.getLogger('SERVER.MODEL.CARD')
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 
+// Sanely close redis connection
+process.on('SkdClose', () => {
+  db.quit()
+})
+
 /**
  * Class CardModel represents card in database
  * @alias CardModel

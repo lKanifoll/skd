@@ -1,16 +1,17 @@
 process.env.NODE_ENV = 'test'
 const path = require('path')
-const server = require(path.join(__dirname, '../server'))
+const app = require(path.join(__dirname, '../server'))
 
-let http = null
+let server = null
 
 describe('all', () => {
   before(done => {
-    server.on('SkdStarted', handler => {
-      http = handler
+    app.on('SkdStarted', httpServer => {
+      server = httpServer
       done()
     })
   })
+
   require(path.join(__dirname, './cards'))
   require(path.join(__dirname, './staff'))
   require(path.join(__dirname, './devices'))
@@ -20,6 +21,6 @@ describe('all', () => {
   require(path.join(__dirname, './schedules'))
 
   after(done => {
-    http.close(() => { done() })
+    server.close(() => { done() })
   })
 })

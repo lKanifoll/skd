@@ -62,8 +62,9 @@ describe('schedules', () => {
   after(done => {
     db.flushdb(err => {
       if (err) { log.error(`Error flushing redis after testing: ${err}`) }
+      db.quit()
+      done()
     })
-    done()
   })
 
   it('should add new schedule on /api/v1/schedules POST', done => {

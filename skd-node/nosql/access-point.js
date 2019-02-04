@@ -11,6 +11,7 @@ const redis = require('redis')
 const config = require('config')
 const uuid = require('uuid/v1')
 const path = require('path')
+const EventEmitter = require('events')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const AccessProfile = require(path.join(__dirname, './access-profile'))
@@ -18,8 +19,15 @@ const AccessProfile = require(path.join(__dirname, './access-profile'))
 const log = intel.getLogger('SERVER.MODEL.ACCESS_POINT')
 const db = redis.createClient(config.redis_main)
 const configDb = redis.createClient(config.redis_config)
+
 db.on('error', err => log.error(`Redis main db error: ${err}`))
 configDb.on('error', err => log.error(`Redis config db error: ${err}`))
+
+// Sanely close redis connection
+process.on('SkdClose', () => {
+  db.quit()
+  configDb.quit()
+})
 
 /**
  * Class AccessPointModel represents access point

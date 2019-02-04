@@ -11,7 +11,13 @@ const Util = require(path.join(__dirname, './util'))
 
 const log = intel.getLogger('SERVER.MODEL.AUDIT')
 const db = redis.createClient(config.redis_journal)
+
 db.on('error', err => { log.error(`Redis error: ${err}`) })
+
+// Sanely close redis connection
+process.on('SkdClose', () => {
+  db.quit()
+})
 
 /**
  * @class AuditEventModel represents audit event model

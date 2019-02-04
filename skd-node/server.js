@@ -89,6 +89,8 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
 
   srv.on('close', () => {
     eventCleaner.disarmCleanupTimer()
+    process.emit('SkdClose')
+    log.info(`Closing server`)
   })
 })
 

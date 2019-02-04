@@ -19,6 +19,11 @@ client.on('error', err => {
   log.error(`Bus error: ${err}`)
 })
 
+// Sanely close redis connection
+process.on('SkdClose', () => {
+  client.end()
+})
+
 const EVENT_TYPE_CREATE = 'CREATE'
 const EVENT_TYPE_MODIFY_DATA = 'MODIFY_DATA'
 const EVENT_TYPE_MODIFY_TOKEN = 'MODIFY_TOKEN'

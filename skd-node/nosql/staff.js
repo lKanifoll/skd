@@ -17,6 +17,11 @@ const log = intel.getLogger('SERVER.MODEL.STAFF')
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 
+// Sanely close redis connection
+process.on('SkdClose', () => {
+  db.quit()
+})
+
 /**
  * Class StaffModel represents employee
  * @alias StaffModel

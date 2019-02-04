@@ -18,6 +18,11 @@ const db = redis.createClient(config.redis_main)
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
+// Sanely close redis connection
+process.on('SkdClose', () => {
+  db.quit()
+})
+
 /**
  * Class AccessProfileModel represents access profile redis model
  * @alias AccessProfileModel

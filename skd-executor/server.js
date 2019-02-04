@@ -21,6 +21,7 @@ const mainDb = redis.createClient(config.redis_main)
 const configDb = redis.createClient(config.redis_config)
 const hwEventsTopic = '/' + config.serial + config.hardware_events_topic
 
+
 mainDb.on('error', err => { log.error(`Redis main db error: ${err}`) })
 configDb.on('error', err => { log.error(`Redis config db error: ${err}`) })
 

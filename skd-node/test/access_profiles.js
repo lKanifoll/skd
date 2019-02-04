@@ -41,6 +41,7 @@ describe('access_profiles', () => {
   after(done => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis after testing: ${err}`) }
+      db.quit()
       done()
     })
   })

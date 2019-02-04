@@ -16,6 +16,11 @@ const log = intel.getLogger('SERVER.MODEL.DEVICE')
 const db = redis.createClient(config.redis_config)
 db.on('error', err => log.error(`Redis error: ${err}`))
 
+// Sanely close redis connection
+process.on('SkdClose', () => {
+  db.quit()
+})
+
 /**
  * Class DeviceModel represents device
  * @alias DeviceModel
