@@ -29,7 +29,7 @@ client.on('connect', () => {
     else {
       log.debug('Generating demo data')
       const demo = new DemoGenerator(client)
-      demo.generate()
+      demo.generateData()
         .then(() => {
           log.info('Successfully generated demo data')
           setTimeout(() => {

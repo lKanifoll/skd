@@ -8,7 +8,7 @@ const should = chai.should()
 const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
-const uuid = require('uuid/v1')
+const genUuid = require('uuid/v1')
 
 chai.use(chaiHttp)
 
@@ -17,31 +17,71 @@ const log = intel.getLogger('TEST.DEVICES')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
 const testDevice = {
-  uuid: uuid(),
+  uuid: genUuid(),
   controller: config.serial,
-  address: '0x998877',
-  type: 'reader',
-  name: 'reader 0x998877',
-  access_point: ''
+  address: '0x21',
+  name: 'reader 0x21',
+  subdevices: [{
+    name: 'reader 0x1',
+    type: 'reader',
+    address: '0x1',
+    access_point: ''
+  }]
 }
 
 const update = {
   uuid: testDevice.uuid,
   controller: config.serial,
-  address: '0x998877',
-  type: 'reader',
-  name: 'reader of toilet door',
-  access_point: uuid()
+  address: '0x21',
+  name: 'controller on toilet door',
+  subdevices: [{
+    name: 'my lovely reader 0x1',
+    type: 'reader',
+    address: '0x1',
+    access_point: genUuid()
+  }]
+}
+
+function writeDevice(device) {
+  const multi = db.multi()
+  const subdevices = device.subdevices
+  delete device.subdevices
+
+  multi.set(`device_search:${device.controller}:${device.address}:${device.uuid}`, device.uuid, err => {
+    if (err) { log.error(`Error writing device ${device.name} search key: ${err}`) }
+  })
+  multi.hmset(`device:${device.uuid}`, device, err => {
+    if (err) { log.error(`Error setting device:${device.uuid}: ${err}`) }
+  })
+  subdevices.forEach(subdev => {
+    multi.hmset(`device_subdev:${device.uuid}:${subdev.address}`, subdev, err => {
+      if (err) { log.error(`Error writing device ${device.uuid} subdevice data: ${err}`) }
+    })
+  })
+
+  return new Promise((resolve, reject) => {
+    multi.exec((err, results) => {
+      device.subdevices = subdevices
+      if (err) {
+        log.error(`Error writing device ${device.uuid} to db: ${err}`)
+        reject()
+        return
+      }
+
+      for (let res of results) {
+        if (res instanceof redis.RedisError) { reject(); return }
+      }
+
+      resolve()
+    })
+  })
 }
 
 describe('devices', () => {
   before(done => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
-      db.hmset(`device:${testDevice.uuid}`, testDevice, err => {
-        if (err) { throw new Error(`Error adding test device to redis: ${err}`)}
-        done()
-      })
+      writeDevice(testDevice).then(() => done())
     })
   })
 

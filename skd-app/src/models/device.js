@@ -1,5 +1,6 @@
 'use strict'
 import m from 'mithril'
+import SubdeviceModel from './subdevice-model'
 
 export default class DeviceModel {
   static loadAll() {
@@ -16,18 +17,20 @@ export default class DeviceModel {
 
   constructor(data) {
     this.data_ = data
+    if (data.subdevices) {
+      this.subdevices_ = data.subdevices.map(subdev => new SubdeviceModel(subdev))
+      delete this.data_.subdevices
+    }
   }
 
   get uuid() { return this.data_.uuid }
   get controller() { return this.data_.controller }
   get address() { return this.data_.address }
-  get type() { return this.data_.type }
   get name() { return this.data_.name }
-  get access_point() { return this.data_.access_point }
   get description() { return `${this.data_.name} ${this.data_.address}`}
+  get subdevices() { return this.subdevices_ }
 
   set name(value) { this.data_.name = value }
-  set access_point(value) { this.data_.access_point = value }
 
   save() {
     return m.request({ method: 'PUT', url: `/api/v1/devices/${this.uuid}`, data: this.data_ })

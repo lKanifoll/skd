@@ -44,16 +44,20 @@ export default class DeviceList {
       })
   }
 
+  clearStatus() {
+    m.render(document.getElementById('status_container'), null)
+  }
+
   set success(message) {
-    this.status_ = m('div', { class: 'alert  alert-success', role: 'alert' }, message)
+    m.render(document.getElementById('status_container'), m('.alert.alert-success', { role: 'alert' }, message))
   }
 
   set error(message) {
-    this.status_ = m('div', { class: 'alert  alert-danger', role: 'alert' }, message)
+    m.render(document.getElementById('status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
   }
 
   saveModifiedDevices(devices) {
-    this.status_ = m('div')
+    clearStatus()
     const promises = []
     devices.forEach(device => {
       if (device.modifyed) {
@@ -73,47 +77,44 @@ export default class DeviceList {
   }
 
   createDeviceInput(device) {
-    let access_point = this.points_.get(device.access_point)
-    if (!access_point) {
-      access_point = 'не привязано'
-    }
-
-    return m('div', { key: device.uuid }, [
-      m('div', { class: 'form-row align-items-center' }, [
-        m('div', { class: 'col-lg' },[
-          m('input', {
-            type: 'text',
-            class: 'form-control',
-            id: `${device.uuid}.name`,
-            value: device.name,
-            oninput: m.withAttr('value', (value) => { device.name = value; device.modifyed = true })
-          })
-        ]),
-        m('div', { class: 'col-auto' }, [
-          m('input', {
-            type: 'text',
-            class: 'form-control',
-            id: `${device.uuid}.address`,
-            disabled: true,
-            value: device.address
-          }),
-        ]),
-        m('div', { class: 'col-auto' }, m('input', {
-          type: 'text',
-          class: 'form-control',
-          id: `${device.uuid}.type`,
-          disabled: true,
-          value: device.type
-        })),
-        m('div', { class: 'col-lg' }, m('input', {
-          type: 'text',
-          class: 'form-control',
-          id: `${device.uuid}.access_point`,
-          disabled: true,
-          value: access_point
-        }))
+    return m('.card', { key: device.uuid }, [
+      m('.card-header', m('h7', device.name)),
+      m('.card-body', [
+        device.subdevices.map(subdev => {
+          return m('.form-row.align-items-center', [
+            m('.col-lg', [
+              m('input.form-control', {
+                type: 'text',
+                id: `${device.uuid}.name`,
+                value: subdev.name,
+                oninput: m.withAttr('value', (value) => { subdev.name = value; device.modifyed = true })
+              })
+            ]),
+            m('.col-auto', [
+              m('input.form-control', {
+                type: 'text',
+                id: `${device.uuid}.address`,
+                disabled: true,
+                value: subdev.address
+              }),
+            ]),
+            m('.col-auto', m('input.form-control', {
+              type: 'text',
+              class: 'form-control',
+              id: `${device.uuid}.type`,
+              disabled: true,
+              value: subdev.type
+            })),
+            m('col-lg', m('input.form-control', {
+              type: 'text',
+              id: `${device.uuid}.access_point`,
+              disabled: true,
+              value: subdev.access_point ? subdev.access_point : 'Не привязано'
+            }))
+          ])
+        })
       ])
-    ])
+    ]) // device card
   }
 
   createControllerCard(controller, devices) {
@@ -140,7 +141,7 @@ export default class DeviceList {
       cards.push(this.createControllerCard(controller, devices))
     })
     return m('device_list', [
-      this.status_,
+      m('#status_container'),
       cards
     ])
   }

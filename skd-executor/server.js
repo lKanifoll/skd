@@ -4,6 +4,8 @@ const mqtt = require('mqtt')
 const config = require('config')
 const intel = require('intel')
 const redis = require('redis')
+const path = require(path)
+const HandlerFactory = require(path.join(__dirname, './handlers/handler-factory'))
 
 // Configure logging
 intel.basicConfig({
@@ -20,6 +22,7 @@ const client = mqtt.connect(config.mqtt_host)
 const mainDb = redis.createClient(config.redis_main)
 const configDb = redis.createClient(config.redis_config)
 const hwEventsTopic = '/' + config.serial + config.hardware_events_topic
+const accessEventsTopic = '/' + config.serial + config.access_events_topic
 
 
 mainDb.on('error', err => { log.error(`Redis main db error: ${err}`) })
@@ -36,12 +39,22 @@ client.on('connect', () => {
   })
 })
 
+const factory = new HandlerFactory(client)
 client.on('message', (topic, message) => {
-  if (topic === hwEventsTopic) {
-    log.debug(`Got hardware event: ${message}`)
-    const event = JSON.parse(message)
-    if (event.device_type === 'reader') {
-      
+  try {
+    switch (topic) {
+      case hwEventsTopic:
+        log.debug(`Got hardware event: ${message}`)
+        const event = JSON.parse(message)
+        factory.getHandler().onEvent(event)
+        break
+      case accessEventsTopic:
+        log.debug(`Got access event: ${message}`)
+        const event = JSON.parse(message)
+        factory.getHandler(event.req_id).onEvent(event)
+        break
     }
+  } catch (err) {
+    log.error(`Error handling MQTT message on topic ${topic}: ${err.message}`)
   }
 })

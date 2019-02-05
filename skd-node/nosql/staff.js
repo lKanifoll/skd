@@ -50,15 +50,13 @@ class StaffModel {
    * Scans for staff, then gets fields for every employee in found staff
    * @returns {Promise<StaffModel[]>} promise with staff array
    */
-  static readAll() {
-    return Util.scanModels(db, 'staff:', StaffModel, 'employee')
-      .then(staff => {
-        const promises = staff.map(employee => {
-          return employee.readAccessToken().then(() => { return employee })
-        })
-
-        return Promise.all(promises)
-      })
+  static async readAll() {
+    const staff = await Util.scanModels(db, 'staff:', StaffModel, 'employee')
+    const promises = staff.map(employee => {
+      return employee.readAccessToken()
+    })
+    await Promise.all(promises)
+    return staff
   }
 
   /**

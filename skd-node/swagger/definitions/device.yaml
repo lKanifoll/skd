@@ -4,8 +4,7 @@ required:
 - controller
 - address
 - name
-- type
-- access_point
+- subdevices
 properties:
   uuid:
     type: string
@@ -13,6 +12,7 @@ properties:
     maxLength: 36
   controller:
     type: string
+    description: Controller serial
   address:
     type: string
   name:
@@ -23,3 +23,12 @@ properties:
     minLength: 1
   access_point:
     type: string
+  subdevices:
+    type: array
+    items:
+      type: object
+      required:
+      - type
+      - address
+      - name
+      - access_point

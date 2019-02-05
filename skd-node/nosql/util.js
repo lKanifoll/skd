@@ -48,8 +48,8 @@ class Util {
    * @param  {string} [name='object'] - model instance name for error message
    * @return {Promise<Model[]>}                 promise with array of models instances or error
    */
-  static scanModels(db, namespace, Model, name) {
-    return new Promise((resolve, reject) => {
+  static async scanModels(db, namespace, Model, name) {
+    const found = await new Promise((resolve, reject) => {
       const found = []
       const match = `${namespace}*`
       Util.scan(db, '0', match, found, err => {
@@ -59,9 +59,9 @@ class Util {
           resolve(found)
         }
       })
-    }).then(found => {
-      return Util.readModels(db, found, Model, name)
     })
+
+    return Util.readModels(db, found, Model, name)
   }
 
   /**
@@ -72,16 +72,13 @@ class Util {
    * @param  {string} [name='object']  - model instance name for error message
    * @return {Promise<Model[]>}        promise with array of model instances or error
    */
-  static readModels(db, keys, Model, name) {
-    const promises = []
-    keys.forEach(key => {
-      promises.push(Util.readModel(db, key, Model, name))
+  static async readModels(db, keys, Model, name) {
+    const promises = keys.map(key => {
+      return Util.readModel(db, key, Model, name)
     })
-    return Promise.all(promises)
-      .then(instances => {
-        // Filter dangling instances if any
-        return instances.filter(instance => instance !== null)
-      })
+    const instances = await Promise.all(promises)
+
+    return instances.filter(instance => instance !== null)
   }
 
   /**

@@ -1,5 +1,5 @@
 #!/bin/bash
 cd skd-node
 pm2 start
-cd ../skd-dispathcer
+cd ../skd-dispatcher
 pm2 start

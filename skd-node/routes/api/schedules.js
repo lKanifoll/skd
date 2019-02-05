@@ -72,7 +72,7 @@ router.post('/', (req, res) => {
   const schedule = new ScheduleModel(req.body)
   schedule.create()
     .then(() => {
-      log.info(`Successfully created new schedule: ${JSON.stringify(schedule)}`)
+      log.info(`Successfully created new schedule: ${schedule.name}`)
       sendAuditEvent(EventSender.EVENT_TYPE_CREATE, schedule)
       res.status(201).json({ success: true, message: 'OK' })
     })
