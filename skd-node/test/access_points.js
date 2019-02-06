@@ -17,26 +17,36 @@ const log = intel.getLogger('TEST.CARDS')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
 const testDevice1 = {
+  name: 'test device 1',
   uuid: uuid(),
   controller: config.serial,
-  address: '0x998877',
-  type: 'reader',
-  access_point: ''
+  address: '0x12',
+  subdevices: [{
+    name: 'reader 0x1',
+    address: '0x1',
+    type: 'reader',
+    access_point: ''
+  }]
 }
 
 const testDevice2 = {
   uuid: uuid(),
+  name: 'test device 2',
   controller: config.serial,
-  address: '0x112233',
-  type: 'reader',
-  access_point: ''
+  address: '0x21',
+  subdevices: [{
+    name: 'reader 0x1',
+    address: '0x1',
+    type: 'reader',
+    access_point: ''
+  }]
 }
 
 const testPoint = {
   uuid: uuid(),
   name: 'Дверь в туалет',
-  side_a_reader: testDevice1.uuid,
-  side_b_reader: testDevice2.uuid,
+  side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
+  side_b_reader: `${testDevice2.uuid}:${testDevice1.subdevices[0].address}`,
   side_a_terra: 'Офис',
   side_b_terra: 'Туалет',
   devices: []
@@ -46,7 +56,7 @@ const update = {
   uuid: testPoint.uuid,
   name: 'Дверь из проходной в офис',
   side_a_reader: testPoint.side_a_reader,
-  side_b_reader: uuid(),
+  side_b_reader: `${uuid()}:0x2`,
   side_a_terra: 'Офис',
   side_b_terra: 'Проходная',
   devices: []

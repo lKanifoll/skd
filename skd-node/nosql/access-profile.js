@@ -47,15 +47,11 @@ class AccessProfileModel {
     * Read all access profiles from redis
     * @return {Promise<AccessProfileModel[]>} promise with array of model instances or error
     */
-   static readAll() {
-     return Util.scanModels(db, `access_profile:`, AccessProfileModel, 'access_profile')
-      .then(profiles => {
-        const promises = []
-        profiles.forEach(profile => {
-          promises.push(profile.readAccessPoints())
-        })
-        return Promise.all(promises).then(() => { return profiles })
-      })
+   static async readAll() {
+     const profiles = await Util.scanModels(db, `access_profile:`, AccessProfileModel, 'access_profile')
+     const promises = profiles.map(profile => profile.readAccessPoints())
+     await Promise.all(promises)
+     return profiles
    }
 
    /**
@@ -63,9 +59,10 @@ class AccessProfileModel {
     * @param  {string} uuid
     * @return {Promise<AccessProfileModel|null>}      promise with access point model instance or null
     */
-   static findById(uuid) {
-     return Util.readModel(db, `access_profile:${uuid}`, AccessProfileModel, 'access_profile')
-      .then(profile => { return profile.readAccessPoints().then(() => { return profile }) })
+   static async findById(uuid) {
+     const profile = await Util.readModel(db, `access_profile:${uuid}`, AccessProfileModel, 'access_profile')
+     await profile.readAccessPoints()
+     return profile
    }
 
 
@@ -76,8 +73,8 @@ class AccessProfileModel {
     * @param  {object} multi redis db multi request to append remove commands to
     * @return {Promise<object>}       promise with @multi or error
     */
-   static onAccessPointDelete(uuid, multi) {
-     return new Promise((resolve, reject) => {
+   static async onAccessPointDelete(uuid, multi) {
+     const hashes = await new Promise((resolve, reject) => {
        let sets = []
        Util.scan(db, '0', `access_profile_points:*`, sets, (err, res) => {
          if (err) {
@@ -87,16 +84,16 @@ class AccessProfileModel {
          }
        })
      })
-     .then(hashes => {
-       hashes.forEach(hash => {
-         multi.hdel(hash, uuid, err => {
-           if (err) {
-             log.error(`Error removing access point ${uuid} from access profile points hash ${hash}: ${err}`)
-           }
-         })
+
+     hashes.forEach(hash => {
+       multi.hdel(hash, uuid, err => {
+         if (err) {
+           log.error(`Error removing access point ${uuid} from access profile points hash ${hash}: ${err}`)
+         }
        })
-       return multi
      })
+
+     return multi
    }
 
    /**
@@ -133,8 +130,8 @@ class AccessProfileModel {
    * @return {Promise} empty promise or RequestError
    * @see RequestError
    */
-  create() {
-    return new Promise((resolve, reject) => {
+  async create() {
+    await new Promise((resolve, reject) => {
       db.exists(`access_profile:${this.uuid}`, (err, res) => {
         if (err) {
           reject(new Error(`Error checking access profile ${this.uuid} for existance ${err}`))
@@ -147,9 +144,8 @@ class AccessProfileModel {
         }
       })
     })
-    .then(() => {
-      return this.record()
-    })
+
+    return this.record()
   }
 
   /**

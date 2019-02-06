@@ -10,13 +10,15 @@ required:
 properties:
   uuid:
     type: string
+    minLength: 36
+    maxLength: 36
   name:
     type: string
     minLength: 1
   side_a_reader:
-    type: string
+    $ref: '#/subdevice'
   side_b_reader:
-    type: string
+    $ref: '#/subdevice'
   side_a_terra:
     type: string
   side_b_terra:
@@ -24,4 +26,8 @@ properties:
   devices:
     type: array
     items:
-      type: string
+      $ref: '#/subdevice'
+
+subdevice:
+  type: string
+  description: "Subdevice description in form: \\\x3cdevice UUID\\\x3e:\\\x3csubdevice address\\\x3e"

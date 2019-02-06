@@ -99,13 +99,13 @@ class AccessTokenModel {
    */
   record(multi) {
     const args = [`token:${this.uuid}`]
-    Object.entries(this.data_).forEach(([key, value]) => {
+    for (let key in this.data_) {
       if (key === 'cards') {
-        value.forEach(code => { args.push(`card:${code}`, `${code}`) })
+        this.data_[key].forEach(code => { args.push(`card:${code}`, `${code}`) })
       } else {
-        args.push(key, value)
+        args.push(key, this.data_[key])
       }
-    })
+    }
     multi.hmset(args, err => {
       if (err) { log.error(`Error recording token data: ${err}`) }
     })

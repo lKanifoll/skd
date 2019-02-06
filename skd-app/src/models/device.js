@@ -1,6 +1,6 @@
 'use strict'
 import m from 'mithril'
-import SubdeviceModel from './subdevice-model'
+import SubdeviceModel from './subdevice'
 
 export default class DeviceModel {
   static loadAll() {
@@ -17,8 +17,14 @@ export default class DeviceModel {
 
   constructor(data) {
     this.data_ = data
+    this.subdevices_ = []
     if (data.subdevices) {
-      this.subdevices_ = data.subdevices.map(subdev => new SubdeviceModel(subdev))
+      this.subdevices_ = data.subdevices.map(subdev => new SubdeviceModel(subdev, this))
+      this.subdevices_.sort((a, b) => {
+        if (a.address > b.address) { return 1 }
+        if (a.address < b.address) { return -1 }
+        return 0
+      })
       delete this.data_.subdevices
     }
   }
@@ -33,9 +39,15 @@ export default class DeviceModel {
   set name(value) { this.data_.name = value }
 
   save() {
+    this.data_.subdevices = this.subdevices_.map(subdev => subdev.data)
+
     return m.request({ method: 'PUT', url: `/api/v1/devices/${this.uuid}`, data: this.data_ })
-    .then(() => { return Promise.resolve() })
+    .then(() => {
+      delete this.data_.subdevices
+      return Promise.resolve()
+    })
     .catch(err => {
+      delete this.data_.subdevices
       return Promise.reject(new Error(`Error saving device ${this.name} data: ${err}`))
     })
   }

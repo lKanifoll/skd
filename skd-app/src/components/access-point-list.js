@@ -9,6 +9,9 @@ export default class AccessPointList {
     this.points_ = []
     this.readers_ = []
     this.nonReaders_ = []
+
+    this.filter_ = ''
+    this.filteredPoints_ = []
   }
 
   set success(message) {
@@ -31,17 +34,20 @@ export default class AccessPointList {
         if (!points.length) {
           this.success = 'Нет точек прохода'
         }
+        this.filterPoints()
         return DeviceModel.loadAll()
       })
       .then(devices => {
         this.readers_ = []
         this.nonReaders_ = []
         devices.forEach(device => {
-          if (device.type === 'reader') {
-            this.readers_.push(device)
-          } else {
-            this.nonReaders_.push(device)
-          }
+          device.subdevices.forEach(subdev => {
+            if (subdev.type === 'reader') {
+              this.readers_.push(subdev)
+            } else {
+              this.nonReaders_.push(subdev)
+            }
+          })
         })
       })
       .catch(err => {
@@ -50,10 +56,26 @@ export default class AccessPointList {
       })
   }
 
+  filterPoints() {
+    if (!this.filter_) {
+      this.filteredPoints_ = this.points_
+      return
+    }
+
+    this.filteredPoints_ = this.points_.filter(point => point.name.toLocaleLowerCase().includes(this.filter_))
+  }
+
   view() {
     return m('access_point_list', [
       m('#status_container'),
-      this.points_.map(point => {
+      m('.form-inline.mb-3.justify', [
+        m('input.form-control', {
+          type: 'text',
+          placeholder: 'Фильтровать по имени',
+          oninput: m.withAttr('value', value => { this.filter_ = value; this.filterPoints() })
+        })
+      ]),
+      this.filteredPoints_.map(point => {
         return[ m(AccessPointEdit, {
           access_point: point,
           readers: this.readers_,

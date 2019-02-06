@@ -140,18 +140,12 @@ class Util {
    * @param  {string} name      - collection name for logging
    * @return {Promise<Model[]>}           array of found model instances
    */
-  static readZscoreModels(db, namespace, zset, start, stop, Model, name) {
-    return Util.zscore(db, zset, start, stop, name)
-      .then(items => {
-        const promises = items.map(item => {
-          return Util.readModel(db, `${namespace}${item}`, Model, name)
-        })
+  static async readZscoreModels(db, namespace, zset, start, stop, Model, name) {
+    const items = await Util.zscore(db, zset, start, stop, name)
 
-        return Promise.all(promises)
-      })
-      .then(instances => {
-        return instances.filter(instance => instance !== null)
-      })
+    const promises = items.map(item => Util.readModel(db, `${namespace}${item}`, Model, name))
+    const instances = await Promise.all(promises)
+    return instances.filter(instance => instance !== null)
   }
 
   /**

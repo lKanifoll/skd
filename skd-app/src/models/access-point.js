@@ -168,19 +168,19 @@ export default class AccessPointModel {
 
   /**
    * Attach non-reader device to access point
-   * @param {string} uuid - device UUID
+   * @param {string} id - <device UUID>:<subdevice address>
    */
-  attachDevice(uuid) {
-    if (!this.data_.devices.find(item => { return item === uuid })) {
-      this.data_.devices.push(uuid)
+  attachDevice(id) {
+    if (!this.data_.devices.find(item => { return item === id })) {
+      this.data_.devices.push(id)
     }
   }
 
   /**
    * Detach device from access point
-   * @param  {string} uuid - device UUID
+   * @param  {string} id - <device UUID>:<subdevice address>
    */
-  detachDevice(uuid) {
-    this.data_.devices = this.data_.devices.filter(device => { return device !== uuid })
+  detachDevice(id) {
+    this.data_.devices = this.data_.devices.filter(device => { return device !== id })
   }
 }

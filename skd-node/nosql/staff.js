@@ -64,15 +64,14 @@ class StaffModel {
    * @param  {string} uuid - employee's UUID
    * @returns {Promise<StaffModel|null>}      found employee or null
    */
-  static findById(uuid) {
-    return Util.readModel(db, `staff:${uuid}`, StaffModel, 'employee')
-      .then(employee => {
-        if (employee) {
-          return employee.readAccessToken().then(() => { return employee })
-        } else {
-          return null
-        }
-      })
+  static async findById(uuid) {
+    const employee = await Util.readModel(db, `staff:${uuid}`, StaffModel, 'employee')
+    if (employee) {
+      await employee.readAccessToken()
+      return employee
+    } else {
+      return null
+    }
   }
 
   /**
@@ -85,28 +84,28 @@ class StaffModel {
    * @param {string} options.department  - employee
    * @return {Promise<StaffModel[]>}         promise with found StaffModel array or error
    */
-  static search(options) {
-    return new Promise((resolve, reject) => {
-      let match = ''
-      const staff = []
+  static async search(options) {
+    let match = ''
+    const staff = []
 
-      // Setup scan match pattern
-      if (options.department) {
-        match = `staff_dep_*${options.department.toLocaleLowerCase()}*`
-      } else {
-        let surname = '', name = '', secondName = ''
-        if (options.surname) {
-          surname = options.surname.toLocaleLowerCase()
-        }
-        if (options.name) {
-          name = options.name.toLocaleLowerCase()
-        }
-        if (options.second_name) {
-          secondName = options.second_name.toLocaleLowerCase()
-        }
-        match = `staff_sns_*${surname}*_*${name}*_*${secondName}*_*`
+    // Setup scan match pattern
+    if (options.department) {
+      match = `staff_dep_*${options.department.toLocaleLowerCase()}*`
+    } else {
+      let surname = '', name = '', secondName = ''
+      if (options.surname) {
+        surname = options.surname.toLocaleLowerCase()
       }
+      if (options.name) {
+        name = options.name.toLocaleLowerCase()
+      }
+      if (options.second_name) {
+        secondName = options.second_name.toLocaleLowerCase()
+      }
+      match = `staff_sns_*${surname}*_*${name}*_*${secondName}*_*`
+    }
 
+    const search = await new Promise((resolve, reject) => {
       // Scan with pattern
       Util.scan(db, '0', match, staff, (err, res) => {
         if (err) {
@@ -116,25 +115,25 @@ class StaffModel {
         }
       })
     })
-    .then(search => {
-      const multi = db.multi()
-      search.forEach(found => {
-        multi.get(found, err => {
-          if (err) { log.error(`Error getting search key-value: ${err}`)}
-        })
+
+    const multi = db.multi()
+    search.forEach(found => {
+      multi.get(found, err => {
+        if (err) { log.error(`Error getting search key-value: ${err}`)}
       })
-      return new Promise((resolve, reject) => {
-        multi.exec((err, result) => {
-          if (err) {
-            reject(new Error(`Error getting search uuids: ${err}`))
-          } else {
-            resolve(result)
-          }
-        })
-      })
-    }).then(uuids => {
-      return StaffModel.readStaffData(uuids.map(uuid => { return `staff:${uuid}`}))
     })
+
+    const uuids = await new Promise((resolve, reject) => {
+      multi.exec((err, result) => {
+        if (err) {
+          reject(new Error(`Error getting search uuids: ${err}`))
+        } else {
+          resolve(result)
+        }
+      })
+    })
+
+    return StaffModel.readStaffData(uuids.map(uuid => { return `staff:${uuid}`}))
   }
 
   /**
@@ -143,15 +142,13 @@ class StaffModel {
    * @param  {string[]} staff - list of staff:<UUID> keys
    * @return {Promise<StaffModel[]>}       promise with array of StaffModels or error
    */
-  static readStaffData(staff) {
-    return Util.readModels(db, staff, StaffModel, 'employee')
-      .then(read => {
-        const promises = read.map(employee => {
-          return employee.readAccessToken().then(() => { return employee })
-        })
+  static async readStaffData(staff) {
+    const read = await Util.readModels(db, staff, StaffModel, 'employee')
 
-        return Promise.all(promises)
-      })
+    const promises = read.map(employee => {
+      return employee.readAccessToken().then(() => { return employee })
+    })
+    return Promise.all(promises)
   }
 
   /**
@@ -199,9 +196,8 @@ class StaffModel {
    * Read access profile from db
    * @return {Promise} empty promise
    */
-  readAccessToken() {
-    return Util.readModel(db, `token:${this.uuid}`, AccessTokenModel, 'access token')
-      .then(token => { this.token_ = token })
+  async readAccessToken() {
+    this.token_ = await Util.readModel(db, `token:${this.uuid}`, AccessTokenModel, 'access token')
   }
 
   /**
@@ -235,9 +231,9 @@ class StaffModel {
    * Create new employee in database. Returns error if employee already exists
    * @returns {Promise<StaffModel>} promise with this or error
    */
-  create() {
-    return new Promise((resolve, reject) => {
-      // Check if exists
+  async create() {
+    // Check if exists
+    await new Promise((resolve, reject) => {
       db.exists(`staff:${this.uuid}`, (err, result) => {
         if (err) {
           reject(new Error(`Error checking employee for existance in db: ${err}`))
@@ -251,9 +247,9 @@ class StaffModel {
           }
         }
       })
-    }).then(() => {
-      return this.record()
     })
+    
+    return this.record()
   }
 
   /**

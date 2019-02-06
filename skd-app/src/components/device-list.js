@@ -6,7 +6,6 @@ import AccessPointModel from '../models/access-point'
 export default class DeviceList {
   constructor() {
     this.mCtrlDevices_ = new Map()
-    this.status_ = m('div')
     this.points_ = new Map()
   }
 
@@ -57,7 +56,7 @@ export default class DeviceList {
   }
 
   saveModifiedDevices(devices) {
-    clearStatus()
+    this.clearStatus()
     const promises = []
     devices.forEach(device => {
       if (device.modifyed) {
@@ -77,55 +76,72 @@ export default class DeviceList {
   }
 
   createDeviceInput(device) {
-    return m('.card', { key: device.uuid }, [
-      m('.card-header', m('h7', device.name)),
-      m('.card-body', [
+    return [
+      m('div', [
+        // m('p.h6.mb-2', device.name),
+        m('.input-group', [
+          m('.input-group-prepend', m('span.input-group-text', 'Имя')),
+          m('input.form-control', {
+            type: 'text',
+            id: `${device.uuid}.dev_name`,
+            value: device.name,
+            oninput: m.withAttr('value', value => { device.name = value; device.modifyed = true })
+          }),
+        ]),
+        m('.input-group.mb-3', [
+          m('.input-group-prepend', m('span.input-group-text', 'Адрес')),
+          m('input.form-control', {
+            type: 'text',
+            value: device.address,
+            disabled: true
+          })
+        ]),
         device.subdevices.map(subdev => {
           return m('.form-row.align-items-center', [
-            m('.col-lg', [
+            m('.col-lg.mb-1', [
               m('input.form-control', {
                 type: 'text',
-                id: `${device.uuid}.name`,
+                id: `${subdev.id}.name`,
                 value: subdev.name,
-                oninput: m.withAttr('value', (value) => { subdev.name = value; device.modifyed = true })
+                oninput: m.withAttr('value', value => { subdev.name = value; device.modifyed = true })
               })
             ]),
-            m('.col-auto', [
+            m('.col-auto.mb-1', [
               m('input.form-control', {
                 type: 'text',
-                id: `${device.uuid}.address`,
+                id: `${subdev.id}.address`,
                 disabled: true,
                 value: subdev.address
               }),
             ]),
-            m('.col-auto', m('input.form-control', {
+            m('.col-auto.mb-1', m('input.form-control', {
               type: 'text',
               class: 'form-control',
-              id: `${device.uuid}.type`,
+              id: `${subdev.id}.type`,
               disabled: true,
               value: subdev.type
             })),
-            m('col-lg', m('input.form-control', {
+            m('.col-lg.mb-1', m('input.form-control', {
               type: 'text',
-              id: `${device.uuid}.access_point`,
-              disabled: true,
-              value: subdev.access_point ? subdev.access_point : 'Не привязано'
+              id: `${subdev.id}_access_point`,
+              readonly: true,
+              value: this.points_.get(subdev.access_point) ? this.points_.get(subdev.access_point) : 'Не привязано'
             }))
           ])
         })
       ])
-    ]) // device card
+    ] // device card
   }
 
   createControllerCard(controller, devices) {
-    return m('div', { class: 'card' }, [
-      m('div', { class: 'card-header' },[
+    return m('.card', [
+      m('.card-header', [
         m('h5', `Контроллер ${controller}`, m('button', {
           class: 'btn btn-outline-dark float-right',
           onclick: () => { this.saveModifiedDevices(devices) }
         }, 'Сохранить')),
       ]),
-      m('div', { class: 'list-group list-group-flush' }, [
+      m('.list-group.list-group-flush', [
         devices.map(device => {
           return m('div', { class: 'list-group-item' }, [
             this.createDeviceInput(device)

@@ -6,9 +6,8 @@ export default class AccessPointEdit {
   constructor(vnode) {
     this.point_ = vnode.attrs.access_point
     this.readers_ = vnode.attrs.readers.filter(reader => { return (reader.access_point === '' || reader.access_point === this.point_.uuid) })
-    this.nonReaders_ = vnode.attrs.non_readers.filter(device => { return device.access_point === '' || device.access_point === this.point_.uuid })
+    this.nonReaders_ = vnode.attrs.non_readers.filter(subdev => { return subdev.access_point === '' || subdev.access_point === this.point_.uuid })
     this.delete_callback = vnode.attrs.delete_callback
-    this.status_ = m('')
     this.fields_ = [
       { prop: 'name', prop_name: 'Имя', placeholder: 'Введите имя', oninput: value => { this.point_.name = value } },
       { prop: 'terraA', prop_name: 'Территория на стороне А', placeholder: 'Введите название территории А', oninput: value => { this.point_.terraA = value } },
@@ -19,20 +18,32 @@ export default class AccessPointEdit {
       { prop: 'readerB', name: 'Считыватель на стороне B', options: this.readers_, oninput: value => { this.point_.readerB = value.uuid } }
     ]
 
-    this.selectedDevice_ = null
-    this.attachDevices_ = this.nonReaders_.slice(0)
+    this.selectedSubdev_ = null
+    this.attachedSubdevs_ = []
+    this.point_.devices.forEach(id => {
+      const found = this.nonReaders_.find(subdev => subdev.id === id)
+      if (found) {
+        found.access_point = this.point_.uuid
+        this.attachedSubdevs_.push(found)
+      }
+    })
     this.nonReaders_ = this.nonReaders_.filter(device => { return device.access_point !== this.point_.uuid })
   }
 
+  clearStatus() {
+    m.render(document.getElementById(`${this.point_.uuid}_status_container`), null)
+  }
+
   set success(message) {
-    this.status_ = m('div', { class: 'alert alert-success', role: 'alert' }, message)
+    m.render(document.getElementById(`${this.point_.uuid}_status_container`), m('.alert.alert-success', { role: 'alert' }, message))
   }
 
   set error(message) {
-    this.status_ = m('div', { class: 'alert alert-danger', role: 'alert' }, message)
+    m.render(document.getElementById(`${this.point_.uuid}_status_container`), m('.alert.alert-danger', { role: 'alert' }, message))
   }
 
   saveAccessPoint() {
+    this.clearStatus()
     this.point_.save()
       .then(() => {
         this.success = `Данные успешно сохранены`
@@ -43,6 +54,7 @@ export default class AccessPointEdit {
   }
 
   deleteAccessPoint() {
+    this.clearStatus()
     this.point_.delete()
       .then(() => {
         this.delete_callback(this.point_)
@@ -54,33 +66,23 @@ export default class AccessPointEdit {
 
   createDevicesCard() {
     if (!this.point_.devices.length) {
-      return m('')
+      return null
     }
 
-    const devices = []
-    this.attachDevices_.forEach(device => {
-      this.point_.devices.find(uuid => {
-        if (uuid === device.uuid) {
-          devices.push(device)
-          return true
-        }
-      })
-    })
-
-    return m('div', { class: 'input-group' }, [
-      m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text' }, 'Устройства')),
-      m('ul', { class: 'list-group' }, [
-        devices.map(device => {
+    return m('.input-group', [
+      m('.input-group-prepend', m('span.input-group-text', 'Устройства')),
+      m('ul.list-group', [
+        this.attachedSubdevs_.map(subdev => {
           return [
-            m('li', { key: `device_list_${device.uuid}`, class: 'list-group-item' }, m('div', { class: 'input-group' }, [
-              m('div', { class: 'input-group-prepend'}, m('span', { class: 'input-group-text' }, device.description)),
-              m('button', {
+            m('li.list-group-item', { key: `device_list_${subdev.id}` }, m('.input-group', [
+              m('.input-group-prepend', m('span.input-group-text', subdev.description)),
+              m('button.btn.btn-sm.btn-outline-danger', {
                 type: 'button',
-                class: 'btn btn-sm btn-outline-danger',
                 onclick: () => {
-                  this.point_.detachDevice(device.uuid)
-                  device.access_point = ''
-                  this.nonReaders_.push(device)
+                  this.point_.detachDevice(subdev.id)
+                  subdev.access_point = ''
+                  this.nonReaders_.push(subdev)
+                  this.attachedSubdevs_ = this.attachedSubdevs_.filter(item => item.id !== subdev.id)
                 }
               }, 'X')
             ])),
@@ -92,28 +94,25 @@ export default class AccessPointEdit {
 
   createDevicesSelect() {
     if (this.nonReaders_.length) {
-      this.selectedDevice_ = this.nonReaders_[0]
+      this.selectedSubdev_ = this.nonReaders_[0]
     }
 
-    return m('div', { class: 'input-group' }, [
-      m('select', {
-        class: 'form-control',
-        oninput: m.withAttr('value', value => {
-          this.selectedDevice_ = this.nonReaders_.find(device => { return device.uuid === value })
-        })
-      }, [
-        this.nonReaders_.map((device, idx) => {
-          return m('option', { key: `non-reader-${device.uuid}`, selected: idx === 0, value: device.uuid }, device.description)
+    return m('.input-group', [
+      m('select.form-control', { oninput: m.withAttr('value', value => {
+          this.selectedSubdev_ = this.nonReaders_.find(subdev => subdev.id === value)
+        }) }, [
+        this.nonReaders_.map((subdev, idx) => {
+          return m('option', { key: `non-reader-${subdev.id}`, selected: idx === 0, value: subdev.id }, subdev.description)
         })
       ]),
-      m('div', { class: 'input-group-append' }, m('button', {
+      m('.input-group-append', m('button.btn.btn-outline-dark', {
         type: 'button',
-        class: 'btn btn-outline-dark',
         onclick: () => {
-          if (this.selectedDevice_) {
-            this.point_.attachDevice(this.selectedDevice_.uuid)
-            this.selectedDevice_.access_point = this.point_.uuid
-            this.nonReaders_ = this.nonReaders_.filter(device => { return device.uuid !== this.selectedDevice_.uuid })
+          if (this.selectedSubdev_) {
+            this.point_.attachDevice(this.selectedSubdev_.id)
+            this.selectedSubdev_.access_point = this.point_.uuid
+            this.nonReaders_ = this.nonReaders_.filter(subdev => subdev.id !== this.selectedSubdev_.id)
+            this.attachedSubdevs_.push(this.selectedSubdev_)
           }
         }
       }, 'Прикрепить'))
@@ -123,16 +122,15 @@ export default class AccessPointEdit {
   view() {
     return m('access_point_edit', { key: this.point_.uuid }, [
       m('.card', [
-        m('.card-header align-center', [
+        m('.card-header', [
           m('.container', m('.row', [
             m('.col', [
               m('h5', `Точка прохода "${this.point_.name}"`)
             ]),
-            m('div', { class: 'col text-right' }, m('div', { class: 'btn-group', role: 'group' }, [
-              m('button', { type: 'button', class: 'btn btn-outline-success', onclick: () => { this.saveAccessPoint() } }, 'Сохранить'),
-              m('button', {
+            m('.col.text-right', m('.btn-group', { role: 'group' }, [
+              m('button.btn.btn-outline-success', { type: 'button', onclick: () => { this.saveAccessPoint() } }, 'Сохранить'),
+              m('button.btn.btn-outline-danger', {
                 type: 'button',
-                class: 'btn btn-outline-danger',
                 'data-toggle': 'modal',
                 'data-target': `#delete_${this.point_.uuid}`,
                 onclick: () => {
@@ -150,14 +148,14 @@ export default class AccessPointEdit {
             ])),
           ]))
         ]),
-        m('div', { class: 'card-body' }, [
-          this.status_,
-          m('div', { class: 'input-group' },
+        m('.card-body', [
+          m(`#${this.point_.uuid}_status_container`),
+          m('.input-group.mb-2',
             this.fields_.map(field => {
               return [
-                m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', key: field.prop }, field.prop_name)),
-                m('input', {
-                  class: 'form-control',
+                m('.input-group-prepend', m('span.input-group-text', { key: field.prop }, field.prop_name)),
+                m('input.form-control', {
+                  type: 'text',
                   value: this.point_[field.prop],
                   placeholder: field.placeholder,
                   oninput: m.withAttr('value', field.oninput),
@@ -166,20 +164,19 @@ export default class AccessPointEdit {
               ]
             })
           ),
-          m('div', { class: 'input-group' },
+          m('.input-group',
             // Selects
             this.selects_.map(select => {
-              return [
-                m('div', { class: 'input-group-prepend', key: select.prop }, m('span', { class: 'input-group-text' }, select.name)),
-                m('select', {
-                  class: 'form-control',
+              return m('.input-group', [
+                m('.input-group-prepend', { key: select.prop }, m('span.input-group-text', select.name)),
+                m('select.form-control', {
                   id: `select_${select.prop}`,
                   key: select.prop,
                   value: this.point_[select.prop],
                   oninput: m.withAttr('value', value => {
-                    const reader = this.readers_.find(reader => { return reader.uuid === value })
+                    const reader = this.readers_.find(reader => { return reader.id === value })
                     if (reader) {
-                      this.point_[select.prop] = reader.uuid
+                      this.point_[select.prop] = reader.id
                     } else {
                       this.point_[select.prop] = ''
                     }
@@ -187,10 +184,10 @@ export default class AccessPointEdit {
                 }, [
                   m('option', { key: `${select.prop}_option`, value: '' }, ''),
                   select.options.map(option => {
-                    return m('option', { key: option.prop, value: option.uuid }, option.description)
+                    return m('option', { key: option.prop, value: option.id }, option.description)
                   })
                 ]),
-              ]
+              ])
             }),
           ),
 
@@ -203,7 +200,7 @@ export default class AccessPointEdit {
         ]) // card-body
       ]), // card
 
-      m('div', { id: 'confirm_delete_dialog' })
+      m('#confirm_delete_dialog')
     ])
   }
 }

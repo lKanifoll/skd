@@ -38,7 +38,7 @@ class ScheduleModel {
    * @type {Object}
    * @property {String} uuid
    * @property {String} name
-   * @property {Object[ScheduleModel.Calendar]} calendars - schedule calendars for three years in
+   * @property {ScheduleModel.Calendar[]} calendars - schedule calendars for three years in
    */
 
   /**
@@ -52,8 +52,8 @@ class ScheduleModel {
    * Read all schedules from database
    * @return {Promise<ScheduleModel[]>} promise with array of all existing schedules
    */
-  static readAll() {
-    return new Promise((resolve, reject) => {
+  static async readAll() {
+    const uuids = await new Promise((resolve, reject) => {
       const found = []
       Util.scan(db, '0', 'schedule:data:*', found, err => {
         if (err) { reject(new Error(`Error scanning for schedules: ${err}`)) }
@@ -62,8 +62,9 @@ class ScheduleModel {
         }
       })
     })
-    .then(uuids => Promise.all(uuids.map(uuid => ScheduleModel.findById(uuid))))
-    .then(schedules => schedules.filter(schedule => schedule !== null))
+
+    const schedules = await Promise.all(uuids.map(uuid => ScheduleModel.findById(uuid)))
+    return schedules.filter(schedule => schedule !== null)
   }
 
   /**
@@ -71,7 +72,7 @@ class ScheduleModel {
    * @param  {string} uuid
    * @return {Promise<ScheduleModel|null>}      promise with found schedule or null
    */
-  static findById(uuid) {
+  static async findById(uuid) {
     const multi = db.multi()
 
     const data = {
@@ -96,7 +97,7 @@ class ScheduleModel {
       }
     })
 
-    return new Promise((resolve, reject) => {
+    const schedule = await new Promise((resolve, reject) => {
       multi.exec((err, results) => {
         if (err) {
           reject(new Error(`Error reading schedule ${uuid} from redis: ${err}`))
@@ -116,33 +117,30 @@ class ScheduleModel {
         }
       })
     })
-    // Read calendars
-    .then(schedule => {
-      if (!schedule) { return null }
-      else {
-        const promises = []
-        for (let i = data.start_year; i < data.start_year + 3; ++i) {
-          promises.push(new Promise((resolve, reject) => {
-            db.hgetall(`schedule:calendar:${i}:${uuid}`, (err, res) => {
-              if (err) {
-                // log.error(`Error getting schedule ${uuid} calendar ${i}: ${err}`)
-                reject(new Error(`Error getting schedule ${uuid} calendar ${i}: ${err}`))
-              }
-              else {
-                resolve(res)
-              }
-            })
-          }))
-        }
 
-        return Promise.all(promises).then(calendars => {
-          calendars.forEach((calendar, idx) => {
-            schedule.data_.calendars.push({ year: data.start_year + idx, calendar: calendar })
-          })
-          return schedule
+    if (!schedule) { return null }
+
+    // Read calendars
+    const promises = []
+    for (let i = data.start_year; i < data.start_year + 3; ++i) {
+      promises.push(new Promise((resolve, reject) => {
+        db.hgetall(`schedule:calendar:${i}:${uuid}`, (err, res) => {
+          if (err) {
+            reject(new Error(`Error getting schedule ${uuid} calendar ${i}: ${err}`))
+          }
+          else {
+            resolve(res)
+          }
         })
-      }
+      }))
+    }
+
+    const calendars = await Promise.all(promises)
+    calendars.forEach((calendar, idx) => {
+      schedule.data_.calendars.push({ year: data.start_year + idx, calendar: calendar })
     })
+
+    return schedule
   }
 
   /**
@@ -248,8 +246,8 @@ class ScheduleModel {
    * Create new schedule in db. If schedule already exists, returns 409 error
    * @return {Promise} empty promise
    */
-  create() {
-    return new Promise((resolve, reject) => {
+  async create() {
+    await new Promise((resolve, reject) => {
       db.exists(`schedule:data:${this.uuid}`, (err, res) => {
         if (err) {
           reject(new Error(`Error checking schedule ${uuid} for existance: ${err}`))
@@ -261,9 +259,9 @@ class ScheduleModel {
           }
         }
       })
-    }).then(() => {
-      return this.record()
     })
+
+    return this.record()
   }
 
   /**
