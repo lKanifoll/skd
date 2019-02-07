@@ -9,5 +9,5 @@
   },
   "redis_config": {
     "db": 1
-  },
+  }
 }

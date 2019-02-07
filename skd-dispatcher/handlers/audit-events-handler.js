@@ -5,7 +5,7 @@ const config = require('config')
 const genUuid = require('uuid/v1')
 const AbstractHandler = require(path.join(__dirname, './abstract-handler'))
 
-const log = intel.getLogger('SERVER.EVENT.AUDIT')
+const log = intel.getLogger('DISPATCHER.EVENT.AUDIT')
 const db = redis.createClient(config.redis_journal)
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })

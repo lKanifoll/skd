@@ -137,12 +137,12 @@ export default class Journal {
             m('label.custom-control-label', { for: flag.id }, flag.name),
           ])
         }),
-        m('button#search_btn.btn.btn-outline-primary.my-1.mr-2.mb-2', {
+        m('button#search_btn.btn.btn-outline-primary.mr-2.mb-2', {
           type: 'button',
           disabled: this.buttonsDisabled_,
           onclick: () => { this.searchForEvents() }
         }, 'Найти'),
-        m('button#delete_btn.btn.btn-outline-danger', {
+        m('button#delete_btn.btn.btn-outline-danger.mb-2', {
           type: 'button',
           disabled: this.buttonsDisabled_,
           onclick: () => { this.deleteEvents() }

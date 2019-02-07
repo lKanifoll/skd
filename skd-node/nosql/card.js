@@ -137,10 +137,16 @@ class CardModel {
       multi.del(`card:${this.data_.code}`, err => {
         if (err) { log.error(`Error deleting key card:${this.data_.code}: ${err}`) }
       })
-      multi.exec(err => {
+      multi.exec((err, results) => {
         if (err) {
           reject(new Error(`Error deleting card:${this.data_.code}: ${err}`))
         } else {
+          for (let res of results) {
+            if (res instanceof redis.RedisError) {
+              reject(new Error(`Error deleting card:${this.data_.code}: ${res}`))
+              return
+            }
+          }
           resolve()
         }
       })

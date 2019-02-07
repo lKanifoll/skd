@@ -21,8 +21,8 @@ class HwHandler {
 
   async onEvent(event) {
     try {
-      if (event.type === '' && event.subdev_type === 'reader' && event.type === 'card_read') {
-        await onCardRead(event)
+      if (event.type === 'CARD READ' && event.subdev_type === 'reader') {
+        await this.onCardRead(event)
       }
     } catch (err) {
       this.log_.error(`Error handling hardware event: ${err.message}`)
@@ -30,13 +30,17 @@ class HwHandler {
   }
 
   async onCardRead(event) {
-    const accessPoint = null
-    // Get access point uuid
-    const [apUuid, userUuid] = await Promise.all(getDeviceAccessPoint(config.serial, event.dev_addr, event.subdev_addr), getCardUser(event.data))
+    log.debug('Handling CARD READ event')
+    // Get access point and user UUIDs
+    const [apUuid, userUuid] = await Promise.all([
+      this.getDeviceAccessPoint(config.serial, event.device_addr, event.subdev_addr),
+      this.getCardUser(event.data)
+    ])
 
+    log.debug(`Got access creds: ${apUuid}, ${userUuid}`)
     let ok = true
     if (apUuid === null) {
-      log.warn(`Reader ${config.serial}:${event.dev_addr}:${event.subdev_addr} with no access point activated!`)
+      log.warn(`Reader ${config.serial}:${event.device_addr}:${event.subdev_addr} with no access point activated!`)
       ok = false
     }
     if (userUuid === null) {
@@ -46,9 +50,10 @@ class HwHandler {
 
     if (ok) {
       const accessRequest = {
+        type: 'ACCESS REQUEST',
         req_id: this.requestId_,
-        user_uuid: userUuid,
-        access_point: accessPoint
+        user: userUuid,
+        access_point: apUuid
       }
       this.mqttClient_.publish(accessTopic, JSON.stringify(accessRequest))
     }
@@ -56,15 +61,17 @@ class HwHandler {
 
   findDeviceKeyByAddr(controller, devAddr) {
     return new Promise(resolve => {
-      configDb.scan('0', match, `device:${config.serial}:${event.dev_addr}:*`, (err, results) => {
+      configDb.scan('0', 'match', `device_search:${config.serial}:${devAddr}:*`, (err, results) => {
         if (err) {
           throw new Error(`Error scanning redis: ${err}`)
         }
 
-        if (results.length) {
-          if (results.length > 1) {
-            this.log_.warn(`More than one device found on controller ${controller} with the same address ${devAddr}`)
+        const found = results[1]
+        if (found.length) {
+          if (found.length > 1) {
+            this.log_.warn(`More than one device found on controller ${controller} with the same address ${devAddr}: ${JSON.stringify(found)}`)
           }
+          resolve(results[1][0])
         } else {
           this.log_.warn(`Device ${controller}:${devAddr} was not found in db!`)
           resolve(null)
@@ -77,7 +84,6 @@ class HwHandler {
     return new Promise(resolve => {
       configDb.get(key, (err, res) => {
         if (err) { throw new Error(`Error getting device ${controller}:${devAddr} UUID from redis: ${err}`) }
-
         resolve(res)
       })
     })
@@ -85,22 +91,21 @@ class HwHandler {
 
   getAccessPoint(devUuid, subdevAddr) {
     return new Promise(resolve => {
-      configDb.hget(`device:subdev:${subdevAddr}:${devUuid}`, 'access_point', (err, res) => {
+      configDb.hget(`device_subdev:${devUuid}:${subdevAddr}`, 'access_point', (err, res) => {
         if (err) { throw new Error(`Error getting access point for subdevice ${subdevAddr} of device ${devUuid}: ${err}`) }
-
         resolve(res)
       })
     })
   }
 
   async getDeviceAccessPoint(controller, devAddr, subdevAddr) {
-    const key = await findDeviceKeyByAddr(controller, devAddr)
+    const key = await this.findDeviceKeyByAddr(controller, devAddr)
     if (key === null) { return null }
 
-    const uuid = await getDeviceId(key)
+    const uuid = await this.getDeviceId(key)
     if (uuid === null) { return null }
 
-    return getAccessPoint(uuid, subdevAddr)
+    return this.getAccessPoint(uuid, subdevAddr)
   }
 
   getCardUser(code) {

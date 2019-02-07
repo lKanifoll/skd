@@ -3,6 +3,7 @@ const intel = require('intel')
 const path = require('path')
 const CardModel = require(path.join(__dirname, '../../nosql/card'))
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
+const TokenModel = require(path.join(__dirname, '../../nosql/access-token'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
@@ -35,15 +36,7 @@ async function updateCardUser(code, userUuid, log) {
     return Promise.resolve(null)
   }
 
-  await new Promise((resolve, reject) => {
-    db.hdel(`token:${userUuid}`, `card:${code}`, err => {
-      if (err) {
-        reject(new Error(`Error deleting card:${code} from token ${userUuid}: ${err}`))
-      } else {
-        resolve()
-      }
-    })
-  })
+  await TokenModel.onCardDelete()
 
   EventSender.sendEvent({
     type: EventSender.EVENT_TYPE_MODIFY_TOKEN,

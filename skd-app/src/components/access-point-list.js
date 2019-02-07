@@ -23,7 +23,8 @@ export default class AccessPointList {
   }
 
   onAccessPointDelete(point) {
-    this.points_ = this.points_.filter(value => { return value.uuid !== point.uuid })
+    this.points_ = this.points_.filter(value => value.uuid !== point.uuid)
+    this.filteredPoints_ = this.filteredPoints_.filter(value => value.uuid !== point.uuid)
     this.success = `Точка прохода ${point.name} успешно удалена`
   }
 

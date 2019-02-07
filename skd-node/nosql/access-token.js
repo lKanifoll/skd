@@ -43,6 +43,18 @@ class AccessTokenModel {
     return Util.readModel(db, `token:${uuid}`, AccessTokenModel, 'access token')
   }
 
+  static onCardDelete(uuid, code) {
+    new Promise((resolve, reject) => {
+      db.hdel(`token:${uuid}`, `card:${code}`, err => {
+        if (err) {
+          reject(new Error(`Error deleting card:${code} from token ${uuid}: ${err}`))
+        } else {
+          resolve()
+        }
+      })
+    })
+  }
+
   /**
    * Creates new access token model from db data or AccessTokenModel.AccessTokenParameters.
    * Db data containst card:<code> fields instead of cards array which then will be converted

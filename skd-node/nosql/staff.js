@@ -248,7 +248,7 @@ class StaffModel {
         }
       })
     })
-    
+
     return this.record()
   }
 

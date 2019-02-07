@@ -19,7 +19,7 @@ intel.basicConfig({
   level: intel.ALL
 })
 
-const log = intel.getLogger('SERVER')
+const log = intel.getLogger('DISPATCHER')
 const mTopicHandlers = new Map()
 mTopicHandlers.set('/' + config.serial + config.audit_events_topic, new AuditEventsHandler())
 

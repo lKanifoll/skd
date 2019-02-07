@@ -7,6 +7,7 @@ const redis = require('redis')
 
 const log = intel.getLogger('SERVER.DEMO_GENERATOR')
 const db = redis.createClient(config.redis_config)
+const hwEventsTopic = '/' + config.serial + config.hardware_events_topic
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
@@ -45,12 +46,34 @@ class DemoGenerator {
   }
 
   generateRandomEvent() {
-    
+    const card = this.cards_[Math.round(Math.random()*3)]
+    let reader = null
+    while (reader === null) {
+      const subdev = this.devices_[0].subdevices[Math.round(Math.random()*8)]
+      if (subdev.type === 'reader') { reader = subdev }
+    }
+
+    const event = {
+      time: Math.floor(new Date()/1000),
+      type: 'CARD READ',
+      data: card.code,
+      device_addr: this.devices_[0].address,
+      subdev_addr: reader.address,
+      subdev_type: reader.type
+    }
+
+    const message = JSON.stringify(event)
+    log.debug(`Generated new random event: ${message}`)
+    this.client_.publish(hwEventsTopic, message)
   }
 
   startGeneratingEvents() {
-    this.timer_ = setTimeout(() => {
-      this.generateRandomEvent()
+    this.timer_ = setInterval(() => {
+      try {
+        this.generateRandomEvent()
+      } catch (err) {
+        log.error(`Error generating random event: ${err}`)
+      }
     }, (Math.random() * 5 + 5)*1000)
   }
 
@@ -103,16 +126,75 @@ class DemoGenerator {
     })
   }
 
+  saveDevice(device) {
+    const multi = db.multi()
+    const subdevices = device.subdevices
+    delete device.subdevices
+
+    multi.set(`device_search:${device.controller}:${device.address}:${device.uuid}`, device.uuid, err => {
+      if (err) { console.error(`Error writing device ${device.name} search key: ${err}`) }
+    })
+    multi.hmset(`device:${device.uuid}`, device, err => {
+      if (err) { console.error(`Error setting device:${device.uuid}: ${err}`) }
+    })
+    subdevices.forEach(subdev => {
+      multi.hmset(`device_subdev:${device.uuid}:${subdev.address}`, subdev, err => {
+        if (err) { console.error(`Error writing device ${device.uuid} subdevice data: ${err}`) }
+      })
+    })
+
+    device.subdevices = subdevices
+    return new Promise((resolve, reject) => {
+      multi.exec((err, results) => {
+        if (err) {
+          console.error(`Error writing device ${device.uuid} to db: ${err}`)
+          reject()
+          return
+        }
+
+        for (let res of results) {
+          if (res instanceof redis.RedisError) { reject(); return }
+        }
+
+        resolve()
+      })
+    })
+  }
+
+  deleteDevice(device) {
+    const multi = db.multi()
+    multi.del(`device_search:${device.controller}:${device.address}:${device.uuid}`, err => {
+      if (err) { console.error(`Error deleting device ${device.name} search key: ${err}`) }
+    })
+    multi.del(`device:${device.uuid}`, err => {
+      if (err) { console.error(`Error deleting device:${device.uuid}: ${err}`) }
+    })
+    device.subdevices.forEach(subdev => {
+      multi.del(`device_subdev:${device.uuid}:${subdev.address}`, err => {
+        if (err) { console.error(`Error deleting device ${device.uuid} subdevice data: ${err}`) }
+      })
+    })
+
+    return new Promise((resolve, reject) => {
+      multi.exec((err, results) => {
+        if (err) {
+          console.error(`Error deleting device ${device.uuid} to db: ${err}`)
+          reject()
+          return
+        }
+
+        for (let res of results) {
+          if (res instanceof redis.RedisError) { reject(); return }
+        }
+
+        resolve()
+      })
+    })
+  }
+
   saveDevices() {
     const promises = this.devices_.map(device => {
-      return new Promise(resolve => {
-        db.hmset(`device:${device.uuid}`, device, err => {
-          if (err) {
-            log.error(`Error setting device:${device.uuid}: ${err}`)
-          }
-          resolve()
-        })
-      })
+      this.saveDevice(device)
     })
 
     return Promise.all(promises)
@@ -120,12 +202,7 @@ class DemoGenerator {
 
   deleteDevices() {
     const promises = this.devices_.map(device => {
-      return new Promise(resolve => {
-        db.del(`device:${device.uuid}`, err => {
-          if (err) { log.error(`Error deleting device:${device.uuid}: ${err}`) }
-          resolve()
-        })
-      })
+      this.deleteDevice(device)
     })
 
     return Promise.all(promises)
@@ -166,17 +243,22 @@ class DemoGenerator {
   async realGenerateDemo() {
     log.debug(`Generating devices...`)
     const devices = [
-      { name: 'демо ридер улица', type: 'reader' },
-      { name: 'демо ридер выход на улицу', type: 'reader' },
-      { name: 'демо замок главный вход', type: 'lock' },
+      {
+        name: 'демо RVI weigand адаптер',
+        subdevices: [
+          { name: 'демо ридер улица', type: 'reader' },
+          { name: 'демо ридер выход на улицу', type: 'reader' },
+          { name: 'демо замок главный вход', type: 'lock' },
 
-      { name: 'демо ридер 1этаж', type: 'reader' },
-      { name: 'демо ридер лестница - 1-этаж', type: 'reader' },
-      { name: 'демо замок лестница 1 этаж', type: 'lock' },
+          { name: 'демо ридер 1этаж', type: 'reader' },
+          { name: 'демо ридер лестница 1-этаж', type: 'reader' },
+          { name: 'демо замок лестница 1 этаж', type: 'lock' },
 
-      { name: 'демо ридер лестница - 2-этаж', type: 'reader' },
-      { name: 'демо ридер 2 этаж', type: 'reader' },
-      { name: 'демо замок лестница 2 этаж', type: 'lock' },
+          { name: 'демо ридер лестница 2-этаж', type: 'reader' },
+          { name: 'демо ридер 2 этаж', type: 'reader' },
+          { name: 'демо замок лестница 2 этаж', type: 'lock' },
+        ]
+      }
     ]
     this.generateDevices(devices)
     await this.saveDevices()
@@ -193,9 +275,10 @@ class DemoGenerator {
     // Assign devices to access points
     let idx = 0
     this.accessPoints_.forEach(point => {
-      point.side_a_reader = this.devices_[idx].uuid
-      point.side_b_reader = this.devices_[idx + 1].uuid
-      point.devices = [this.devices_[idx + 2].uuid]
+      const device = this.devices_[0]
+      point.side_a_reader = `${device.uuid}:${device.subdevices[idx].address}`
+      point.side_b_reader = `${device.uuid}:${device.subdevices[idx+1].address}`
+      point.devices = [`${device.uuid}:${device.subdevices[idx+2].address}`]
       idx += 3
     })
     await this.sendAccessPoints()
@@ -232,11 +315,17 @@ class DemoGenerator {
     this.devices_ = options.map((option, idx) => {
       return {
         uuid: genUuid(),
+        name: option.name,
         controller: config.serial,
         address: `0xtest${idx+1}`,
-        name: option.name,
-        type: option.type,
-        access_point: ''
+        subdevices: option.subdevices.map((subdev, sidx) => {
+          return {
+            address: `0x${sidx}`,
+            name: subdev.name,
+            type: subdev.type,
+            access_point: ''
+          }
+        })
       }
     })
   }

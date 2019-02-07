@@ -23,7 +23,7 @@ class HandlerFactory {
   }
 
   createNew() {
-    const handler = new HwHandler(this.nextRequestId_.toString())
+    const handler = new HwHandler(this.nextRequestId_.toString(), this.mqttClient_)
     this.handlersMap_[this.nextRequestId_.toString()] = handler
     ++this.nextRequestId_
     return handler
