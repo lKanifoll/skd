@@ -4,7 +4,7 @@
   "audit_events_topic": "/events/audit",
   "access_events_topic": "/events/access",
   "hardware_events_topic": "/events/hardware",
-  "logical_commands_topic": "/commands/access",
+  "access_commands_topic": "/commands/access",
   "redis_journal": {
     "db": 2
   }

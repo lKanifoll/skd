@@ -3,20 +3,18 @@ const intel = require('intel')
 const path = require('path')
 const validator = require('validator')
 
-const AuditEventModel = require(path.join(__dirname, '../../nosql/audit-event'))
-
 /**
- * Get audit events by time interval
+ * Get events by time interval
  */
 router.get('/', (req, res) => {
-  const log = intel.getLogger('SERVER.API.AUDIT.GET')
+  const log = intel.getLogger('REST.API.EVENTS.GET')
 
   const from = new Date(req.query.from*1000)
   const to   = new Date(req.query.to*1000)
   log.debug(`Getting events from ${from.toLocaleString()} to ${to.toLocaleString()}`)
-  AuditEventModel.findByTimeInterval(req.query.from, req.query.to)
+  req.EventModel.findByTimeInterval(req.query.from, req.query.to)
     .then(events => {
-      log.debug(`Sending ${events.length} audit events`)
+      log.debug(`Sending ${events.length} events`)
       res.status(200).json(events.map(event => event.json()))
     })
     .catch(err => {
@@ -26,10 +24,10 @@ router.get('/', (req, res) => {
 })
 
 /**
- * Get audit event by UUID
+ * Get event by UUID
  */
 router.get('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.AUDIT.GET.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.EVENTS.GET.${req.params.uuid}`)
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `"${req.params.uuid}" is not a valid UUID`
@@ -38,27 +36,27 @@ router.get('/:uuid', (req, res) => {
     return
   }
 
-  AuditEventModel.findById(req.params.uuid)
+  req.EventModel.findById(req.params.uuid)
     .then(event => {
       if (event) { res.status(200).json(event.json()) }
       else { res.status(404).json({ success: false, message: `Event ${req.params.uuid} does not exist` }) }
     })
     .catch(err => {
-      log.error(`Error searching for audit event ${req.params.uuid}: ${err.message}`)
+      log.error(`Error searching for event ${req.params.uuid}: ${err.message}`)
       res.status(500).json({ success: false, message: err.message })
     })
 })
 
 /**
- * Delete audit events in time interval
+ * Delete events in time interval
  */
 router.delete('/', (req, res) => {
-  const log = intel.getLogger('SERVER.API.AUDIT.DELETE')
+  const log = intel.getLogger('REST.API.EVENTS.DELETE')
 
   const from = new Date(req.query.from*1000)
   const to = new Date(req.query.to*1000)
   log.debug(`Deleting events from ${from.toLocaleString()} to ${to.toLocaleString()}`)
-  AuditEventModel.deleteByTimeInterval(req.query.from, req.query.to)
+  req.EventModel.deleteByTimeInterval(req.query.from, req.query.to)
     .then(number => {
       log.info(`Successfully deleted ${number} events`)
       res.status(200).json({ success: true })
@@ -70,13 +68,13 @@ router.delete('/', (req, res) => {
 })
 
 /**
- * Delete audit event by UUID
+ * Delete event by UUID
  */
 router.delete('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.AUDIT.DELETE.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.EVENTS.DELETE.${req.params.uuid}`)
 
   log.debug(`Deleting event ${req.params.uuid}`)
-  AuditEventModel.findById(req.params.uuid)
+  req.EventModel.findById(req.params.uuid)
     .then(event => {
       if (event) {
         return event.delete().then(() => {

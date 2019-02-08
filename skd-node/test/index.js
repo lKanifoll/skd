@@ -17,8 +17,9 @@ describe('all', () => {
   require(path.join(__dirname, './devices'))
   require(path.join(__dirname, './access_points'))
   require(path.join(__dirname, './access_profiles'))
-  require(path.join(__dirname, './audit_events'))
   require(path.join(__dirname, './schedules'))
+  require(path.join(__dirname, './audit_events'))
+  require(path.join(__dirname, './access_events'))
 
   after(done => {
     server.close(() => { done() })

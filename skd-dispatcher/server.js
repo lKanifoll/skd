@@ -6,6 +6,7 @@ const intel = require('intel')
 const path = require('path')
 
 const AuditEventsHandler = require(path.join(__dirname, './handlers/audit-events-handler'))
+const AccessEventsHandler = require(path.join(__dirname, './handlers/access-events-handler'))
 
 const client = mqtt.connect(config.mqtt_host)
 
@@ -22,16 +23,17 @@ intel.basicConfig({
 const log = intel.getLogger('DISPATCHER')
 const mTopicHandlers = new Map()
 mTopicHandlers.set('/' + config.serial + config.audit_events_topic, new AuditEventsHandler())
+mTopicHandlers.set('/' + config.serial + config.access_events_topic, new AccessEventsHandler(client))
 
 client.on('message', (topic, message) => {
   log.debug(`Got message: ${message} from ${topic}`)
   const handler = mTopicHandlers.get(topic)
   if (handler) {
-    let event = JSON.parse(message)
     try {
+      const event = JSON.parse(message)
       handler.handleEvent(event)
     } catch(err) {
-      log.error(`Error parsing message "${message}" from topic "${topic}": ${err.message}`)
+      log.error(`Error processing message "${message}" from topic "${topic}": ${err.message}`)
     }
   } else {
     log.warn(`Unexpected topic "${topic}"`)

@@ -1,0 +1,41 @@
+type: object
+required:
+- uuid
+- timestamp
+- type
+- user_type
+- user_uuid
+- user_name
+- access_point_uuid
+- access_point_name
+properties:
+  uuid:
+    type: string
+    minLength: 36
+    maxLength: 36
+  timestamp:
+    type: integer
+  type:
+    type: string
+    minLength: 1
+    description: Access event type
+  user_type:
+    type: string
+    minLength: 1
+    description: "User type staff, visitors, etc... To make instance url like `staff/\\\x3cUUID\\\x3e`"
+  user_uuid:
+    type: string
+    minLength: 36
+    maxLength: 36
+    description: User UUID - who tried to pass some access point
+  user_name:
+    type: string
+    minLength: 3
+    description: "User \\\x3csurname\x3e\\\x3cname\x3e\\\x3csecond_name\x3e"
+  access_point_uuid:
+    type: string
+    minLength: 36
+    maxLength: 36
+  access_point_name:
+    type: string
+    minLength: 1

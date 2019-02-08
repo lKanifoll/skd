@@ -1,7 +1,7 @@
 'use-stict'
 import m from 'mithril'
 
-const CACHE_APPEND_SIZE_LIMIT = 200
+const CACHE_APPEND_SIZE_LIMIT = 1000
 
 let cache = []
 let latestTime = new Date(0)

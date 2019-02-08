@@ -4,34 +4,76 @@ const redis = require('redis')
 const config = require('config')
 const DateTime = require('luxon').DateTime
 const AbstractHandler = require(path.join(__dirname, './abstract-handler'))
+const genUuid = require('uuid/v1')
 
 const log = intel.getLogger('DISPATCHER.EVENT.ACCESS')
 const journalDb = redis.createClient(config.redis_journal)
 const mainDb = redis.createClient(config.redis_main)
+const commandsTopic = '/' + config.serial + config.access_commands_topic
 
 journalDb.on('error', err => { log.error(`Journal db error: ${err}`) })
 mainDb.on('error', err => { log.error(`Main db error: ${err}`) })
 
 class AccessEventsHandler extends AbstractHandler {
-  constructor() {
+  constructor(mqttClient) {
     super(arguments)
+    this.mqttClient_ = mqttClient
   }
 
-  getSchedule(uuid) {
+  checkInSchedule(uuid) {
     const multi = mainDb.multi()
-    const date = DateTime.local()
-    multi.hget(`schedule:calendar:${date.year}:${uuid}`, `${date.day}.${date.month}`, err => {
+    const now = DateTime.local()
+    multi.hget(`schedule:calendar:${now.year}:${uuid}`, `${now.day}.${now.month}`, err => {
       if (err) { reject(new Error(`Error getting shcedule ${uuid} calendar: ${err}`)) }
     })
     multi.lrange(`schedule:int:${uuid}`, 0, -1, err => {
       if (err) { log.error(`Error getting schedule ${uuid} intervals ${err}`) }
     })
     return new Promise((resolve, reject) => {
-      // multi.exec()
+      multi.exec((err, results) => {
+        if (err) {
+          reject(new Error(`Error getting schedule ${uuid} data: ${err}`))
+          return
+        }
+
+        for (let res of results) {
+          if (res instanceof redis.RedisError) {
+            reject(new Error(`Error getting schedule ${uuid} data: ${res}`))
+          }
+        }
+
+        // if today is a workking day - check time intervals
+        let hasAccess = false
+        if (results[0] === '1' && results[1]) {
+          // no intervals means all day long
+          const intervals = results[1]
+          if (intervals.length === 0) { hasAccess = true }
+
+          // Check now is in permitted interval
+          for (let idx = 0; idx < intervals.length; idx += 2) {
+            const from = DateTime.fromFormat(intervals[idx], 'h:ss')
+            const to = DateTime.fromFormat(intervals[idx+1], 'h:ss')
+            if (!to.isValid || !to.isValid) { continue }
+
+            if (from <= now && now <= to) {
+              hasAccess = true
+              break
+            }
+          }
+        }
+
+        resolve(hasAccess)
+      })
     })
   }
 
-  async checkAccess(userUuid, apUuid) {
+  async checkHasAccess(userUuid, apUuid, timestamp) {
+    // Deny access if event is too late
+    if (Math.floor(new Date()/1000) - timestamp > 3) {
+      return false
+    }
+
+    log.debug(`Getting user ${userUuid} access profile`)
     const profileUuid = await new Promise((resolve, reject) => {
       mainDb.hget(`token:${userUuid}`, 'access_profile', (err, res) => {
         if (err) { reject(new Error(`Error getting user ${userUuid} profile: ${err}`)) }
@@ -44,6 +86,7 @@ class AccessEventsHandler extends AbstractHandler {
       return false
     }
 
+    log.debug(`Getting access profile ${profileUuid} access points`)
     const profilePoints = await new Promise((resolve, reject) => {
       mainDb.hgetall(`access_profile_points:${profileUuid}`, (err, res) => {
         if (err) { reject(new Error(`Error getting profile ${profileUuid} access points: ${err}`)) }
@@ -61,12 +104,77 @@ class AccessEventsHandler extends AbstractHandler {
       return false
     }
 
-    const schedule = await getSchedule(scheduleUuid)
+    log.debug(`Checking schedule ${scheduleUuid} permission`)
+    return this.checkInSchedule(scheduleUuid)
+  }
+
+  recordEvent(event) {
+    event.uuid = genUuid()
+    const multi = journalDb.multi()
+
+    multi.hmset(`access_event:${event.uuid}`, event, err => {
+      if (err) { log.error(`Error recording journal event data: ${err}`) }
+    })
+    multi.zadd(`access`, parseInt(event.timestamp), event.uuid, err => {
+      if (err) { log.error(`Error adding access event to search list: ${err}`) }
+    })
+
+    delete event.uuid
+    return new Promise(resolve => {
+      multi.exec((err, results) => {
+        if (err) {
+          log.error(`Error recording access event ${JSON.stringify(event)} to journal: ${err}`)
+          resolve()
+          return
+        }
+
+        for (let res of results) {
+          if (res instanceof redis.RedisError) {
+            log.error(`Error recording access event ${JSON.stringify(event)} to journal: ${res}`)
+          }
+        }
+
+        resolve()
+      })
+    })
   }
 
   async handleEvent(event) {
-    log.debug(`Processing access request event for ${event.user} through ${event.access_point}`)
+    if (!event.user_uuid || !event.access_point_uuid || !event.timestamp) {
+      log.error(`Invalid access event: ${JSON.stringify(event)}`)
+      return
+    }
 
+    await this.recordEvent(event)
+
+    const reply = {
+      req_id: event.req_id,
+      user_uuid: event.user_uuid,
+      user_type: 'staff',
+      user_name: event.user_name,
+      access_point_uuid: event.access_point_uuid,
+      access_point_name: event.access_point_name
+    }
+
+    log.debug(`Processing access request event for ${event.user} through ${event.access_point}`)
+    try {
+      if (await this.checkHasAccess(event.user, event.access_point, event.timestamp)) {
+        reply.type = 'ACCESS GRANTED'
+      } else {
+        reply.type = 'ACCESS DENIED'
+      }
+    } catch (err) {
+      log.error(`Error checking user ${event.user} access through ${event.access_point}: ${err}`)
+      reply.type = 'ACCESS DENIED'
+    }
+    reply.timestamp = Math.floor(new Date()/1000)
+
+    const message = JSON.stringify(reply)
+    log.info(`Sending ${reply.type} for ${event.user} through ${event.access_point}`)
+    log.debug(`Sending access command: ${message}`)
+    this.mqttClient_.publish(commandsTopic, message)
+
+    await this.recordEvent(reply)
   }
 }
 

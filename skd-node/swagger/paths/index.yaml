@@ -18,11 +18,15 @@
   $ref: './access_profiles.yaml'
 /access_profiles/{uuid}:
   $ref: './access_profiles-uuid.yaml'
-/audit_events/:
-  $ref: './audit_events.yaml'
-/audit_events/{uuid}:
-  $ref: './audit_events-uuid.yaml'
 /schedules/:
   $ref: './schedules.yaml'
 /schedules/{uuid}:
   $ref: './schedules-uuid.yaml'
+/audit_events/:
+  $ref: './audit_events.yaml'
+/audit_events/{uuid}:
+  $ref: './audit_events-uuid.yaml'
+/access_events/:
+  $ref: './access_events.yaml'
+/access_events/{uuid}:
+  $ref: './access_events-uuid.yaml'

@@ -10,22 +10,32 @@ class HandlerFactory {
   }
 
   removeHandler(requestId) {
-    delete this.handlersMap_[requestId]
+    let str = requestId
+    if (typeof requestId !== 'String') { str = requestId.toString() }
+
+    delete this.handlersMap_[str]
   }
 
   getHandler(requestId) {
     if (requestId === undefined) {
       return this.createNew()
     } else {
-      const handler = this.requestsMap[requestId.toString()]
+      const handler = this.handlersMap_[requestId.toString()]
       return new AccessHandler(handler)
     }
   }
 
   createNew() {
     const handler = new HwHandler(this.nextRequestId_.toString(), this.mqttClient_)
-    this.handlersMap_[this.nextRequestId_.toString()] = handler
+    const requestId = this.nextRequestId_.toString()
+    this.handlersMap_[requestId] = handler
     ++this.nextRequestId_
+
+    // Set handler life timeout
+    setTimeout(() => {
+      delete this.handlersMap_[requestId]
+    }, 5000)
+
     return handler
   }
 }

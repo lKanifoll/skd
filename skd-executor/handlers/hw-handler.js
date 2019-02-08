@@ -50,10 +50,13 @@ class HwHandler {
 
     if (ok) {
       const accessRequest = {
-        type: 'ACCESS REQUEST',
         req_id: this.requestId_,
-        user: userUuid,
-        access_point: apUuid
+        timestamp: Math.floor(new Date()/1000),
+        type: 'ACCESS REQUEST',
+        user_uuid: userUuid,
+        user_name: 'user',
+        access_point_uuid: apUuid,
+        access_point_name: 'access_point'
       }
       this.mqttClient_.publish(accessTopic, JSON.stringify(accessRequest))
     }
@@ -73,7 +76,7 @@ class HwHandler {
           }
           resolve(results[1][0])
         } else {
-          this.log_.warn(`Device ${controller}:${devAddr} was not found in db!`)
+          this.log_.warn(`Device ${controller}:${devAddr} was not found in db: ${JSON.stringify(results)}!`)
           resolve(null)
         }
       })

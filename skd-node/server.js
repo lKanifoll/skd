@@ -15,8 +15,11 @@ const cards = require(path.join(__dirname, 'routes/api/cards'))
 const devices = require(path.join(__dirname, 'routes/api/devices'))
 const access_points = require(path.join(__dirname, 'routes/api/access_points'))
 const access_profiles = require(path.join(__dirname, 'routes/api/access_profiles'))
-const audit_events = require(path.join(__dirname, 'routes/api/audit_events'))
+const events = require(path.join(__dirname, 'routes/api/events'))
 const schedules = require(path.join(__dirname, 'routes/api/schedules'))
+
+const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
+const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
 
 // Configure logging
 intel.basicConfig({
@@ -61,7 +64,10 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
   app.use('/api/v1/devices', devices)
   app.use('/api/v1/access_points', access_points)
   app.use('/api/v1/access_profiles', access_profiles)
-  app.use('/api/v1/audit_events', audit_events)
+  app.use('/api/v1/audit_events', (req, _res, next) => { req.EventModel = AuditEventModel; next() })
+  app.use('/api/v1/audit_events', events)
+  app.use('/api/v1/access_events', (req, _res, next) => { req.EventModel = AccessEventModel; next() })
+  app.use('/api/v1/access_events', events)
   app.use('/api/v1/schedules', schedules)
 
   // Error handling

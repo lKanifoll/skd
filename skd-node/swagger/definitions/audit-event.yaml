@@ -1,6 +1,7 @@
 type: object
 required:
 - uuid
+- timestamp
 - type
 - object_type
 - object_id
@@ -11,6 +12,10 @@ properties:
   uuid:
     type: string
     description: Audit event id
+    minLength: 36
+    maxLength: 36
+  timestamp:
+    type: integer    
   type:
     type: string
     minLength: 1

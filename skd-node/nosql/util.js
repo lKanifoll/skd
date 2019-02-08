@@ -119,7 +119,7 @@ class Util {
   static zscore(db, zset, start, stop, name) {
     if (!name) { name = 'zset' }
     return new Promise((resolve, reject) => {
-      db.zrevrangebyscore(zset, stop, start, 'LIMIT', 0, 200, (err, results) => {
+      db.zrevrangebyscore(zset, stop, start, 'LIMIT', 0, 1000, (err, results) => {
         if (err) { reject(new Error(`Error zrangebyscore ${name} from db: ${err}`)) }
         else {
           resolve(results)
@@ -145,6 +145,7 @@ class Util {
 
     const promises = items.map(item => Util.readModel(db, `${namespace}${item}`, Model, name))
     const instances = await Promise.all(promises)
+
     return instances.filter(instance => instance !== null)
   }
 

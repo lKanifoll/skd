@@ -1,6 +1,7 @@
 'use strict'
 import m from 'mithril'
 import AuditEventModel from '../models/audit-event'
+import AccessEventModel from '../models/access-event'
 
 const headers = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
 const row = ['time_string', 'type', 'href', 'author_name']
@@ -21,9 +22,10 @@ export default class Journal {
     ]
 
     this.events_ = AuditEventModel.getCached()
+    this.accessEvents_ = AccessEventModel.getCached()
   }
 
-  oninit() {
+  oncreate() {
     let flag = sessionStorage.getItem('journal_auto_update')
     if (flag !== undefined) {
       this.autoUpdate_ = !(flag === 'true')
@@ -61,6 +63,15 @@ export default class Journal {
           this.events_ = events
         })
     }
+
+    if (this.access_) {
+      const from = AccessEventModel.getLatestCachedTime()
+      const to = new Date()
+      AccessEventModel.findMore(from.setSeconds(from.getSeconds() + 1), to)
+        .then(events => {
+          this.accessEvents_ = events
+        })
+    }
   }
 
   searchForEvents() {
@@ -69,6 +80,17 @@ export default class Journal {
       AuditEventModel.find(0, new Date())
         .then(events => {
           this.events_ = events
+        })
+        .catch(_err => {
+
+        })
+    }
+
+    this.accessEvents_ = []
+    if (this.access_) {
+      AccessEventModel.find(0, new Date())
+        .then(events => {
+          this.accessEvents_ = events
         })
         .catch(_err => {
 
@@ -107,7 +129,7 @@ export default class Journal {
         }))),
         headers.map(header => m('th', { key: `header_${header}`, scope: 'col' }, header))
       ])),
-      m('tbody', this.events_.map((event, idx) => {
+      m('tbody', this.accessEvents_.map((event, idx) => {
         return m('tr', { key: event.uuid, class: event.row_class }, [
           m('td', m('div', { class: 'form-check' }, m('input', {
             type: 'checkbox',
