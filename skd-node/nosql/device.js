@@ -12,7 +12,7 @@ const uuid = require('uuid/v1')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 
-const log = intel.getLogger('SERVER.MODEL.DEVICE')
+const log = intel.getLogger('REST.MODEL.DEVICE')
 const db = redis.createClient(config.redis_config)
 db.on('error', err => log.error(`Redis error: ${err}`))
 

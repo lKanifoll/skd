@@ -11,7 +11,7 @@ const config = require('config')
 const Util = require(path.join(__dirname, './util'))
 
 const db = redis.createClient(config.redis_main)
-const log = intel.getLogger('SERVER.MODEL.CARD')
+const log = intel.getLogger('REST.MODEL.CARD')
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 

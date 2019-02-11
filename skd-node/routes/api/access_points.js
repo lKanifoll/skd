@@ -22,7 +22,7 @@ const sendAuditEvent = (eventType, point) => {
  * Get all access points in system
  */
 router.get('/', (_req, res) => {
-  const log = intel.getLogger('SERVER.API.ACCESS_POINT.GET')
+  const log = intel.getLogger('REST.API.ACCESS_POINT.GET')
 
   AccessPointModel.readAll()
     .then(points => {
@@ -38,7 +38,7 @@ router.get('/', (_req, res) => {
  * Get specified access point
  */
 router.get('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.ACCESS_POINT.GET.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.ACCESS_POINT.GET.${req.params.uuid}`)
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `Invalid UUID ${req.params.uuid}`
@@ -64,7 +64,7 @@ router.get('/:uuid', (req, res) => {
  * Add new access point
  */
 router.post('/', (req, res) => {
-  const log = intel.getLogger('SERVER.API.ACCESS_POINT.POST')
+  const log = intel.getLogger('REST.API.ACCESS_POINT.POST')
 
   log.debug(`Creating new access point: ${JSON.stringify(req.body)}`)
   const point = new AccessPointModel(req.body)
@@ -86,7 +86,7 @@ router.post('/', (req, res) => {
  * Modify access point
  */
 router.put('/:uuid', (req, res) => {
-  const log = intel.getLogger('SERVER.API.ACCESS_POINT.PUT')
+  const log = intel.getLogger('REST.API.ACCESS_POINT.PUT')
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `${req.params.uuid} is not valid UUID`
@@ -129,7 +129,7 @@ router.put('/:uuid', (req, res) => {
  * Delete access point
  */
 router.delete('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.ACCESS_POINT.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.uuid}`)
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `${req.params.uuid} is not valid UUID`

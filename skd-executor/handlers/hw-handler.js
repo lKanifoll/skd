@@ -30,33 +30,34 @@ class HwHandler {
   }
 
   async onCardRead(event) {
-    log.debug('Handling CARD READ event')
+    this.log_.debug('Handling CARD READ event')
     // Get access point and user UUIDs
-    const [apUuid, userUuid] = await Promise.all([
+    const [ap, user] = await Promise.all([
       this.getDeviceAccessPoint(config.serial, event.device_addr, event.subdev_addr),
       this.getCardUser(event.data)
     ])
 
-    log.debug(`Got access creds: ${apUuid}, ${userUuid}`)
     let ok = true
-    if (apUuid === null) {
-      log.warn(`Reader ${config.serial}:${event.device_addr}:${event.subdev_addr} with no access point activated!`)
+    if (!user) {
+      this.log_.warn(`Access request for card ${event.data} with no user`)
       ok = false
     }
-    if (userUuid === null) {
-      log.warn(`Access request for card ${event.data} with no user`)
+    if (!ap) {
+      this.log_.warn(`Reader ${config.serial}:${event.device_addr}:${event.subdev_addr} with no access point activated!`)
       ok = false
     }
 
     if (ok) {
+      this.log_.debug(`Got access creds: ${ap.uuid} (${ap.name}), ${user.uuid} (${user.name})`)
       const accessRequest = {
         req_id: this.requestId_,
         timestamp: Math.floor(new Date()/1000),
         type: 'ACCESS REQUEST',
-        user_uuid: userUuid,
-        user_name: 'user',
-        access_point_uuid: apUuid,
-        access_point_name: 'access_point'
+        user_uuid: user.uuid,
+        user_name: user.name,
+        card_code: event.data,
+        access_point_uuid: ap.uuid,
+        access_point_name: `ТП "${ap.name}"`
       }
       this.mqttClient_.publish(accessTopic, JSON.stringify(accessRequest))
     }
@@ -92,13 +93,25 @@ class HwHandler {
     })
   }
 
-  getAccessPoint(devUuid, subdevAddr) {
-    return new Promise(resolve => {
+  async getAccessPoint(devUuid, subdevAddr) {
+    const ret = { uuid: '', name: '' }
+    ret.uuid = await new Promise(resolve => {
       configDb.hget(`device_subdev:${devUuid}:${subdevAddr}`, 'access_point', (err, res) => {
         if (err) { throw new Error(`Error getting access point for subdevice ${subdevAddr} of device ${devUuid}: ${err}`) }
         resolve(res)
       })
     })
+
+    if (!ret.uuid) { return null }
+
+    ret.name = await new Promise(resolve => {
+      mainDb.hget(`access_point:${ret.uuid}`, 'name', (err, res) => {
+        if (err) { throw new Error(`Error getting access point ${ret.uuid} name: ${err}`) }
+        resolve(res)
+      })
+    })
+
+    return ret
   }
 
   async getDeviceAccessPoint(controller, devAddr, subdevAddr) {
@@ -111,8 +124,9 @@ class HwHandler {
     return this.getAccessPoint(uuid, subdevAddr)
   }
 
-  getCardUser(code) {
-    return new Promise((resolve, reject) => {
+  async getCardUser(code) {
+    const ret = { uuid: '', name: '' }
+    ret.uuid = await new Promise((resolve, reject) => {
       mainDb.hget(`card:${code}`, 'user_uuid', (err, res) => {
         if (err) { reject(new Error(`Error getting user_uuid from redis: ${err}`)) }
         else {
@@ -120,6 +134,35 @@ class HwHandler {
         }
       })
     })
+
+    if (!ret.uuid) { return null }
+
+    // Get user full name
+    log.debug(`Getting user ${ret.uuid} full name`)
+    ret.name = await new Promise(resolve => {
+      const multi = mainDb.multi()
+      const key = `staff:${ret.uuid}`
+      const array = ['surname', 'name', 'second_name']
+      array.forEach(tag => {
+        multi.hget(key, tag, err => {
+          if (err) { log.error(`Error getting user ${ret.uuid} ${tag}: ${err}`) }
+        })
+      })
+
+      multi.exec((err, results) => {
+        if (err) { throw new Error(`Error getting user ${ret.uuid} full name: ${err}`) }
+
+        for (let res of results) {
+          if (res instanceof redis.RedisError) {
+            throw new Error(`Error getting user ${ret.uuid} full name: ${res}`)
+          }
+        }
+
+        resolve(`${results[0]} ${results[1]} ${results[2]}`)
+      })
+    })
+
+    return ret
   }
 }
 

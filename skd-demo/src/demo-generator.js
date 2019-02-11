@@ -301,10 +301,10 @@ class DemoGenerator {
 
     log.debug('Generating staff...')
     const staff = [
-      { name: 'Петр', second_name: 'Семёнович', surname: 'Сидоров', card: 1111111 },
-      { name: 'Иван', second_name: 'Петрович', surname: 'Ершов', card: 2222222 },
-      { name: 'Семен', second_name: 'Сергеевич', surname: 'Мартынов', card: 3333333 },
-      { name: 'Александр', second_name: 'Яковлевич', surname: 'Матвеев', card: 4444444 }
+      { name: 'Петр', second_name: 'Семёнович', surname: 'Сидоров', card: 1111111, has_profile: true },
+      { name: 'Иван', second_name: 'Петрович', surname: 'Ершов', card: 2222222, has_profile: true },
+      { name: 'Семен', second_name: 'Сергеевич', surname: 'Мартынов', card: 3333333, has_profile: false },
+      { name: 'Александр', second_name: 'Яковлевич', surname: 'Матвеев', card: 4444444, has_profile: true }
     ]
     this.generateStaff(staff, this.profile_)
     await this.sendStaff()
@@ -397,7 +397,7 @@ class DemoGenerator {
         surname: option.surname,
         position: 'демо работник',
         department: 'демо',
-        access_profile: accessProfile.uuid,
+        access_profile: option.has_profile ? accessProfile.uuid : '',
         access_point: '',
         cards: [option.card]
       }

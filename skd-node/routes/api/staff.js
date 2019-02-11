@@ -23,7 +23,7 @@ const sendAuditEvent = (type, employee) => {
  * Get all staff
  */
 router.get('/', (req, res) => {
-  const log = intel.getLogger('SERVER.API.STAFF.GET')
+  const log = intel.getLogger('REST.API.STAFF.GET')
 
   let promise = null
   const search = req.query
@@ -48,7 +48,7 @@ router.get('/', (req, res) => {
  * Get employee by UUID
  */
 router.get('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.STAFF.GET.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.STAFF.GET.${req.params.uuid}`)
   log.debug(`Searching for employee ${req.params.uuid}`)
 
   // Validate uuid
@@ -79,7 +79,7 @@ router.get('/:uuid', (req, res) => {
  * Add new employee to staff
  */
 router.post('/', (req, res) => {
-  const log = intel.getLogger('SERVER.API.STAFF.POST')
+  const log = intel.getLogger('REST.API.STAFF.POST')
   const employee = new StaffModel(req.body)
 
   log.info(`Adding staff: ${JSON.stringify(employee.json())}`)
@@ -98,7 +98,7 @@ router.post('/', (req, res) => {
  * Edit employee
  */
 router.put('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.STAFF.PUT.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.STAFF.PUT.${req.params.uuid}`)
   if (req.params.uuid !== req.body.uuid) {
     log.error(`UUID path and body parameters mismatch!, path: ${req.params.uuid}, body: ${req.body.uuid}`)
     res.status(400).json({ success: false, message: 'Неверный запрос' })
@@ -140,7 +140,7 @@ router.put('/:uuid', (req, res) => {
  * Delete employee
  */
 router.delete('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.STAFF.DELETE.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.STAFF.DELETE.${req.params.uuid}`)
 
   log.debug(`Deleting emplyee ${req.params.uuid}`)
   if (!validator.isUUID(req.params.uuid)) {

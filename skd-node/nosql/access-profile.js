@@ -13,7 +13,7 @@ const uuid = require('uuid/v1')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 
-const log = intel.getLogger('SERVER.MODEL.ACCESS_PROFILE')
+const log = intel.getLogger('REST.MODEL.ACCESS_PROFILE')
 const db = redis.createClient(config.redis_main)
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })

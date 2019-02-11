@@ -11,7 +11,7 @@ const path = require('path')
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const Util = require(path.join(__dirname, './util'))
 
-const log = intel.getLogger('SERVER.MODEL.SCHEDULE')
+const log = intel.getLogger('REST.MODEL.SCHEDULE')
 const db = redis.createClient(config.redis_main)
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })

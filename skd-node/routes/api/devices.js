@@ -10,7 +10,7 @@ const EventSender = require(path.join(__dirname, '../../util/event-sender'))
  * Returns all devices in system [{device}, ...]
  */
 router.get('/', (_req, res) => {
-  const log = intel.getLogger('SERVER.API.DEVICES.GET')
+  const log = intel.getLogger('REST.API.DEVICES.GET')
 
   DeviceModel.readAll()
     .then(devices => {
@@ -26,7 +26,7 @@ router.get('/', (_req, res) => {
  * Get device by UUID
  */
 router.get('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.DEVICES.GET.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.DEVICES.GET.${req.params.uuid}`)
 
   if (!validator.isUUID(req.params.uuid)) {
     res.status(400).json({ success: false, message: `${req.params.uuid} is not valid UUID`})
@@ -51,7 +51,7 @@ router.get('/:uuid', (req, res) => {
  * Modify device data
  */
 router.put('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.DEVICE.PUT.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.DEVICE.PUT.${req.params.uuid}`)
 
   if (!validator.isUUID(req.params.uuid)) {
     res.status(400).json({ success: false, message: `${req.params.uuid} is not valid UUID`})
@@ -102,7 +102,7 @@ router.put('/:uuid', (req, res) => {
  * Delete device by uuid
  */
 router.delete('/:uuid', (req, res) => {
-  log = intel.getLogger('SERVER.API.DEVICE.DELETE')
+  log = intel.getLogger('REST.API.DEVICE.DELETE')
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `${req.params.uuid} is not a valid UUID`

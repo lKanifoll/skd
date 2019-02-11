@@ -37,7 +37,7 @@ if (process.env.NODE_ENV !== 'test') {
   io.init({ transactions: true, http: true, metrics: { network: true } })
 }
 
-const log = intel.getLogger('SERVER')
+const log = intel.getLogger('REST')
 const app = express()
 const middleware = new swagger.Middleware(app)
 

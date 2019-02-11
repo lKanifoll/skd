@@ -22,7 +22,7 @@ const sendAuditEvent = (eventType, profile) => {
  * Get all existing access profiles
  */
 router.get('/', (_req, res) => {
-  const log = intel.getLogger('SERVER.API.ACCESS_PROFILES.GET')
+  const log = intel.getLogger('REST.API.ACCESS_PROFILES.GET')
 
   AccessProfileModel.readAll()
     .then(profiles => {
@@ -39,7 +39,7 @@ router.get('/', (_req, res) => {
  * Get access profile by UUID
  */
 router.get('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.ACCESS_PROFILES.GET.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.ACCESS_PROFILES.GET.${req.params.uuid}`)
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `Invalid request UUID: ${req.params.uuid}`
@@ -71,7 +71,7 @@ router.get('/:uuid', (req, res) => {
  * @see swagger/definitions/access-profile.yaml
  */
 router.post('/', (req, res) => {
-  const log = intel.getLogger('SERVER.API.ACCESS_PROFILES.POST')
+  const log = intel.getLogger('REST.API.ACCESS_PROFILES.POST')
 
   log.debug(`Adding new access profile: ${JSON.stringify(req.body)}`)
 
@@ -92,7 +92,7 @@ router.post('/', (req, res) => {
  * Modify access profile
  */
 router.put('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.ACCESS_PROFILES.PUT`)
+  const log = intel.getLogger(`REST.API.ACCESS_PROFILES.PUT`)
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `Invalid request UUID: ${req.params.uuid}`
@@ -134,7 +134,7 @@ router.put('/:uuid', (req, res) => {
  * Delete access profile
  */
 router.delete('/:uuid', (req, res) => {
-  const log = intel.getLogger('SERVER.API.ACCESS_PROFILES.DELETE')
+  const log = intel.getLogger('REST.API.ACCESS_PROFILES.DELETE')
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `Invalid request UUID: ${req.params.uuid}`

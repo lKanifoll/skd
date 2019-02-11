@@ -52,7 +52,7 @@ async function updateCardUser(code, userUuid, log) {
  * Get all cards
  */
 router.get('/', (_req, res) => {
-  const log = intel.getLogger('SERVER.API.CARD.GET')
+  const log = intel.getLogger('REST.API.CARD.GET')
 
   CardModel.readAll().then(cards => {
       log.debug(`Sending ${cards.length} cards`)
@@ -70,7 +70,7 @@ router.get('/', (_req, res) => {
  * Get card by code
  */
 router.get('/:code', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.CARD.GET.${req.params.code}`)
+  const log = intel.getLogger(`REST.API.CARD.GET.${req.params.code}`)
   log.debug(`Getting card ${req.params.code}`)
 
   CardModel.findById(req.params.code)
@@ -95,7 +95,7 @@ router.get('/:code', (req, res) => {
  * Add new card to system
  */
 router.post('/', (req, res) => {
-  const log = intel.getLogger('SERVER.API.CARD.POST')
+  const log = intel.getLogger('REST.API.CARD.POST')
   log.debug(`Posting new card: ${JSON.stringify(req.body)}`)
 
   const card = new CardModel(req.body)
@@ -124,7 +124,7 @@ router.post('/', (req, res) => {
 * Update card data
 */
 router.put('/:code', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.CARD.PUT.${req.params.code}`)
+  const log = intel.getLogger(`REST.API.CARD.PUT.${req.params.code}`)
   log.debug(`Updating card ${req.params.code} with: ${JSON.stringify(req.body)}`)
 
   if (parseInt(req.params.code) !== req.body.code) {
@@ -169,7 +169,7 @@ router.put('/:code', (req, res) => {
  * Delete card
  */
 router.delete('/:code', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.CARD.DELETE.${req.params.code}`)
+  const log = intel.getLogger(`REST.API.CARD.DELETE.${req.params.code}`)
   log.debug(`Deleting card ${req.params.code}`)
 
   CardModel.findById(req.params.code)

@@ -34,9 +34,11 @@ export default class AuditEventModel {
           if (latestTime < model.date_time) {
             latestTime = model.date_time
           }
-          cache.unshift(model)
-          while (cache.length > CACHE_APPEND_SIZE_LIMIT) {
-            cache.pop()
+          if (!cache.some(event => event.uuid === model.uuid)) {
+            cache.unshift(model)
+            while (cache.length > CACHE_APPEND_SIZE_LIMIT) {
+              cache.pop()
+            }
           }
         })
         return Promise.resolve(cache)
@@ -75,6 +77,8 @@ export default class AuditEventModel {
   }
 
   get uuid() { return this.data_.uuid }
+
+  get timestamp() { return this.data_.timestamp }
 
   get type() { return this.humanType_ }
 

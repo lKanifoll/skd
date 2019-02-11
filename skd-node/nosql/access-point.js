@@ -15,7 +15,7 @@ const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const AccessProfile = require(path.join(__dirname, './access-profile'))
 
-const log = intel.getLogger('SERVER.MODEL.ACCESS_POINT')
+const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = redis.createClient(config.redis_main)
 const configDb = redis.createClient(config.redis_config)
 

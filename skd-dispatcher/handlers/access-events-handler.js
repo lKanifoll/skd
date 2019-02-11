@@ -152,25 +152,26 @@ class AccessEventsHandler extends AbstractHandler {
       user_uuid: event.user_uuid,
       user_type: 'staff',
       user_name: event.user_name,
+      card_code: event.card_code,
       access_point_uuid: event.access_point_uuid,
-      access_point_name: event.access_point_name
+      access_point_name: event.access_point_name,
     }
 
-    log.debug(`Processing access request event for ${event.user} through ${event.access_point}`)
+    log.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
     try {
-      if (await this.checkHasAccess(event.user, event.access_point, event.timestamp)) {
+      if (await this.checkHasAccess(event.user_uuid, event.access_point_uuid, event.timestamp)) {
         reply.type = 'ACCESS GRANTED'
       } else {
         reply.type = 'ACCESS DENIED'
       }
     } catch (err) {
-      log.error(`Error checking user ${event.user} access through ${event.access_point}: ${err}`)
+      log.error(`Error checking user ${event.user_uuid} access through ${event.access_point_uuid}: ${err}`)
       reply.type = 'ACCESS DENIED'
     }
     reply.timestamp = Math.floor(new Date()/1000)
 
     const message = JSON.stringify(reply)
-    log.info(`Sending ${reply.type} for ${event.user} through ${event.access_point}`)
+    log.info(`Sending ${reply.type} for ${event.user_uuid} through ${event.access_point_uuid}`)
     log.debug(`Sending access command: ${message}`)
     this.mqttClient_.publish(commandsTopic, message)
 

@@ -10,7 +10,7 @@ const config = require('config')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 
-const log = intel.getLogger('SERVER.MODEL.TOKEN')
+const log = intel.getLogger('REST.MODEL.TOKEN')
 const db = redis.createClient(config.redis_main)
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })

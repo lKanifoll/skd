@@ -13,7 +13,7 @@ const config = require('config')
 const AccessTokenModel = require(path.join(__dirname, './access-token'))
 
 const db = redis.createClient(config.redis_main)
-const log = intel.getLogger('SERVER.MODEL.STAFF')
+const log = intel.getLogger('REST.MODEL.STAFF')
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 

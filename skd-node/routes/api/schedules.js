@@ -21,7 +21,7 @@ const sendAuditEvent = (type, schedule) => {
  * Get all existing schedules
  */
 router.get('/', (_req, res) => {
-  const log = intel.getLogger('SERVER.API.SCHEDULES.GET')
+  const log = intel.getLogger('REST.API.SCHEDULES.GET')
 
   ScheduleModel.readAll()
     .then(schedules => {
@@ -38,7 +38,7 @@ router.get('/', (_req, res) => {
  * Get schedule by id
  */
 router.get('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.SCHEDULES.GET.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.SCHEDULES.GET.${req.params.uuid}`)
 
   log.debug(`Searching for schedule ${req.params.uuid}`)
   if (!validator.isUUID(req.params.uuid)) {
@@ -66,7 +66,7 @@ router.get('/:uuid', (req, res) => {
  * Create new schedule
  */
 router.post('/', (req, res) => {
-  const log = intel.getLogger('SERVER.API.SCHEDULES.POST')
+  const log = intel.getLogger('REST.API.SCHEDULES.POST')
 
   log.info(`Creating new schedule`)
   const schedule = new ScheduleModel(req.body)
@@ -87,7 +87,7 @@ router.post('/', (req, res) => {
  * Update existing schedule
  */
 router.put('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.SCHEDULES.PUT.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.SCHEDULES.PUT.${req.params.uuid}`)
 
   log.info(`Updating schedule ${req.params.uuid}`)
   if (!validator.isUUID(req.params.uuid)) {
@@ -128,7 +128,7 @@ router.put('/:uuid', (req, res) => {
  * Delete schedule with specified UUID
  */
 router.delete('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.SCHEDULES.DELETE.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.SCHEDULES.DELETE.${req.params.uuid}`)
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `${req.params.uuid} is not a valid UUID`
