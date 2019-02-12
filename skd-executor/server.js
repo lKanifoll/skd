@@ -22,7 +22,7 @@ const client = mqtt.connect(config.mqtt_server)
 const mainDb = redis.createClient(config.redis_main)
 const configDb = redis.createClient(config.redis_config)
 const hwEventsTopic = '/' + config.serial + config.hardware_events_topic
-const accessEventsTopic = '/' + config.serial + config.access_events_topic
+const accessCmdsTopic = '/' + config.serial + config.access_commands_topic
 
 
 mainDb.on('error', err => { log.error(`Redis main db error: ${err}`) })
@@ -37,6 +37,9 @@ client.on('connect', () => {
   client.subscribe(hwEventsTopic, err => {
     if (err) { log.error(`Error subscribing to ${hwEventsTopic}: ${err}`) }
   })
+  client.subscribe(accessCmdsTopic, err => {
+    if (err) { log.error(`Error subscribing to ${accessCmdsTopic}: ${err}`) }
+  })
 })
 
 const factory = new HandlerFactory(client)
@@ -48,8 +51,8 @@ client.on('message', (topic, message) => {
         log.debug(`Got hardware event: ${message}`)
         factory.getHandler().onEvent(event)
         break
-      case accessEventsTopic:
-        log.debug(`Got access event: ${message}`)
+      case accessCmdsTopic:
+        log.debug(`Got access command: ${message}`)
         factory.getHandler(event.req_id).onEvent(event)
         break
     }

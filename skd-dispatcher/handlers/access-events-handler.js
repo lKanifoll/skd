@@ -150,7 +150,6 @@ class AccessEventsHandler extends AbstractHandler {
     const reply = {
       req_id: event.req_id,
       user_uuid: event.user_uuid,
-      user_type: 'staff',
       user_name: event.user_name,
       card_code: event.card_code,
       access_point_uuid: event.access_point_uuid,

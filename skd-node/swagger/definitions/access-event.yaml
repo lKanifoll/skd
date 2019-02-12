@@ -19,10 +19,6 @@ properties:
     type: string
     minLength: 1
     description: Access event type
-  user_type:
-    type: string
-    minLength: 1
-    description: "User type staff, visitors, etc... To make instance url like `staff/\\\x3cUUID\\\x3e`"
   user_uuid:
     type: string
     minLength: 36

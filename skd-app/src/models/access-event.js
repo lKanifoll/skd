@@ -95,18 +95,14 @@ export default class AccessEventModel {
 
   get access_point_name() { return this.data_.access_point_name }
 
-  get user_link() { return `/${this.data_.user_type}/${this.data_.user_uuid}` }
+  get user_link() { return `/staff/${this.data_.user_uuid}` }
 
   get checked() { return this.checked_ }
 
   get author_name() { return m(`a[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name) }
 
   get href() {
-    return m(`a[href=/access_point/${this.access_point_uuid}]`, { oncreate: m.route.link }, this.access_point_name)
-    // if (this.data_.user_type === 'staff') {
-    //   return m(`a[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name)
-    // } else {
-    // }
+    return m(`a[href=/access_points]`, { oncreate: m.route.link }, this.access_point_name)
   }
 
   set checked(value) { this.checked_ = value }

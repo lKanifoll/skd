@@ -32,3 +32,20 @@ properties:
       - address
       - name
       - access_point
+      properties:
+        type:
+          type: string
+          description: Event type
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+        address:
+          type: string
+          minLength: 1
+          description: Subdevice address inside host device
+        access_point:
+          type: string
+          minLength: 36
+          maxLength: 36
+          description: UUID of access point to which this subdevice attached

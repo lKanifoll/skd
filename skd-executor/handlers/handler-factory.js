@@ -1,7 +1,9 @@
 const path = require('path')
+const intel = require('intel')
 const HwHandler = require(path.join(__dirname, './hw-handler'))
 const AccessHandler = require(path.join(__dirname, './access-handler'))
 
+const log = intel.getLogger(`EXECUTOR.FACTORY`)
 const handlersMap_ = {}
 let nextRequestId_ = 0
 
@@ -22,7 +24,7 @@ class HandlerFactory {
       return this.createNew()
     } else {
       const handler = handlersMap_[requestId.toString()]
-      return new AccessHandler(handler)
+      return new AccessHandler(handler, this.mqttClient_, HandlerFactory.removeHandler)
     }
   }
 
@@ -33,7 +35,10 @@ class HandlerFactory {
     ++nextRequestId_
 
     // Set handler life timeout
-    setTimeout(() => {
+    setTimeout(requestId => {
+      if (requestId in handlersMap_) {
+        log.warn(`Handler with request id ${requestId} deleted by timeout`)
+      }
       delete handlersMap_[requestId]
     }, 5000)
 

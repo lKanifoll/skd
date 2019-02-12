@@ -1,10 +1,12 @@
 const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
+const path = require('path')
+const Util = require(path.join(__dirname, './util'))
 
 const mainDb = redis.createClient(config.redis_main)
 const configDb = redis.createClient(config.redis_config)
-const log = intel.getLogger('EXECUTOR.HW_HANDLER')
+const log = intel.getLogger('EXECUTOR.HANDLER.HW')
 const accessTopic = '/' + config.serial + config.access_events_topic
 
 mainDb.on('error', err => { log.error(`Main db error: ${err}`) })
@@ -14,10 +16,16 @@ class HwHandler {
   constructor(requestId, mqttClient) {
     this.requestId_ = requestId
     this.mqttClient_ = mqttClient
-    this.log_ = intel.getLogger(`EXECUTOR.HW_HANDLER.${requestId}`)
+    this.log_ = intel.getLogger(`EXECUTOR.HANDLER.HW${requestId}`)
+    this.accessPoint_ = null
+    this.activeReader_ = null
   }
 
   get request_id() { return this.requestId_ }
+
+  get access_point() { return this.accessPoint_ }
+
+  get active_reader() { return this.activeReader_ }
 
   async onEvent(event) {
     try {
@@ -30,25 +38,31 @@ class HwHandler {
   }
 
   async onCardRead(event) {
-    this.log_.debug('Handling CARD READ event')
+    this.log_.debug(`Handling CARD READ event for card ${event.data} on ${event.device_addr}:${event.subdev_addr}`)
     // Get access point and user UUIDs
-    const [ap, user] = await Promise.all([
+    const [deviceUuid, user] = await Promise.all([
       this.getDeviceAccessPoint(config.serial, event.device_addr, event.subdev_addr),
       this.getCardUser(event.data)
     ])
+
+    this.activeReader_ = {
+      device_uuid: deviceUuid,
+      device_addr: event.device_addr,
+      subdev_addr: event.subdev_addr
+    }
 
     let ok = true
     if (!user) {
       this.log_.warn(`Access request for card ${event.data} with no user`)
       ok = false
     }
-    if (!ap) {
+    if (!this.accessPoint_) {
       this.log_.warn(`Reader ${config.serial}:${event.device_addr}:${event.subdev_addr} with no access point activated!`)
       ok = false
     }
 
     if (ok) {
-      this.log_.debug(`Got access creds: ${ap.uuid} (${ap.name}), ${user.uuid} (${user.name})`)
+      this.log_.debug(`Got access creds: ${this.accessPoint_.uuid} (${this.accessPoint_.name}), ${user.uuid} (${user.name})`)
       const accessRequest = {
         req_id: this.requestId_,
         timestamp: Math.floor(new Date()/1000),
@@ -56,8 +70,8 @@ class HwHandler {
         user_uuid: user.uuid,
         user_name: user.name,
         card_code: event.data,
-        access_point_uuid: ap.uuid,
-        access_point_name: `ТП "${ap.name}"`
+        access_point_uuid: this.accessPoint_.uuid,
+        access_point_name: `ТП "${this.accessPoint_.name}"`
       }
       this.mqttClient_.publish(accessTopic, JSON.stringify(accessRequest))
     }
@@ -65,19 +79,19 @@ class HwHandler {
 
   findDeviceKeyByAddr(controller, devAddr) {
     return new Promise(resolve => {
-      configDb.scan('0', 'match', `device_search:${config.serial}:${devAddr}:*`, (err, results) => {
+      const found = []
+      Util.scan(configDb, '0', `device_search:${config.serial}:${devAddr}:*`, found, err => {
         if (err) {
-          throw new Error(`Error scanning redis: ${err}`)
+          throw new Error(`Error scanning redis for device ${controller}:${devAddr}: ${err}`)
         }
 
-        const found = results[1]
         if (found.length) {
           if (found.length > 1) {
             this.log_.warn(`More than one device found on controller ${controller} with the same address ${devAddr}: ${JSON.stringify(found)}`)
           }
-          resolve(results[1][0])
+          resolve(found[0])
         } else {
-          this.log_.warn(`Device ${controller}:${devAddr} was not found in db: ${JSON.stringify(results)}!`)
+          this.log_.warn(`Device ${controller}:${devAddr} was not found in db!`)
           resolve(null)
         }
       })
@@ -94,24 +108,31 @@ class HwHandler {
   }
 
   async getAccessPoint(devUuid, subdevAddr) {
-    const ret = { uuid: '', name: '' }
-    ret.uuid = await new Promise(resolve => {
+    const uuid = await new Promise(resolve => {
       configDb.hget(`device_subdev:${devUuid}:${subdevAddr}`, 'access_point', (err, res) => {
         if (err) { throw new Error(`Error getting access point for subdevice ${subdevAddr} of device ${devUuid}: ${err}`) }
         resolve(res)
       })
     })
 
-    if (!ret.uuid) { return null }
+    if (!uuid) { return null }
 
-    ret.name = await new Promise(resolve => {
-      mainDb.hget(`access_point:${ret.uuid}`, 'name', (err, res) => {
-        if (err) { throw new Error(`Error getting access point ${ret.uuid} name: ${err}`) }
+    this.accessPoint_ = await new Promise(resolve => {
+      mainDb.hgetall(`access_point:${uuid}`, (err, res) => {
+        if (err) { throw new Error(`Error getting access point ${uuid} name: ${err}`) }
+        res.subdevices = []
+        Object.keys(res).forEach(key => {
+          if (key.includes('subdevice:')) {
+            const [device, address] = res[key].split(':', 2)
+            res.subdevices.push({ device: device, address: address })
+            delete res[key]
+          }
+        })
         resolve(res)
       })
     })
 
-    return ret
+    return this.accessPoint_
   }
 
   async getDeviceAccessPoint(controller, devAddr, subdevAddr) {
@@ -121,7 +142,8 @@ class HwHandler {
     const uuid = await this.getDeviceId(key)
     if (uuid === null) { return null }
 
-    return this.getAccessPoint(uuid, subdevAddr)
+    await this.getAccessPoint(uuid, subdevAddr)
+    return uuid
   }
 
   async getCardUser(code) {

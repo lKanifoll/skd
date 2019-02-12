@@ -29,6 +29,10 @@ export default class Journal {
     this.mergeEvents()
   }
 
+  clearStatus() {
+    m.render(document.getElementById('status_container'), null)
+  }
+
   onAuditToggle() {
     this.audit_ = !this.audit_
     sessionStorage.setItem('journal_audit', this.audit_.toString())
@@ -109,6 +113,7 @@ export default class Journal {
   }
 
   onUpdateTimer() {
+    this.clearStatus()
     const promises = []
     if (this.audit_) {
       const from = AuditEventModel.getLatestCachedTime()
@@ -136,6 +141,7 @@ export default class Journal {
   }
 
   async searchForEvents() {
+    this.clearStatus()
     this.events_ = []
     this.auditEvents_ = []
     this.accessEvents_ = []
@@ -164,6 +170,7 @@ export default class Journal {
   }
 
   async deleteEvents() {
+    this.clearStatus()
     this.deleteDisabled_ = true
 
     const element = document.getElementById('delete_btn')
