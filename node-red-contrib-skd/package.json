@@ -1,0 +1,25 @@
+{
+  "name": "node-red-contrib-skd",
+  "version": "0.0.1",
+  "description": "SKD nodes for node red service",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "skd",
+    "node",
+    "red"
+  ],
+  "author": "Andrei Ryabcev",
+  "license": "ISC",
+  "node-red": {
+    "nodes": {
+      "skd-hardware-listener": "skd-hardware-listener.js",
+      "skd-access-request": "skd-access-request.js"
+    }
+  },
+  "dependencies": {
+    "mqtt": "^2.18.8",
+    "redis": "^2.8.0"
+  }
+}

@@ -1,0 +1,23 @@
+<script type="text/javascript">
+  RED.nodes.registerType('skd-access-request', {
+    category: 'function',
+    color: '#25cae8',
+    defaults: { name: {value: ""} },
+    inputs: 1,
+    outputs: 1,
+    icon: 'db.png',
+    paletteLabel: 'skd-access-request',
+    label: function() { return this.name || 'skd-access-request' }
+  })
+</script>
+
+<script type="text/x-red" data-template-name="skd-access-request">
+  <div class="form-row">
+    <label for="node-input-name"><i class="icon-tag"></i> Name</label>
+    <input type="text" id="node-input-name" placeholder="Name">
+  </div>
+</script>
+
+<script type="text/x-red" data-help-name="skd-access-request">
+  <p>SKD access event creator</p>
+</script>
