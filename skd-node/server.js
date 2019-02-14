@@ -80,7 +80,7 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
   })
 
   const srv = app.listen(config.port, () => {
-    log.info(`Started server on port ${config.plort}`)
+    log.info(`Started server on port ${config.port}`)
     app.emit('SkdStarted', srv)
 
     request(`http://localhost:${config.port}/api-docs`, (err, res, body) => {

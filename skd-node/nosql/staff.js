@@ -11,6 +11,8 @@ const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 const config = require('config')
 const AccessTokenModel = require(path.join(__dirname, './access-token'))
+const CardModel = require(path.join(__dirname, './card'))
+const RequestError = require(path.join(__dirname, '../util/request-error'))
 
 const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('REST.MODEL.STAFF')
@@ -241,13 +243,20 @@ class StaffModel {
           if (result === 0) {
             resolve()
           } else {
-            const err = new Error(`Employee ${this.uuid} already exists`)
-            err.status = 409
+            const err = new RequestError(400, `Employee ${this.uuid} already exists`)
             reject(err)
           }
         }
       })
     })
+
+    // Check cards for existance
+    if (this.token_.cards.length) {
+      const exist = await CardModel.checkAllExist(this.token_.cards)
+      if (!exist) {
+        throw new RequestError(400, `One or few of supplied cards do not exist!`)
+      }
+    }
 
     return this.record()
   }
@@ -273,8 +282,17 @@ class StaffModel {
    * @param  {StaffModel.StaffParameters} data - employee data
    * @returns {Promise} empty promise or error
    */
-  update(data) {
+  async update(data) {
     const update = new StaffModel(data)
+
+    // Check cards for existance
+    if (update.token.cards.length) {
+      const exist = await CardModel.checkAllExist(update.token.cards)
+      if (!exist) {
+        throw new RequestError(400, `One or few of supplied cards do not exist!`)
+      }
+    }
+
     const multi = db.multi()
     if (update.name_search_key !== this.name_search_key ||
         update.department_search_key !== this.department_search_key ) {

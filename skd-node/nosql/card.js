@@ -62,6 +62,39 @@ class CardModel {
   }
 
   /**
+   * Check cards with supplied codes exist in data base
+   * @param  {Nunber[]} codes - card codes to check
+   * @return {Promise<boolean>}       promise with true if all cards exist, false otherwise
+   */
+  static checkAllExist(codes) {
+    const multi = db.multi()
+    codes.forEach(code => {
+      multi.exists(`card:${code}`, err => {
+        if (err) { log.error(`Error checking card ${code} for existance: ${err}`) }
+      })
+    })
+
+    return new Promise(resolve => {
+      multi.exec((err, results) => {
+        if (err) { throw new Error(`Error checking cards for existance: ${err}`) }
+
+        let exist = true
+        for (let res of results) {
+          if (res instanceof redis.RedisError) {
+            throw new Error(`Error checking cards for existance: ${res}`)
+          }
+          if (res === 0) {
+            exist = false
+            break
+          }
+        }
+
+        resolve(exist)
+      })
+    })
+  }
+
+  /**
    * Create new CardModel instance from raw card parameters
    * @param {CardModel.CardParameters} options - raw card parameters
    */

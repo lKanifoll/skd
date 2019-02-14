@@ -33,7 +33,7 @@ async function updateCardUser(code, userUuid, log) {
 
   const cards = user.token.cards.filter(item => item === code)
   if (cards.length === user.token.cards) {
-    return Promise.resolve(null)
+    return null
   }
 
   await TokenModel.onCardDelete()

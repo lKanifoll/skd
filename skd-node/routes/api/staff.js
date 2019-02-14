@@ -84,13 +84,21 @@ router.post('/', (req, res) => {
 
   log.info(`Adding staff: ${JSON.stringify(employee.json())}`)
 
+  if (!validator.isUUID(employee.uuid)) {
+    const message = `"${employee.uuid}" is not valid UUID!`
+    log.error(`Error adding new employee to staff: ${message}`)
+    res.status(400).json({ success: false, messge: message })
+    return
+  }
+
   employee.create().then(() => {
     log.info(`Successfully added new employee ${employee.uuid} to staff`)
     sendAuditEvent(EventSender.EVENT_TYPE_CREATE, employee)
     res.status(201).json({ success: true })
   }).catch(err => {
+    if (!err.status) { err.status = 500 }
     log.error(`Error adding new employee to staff: ${err.message}`)
-    res.status(500).json({ success: false, message: err.message })
+    res.status(err.status).json({ success: false, message: err.message })
   })
 })
 
@@ -105,7 +113,7 @@ router.put('/:uuid', (req, res) => {
     return
   }
 
-  log.info(`Editing employee ${req.params.uuid}: ${JSON.stringify(req.body)}`)
+  log.info(`Editing employee ${req.params.uuid} with data: ${JSON.stringify(req.body)}`)
 
   StaffModel.findById(req.params.uuid)
     .then(employee => {

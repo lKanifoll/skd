@@ -16,6 +16,13 @@ const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('TEST.STAFF')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
+testCards = [
+  { code: 111111, privilege: 1, user_uuid: '', comment: 'test_card' },
+  { code: 222222, privilege: 1, user_uuid: '', comment: 'test_card' },
+  { code: 333333, privilege: 1, user_uuid: '', comment: 'test_card' },
+  { code: 999999, privilege: 1, user_uuid: '', comment: 'test_card' }
+]
+
 const testEmployee = {
   'uuid': uuid(),
   'name': 'mocha_test_name',
@@ -43,8 +50,18 @@ const modifiedEmployee = {
 describe('staff', () => {
   before(done => {
     db.flushdb(err => {
-      if (err) { log.error(`Error flushing redis before testing: ${err}`) }
-      done()
+      if (err) { log.error(`Error flushing redis before testing: ${err}`); return }
+      const promises = testCards.map(card => new Promise((resolve, reject) => {
+        db.hmset(`card:${card.code}`, card, err => {
+          if (err) { log.error(`Error adding card ${card.code} to db: ${err}`); reject() }
+          else { resolve() }
+        })
+      }))
+
+      Promise.all(promises).then(() => {
+        log.debug('Cards added')
+        done()
+      })
     })
   })
 
@@ -55,6 +72,23 @@ describe('staff', () => {
       done()
     })
   })
+
+  it('should return 400 error on /api/v1/staff POST with employee that has non-existent cards', done => {
+    testEmployee.cards.push(555555)
+    chai.request(server).post('/api/v1/staff').send(testEmployee).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(400)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(false)
+
+      testEmployee.cards.pop()
+      done()
+    })
+  })
+
 
   it('should add new employee on /api/v1/staff POST', done => {
     chai.request(server).post('/api/v1/staff').send(testEmployee).end((err, res) => {
@@ -115,7 +149,22 @@ describe('staff', () => {
       res.body[0].should.deep.equal(testEmployee)
       done()
     })
+  })
 
+  it('should return 400 error on /api/v1/staff/<uuid> PUT with employee that has non-existent card(s)', done => {
+    modifiedEmployee.cards.push(555555)
+    chai.request(server).put(`/api/v1/staff/${testEmployee.uuid}`).send(modifiedEmployee).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(400)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(false)
+
+      modifiedEmployee.cards.pop(555555)
+      done()
+    })
   })
 
   it('should modify employee on /api/v1/staff/<uuid> PUT', done => {
