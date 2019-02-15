@@ -10,7 +10,7 @@ function listener(RED) {
     const hwTopic = '/'  + config.serial + config.hardware_events_topic
 
     const client = mqtt.connect(config.mqtt_server)
-    node.status({ fill:'yellow', shape: 'ring', text: 'disconnected' })
+    node.status({ fill: 'yellow', shape: 'ring', text: 'disconnected' })
 
     client.on('error', err => { log.error(`Error connecting to mqtt client: ${err}`) })
 

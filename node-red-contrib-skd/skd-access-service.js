@@ -1,4 +1,4 @@
-const mqtt = requite('mqtt')
+const mqtt = require('mqtt')
 
 module.exports = function(RED) {
   function accessService(nodeConfig) {
@@ -7,16 +7,32 @@ module.exports = function(RED) {
     const node = this
     const log = node.context().global.getLogger('N-R.ACCESS_SERVICE')
     const config = node.context().global.skdConfig
+    const commandsTopic = '/' + config.serial + config.access_commands_topic
+    const eventsTopic = '/' + config.serial + config.access_events_topic
 
     const client = mqtt.connect(config.mqtt_server)
-    node.status({ fill:'yellow', shape: 'ring', text: 'disconnected' })
+    node.status({ fill: 'yellow', shape: 'ring', text: 'disconnected' })
 
     client.on('error', err => { log.error(`Error connecting to MQTT client ${config.mqtt_server}: ${err}`) })
 
     client.on('connect', () => {
       log.info(`Successfully connected to MQTT client`)
 
-      
+      client.subscribe(commandsTopic, err => {
+        if (err) { log.error(`Error subscribing to access commands topic: ${err}`) }
+        else { node.status({ fill: 'green', shape: 'dot', text: 'connected' }) }
+      })
+    })
+
+    client.on('message', (_topic, message) => {
+      log.debug(`Got access command: ${message}`)
+      node.send({ payload: JSON.parse(message) })
+    })
+
+    node.on('input', msg => {
+      const message = JSON.stringify(msg.payload)
+      log.debug(`Sending access request: ${message}`)
+      client.publish(eventsTopic, message)
     })
   }
 

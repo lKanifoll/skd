@@ -15,7 +15,8 @@
   "node-red": {
     "nodes": {
       "skd-hardware-listener": "skd-hardware-listener.js",
-      "skd-access-request": "skd-access-request.js"
+      "skd-access-request": "skd-access-request.js",
+      "skd-access-service": "skd-access-service.js"
     }
   },
   "dependencies": {

@@ -37,4 +37,5 @@ app.use(settings.httpAdminRoot, RED.httpAdmin)
 app.use(settings.httpNodeRoot, RED.httpNode)
 
 server.listen(8000)
+
 RED.start()

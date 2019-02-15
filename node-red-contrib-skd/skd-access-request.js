@@ -41,11 +41,18 @@ class AccessRequestCreator {
 
   async createAccessRequest(event, requestId) {
     this.log_.debug(`Handling CARD READ event for card ${event.data} on ${event.device_addr}:${event.subdev_addr}`)
+
     // Get access point and user UUIDs
-    const [deviceUuid, user] = await Promise.all([
-      this.getDeviceAccessPoint(this.config_.serial, event.device_addr, event.subdev_addr),
-      this.getCardUser(event.data)
-    ])
+    const [deviceUuid, user] = [null, null]
+    try {
+      [deviceUuid, user] = await Promise.all([
+        this.getDeviceAccessPoint(this.config_.serial, event.device_addr, event.subdev_addr),
+        this.getCardUser(event.data)
+      ])
+    } catch(err) {
+      this.log_.error(`Unable to create access request from ${JSON.stringify(event)}: ${err}`)
+      return null
+    }
 
     this.activeReader_ = {
       device_uuid: deviceUuid,
@@ -75,7 +82,6 @@ class AccessRequestCreator {
         access_point_uuid: this.accessPoint_.uuid,
         access_point_name: `ТП "${this.accessPoint_.name}"`
       }
-      // this.mqttClient_.publish(accessTopic, JSON.stringify(accessRequest))
       return accessRequest
     }
 
@@ -125,6 +131,8 @@ class AccessRequestCreator {
     this.accessPoint_ = await new Promise(resolve => {
       this.mainDb_.hgetall(`access_point:${uuid}`, (err, res) => {
         if (err) { throw new Error(`Error getting access point ${uuid} name: ${err}`) }
+        if (res === null) { throw new Error(`Access point ${uuid} does not exist`) }
+
         res.subdevices = []
         Object.keys(res).forEach(key => {
           if (key.includes('subdevice:')) {
@@ -214,7 +222,6 @@ module.exports = function(RED) {
        .then(request => {
          if (request === null) {
            log.error(`Unable to create access request from ${JSON.stringify(msg.payload)}`)
-           this.send(null)
          } else {
            msg.payload = request
            this.send(msg)
