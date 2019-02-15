@@ -99,15 +99,8 @@ router.post('/', (req, res) => {
   log.debug(`Posting new card: ${JSON.stringify(req.body)}`)
 
   const card = new CardModel(req.body)
-  CardModel.findById(card.code)
-    .then(found => {
-      if (found) {
-        return Promise.reject(new RequestError(409, `Карта с кодом ${req.body.code} уже существует`))
-      } else {
-        return card.record().then(() => card)
-      }
-    })
-    .then(card => {
+    card.create()
+    .then(() => {
       log.info(`Successfully added new card ${card.code}`)
       sendAuditEvent(EventSender.EVENT_TYPE_CREATE, card)
       res.status(201).json({ success: true })

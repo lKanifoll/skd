@@ -36,6 +36,7 @@ class StaffModel {
       m.request({
         method: 'GET',
         url: `/api/v1/staff/${uuid}`,
+        timeout: 600000,
         extract: xhr => { return { status: xhr.status, body: xhr.responseText } }
       }).then(res => {
         if (res.status === 200) {
@@ -59,7 +60,8 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: '/api/v1/staff'
+        url: '/api/v1/staff',
+        timeout: 600000
       })
       .then(data => {
         loadedStaff = []
@@ -89,6 +91,7 @@ class StaffModel {
       m.request({
         method: 'GET',
         url: '/api/v1/staff',
+        timeout: 600000,
         data: options,
         extract: xhr => { return { status: xhr.status, body: xhr.responseText } }
       })
@@ -184,6 +187,7 @@ class StaffModel {
         method: 'POST',
         url: '/api/v1/staff',
         useBody: true,
+        timeout: 600000,
         data: this.data_
       }).then(() => {
         StaffModel.addToLoaded(this)
@@ -202,6 +206,7 @@ class StaffModel {
     return m.request({
       method: 'PUT',
       url: `/api/v1/staff/${this.uuid}`,
+      timeout: 600000,
       data: this.data_
     }).then(() => {
       return
@@ -218,7 +223,8 @@ class StaffModel {
     loadedStaff = loadedStaff.filter(employee => employee.uuid !== this.uuid)
     return m.request({
       method: 'DELETE',
-      url: `/api/v1/staff/${this.uuid}`
+      url: `/api/v1/staff/${this.uuid}`,
+      timeout: 600000
     }).then(() => { return Promise.resolve() })
       .catch(err => { return Promise.reject(new Error(`Error deleting employee: ${err}`)) })
   }

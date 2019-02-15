@@ -53,7 +53,7 @@ class StaffModel {
    * @returns {Promise<StaffModel[]>} promise with staff array
    */
   static async readAll() {
-    const staff = await Util.scanModels(db, 'staff:', StaffModel, 'employee')
+    const staff = await Util.listModels(db, 'staff_all', 'staff:', StaffModel, 'employee')
     const promises = staff.map(employee => {
       return employee.readAccessToken()
     })
@@ -258,7 +258,12 @@ class StaffModel {
       }
     }
 
-    return this.record()
+    // Add to staff list
+    const multi = db.multi()
+    multi.rpush('staff_all', this.uuid, err => {
+      if (err) { log.error(`Error adding employee ${this.uuid} to staff list: ${err}`) }
+    })
+    return this.record(multi)
   }
 
   /**
@@ -362,6 +367,9 @@ class StaffModel {
   delete() {
     const multi = db.multi()
     this.deleteSearchKeys(multi)
+    multi.lrem('staff_all', 1, this.uuid, err => {
+      if (err) { log.error(`Error removing employee ${this.uuid} UUID from staff list: ${err}`) }
+    })
     multi.del(`staff:${this.uuid}`, err => {
       if (err) { log.error(`Error deleting employee record ${this.uuid}: ${err}`) }
     })

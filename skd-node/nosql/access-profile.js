@@ -48,7 +48,7 @@ class AccessProfileModel {
     * @return {Promise<AccessProfileModel[]>} promise with array of model instances or error
     */
    static async readAll() {
-     const profiles = await Util.scanModels(db, `access_profile:`, AccessProfileModel, 'access_profile')
+     const profiles = await Util.listModels(db, 'access_profiles_all', `access_profile:`, AccessProfileModel, 'access_profile')
      const promises = profiles.map(profile => profile.readAccessPoints())
      await Promise.all(promises)
      return profiles
@@ -145,16 +145,23 @@ class AccessProfileModel {
       })
     })
 
-    return this.record()
+    // Add to staff list
+    const multi = db.multi()
+    multi.rpush('access_profiles_all', this.uuid, err => {
+      if (err) { log.error(`Error adding access_profile ${this.uuid} to list: ${err}`) }
+    })
+    return this.record(multi)
   }
 
   /**
    * Record access profile data to data base
+   * @param {Obejct} [multi] - redis multi object
    * @return {Promise} empty promise or error
    */
-  record() {
+  record(multi) {
+    if (!multi) { multi = db.multi() }
+
     return new Promise((resolve, reject) => {
-      const multi = db.multi()
       multi.hmset(`access_profile:${this.uuid}`, this.data_, err => {
         if (err) { log.error(`Error recording access profile ${this.uuid}: ${err}`) }
       })
@@ -204,6 +211,9 @@ class AccessProfileModel {
   delete() {
     return new Promise((resolve, reject) => {
       const multi = db.multi()
+      multi.lrem('access_profiles_all', 1, this.uuid, err => {
+        if (err) { log.error(`Error deleting access profile ${this.uuid} from list: ${err}`) }
+      })
       multi.del(`access_profile:${this.uuid}`, err => {
         if (err) { log.error(`Error deleting access profile ${this.uuid} hash: ${err}`) }
       })

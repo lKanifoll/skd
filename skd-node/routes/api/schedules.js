@@ -141,7 +141,7 @@ router.delete('/:uuid', (req, res) => {
   ScheduleModel.findById(req.params.uuid)
     .then(schedule => {
       if (schedule) {
-        return schedule.delete(schedule).then(() => schedule)
+        return schedule.delete().then(() => schedule)
       } else {
         throw new RequestError(404, `Schedule with UUID ${req.params.uuid} does not exist`)
       }

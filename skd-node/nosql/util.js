@@ -3,6 +3,7 @@
  * @module nosql/util
  */
 
+const log = require('intel').getLogger('REST.API.MODEL.UTIL')
 /**
  * @class Util represents redis utilities
  */
@@ -24,12 +25,13 @@ class Util {
    * @param  {module:nosql/util~Util#scanCallback} callback - called on completeon or error
    */
   static scan(db, cursor, pattern, out, callback) {
-    db.scan(cursor, 'match', pattern, (err, result) => {
+    db.scan(cursor, 'match', pattern, 'count', 100, (err, result) => {
       if (err) {
         callback(err, null)
       } else {
         result[1].forEach(data => { out.push(data) })
         cursor = result[0]
+        log.verbose(`Scan for ${pattern} cursor: ${cursor}`)
         if(cursor === '0') {
           callback(null, out)
         } else {
@@ -38,7 +40,6 @@ class Util {
       }
     })
   }
-
 
   /**
    * Scan and read models instances from db
@@ -52,16 +53,37 @@ class Util {
     const found = await new Promise((resolve, reject) => {
       const found = []
       const match = `${namespace}*`
+      log.verbose(`Scanning ${name}...`)
       Util.scan(db, '0', match, found, err => {
         if (err) {
           reject(new Error(`Error scanning db with '${match}': ${err}`))
         } else {
+          log.verbose(`Scanning ${name} completed!`)
           resolve(found)
         }
       })
     })
 
     return Util.readModels(db, found, Model, name)
+  }
+
+  static async listModels(db, list, namespace, Model, name) {
+    log.verbose(`Reading ${name} list (${list})`)
+    const keys = await new Promise(resolve => {
+      db.lrange(list, 0, -1, (err, results) => {
+        if (err) { throw new Error(`Error getting ${name} list: ${err}`) }
+        results.forEach((res, idx) => {
+          results[idx] = `${namespace}${res}`
+        })
+        resolve(results)
+      })
+    })
+
+    log.verbose(`Reading ${keys.length} ${name} models...`)
+    const ret = await Util.readModels(db, keys, Model, name)
+    log.verbose(`Read ${name} models`)
+
+    return ret
   }
 
   /**

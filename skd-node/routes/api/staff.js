@@ -25,6 +25,7 @@ const sendAuditEvent = (type, employee) => {
 router.get('/', (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.GET')
 
+  log.debug('Getting all existing staff')
   let promise = null
   const search = req.query
   if (search.department || search.surname || search.name || search.second_name) {

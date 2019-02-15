@@ -49,7 +49,7 @@ class CardModel {
   * @returns {Promise<CardModel[]>} promise with array of cards
   */
   static readAll() {
-    return Util.scanModels(db, 'card:', CardModel, 'card')
+    return Util.listModels(db, 'cards_all', 'card:', CardModel, 'card')
   }
 
   /**
@@ -102,9 +102,8 @@ class CardModel {
     this.data_ = options
     this.data_.code = parseInt(this.data_.code)
     this.data_.privilege = parseInt(this.data_.privilege)
-    if (!this.data_.user_uuid) {
-      this.data_.user_uuid = ''
-    }
+    if (!this.data_.user_uuid) { this.data_.user_uuid = '' }
+    if (!this.data_.comment) { this.data_.comment = '' }
     this.privilegeModified_ = false
   }
 
@@ -123,23 +122,59 @@ class CardModel {
   get privilege_modified() { return this.privilegeModified_ }
 
   /**
+   * Create new card. Throws error if card with specified code already exists
+   * @return {Promise}  - empty promise on success
+   */
+  async create() {
+    // Check if exists
+    await new Promise((resolve, reject) => {
+      db.exists(`staff:${this.uuid}`, (err, result) => {
+        if (err) {
+          reject(new Error(`Error checking employee for existance in db: ${err}`))
+        } else {
+          if (result === 0) {
+            resolve()
+          } else {
+            const err = new RequestError(400, `Employee ${this.uuid} already exists`)
+            reject(err)
+          }
+        }
+      })
+    })
+
+    // Add to cards list
+    const multi = db.multi()
+    multi.rpush('cards_all', this.code, err => {
+      if (err) { log.error(`Error adding card ${this.code} to cards list: ${err}`) }
+    })
+    return this.record(multi)
+  }
+
+  /**
    * Record card data to data base
+   * @param {Object} [multi] - redis multi object
    * @returns {Promise} empty promise or error
    */
-  record() {
-    return new Promise((resolve, reject) => {
-      db.hmset([
-        `card:${this.code}`,
-        'code', this.code,
-        'privilege', this.privilege,
-        'user_uuid', this.user_uuid,
-        'comment', this.comment
-      ], (err) => {
-        if (err) {
-          reject(new Error(`Error writing card ${code}: ${err}`))
-        } else {
-          resolve()
+  record(multi) {
+    if (!multi) {
+      multi = db.multi()
+    }
+
+    multi.hmset(`card:${this.code}`, this.data_, err => {
+      if (err) { log.error(`Error writing card ${code} data: ${err}`) }
+    })
+
+    return new Promise(resolve => {
+      multi.exec((err, results) => {
+        if (err) { throw new Error(`Error writing card ${code} to db: ${err}`) }
+
+        for (let res of results) {
+          if (res instanceof redis.RedisError) {
+            throw new Error(`Error writing card ${code} to db: ${res}`)
+          }
         }
+
+        resolve()
       })
     })
   }
@@ -162,6 +197,9 @@ class CardModel {
   delete() {
     return new Promise((resolve, reject) => {
       const multi = db.multi()
+      multi.lrem(`cards_all`, 1, this.code, err => {
+        if (err) { log.error(`Error removing card ${code} from cards list: ${err}`) }
+      })
       if (this.user_uuid !== '') {
         multi.hdel(`staff:${this.user_uuid}`, `card:${this.data_.code}`, err => {
           if (err) { log.error(`Error removing staff card attachment card:${this.data_.code}: ${err}`) }

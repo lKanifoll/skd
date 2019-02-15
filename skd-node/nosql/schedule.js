@@ -9,7 +9,6 @@ const config = require('config')
 const intel = require('intel')
 const path = require('path')
 const RequestError = require(path.join(__dirname, '../util/request-error'))
-const Util = require(path.join(__dirname, './util'))
 
 const log = intel.getLogger('REST.MODEL.SCHEDULE')
 const db = redis.createClient(config.redis_main)
@@ -53,13 +52,10 @@ class ScheduleModel {
    * @return {Promise<ScheduleModel[]>} promise with array of all existing schedules
    */
   static async readAll() {
-    const uuids = await new Promise((resolve, reject) => {
-      const found = []
-      Util.scan(db, '0', 'schedule:data:*', found, err => {
-        if (err) { reject(new Error(`Error scanning for schedules: ${err}`)) }
-        else {
-          resolve(found.map(field => field.split(':')[2]))
-        }
+    const uuids = await new Promise(resolve => {
+      db.lrange('schedules_all', 0, -1, (err, results) => {
+        if (err) { throw new Error(`Error getting ${name} list: ${err}`) }
+        resolve(results)
       })
     })
 
@@ -193,7 +189,7 @@ class ScheduleModel {
 
   /**
    * Record schedule data to db. Uses precreated multi if specified
-   * @param  {object} [multi] - redis multi object to write to db or null
+   * @param  {object} [multi] - redis multi object to write to db
    * @return {Promise}       empty promise
    */
   record(multi) {
@@ -261,7 +257,12 @@ class ScheduleModel {
       })
     })
 
-    return this.record()
+    // Add to staff list
+    const multi = db.multi()
+    multi.rpush('schedules_all', this.uuid, err => {
+      if (err) { log.error(`Error adding schedule ${this.uuid} to schedules list: ${err}`) }
+    })
+    return this.record(multi)
   }
 
   /**
@@ -270,6 +271,9 @@ class ScheduleModel {
    */
   delete() {
     const multi = db.multi()
+    multi.lrem('schedules_all', 1, this.uuid, err => {
+      if (err) { log.error(`Error removing schedule ${this.uuid} from schedules list: ${err}`) }
+    })
 
     multi.del(`schedule:data:${this.uuid}`, err => {
       if (err) { log.error(`Error removing schedule ${this.uuid} hash: ${err}`) }

@@ -57,7 +57,7 @@ class AccessPointModel {
    * @return {Promise<AccessPointModel.AccessPointParameters[]>} - promise with array of access points or error
    */
   static readAll() {
-    return Util.scanModels(db, `access_point:`, AccessPointModel, 'access point')
+    return Util.listModels(db, 'access_points_all', `access_point:`, AccessPointModel, 'access point')
   }
 
   /**
@@ -103,6 +103,7 @@ class AccessPointModel {
 
   /**
    * Record access point data to db
+   * @param {Object} [multi] - redis multi object
    * @return {Promise} empty promise or error
    */
   async record(multi) {
@@ -210,7 +211,12 @@ class AccessPointModel {
 
     await this.checkDeviceCollision(this.data_.devices)
 
-    return this.record()
+    // Add to staff list
+    const multi = db.multi()
+    multi.rpush('access_points_all', this.uuid, err => {
+      if (err) { log.error(`Error adding access point ${this.uuid} to list: ${err}`) }
+    })
+    return this.record(multi)
   }
 
   /**
@@ -324,6 +330,9 @@ class AccessPointModel {
    */
   async delete() {
     const multi = await this.detachDevices()
+    multi.lrem(`access_points_all`, 1, this.uuid, err => {
+      if (err) { log.error(`Error deleting access point ${this.uuid} from list: ${err}`) }
+    })
     multi.del(`access_point:${this.uuid}`, err => {
       if (err) { log.error(`Error deleting access point ${this.uuid}: ${err}`) }
     })
