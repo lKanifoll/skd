@@ -1,0 +1,80 @@
+/**
+ * @file     task_config.h
+ * @brief
+ * @details  Copyright (c) 2018-2019 RVI
+ * @author   a.shumov (shumovag@rvigroup.ru)
+ * @since
+ */
+//-------------------------------------------------------------------------------------------------
+#pragma once
+
+//-------------------------------------------------------------------------------------------------
+#include "advanced/entry_point.hpp"
+
+#include <string>
+#include <vector>
+
+//-------------------------------------------------------------------------------------------------
+/**
+ *
+ */
+class TaskConfig
+{
+public:
+  const char* SoftwareVersion() const;
+  const char* SoftwareInfo() const;
+  const char* Usage() const;
+
+  int ParseInputArgs(int argc, const char* const* argv);
+  int CheckInputArgs() const;
+  int ApplyInputArgs();
+  int PrintAboutInfo() const;
+
+  int SetThreadName(const std::string& name) const;
+
+  int TaskOn() const
+  {
+    return TaskOnFlag;
+  }
+  int IsDaemon() const
+  {
+    return (-1 == DaemonMode) ? 1 : 0;
+  }
+
+  struct UserConfigValues;
+  const struct UserConfigValues& Settings() const
+  {
+    return UserConfig;
+  }
+
+private:
+  TaskConfig() = default;
+  ~TaskConfig() = default;
+
+  int SwitchToDaemonMode() const;
+  int SetRuntimeLimit(size_t type, size_t value) const;
+  int SetStackSizeLimit(size_t value) const;
+  int SetVirtualMemoryLimit(size_t value) const;
+  int SetNumberOfFilesLimit(size_t value) const;
+
+  static void SignalHandler(int sig);
+
+  size_t StackSizeLimit = 0;
+  size_t VirtualMemoryLimit = 0;
+  size_t NumberOfFilesLimit = 0;
+
+  int DaemonMode = 0;
+  int TaskOnFlag = 1;
+
+  struct UserConfigValues
+  {
+    std::string MainConfig;
+  } UserConfig;
+
+  friend class EntryPoint<TaskConfig>;
+};
+
+//-------------------------------------------------------------------------------------------------
+using RootEntry = EntryPoint<TaskConfig>;
+
+//-------------------------------------------------------------------------------------------------
