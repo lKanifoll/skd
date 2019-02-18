@@ -1,6 +1,17 @@
+/**
+ * AuditEvent model implementation
+ * @module nosql/event
+ * @see AuditEventModel
+ */
+
 const path = require('path')
 const EventModel = require(path.join(__dirname, './event'))
 
+/**
+ * @class AuditEventModel represents audit event db model
+ * @extends EventModel
+ * @alias AuditEventModel
+ */
 class AuditEventModel extends EventModel
 {
   /**
@@ -14,6 +25,15 @@ class AuditEventModel extends EventModel
    * @property {string} author_id    - event author id
    * @property {string} author_name  - event author short description
    */
+
+  static get EVENTS_DESCRIPTION() {
+    return [
+      { type: 'CREATE', category: 'DATA' },
+      { type: 'DELETE', category: 'DATA' },
+      { type: 'MODIFY_DATA', category: 'DATA' },
+      { type: 'MODIFY_TOKEN', category: 'ACCESS' }
+    ]
+  }
 
   static get TYPE() { return 'audit' }
 

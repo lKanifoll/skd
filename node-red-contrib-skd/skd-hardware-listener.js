@@ -18,7 +18,7 @@ function listener(RED) {
       log.info(`Successfully connected to MQTT`)
 
       client.subscribe(hwTopic, err => {
-        if (err) { log.error(`Error subscribeing to hardware events: ${err}`); return }
+        if (err) { log.error(`Error subscribing to hardware events: ${err}`); return }
 
         node.status({ fill: 'green', shape: 'dot', text: 'connected' })
       })

@@ -16,6 +16,7 @@ db.on('error', err => { log.error(`Redis error: ${err}`) })
 
 const testEvent = {
   "type": "ACCESS REQUEST",
+  category: 'REQUEST',
   "user_type": "staff",
   "user_uuid": "ccfa32d0-17fb-11e9-8e6c-17e0493cbd93",
   "user_name": "Сидоров Иван Петрович",
@@ -27,6 +28,7 @@ const testEvent = {
 
 const testEvent1 = {
   "type": "ACCESS GRANTED",
+  category: 'ALLOWED',
   "user_type": "staff",
   "user_uuid": "ccfa32d0-17fb-11e9-8e6c-17e0493cbd93",
   "user_name": "Сидоров Иван Петрович",
@@ -38,6 +40,7 @@ const testEvent1 = {
 
 const testEvent3 = {
   "type": "ACCESS REQUEST",
+  category: 'REQUEST',
   "user_type": "staff",
   "user_uuid": "ccfa32d0-17fb-11e9-8e6c-17e0493cbd93",
   "user_name": "Сидоров Иван Петрович",

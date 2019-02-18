@@ -10,7 +10,7 @@ const sendAuditEvent = (eventType, point) => {
   // Send audit event
   EventSender.sendEvent({
     type: eventType,
-    object_type: AccessPointModel.TYPE,
+    object_type: AccessPointModel.TYPE,    
     object_id: point.uuid,
     object_name: `ТП "${point.name}"`,
     author_id: 'admin',

@@ -1,5 +1,5 @@
 /**
- * Event model common implementation
+ * Event model abstraction and default implementation
  * @module nosql/event
  * @see EventModel
  */

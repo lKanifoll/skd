@@ -43,16 +43,11 @@ class AccessRequestCreator {
     this.log_.debug(`Handling CARD READ event for card ${event.data} on ${event.device_addr}:${event.subdev_addr}`)
 
     // Get access point and user UUIDs
-    const [deviceUuid, user] = [null, null]
-    try {
-      [deviceUuid, user] = await Promise.all([
-        this.getDeviceAccessPoint(this.config_.serial, event.device_addr, event.subdev_addr),
-        this.getCardUser(event.data)
-      ])
-    } catch(err) {
-      this.log_.error(`Unable to create access request from ${JSON.stringify(event)}: ${err}`)
-      return null
-    }
+    // const [deviceUuid, user] = [null, null]
+    const [deviceUuid, user] = await Promise.all([
+      this.getDeviceAccessPoint(this.config_.serial, event.device_addr, event.subdev_addr),
+      this.getCardUser(event.data)
+    ])
 
     this.activeReader_ = {
       device_uuid: deviceUuid,
@@ -76,6 +71,7 @@ class AccessRequestCreator {
         req_id: requestId,
         timestamp: Math.floor(new Date()/1000),
         type: 'ACCESS REQUEST',
+        category: 'REQUEST',
         user_uuid: user.uuid,
         user_name: user.name,
         card_code: event.data,
@@ -89,11 +85,12 @@ class AccessRequestCreator {
   }
 
   findDeviceKeyByAddr(controller, devAddr) {
-    return new Promise(resolve => {
+    return new Promise((resolve, reject) => {
       const found = []
       Util.scan(this.configDb_, '0', `device_search:${this.config_.serial}:${devAddr}:*`, found, err => {
         if (err) {
-          throw new Error(`Error scanning redis for device ${controller}:${devAddr}: ${err}`)
+          reject(new Error(`Error scanning redis for device ${controller}:${devAddr}: ${err}`))
+          return
         }
 
         if (found.length) {
@@ -112,36 +109,31 @@ class AccessRequestCreator {
   getDeviceId(key) {
     return new Promise(resolve => {
       this.configDb_.get(key, (err, res) => {
-        if (err) { throw new Error(`Error getting device ${controller}:${devAddr} UUID from redis: ${err}`) }
+        if (err) { reject(new Error(`Error getting device ${controller}:${devAddr} UUID from redis: ${err}`)); return }
         resolve(res)
       })
     })
   }
 
   async getAccessPoint(devUuid, subdevAddr) {
-    const uuid = await new Promise(resolve => {
+    const uuid = await new Promise((resolve, reject) => {
       this.configDb_.hget(`device_subdev:${devUuid}:${subdevAddr}`, 'access_point', (err, res) => {
-        if (err) { throw new Error(`Error getting access point for subdevice ${subdevAddr} of device ${devUuid}: ${err}`) }
+        if (err) { reject(new Error(`Error getting access point for subdevice ${subdevAddr} of device ${devUuid}: ${err}`)); return }
         resolve(res)
       })
     })
 
     if (!uuid) { return null }
 
-    this.accessPoint_ = await new Promise(resolve => {
-      this.mainDb_.hgetall(`access_point:${uuid}`, (err, res) => {
-        if (err) { throw new Error(`Error getting access point ${uuid} name: ${err}`) }
-        if (res === null) { throw new Error(`Access point ${uuid} does not exist`) }
-
-        res.subdevices = []
-        Object.keys(res).forEach(key => {
-          if (key.includes('subdevice:')) {
-            const [device, address] = res[key].split(':', 2)
-            res.subdevices.push({ device: device, address: address })
-            delete res[key]
-          }
-        })
-        resolve(res)
+    this.accessPoint_ = await new Promise((resolve, reject) => {
+      this.mainDb_.hmget(`access_point:${uuid}`, 'uuid', 'name', (err, res) => {
+        if (err) { reject(new Error(`Error getting access point ${uuid} name: ${err}`)); return }
+        if (res === null) { reject(new Error(`Access point ${uuid} does not exist`)); return }
+        const ret = {
+          uuid: res[0],
+          name: res[1]
+        }
+        resolve(ret)
       })
     })
 
@@ -185,11 +177,12 @@ class AccessRequestCreator {
       })
 
       multi.exec((err, results) => {
-        if (err) { throw new Error(`Error getting user ${ret.uuid} full name: ${err}`) }
+        if (err) { reject(new Error(`Error getting user ${ret.uuid} full name: ${err}`)); return }
 
         for (let res of results) {
           if (res instanceof redis.RedisError) {
-            throw new Error(`Error getting user ${ret.uuid} full name: ${res}`)
+            reject(Error(`Error getting user ${ret.uuid} full name: ${res}`))
+            return
           }
         }
 
@@ -219,14 +212,19 @@ module.exports = function(RED) {
     node.on('input', msg => {
       const ctx = node.context().global
       creator.createAccessRequest(msg.payload, ++ctx.requestId)
-       .then(request => {
-         if (request === null) {
-           log.error(`Unable to create access request from ${JSON.stringify(msg.payload)}`)
-         } else {
-           msg.payload = request
-           this.send(msg)
-         }
-       })
+        .then(request => {
+          if (request === null) {
+            log.error(`Unable to create access request from ${JSON.stringify(msg.payload)}`)
+          } else {
+            msg.payload = request
+            this.send(msg)
+          }
+        })
+        .catch(err => {
+          const message = `Error creating access request from ${JSON.stringify(msg.payload)}: ${err.message}`
+          log.error(message)
+          node.error(message)
+        })
     })
 
     node.on('close', () => {

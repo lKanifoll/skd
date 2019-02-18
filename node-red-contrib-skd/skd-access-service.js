@@ -34,6 +34,10 @@ module.exports = function(RED) {
       log.debug(`Sending access request: ${message}`)
       client.publish(eventsTopic, message)
     })
+
+    node.on('close', done => {
+      client.end(() => done())
+    })
   }
 
   RED.nodes.registerType('skd-access-service', accessService)

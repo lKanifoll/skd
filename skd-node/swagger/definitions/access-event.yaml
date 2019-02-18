@@ -3,6 +3,7 @@ required:
 - uuid
 - timestamp
 - type
+- category
 - user_type
 - user_uuid
 - user_name
@@ -19,6 +20,10 @@ properties:
     type: string
     minLength: 1
     description: Access event type
+  category:
+    type: string
+    minLength: 1
+    description: Acess event type category
   user_uuid:
     type: string
     minLength: 36

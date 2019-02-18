@@ -1,6 +1,5 @@
 const router = require('express').Router()
 const intel = require('intel')
-const path = require('path')
 const validator = require('validator')
 
 /**
@@ -21,6 +20,10 @@ router.get('/', (req, res) => {
       log.error(`Error getting events by time interval: ${err.message}`)
       res.status(500).json({ success: false, message: err.message})
     })
+})
+
+router.get('/types', (req, res) => {
+  res.status(200).json(req.EventModel.EVENTS_DESCRIPTION)
 })
 
 /**

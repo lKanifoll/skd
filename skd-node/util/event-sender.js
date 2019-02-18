@@ -72,6 +72,16 @@ class EventSender {
    */
   static sendEvent(params) {
     params.timestamp = Math.round((new Date().getTime())/1000)
+    switch(params.type) {
+      case EVENT_TYPE_CREATE:
+      case EVENT_TYPE_DELETE:
+      case EVENT_TYPE_MODIFY_DATA:
+        params.category = 'DATA'
+        break;
+      case EVENT_TYPE_MODIFY_TOKEN:
+        params.category = 'ACCESS'
+        break;
+    }
     const message = JSON.stringify(params)
     client.publish(topic, message, err => {
       if (err) {

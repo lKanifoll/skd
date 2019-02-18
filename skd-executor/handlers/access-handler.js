@@ -147,10 +147,10 @@ class AccessHandler {
       })
     })
 
-    return new Promise(resolve => {
+    return new Promise((resolve, reject) => {
       const ret = []
       multi.exec((err, results) => {
-        if (err) { throw new Error(`Error getting subdevices data: ${err}`) }
+        if (err) { reject(new Error(`Error getting subdevices data: ${err}`)); return }
 
         if (!results.length) { resolve(ret); return }
 

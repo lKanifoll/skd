@@ -167,6 +167,7 @@ export default class Journal {
     }
     m.render(element, 'Найти')
     this.searchDisabled_ = false
+    m.redraw()
   }
 
   async deleteEvents() {

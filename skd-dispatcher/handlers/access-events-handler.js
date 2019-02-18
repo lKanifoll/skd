@@ -160,12 +160,18 @@ class AccessEventsHandler extends AbstractHandler {
     try {
       if (await this.checkHasAccess(event.user_uuid, event.access_point_uuid, event.timestamp)) {
         reply.type = 'ACCESS GRANTED'
+        reply.category = 'ALLOWED'
+        reply.reason = `Достаточные права доступа`
       } else {
         reply.type = 'ACCESS DENIED'
+        reply.category = 'FORBIDDEN'
+        reply.reason = `Недостаточные права доступа`
       }
     } catch (err) {
       log.error(`Error checking user ${event.user_uuid} access through ${event.access_point_uuid}: ${err}`)
       reply.type = 'ACCESS DENIED'
+      reply.category = 'FORBIDDEN'
+      reply.reason = `Ошибка при проверке прав доступа`
     }
     reply.timestamp = Math.floor(new Date()/1000)
 

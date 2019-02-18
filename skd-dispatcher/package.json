@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@types/config": "0.0.34",
+    "@types/luxon": "^1.11.0",
     "@types/mqtt": "^2.5.0",
     "@types/redis": "^2.8.10",
     "@types/uuid": "^3.4.4"

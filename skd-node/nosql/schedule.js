@@ -52,9 +52,9 @@ class ScheduleModel {
    * @return {Promise<ScheduleModel[]>} promise with array of all existing schedules
    */
   static async readAll() {
-    const uuids = await new Promise(resolve => {
+    const uuids = await new Promise((resolve, reject) => {
       db.lrange('schedules_all', 0, -1, (err, results) => {
-        if (err) { throw new Error(`Error getting ${name} list: ${err}`) }
+        if (err) { reject(new Error(`Error getting ${name} list: ${err}`)); return }
         resolve(results)
       })
     })

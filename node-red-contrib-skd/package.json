@@ -16,7 +16,9 @@
     "nodes": {
       "skd-hardware-listener": "skd-hardware-listener.js",
       "skd-access-request": "skd-access-request.js",
-      "skd-access-service": "skd-access-service.js"
+      "skd-access-service": "skd-access-service.js",
+      "skd-access-point": "skd-access-point.js",
+      "skd-hardware-sender": "skd-hardware-sender.js"
     }
   },
   "dependencies": {

@@ -67,6 +67,8 @@ class HwHandler {
         req_id: this.requestId_,
         timestamp: Math.floor(new Date()/1000),
         type: 'ACCESS REQUEST',
+        category: 'REQUEST',
+        reason: `Событие оборудования "${event.type}"`,
         user_uuid: user.uuid,
         user_name: user.name,
         card_code: event.data,

@@ -76,12 +76,13 @@ class CardModel {
 
     return new Promise(resolve => {
       multi.exec((err, results) => {
-        if (err) { throw new Error(`Error checking cards for existance: ${err}`) }
+        if (err) { reject(new Error(`Error checking cards for existance: ${err}`)); return }
 
         let exist = true
         for (let res of results) {
           if (res instanceof redis.RedisError) {
-            throw new Error(`Error checking cards for existance: ${res}`)
+            reject(new Error(`Error checking cards for existance: ${res}`))
+            return
           }
           if (res === 0) {
             exist = false
@@ -164,13 +165,14 @@ class CardModel {
       if (err) { log.error(`Error writing card ${code} data: ${err}`) }
     })
 
-    return new Promise(resolve => {
+    return new Promise((resolve, reject) => {
       multi.exec((err, results) => {
-        if (err) { throw new Error(`Error writing card ${code} to db: ${err}`) }
+        if (err) { reject(new Error(`Error writing card ${code} to db: ${err}`)); return }
 
         for (let res of results) {
           if (res instanceof redis.RedisError) {
-            throw new Error(`Error writing card ${code} to db: ${res}`)
+            reject(new Error(`Error writing card ${code} to db: ${res}`))
+            return
           }
         }
 
