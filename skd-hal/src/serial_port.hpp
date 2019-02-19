@@ -15,6 +15,7 @@
 
 #include <array>
 #include <atomic>
+#include <functional>
 #include <list>
 #include <map>
 #include <mutex>
@@ -77,27 +78,14 @@ public:
 private:
   int ParseHwSettings(const Json::Value& jsonConfig)
   {
-    Json::Value jsonValue;
-
     try
     {
-      jsonValue = jsonConfig.get("device", Json::Value());
-      HwSettings.device = jsonValue.asString();
-
-      jsonValue = jsonConfig.get("baudrate", Json::Value());
-      HwSettings.baudrate = jsonValue.asString();
-
-      jsonValue = jsonConfig.get("byteWidth", Json::Value());
-      HwSettings.byteWidth = jsonValue.asString();
-
-      jsonValue = jsonConfig.get("parity", Json::Value());
-      HwSettings.parity = jsonValue.asString();
-
-      jsonValue = jsonConfig.get("stopbits", Json::Value());
-      HwSettings.stopbits = jsonValue.asString();
-
-      jsonValue = jsonConfig.get("flowControl", Json::Value());
-      HwSettings.flowControl = jsonValue.asString();
+      HwSettings.device = jsonConfig.get("device", Json::Value()).asString();
+      HwSettings.baudrate = jsonConfig.get("baudrate", Json::Value()).asString();
+      HwSettings.byteWidth = jsonConfig.get("byteWidth", Json::Value()).asString();
+      HwSettings.parity = jsonConfig.get("parity", Json::Value()).asString();
+      HwSettings.stopbits = jsonConfig.get("stopbits", Json::Value()).asString();
+      HwSettings.flowControl = jsonConfig.get("flowControl", Json::Value()).asString();
     }
     catch (std::exception& e)
     {
@@ -180,7 +168,7 @@ private:
     }
     else
     {
-      PDEBUG("Read %u bytes\n", read_bytes);
+      PDEBUG("Read %lu bytes\n", read_bytes);
       if (ExternalReadCallback)
         ExternalReadCallback(InputArray.data(), read_bytes);
       StartAsyncRead();
