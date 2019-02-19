@@ -3,6 +3,7 @@ required:
 - uuid
 - timestamp
 - type
+- category
 - object_type
 - object_id
 - object_name
@@ -15,11 +16,15 @@ properties:
     minLength: 36
     maxLength: 36
   timestamp:
-    type: integer    
+    type: integer
   type:
     type: string
     minLength: 1
     description: Audit event type
+  category:
+    type: string
+    minLength: 1
+    description: Audit event type category
   object_type:
     type: string
     minLength: 1

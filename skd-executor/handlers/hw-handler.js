@@ -63,15 +63,26 @@ class HwHandler {
 
     if (ok) {
       this.log_.debug(`Got access creds: ${this.accessPoint_.uuid} (${this.accessPoint_.name}), ${user.uuid} (${user.name})`)
+      let from = '', to = ''
+      const active = `${deviceUuid}:${event.subdev_addr}`
+      if (this.accessPoint_.side_a_reader === active) {
+        from = this.accessPoint_.side_a_terra
+        to = this.accessPoint_.side_b_terra
+      } else {
+        from = this.accessPoint_.side_b_terra
+        to = this.accessPoint_.side_a_terra
+      }
       const accessRequest = {
         req_id: this.requestId_,
-        timestamp: Math.floor(new Date()/1000),
+        timestamp: new Date().getTime(),
         type: 'ACCESS REQUEST',
         category: 'REQUEST',
         reason: `Событие оборудования "${event.type}"`,
         user_uuid: user.uuid,
         user_name: user.name,
         card_code: event.data,
+        from: from,
+        to: to,
         access_point_uuid: this.accessPoint_.uuid,
         access_point_name: `ТП "${this.accessPoint_.name}"`
       }
@@ -79,32 +90,17 @@ class HwHandler {
     }
   }
 
-  findDeviceKeyByAddr(controller, devAddr) {
-    return new Promise(resolve => {
-      const found = []
-      Util.scan(configDb, '0', `device_search:${config.serial}:${devAddr}:*`, found, err => {
-        if (err) {
-          throw new Error(`Error scanning redis for device ${controller}:${devAddr}: ${err}`)
-        }
+  findDeviceByAddr(controller, devAddr) {
+    return new Promise((resolve, reject) => {
+      configDb.get(`device_search:${config.serial}:${devAddr}`, (err, res) => {
+        if (err) { reject(new Error(`Error getting device ${controller}:${devAddr}: ${err}`)); return }
 
-        if (found.length) {
-          if (found.length > 1) {
-            this.log_.warn(`More than one device found on controller ${controller} with the same address ${devAddr}: ${JSON.stringify(found)}`)
-          }
-          resolve(found[0])
+        if (res) {
+          resolve(res)
         } else {
           this.log_.warn(`Device ${controller}:${devAddr} was not found in db!`)
           resolve(null)
         }
-      })
-    })
-  }
-
-  getDeviceId(key) {
-    return new Promise(resolve => {
-      configDb.get(key, (err, res) => {
-        if (err) { throw new Error(`Error getting device ${controller}:${devAddr} UUID from redis: ${err}`) }
-        resolve(res)
       })
     })
   }
@@ -138,10 +134,7 @@ class HwHandler {
   }
 
   async getDeviceAccessPoint(controller, devAddr, subdevAddr) {
-    const key = await this.findDeviceKeyByAddr(controller, devAddr)
-    if (key === null) { return null }
-
-    const uuid = await this.getDeviceId(key)
+    const uuid = await this.findDeviceByAddr(controller, devAddr)
     if (uuid === null) { return null }
 
     await this.getAccessPoint(uuid, subdevAddr)

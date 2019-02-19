@@ -10,7 +10,7 @@ export default class AccessEventModel {
   static find(from, to) {
     cache = []
     latestTime = new Date(0)
-    return m.request({ method: 'GET', url: `/api/v1/access_events`, data: { from: Math.round(from/1000), to: Math.round(to/1000) } })
+    return m.request({ method: 'GET', url: `/api/v1/access_events`, data: { from: from.getTime(), to: to.getTime() } })
       .then(events => {
         cache = events.map(event => {
           const model = new AccessEventModel(event)
@@ -27,7 +27,7 @@ export default class AccessEventModel {
   }
 
   static findMore(from, to) {
-    return m.request({ method: 'GET', url: `/api/v1/access_events`, data: { from: Math.round(from/1000), to: Math.round(to/1000) } })
+    return m.request({ method: 'GET', url: `/api/v1/access_events`, data: { from: from.getTime(), to: to.getTime() } })
       .then(events => {
         const models = events.map(event => new AccessEventModel(event))
         models.reverse().forEach(model => {
@@ -62,8 +62,8 @@ export default class AccessEventModel {
 
   constructor(data) {
     this.data_ = data
-    this.dateTime_ = new Date(this.data_.timestamp*1000)
-    this.timeString_ = this.dateTime_.toLocaleString()
+    this.dateTime_ = new Date(parseInt(this.data_.timestamp))
+    this.timeString_ = this.dateTime_.toLocaleString() + '-' + this.dateTime_.getMilliseconds()
     this.checked_ = false
     this.humanType_ = this.data_.type
     this.rowClass_ = ''

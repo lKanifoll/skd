@@ -71,7 +71,7 @@ class EventSender {
    * @param  {EventSender.EventParameters} params - event parameters
    */
   static sendEvent(params) {
-    params.timestamp = Math.round((new Date().getTime())/1000)
+    params.timestamp = Math.round(new Date().getTime())
     switch(params.type) {
       case EVENT_TYPE_CREATE:
       case EVENT_TYPE_DELETE:

@@ -34,3 +34,5 @@
   $ref: './events_types.yaml'
 /access_events/{uuid}:
   $ref: './access_events-uuid.yaml'
+/info:
+  $ref: './info.yaml'

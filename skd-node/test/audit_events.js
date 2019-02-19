@@ -21,7 +21,7 @@ const testEvent = {
   "object_name": "Сидоров Иван Петрович",
   "author_id": "admin",
   "author_name": "admin",
-  "timestamp": "1547561623",
+  "timestamp": "1547561623000",
   "uuid": "c4281990-18cf-11e9-829d-ad24a6ffd97e"
 }
 
@@ -32,7 +32,7 @@ const testEvent1 = {
   "object_name": "Сидоров Иван Петрович",
   "author_id": "admin",
   "author_name": "admin",
-  "timestamp": "1547561651",
+  "timestamp": "1547561651000",
   "uuid": "58eded3d-f58e-487f-9d8d-7d3d0db56265"
 }
 
@@ -43,7 +43,7 @@ const testEvent3 = {
   "object_name": "Сидоров Иван Петрович",
   "author_id": "admin",
   "author_name": "admin",
-  "timestamp": "154756777",
+  "timestamp": "154756777000",
   "uuid": "a825f996-fe73-48b9-accb-9c2f4c835340"
 }
 
@@ -87,7 +87,7 @@ describe('audit_events', () => {
   })
 
   it('should get audit events in time interval in reverse order on /api/v1/audit_events?from=<unix_time>&to=<unix_time> GET', done => {
-    chai.request(server).get(`/api/v1/audit_events?from=1547561500&to=1547561823`).end((err, res) => {
+    chai.request(server).get(`/api/v1/audit_events?from=1547561500000&to=1547561823000`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -141,7 +141,7 @@ describe('audit_events', () => {
   })
 
   it('should delete audit events in time interval on /api/v1/audit_events?from=<unix_time>$to=<unix_time> DELETE' , done => {
-    chai.request(server).delete(`/api/v1/audit_events?from=1547561500&to=1547561823`).end((err, res) => {
+    chai.request(server).delete(`/api/v1/audit_events?from=1547561500000&to=1547561823000`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -154,7 +154,7 @@ describe('audit_events', () => {
   })
 
   it('should get zero number of audit events in time interval on /api/v1/audit_events?from=<unix_time>&to=<unix_time> GET', done => {
-    chai.request(server).get(`/api/v1/audit_events?from=1547561500&to=1547561823`).end((err, res) => {
+    chai.request(server).get(`/api/v1/audit_events?from=1547561500000&to=1547561823000`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

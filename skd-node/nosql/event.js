@@ -34,8 +34,8 @@ class EventModel {
 
   /**
    * Find events happened in specified time interval
-   * @param  {number} from - unix timestamp to search from (inclusive)
-   * @param  {number} to   - unix timestamp to search to (inclusive)
+   * @param  {number} from - UTC unix timestamp in milliseconds to search from (inclusive)
+   * @param  {number} to   - UTC unix timestamp in milliseconds to search to (inclusive)
    * @return {Promise<EventModel[]>}      promise with found events
    */
   static findByTimeInterval(from, to) {
@@ -53,8 +53,8 @@ class EventModel {
 
   /**
    * Find events UUIDs happened in specified time interval
-   * @param  {number} from - unix timestamp to search from (inclusive)
-   * @param  {number} to   - unix timestamp to search to (inclusive)
+   * @param  {number} from - UTC unix timestamp in milliseconds to search from (inclusive)
+   * @param  {number} to   - UTC unix timestamp in milliseconds to search to (inclusive)
    * @return {Promise<string[]>}      promise found events UUIDs
    */
   static findIdsByTimeInterval(from, to) {
@@ -63,8 +63,8 @@ class EventModel {
 
   /**
    * Delete events by time interval
-   * @param  {number} from - unix timestamp to search from (inclusive)
-   * @param  {number} to   - unix timestamp to search to (inclusive)
+   * @param  {number} from - UTC unix timestamp in milliseconds to search from (inclusive)
+   * @param  {number} to   - UTC unix timestamp in milliseconds to search to (inclusive)
    * @return {Promise<number>}      promise with number of deleted events
    */
   static async deleteByTimeInterval(from, to) {
@@ -121,6 +121,7 @@ class EventModel {
    */
   constructor(params) {
     this.data_ = params
+    this.data_.timestamp = parseInt(this.data_.timestamp)
   }
 
   /** @type {string} */

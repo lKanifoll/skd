@@ -54,7 +54,7 @@ class DemoGenerator {
     }
 
     const event = {
-      time: Math.floor(new Date()/1000),
+      timestamp: new Date().getTime(),
       type: 'CARD READ',
       data: card.code,
       device_addr: this.devices_[0].address,
@@ -88,7 +88,8 @@ class DemoGenerator {
       { path: '/api/v1/staff', objects: this.staff_ },
       { path: '/api/v1/access_profiles', objects: [this.profile_] },
       { path: '/api/v1/schedules', objects: [this.schedule_] },
-      { path: '/api/v1/access_points', objects: this.accessPoints_ }
+      { path: '/api/v1/access_points', objects: this.accessPoints_ },
+      { path: '/api/v1/devices', objects: this.devices_ }
     ]
     data.forEach(item => {
       item.objects.forEach(obj => {
@@ -131,13 +132,19 @@ class DemoGenerator {
     const subdevices = device.subdevices
     delete device.subdevices
 
-    multi.set(`device_search:${device.controller}:${device.address}:${device.uuid}`, device.uuid, err => {
+    multi.rpush(`devices_all`, device.uuid, err => {
+      if (err) { console.error(`Error adding device ${device.uuid} to devices list: ${err}`) }
+    })
+    multi.set(`device_search:${device.controller}:${device.address}`, device.uuid, err => {
       if (err) { console.error(`Error writing device ${device.name} search key: ${err}`) }
     })
     multi.hmset(`device:${device.uuid}`, device, err => {
       if (err) { console.error(`Error setting device:${device.uuid}: ${err}`) }
     })
     subdevices.forEach(subdev => {
+      multi.rpush(`device_subdevs_all:${device.uuid}`, subdev.address, err => {
+        if (err) { console.error(`Error adding device ${device.uuid} subdevice ${subdev.address} to subdevs list: ${err}`) }
+      })
       multi.hmset(`device_subdev:${device.uuid}:${subdev.address}`, subdev, err => {
         if (err) { console.error(`Error writing device ${device.uuid} subdevice data: ${err}`) }
       })
@@ -163,7 +170,7 @@ class DemoGenerator {
 
   deleteDevice(device) {
     const multi = db.multi()
-    multi.del(`device_search:${device.controller}:${device.address}:${device.uuid}`, err => {
+    multi.del(`device_search:${device.controller}:${device.address}`, err => {
       if (err) { console.error(`Error deleting device ${device.name} search key: ${err}`) }
     })
     multi.del(`device:${device.uuid}`, err => {
@@ -174,6 +181,10 @@ class DemoGenerator {
         if (err) { console.error(`Error deleting device ${device.uuid} subdevice data: ${err}`) }
       })
     })
+    multi.del(`device_subdevs_all:${device.uuid}`, err => {
+      if (err) { log.error(`Error deleting device ${device.uuid} subdevices list: ${err}`) }
+    })
+    multi.lrem(`device_uuid`, 1, device.uuid)
 
     return new Promise((resolve, reject) => {
       multi.exec((err, results) => {
@@ -202,9 +213,13 @@ class DemoGenerator {
 
   deleteDevices() {
     const promises = this.devices_.map(device => {
-      this.deleteDevice(device)
+      return this.sendData('DELETE', `/api/v1/devices/${device.uuid}`, '')
     })
 
+    // const promises = this.devices_.map(device => {
+    //   this.deleteDevice(device)
+    // })
+    //
     return Promise.all(promises)
   }
 

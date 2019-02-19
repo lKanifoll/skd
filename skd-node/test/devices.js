@@ -47,13 +47,19 @@ function writeDevice(device) {
   const subdevices = device.subdevices
   delete device.subdevices
 
-  multi.set(`device_search:${device.controller}:${device.address}:${device.uuid}`, device.uuid, err => {
-    if (err) { log.error(`Error writing device ${device.name} search key: ${err}`) }
+  multi.rpush(`devices_all`, device.uuid, err => {
+    if (err) { log.error(`Error adding device ${device.uuid} to devices list: ${err}`) }
   })
   multi.hmset(`device:${device.uuid}`, device, err => {
     if (err) { log.error(`Error setting device:${device.uuid}: ${err}`) }
   })
+  multi.set(`device_search:${device.controller}:${device.address}`, device.uuid, err => {
+    if (err) { console.error(`Error writing device ${device.name} search key: ${err}`) }
+  })
   subdevices.forEach(subdev => {
+    multi.rpush(`device_subdevs_all:${device.uuid}`, subdev.address, err => {
+      if (err) { log.error(`Error adding ${device.uuid}:${subdev.address} to subdevs list: ${err}`) }
+    })
     multi.hmset(`device_subdev:${device.uuid}:${subdev.address}`, subdev, err => {
       if (err) { log.error(`Error writing device ${device.uuid} subdevice data: ${err}`) }
     })

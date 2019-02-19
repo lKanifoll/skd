@@ -10,6 +10,8 @@ module.exports = function(RED) {
     const commandsTopic = '/' + config.serial + config.access_commands_topic
     const eventsTopic = '/' + config.serial + config.access_events_topic
 
+    const msgMap = {}
+
     const client = mqtt.connect(config.mqtt_server)
     node.status({ fill: 'yellow', shape: 'ring', text: 'disconnected' })
 
@@ -26,11 +28,21 @@ module.exports = function(RED) {
 
     client.on('message', (_topic, message) => {
       log.debug(`Got access command: ${message}`)
-      node.send({ payload: JSON.parse(message) })
+      const resp = JSON.parse(message)
+      const payload = msgMap[resp.req_id]
+      delete msgMap[resp.req_id]
+      if (payload) {
+        payload.access_response = resp
+        node.send({ payload: payload })
+      } else {
+        log.warn(`Unexpected or late access response received: ${message}`)
+      }
     })
 
     node.on('input', msg => {
-      const message = JSON.stringify(msg.payload)
+      const message = JSON.stringify(msg.payload.access_request)
+      // setTimeout(() => {}, 10000)
+      msgMap[msg.payload.access_request.req_id.toString()] = msg.payload
       log.debug(`Sending access request: ${message}`)
       client.publish(eventsTopic, message)
     })

@@ -53,7 +53,7 @@ class AccessEventsHandler extends AbstractHandler {
           for (let idx = 0; idx < intervals.length; idx += 2) {
             const from = DateTime.fromFormat(intervals[idx], 'h:ss')
             const to = DateTime.fromFormat(intervals[idx+1], 'h:ss')
-            if (!to.isValid || !to.isValid) { continue }
+            if (!to.isValid || !from.isValid) { continue }
 
             if (from <= now && now <= to) {
               hasAccess = true
@@ -69,7 +69,7 @@ class AccessEventsHandler extends AbstractHandler {
 
   async checkHasAccess(userUuid, apUuid, timestamp) {
     // Deny access if event is too late
-    if (Math.floor(new Date()/1000) - timestamp > 3) {
+    if (new Date().getTime() - timestamp > 3000) {
       return false
     }
 
@@ -152,6 +152,8 @@ class AccessEventsHandler extends AbstractHandler {
       user_uuid: event.user_uuid,
       user_name: event.user_name,
       card_code: event.card_code,
+      from: event.from,
+      to: event.to,
       access_point_uuid: event.access_point_uuid,
       access_point_name: event.access_point_name,
     }
@@ -173,7 +175,7 @@ class AccessEventsHandler extends AbstractHandler {
       reply.category = 'FORBIDDEN'
       reply.reason = `Ошибка при проверке прав доступа`
     }
-    reply.timestamp = Math.floor(new Date()/1000)
+    reply.timestamp = new Date().getTime()
 
     const message = JSON.stringify(reply)
     log.info(`Sending ${reply.type} for ${event.user_uuid} through ${event.access_point_uuid}`)

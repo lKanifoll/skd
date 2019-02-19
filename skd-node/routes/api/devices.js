@@ -5,6 +5,7 @@ const validator = require('validator')
 const config = require('config')
 const DeviceModel = require(path.join(__dirname, '../../nosql/device'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+const RequestError = require(path.join(__dirname, '../../util/request-error'))
 
 /**
  * Returns all devices in system [{device}, ...]
@@ -111,10 +112,14 @@ router.delete('/:uuid', (req, res) => {
     return
   }
 
+  log.debug(`Deleting device ${req.params.uuid}`)
   DeviceModel.findById(req.params.uuid)
     .then(device => {
-      log.debug(`Deleting device ${device.uuid}`)
-      return device.delete().then(() => device)
+      if (device) {
+        return device.delete().then(() => device)
+      } else {
+        throw new RequestError(404, `Device ${req.params.uuid} does not exist`)
+      }
     })
     .then(device => {
       log.info(`Successfully deleted device ${req.params.uuid}`)
@@ -130,8 +135,9 @@ router.delete('/:uuid', (req, res) => {
       res.status(200).json({ success: true })
     })
     .catch(err => {
+      if (!err.status) { err.status = 500 }
       log.error(`Error deleting device ${req.params.uuid}: ${err.message}`)
-      res.status(500).json({ success: false, message: err.message })
+      res.status(err.status).json({ success: false, message: err.message })
     })
 })
 

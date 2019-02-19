@@ -5,12 +5,12 @@ get:
     in: query
     required: true
     type: integer
-    description: Unix timestamp to get events happened since (inclusive)
+    description: UTC unix timestamp in milliseconds to get events happened since (inclusive)
   - name: to
     in: query
-    required: true
+    required: false
     type: integer
-    description: Unix timestamp to get events happened before (inclusive)
+    description: UTC unix timestamp in milliseconds to get events happened before (inclusive)
   responses:
     200:
       description: Successfully returned events happened in specified time period

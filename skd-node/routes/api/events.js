@@ -8,10 +8,13 @@ const validator = require('validator')
 router.get('/', (req, res) => {
   const log = intel.getLogger('REST.API.EVENTS.GET')
 
-  const from = new Date(req.query.from*1000)
-  const to   = new Date(req.query.to*1000)
+  const from = new Date(req.query.from)
+  let to     = new Date()
+  if (req.query.to) {
+    to = new Date(req.query.to)
+  }
   log.debug(`Getting events from ${from.toLocaleString()} to ${to.toLocaleString()}`)
-  req.EventModel.findByTimeInterval(req.query.from, req.query.to)
+  req.EventModel.findByTimeInterval(from.getTime(), to.getTime())
     .then(events => {
       log.debug(`Sending ${events.length} events`)
       res.status(200).json(events.map(event => event.json()))
@@ -56,10 +59,13 @@ router.get('/:uuid', (req, res) => {
 router.delete('/', (req, res) => {
   const log = intel.getLogger('REST.API.EVENTS.DELETE')
 
-  const from = new Date(req.query.from*1000)
-  const to = new Date(req.query.to*1000)
+  const from = new Date(req.query.from)
+  let to     = new Date()
+  if (req.query.to) {
+    to = new Date(req.query.to)
+  }
   log.debug(`Deleting events from ${from.toLocaleString()} to ${to.toLocaleString()}`)
-  req.EventModel.deleteByTimeInterval(req.query.from, req.query.to)
+  req.EventModel.deleteByTimeInterval(from.getTime(), to.getTime())
     .then(number => {
       log.info(`Successfully deleted ${number} events`)
       res.status(200).json({ success: true })

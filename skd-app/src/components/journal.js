@@ -118,13 +118,13 @@ export default class Journal {
     if (this.audit_) {
       const from = AuditEventModel.getLatestCachedTime()
       const to = new Date()
-      promises.push(AuditEventModel.findMore(from.setSeconds(from.getSeconds()), to))
+      promises.push(AuditEventModel.findMore(from.setMilliseconds(from.getMilliseconds()), to))
     }
 
     if (this.access_) {
       const from = AccessEventModel.getLatestCachedTime()
       const to = new Date()
-      promises.push(AccessEventModel.findMore(from.setSeconds(from.getSeconds()), to))
+      promises.push(AccessEventModel.findMore(from.setMilliseconds(from.getMilliseconds()), to))
     }
 
     Promise.all(promises)
@@ -152,12 +152,12 @@ export default class Journal {
       m.render(element, m('span.spinner-grow.spinner-grow-sm'))
 
       if (this.audit_) {
-        const events = await AuditEventModel.find(0, new Date())
+        const events = await AuditEventModel.find(new Date(0), new Date())
         this.auditEvents_ = events
       }
 
       if (this.access_) {
-        const events = await AccessEventModel.find(0, new Date())
+        const events = await AccessEventModel.find(new Date(0), new Date())
         this.accessEvents_ = events
       }
 

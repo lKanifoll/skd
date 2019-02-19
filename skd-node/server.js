@@ -17,6 +17,7 @@ const access_points = require(path.join(__dirname, 'routes/api/access_points'))
 const access_profiles = require(path.join(__dirname, 'routes/api/access_profiles'))
 const events = require(path.join(__dirname, 'routes/api/events'))
 const schedules = require(path.join(__dirname, 'routes/api/schedules'))
+const info = require(path.join(__dirname, 'routes/api/info'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -69,6 +70,7 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
   app.use('/api/v1/access_events', (req, _res, next) => { req.EventModel = AccessEventModel; next() })
   app.use('/api/v1/access_events', events)
   app.use('/api/v1/schedules', schedules)
+  app.use('/api/v1/info', info)
 
   // Error handling
   app.use((err, _req, res, _next) => {

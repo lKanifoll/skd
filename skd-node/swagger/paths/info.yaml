@@ -1,0 +1,7 @@
+get:
+  description: Get controller info
+  responses:
+    200:
+      description: Returns controller description
+      schema:
+        $ref: '../definitions/info.yaml'

@@ -27,7 +27,7 @@ class AccessHandler {
         await this.onAccessGranted()
         break
         case 'ACCESS DENIED':
-        this.log_.warn(`Permission denied on acces point ${event.access_point_uuid}`)
+        this.log_.warn(`Permission denied on access point ${event.access_point_uuid}`)
         await this.onAccessDenied()
         break
         default:

@@ -23,7 +23,7 @@ process.on('SkdClose', () => {
 
 class SubdeviceModel {
   static async readAll(deviceUuid) {
-    const models = await Util.scanModels(db, `device_subdev:${deviceUuid}:`, SubdeviceModel, 'subdevice')
+    const models = await Util.listModels(db, `device_subdevs_all:${deviceUuid}`, `device_subdev:${deviceUuid}:`, SubdeviceModel, 'subdevice')
     models.forEach(model => { model.device = deviceUuid })
     return models
   }
@@ -57,6 +57,9 @@ class SubdeviceModel {
   }
 
   delete(multi) {
+    multi.lrem(`device_subdevs_all:${this.deviceUuid_}`, 1, this.data_.address, err => {
+      if (err) { log.error(`Error deleting subdevice ${this.deviceUuid_}:${this.data_.address} from subdevs list: ${err}`) }
+    })
     multi.del(`device_subdev:${this.deviceUuid_}:${this.data_.address}`, err => {
       if (err) { log.error(`Error deleting subdevice ${this.deviceUuid_}:${this.data_.address}: ${err}`) }
     })
@@ -93,7 +96,7 @@ class DeviceModel {
    * @return {Promise<DeviceModel[]>} promise with array of devices or error
    */
   static async readAll() {
-    const models = await Util.scanModels(db, 'device:', DeviceModel, 'device')
+    const models = await Util.listModels(db, 'devices_all', 'device:', DeviceModel, 'device')
     await Promise.all(models.map(model => model.readSubdevices()))
     return models
   }
@@ -172,7 +175,7 @@ class DeviceModel {
   get access_point() { return this.data_.access_point }
 
   async readSubdevices() {
-    this.subdevices_ = await SubdeviceModel.readAll(this.uuid)
+    this.subdevices_ = await SubdeviceModel.readAll(this.data_.uuid)
   }
 
   /**
@@ -196,9 +199,9 @@ class DeviceModel {
   record() {
     const multi = db.multi()
 
-    multi.set(`device_search:${this.controller}:${this.address}:${this.uuid}`, this.uuid, err => {
-      if (err) { log.error(`Error recording device search key: ${err}`) }
-    })
+    // multi.set(`device_search:${this.controller}:${this.address}:${this.uuid}`, this.uuid, err => {
+    //   if (err) { log.error(`Error recording device search key: ${err}`) }
+    // })
 
     multi.hmset(`device:${this.uuid}`, this.data_, err => {
       if (err) { log.error(`Error recording device ${this.uuid} data: ${err}`) }
@@ -232,16 +235,22 @@ class DeviceModel {
   delete() {
     const multi = db.multi()
 
-    multi.del(`device_search:${this.controller}:${this.address}:${this.uuid}`, err => {
+    multi.del(`device_search:${this.controller}:${this.address}`, err => {
       if (err) { log.error(`Error deleting device ${this.uuid} search key: ${err}`) }
     })
-
+    multi.lrem(`devices_all`, 1, this.uuid, err => {
+      if (err) { log.error(`Error deleting device ${this.uuid} from devices list: ${err}`) }
+    })
     multi.del(`device:${this.uuid}`, err => {
       if (err) { log.error(`Error deleteting device ${this.uuid} data: ${err}`) }
     })
 
     this.subdevices_.forEach(subdev => {
       subdev.delete(multi)
+    })
+
+    multi.del(`device_subdevs_all:${this.uuid}`, err => {
+      if (err) { log.error(`Error deleting device ${this.uuid} subdevices list: ${err}`) }
     })
 
     return new Promise((resolve, reject) => {

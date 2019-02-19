@@ -43,7 +43,6 @@ class AccessRequestCreator {
     this.log_.debug(`Handling CARD READ event for card ${event.data} on ${event.device_addr}:${event.subdev_addr}`)
 
     // Get access point and user UUIDs
-    // const [deviceUuid, user] = [null, null]
     const [deviceUuid, user] = await Promise.all([
       this.getDeviceAccessPoint(this.config_.serial, event.device_addr, event.subdev_addr),
       this.getCardUser(event.data)
@@ -67,14 +66,26 @@ class AccessRequestCreator {
 
     if (ok) {
       this.log_.debug(`Got access creds: ${this.accessPoint_.uuid} (${this.accessPoint_.name}), ${user.uuid} (${user.name})`)
+      let from = '', to = ''
+      const active = `${deviceUuid}:${event.subdev_addr}`
+      if (this.accessPoint_.side_a_reader === active) {
+        from = this.accessPoint_.side_a_terra
+        to = this.accessPoint_.side_b_terra
+      } else {
+        from = this.accessPoint_.side_b_terra
+        to = this.accessPoint_.side_a_terra
+      }
       const accessRequest = {
         req_id: requestId,
-        timestamp: Math.floor(new Date()/1000),
+        timestamp: new Date().getTime(),
         type: 'ACCESS REQUEST',
         category: 'REQUEST',
+        reason: `Событие оборудования "${event.type}"`,
         user_uuid: user.uuid,
         user_name: user.name,
         card_code: event.data,
+        from: from,
+        to: to,
         access_point_uuid: this.accessPoint_.uuid,
         access_point_name: `ТП "${this.accessPoint_.name}"`
       }
@@ -84,33 +95,17 @@ class AccessRequestCreator {
     return null
   }
 
-  findDeviceKeyByAddr(controller, devAddr) {
+  findDeviceByAddr(controller, devAddr) {
     return new Promise((resolve, reject) => {
-      const found = []
-      Util.scan(this.configDb_, '0', `device_search:${this.config_.serial}:${devAddr}:*`, found, err => {
-        if (err) {
-          reject(new Error(`Error scanning redis for device ${controller}:${devAddr}: ${err}`))
-          return
-        }
+      this.configDb_.get(`device_search:${this.config_.serial}:${devAddr}`, (err, res) => {
+        if (err) { reject(new Error(`Error getting device ${controller}:${devAddr}: ${err}`)); return }
 
-        if (found.length) {
-          if (found.length > 1) {
-            this.log_.warn(`More than one device found on controller ${controller} with the same address ${devAddr}: ${JSON.stringify(found)}`)
-          }
-          resolve(found[0])
+        if (res) {
+          resolve(res)
         } else {
           this.log_.warn(`Device ${controller}:${devAddr} was not found in db!`)
           resolve(null)
         }
-      })
-    })
-  }
-
-  getDeviceId(key) {
-    return new Promise(resolve => {
-      this.configDb_.get(key, (err, res) => {
-        if (err) { reject(new Error(`Error getting device ${controller}:${devAddr} UUID from redis: ${err}`)); return }
-        resolve(res)
       })
     })
   }
@@ -141,10 +136,7 @@ class AccessRequestCreator {
   }
 
   async getDeviceAccessPoint(controller, devAddr, subdevAddr) {
-    const key = await this.findDeviceKeyByAddr(controller, devAddr)
-    if (key === null) { return null }
-
-    const uuid = await this.getDeviceId(key)
+    const uuid = await this.findDeviceByAddr(controller, devAddr)
     if (uuid === null) { return null }
 
     await this.getAccessPoint(uuid, subdevAddr)
@@ -214,9 +206,9 @@ module.exports = function(RED) {
       creator.createAccessRequest(msg.payload, ++ctx.requestId)
         .then(request => {
           if (request === null) {
-            log.error(`Unable to create access request from ${JSON.stringify(msg.payload)}`)
+            log.warn(`Unable to create access request from ${JSON.stringify(msg.payload)}`)
           } else {
-            msg.payload = request
+            msg.payload.access_request = request
             this.send(msg)
           }
         })

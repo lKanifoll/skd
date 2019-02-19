@@ -67,6 +67,15 @@ class Util {
     return Util.readModels(db, found, Model, name)
   }
 
+  /**
+   * Get all ids from list and read models from db
+   * @param  {Object}  db                 - redis client
+   * @param  {string}  list               - ids list name
+   * @param  {string}  namespace          - model data namespace
+   * @param  {function}  Model            - model constructor
+   * @param  {string}  [name='object']    - model instance name for error message
+   * @return {Promise<Model[]>}           promise with array of models instances
+   */
   static async listModels(db, list, namespace, Model, name) {
     log.verbose(`Reading ${name} list (${list})`)
     const keys = await new Promise(resolve => {
