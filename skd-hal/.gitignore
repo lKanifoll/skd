@@ -19,6 +19,7 @@ install-sh
 output.*
 traces.*
 .dirstamp
+compile.hcd
 
 autom4te*
 .deps*

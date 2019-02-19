@@ -16,9 +16,20 @@ AC_LANG_PUSH([C++])
   AC_CHECK_LIB(jsoncpp, _ZN4Json6ReaderC1Ev, , [AC_MSG_ERROR([*** libjsoncpp is missing ***])])
 AC_LANG_POP([C++])
 
+AC_LANG_PUSH([C++])
+  AC_CHECK_HEADERS([boost/asio.hpp], , [AC_MSG_ERROR([unable to find libboost headers])])
+  AC_CHECK_HEADERS([boost/bind.hpp], , [AC_MSG_ERROR([unable to find libboost headers])])
+  AC_CHECK_LIB(boost_system, _ZN5boost6system6throwsE, , [AC_MSG_ERROR([*** libboost_system is missing ***])])
+AC_LANG_POP([C++])
+
 AC_LANG_PUSH([C])
   AC_CHECK_HEADERS([hiredis/hiredis.h], , [AC_MSG_ERROR([unable to find libhiredis headers])])
   AC_CHECK_LIB(hiredis, redisCommand, , [AC_MSG_ERROR([*** libhiredis is missing ***])])
+AC_LANG_POP([C])
+
+AC_LANG_PUSH([C])
+  AC_CHECK_HEADERS([pthread.h], , [AC_MSG_ERROR([unable to find libpthread headers])])
+  AC_CHECK_LIB(pthread, pthread_create, , [AC_MSG_ERROR([*** libpthread is missing ***])])
 AC_LANG_POP([C])
 
 AC_CONFIG_FILES([Makefile src/Makefile])

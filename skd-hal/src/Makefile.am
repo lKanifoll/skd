@@ -9,7 +9,7 @@ skd_hal_SOURCES = \
   main.cpp \
   advanced/entry_point.hpp \
   runtime/task_config.cpp \
-  runtime/task_config.h
+  runtime/task_config.h \
+  serial_port.hpp
 
-skd_hal_LDADD = \
-  -lpthread
+skd_hal_LDADD =

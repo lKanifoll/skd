@@ -1,0 +1,10 @@
+{
+  "serialPort": {
+    "device": "/dev/ttyS1",
+    "baudrate": "9600",
+    "byteWidth": "8",
+    "parity": "none",
+    "stopbits": "1",
+    "flowControl": "none"
+  }
+}
