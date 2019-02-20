@@ -20,10 +20,11 @@ namespace Osdp
 {
 
 //-------------------------------------------------------------------------------------------------
-uint8_t CalculatePacketChecksum(void* data, std::size_t size);
-uint16_t CalculatePacketCrc16(void* data, std::size_t size);
+uint8_t CalculatePacketChecksum(const void* data, std::size_t size);
+uint16_t CalculatePacketCrc16(const void* data, std::size_t size);
 
-int CheckPacketIntegrity(void* data, std::size_t size);
+int CheckPacketIntegrity(const void* data, std::size_t size);
+int IsValidPacketHeader(const void* data);
 
 //-------------------------------------------------------------------------------------------------
 namespace Type
@@ -39,11 +40,11 @@ static_assert(std::is_trivially_copyable<Ctrl>::value, "Invalid object type");
 } // namespace Type
 
 //-------------------------------------------------------------------------------------------------
-extern const uint8_t PacketMarker;
-extern const size_t MaxPacketSize;
+constexpr uint8_t PacketMarker = 0x53;
+constexpr size_t MaxPacketSize = 1440;
 
 //-------------------------------------------------------------------------------------------------
-struct PacketHead
+struct PacketHeader
 {
   unsigned char SOM;
   unsigned char ADDR;
@@ -52,7 +53,7 @@ struct PacketHead
 };
 
 //-------------------------------------------------------------------------------------------------
-template <typename _T_To, typename _T_Who> void BindInput(_T_To& _To, _T_Who& _Who)
+template <typename _T_To, typename _T_Who> inline void BindInput(_T_To& _To, _T_Who& _Who)
 {
   _To.BindExternalParser(std::bind(&_T_Who::ParseData, &_Who, std::placeholders::_1, std::placeholders::_2));
 }

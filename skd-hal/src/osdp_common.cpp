@@ -14,10 +14,10 @@ namespace Osdp
 {
 
 //-------------------------------------------------------------------------------------------------
-uint8_t CalculatePacketChecksum(void* data, std::size_t size)
+uint8_t CalculatePacketChecksum(const void* data, std::size_t size)
 {
-  uint8_t* ptr = reinterpret_cast<uint8_t*>(data);
-  uint8_t* end = ptr + size;
+  const uint8_t* ptr = reinterpret_cast<const uint8_t*>(data);
+  const uint8_t* end = ptr + size;
   uint8_t checksum = 0;
 
   while (ptr < end)
@@ -27,17 +27,17 @@ uint8_t CalculatePacketChecksum(void* data, std::size_t size)
 }
 
 //-------------------------------------------------------------------------------------------------
-int CheckPacketIntegrityWithChecksum(void* data, std::size_t size)
+int CheckPacketIntegrityWithChecksum(const void* data, std::size_t size)
 {
-  uint8_t* ptr = reinterpret_cast<uint8_t*>(data);
-  return CalculatePacketChecksum(data, size - 1) != *reinterpret_cast<uint8_t*>(ptr + size - 1);
+  const uint8_t* ptr = reinterpret_cast<const uint8_t*>(data);
+  return CalculatePacketChecksum(data, size - 1) != *reinterpret_cast<const uint8_t*>(ptr + size - 1);
 }
 
 //-------------------------------------------------------------------------------------------------
-uint16_t CalculatePacketCrc16(void* data, std::size_t size)
+uint16_t CalculatePacketCrc16(const void* data, std::size_t size)
 {
-  uint8_t* ptr = reinterpret_cast<unsigned char*>(data);
-  uint8_t* end = ptr + size;
+  const uint8_t* ptr = reinterpret_cast<const uint8_t*>(data);
+  const uint8_t* end = ptr + size;
   uint16_t crc16 = 0x1D0F;
 
   const uint16_t crcTable[256] = {
@@ -68,16 +68,16 @@ uint16_t CalculatePacketCrc16(void* data, std::size_t size)
 }
 
 //-------------------------------------------------------------------------------------------------
-int CheckPacketIntegrityWithCrc16(void* data, std::size_t size)
+int CheckPacketIntegrityWithCrc16(const void* data, std::size_t size)
 {
-  uint8_t* ptr = reinterpret_cast<uint8_t*>(data);
-  return CalculatePacketCrc16(data, size - 2) != *reinterpret_cast<uint16_t*>(ptr + size - 2);
+  const uint8_t* ptr = reinterpret_cast<const uint8_t*>(data);
+  return CalculatePacketCrc16(data, size - 2) != *reinterpret_cast<const uint16_t*>(ptr + size - 2);
 }
 
 //-------------------------------------------------------------------------------------------------
-int CheckPacketIntegrity(void* data, std::size_t size)
+int CheckPacketIntegrity(const void* data, std::size_t size)
 {
-  const PacketHead* head = reinterpret_cast<PacketHead*>(data);
+  const PacketHeader* head = reinterpret_cast<const PacketHeader*>(data);
   if (head->CTRL.CRC)
   {
     return CheckPacketIntegrityWithCrc16(data, size);
@@ -89,8 +89,19 @@ int CheckPacketIntegrity(void* data, std::size_t size)
 }
 
 //-------------------------------------------------------------------------------------------------
-const uint8_t PacketMarker = 0x53;
-const size_t MaxPacketSize = 1440;
+int IsValidPacketHeader(const void* data)
+{
+  const PacketHeader* head = reinterpret_cast<const PacketHeader*>(data);
+
+  if (head->LEN > MaxPacketSize)
+    return 1;
+  if (head->LEN <= sizeof(PacketHeader))
+    return 1;
+  if (head->SOM != PacketMarker)
+    return 1;
+
+  return 0;
+}
 
 //-------------------------------------------------------------------------------------------------
 } // namespace Osdp
