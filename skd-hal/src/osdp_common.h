@@ -9,18 +9,23 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
+#include <functional>
+#include <type_traits>
+
 #include <cstddef>
 #include <cstdint>
-#include <type_traits>
 
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
-uint8_t CalculatePacketChecksum(void* data, size_t sizeofData);
-uint16_t CalculatePacketCrc16(void* data, size_t sizeofData);
 
-int CheckPacketIntegrity(void* data, size_t sizeofData);
+//-------------------------------------------------------------------------------------------------
+uint8_t CalculatePacketChecksum(void* data, std::size_t size);
+uint16_t CalculatePacketCrc16(void* data, std::size_t size);
 
+int CheckPacketIntegrity(void* data, std::size_t size);
+
+//-------------------------------------------------------------------------------------------------
 namespace Type
 {
 struct Ctrl
@@ -33,6 +38,11 @@ static_assert(sizeof(Ctrl) == 1, "Invalid Block Size");
 static_assert(std::is_trivially_copyable<Ctrl>::value, "Invalid object type");
 } // namespace Type
 
+//-------------------------------------------------------------------------------------------------
+extern const uint8_t PacketMarker;
+extern const size_t MaxPacketSize;
+
+//-------------------------------------------------------------------------------------------------
 struct PacketHead
 {
   unsigned char SOM;
@@ -41,6 +51,13 @@ struct PacketHead
   Type::Ctrl CTRL;
 };
 
+//-------------------------------------------------------------------------------------------------
+template <typename _T_To, typename _T_Who> void BindInput(_T_To& _To, _T_Who& _Who)
+{
+  _To.BindExternalParser(std::bind(&_T_Who::ParseData, &_Who, std::placeholders::_1, std::placeholders::_2));
+}
+
+//-------------------------------------------------------------------------------------------------
 } // namespace Osdp
 
 //-------------------------------------------------------------------------------------------------

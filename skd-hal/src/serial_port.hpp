@@ -63,13 +63,16 @@ public:
     }
   }
 
-  void RegisterReadCallback(const std::function<void(const char* data, std::size_t size)>& callback)
+  void BindExternalParser(const std::function<void(const char* data, std::size_t size)>& callback)
   {
-    ExternalReadCallback = callback;
+    ExternalParserCallback = callback;
   }
 
   void BufferedWrite(const char* data, std::size_t size)
   {
+    if (!data || !size)
+      return;
+
     std::lock_guard<std::mutex> lock(OutputList_mutex);
     OutputList.emplace_back(std::vector<char>(data, data + size));
     StartAsyncWrite();
@@ -164,13 +167,29 @@ private:
 
     if (ec)
     {
-      PDEBUG("Error %s\n", ec.message().c_str());
+      PDEBUG("[%s] Error %s\n", __PRETTY_FUNCTION__, ec.message().c_str());
     }
     else
     {
-      PDEBUG("Read %lu bytes\n", read_bytes);
-      if (ExternalReadCallback)
-        ExternalReadCallback(InputArray.data(), read_bytes);
+      PDEBUG("[%s] Read %lu bytes\n", __PRETTY_FUNCTION__, read_bytes);
+      if (ExternalParserCallback)
+      {
+        try
+        {
+#ifdef PDEBUG
+          PDEBUG("->: ");
+          for (int i=0; i<read_bytes; i++){
+            PDEBUG("%02X ", (unsigned char)InputArray.data()[i]);
+          }
+          PDEBUG("\n");
+#endif
+          ExternalParserCallback(InputArray.data(), read_bytes);
+        }
+        catch (std::exception& e)
+        {
+          PDEBUG("[%s] Parse data exception: %s\n", __PRETTY_FUNCTION__, e.what());
+        }
+      }
       StartAsyncRead();
     }
   }
@@ -181,7 +200,7 @@ private:
 
     if (ec)
     {
-      PDEBUG("Error %s\n", ec.message().c_str());
+      PDEBUG("[%s] Error %s\n", __PRETTY_FUNCTION__, ec.message().c_str());
     }
     else
     {
@@ -214,7 +233,7 @@ private:
   std::list<std::vector<char>> OutputList;
   std::mutex OutputList_mutex;
 
-  std::function<void(const char* data, size_t size)> ExternalReadCallback = nullptr;
+  std::function<void(const char* data, size_t size)> ExternalParserCallback = nullptr;
 
   struct
   {
