@@ -67,26 +67,32 @@ class AccessEventsHandler extends AbstractHandler {
     })
   }
 
-  async checkHasAccess(userUuid, apUuid, timestamp) {
+  async checkHasAccess(userUuid, apUuid, timestamp, terra) {
     // Deny access if event is too late
     if (new Date().getTime() - timestamp > 3000) {
       return false
     }
 
-    log.debug(`Getting user ${userUuid} access profile`)
-    const profileUuid = await new Promise((resolve, reject) => {
-      mainDb.hget(`token:${userUuid}`, 'access_profile', (err, res) => {
+    log.verbose(`Getting user ${userUuid} access profile`)
+    const [profileUuid, userTerra] = await new Promise((resolve, reject) => {
+      mainDb.hmget(`token:${userUuid}`, 'access_profile', 'terra', (err, res) => {
         if (err) { reject(new Error(`Error getting user ${userUuid} profile: ${err}`)) }
         else { resolve(res) }
       })
     })
 
     if (!profileUuid) {
-      log.warning(`No access profile for user ${userUuid}`)
+      log.warn(`No access profile for user ${userUuid}`)
       return false
     }
 
-    log.debug(`Getting access profile ${profileUuid} access points`)
+    log.verbose(`Checking user terra ${userTerra}`)
+    if (userTerra && userTerra === terra) {
+      log.warn(`Anti passback rule activated for user ${userUuid} through ${apUuid} to ${terra}!`)
+      return false
+    }
+
+    log.verbose(`Getting access profile ${profileUuid} access points`)
     const profilePoints = await new Promise((resolve, reject) => {
       mainDb.hgetall(`access_profile_points:${profileUuid}`, (err, res) => {
         if (err) { reject(new Error(`Error getting profile ${profileUuid} access points: ${err}`)) }
@@ -95,7 +101,7 @@ class AccessEventsHandler extends AbstractHandler {
     })
 
     if (!profilePoints) {
-      log.warning(`No access points in profile ${profileUuid}`)
+      log.warn(`No access points in profile ${profileUuid}`)
       return false
     }
 
@@ -104,7 +110,7 @@ class AccessEventsHandler extends AbstractHandler {
       return false
     }
 
-    log.debug(`Checking schedule ${scheduleUuid} permission`)
+    log.verbose(`Checking schedule ${scheduleUuid} permission`)
     return this.checkInSchedule(scheduleUuid)
   }
 
@@ -139,6 +145,15 @@ class AccessEventsHandler extends AbstractHandler {
     })
   }
 
+  setUserTerra(uuid, terra) {
+    return new Promise((resolve, reject) => {
+      mainDb.hset(`token:${uuid}`, 'terra', terra, err => {
+        if (err) { reject(new Error(`Error setting user ${uuid} current territory: ${err}`)) }
+        else { resolve() }
+      })
+    })
+  }
+
   async handleEvent(event) {
     if (!event.user_uuid || !event.access_point_uuid || !event.timestamp) {
       log.error(`Invalid access event: ${JSON.stringify(event)}`)
@@ -160,10 +175,11 @@ class AccessEventsHandler extends AbstractHandler {
 
     log.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
     try {
-      if (await this.checkHasAccess(event.user_uuid, event.access_point_uuid, event.timestamp)) {
+      if (await this.checkHasAccess(event.user_uuid, event.access_point_uuid, event.timestamp, event.to)) {
         reply.type = 'ACCESS GRANTED'
         reply.category = 'ALLOWED'
         reply.reason = `Достаточные права доступа`
+        await this.setUserTerra(event.user_uuid, event.to)
       } else {
         reply.type = 'ACCESS DENIED'
         reply.category = 'FORBIDDEN'

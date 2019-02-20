@@ -1,4 +1,5 @@
 const redis = require('redis')
+const validator = require('validator')
 
 class AccessPointReader {
   constructor(config, log) {
@@ -11,6 +12,8 @@ class AccessPointReader {
   }
 
   async read(uuid) {
+    if (!validator.isUUID(uuid)) { throw new Error(`Invalid access point UUID: ${uuid}`) }
+
     const point = await new Promise((resolve, reject) => {
       this.mainDb_.hgetall(`access_point:${uuid}`, (err, res) => {
         if (err) { reject(new Error(`Error reading access point ${uuid} data: ${err}`)); return }
@@ -51,10 +54,12 @@ class AccessPointReader {
 
         for (let i = 0; i < results.length; i += 2) {
           if (results[i] instanceof redis.RedisError) {
-            throw new Error(`Error getting subdevice data: ${results[i]}`)
+            reject(new Error(`Error getting subdevice data: ${results[i]}`))
+            return
           }
           if (results[i+1] instanceof redis.RedisError) {
-            throw new Error(`Error getting device address: ${results[i+1]}`)
+            reject(new Error(`Error getting device address: ${results[i+1]}`))
+            return
           }
 
           const subdevice = {
@@ -87,14 +92,15 @@ module.exports = function(RED) {
     const apReader = new AccessPointReader(config, log)
 
     node.on('input', msg => {
-      log.debug(`Reading access point ${msg.payload.access_point_uuid} (${msg.payload.access_point_name}) data`)
-      apReader.read(msg.payload.access_point_uuid)
+      log.debug(`Reading access point ${msg.payload.access_response.access_point_uuid} (${msg.payload.access_response.access_point_name}) data`)
+      apReader.read(msg.payload.access_response.access_point_uuid)
         .then(point => {
           msg.payload.access_point = point
+          log.debug(`Successfully read access point ${point.uuid}`)
           node.send(msg)
         })
         .catch(err => {
-          const message = `Error reading access point ${msg.payload.access_point_uuid} (${msg.payload.access_point_name}): ${err.message}`
+          const message = `Error reading access point ${msg.payload.access_response.access_point_uuid} (${msg.payload.access_response.access_point_name}): ${err.message}`
           log.error(message)
           node.error(message)
         })

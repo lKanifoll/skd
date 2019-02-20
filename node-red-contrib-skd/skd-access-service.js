@@ -1,5 +1,9 @@
 const mqtt = require('mqtt')
 
+function removeRequest(id, map) {
+  delete map[id.toString()]
+}
+
 module.exports = function(RED) {
   function accessService(nodeConfig) {
     RED.nodes.createNode(this, nodeConfig)
@@ -41,8 +45,9 @@ module.exports = function(RED) {
 
     node.on('input', msg => {
       const message = JSON.stringify(msg.payload.access_request)
-      // setTimeout(() => {}, 10000)
-      msgMap[msg.payload.access_request.req_id.toString()] = msg.payload
+      const id = msg.payload.access_request.req_id
+      msgMap[id.toString()] = msg.payload
+      setTimeout(() => { removeRequest(id, msgMap) }, 10000)
       log.debug(`Sending access request: ${message}`)
       client.publish(eventsTopic, message)
     })

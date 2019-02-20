@@ -21,6 +21,7 @@ module.exports = function(RED) {
 
     node.on('input', msg => {
       try {
+        log.debug(`Sending ${msg.payload.commands.length} hardware commands`)
         msg.payload.commands.forEach(command => {
           client.publish(hwTopic, JSON.stringify(command))
         })

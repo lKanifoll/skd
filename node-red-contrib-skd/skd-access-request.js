@@ -32,8 +32,6 @@ class AccessRequestCreator {
     this.log_ = log
     this.mainDb_ = redis.createClient(config.redis_main)
     this.configDb_ = redis.createClient(config.redis_config)
-    this.accessPoint_ = null
-    this.activeReader_ = null
 
     this.mainDb_.on('error', err => { this.log_.error(`Main db error: ${err}`) })
     this.configDb_.on('error', err => { this.log_.error(`Config db error: ${err}`) })
@@ -43,38 +41,35 @@ class AccessRequestCreator {
     this.log_.debug(`Handling CARD READ event for card ${event.data} on ${event.device_addr}:${event.subdev_addr}`)
 
     // Get access point and user UUIDs
-    const [deviceUuid, user] = await Promise.all([
-      this.getDeviceAccessPoint(this.config_.serial, event.device_addr, event.subdev_addr),
+    const [[deviceUuid, point], user] = await Promise.all([
+      this.getDeviceAndAccessPoint(this.config_.serial, event.device_addr, event.subdev_addr),
       this.getCardUser(event.data)
     ])
-
-    this.activeReader_ = {
-      device_uuid: deviceUuid,
-      device_addr: event.device_addr,
-      subdev_addr: event.subdev_addr
-    }
 
     let ok = true
     if (!user) {
       this.log_.warn(`Access request for card ${event.data} with no user`)
       ok = false
     }
-    if (!this.accessPoint_) {
+    if (!point) {
       this.log_.warn(`Reader ${this.config_.serial}:${event.device_addr}:${event.subdev_addr} with no access point activated!`)
       ok = false
     }
 
     if (ok) {
-      this.log_.debug(`Got access creds: ${this.accessPoint_.uuid} (${this.accessPoint_.name}), ${user.uuid} (${user.name})`)
+      this.log_.debug(`Got access creds: ${point.uuid} (${point.name}), ${user.uuid} (${user.name})`)
       let from = '', to = ''
       const active = `${deviceUuid}:${event.subdev_addr}`
-      if (this.accessPoint_.side_a_reader === active) {
-        from = this.accessPoint_.side_a_terra
-        to = this.accessPoint_.side_b_terra
+      if (point.side_a_reader === active) {
+        from = point.side_a_terra
+        to = point.side_b_terra
+      } else if (point.side_b_reader === active) {
+        from = point.side_b_terra
+        to = point.side_a_terra
       } else {
-        from = this.accessPoint_.side_b_terra
-        to = this.accessPoint_.side_a_terra
+        throw new Error(`Reader and terra mismatch for access point: ${JSON.stringify(point)}`)
       }
+
       const accessRequest = {
         req_id: requestId,
         timestamp: new Date().getTime(),
@@ -84,10 +79,11 @@ class AccessRequestCreator {
         user_uuid: user.uuid,
         user_name: user.name,
         card_code: event.data,
+        device_uuid: deviceUuid,
         from: from,
         to: to,
-        access_point_uuid: this.accessPoint_.uuid,
-        access_point_name: `ТП "${this.accessPoint_.name}"`
+        access_point_uuid: point.uuid,
+        access_point_name: `ТП "${point.name}"`
       }
       return accessRequest
     }
@@ -120,27 +116,31 @@ class AccessRequestCreator {
 
     if (!uuid) { return null }
 
-    this.accessPoint_ = await new Promise((resolve, reject) => {
-      this.mainDb_.hmget(`access_point:${uuid}`, 'uuid', 'name', (err, res) => {
+    const ap = await new Promise((resolve, reject) => {
+      this.mainDb_.hmget(`access_point:${uuid}`, 'uuid', 'name', 'side_a_reader', 'side_b_reader', 'side_a_terra', 'side_b_terra', (err, res) => {
         if (err) { reject(new Error(`Error getting access point ${uuid} name: ${err}`)); return }
         if (res === null) { reject(new Error(`Access point ${uuid} does not exist`)); return }
         const ret = {
           uuid: res[0],
-          name: res[1]
+          name: res[1],
+          side_a_reader: res[2],
+          side_b_reader: res[3],
+          side_a_terra: res[4],
+          side_b_terra: res[5]
         }
         resolve(ret)
       })
     })
 
-    return this.accessPoint_
+    return ap
   }
 
-  async getDeviceAccessPoint(controller, devAddr, subdevAddr) {
+  async getDeviceAndAccessPoint(controller, devAddr, subdevAddr) {
     const uuid = await this.findDeviceByAddr(controller, devAddr)
-    if (uuid === null) { return null }
+    if (uuid === null) { return [null, null] }
 
-    await this.getAccessPoint(uuid, subdevAddr)
-    return uuid
+    const ap = await this.getAccessPoint(uuid, subdevAddr)
+    return [uuid, ap]
   }
 
   async getCardUser(code) {
@@ -157,7 +157,7 @@ class AccessRequestCreator {
     if (!ret.uuid) { return null }
 
     // Get user full name
-    this.log_.debug(`Getting user ${ret.uuid} full name`)
+    this.log_.verbose(`Getting user ${ret.uuid} full name`)
     ret.name = await new Promise(resolve => {
       const multi = this.mainDb_.multi()
       const key = `staff:${ret.uuid}`
@@ -209,6 +209,8 @@ module.exports = function(RED) {
             log.warn(`Unable to create access request from ${JSON.stringify(msg.payload)}`)
           } else {
             msg.payload.access_request = request
+            msg.payload.device_uuid = request.device_uuid
+            delete request.device_uuid
             this.send(msg)
           }
         })
