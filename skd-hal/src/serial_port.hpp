@@ -68,14 +68,9 @@ public:
     ExternalParserCallback = callback;
   }
 
-  void BufferedWrite(const char* data, std::size_t size)
+  void WriteData(const char* data, std::size_t size)
   {
-    if (!data || !size)
-      return;
-
-    std::lock_guard<std::mutex> lock(OutputList_mutex);
-    OutputList.emplace_back(std::vector<char>(data, data + size));
-    StartAsyncWrite();
+    return BufferedWrite(data, size);
   }
 
 private:
@@ -178,7 +173,8 @@ private:
         {
 #ifdef PDEBUG
           PDEBUG("->: ");
-          for (int i=0; i<read_bytes; i++){
+          for (int i = 0; i < read_bytes; i++)
+          {
             PDEBUG("%02X ", (unsigned char)InputArray.data()[i]);
           }
           PDEBUG("\n");
@@ -211,6 +207,16 @@ private:
         StartAsyncWrite();
       }
     }
+  }
+
+  void BufferedWrite(const char* data, std::size_t size)
+  {
+    if (!data || !size)
+      return;
+
+    std::lock_guard<std::mutex> lock(OutputList_mutex);
+    OutputList.emplace_back(std::vector<char>(data, data + size));
+    StartAsyncWrite();
   }
 
 private:

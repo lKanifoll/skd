@@ -24,6 +24,8 @@
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
+
+//-------------------------------------------------------------------------------------------------
 class TransportReader
 {
 public:
@@ -33,6 +35,11 @@ public:
   void ParseData(const char* data, std::size_t size)
   {
     return ParseBufferedData(data, size);
+  }
+
+  void BindExternalParser(const std::function<void(const char* data, std::size_t size)>& callback)
+  {
+    ExternalParserCallback = callback;
   }
 
 private:
@@ -76,7 +83,7 @@ private:
       continue;
     }
 
-    return {0, shiftInBuffer};
+    return {0, size};
   }
 
   /* @brief Lookup first valid OSDP packet
@@ -84,9 +91,13 @@ private:
   LookupResult ValidPacketLookup(const char* data, std::size_t size, int recurseCtr = 0)
   {
     if (recurseCtr > 0)
-      PDEBUG("[ValidPacketLookup] recurseCtr = %u\n", recurseCtr);
+      PDEBUG("[ValidPacketLookup] Recursion depth = %u\n", recurseCtr);
+
     if (recurseCtr > 10)
-      return {0, 0};
+    {
+      PDEBUG("[ValidPacketLookup] Error. Too large recursion depth (%u)\n", recurseCtr);
+      return {0, size};
+    }
 
     if (!data || !size)
       return {0, 0};
@@ -124,7 +135,7 @@ private:
       }
     }
 
-    return {0, shiftInBuffer};
+    return {0, size};
   }
 
   void ParseBufferedData(const char* data, std::size_t size)
@@ -155,7 +166,7 @@ private:
       const PacketHeader* currHeader = reinterpret_cast<const PacketHeader*>(&Buffer.Array[shiftInBuffer]);
       if (ExternalParserCallback)
         ExternalParserCallback(reinterpret_cast<const char*>(currHeader), currHeader->LEN);
-      PDEBUG("Ok\n");
+
       shiftInBuffer += currHeader->LEN;
     }
 
@@ -180,6 +191,45 @@ private:
 private:
   std::function<void(const char* data, size_t size)> ExternalParserCallback = nullptr;
   std::deque<char> inputBuffer;
+
+  struct
+  {
+#define MAX_BUFFER_SIZE (2 * MaxPacketSize)
+    size_t Size = 0;
+    const size_t MaxSize = MAX_BUFFER_SIZE;
+    std::array<char, MAX_BUFFER_SIZE> Array;
+#undef MAX_BUFFER_SIZE
+  } Buffer;
+};
+
+//-------------------------------------------------------------------------------------------------
+class TransportWriter
+{
+public:
+  TransportWriter() = default;
+  virtual ~TransportWriter() = default;
+
+  void WriteData(const char* data, std::size_t size)
+  {
+    if (!ExternalWriterCallback)
+      return;
+
+    ExternalWriterCallback(data, size);
+  }
+
+  void BindExternalWriter(const std::function<void(const char* data, std::size_t size)>& callback)
+  {
+    ExternalWriterCallback = callback;
+  }
+
+private:
+  TransportWriter(TransportWriter&&) = delete;
+  TransportWriter(const TransportWriter&) = delete;
+  TransportWriter& operator=(TransportWriter&&) = delete;
+  TransportWriter& operator=(const TransportWriter&) = delete;
+
+private:
+  std::function<void(const char* data, size_t size)> ExternalWriterCallback = nullptr;
 
   struct
   {

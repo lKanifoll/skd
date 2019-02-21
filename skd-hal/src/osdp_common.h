@@ -58,6 +58,129 @@ template <typename _T_To, typename _T_Who> inline void BindInput(_T_To& _To, _T_
   _To.BindExternalParser(std::bind(&_T_Who::ParseData, &_Who, std::placeholders::_1, std::placeholders::_2));
 }
 
+template <typename _T_To, typename _T_Who> inline void BindOutput(_T_To& _To, _T_Who& _Who)
+{
+  _To.BindExternalWriter(std::bind(&_T_Who::WriteData, &_Who, std::placeholders::_1, std::placeholders::_2));
+}
+
+//-------------------------------------------------------------------------------------------------
+class Packet
+{
+public:
+  struct ControlParameters
+  {
+    int unused;
+  };
+  static_assert(std::is_trivially_copyable<ControlParameters>::value, "Potential logic error");
+
+public:
+  explicit Packet(const void* data = 0, size_t size = 0)
+    : Data(nullptr)
+    , SizeofData(0)
+    , CtrlPrmsData({})
+  {
+    try
+    {
+      // fill(data, size);
+    }
+    catch (...)
+    {
+      _destroy();
+      throw;
+    }
+  }
+
+  Packet(Packet&& dref)
+  {
+    CtrlPrmsData = dref.CtrlPrmsData;
+    dref.CtrlPrmsData = {};
+    Data = dref.Data;
+    dref.Data = nullptr;
+    SizeofData = dref.SizeofData;
+    dref.SizeofData = 0;
+  }
+
+  Packet& operator=(Packet&& dref)
+  {
+    CtrlPrmsData = dref.CtrlPrmsData;
+    dref.CtrlPrmsData = {};
+    Data = dref.Data;
+    dref.Data = nullptr;
+    SizeofData = dref.SizeofData;
+    dref.SizeofData = 0;
+    return *this;
+  }
+
+  Packet(const Packet& ref) = delete;
+  Packet& operator=(const Packet& ref) = delete;
+
+  ~Packet()
+  {
+    _destroy();
+  }
+
+  inline size_t size() const
+  {
+    return SizeofData;
+  }
+
+  inline bool empty() const
+  {
+    return size() == 0;
+  }
+
+  inline explicit operator bool() const
+  {
+    return size() > 0;
+  }
+
+  inline ControlParameters& CtrlPrms()
+  {
+    return CtrlPrmsData;
+  }
+
+  inline const ControlParameters& CtrlPrms() const
+  {
+    return CtrlPrmsData;
+  }
+
+  inline uint8_t operator[](size_t idx) const
+  {
+    return Data[idx];
+  }
+
+  inline const char* data() const
+  {
+    return Data;
+  }
+
+  void swap(Packet& ref)
+  {
+    std::swap(Data, ref.Data);
+    std::swap(SizeofData, ref.SizeofData);
+    std::swap(CtrlPrmsData, ref.CtrlPrmsData);
+  }
+
+private:
+  inline void _alloc(size_t size)
+  {
+    delete[] Data;
+    Data = nullptr;
+    Data = new char[size];
+    SizeofData = size;
+  }
+
+  inline void _destroy()
+  {
+    delete[] Data;
+  }
+
+private:
+  char* Data;
+  size_t SizeofData;
+  ControlParameters CtrlPrmsData;
+};
+
 //-------------------------------------------------------------------------------------------------
 } // namespace Osdp
 
