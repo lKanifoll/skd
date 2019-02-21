@@ -12,7 +12,7 @@ AC_LANG_PUSH([C++])
 AC_LANG_POP([C++])
 
 AC_LANG_PUSH([C++])
-  AC_CHECK_HEADERS([json/json.h], , [AC_MSG_ERROR([unable to find libjsoncpp headers])])
+  AC_CHECK_HEADERS([json/json.h], , [AC_CHECK_HEADERS([jsoncpp/json/json.h], , [AC_MSG_ERROR([unable to find libjsoncpp headers])])])
   AC_CHECK_LIB(jsoncpp, _ZN4Json6ReaderC1Ev, , [AC_MSG_ERROR([*** libjsoncpp is missing ***])])
 AC_LANG_POP([C++])
 
