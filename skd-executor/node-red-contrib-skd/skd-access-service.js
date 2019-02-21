@@ -24,7 +24,7 @@ module.exports = function(RED) {
     client.on('connect', () => {
       log.info(`Successfully connected to MQTT client`)
 
-      client.subscribe(commandsTopic, err => {
+      client.subscribe(commandsTopic, { qos: 2 }, err => {
         if (err) { log.error(`Error subscribing to access commands topic: ${err}`) }
         else { node.status({ fill: 'green', shape: 'dot', text: 'connected' }) }
       })
@@ -33,11 +33,12 @@ module.exports = function(RED) {
     client.on('message', (_topic, message) => {
       log.debug(`Got access command: ${message}`)
       const resp = JSON.parse(message)
-      const payload = msgMap[resp.req_id]
+      const session = msgMap[resp.req_id]
+      clearTimeout(session.timer_id)
       delete msgMap[resp.req_id]
-      if (payload) {
-        payload.access_response = resp
-        node.send({ payload: payload })
+      if (session.data) {
+        session.data.access_response = resp
+        node.send({ payload: session.data })
       } else {
         log.warn(`Unexpected or late access response received: ${message}`)
       }
@@ -46,10 +47,12 @@ module.exports = function(RED) {
     node.on('input', msg => {
       const message = JSON.stringify(msg.payload.access_request)
       const id = msg.payload.access_request.req_id
-      msgMap[id.toString()] = msg.payload
-      setTimeout(() => { removeRequest(id, msgMap) }, 10000)
+      const timerId = setTimeout(() => { removeRequest(id, msgMap) }, 10000)
+      msgMap[id.toString()] = { data: msg.payload, timer_id: timerId }
       log.debug(`Sending access request: ${message}`)
-      client.publish(eventsTopic, message)
+      client.publish(eventsTopic, message, { qos: 2 }, err => {
+        if (err) { log.error(`Error sending access request (${message}): ${err}`) }
+      })
     })
 
     node.on('close', done => {

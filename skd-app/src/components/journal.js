@@ -24,13 +24,12 @@ export default class Journal {
     ]
 
     this.events_ = []
-    this.auditEvents_ = AuditEventModel.getCached()
-    this.accessEvents_ = AccessEventModel.getCached()
-    this.mergeEvents()
+    this.auditEvents_ = []
+    this.accessEvents_ = []
   }
 
   clearStatus() {
-    m.render(document.getElementById('status_container'), null)
+    m.render(document.getElementById('journal_status_container'), null)
   }
 
   onAuditToggle() {
@@ -56,7 +55,7 @@ export default class Journal {
   }
 
   error(message) {
-    m.render(document.getElementById('status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
+    m.render(document.getElementById('journal_status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
   }
 
   mergeEvents() {
@@ -83,9 +82,9 @@ export default class Journal {
     }
   }
 
-  oncreate() {
+  oninit() {
     let flag = sessionStorage.getItem('journal_auto_update')
-    if (flag !== undefined) {
+    if (flag !== null) {
       this.autoUpdate_ = !(flag === 'true')
       this.toggleAutoUpdate()
     }
@@ -97,6 +96,10 @@ export default class Journal {
     if (flag !== null) {
       this.access_ = (flag === 'true')
     }
+
+    if (this.audit_) { this.auditEvents_ = AuditEventModel.getCached() }
+    if (this.access_) { this.accessEvents_ = AccessEventModel.getCached() }
+    this.mergeEvents()
   }
 
   toggleAutoUpdate() {
@@ -118,21 +121,24 @@ export default class Journal {
     if (this.audit_) {
       const from = AuditEventModel.getLatestCachedTime()
       const to = new Date()
-      promises.push(AuditEventModel.findMore(from.setMilliseconds(from.getMilliseconds()), to))
+      from.setMilliseconds(from.getMilliseconds())
+      promises.push(AuditEventModel.findMore(from, to))
     }
 
     if (this.access_) {
       const from = AccessEventModel.getLatestCachedTime()
       const to = new Date()
-      promises.push(AccessEventModel.findMore(from.setMilliseconds(from.getMilliseconds()), to))
+      from.setMilliseconds(from.getMilliseconds())
+      promises.push(AccessEventModel.findMore(from, to))
     }
 
     Promise.all(promises)
       .then(res => {
         if (this.audit_) {
           this.auditEvents_ = res[0]
-          if (this.access_) { this.accessEvents_ = res[1] }
+          if (this.access_) { this.accessEvents_ = res[1] } else { this.accessEvents_ = [] }
         } else {
+          this.auditEvents_ = []
           if (this.access_) { this.accessEvents_ = res[0] }
         }
         this.mergeEvents()
@@ -236,7 +242,7 @@ export default class Journal {
 
   view() {
     return m('journal', [
-      m('#status_container'),
+      m('#journal_status_container'),
       m('.form-inline', [
         this.flags_.map(flag => {
           return m('.custom-control.custom-switch.my-1.mr-2', [

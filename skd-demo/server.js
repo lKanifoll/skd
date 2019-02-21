@@ -25,7 +25,7 @@ const hardwareTopic = '/' + config.serial + config.hardware_commands_topic
 async function runGenerator() {
   log.debug('Generating demo data')
 
-  const demo = new DemoGenerator(client)
+  const demo = new DemoGenerator(client, { staff_size: 1000, event_timeout_min: 100, event_timeout_max: 500 })
   try {
     await demo.generateData()
     log.info('Successfully generated demo data. Starting generating events')

@@ -63,16 +63,36 @@ export default class AccessEventModel {
   constructor(data) {
     this.data_ = data
     this.dateTime_ = new Date(parseInt(this.data_.timestamp))
-    this.timeString_ = this.dateTime_.toLocaleString() + '-' + this.dateTime_.getMilliseconds()
+    this.timeString_ = this.dateTime_.toLocaleString() + '-' + this.dateTime_.getMilliseconds().toString()
     this.checked_ = false
     this.humanType_ = this.data_.type
     this.rowClass_ = ''
 
     switch (this.data_.type) {
-      case 'ACCESS REQUEST': this.humanType_ = 'попытка доступа'; this.rowClass_ = 'table-light'; break
-      case 'ACCESS GRANTED': this.humanType_ = 'доступ разрешён'; this.rowClass_ = 'table-success'; break
-      case 'ACCESS DENIED': this.humanType_ = 'доступ запрещён'; this.rowClass_ = 'table-danger'; break
+      case 'ACCESS REQUEST':
+        this.humanType_ = 'попытка доступа (' + this.createMoveDirection() + ')'
+        this.rowClass_ = 'table-light'
+        break
+      case 'ACCESS GRANTED':
+        this.humanType_ = 'доступ разрешён (' + this.createMoveDirection() + ')'
+        this.rowClass_ = 'table-success'
+        break
+      case 'ACCESS DENIED':
+        this.humanType_ = 'доступ запрещён (' + this.createMoveDirection() + ')'
+        this.rowClass_ = 'table-danger'
+        break
     }
+  }
+
+  createMoveDirection() {
+    let direction = ''
+    if (this.data_.from || this.data_.to) {
+      if (this.data_.from) { direction += `${this.data_.from} ` }
+      direction += '->'
+      if (this.data_.to) { direction += ` ${this.data_.to}` }
+    }
+
+    return direction
   }
 
   get uuid() { return this.data_.uuid }

@@ -14,21 +14,21 @@ export default class AccessPointAdd {
       { prop: 'trraB', name: 'Территория на стороне B', placeholder: 'Укажите территорию на стороне Б', disabled: false, oninput: value => { this.point_.terraB = value } }
     ]
     this.selects_ = [
-      { prop: 'readerA', name: 'Считыватель на стороне А', options: this.readers_, oninput: value => { this.point_.readerA = value } },
-      { prop: 'readerB', name: 'Считыватель на стороне B', options: this.readers_, oninput: value => { this.point_.readerB = value } }
+      { prop: 'readerA', name: 'Считыватель на стороне А' },
+      { prop: 'readerB', name: 'Считыватель на стороне B' }
     ]
   }
 
   clearStatus() {
-    m.render(document.getElementById('status_container'), null)
+    m.render(document.getElementById('ap_add_status_container'), null)
   }
 
   set success(message) {
-    m.render(document.getElementById('status_container'), m('.alert.alert-success', message))
+    m.render(document.getElementById('ap_add_status_container'), m('.alert.alert-success', message))
   }
 
   set error(message) {
-    m.render(document.getElementById('status_container'), m('.alert.alert-danger', message))
+    m.render(document.getElementById('ap_add_status_container'), m('.alert.alert-danger', message))
   }
 
   createAccessPoint() {
@@ -45,8 +45,6 @@ export default class AccessPointAdd {
 
   oncreate() {
     this.readers_ = []
-    this.selects_[0].options = this.readers_
-    this.selects_[1].options = this.readers_
     DeviceModel.loadAll()
       .then(devices => {
         devices.forEach(device => {
@@ -56,8 +54,6 @@ export default class AccessPointAdd {
             }
           })
         })
-        this.selects_[0].options = this.readers_
-        this.selects_[1].options = this.readers_
       })
       .catch(err => {
         this.error = `Не удалось загрузить данные устройств: ${err.message}`
@@ -67,7 +63,7 @@ export default class AccessPointAdd {
   view() {
     return m('access_point_add', [
       m('p.h3.text-center', 'Создать точку прохода'),
-      m('#status_container'),
+      m('#ap_add_status_container'),
       m('div', [
         this.fields_.map(field => {
           return m('.form-group', { key: field.prop }, [
@@ -87,18 +83,25 @@ export default class AccessPointAdd {
           return m('.form-group', { key: select.prop }, [
             m('label', { for: `select_${select.prop}` }, select.name),
             m('select.form-control', {
-              id: `select${select.prop}`,
-              value: this.point_[select.prop].id,
+              id: `select_${select.prop}`,
+              value: this.point_[select.prop],
               key: select.prop,
-              oninput: m.withAttr('value', value => { this.point_[select.prop] = value })
+              oninput: m.withAttr('value', value => {
+                this.point_[select.prop] = this.readers_.find(reader => reader.id === value).id
+                this.selects_.forEach(item => {
+                  if (item.prop !== select.prop && this.point_[item.prop] === this.point_[select.prop]) {
+                    this.point_[item.prop] = ''
+                  }
+                })
+              })
             }, [
               m('option', { key: '123', value: '' }, ''),
-              select.options.map(option => {
+              this.readers_.map(reader => {
                 return m('option', {
-                  key: option.id,
-                  value: option.id,
-                  selected: option.uuid === this.point_[select.prop]
-                }, option.description)
+                  key: reader.id,
+                  value: reader.id,
+                  selected: reader.id === this.point_[select.prop]
+                }, reader.description)
               })
             ]),
           ])

@@ -1,27 +1,22 @@
 {
   "name": "skd-executor",
   "version": "0.0.1",
-  "description": "skd hardware rules executor",
+  "description": "",
   "main": "server.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [
-    "skd",
-    "executor",
-    "rules"
-  ],
   "author": "Andrei Ryabcev",
   "license": "ISC",
   "dependencies": {
     "config": "^3.0.1",
+    "express": "^4.16.4",
     "intel": "^1.2.0",
-    "mqtt": "^2.18.8",
-    "redis": "^2.8.0"
+    "node-red": "^0.19.5"
   },
   "devDependencies": {
     "@types/config": "0.0.34",
-    "@types/mqtt": "^2.5.0",
-    "@types/redis": "^2.8.10"
+    "@types/express": "^4.16.1",
+    "@types/node-red": "^0.17.3"
   }
 }

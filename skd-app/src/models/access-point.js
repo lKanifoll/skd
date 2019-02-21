@@ -115,19 +115,19 @@ export default class AccessPointModel {
   set name(value)  { this.data_.name = value }
 
   /** @type {string} */
-  set readerA(uuid) {
-    if (uuid === this.data_.side_b_reader) {
+  set readerA(id) {
+    if (id === this.data_.side_b_reader) {
       this.data_.side_b_reader = ''
     }
-    this.data_.side_a_reader = uuid
+    this.data_.side_a_reader = id
   }
 
   /** @type {string} */
-  set readerB(uuid) {
-    if (uuid === this.data_.side_a_reader) {
+  set readerB(id) {
+    if (id === this.data_.side_a_reader) {
       this.data_.side_a_reader = ''
     }
-    this.data_.side_b_reader = uuid
+    this.data_.side_b_reader = id
   }
 
   /** @type {string} */

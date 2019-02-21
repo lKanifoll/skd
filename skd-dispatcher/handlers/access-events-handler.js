@@ -196,7 +196,9 @@ class AccessEventsHandler extends AbstractHandler {
     const message = JSON.stringify(reply)
     log.info(`Sending ${reply.type} for ${event.user_uuid} through ${event.access_point_uuid}`)
     log.debug(`Sending access command: ${message}`)
-    this.mqttClient_.publish(commandsTopic, message)
+    this.mqttClient_.publish(commandsTopic, message, { qos: 2 }, err => {
+      if (err) { log.error(`Error sending access command (${message}): ${err}`) }
+    })
 
     await this.recordEvent(reply)
   }

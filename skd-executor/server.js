@@ -1,62 +1,41 @@
 process.env.NODE_APP_INSTANCE = 'skd-executor'
 
-const mqtt = require('mqtt')
-const config = require('config')
-const intel = require('intel')
-const redis = require('redis')
+const http = require('http')
+const express = require('express')
 const path = require('path')
-const HandlerFactory = require(path.join(__dirname, './handlers/handler-factory'))
+const config = require('config')
+const RED = require('node-red')
+const intel = require('intel')
+const homedir = require('os').homedir()
 
 // Configure logging
 intel.basicConfig({
   format: {
     format: '%(date)s %(name)s %(levelname)s: %(message)s',
-    datefmt: '%d.%m.%Y %H:%M:%S',
+    datefmt: '%d.%m.%Y %H:%M:%S-%L',
     colorize: true
   },
   level: intel.ALL
 })
 
-const log = intel.getLogger('EXECUTOR')
-const client = mqtt.connect(config.mqtt_server)
-const mainDb = redis.createClient(config.redis_main)
-const configDb = redis.createClient(config.redis_config)
-const hwEventsTopic = '/' + config.serial + config.hardware_events_topic
-const accessCmdsTopic = '/' + config.serial + config.access_commands_topic
+function getLogger(name) {
+  return intel.getLogger(name)
+}
 
+const app = express()
+const server = http.createServer(app)
 
-mainDb.on('error', err => { log.error(`Redis main db error: ${err}`) })
-configDb.on('error', err => { log.error(`Redis config db error: ${err}`) })
+const settings = {
+  httpAdminRoot: '/',
+  httpNodeRoot: '/api',
+  userDir: path.join(homedir, '/.node-red/'),
+  functionGlobalContext: { getLogger: getLogger, requestId: 0, skdConfig: config }
+}
 
-client.on('error', err => {
-  log.error(`MQTT error: ${err}`)
-})
+RED.init(server, settings)
+app.use(settings.httpAdminRoot, RED.httpAdmin)
+app.use(settings.httpNodeRoot, RED.httpNode)
 
-client.on('connect', () => {
-  log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
-  client.subscribe(hwEventsTopic, err => {
-    if (err) { log.error(`Error subscribing to ${hwEventsTopic}: ${err}`) }
-  })
-  client.subscribe(accessCmdsTopic, err => {
-    if (err) { log.error(`Error subscribing to ${accessCmdsTopic}: ${err}`) }
-  })
-})
+server.listen(8000)
 
-const factory = new HandlerFactory(client)
-client.on('message', (topic, message) => {
-  try {
-    const event = JSON.parse(message)
-    switch (topic) {
-      case hwEventsTopic:
-        log.debug(`Got hardware event: ${message}`)
-        factory.getHandler().onEvent(event)
-        break
-      case accessCmdsTopic:
-        log.debug(`Got access command: ${message}`)
-        factory.getHandler(event.req_id).onEvent(event)
-        break
-    }
-  } catch (err) {
-    log.error(`Error handling MQTT message on topic ${topic}: ${err.message}`)
-  }
-})
+RED.start()

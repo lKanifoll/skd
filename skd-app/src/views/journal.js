@@ -8,7 +8,7 @@ export default {
     return m('journal_view', [
       m(Navigation, { path: 'journal' }),
       m('br'),
-      m('div', { class: 'container' }, m(Journal))
+      m('div', { class: 'container-fluid' }, m(Journal))
     ])
   }
 }

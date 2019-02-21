@@ -83,7 +83,7 @@ class EventSender {
         break;
     }
     const message = JSON.stringify(params)
-    client.publish(topic, message, err => {
+    client.publish(topic, message, {qos: 2 }, err => {
       if (err) {
         log.error(`Error sending event "${message}" to MQTT server: ${err}`)
       }

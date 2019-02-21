@@ -42,7 +42,7 @@ client.on('message', (topic, message) => {
 
 client.on('connect', () => {
   mTopicHandlers.forEach((_handler, topic) => {
-    client.subscribe(topic, err => {
+    client.subscribe(topic, { qos: 2 }, err => {
       if (err) {
         log.error(`Error subscribing to "${topic}": ${err}`)
       } else {

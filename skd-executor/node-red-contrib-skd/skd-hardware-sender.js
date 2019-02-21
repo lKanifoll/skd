@@ -23,7 +23,10 @@ module.exports = function(RED) {
       try {
         log.debug(`Sending ${msg.payload.commands.length} hardware commands`)
         msg.payload.commands.forEach(command => {
-          client.publish(hwTopic, JSON.stringify(command))
+          const message = JSON.stringify(command)
+          client.publish(hwTopic, message, { qos: 2 }, err => {
+            if (err) { log.error(`Error sending hardware command (${message}): ${err}`) }
+          })
         })
       } catch (err) {
         const message = `Error sending hardware commands: ${err.message}`
