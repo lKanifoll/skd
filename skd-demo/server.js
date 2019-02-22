@@ -37,7 +37,7 @@ async function runGenerator() {
       log.info('Removing demo data')
       await demo.removeGeneratedData()
       process.exit(0)
-    }, 60000)
+    }, 300000)
   } catch (err) {
     log.error(`Error generating demo: ${err}`)
     await demo.removeGeneratedData()
