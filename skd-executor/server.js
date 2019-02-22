@@ -6,7 +6,13 @@ const path = require('path')
 const config = require('config')
 const RED = require('node-red')
 const intel = require('intel')
-const homedir = require('os').homedir()
+const getopt = require('node-getopt')
+
+const opt = getopt.create([
+  ['p', 'path', 'node-red user dir path', path.join(__dirname, './node-red/')],
+  ['c', 'configure', 'configure node-red'],
+  ['h', 'help', 'display this help']
+]).bindHelp().parseSystem()
 
 // Configure logging
 intel.basicConfig({
@@ -28,14 +34,20 @@ const server = http.createServer(app)
 const settings = {
   httpAdminRoot: '/',
   httpNodeRoot: '/api',
-  userDir: path.join(homedir, '/.node-red/'),
+  flowFile: 'skd-flows.json',
+  userDir: opt.options.path,
   functionGlobalContext: { getLogger: getLogger, requestId: 0, skdConfig: config }
 }
 
 RED.init(server, settings)
+
 app.use(settings.httpAdminRoot, RED.httpAdmin)
 app.use(settings.httpNodeRoot, RED.httpNode)
 
 server.listen(8000)
 
 RED.start()
+
+if (opt.options.configure) {
+  setTimeout(() => { RED.stop(); server.close() }, 3000)
+}

@@ -12,11 +12,13 @@
     "config": "^3.0.1",
     "express": "^4.16.4",
     "intel": "^1.2.0",
+    "node-getopt": "^0.3.2",
     "node-red": "^0.19.5"
   },
   "devDependencies": {
     "@types/config": "0.0.34",
     "@types/express": "^4.16.1",
+    "@types/node-getopt": "^0.2.31",
     "@types/node-red": "^0.17.3"
   }
 }

@@ -94,8 +94,6 @@ class DemoGenerator {
   }
 
   async removeGeneratedData() {
-    const promises = []
-
     const data = [
       { path: '/api/v1/staff', objects: this.staff_ },
       { path: '/api/v1/access_profiles', objects: [this.profile_] },
@@ -103,17 +101,17 @@ class DemoGenerator {
       { path: '/api/v1/access_points', objects: this.accessPoints_ },
       { path: '/api/v1/devices', objects: this.devices_ }
     ]
-    data.forEach(item => {
-      item.objects.forEach(obj => {
-        promises.push(this.sendData('DELETE', `${item.path}/${obj.uuid}`, ''))
-      })
-    })
 
-    this.cards_.forEach(card => {
-      promises.push(this.sendData('DELETE', `/api/v1/cards/${card.code}`, ''))
-    })
+    for (let item of data) {
+      for (let obj of item.objects) {
+        await this.sendData('DELETE', `${item.path}/${obj.uuid}`, '')
+      }
+    }
 
-    await Promise.all(promises)
+    for (let card of this.cards_) {
+      await this.sendData('DELETE', `/api/v1/cards/${card.code}`, '')
+    }
+
     await this.deleteDevices()
 
     return this.clearData()
@@ -251,20 +249,16 @@ class DemoGenerator {
     return this.sendData('POST', '/api/v1/access_profiles', JSON.stringify(this.profile_))
   }
 
-  sendCards() {
-    const promises = this.cards_.map(card => {
-      return this.sendData('POST', '/api/v1/cards', JSON.stringify(card))
-    })
-
-    return Promise.all(promises)
+  async sendCards() {
+    for (let i = 0; i < this.cards_.length; ++i) {
+      await this.sendData('POST', '/api/v1/cards', JSON.stringify(this.cards_[i]))
+    }
   }
 
-  sendStaff() {
-    const promises = this.staff_.map(employee => {
-      return this.sendData('POST', '/api/v1/staff', JSON.stringify(employee))
-    })
-
-    return Promise.all(promises)
+  async sendStaff() {
+    for (let i = 0; i < this.staff_.length; ++i) {
+      await this.sendData('POST', '/api/v1/staff', JSON.stringify(this.staff_[i]))
+    }
   }
 
   async realGenerateDemo() {
