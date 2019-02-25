@@ -226,10 +226,6 @@ class DemoGenerator {
       return this.sendData('DELETE', `/api/v1/devices/${device.uuid}`, '')
     })
 
-    // const promises = this.devices_.map(device => {
-    //   this.deleteDevice(device)
-    // })
-    //
     return Promise.all(promises)
   }
 

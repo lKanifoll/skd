@@ -15,38 +15,38 @@ const log = intel.getLogger('TEST.ACCESS')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
 const testEvent = {
-  "type": "ACCESS REQUEST",
-  category: 'REQUEST',
+  reason: "ACCESS REQUEST",
+  type: 'REQUEST',
   "user_type": "staff",
   "user_uuid": "ccfa32d0-17fb-11e9-8e6c-17e0493cbd93",
   "user_name": "Сидоров Иван Петрович",
   "access_point_uuid": "24164b6b-8ace-4d61-be8c-26372009e75f",
   "access_point_name": "admin",
-  "timestamp": "1547561623000",
+  "timestamp": 1547561623000,
   "uuid": "c4281990-18cf-11e9-829d-ad24a6ffd97e"
 }
 
 const testEvent1 = {
-  "type": "ACCESS GRANTED",
-  category: 'ALLOWED',
+  reason: "ACCESS PROFILE",
+  type: 'ALLOWED',
   "user_type": "staff",
   "user_uuid": "ccfa32d0-17fb-11e9-8e6c-17e0493cbd93",
   "user_name": "Сидоров Иван Петрович",
   "access_point_uuid": "24164b6b-8ace-4d61-be8c-26372009e75f",
   "access_point_name": "admin",
-  "timestamp": "1547561651000",
+  "timestamp": 1547561651000,
   "uuid": "58eded3d-f58e-487f-9d8d-7d3d0db56265"
 }
 
 const testEvent3 = {
-  "type": "ACCESS REQUEST",
-  category: 'REQUEST',
+  reason: "ACCESS REQUEST",
+  type: 'REQUEST',
   "user_type": "staff",
   "user_uuid": "ccfa32d0-17fb-11e9-8e6c-17e0493cbd93",
   "user_name": "Сидоров Иван Петрович",
   "access_point_uuid": "24164b6b-8ace-4d61-be8c-26372009e75f",
   "access_point_name": "admin",
-  "timestamp": "154756777000",
+  "timestamp": 154756777000,
   "uuid": "a825f996-fe73-48b9-accb-9c2f4c835340"
 }
 

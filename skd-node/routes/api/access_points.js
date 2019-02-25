@@ -6,11 +6,11 @@ const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 const AccessPointModel = require(path.join(__dirname, '../../nosql/access-point'))
 
-const sendAuditEvent = (eventType, point) => {
+const sendAuditEvent = (reason, point) => {
   // Send audit event
   EventSender.sendEvent({
-    type: eventType,
-    object_type: AccessPointModel.TYPE,    
+    reason: reason,
+    object_type: AccessPointModel.TYPE,
     object_id: point.uuid,
     object_name: `ТП "${point.name}"`,
     author_id: 'admin',

@@ -73,9 +73,8 @@ class AccessRequestCreator {
       const accessRequest = {
         req_id: requestId,
         timestamp: new Date().getTime(),
-        type: 'ACCESS REQUEST',
-        category: 'REQUEST',
-        reason: `Событие оборудования "${event.type}"`,
+        reason: 'ACCESS REQUEST',
+        type: 'REQUEST',
         user_uuid: user.uuid,
         user_name: user.name,
         card_code: event.data,

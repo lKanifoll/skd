@@ -4,10 +4,14 @@ items:
   required:
   - type
   - category
+  - description
   properties:
     type:
       type: string
       description: Event type
-    category:
+    reason:
       type: string
-      description: Event type category
+      description: Event reason
+    description:
+      type: string
+      description: Event short description

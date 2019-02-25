@@ -12,9 +12,15 @@ class AccessEventModel extends EventModel
 
   static get EVENTS_DESCRIPTION() {
     return [
-      { type: 'ACCESS REQUEST', category: 'REQUEST' },
-      { type: 'ACCESS GRANTED', category: 'ALLOWED' },
-      { type: 'ACCESS DENIED', category: 'FORBIDDEN' }
+      { reason: 'ACCESS REQUEST', type: 'REQUEST', description: 'Запрос на доступ через точку прохода' },
+      { reason: 'ACCESS POINT', type: 'ALLOWED', description: 'Разрешён проход через личную точку прохода' },
+      { reason: 'ACCESS PROFILE', type: 'ALLOWED', description: 'Разрешён проход по профилю доступа' },
+      { reason: 'REQUEST TIMEOUT', type: 'FORBIDDEN', description: 'Проход запрещён из-за долгой обработки запроса' },
+      { reason: 'NO PROFILE', type: 'FORBIDDEN', description: 'Проход запрещён из-за отсутствия профиля доступа' },
+      { reason: 'APB', type: 'FORBIDDEN', description: 'Сработала система блокировки двойного прохода' },
+      { reason: 'NOT IN PROFILE', type: 'FORBIDDEN', description: 'Проход запрещён из-за нехватки прав доступа' },
+      { reason: 'NO SCHEDULE', type: 'FORBIDDEN', description: 'Проход запрещён из-за отсутствия расписания' },
+      { reason: 'NOT IN SCHEDULE', type: 'FORBIDDEN', description: 'Проход запрещён из-за попытки доступа вне расписания' }
     ]
   }
 

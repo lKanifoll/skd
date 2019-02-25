@@ -7,9 +7,9 @@ const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
 // Send audit event
-const sendAuditEvent = (eventType, profile) => {
+const sendAuditEvent = (reason, profile) => {
   EventSender.sendEvent({
-    type: eventType,
+    reason: reason,
     object_type: AccessProfileModel.TYPE,
     object_id: profile.uuid,
     object_name: `профиль доступа "${profile.name}"`,

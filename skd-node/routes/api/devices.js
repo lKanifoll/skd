@@ -75,7 +75,7 @@ router.put('/:uuid', (req, res) => {
               log.debug(`Successfully updated device ${device.uuid} data`)
               // Send audit event
               EventSender.sendEvent({
-                type: EventSender.EVENT_TYPE_MODIFY_DATA,
+                reason: EventSender.EVENT_TYPE_MODIFY_DATA,
                 object_type: DeviceModel.TYPE,
                 object_id: device.uuid,
                 object_name: `устройство #${config.serial}:${device.address}`,
@@ -125,7 +125,7 @@ router.delete('/:uuid', (req, res) => {
       log.info(`Successfully deleted device ${req.params.uuid}`)
       // Send audit event
       EventSender.sendEvent({
-        type: EventSender.EVENT_TYPE_DELETE,
+        reason: EventSender.EVENT_TYPE_DELETE,
         object_type: DeviceModel.TYPE,
         object_id: device.uuid,
         object_name: `устройство #${config.serial}:${device.address}`,

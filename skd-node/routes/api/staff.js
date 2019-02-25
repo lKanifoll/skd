@@ -8,9 +8,9 @@ const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
 const router = express.Router()
 
-const sendAuditEvent = (type, employee) => {
+const sendAuditEvent = (reason, employee) => {
   EventSender.sendEvent({
-    type: type,
+    reason: reason,
     object_type: StaffModel.TYPE,
     object_id: employee.uuid,
     object_name: employee.full_name,

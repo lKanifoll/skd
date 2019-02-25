@@ -21,7 +21,7 @@ const testEvent = {
   "object_name": "Сидоров Иван Петрович",
   "author_id": "admin",
   "author_name": "admin",
-  "timestamp": "1547561623000",
+  timestamp: 1547561623000,
   "uuid": "c4281990-18cf-11e9-829d-ad24a6ffd97e"
 }
 
@@ -32,7 +32,7 @@ const testEvent1 = {
   "object_name": "Сидоров Иван Петрович",
   "author_id": "admin",
   "author_name": "admin",
-  "timestamp": "1547561651000",
+  timestamp: 1547561651000,
   "uuid": "58eded3d-f58e-487f-9d8d-7d3d0db56265"
 }
 
@@ -43,7 +43,7 @@ const testEvent3 = {
   "object_name": "Сидоров Иван Петрович",
   "author_id": "admin",
   "author_name": "admin",
-  "timestamp": "154756777000",
+  timestamp: 154756777000,
   "uuid": "a825f996-fe73-48b9-accb-9c2f4c835340"
 }
 

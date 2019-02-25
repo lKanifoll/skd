@@ -9,11 +9,11 @@ const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
 const router = express.Router()
 
-const sendAuditEvent = (eventType, card) => {
+const sendAuditEvent = (reason, card) => {
   let name = `карта #${card.code}`
   if (card.comment) { name = `${name} "${card.comment}"` }
   EventSender.sendEvent({
-    type: eventType,
+    reason: reason,
     object_type: CardModel.TYPE,
     object_id: card.code,
     object_name: name,

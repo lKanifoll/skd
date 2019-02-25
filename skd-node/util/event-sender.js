@@ -72,14 +72,14 @@ class EventSender {
    */
   static sendEvent(params) {
     params.timestamp = Math.round(new Date().getTime())
-    switch(params.type) {
+    switch(params.reason) {
       case EVENT_TYPE_CREATE:
       case EVENT_TYPE_DELETE:
       case EVENT_TYPE_MODIFY_DATA:
-        params.category = 'DATA'
+        params.type = 'DATA'
         break;
       case EVENT_TYPE_MODIFY_TOKEN:
-        params.category = 'ACCESS'
+        params.type = 'ACCESS'
         break;
     }
     const message = JSON.stringify(params)

@@ -28,10 +28,10 @@ class AuditEventModel extends EventModel
 
   static get EVENTS_DESCRIPTION() {
     return [
-      { type: 'CREATE', category: 'DATA' },
-      { type: 'DELETE', category: 'DATA' },
-      { type: 'MODIFY_DATA', category: 'DATA' },
-      { type: 'MODIFY_TOKEN', category: 'ACCESS' }
+      { reason: 'CREATE', type: 'DATA CHANGED', description: 'Объект создан' },
+      { reason: 'DELETE', type: 'DATA CHANGED', description: 'Объект удалён' },
+      { reason: 'MODIFY_DATA', type: 'DATA CHANGED', description: 'Отредактированы данные объекта' },
+      { reason: 'MODIFY_TOKEN', type: 'ACCESS CHANGED', description: 'Отредактированы права доступа объекта' }
     ]
   }
 

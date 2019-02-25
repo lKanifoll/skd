@@ -69,18 +69,23 @@ export default class AccessEventModel {
     this.rowClass_ = ''
 
     switch (this.data_.type) {
-      case 'ACCESS REQUEST':
-        this.humanType_ = 'попытка доступа (' + this.createMoveDirection() + ')'
-        this.rowClass_ = 'table-light'
-        break
-      case 'ACCESS GRANTED':
-        this.humanType_ = 'доступ разрешён (' + this.createMoveDirection() + ')'
-        this.rowClass_ = 'table-success'
-        break
-      case 'ACCESS DENIED':
-        this.humanType_ = 'доступ запрещён (' + this.createMoveDirection() + ')'
-        this.rowClass_ = 'table-danger'
-        break
+      case 'REQUEST': this.rowClass_ = 'table-light'; break
+      case 'ALLOWED': this.rowClass_ = 'table-success'; break
+      case 'FORBIDDEN': this.rowClass_ = 'table-danger'; break
+      default: this.rowClass_ = 'table-light'
+    }
+
+    switch (this.data_.reason) {
+      case 'ACCESS REQUEST': this.humanType_ = 'запрос доступа'; break
+      case 'ACCESS POINT': this.humanType_ = 'доступ разрешён через личную ТП'; break
+      case 'ACCESS PROFILE': this.humanType_ = 'доступ разрешён по профилю'; break
+      case 'REQUEST TIMEOUT': this.humanType_ = 'доступ запрещён: достигнут таймаут запроса'; break
+      case 'NO PROFILE': this.humanType_ = 'доступ запрещён: не назначен профиль'; break
+      case 'APB': this.humanType_ = 'доступ запрещён: двойной проход'; break
+      case 'NOT IN PROFILE': this.humanType_ = 'доступ запрещён: недостаточно прав'; break
+      case 'NO SCHEDULE': this.humanType_ = 'доступ запрещён: нет расписания'; break
+      case 'NOT IN SCHEDULE': this.humanType_ = 'доступ запрещён: вне расписания'; break
+      default: this.humanType_ = this.data_.reason
     }
   }
 
@@ -113,7 +118,7 @@ export default class AccessEventModel {
 
   get access_point_uuid() { return this.data_.access_point_uuid }
 
-  get access_point_name() { return this.data_.access_point_name }
+  get access_point_name() { return this.data_.access_point_name + ` (${this.createMoveDirection()})` }
 
   get user_link() { return `/staff/${this.data_.user_uuid}` }
 

@@ -8,8 +8,6 @@ const path = require('path')
 const AuditEventsHandler = require(path.join(__dirname, './handlers/audit-events-handler'))
 const AccessEventsHandler = require(path.join(__dirname, './handlers/access-events-handler'))
 
-const client = mqtt.connect(config.mqtt_host)
-
 // Configure logging
 intel.basicConfig({
   format: {
@@ -21,17 +19,21 @@ intel.basicConfig({
 })
 
 const log = intel.getLogger('DISPATCHER')
+
+log.info(`Connecting to MQTT server ${config.mqtt_host}`)
+const client = mqtt.connect(config.mqtt_host)
+
 const mTopicHandlers = new Map()
 mTopicHandlers.set('/' + config.serial + config.audit_events_topic, new AuditEventsHandler())
 mTopicHandlers.set('/' + config.serial + config.access_events_topic, new AccessEventsHandler(client))
 
-client.on('message', (topic, message) => {
+client.on('message', async (topic, message) => {
   log.debug(`Got message: ${message} from ${topic}`)
   const handler = mTopicHandlers.get(topic)
   if (handler) {
     try {
       const event = JSON.parse(message)
-      handler.handleEvent(event)
+      await handler.handleEvent(event)
     } catch(err) {
       log.error(`Error processing message "${message}" from topic "${topic}": ${err.message}`)
     }
@@ -41,6 +43,7 @@ client.on('message', (topic, message) => {
 })
 
 client.on('connect', () => {
+  log.info(`Successfully connected to MQTT server`)
   mTopicHandlers.forEach((_handler, topic) => {
     client.subscribe(topic, { qos: 2 }, err => {
       if (err) {

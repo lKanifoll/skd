@@ -68,11 +68,12 @@ export default class AuditEventModel {
     this.humanType_ = this.data_.type
     this.rowClass_ = ''
 
-    switch (this.data_.type) {
+    switch (this.data_.reason) {
       case 'CREATE': this.humanType_ = 'создание'; this.rowClass_ = 'table-success'; break
       case 'MODIFY_DATA': this.humanType_ = 'редактирование данных'; this.rowClass_ = 'table-light'; break
       case 'MODIFY_TOKEN': this.humanType_ = 'редактирование прав доступа'; this.rowClass_ = 'table-warning'; break
       case 'DELETE': this.humanType_ = 'удаление'; this.rowClass_ = 'table-danger'; break
+      default: this.rowClass_ = 'table-light'
     }
   }
 

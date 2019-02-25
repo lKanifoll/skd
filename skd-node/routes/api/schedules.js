@@ -6,9 +6,9 @@ const ScheduleModel = require(path.join(__dirname, '../../nosql/schedule'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 
-const sendAuditEvent = (type, schedule) => {
+const sendAuditEvent = (reason, schedule) => {
   EventSender.sendEvent({
-    type: type,
+    reason: reason,
     object_type: ScheduleModel.TYPE,
     object_id: schedule.uuid,
     object_name: `расписание "${schedule.name}"`,

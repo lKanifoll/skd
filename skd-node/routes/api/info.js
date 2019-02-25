@@ -2,7 +2,7 @@ const router = require('express').Router()
 const intel = require('intel')
 const config = require('config')
 
-router.get('/', (req, res) => {
+router.get('/', (_req, res) => {
   const log = intel.getLogger('REST.API.INFO.GET')
 
   log.debug('Getting controller info')
