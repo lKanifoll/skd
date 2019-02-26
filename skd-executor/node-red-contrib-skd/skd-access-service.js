@@ -49,11 +49,11 @@ module.exports = function(RED) {
     })
 
     node.on('input', msg => {
-      if (msgMap.size > 1000) {
+      if (msgMap.size > 300) {
         log.error(`Access requests queue is too big (${msgMap.size})! Dropping new access request #${msg.payload.access_request.req_id}`)
         return
       }
-      
+
       const message = JSON.stringify(msg.payload.access_request)
       const id = msg.payload.access_request.req_id
       const timerId = setTimeout(() => { removeRequest(id, msgMap) }, 10000)

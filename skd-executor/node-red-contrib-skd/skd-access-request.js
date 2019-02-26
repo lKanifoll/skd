@@ -47,9 +47,8 @@ class AccessRequestCreator {
     ])
 
     let ok = true
-    if (!user) {
+    if (!user.uuid) {
       this.log_.warn(`Access request for card ${event.data} with no user`)
-      ok = false
     }
     if (!point) {
       this.log_.warn(`Reader ${this.config_.serial}:${event.device_addr}:${event.subdev_addr} with no access point activated!`)
@@ -153,7 +152,7 @@ class AccessRequestCreator {
       })
     })
 
-    if (!ret.uuid) { return null }
+    if (!ret.uuid) { return { uuid: '', name: '' } }
 
     // Get user full name
     this.log_.verbose(`Getting user ${ret.uuid} full name`)

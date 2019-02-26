@@ -65,10 +65,26 @@ class AccessEventsHandler extends AbstractHandler {
     })
   }
 
-  async checkHasAccess(userUuid, apUuid, timestamp, terra) {
+  async checkHasAccess(userUuid, cardCode, apUuid, timestamp, terra) {
     // Deny access if event is too late
     if (new Date().getTime() - timestamp > 3000) {
       return { access: false, reason: 'REQUEST TIMEOUT' }
+    }
+
+    // Check if card exists
+    if (!userUuid) {
+      const exists = await new Promise((resolve, reject) => {
+        this.mainDb_.exists(`card:${cardCode}`, (err, res) => {
+          if (err) { reject(new Error(`Error checking card ${cardCode} for existance: ${err}`)) }
+          else { resolve(res === 1) }
+        })
+      })
+
+      if (exists) {
+        return { access: false, reason: 'NO CARD USER' }
+      } else {
+        return { access: false, reason: 'UNKNOWN CARD' }
+      }
     }
 
     this.log_.verbose(`Getting user ${userUuid} access permissions`)
@@ -132,12 +148,12 @@ class AccessEventsHandler extends AbstractHandler {
   }
 
   async handleEvent(event) {
-    if (!event.user_uuid || !event.access_point_uuid || !event.timestamp) {
+    if (!event.access_point_uuid || !event.timestamp) {
       this.log_.error(`Invalid access event: ${JSON.stringify(event)}`)
       return
     }
 
-    await this.recordEvent(event)
+    this.recordEvent(event)
 
     const reply = {
       req_id: event.req_id,
@@ -152,7 +168,7 @@ class AccessEventsHandler extends AbstractHandler {
 
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
     try {
-      const ret = await this.checkHasAccess(event.user_uuid, event.access_point_uuid, event.timestamp, event.to)
+      const ret = await this.checkHasAccess(event.user_uuid, event.card_code, event.access_point_uuid, event.timestamp, event.to)
       if (ret.access) {
         reply.type = 'ALLOWED'
         reply.reason = ret.reason
@@ -175,7 +191,7 @@ class AccessEventsHandler extends AbstractHandler {
       if (err) { this.log_.error(`Error sending access command (${message}): ${err}`) }
     })
 
-    await this.recordEvent(reply)
+    this.recordEvent(reply)
   }
 }
 

@@ -20,7 +20,9 @@ class AccessEventModel extends EventModel
       { reason: 'APB', type: 'FORBIDDEN', description: 'Сработала система блокировки двойного прохода' },
       { reason: 'NOT IN PROFILE', type: 'FORBIDDEN', description: 'Проход запрещён из-за нехватки прав доступа' },
       { reason: 'NO SCHEDULE', type: 'FORBIDDEN', description: 'Проход запрещён из-за отсутствия расписания' },
-      { reason: 'NOT IN SCHEDULE', type: 'FORBIDDEN', description: 'Проход запрещён из-за попытки доступа вне расписания' }
+      { reason: 'NOT IN SCHEDULE', type: 'FORBIDDEN', description: 'Проход запрещён из-за попытки доступа вне расписания' },
+      { reason: 'NO CARD USER', type: 'FORBIDDEN', description: 'Проход запрещён для карты не привязанной к пользователю' },
+      { reason: 'UNKNOWN CARD', type: 'FORBIDDEN', description: 'Проход запрещён для неизвестной карты' }
     ]
   }
 

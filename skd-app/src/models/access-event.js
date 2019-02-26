@@ -85,6 +85,8 @@ export default class AccessEventModel {
       case 'NOT IN PROFILE': this.humanType_ = 'доступ запрещён: недостаточно прав'; break
       case 'NO SCHEDULE': this.humanType_ = 'доступ запрещён: нет расписания'; break
       case 'NOT IN SCHEDULE': this.humanType_ = 'доступ запрещён: вне расписания'; break
+      case 'NO CARD USER': this.humanType_ = 'доступ запрещён: карта не привязана к пользователю'; break
+      case 'UNKNOWN CARD': this.humanType_ = 'доступ запрещён: неизвестная карта'; break
       default: this.humanType_ = this.data_.reason
     }
   }
@@ -124,7 +126,21 @@ export default class AccessEventModel {
 
   get checked() { return this.checked_ }
 
-  get author_name() { return m(`a[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name) }
+  get author_name() {
+    if (this.user_name) {
+      return m('span', [
+        m(`a[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name),
+        m(`a[href=/cards/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`)
+      ])
+    } else {
+      return m('span', [
+        m('span', 'неизвестно'),
+        this.data_.reason === 'UNKNOWN CARD' ?
+          m('span', ` (карта #${this.data_.card_code})`) :
+          m(`a[href=/cards/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`)
+      ])
+    }
+  }
 
   get href() {
     return m(`a[href=/access_points]`, { oncreate: m.route.link }, this.access_point_name)
