@@ -1,7 +1,10 @@
 const mqtt = require('mqtt')
 
 function removeRequest(id, map) {
-  delete map[id.toString()]
+  if (id in map) {
+    delete map[id.toString()]
+    map.size -= 1
+  }
 }
 
 module.exports = function(RED) {
@@ -36,6 +39,7 @@ module.exports = function(RED) {
       const session = msgMap[resp.req_id]
       clearTimeout(session.timer_id)
       delete msgMap[resp.req_id]
+      msgMap.size -= 1
       if (session.data) {
         session.data.access_response = resp
         node.send({ payload: session.data })
@@ -45,10 +49,16 @@ module.exports = function(RED) {
     })
 
     node.on('input', msg => {
+      if (msgMap.size > 1000) {
+        log.error(`Access requests queue is too big (${msgMap.size})! Dropping new access request #${msg.payload.access_request.req_id}`)
+        return
+      }
+      
       const message = JSON.stringify(msg.payload.access_request)
       const id = msg.payload.access_request.req_id
       const timerId = setTimeout(() => { removeRequest(id, msgMap) }, 10000)
       msgMap[id.toString()] = { data: msg.payload, timer_id: timerId }
+      msgMap.size += 1
       log.debug(`Sending access request: ${message}`)
       client.publish(eventsTopic, message, { qos: 2 }, err => {
         if (err) { log.error(`Error sending access request (${message}): ${err}`) }

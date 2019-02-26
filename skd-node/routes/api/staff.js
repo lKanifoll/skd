@@ -170,7 +170,7 @@ router.delete('/:uuid', (req, res) => {
 
       // Send audit event
       EventSender.sendEvent({
-        type: EventSender.EVENT_TYPE_DELETE,
+        reason: EventSender.EVENT_TYPE_DELETE,
         object_type: StaffModel.TYPE,
         object_id: employee.uuid,
         object_name: employee.full_name,

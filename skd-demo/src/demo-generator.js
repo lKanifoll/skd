@@ -76,7 +76,9 @@ class DemoGenerator {
 
     const message = JSON.stringify(event)
     log.debug(`Generated new random event: ${message}`)
-    this.client_.publish(hwEventsTopic, message, { qos: 2 })
+    this.client_.publish(hwEventsTopic, message, { qos: 2 }, err => {
+      if (err) { log.error(`Error publishing message ${message}: ${err}`) }
+    })
   }
 
   startGeneratingEvents() {
