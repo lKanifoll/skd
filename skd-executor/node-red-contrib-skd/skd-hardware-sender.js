@@ -5,7 +5,7 @@ module.exports = function(RED) {
     RED.nodes.createNode(this, nodeConfig)
 
     const node = this
-    const log = node.context().global.getLogger('N-R.HARDWARE_SENDER')
+    const log = node.context().global.getLogger('EXECUTOR.HARDWARE_SENDER')
     const config = node.context().global.skdConfig
     const hwTopic = '/' + config.serial + config.hardware_commands_topic
 

@@ -5,7 +5,7 @@ function listener(RED) {
     RED.nodes.createNode(this, nodeConfig)
 
     const node = this
-    const log = node.context().global.getLogger('N-R.HARDWARE_LISTENER')
+    const log = node.context().global.getLogger('EXECUTOR.HARDWARE_LISTENER')
     const config = node.context().global.skdConfig
     const hwTopic = '/'  + config.serial + config.hardware_events_topic
 

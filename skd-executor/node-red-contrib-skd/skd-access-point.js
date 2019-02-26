@@ -88,7 +88,7 @@ module.exports = function(RED) {
 
     const node = this
     const config = node.context().global.skdConfig
-    const log = node.context().global.getLogger('N-R.ACCESS_POINT')
+    const log = node.context().global.getLogger('EXECUTOR.ACCESS_POINT')
     const apReader = new AccessPointReader(config, log)
 
     node.on('input', msg => {

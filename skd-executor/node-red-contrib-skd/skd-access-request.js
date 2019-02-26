@@ -196,7 +196,7 @@ module.exports = function(RED) {
     RED.nodes.createNode(this, nodeConfig)
 
     const node = this
-    const log = node.context().global.getLogger('N-R.ACCESS_REQUEST')
+    const log = node.context().global.getLogger('EXECUTOR.ACCESS_REQUEST')
     const config = node.context().global.skdConfig
     const creator = new AccessRequestCreator(config, log)
 

@@ -9,7 +9,7 @@ const intel = require('intel')
 const getopt = require('node-getopt')
 
 const opt = getopt.create([
-  ['p', 'path', 'node-red user dir path', path.join(__dirname, './node-red/')],
+  ['p', 'path=ARG', 'node-red user dir path', path.join(__dirname, './node-red/')],
   ['c', 'configure', 'configure node-red'],
   ['h', 'help', 'display this help']
 ]).bindHelp().parseSystem()
@@ -30,6 +30,9 @@ function getLogger(name) {
 
 const app = express()
 const server = http.createServer(app)
+
+const log = intel.getLogger('EXECUTOR')
+log.info(`Using node-red path: ${opt.options.path}`)
 
 const settings = {
   httpAdminRoot: '/',

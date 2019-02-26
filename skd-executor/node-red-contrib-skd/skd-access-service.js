@@ -9,7 +9,7 @@ module.exports = function(RED) {
     RED.nodes.createNode(this, nodeConfig)
 
     const node = this
-    const log = node.context().global.getLogger('N-R.ACCESS_SERVICE')
+    const log = node.context().global.getLogger('EXECUTOR.ACCESS_SERVICE')
     const config = node.context().global.skdConfig
     const commandsTopic = '/' + config.serial + config.access_commands_topic
     const eventsTopic = '/' + config.serial + config.access_events_topic
