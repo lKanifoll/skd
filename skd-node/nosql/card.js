@@ -162,16 +162,16 @@ class CardModel {
     }
 
     multi.hmset(`card:${this.code}`, this.data_, err => {
-      if (err) { log.error(`Error writing card ${code} data: ${err}`) }
+      if (err) { log.error(`Error writing card ${this.code} data: ${err}`) }
     })
 
     return new Promise((resolve, reject) => {
       multi.exec((err, results) => {
-        if (err) { reject(new Error(`Error writing card ${code} to db: ${err}`)); return }
+        if (err) { reject(new Error(`Error writing card ${this.code} to db: ${err}`)); return }
 
         for (let res of results) {
           if (res instanceof redis.RedisError) {
-            reject(new Error(`Error writing card ${code} to db: ${res}`))
+            reject(new Error(`Error writing card ${this.code} to db: ${res}`))
             return
           }
         }
