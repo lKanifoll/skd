@@ -26,7 +26,7 @@ namespace Osdp
 {
 
 //-------------------------------------------------------------------------------------------------
-class TransportReader
+template <size_t InternalBufferSize = 4096> class TransportReader
 {
 public:
   TransportReader() = default;
@@ -149,6 +149,10 @@ private:
       Buffer.Size += size;
       PDEBUG("[%s] [Buffer.Size = %lu]\n", __PRETTY_FUNCTION__, Buffer.Size);
     }
+    else
+    {
+      PDEBUG("[%s] Error. Input data stream is too large [Buffer.Size = %lu]\n", __PRETTY_FUNCTION__, Buffer.Size);
+    }
 
     size_t shiftInBuffer = 0;
 
@@ -194,11 +198,9 @@ private:
 
   struct
   {
-#define MAX_BUFFER_SIZE (2 * MaxPacketSize)
     size_t Size = 0;
-    const size_t MaxSize = MAX_BUFFER_SIZE;
-    std::array<char, MAX_BUFFER_SIZE> Array;
-#undef MAX_BUFFER_SIZE
+    const size_t MaxSize = InternalBufferSize;
+    std::array<char, InternalBufferSize> Array;
   } Buffer;
 };
 

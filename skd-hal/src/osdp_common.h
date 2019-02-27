@@ -14,6 +14,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
@@ -41,6 +42,7 @@ static_assert(std::is_trivially_copyable<Ctrl>::value, "Invalid object type");
 
 //-------------------------------------------------------------------------------------------------
 constexpr uint8_t PacketMarker = 0x53;
+constexpr size_t MinPacketSize = 7;
 constexpr size_t MaxPacketSize = 1440;
 
 //-------------------------------------------------------------------------------------------------
@@ -75,48 +77,70 @@ public:
 
 public:
   explicit Packet(const void* data = 0, size_t size = 0)
-    : Data(nullptr)
-    , SizeofData(0)
-    , CtrlPrmsData({})
   {
     try
     {
-      // fill(data, size);
+      fill(data, size);
     }
     catch (...)
     {
-      _destroy();
+      Destroy();
       throw;
     }
   }
 
   Packet(Packet&& dref)
   {
-    CtrlPrmsData = dref.CtrlPrmsData;
-    dref.CtrlPrmsData = {};
     Data = dref.Data;
-    dref.Data = nullptr;
     SizeofData = dref.SizeofData;
+    CtrlPrmsData = dref.CtrlPrmsData;
+
+    dref.Data = nullptr;
     dref.SizeofData = 0;
+    dref.CtrlPrmsData = {};
   }
 
   Packet& operator=(Packet&& dref)
   {
-    CtrlPrmsData = dref.CtrlPrmsData;
-    dref.CtrlPrmsData = {};
+    Destroy();
+
     Data = dref.Data;
-    dref.Data = nullptr;
     SizeofData = dref.SizeofData;
+    CtrlPrmsData = dref.CtrlPrmsData;
+
+    dref.Data = nullptr;
     dref.SizeofData = 0;
+    dref.CtrlPrmsData = {};
+
     return *this;
   }
 
-  Packet(const Packet& ref) = delete;
-  Packet& operator=(const Packet& ref) = delete;
+  Packet(const Packet& ref)
+  {
+    fill(ref.Data, ref.SizeofData);
+    CtrlPrmsData = ref.CtrlPrmsData;
+  }
+
+  Packet& operator=(const Packet& ref)
+  {
+    Destroy();
+
+    fill(ref.Data, ref.SizeofData);
+    CtrlPrmsData = ref.CtrlPrmsData;
+  }
 
   ~Packet()
   {
-    _destroy();
+    Destroy();
+  }
+
+  inline void fill(const void* data, size_t size)
+  {
+    if (data && size)
+    {
+      Alloc(size);
+      memcpy(Data, data, size);
+    }
   }
 
   inline size_t size() const
@@ -162,23 +186,24 @@ public:
   }
 
 private:
-  inline void _alloc(size_t size)
+  inline void Alloc(size_t size)
   {
-    delete[] Data;
-    Data = nullptr;
+    Destroy();
     Data = new char[size];
     SizeofData = size;
   }
 
-  inline void _destroy()
+  inline void Destroy()
   {
     delete[] Data;
+    Data = nullptr;
+    SizeofData = 0;
   }
 
 private:
-  char* Data;
-  size_t SizeofData;
-  ControlParameters CtrlPrmsData;
+  char* Data = nullptr;
+  size_t SizeofData = 0;
+  ControlParameters CtrlPrmsData = {};
 };
 
 //-------------------------------------------------------------------------------------------------

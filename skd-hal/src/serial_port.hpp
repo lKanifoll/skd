@@ -26,7 +26,7 @@
 #define PDEBUG printf
 
 //-------------------------------------------------------------------------------------------------
-class SerialPort
+template <size_t InternalBufferSize = 1024> class SerialPort
 {
 public:
   SerialPort()
@@ -234,7 +234,7 @@ private:
   std::atomic<bool> IsWriteProcess{false};
   std::atomic<bool> IsReadProcess{false};
 
-  std::array<char, 4096> InputArray;
+  std::array<char, InternalBufferSize> InputArray;
 
   std::list<std::vector<char>> OutputList;
   std::mutex OutputList_mutex;

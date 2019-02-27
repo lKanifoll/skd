@@ -210,13 +210,6 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
   // Convert input parameters to
   std::vector<std::string> argvs(&argv[0], &argv[argc]);
 
-  // Print run command to log
-  std::string run_command;
-  for_each(argvs.begin(), argvs.end(), [&run_command](std::string& arg) {
-    run_command += arg;
-    run_command += " ";
-  });
-
   auto nonull_int = [](std::string& str, size_t endidx = 0) -> long {
     try
     {
