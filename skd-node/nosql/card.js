@@ -9,6 +9,8 @@ const intel = require('intel')
 const path = require('path')
 const config = require('config')
 const Util = require(path.join(__dirname, './util'))
+const RequestError = require(path.join(__dirname, '../util/request-error'))
+const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
 const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('REST.MODEL.CARD')
@@ -37,6 +39,13 @@ class CardModel {
    */
 
   /**
+   * @typedef CardModel.AffectedUser
+   * @type {Object}
+   * @property {String} uuid - affected user uuid
+   * @property {String} name - affected user full name
+   */
+
+  /**
    * Audit events object type
    * @type {string}
    * @readonly
@@ -59,6 +68,34 @@ class CardModel {
    */
   static findById(code) {
     return Util.readModel(db, `card:${code}`, CardModel, 'card')
+  }
+
+  static deleteById(code) {
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('card/delete.lua')
+      if (sha) {
+        db.evalsha(sha, 1, code.toString(), (err, res) => {
+          if (err) { reject(new Error(`Error executing delete script for card ${code}: ${err}`)); return }
+
+          if (!res) { reject(new RequestError(404, `Card ${req.params.code} does not exist`)); return }
+
+          const data = {}
+          for (let i = 0; i < res[0].length; i += 2) {
+            data[res[0][i]] = res[0][i+1]
+          }
+          let userData
+          if (res[1] && res[1].length >= 2) {
+            userData = { uuid: res[1][0], full_name: res[1][1] }
+          }
+          resolve({
+            card: new CardModel(data),
+            affected_user: userData
+          })
+        })
+      } else {
+        reject(new Error(`'card/delete.lua' script not present in db`))
+      }
+    })
   }
 
   /**
@@ -120,6 +157,7 @@ class CardModel {
   /** @type {string} */
   get comment() { return this.data_.comment }
 
+  /** @type {bool} */
   get privilege_modified() { return this.privilegeModified_ }
 
   /**
@@ -127,57 +165,38 @@ class CardModel {
    * @return {Promise}  - empty promise on success
    */
   async create() {
-    // Check if exists
-    await new Promise((resolve, reject) => {
-      db.exists(`staff:${this.uuid}`, (err, result) => {
-        if (err) {
-          reject(new Error(`Error checking employee for existance in db: ${err}`))
-        } else {
-          if (result === 0) {
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('card/create.lua')
+      if (sha) {
+        db.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), (err, res) => {
+          if (err) { reject(new Error(`Error creating card ${this.code}: ${err}`)); return }
+          if (res) {
             resolve()
           } else {
-            const err = new RequestError(400, `Employee ${this.uuid} already exists`)
-            reject(err)
+            reject(new RequestError(400, `Card ${this.code} already exists`))
           }
-        }
-      })
+        })
+      } else {
+        reject(new Error(`'card/create.lua' sha1 was not found`))
+      }
     })
-
-    // Add to cards list
-    const multi = db.multi()
-    multi.rpush('cards_all', this.code, err => {
-      if (err) { log.error(`Error adding card ${this.code} to cards list: ${err}`) }
-    })
-    return this.record(multi)
   }
 
   /**
    * Record card data to data base
-   * @param {Object} [multi] - redis multi object
    * @returns {Promise} empty promise or error
    */
-  record(multi) {
-    if (!multi) {
-      multi = db.multi()
-    }
-
-    multi.hmset(`card:${this.code}`, this.data_, err => {
-      if (err) { log.error(`Error writing card ${this.code} data: ${err}`) }
-    })
-
+  record() {
     return new Promise((resolve, reject) => {
-      multi.exec((err, results) => {
-        if (err) { reject(new Error(`Error writing card ${this.code} to db: ${err}`)); return }
-
-        for (let res of results) {
-          if (res instanceof redis.RedisError) {
-            reject(new Error(`Error writing card ${this.code} to db: ${res}`))
-            return
-          }
-        }
-
-        resolve()
-      })
+      const sha = LuaLoader.getScriptSha('card/record.lua')
+      if (sha) {
+        db.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), err => {
+          if (err) { reject(new Error(`Error recording card ${this.code}: ${err}`)); return }
+          resolve()
+        })
+      } else {
+        reject(new Error(`'card/record.lua' sha1 was not found`))
+      }
     })
   }
 
@@ -194,35 +213,26 @@ class CardModel {
 
   /**
    * Delete card from database
-   * @returns {Promise} empty promise or error
+   * @returns {Promise<CardModel.AffectedUser>|Promise} if user was affected -
+   * promise with {CardModel.AffectedUser}, otherwise - empty promise
    */
   delete() {
     return new Promise((resolve, reject) => {
-      const multi = db.multi()
-      multi.lrem(`cards_all`, 1, this.code, err => {
-        if (err) { log.error(`Error removing card ${code} from cards list: ${err}`) }
-      })
-      if (this.user_uuid !== '') {
-        multi.hdel(`staff:${this.user_uuid}`, `card:${this.data_.code}`, err => {
-          if (err) { log.error(`Error removing staff card attachment card:${this.data_.code}: ${err}`) }
-        })
-      }
-      multi.del(`card:${this.data_.code}`, err => {
-        if (err) { log.error(`Error deleting key card:${this.data_.code}: ${err}`) }
-      })
-      multi.exec((err, results) => {
-        if (err) {
-          reject(new Error(`Error deleting card:${this.data_.code}: ${err}`))
-        } else {
-          for (let res of results) {
-            if (res instanceof redis.RedisError) {
-              reject(new Error(`Error deleting card:${this.data_.code}: ${res}`))
-              return
+      const sha = LuaLoader.getScriptSha('card/delete.lua')
+      if (sha) {
+        db.evalsha(sha, 1, this.code.toString(), (err, res) => {
+          if (err) { reject(new Error(`Error executing delete script for card ${this.code}: ${err}`)) }
+          else {
+            if (res) {
+              resolve({ uuid: res[1][0], name: res[1][1] })
+            } else {
+              reject(new RequestError(404, `Card ${req.params.code} does not exist`))
             }
           }
-          resolve()
-        }
-      })
+        })
+      } else {
+        reject(new Error(`'card/delete.lua' script not present in db`))
+      }
     })
   }
 

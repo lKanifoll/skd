@@ -21,6 +21,7 @@ const info = require(path.join(__dirname, 'routes/api/info'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
+const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
 
 // Configure logging
 intel.basicConfig({
@@ -47,7 +48,7 @@ const eventCleaner = require(path.join(__dirname, 'util/event-cleaner'))
 eventCleaner.armCleanupTimer()
 
 // Init swagger
-middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
+middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
   app.use(
     middleware.metadata(),
     middleware.CORS(),
@@ -80,6 +81,16 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
     log.error(`Error with status ${err.status}: ${err.message}`)
     res.status(err.status).json({ success: false, message: err.message })
   })
+
+  // Load lua scripts to Redis
+  try {
+    const loaded = await LuaLoader.loadScripts()
+    Object.keys(loaded).forEach(item => {
+      log.debug(`${item} -> ${loaded[item]}`)
+    })
+  } catch (err) {
+    log.error(`Error loading LUA scripts to Redis: ${err.message}`)
+  }
 
   const srv = app.listen(config.port, () => {
     log.info(`Started server on port ${config.port}`)

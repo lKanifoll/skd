@@ -165,15 +165,20 @@ router.delete('/:code', (req, res) => {
   const log = intel.getLogger(`REST.API.CARD.DELETE.${req.params.code}`)
   log.debug(`Deleting card ${req.params.code}`)
 
-  CardModel.findById(req.params.code)
-    .then(card => {
-      if (card) {
-        // Update related access token cards fields and then actually delete card
-        return updateCardUser(card.code, card.user_uuid, log)
-          .then(() => card.delete().then(() => card))
-      } else {
-        return Promise.reject(new RequestError(404, `Card ${req.params.code} does not exist`))
+  CardModel.deleteById(req.params.code)
+    .then(res => {
+      if (res.affected_user) {
+        log.info(`Card deletion affected user ${res.affected_user.uuid}`)
+        EventSender.sendEvent({
+          type: EventSender.EVENT_TYPE_MODIFY_TOKEN,
+          object_type: StaffModel.TYPE,
+          object_id: res.affected_user.uui,
+          object_name: res.affected_user.full_name,
+          author_id: 'admin',
+          author_name: 'admin'
+        })
       }
+      return res.card
     })
     .then(card => {
       log.info(`Successfully deleted card ${req.params.code}`)
