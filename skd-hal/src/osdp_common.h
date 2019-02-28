@@ -10,6 +10,7 @@
 
 //-------------------------------------------------------------------------------------------------
 #include <functional>
+#include <string>
 #include <type_traits>
 
 #include <cstddef>
@@ -46,6 +47,7 @@ constexpr size_t MinPacketSize = 7;
 constexpr size_t MaxPacketSize = 1440;
 
 //-------------------------------------------------------------------------------------------------
+#pragma pack(push, 1)
 struct PacketHeader
 {
   unsigned char SOM;
@@ -53,6 +55,7 @@ struct PacketHeader
   unsigned short LEN;
   Type::Ctrl CTRL;
 };
+#pragma pack(pop)
 
 //-------------------------------------------------------------------------------------------------
 template <typename _T_To, typename _T_Who> inline void BindInput(_T_To& _To, _T_Who& _Who)
@@ -66,7 +69,7 @@ template <typename _T_To, typename _T_Who> inline void BindOutput(_T_To& _To, _T
 }
 
 //-------------------------------------------------------------------------------------------------
-class Packet
+class BasePacket : protected std::string
 {
 public:
   struct ControlParameters
@@ -75,87 +78,70 @@ public:
   };
   static_assert(std::is_trivially_copyable<ControlParameters>::value, "Potential logic error");
 
+  struct _PacketHeader : public PacketHeader
+  {
+  private:
+    using PacketHeader::LEN;
+    using PacketHeader::SOM;
+  };
+
 public:
-  explicit Packet(const void* data = 0, size_t size = 0)
+  /* @brief Reserve memory and init packet header
+   */
+  BasePacket()
   {
-    try
-    {
-      fill(data, size);
-    }
-    catch (...)
-    {
-      Destroy();
-      throw;
-    }
+    std::string::reserve(InitialReserve);
+    std::string::resize(sizeof(_PacketHeader), 0x00);
   }
 
-  Packet(Packet&& dref)
+  BasePacket(BasePacket&& dref)
   {
-    Data = dref.Data;
-    SizeofData = dref.SizeofData;
+    std::string::swap(dref);
     CtrlPrmsData = dref.CtrlPrmsData;
-
-    dref.Data = nullptr;
-    dref.SizeofData = 0;
-    dref.CtrlPrmsData = {};
   }
 
-  Packet& operator=(Packet&& dref)
+  BasePacket& operator=(BasePacket&& dref)
   {
-    Destroy();
+    if (this == &dref)
+      return *this;
 
-    Data = dref.Data;
-    SizeofData = dref.SizeofData;
+    std::string::swap(dref);
     CtrlPrmsData = dref.CtrlPrmsData;
-
-    dref.Data = nullptr;
-    dref.SizeofData = 0;
-    dref.CtrlPrmsData = {};
-
     return *this;
   }
 
-  Packet(const Packet& ref)
+  BasePacket(const BasePacket& ref)
   {
-    fill(ref.Data, ref.SizeofData);
+    std::string::assign(ref);
     CtrlPrmsData = ref.CtrlPrmsData;
   }
 
-  Packet& operator=(const Packet& ref)
+  BasePacket& operator=(const BasePacket& ref)
   {
-    Destroy();
+    if (this == &ref)
+      return *this;
 
-    fill(ref.Data, ref.SizeofData);
+    std::string::assign(ref);
     CtrlPrmsData = ref.CtrlPrmsData;
+    return *this;
   }
 
-  ~Packet()
+  ~BasePacket() = default;
+
+  /* @brief Enable base class methods
+   */
+  using std::string::size;
+  using std::string::append;
+  using std::string::operator+=;
+
+  inline _PacketHeader& Header()
   {
-    Destroy();
+    return *reinterpret_cast<_PacketHeader*>(const_cast<value_type*>(std::string::data()));
   }
 
-  inline void fill(const void* data, size_t size)
+  inline const _PacketHeader& Header() const
   {
-    if (data && size)
-    {
-      Alloc(size);
-      memcpy(Data, data, size);
-    }
-  }
-
-  inline size_t size() const
-  {
-    return SizeofData;
-  }
-
-  inline bool empty() const
-  {
-    return size() == 0;
-  }
-
-  inline explicit operator bool() const
-  {
-    return size() > 0;
+    return *reinterpret_cast<const _PacketHeader*>(std::string::data());
   }
 
   inline ControlParameters& CtrlPrms()
@@ -168,43 +154,40 @@ public:
     return CtrlPrmsData;
   }
 
-  inline uint8_t operator[](size_t idx) const
+  void print()
   {
-    return Data[idx];
+    for (auto x : *this)
+    {
+      printf("%02X ", x);
+    }
+    printf(" | ctrlprms(unused = %d)\n", CtrlPrmsData.unused);
   }
 
-  inline const char* data() const
+  template <typename _T> auto lookup(_T __t) -> decltype(__t(std::string::c_str(), std::string::size()))
   {
-    return Data;
-  }
-
-  void swap(Packet& ref)
-  {
-    std::swap(Data, ref.Data);
-    std::swap(SizeofData, ref.SizeofData);
-    std::swap(CtrlPrmsData, ref.CtrlPrmsData);
+    return __t(std::string::c_str(), std::string::size());
   }
 
 private:
-  inline void Alloc(size_t size)
-  {
-    Destroy();
-    Data = new char[size];
-    SizeofData = size;
-  }
-
-  inline void Destroy()
-  {
-    delete[] Data;
-    Data = nullptr;
-    SizeofData = 0;
-  }
-
-private:
-  char* Data = nullptr;
-  size_t SizeofData = 0;
   ControlParameters CtrlPrmsData = {};
+  const size_t InitialReserve = 150;
 };
+
+class ProtectedPacket : public BasePacket
+{
+public:
+  const_iterator begin() const
+  {
+    return std::string::begin() + sizeof(_PacketHeader);
+  }
+
+  const_iterator end() const
+  {
+    return std::string::end();
+  }
+};
+
+using Packet = ProtectedPacket;
 
 //-------------------------------------------------------------------------------------------------
 } // namespace Osdp

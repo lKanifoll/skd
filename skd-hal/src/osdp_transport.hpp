@@ -219,6 +219,17 @@ public:
     ExternalWriterCallback(data, size);
   }
 
+  void WriteData(Packet& ref)
+  {
+    if (!ExternalWriterCallback)
+      return;
+
+    ref.lookup([&](const char* data, size_t size) {
+      return ExternalWriterCallback(data, size);
+      ;
+    });
+  }
+
   void BindExternalWriter(const std::function<void(const char* data, std::size_t size)>& callback)
   {
     ExternalWriterCallback = callback;
