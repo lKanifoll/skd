@@ -10,7 +10,7 @@ skd_hal_SOURCES = \
   advanced/entry_point.hpp \
   runtime/task_config.cpp runtime/task_config.h \
   serial_port.hpp \
-  osdp_transport.hpp \
+  osdp_mediaaccess.hpp \
   osdp_common.cpp osdp_common.h
 
 skd_hal_LDADD =

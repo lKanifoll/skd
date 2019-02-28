@@ -1,6 +1,6 @@
 /**
- * @file     osdp_transport.hpp
- * @brief    OSDP transport layer
+ * @file     osdp_mediaaccess.hpp
+ * @brief    OSDP media access layer
  * @details  Copyright (c) 2019 RVI
  * @author   a.shumov (shumovag@rvigroup.ru)
  * @since
@@ -24,13 +24,14 @@
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
-
+namespace MediaAccess
+{
 //-------------------------------------------------------------------------------------------------
-template <size_t InternalBufferSize = 4096> class TransportReader
+template <size_t InternalBufferSize = 4096> class Reader
 {
 public:
-  TransportReader() = default;
-  virtual ~TransportReader() = default;
+  Reader() = default;
+  virtual ~Reader() = default;
 
   void ParseData(const char* data, std::size_t size)
   {
@@ -187,14 +188,13 @@ private:
   }
 
 private:
-  TransportReader(TransportReader&&) = delete;
-  TransportReader(const TransportReader&) = delete;
-  TransportReader& operator=(TransportReader&&) = delete;
-  TransportReader& operator=(const TransportReader&) = delete;
+  Reader(Reader&&) = delete;
+  Reader(const Reader&) = delete;
+  Reader& operator=(Reader&&) = delete;
+  Reader& operator=(const Reader&) = delete;
 
 private:
   std::function<void(const char* data, size_t size)> ExternalParserCallback = nullptr;
-  std::deque<char> inputBuffer;
 
   struct
   {
@@ -205,27 +205,44 @@ private:
 };
 
 //-------------------------------------------------------------------------------------------------
-class TransportWriter
+class Writer
 {
 public:
-  TransportWriter() = default;
-  virtual ~TransportWriter() = default;
+  Writer() = default;
+  virtual ~Writer() = default;
 
   void WriteData(const char* data, std::size_t size)
   {
     if (!ExternalWriterCallback)
       return;
 
+    const PacketHeader& header = reinterpret_cast<const PacketHeader&>(data);
+    struct
+    {
+      char data[2];
+      size_t size;
+    } trailer;
+
+    if (header.CTRL.CRC)
+    {
+      trailer.size = 2;
+      ;
+    }
+    else
+    {
+      trailer.size = 1;
+      ;
+    }
+
     ExternalWriterCallback(data, size);
+    ExternalWriterCallback(trailer.data, trailer.size);
   }
 
-  void WriteData(Packet& ref)
+  void WriteData(const Packet& ref)
   {
-    if (!ExternalWriterCallback)
-      return;
-
+    ref.Prepare();
     ref.lookup([&](const char* data, size_t size) {
-      return ExternalWriterCallback(data, size);
+      return WriteData(data, size);
       ;
     });
   }
@@ -236,25 +253,18 @@ public:
   }
 
 private:
-  TransportWriter(TransportWriter&&) = delete;
-  TransportWriter(const TransportWriter&) = delete;
-  TransportWriter& operator=(TransportWriter&&) = delete;
-  TransportWriter& operator=(const TransportWriter&) = delete;
+  Writer(Writer&&) = delete;
+  Writer(const Writer&) = delete;
+  Writer& operator=(Writer&&) = delete;
+  Writer& operator=(const Writer&) = delete;
 
 private:
   std::function<void(const char* data, size_t size)> ExternalWriterCallback = nullptr;
-
-  struct
-  {
-#define MAX_BUFFER_SIZE (2 * MaxPacketSize)
-    size_t Size = 0;
-    const size_t MaxSize = MAX_BUFFER_SIZE;
-    std::array<char, MAX_BUFFER_SIZE> Array;
-#undef MAX_BUFFER_SIZE
-  } Buffer;
 };
 
 //-------------------------------------------------------------------------------------------------
+} // namespace MediaAccess
+namespace L2 = MediaAccess;
 } // namespace Osdp
 
 //-------------------------------------------------------------------------------------------------
