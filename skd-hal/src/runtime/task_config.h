@@ -68,7 +68,7 @@ private:
 
   struct UserConfigValues
   {
-    std::string MainConfig;
+    std::string MainConfigFile = "config.json";
   } UserConfig;
 
   friend class EntryPoint<TaskConfig>;

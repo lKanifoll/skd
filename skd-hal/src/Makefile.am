@@ -1,4 +1,6 @@
-bin_PROGRAMS = skd_hal
+bin_PROGRAMS = \
+  skd_hal \
+  skd_test1
 
 AM_CXXFLAGS = \
   $(all_includes) \
@@ -11,6 +13,14 @@ skd_hal_SOURCES = \
   runtime/task_config.cpp runtime/task_config.h \
   serial_port.hpp \
   osdp_mediaaccess.hpp \
-  osdp_common.cpp osdp_common.h
+  osdp_common.cpp osdp_common.h \
+  osdp_packet.hpp
 
-skd_hal_LDADD =
+skd_test1_SOURCES = \
+  test1.cpp \
+  advanced/entry_point.hpp \
+  runtime/task_config.cpp runtime/task_config.h \
+  serial_port.hpp \
+  osdp_mediaaccess.hpp \
+  osdp_common.cpp osdp_common.h \
+  osdp_packet.hpp

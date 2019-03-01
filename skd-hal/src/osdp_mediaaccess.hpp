@@ -12,14 +12,12 @@
 #include "osdp_common.h"
 
 #include <algorithm>
-#include <deque>
 #include <functional>
-#include <iterator>
 
 #include <cstring>
 
 //-------------------------------------------------------------------------------------------------
-#define PDEBUG printf
+#define PDEBUG // printf
 
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
@@ -40,7 +38,12 @@ public:
 
   void BindExternalParser(const std::function<void(const char* data, std::size_t size)>& callback)
   {
-    ExternalParserCallback = callback;
+    ExternalCallback.DataAndSize = callback;
+  }
+
+  void BindExternalParser(const std::function<void(Packet&& dref)>& callback)
+  {
+    ExternalCallback.PacketDref = callback;
   }
 
 private:
@@ -169,9 +172,7 @@ private:
 
       // 2. OSDP packet is found
       const PacketHeader* currHeader = reinterpret_cast<const PacketHeader*>(&Buffer.Array[shiftInBuffer]);
-      if (ExternalParserCallback)
-        ExternalParserCallback(reinterpret_cast<const char*>(currHeader), currHeader->LEN);
-
+      RunExternalCallbacks(reinterpret_cast<const char*>(currHeader), currHeader->LEN);
       shiftInBuffer += currHeader->LEN;
     }
 
@@ -187,6 +188,23 @@ private:
     Buffer.Size -= shiftInBuffer;
   }
 
+  void RunExternalCallbacks(const char* data, size_t size)
+  {
+    const PacketHeader& currHeader = *reinterpret_cast<const PacketHeader*>(data);
+    size -= currHeader.CTRL.CRC ? 2 : 1;
+
+    if (ExternalCallback.DataAndSize)
+    {
+      ExternalCallback.DataAndSize(data, size);
+    }
+    if (ExternalCallback.PacketDref)
+    {
+      Packet res;
+      res.assign(data, size, true);
+      ExternalCallback.PacketDref(std::move(res));
+    }
+  }
+
 private:
   Reader(Reader&&) = delete;
   Reader(const Reader&) = delete;
@@ -194,7 +212,11 @@ private:
   Reader& operator=(const Reader&) = delete;
 
 private:
-  std::function<void(const char* data, size_t size)> ExternalParserCallback = nullptr;
+  struct
+  {
+    std::function<void(const char* data, size_t size)> DataAndSize = nullptr;
+    std::function<void(Packet&& dref)> PacketDref = nullptr;
+  } ExternalCallback;
 
   struct
   {
@@ -213,36 +235,14 @@ public:
 
   void WriteData(const char* data, std::size_t size)
   {
-    if (!ExternalWriterCallback)
-      return;
-
-    const PacketHeader& header = reinterpret_cast<const PacketHeader&>(data);
-    struct
-    {
-      char data[2];
-      size_t size;
-    } trailer;
-
-    if (header.CTRL.CRC)
-    {
-      trailer.size = 2;
-      ;
-    }
-    else
-    {
-      trailer.size = 1;
-      ;
-    }
-
-    ExternalWriterCallback(data, size);
-    ExternalWriterCallback(trailer.data, trailer.size);
+    ProtectAndWrite(data, size);
   }
 
   void WriteData(const Packet& ref)
   {
     ref.Prepare();
     ref.lookup([&](const char* data, size_t size) {
-      return WriteData(data, size);
+      ProtectAndWrite(data, size);
       ;
     });
   }
@@ -257,6 +257,35 @@ private:
   Writer(const Writer&) = delete;
   Writer& operator=(Writer&&) = delete;
   Writer& operator=(const Writer&) = delete;
+
+  void ProtectAndWrite(const char* data, std::size_t size)
+  {
+    if (!ExternalWriterCallback)
+      return;
+
+    const PacketHeader& header = *reinterpret_cast<const PacketHeader*>(data);
+    struct
+    {
+      char data[2];
+      size_t size;
+    } trailer;
+
+    if (header.CTRL.CRC)
+    {
+      trailer.size = 2;
+      auto res = CalculatePacketCrc16(data, size);
+      memcpy(trailer.data, &res, trailer.size);
+    }
+    else
+    {
+      trailer.size = 1;
+      auto res = CalculatePacketChecksum(data, size);
+      memcpy(trailer.data, &res, trailer.size);
+    }
+
+    ExternalWriterCallback(data, size);
+    ExternalWriterCallback(trailer.data, trailer.size);
+  }
 
 private:
   std::function<void(const char* data, size_t size)> ExternalWriterCallback = nullptr;

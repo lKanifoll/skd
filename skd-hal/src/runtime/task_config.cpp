@@ -58,7 +58,7 @@ const char* TaskConfig::Usage() const
           "\n"
           "Options:\n"
           HELP_STR("-c, --config FILENAME")
-          HELP_STR("           set path to configuration file")
+          HELP_STR("           set configuration file name [def: config.json]")
           "\n" 
           "Advanced options:\n"
           HELP_STR("-d, --as-daemon")
@@ -260,7 +260,7 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     }
     else if ("-c" == argvs[i] || "--config" == argvs[i])
     {
-      this->UserConfig.MainConfig = argvs[i + 1];
+      this->UserConfig.MainConfigFile = argvs[i + 1];
     }
   }
 
@@ -270,7 +270,7 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
 //-------------------------------------------------------------------------------------------------
 int TaskConfig::CheckInputArgs() const
 {
-  if (!this->UserConfig.MainConfig.size() || !std::ifstream(this->UserConfig.MainConfig.c_str()).good())
+  if (!this->UserConfig.MainConfigFile.size() || !std::ifstream(this->UserConfig.MainConfigFile.c_str()).good())
   {
     printf("Configuration file not found\n");
     exit(1);
