@@ -15,40 +15,63 @@ const cards = require(path.join(__dirname, 'routes/api/cards'))
 const devices = require(path.join(__dirname, 'routes/api/devices'))
 const access_points = require(path.join(__dirname, 'routes/api/access_points'))
 const access_profiles = require(path.join(__dirname, 'routes/api/access_profiles'))
+const events = require(path.join(__dirname, 'routes/api/events'))
+const schedules = require(path.join(__dirname, 'routes/api/schedules'))
+const info = require(path.join(__dirname, 'routes/api/info'))
+
+const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
+const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
+const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
 
 // Configure logging
 intel.basicConfig({
   format: {
     format: '%(date)s %(name)s %(levelname)s: %(message)s',
-    datefmt: '%d.%m.%Y %H:%M:%S',
+    datefmt: '%d.%m.%Y %H:%M:%S-%L',
     colorize: true
   },
   level: intel.ALL
 })
 
-const log = intel.getLogger('SERVER')
+// Configure pm2 io
+if (process.env.NODE_ENV !== 'test') {
+  const io = require('@pm2/io')
+  io.init({ transactions: true, http: true, metrics: { network: true } })
+}
+
+const log = intel.getLogger('REST')
 const app = express()
 const middleware = new swagger.Middleware(app)
 
+// Schedule events cleanup
+const eventCleaner = require(path.join(__dirname, 'util/event-cleaner'))
+eventCleaner.armCleanupTimer()
+
 // Init swagger
-middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
+middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
   app.use(
     middleware.metadata(),
     middleware.CORS(),
     middleware.files(),
     middleware.parseRequest(),
     middleware.validateRequest(),
-    middleware.files({ apiPath: '/v1/api-docs' })
+    middleware.files({ apiPath: '/api-docs' })
   )
 
   app.use(express.static(path.join(__dirname, 'public')))
 
   // Routings
-  app.use('/v1/staff', staff)
-  app.use('/v1/cards', cards)
-  app.use('/v1/devices', devices)
-  app.use('/v1/access_points', access_points)
-  app.use('/v1/access_profiles', access_profiles)
+  app.use('/api/v1/staff', staff)
+  app.use('/api/v1/cards', cards)
+  app.use('/api/v1/devices', devices)
+  app.use('/api/v1/access_points', access_points)
+  app.use('/api/v1/access_profiles', access_profiles)
+  app.use('/api/v1/audit_events', (req, _res, next) => { req.EventModel = AuditEventModel; next() })
+  app.use('/api/v1/audit_events', events)
+  app.use('/api/v1/access_events', (req, _res, next) => { req.EventModel = AccessEventModel; next() })
+  app.use('/api/v1/access_events', events)
+  app.use('/api/v1/schedules', schedules)
+  app.use('/api/v1/info', info)
 
   // Error handling
   app.use((err, _req, res, _next) => {
@@ -59,15 +82,34 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), () => {
     res.status(err.status).json({ success: false, message: err.message })
   })
 
-  app.listen(config.port, () => {
-    log.info(`Started server on port ${config.port}`)
-    app.emit('SkdStarted')
+  // Load lua scripts to Redis
+  try {
+    const loaded = await LuaLoader.loadScripts()
+    Object.keys(loaded).forEach(item => {
+      log.debug(`${item} -> ${loaded[item]}`)
+    })
+  } catch (err) {
+    log.error(`Error loading LUA scripts to Redis: ${err.message}`)
+  }
 
-    request(`http://localhost:${config.port}/api-docs`, (err, _res, body) => {
-      if (!err) {
+  const srv = app.listen(config.port, () => {
+    log.info(`Started server on port ${config.port}`)
+    app.emit('SkdStarted', srv)
+
+    request(`http://localhost:${config.port}/api-docs`, (err, res, body) => {
+      if (!err && res.statusCode === 200) {
+        log.info('Starting api docs UI')
         app.use('/api-docs/ui', swaggerUi.serve, swaggerUi.setup(yamljs.parse(body)))
+      } else {
+        log.error(`Could not start swagger api-doc UI: ${err}`)
       }
     })
+  })
+
+  srv.on('close', () => {
+    eventCleaner.disarmCleanupTimer()
+    process.emit('SkdClose')
+    log.info(`Closing server`)
   })
 })
 

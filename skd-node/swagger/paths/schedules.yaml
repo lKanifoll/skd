@@ -1,0 +1,36 @@
+get:
+  description: Returns all existing schedules
+  parameters: []
+  responses:
+    200:
+      description: Successfully returned all existing schedules
+      schema:
+        type: array
+        items:
+          $ref: '../definitions/schedule.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
+post:
+  description: Creates new schedule on server
+  parameters:
+  - name: schedule
+    in: body
+    required: true
+    schema:
+      $ref: '../definitions/schedule.yaml'
+  responses:
+    200:
+      description: Successfully created new schedule
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'

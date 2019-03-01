@@ -7,8 +7,6 @@ export default class AccessPointAdd {
   constructor() {
     this.point_ = new AccessPointModel()
     this.readers_ = []
-    this.nonReaders_ = []
-    this.status_ = m('div')
     this.fields_ = [
       { prop: 'uuid', name: 'ID', placeholder: 'UUID', disabled: true, oninput: null },
       { prop: 'name', name: 'Имя', placeholder: 'Введите имя', disabled: false, oninput: value => { this.point_.name = value } },
@@ -16,20 +14,25 @@ export default class AccessPointAdd {
       { prop: 'trraB', name: 'Территория на стороне B', placeholder: 'Укажите территорию на стороне Б', disabled: false, oninput: value => { this.point_.terraB = value } }
     ]
     this.selects_ = [
-      { prop: 'readerA', name: 'Считыватель на стороне А', options: this.readers_, oninput: value => { this.point_.readerA = value.uuid } },
-      { prop: 'readerB', name: 'Считыватель на стороне B', options: this.readers_, oninput: value => { this.point_.readerB = value.uuid } }
+      { prop: 'readerA', name: 'Считыватель на стороне А' },
+      { prop: 'readerB', name: 'Считыватель на стороне B' }
     ]
   }
 
+  clearStatus() {
+    m.render(document.getElementById('ap_add_status_container'), null)
+  }
+
   set success(message) {
-    this.status_ = m('div', { class: 'alert alert-success' }, message)
+    m.render(document.getElementById('ap_add_status_container'), m('.alert.alert-success', message))
   }
 
   set error(message) {
-    this.status_ = m('div', { class: 'alert alert-danger' }, message)
+    m.render(document.getElementById('ap_add_status_container'), m('.alert.alert-danger', message))
   }
 
   createAccessPoint() {
+    this.clearStatus()
     this.point_.create()
       .then(() => {
         this.success = `Точка прохода ${this.point_.name} успешно создана`
@@ -42,17 +45,15 @@ export default class AccessPointAdd {
 
   oncreate() {
     this.readers_ = []
-    this.selects_[0].options = this.readers_
-    this.selects_[1].options = this.readers_
     DeviceModel.loadAll()
       .then(devices => {
         devices.forEach(device => {
-          if (device.type === 'reader' && !device.access_point) {
-            this.readers_.push(device)
-          }
+          device.subdevices.forEach(subdev => {
+            if (subdev.type === 'reader' && !subdev.access_point) {
+              this.readers_.push(subdev)
+            }
+          })
         })
-        this.selects_[0].options = this.readers_
-        this.selects_[1].options = this.readers_
       })
       .catch(err => {
         this.error = `Не удалось загрузить данные устройств: ${err.message}`
@@ -61,15 +62,14 @@ export default class AccessPointAdd {
 
   view() {
     return m('access_point_add', [
-      m('p', { class: 'h3 text-center' }, 'Создать точку прохода'),
-      this.status_,
+      m('p.h3.text-center', 'Создать точку прохода'),
+      m('#ap_add_status_container'),
       m('div', [
         this.fields_.map(field => {
-          return m('div', { class: 'form-group', key: field.prop }, [
+          return m('.form-group', { key: field.prop }, [
             m('label', { for: field.prop }, field.name ),
-            m('input', {
+            m('input.form-control', {
               type: 'text',
-              class: 'form-control',
               id: field.prop,
               disabled: field.disabled,
               placeholder: field.placeholder,
@@ -80,29 +80,34 @@ export default class AccessPointAdd {
         }),
 
         this.selects_.map(select => {
-          return m('div', { class: 'form-group', key: select.prop }, [
-            m('label', { for: `select_${select.prop}`}, select.name),
-            m('select', {
-              class: 'form-control',
-              id: `select${select.prop}`,
+          return m('.form-group', { key: select.prop }, [
+            m('label', { for: `select_${select.prop}` }, select.name),
+            m('select.form-control', {
+              id: `select_${select.prop}`,
               value: this.point_[select.prop],
               key: select.prop,
-              oninput: m.withAttr('value', value => { this.point_[select.prop] = value })
+              oninput: m.withAttr('value', value => {
+                this.point_[select.prop] = this.readers_.find(reader => reader.id === value).id
+                this.selects_.forEach(item => {
+                  if (item.prop !== select.prop && this.point_[item.prop] === this.point_[select.prop]) {
+                    this.point_[item.prop] = ''
+                  }
+                })
+              })
             }, [
               m('option', { key: '123', value: '' }, ''),
-              select.options.map(option => {
+              this.readers_.map(reader => {
                 return m('option', {
-                  key: option.uuid,
-                  value: option.uuid,
-                  selected: option.uuid === this.point_[select.prop]
-                }, option.name)
+                  key: reader.id,
+                  value: reader.id,
+                  selected: reader.id === this.point_[select.prop]
+                }, reader.description)
               })
             ]),
           ])
         }),
 
-        m('button', { class: 'btn btn-outline-dark', onclick: () => { this.createAccessPoint() } }, 'Создать')
-
+        m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { this.createAccessPoint() } }, 'Создать')
       ])
     ])
   }

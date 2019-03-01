@@ -1,0 +1,11 @@
+{
+  "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
+  "mqtt_server": "mqtt://localhost",
+  "audit_events_topic": "/events/audit",
+  "access_events_topic": "/events/access",
+  "hardware_events_topic": "/events/hardware",
+  "access_commands_topic": "/commands/access",
+  "redis_journal": {
+    "db": 2
+  }
+}

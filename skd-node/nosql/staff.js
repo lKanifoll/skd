@@ -11,11 +11,18 @@ const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 const config = require('config')
 const AccessTokenModel = require(path.join(__dirname, './access-token'))
+const CardModel = require(path.join(__dirname, './card'))
+const RequestError = require(path.join(__dirname, '../util/request-error'))
 
 const db = redis.createClient(config.redis_main)
-const log = intel.getLogger('SERVER.MODEL.STAFF')
+const log = intel.getLogger('REST.MODEL.STAFF')
 
 db.on('error', err => log.error(`Redis error: ${err}`))
+
+// Sanely close redis connection
+process.on('SkdClose', () => {
+  db.quit()
+})
 
 /**
  * Class StaffModel represents employee
@@ -33,20 +40,25 @@ class StaffModel {
    * @property {number[]} cards - array of attached cards codes ({@link module:nosql/card})
    */
 
+   /**
+    * Audit events object type
+    * @type {string}
+    * @readonly
+    */
+   static get TYPE() { return 'staff' }
+
   /**
    * Get all staff from database.
    * Scans for staff, then gets fields for every employee in found staff
    * @returns {Promise<StaffModel[]>} promise with staff array
    */
-  static readAll() {
-    return Util.scanModels(db, 'staff:', StaffModel, 'employee')
-      .then(staff => {
-        const promises = staff.map(employee => {
-          return employee.readAccessToken().then(() => { return employee })
-        })
-
-        return Promise.all(promises)
-      })
+  static async readAll() {
+    const staff = await Util.listModels(db, 'staff_all', 'staff:', StaffModel, 'employee')
+    const promises = staff.map(employee => {
+      return employee.readAccessToken()
+    })
+    await Promise.all(promises)
+    return staff
   }
 
   /**
@@ -54,11 +66,14 @@ class StaffModel {
    * @param  {string} uuid - employee's UUID
    * @returns {Promise<StaffModel|null>}      found employee or null
    */
-  static findById(uuid) {
-    return Util.readModel(db, `staff:${uuid}`, StaffModel, 'employee')
-      .then(employee => {
-        return employee.readAccessToken().then(() => { return employee })
-      })
+  static async findById(uuid) {
+    const employee = await Util.readModel(db, `staff:${uuid}`, StaffModel, 'employee')
+    if (employee) {
+      await employee.readAccessToken()
+      return employee
+    } else {
+      return null
+    }
   }
 
   /**
@@ -71,24 +86,28 @@ class StaffModel {
    * @param {string} options.department  - employee
    * @return {Promise<StaffModel[]>}         promise with found StaffModel array or error
    */
-  static search(options) {
-    return new Promise((resolve, reject) => {
-      let match = ''
-      const staff = []
+  static async search(options) {
+    let match = ''
+    const staff = []
 
-      // Setup scan match pattern
-      if (options.department) {
-        match = `staff_dep_*${options.department}*`
-      } else {
-        match = `staff_sns_*${options.surname.toLocaleLowerCase()}*_*_*_*`
-        if (options.name) {
-          match = `staff_sns_*${options.surname.toLocaleLowerCase()}*_*${options.name.toLocaleLowerCase()}*_*_*`
-          if (options.second_name) {
-            match = `staff_sns_*${options.surname.toLocaleLowerCase()}*_*${options.name.toLocaleLowerCase()}*_*${options.second_name.toLocaleLowerCase()}*_*`
-          }
-        }
+    // Setup scan match pattern
+    if (options.department) {
+      match = `staff_dep_*${options.department.toLocaleLowerCase()}*`
+    } else {
+      let surname = '', name = '', secondName = ''
+      if (options.surname) {
+        surname = options.surname.toLocaleLowerCase()
       }
+      if (options.name) {
+        name = options.name.toLocaleLowerCase()
+      }
+      if (options.second_name) {
+        secondName = options.second_name.toLocaleLowerCase()
+      }
+      match = `staff_sns_*${surname}*_*${name}*_*${secondName}*_*`
+    }
 
+    const search = await new Promise((resolve, reject) => {
       // Scan with pattern
       Util.scan(db, '0', match, staff, (err, res) => {
         if (err) {
@@ -98,25 +117,25 @@ class StaffModel {
         }
       })
     })
-    .then(search => {
-      const multi = db.multi()
-      search.forEach(found => {
-        multi.get(found, err => {
-          if (err) { log.error(`Error getting search key-value: ${err}`)}
-        })
+
+    const multi = db.multi()
+    search.forEach(found => {
+      multi.get(found, err => {
+        if (err) { log.error(`Error getting search key-value: ${err}`)}
       })
-      return new Promise((resolve, reject) => {
-        multi.exec((err, result) => {
-          if (err) {
-            reject(new Error(`Error getting search uuids: ${err}`))
-          } else {
-            resolve(result)
-          }
-        })
-      })
-    }).then(uuids => {
-      return StaffModel.readStaffData(uuids.map(uuid => { return `staff:${uuid}`}))
     })
+
+    const uuids = await new Promise((resolve, reject) => {
+      multi.exec((err, result) => {
+        if (err) {
+          reject(new Error(`Error getting search uuids: ${err}`))
+        } else {
+          resolve(result)
+        }
+      })
+    })
+
+    return StaffModel.readStaffData(uuids.map(uuid => { return `staff:${uuid}`}))
   }
 
   /**
@@ -125,15 +144,13 @@ class StaffModel {
    * @param  {string[]} staff - list of staff:<UUID> keys
    * @return {Promise<StaffModel[]>}       promise with array of StaffModels or error
    */
-  static readStaffData(staff) {
-    return Util.readModels(db, staff, StaffModel, 'employee')
-      .then(read => {
-        const promises = read.map(employee => {
-          return employee.readAccessToken().then(() => { return employee })
-        })
+  static async readStaffData(staff) {
+    const read = await Util.readModels(db, staff, StaffModel, 'employee')
 
-        return Promise.all(promises)
-      })
+    const promises = read.map(employee => {
+      return employee.readAccessToken().then(() => { return employee })
+    })
+    return Promise.all(promises)
   }
 
   /**
@@ -150,6 +167,12 @@ class StaffModel {
      * @private
      */
     this.data_ = {}
+
+    /**
+     * Flag, indicating that data (not token) is modified
+     * @type {boolean}
+     */
+    this.dataModified_ = false
 
     /**
      * Underlying access token
@@ -175,9 +198,8 @@ class StaffModel {
    * Read access profile from db
    * @return {Promise} empty promise
    */
-  readAccessToken() {
-    return Util.readModel(db, `token:${this.uuid}`, AccessTokenModel, 'access token')
-      .then(token => { this.token_ = token })
+  async readAccessToken() {
+    this.token_ = await Util.readModel(db, `token:${this.uuid}`, AccessTokenModel, 'access token')
   }
 
   /**
@@ -188,11 +210,17 @@ class StaffModel {
   /** @type {string} */
   get name() { return this.data_.name }
   /** @type {string} */
+  get full_name() { return `${this.data_.surname} ${this.data_.name} ${this.data_.second_name}` }
+  /** @type {string} */
   get department() { return this.data_.department }
   /** @type {string} */
   get department_search_key()  { return `staff_dep_${this.department.toLocaleLowerCase()}_${this.uuid}` }
   /** @type {string} */
   get name_search_key() { return `staff_sns_${this.data_.surname.toLocaleLowerCase()}_${this.data_.name.toLocaleLowerCase()}_${this.data_.second_name.toLocaleLowerCase()}_${this.uuid}` }
+  /** @type {boolean} */
+  get data_modified() { return this.dataModified_ }
+  /** @type {boolean} */
+  get token_modified() { return this.token_.modified }
 
   /**
    * Access token
@@ -205,9 +233,9 @@ class StaffModel {
    * Create new employee in database. Returns error if employee already exists
    * @returns {Promise<StaffModel>} promise with this or error
    */
-  create() {
-    return new Promise((resolve, reject) => {
-      // Check if exists
+  async create() {
+    // Check if exists
+    await new Promise((resolve, reject) => {
       db.exists(`staff:${this.uuid}`, (err, result) => {
         if (err) {
           reject(new Error(`Error checking employee for existance in db: ${err}`))
@@ -215,15 +243,27 @@ class StaffModel {
           if (result === 0) {
             resolve()
           } else {
-            const err = new Error(`Employee ${this.uuid} already exists`)
-            err.status = 409
+            const err = new RequestError(400, `Employee ${this.uuid} already exists`)
             reject(err)
           }
         }
       })
-    }).then(() => {
-      return this.record()
     })
+
+    // Check cards for existance
+    if (this.token_.cards.length) {
+      const exist = await CardModel.checkAllExist(this.token_.cards)
+      if (!exist) {
+        throw new RequestError(400, `One or few of supplied cards do not exist!`)
+      }
+    }
+
+    // Add to staff list
+    const multi = db.multi()
+    multi.rpush('staff_all', this.uuid, err => {
+      if (err) { log.error(`Error adding employee ${this.uuid} to staff list: ${err}`) }
+    })
+    return this.record(multi)
   }
 
   /**
@@ -247,14 +287,29 @@ class StaffModel {
    * @param  {StaffModel.StaffParameters} data - employee data
    * @returns {Promise} empty promise or error
    */
-  update(data) {
+  async update(data) {
     const update = new StaffModel(data)
+
+    // Check cards for existance
+    if (update.token.cards.length) {
+      const exist = await CardModel.checkAllExist(update.token.cards)
+      if (!exist) {
+        throw new RequestError(400, `One or few of supplied cards do not exist!`)
+      }
+    }
+
     const multi = db.multi()
     if (update.name_search_key !== this.name_search_key ||
         update.department_search_key !== this.department_search_key ) {
       this.deleteSearchKeys(multi)
     }
     this.token_.update(update.token.json(), multi)
+    for (let key in this.data_) {
+      if (this.data_[key] !== update.data_[key]) {
+        this.dataModified_ = true
+        break
+      }
+    }
     this.data_ = update.data_
 
     return this.record(multi)
@@ -312,6 +367,9 @@ class StaffModel {
   delete() {
     const multi = db.multi()
     this.deleteSearchKeys(multi)
+    multi.lrem('staff_all', 1, this.uuid, err => {
+      if (err) { log.error(`Error removing employee ${this.uuid} UUID from staff list: ${err}`) }
+    })
     multi.del(`staff:${this.uuid}`, err => {
       if (err) { log.error(`Error deleting employee record ${this.uuid}: ${err}`) }
     })

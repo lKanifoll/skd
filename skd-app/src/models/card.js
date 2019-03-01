@@ -12,7 +12,7 @@ class CardModel {
   static loadAll() {
     return m.request({
       method: 'GET',
-      url: 'v1/cards'
+      url: '/api/v1/cards'
     }).then(data => {
       loadedCards = []
       data.forEach(item => {
@@ -30,7 +30,7 @@ class CardModel {
   static load(code) {
     return m.request({
       method: 'GET',
-      url: `v1/cards/${code}`,
+      url: `/api/v1/cards/${code}`,
       extract: xhr => { return { status: xhr.status, body: JSON.parse(xhr.responseText) } }
     })
     .then(res => {
@@ -78,15 +78,20 @@ class CardModel {
     } else {
       this.code_ = null
       this.privilege_ = null
-      this.comment_ = null
+      this.comment_ = ''
       this.userUuid_ = ''
     }
   }
 
+  /** @type {number} */
   get code() { return this.code_ }
+  /** @type {number} */
   get privilege() { return this.privilege_ }
+  /** @type {string} */
   get comment() { return this.comment_ }
+  /** @type {string} */
   get user_uuid() { return this.userUuid_ }
+  /** @type {string} */
   get description() {
     const desc = `${this.code_} уровень ${this.privilege_}`
     if (this.comment_ && this.comment_ != '') {
@@ -96,10 +101,13 @@ class CardModel {
     }
   }
 
-  set code(value) { this.code_ = parseInt(value) }
-  set privilege(value) { this.privilege_ = parseInt(value) }
-  set comment(value) { this.comment_ = value }
   set user_uuid(value) { this.userUuid_ = value }
+  /** @type {number} */
+  set code(value) { this.code_ = parseInt(value) }
+  /** @type {number} */
+  set privilege(value) { this.privilege_ = parseInt(value) }
+  /** @type {string} */
+  set comment(value) { this.comment_ = value }
 
   /**
    * Convert to JSON object
@@ -117,7 +125,7 @@ class CardModel {
   create() {
     return m.request({
       method: 'POST',
-      url: 'v1/cards',
+      url: '/api/v1/cards',
       data: this.json()
     }).then(() => {
       CardModel.addToLoaded(this)
@@ -126,11 +134,11 @@ class CardModel {
   }
 
   save() {
-    return m.request({ method: 'PUT', url: `/v1/cards/${this.code_}`, data: this.json() })
+    return m.request({ method: 'PUT', url: `/api/v1/cards/${this.code_}`, data: this.json() })
   }
 
   delete() {
-    return m.request({ method: 'DELETE', url: `/v1/cards/${this.code_}` })
+    return m.request({ method: 'DELETE', url: `/api/v1/cards/${this.code_}` })
       .then(() => {
         loadedCards = loadedCards.filter(card => { return card.code !== this.code })
       })

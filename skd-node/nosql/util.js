@@ -3,6 +3,7 @@
  * @module nosql/util
  */
 
+const log = require('intel').getLogger('REST.API.MODEL.UTIL')
 /**
  * @class Util represents redis utilities
  */
@@ -24,12 +25,13 @@ class Util {
    * @param  {module:nosql/util~Util#scanCallback} callback - called on completeon or error
    */
   static scan(db, cursor, pattern, out, callback) {
-    db.scan(cursor, 'match', pattern, (err, result) => {
+    db.scan(cursor, 'match', pattern, 'count', 100, (err, result) => {
       if (err) {
         callback(err, null)
       } else {
         result[1].forEach(data => { out.push(data) })
         cursor = result[0]
+        log.verbose(`Scan for ${pattern} cursor: ${cursor}`)
         if(cursor === '0') {
           callback(null, out)
         } else {
@@ -39,7 +41,6 @@ class Util {
     })
   }
 
-
   /**
    * Scan and read models instances from db
    * @param  {object} db              - redis handler
@@ -48,20 +49,50 @@ class Util {
    * @param  {string} [name='object'] - model instance name for error message
    * @return {Promise<Model[]>}                 promise with array of models instances or error
    */
-  static scanModels(db, namespace, Model, name) {
-    return new Promise((resolve, reject) => {
+  static async scanModels(db, namespace, Model, name) {
+    const found = await new Promise((resolve, reject) => {
       const found = []
       const match = `${namespace}*`
+      log.verbose(`Scanning ${name}...`)
       Util.scan(db, '0', match, found, err => {
         if (err) {
           reject(new Error(`Error scanning db with '${match}': ${err}`))
         } else {
+          log.verbose(`Scanning ${name} completed!`)
           resolve(found)
         }
       })
-    }).then(found => {
-      return Util.readModels(db, found, Model, name)
     })
+
+    return Util.readModels(db, found, Model, name)
+  }
+
+  /**
+   * Get all ids from list and read models from db
+   * @param  {Object}  db                 - redis client
+   * @param  {string}  list               - ids list name
+   * @param  {string}  namespace          - model data namespace
+   * @param  {function}  Model            - model constructor
+   * @param  {string}  [name='object']    - model instance name for error message
+   * @return {Promise<Model[]>}           promise with array of models instances
+   */
+  static async listModels(db, list, namespace, Model, name) {
+    log.verbose(`Reading ${name} list (${list})`)
+    const keys = await new Promise(resolve => {
+      db.lrange(list, 0, -1, (err, results) => {
+        if (err) { throw new Error(`Error getting ${name} list: ${err}`) }
+        results.forEach((res, idx) => {
+          results[idx] = `${namespace}${res}`
+        })
+        resolve(results)
+      })
+    })
+
+    log.verbose(`Reading ${keys.length} ${name} models...`)
+    const ret = await Util.readModels(db, keys, Model, name)
+    log.verbose(`Read ${name} models`)
+
+    return ret
   }
 
   /**
@@ -72,16 +103,13 @@ class Util {
    * @param  {string} [name='object']  - model instance name for error message
    * @return {Promise<Model[]>}        promise with array of model instances or error
    */
-  static readModels(db, keys, Model, name) {
-    const promises = []
-    keys.forEach(key => {
-      promises.push(Util.readModel(db, key, Model, name))
+  static async readModels(db, keys, Model, name) {
+    const promises = keys.map(key => {
+      return Util.readModel(db, key, Model, name)
     })
-    return Promise.all(promises)
-      .then(instances => {
-        // Filter dangling instances if any
-        return instances.filter(instance => { return instance !== null })
-      })
+    const instances = await Promise.all(promises)
+
+    return instances.filter(instance => instance !== null)
   }
 
   /**
@@ -107,6 +135,49 @@ class Util {
         }
       })
     })
+  }
+
+  /**
+   * Get elements from zset in range by score.
+   * If limit exeeded, returns last limit elements
+   * @param  {object} db    redis db client
+   * @param  {string} zset  zset key
+   * @param  {number} start lower boundary
+   * @param  {number} stop  upper boundary
+   * @param  {string} name  collection name for logging
+   * @return {Promise<string[]>}       promise with array of elements with score in specified range
+   */
+  static zscore(db, zset, start, stop, name) {
+    if (!name) { name = 'zset' }
+    return new Promise((resolve, reject) => {
+      db.zrevrangebyscore(zset, stop, start, 'LIMIT', 0, 1000, (err, results) => {
+        if (err) { reject(new Error(`Error zrangebyscore ${name} from db: ${err}`)) }
+        else {
+          resolve(results)
+        }
+      })
+    })
+  }
+
+  /**
+   * Get models by Util.zscore results
+   * If limit exeeded, returns last limit models
+   * @param  {object} db        - redis db client
+   * @param  {string} namespace - namespace to read models
+   * @param  {string} zset      - zset key
+   * @param  {number} start     - lower boundary
+   * @param  {number} stop      - upper boundary
+   * @param  {function} Model   - model class prototype
+   * @param  {string} name      - collection name for logging
+   * @return {Promise<Model[]>}           array of found model instances
+   */
+  static async readZscoreModels(db, namespace, zset, start, stop, Model, name) {
+    const items = await Util.zscore(db, zset, start, stop, name)
+
+    const promises = items.map(item => Util.readModel(db, `${namespace}${item}`, Model, name))
+    const instances = await Promise.all(promises)
+
+    return instances.filter(instance => instance !== null)
   }
 
   /**

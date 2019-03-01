@@ -8,6 +8,10 @@ get:
         type: array
         items:
           $ref: '../definitions/access-profile.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
 post:
   description: Add new access profile
   parameters:
@@ -26,5 +30,9 @@ post:
         $ref: '../definitions/status.yaml'
     409:
       description: Access profile already exists
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
       schema:
         $ref: '../definitions/status.yaml'

@@ -1,53 +1,74 @@
 'use strict'
 import m from 'mithril'
+import getUuid from 'uuid/v1'
 import AccessProfileModel from '../models/access-profile'
 import AccessPointModel from '../models/access-point'
-import uuid from 'uuid/v1'
+import ScheduleModel from '../models/schedule'
 import ConfirmDialog from '../components/confirm-dialog'
 
 export default class AccessProfileList {
   constructor() {
     this.profiles_ = []
-    this.status_ = m('')
-  }
-
-  set error(message) {
-    this.status_ = m('div', { class: 'alert alert-danger', role: 'alert' }, message)
+    this.points_ = []
+    this.schedules_ = []
   }
 
   set success(message) {
-    this.status_ = m('div', { clas: 'alert alert-success', role: 'alert' }, message)
+    m.render(document.getElementById('status_container'), m('.alert.alert-success', { role: 'alert' }, message))
+  }
+
+  set error(message) {
+    m.render(document.getElementById('status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
+  }
+
+  getPointById(uuid) {
+    return this.points_.find(point => point.uuid === uuid)
+  }
+
+  getScheduleById(uuid) {
+    return this.schedules_.find(schedule => schedule.uuid === uuid)
   }
 
   oncreate() {
-    let points = []
     AccessPointModel.loadAll()
-      .then(loaded => {
-        points = loaded
+      .then(points => {
+        this.points_ = points
+        return ScheduleModel.loadAll()
+      })
+      .then(schedules => {
+        this.schedules_ = schedules
         return AccessProfileModel.loadAll()
       })
       .then(profiles => {
         this.profiles_ = profiles
+        if (profiles.length === 0) {
+          this.success = 'Нет профилей'
+          return
+        }
+
         this.profiles_.forEach(profile => {
-          profile.points = points.filter(point => {
-            return (profile.access_points.find(item => { return item === point.uuid }) !== undefined)
-          })
-          // Create tags to profiles map
+          // Create access ponts territories tags to profiles map
           profile.mTagPoints = new Map()
-          profile.points.forEach(point => {
+          const allProfilePoints = []
+          profile.access_points.forEach(ap => {
+            const point = this.getPointById(ap.uuid)
+            if (!point) { return }
+
+            const pointData = { point: point, schedule_uuid: ap.schedule_uuid }
+            allProfilePoints.push(pointData)
             point.tags.forEach(tag => {
               let tagPoints = profile.mTagPoints.get(tag)
               if (tagPoints === undefined) {
                 tagPoints = []
                 profile.mTagPoints.set(tag, tagPoints)
               }
-              if (tagPoints.find(tagPoint => { return tagPoint.uuid === point.uuid }) === undefined) {
-                tagPoints.push(point)
+              if (tagPoints.find(tagPoint => tagPoint.point.uuid === point.uuid) === undefined) {
+                tagPoints.push(pointData)
               }
             })
           })
 
-          profile.mTagPoints.set('Все точки прохода', profile.points)
+          profile.mTagPoints.set('Все точки прохода', allProfilePoints)
         })
       })
       .catch(err => {
@@ -66,11 +87,12 @@ export default class AccessProfileList {
   }
 
   createTagsList(mTagPoints) {
+    if (!mTagPoints) { return null }
     const ret = []
     mTagPoints.forEach((points, tag) => {
-      const id = uuid()
-      ret.push(m('div', { key: `tag#${id}`, class: 'card' }, [
-        m('div', { class: 'card-header', id: `heading${id}` }, m('button', {
+      const id = getUuid()
+      ret.push(m('div', { key: `tag_${id}`, class: 'card' }, [
+        m('div.card-header', { id: `heading${id}` }, m('button', {
           class: 'btn btn-link collapsed',
           'data-toggle': 'collapse',
           'data-target': `#collapse${id}`,
@@ -78,16 +100,23 @@ export default class AccessProfileList {
           'aria-controls': `collapse${id}`
         }, tag)),
         m('div', { id: `collapse${id}`, class: 'collapse', 'aria-labelledby': `heading${id}` }, [
-          m('ul', { class: 'list-group' }, [
+          m('ul.list-group', [
             points.map(point => {
-              return m('li', { key: point.uuid ,class: 'list-group-item' }, [
-                m('p', { class: 'font-weight-bold' }, `${point.name}:`),
-                m('p', `${point.terraA} <-> ${point.terraB}`)
+              const schedule = this.getScheduleById(point.schedule_uuid)
+              return m('li', { key: point.point.uuid ,class: 'list-group-item' }, [
+                m('p', { class: 'font-weight-bold' }, `${point.point.name}:`),
+                m('p', `${point.point.terraA} <-> ${point.point.terraB}`),
+                m('p', [
+                   schedule ?
+                    [m('span.text', 'по расписанию '),
+                    m('a.badge.badge-success', { href: `/schedules/${schedule.uuid}`, oncreate: m.route.link }, `${schedule.name}`)]:
+                    m('span.text.text-danger', 'расписание не назначено')
+                ])
               ])
             })
           ])
         ])
-      ]))
+      ])) // push
     })
 
     return ret
@@ -95,18 +124,16 @@ export default class AccessProfileList {
 
   createProfileCard(profile) {
     return m('div', { key: profile.uuid, class: 'card' }, [
-      m('div', { class: 'card-header' }, [
-        m('div', { class: 'container' }, m('div', { class: 'row' }, [
-          m('div', { class: 'col' }, m('h5', { class: 'align-middle' }, profile.name)),
-          m('div', { class: 'col text-right' }, m('div', { class: 'btn-group' }, [
-            m('button', {
+      m('.card-header', [
+        m('.container', m('div.row.align-middle', [
+          m('.col', m('h5', profile.name)),
+          m('.col.text-right', m('.btn-group', [
+            m('button.btn.btn-outline-dark.float-right', {
               type: 'button',
-              class: 'btn btn-outline-dark float-right',
               onclick: () => { m.route.set(`/access_profiles/${profile.uuid}`) }
             }, 'Редактировать'),
-            m('button', {
+            m('button.btn.btn-outline-danger.float-right', {
               type: 'button',
-              class: 'btn btn-outline-danger float-right',
               'data-toggle': 'modal',
               'data-target': '#deleteProfile',
               onclick: () => {
@@ -124,13 +151,13 @@ export default class AccessProfileList {
           ])),
         ]))
       ]),
-      m('div', { class: 'card-body' }, this.createTagsList(profile.mTagPoints))
+      m('.card-body', this.createTagsList(profile.mTagPoints))
     ])
   }
 
   view() {
     return m('access_profile_list', [
-      this.status_,
+      m('#status_container'),
       this.profiles_.map(profile => { return [ this.createProfileCard(profile), m('br')] }),
       m('div', { id: 'confirm_delete_dialog' })
     ])

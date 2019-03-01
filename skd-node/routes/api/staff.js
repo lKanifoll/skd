@@ -4,18 +4,31 @@ const path = require('path')
 const validator = require('validator')
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
+const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
 const router = express.Router()
+
+const sendAuditEvent = (reason, employee) => {
+  EventSender.sendEvent({
+    reason: reason,
+    object_type: StaffModel.TYPE,
+    object_id: employee.uuid,
+    object_name: employee.full_name,
+    author_id: 'admin',
+    author_name: 'admin'
+  })
+}
 
 /**
  * Get all staff
  */
 router.get('/', (req, res) => {
-  const log = intel.getLogger('SERVER.API.STAFF.GET')
+  const log = intel.getLogger('REST.API.STAFF.GET')
 
+  log.debug('Getting all existing staff')
   let promise = null
   const search = req.query
-  if (search.department || search.surname) {
+  if (search.department || search.surname || search.name || search.second_name) {
     log.debug(`Searching for staff by query: ${JSON.stringify(search)}`)
     promise = StaffModel.search(search)
   } else {
@@ -36,7 +49,7 @@ router.get('/', (req, res) => {
  * Get employee by UUID
  */
 router.get('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.STAFF.GET.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.STAFF.GET.${req.params.uuid}`)
   log.debug(`Searching for employee ${req.params.uuid}`)
 
   // Validate uuid
@@ -67,17 +80,26 @@ router.get('/:uuid', (req, res) => {
  * Add new employee to staff
  */
 router.post('/', (req, res) => {
-  const log = intel.getLogger('SERVER.API.STAFF.POST')
+  const log = intel.getLogger('REST.API.STAFF.POST')
   const employee = new StaffModel(req.body)
 
   log.info(`Adding staff: ${JSON.stringify(employee.json())}`)
 
+  if (!validator.isUUID(employee.uuid)) {
+    const message = `"${employee.uuid}" is not valid UUID!`
+    log.error(`Error adding new employee to staff: ${message}`)
+    res.status(400).json({ success: false, messge: message })
+    return
+  }
+
   employee.create().then(() => {
     log.info(`Successfully added new employee ${employee.uuid} to staff`)
+    sendAuditEvent(EventSender.EVENT_TYPE_CREATE, employee)
     res.status(201).json({ success: true })
   }).catch(err => {
+    if (!err.status) { err.status = 500 }
     log.error(`Error adding new employee to staff: ${err.message}`)
-    res.status(500).json({ success: false, message: err.message })
+    res.status(err.status).json({ success: false, message: err.message })
   })
 })
 
@@ -85,25 +107,32 @@ router.post('/', (req, res) => {
  * Edit employee
  */
 router.put('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.STAFF.PUT.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.STAFF.PUT.${req.params.uuid}`)
   if (req.params.uuid !== req.body.uuid) {
     log.error(`UUID path and body parameters mismatch!, path: ${req.params.uuid}, body: ${req.body.uuid}`)
     res.status(400).json({ success: false, message: 'Неверный запрос' })
     return
   }
 
-  log.info(`Editing employee ${req.params.uuid}: ${JSON.stringify(req.body)}`)
+  log.info(`Editing employee ${req.params.uuid} with data: ${JSON.stringify(req.body)}`)
 
   StaffModel.findById(req.params.uuid)
     .then(employee => {
       if (employee) {
-        return employee.update(req.body)
+        return employee.update(req.body).then(() => { return employee })
       } else {
         const err = new RequestError(404, `Employee does not exists`)
         return Promise.reject(err)
       }
     })
-    .then(() => {
+    .then(employee => {
+      if (employee.token_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, employee)
+      }
+      if (employee.data_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, employee)
+      }
+
       res.status(200).json({ success: true })
     })
     .catch(err => {
@@ -120,7 +149,7 @@ router.put('/:uuid', (req, res) => {
  * Delete employee
  */
 router.delete('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.STAFF.DELETE.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.STAFF.DELETE.${req.params.uuid}`)
 
   log.debug(`Deleting emplyee ${req.params.uuid}`)
   if (!validator.isUUID(req.params.uuid)) {
@@ -132,12 +161,22 @@ router.delete('/:uuid', (req, res) => {
   StaffModel.findById(req.params.uuid)
     .then(employee => {
       if (employee) {
-        return employee.delete()
+        return employee.delete().then(() => { return employee })
       } else {
         return Promise.reject(new RequestError(404, `Employee ${req.params.uuid} does not exists`))
       }
-    }).then(() => {
+    }).then(employee => {
       log.info(`Successfully deleted employee ${req.params.uuid}`)
+
+      // Send audit event
+      EventSender.sendEvent({
+        reason: EventSender.EVENT_TYPE_DELETE,
+        object_type: StaffModel.TYPE,
+        object_id: employee.uuid,
+        object_name: employee.full_name,
+        author_id: 'admin',
+        author_name: 'admin'
+      })
       res.status(200).json({ success: true })
     }).catch(err => {
       log.error(`Error deleting employee ${req.params.uuid}: ${err.message}`)

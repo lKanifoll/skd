@@ -45,7 +45,7 @@ class CardList {
   view() {
     return m('CardList', [
       this.status_,
-      m('table', { class: 'table table-hover' }, [
+      m('table.table.table-hover.table-sm', [
         m('thead', { class: 'thead-dark' }, m('tr', theads.map((thead, idx) => { return m('th', { key: `thead#${idx}`, scop: 'col' }, thead) }))),
         m('tbody', this.cards_.map((card, idx) => {
           let user = null

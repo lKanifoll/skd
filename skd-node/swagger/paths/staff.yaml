@@ -1,5 +1,9 @@
 get:
-  description: "Returns staff list. Search properties can be: name, second_name, surname. In this case search will be by pattern *<surname>*<name>*<second_name>*. Or {department} and in this case search will be by <department>*"
+  description: "Returns staff list.
+                Search properties can be: name, second_name, surname.
+                In this case search will be by pattern \\\x3csurname\x3e\\\x2a\\\x3cname\x3e\\\x2a\\\x3csecond_name\x3e\\\x2a.
+                Or department and in this case search will be by \\\x3cdepartment\x3e\x2a.
+                If no search parameters specified, all employees will be returned"
   parameters:
     $ref: '../definitions/staff.yaml#/search_parameters'
   responses:
@@ -13,12 +17,16 @@ get:
       description: Bad request parameters
       schema:
         $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
 post:
   description: Add new employee to staff
   parameters:
   - in: body
     name: staff
-    description: Creates new employee in staff database
+    description: New employee data in staff database
     required: true
     schema:
       $ref: '../definitions/staff.yaml#/staff'
@@ -29,5 +37,9 @@ post:
         $ref: '../definitions/status.yaml'
     400:
       description: Bad request parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
       schema:
         $ref: '../definitions/status.yaml'

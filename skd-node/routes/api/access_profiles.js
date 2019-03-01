@@ -4,12 +4,25 @@ const intel = require('intel')
 const validator = require('validator')
 const AccessProfileModel = require(path.join(__dirname, '../../nosql/access-profile'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
+const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+
+// Send audit event
+const sendAuditEvent = (reason, profile) => {
+  EventSender.sendEvent({
+    reason: reason,
+    object_type: AccessProfileModel.TYPE,
+    object_id: profile.uuid,
+    object_name: `профиль доступа "${profile.name}"`,
+    author_id: 'admin',
+    author_name: 'admin'
+  })
+}
 
 /**
  * Get all existing access profiles
  */
 router.get('/', (_req, res) => {
-  const log = intel.getLogger('SERVER.API.ACCESS_PROFILES.GET')
+  const log = intel.getLogger('REST.API.ACCESS_PROFILES.GET')
 
   AccessProfileModel.readAll()
     .then(profiles => {
@@ -26,7 +39,7 @@ router.get('/', (_req, res) => {
  * Get access profile by UUID
  */
 router.get('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.ACCESS_PROFILES.GET.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.ACCESS_PROFILES.GET.${req.params.uuid}`)
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `Invalid request UUID: ${req.params.uuid}`
@@ -58,7 +71,7 @@ router.get('/:uuid', (req, res) => {
  * @see swagger/definitions/access-profile.yaml
  */
 router.post('/', (req, res) => {
-  const log = intel.getLogger('SERVER.API.ACCESS_PROFILES.POST')
+  const log = intel.getLogger('REST.API.ACCESS_PROFILES.POST')
 
   log.debug(`Adding new access profile: ${JSON.stringify(req.body)}`)
 
@@ -66,6 +79,7 @@ router.post('/', (req, res) => {
   profile.create()
     .then(() => {
       res.status(201).json({ success: true })
+      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, profile)
     })
     .catch(err => {
       err.status ? res.status(err.status) : res.status(500)
@@ -78,7 +92,7 @@ router.post('/', (req, res) => {
  * Modify access profile
  */
 router.put('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.ACCESS_PROFILES.PUT`)
+  const log = intel.getLogger(`REST.API.ACCESS_PROFILES.PUT`)
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `Invalid request UUID: ${req.params.uuid}`
@@ -94,18 +108,19 @@ router.put('/:uuid', (req, res) => {
     return
   }
 
-  log.debug(`Modifying access point ${req.params.uuid} with data: ${req.body}`)
+  log.debug(`Modifying access point ${req.params.uuid} with data: ${JSON.stringify(req.body)}`)
 
   AccessProfileModel.findById(req.body.uuid)
     .then(profile => {
       if (profile) {
-        return profile.update(req.body)
+        return profile.update(req.body).then(() => profile)
       } else {
         return Promise.reject(new RequestError(404, `Access profile ${req.params.uuid} does not exist`))
       }
     })
-    .then(() => {
+    .then(profile => {
       log.info(`Successfully updated access profile ${req.params.uuid}`)
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, profile)
       res.status(200).json({ success: true })
     })
     .catch(err => {
@@ -119,7 +134,7 @@ router.put('/:uuid', (req, res) => {
  * Delete access profile
  */
 router.delete('/:uuid', (req, res) => {
-  const log = intel.getLogger('SERVER.API.ACCESS_PROFILES.DELETE')
+  const log = intel.getLogger('REST.API.ACCESS_PROFILES.DELETE')
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `Invalid request UUID: ${req.params.uuid}`
@@ -133,14 +148,15 @@ router.delete('/:uuid', (req, res) => {
   AccessProfileModel.findById(req.params.uuid)
     .then(profile => {
       if (profile) {
-        return profile.delete()
+        return profile.delete().then(() => profile)
       } else {
         return Promise.reject(new RequestError(404, `Access profile ${req.params.uuid} does not exist`))
       }
     })
-    .then(() => {
+    .then(profile => {
       log.info(`Successfully deleted access profile ${req.params.uuid}`)
       res.status(200).json({ success: true })
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, profile)
     })
     .catch(err => {
       err.status ? res.status(err.status) : res.status(500)

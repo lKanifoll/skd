@@ -13,10 +13,15 @@ const uuid = require('uuid/v1')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 
-const log = intel.getLogger('SERVER.MODEL.ACCESS_PROFILE')
+const log = intel.getLogger('REST.MODEL.ACCESS_PROFILE')
 const db = redis.createClient(config.redis_main)
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })
+
+// Sanely close redis connection
+process.on('SkdClose', () => {
+  db.quit()
+})
 
 /**
  * Class AccessProfileModel represents access profile redis model
@@ -32,18 +37,21 @@ class AccessProfileModel {
    */
 
    /**
+    * Audit event object type
+    * @type {string}
+    * @readonly
+    */
+   static get TYPE() { return 'access_profiles' }
+
+   /**
     * Read all access profiles from redis
     * @return {Promise<AccessProfileModel[]>} promise with array of model instances or error
     */
-   static readAll() {
-     return Util.scanModels(db, `access_profile:`, AccessProfileModel, 'access_profile')
-      .then(profiles => {
-        const promises = []
-        profiles.forEach(profile => {
-          promises.push(profile.readAccessPoints())
-        })
-        return Promise.all(promises).then(() => { return profiles })
-      })
+   static async readAll() {
+     const profiles = await Util.listModels(db, 'access_profiles_all', `access_profile:`, AccessProfileModel, 'access_profile')
+     const promises = profiles.map(profile => profile.readAccessPoints())
+     await Promise.all(promises)
+     return profiles
    }
 
    /**
@@ -51,9 +59,10 @@ class AccessProfileModel {
     * @param  {string} uuid
     * @return {Promise<AccessProfileModel|null>}      promise with access point model instance or null
     */
-   static findById(uuid) {
-     return Util.readModel(db, `access_profile:${uuid}`, AccessProfileModel, 'access_profile')
-      .then(profile => { return profile.readAccessPoints().then(() => { return profile }) })
+   static async findById(uuid) {
+     const profile = await Util.readModel(db, `access_profile:${uuid}`, AccessProfileModel, 'access_profile')
+     await profile.readAccessPoints()
+     return profile
    }
 
 
@@ -64,10 +73,10 @@ class AccessProfileModel {
     * @param  {object} multi redis db multi request to append remove commands to
     * @return {Promise<object>}       promise with @multi or error
     */
-   static onAccessPointDelete(uuid, multi) {
-     return new Promise((resolve, reject) => {
+   static async onAccessPointDelete(uuid, multi) {
+     const hashes = await new Promise((resolve, reject) => {
        let sets = []
-       Util.scan(db, '0', `access_profile_points_*`, sets, (err, res) => {
+       Util.scan(db, '0', `access_profile_points:*`, sets, (err, res) => {
          if (err) {
            reject(new Error(`Error scanning for access profile points: ${err}`))
          } else {
@@ -75,16 +84,16 @@ class AccessProfileModel {
          }
        })
      })
-     .then(sets => {
-       sets.forEach(set => {
-         multi.srem(set, uuid, err => {
-           if (err) {
-             log.error(`Error removing access point ${uuid} from access profile set ${set}: ${err}`)
-           }
-         })
+
+     hashes.forEach(hash => {
+       multi.hdel(hash, uuid, err => {
+         if (err) {
+           log.error(`Error removing access point ${uuid} from access profile points hash ${hash}: ${err}`)
+         }
        })
-       return multi
      })
+
+     return multi
    }
 
    /**
@@ -94,8 +103,13 @@ class AccessProfileModel {
   constructor(data) {
     if (data) {
       this.data_ = data
-      this.access_points_ = data.access_points
-      delete this.data_.access_points
+      this.access_points_ = {}
+      if (data.access_points) {
+        data.access_points.forEach(access_point => {
+          this.access_points_[`${access_point.uuid}`] = access_point.schedule_uuid
+        })
+        delete this.data_.access_points
+      }
     } else {
       this.data_.uuid = uuid()
       this.data_.name = 'access profile'
@@ -107,7 +121,7 @@ class AccessProfileModel {
   get uuid() { return this.data_.uuid }
   /** @type {string} */
   get name() { return this.data_.name }
-  /** @type {string[]} */
+  /** @type {object[]} */
   get access_points() { return this.access_points_ }
 
   /**
@@ -116,8 +130,8 @@ class AccessProfileModel {
    * @return {Promise} empty promise or RequestError
    * @see RequestError
    */
-  create() {
-    return new Promise((resolve, reject) => {
+  async create() {
+    await new Promise((resolve, reject) => {
       db.exists(`access_profile:${this.uuid}`, (err, res) => {
         if (err) {
           reject(new Error(`Error checking access profile ${this.uuid} for existance ${err}`))
@@ -130,29 +144,36 @@ class AccessProfileModel {
         }
       })
     })
-    .then(() => {
-      return this.record()
+
+    // Add to staff list
+    const multi = db.multi()
+    multi.rpush('access_profiles_all', this.uuid, err => {
+      if (err) { log.error(`Error adding access_profile ${this.uuid} to list: ${err}`) }
     })
+    return this.record(multi)
   }
 
   /**
    * Record access profile data to data base
+   * @param {Obejct} [multi] - redis multi object
    * @return {Promise} empty promise or error
    */
-  record() {
+  record(multi) {
+    if (!multi) { multi = db.multi() }
+
     return new Promise((resolve, reject) => {
-      const multi = db.multi()
       multi.hmset(`access_profile:${this.uuid}`, this.data_, err => {
         if (err) { log.error(`Error recording access profile ${this.uuid}: ${err}`) }
       })
-      multi.del(`access_profile_points_${this.uuid}`, err => {
+      multi.del(`access_profile_points:${this.uuid}`, err => {
         if (err) { log.error(`Error deleting profile ${this.uuid} access points: ${err}`) }
       })
-      this.access_points.forEach(point => {
-        multi.sadd(`access_profile_points_${this.uuid}`, point, err => {
-          if (err) { log.error(`Error recording access profile ${this.uuid} access points: ${err}`) }
+
+      if (Object.keys(this.access_points_).length) {
+        multi.hmset(`access_profile_points:${this.uuid}`, this.access_points_, err => {
+          if (err) { log.error(`Error recording access profile ${this.uuid} access points (${JSON.stringify(this.access_points)}): ${err}`) }
         })
-      })
+      }
 
       multi.exec((err, result) => {
         if (err) {
@@ -177,9 +198,9 @@ class AccessProfileModel {
    * @return {Promise}         empty promise or error
    */
   update(profile) {
-    this.access_points_ = profile.access_points
-    delete profile.access_points
-    this.data_ = profile
+    const update = new AccessProfileModel(profile)
+    this.data_ = update.data_
+    this.access_points_ = update.access_points
     return this.record()
   }
 
@@ -190,11 +211,14 @@ class AccessProfileModel {
   delete() {
     return new Promise((resolve, reject) => {
       const multi = db.multi()
+      multi.lrem('access_profiles_all', 1, this.uuid, err => {
+        if (err) { log.error(`Error deleting access profile ${this.uuid} from list: ${err}`) }
+      })
       multi.del(`access_profile:${this.uuid}`, err => {
         if (err) { log.error(`Error deleting access profile ${this.uuid} hash: ${err}`) }
       })
-      multi.del(`access_profile_points_${this.uuid}`, err => {
-        if (err) { log.error(`Error deleting access profile ${this.uuid} points: ${err}`)}
+      multi.del(`access_profile_points:${this.uuid}`, err => {
+        if (err) { log.error(`Error deleting access profile ${this.uuid} points (${JSON.stringify(this.access_points)}): ${err}`)}
       })
       multi.exec((err, result) => {
         if (err) {
@@ -221,7 +245,10 @@ class AccessProfileModel {
     Object.keys(this.data_).forEach(key => {
       ret[key] = this.data_[key]
     })
-    ret.access_points = this.access_points_
+    ret.access_points = []
+    Object.keys(this.access_points).forEach(key => {
+      ret.access_points.push({ uuid: key, schedule_uuid: this.access_points[key] })
+    })
     return ret
   }
 
@@ -231,11 +258,11 @@ class AccessProfileModel {
   */
   readAccessPoints() {
     return new Promise((resolve, reject) => {
-      db.smembers(`access_profile_points_${this.uuid}`, (err, res) => {
+      db.hgetall(`access_profile_points:${this.uuid}`, (err, res) => {
         if (err) {
           reject(new Error(`Error reading access profile ${this.uuid} attached access points`))
         } else {
-          this.access_points_ = res
+          if (res) { this.access_points_ = res } else { this.access_points_ = {} }
           resolve()
         }
       })

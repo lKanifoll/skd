@@ -10,10 +10,15 @@ const config = require('config')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 
-const log = intel.getLogger('SERVER.MODEL.TOKEN')
+const log = intel.getLogger('REST.MODEL.TOKEN')
 const db = redis.createClient(config.redis_main)
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })
+
+// Sanely close redis connection
+process.on('SkdClose', () => {
+  db.quit()
+})
 
 /**
  * @class AccessTokenModel represents access token redis model
@@ -38,6 +43,18 @@ class AccessTokenModel {
     return Util.readModel(db, `token:${uuid}`, AccessTokenModel, 'access token')
   }
 
+  static onCardDelete(uuid, code) {
+    new Promise((resolve, reject) => {
+      db.hdel(`token:${uuid}`, `card:${code}`, err => {
+        if (err) {
+          reject(new Error(`Error deleting card:${code} from token ${uuid}: ${err}`))
+        } else {
+          resolve()
+        }
+      })
+    })
+  }
+
   /**
    * Creates new access token model from db data or AccessTokenModel.AccessTokenParameters.
    * Db data containst card:<code> fields instead of cards array which then will be converted
@@ -46,6 +63,12 @@ class AccessTokenModel {
    */
   constructor(data) {
     this.data_ = {}
+
+    /**
+     * Flag indicating if token was modified after update
+     * @type {boolean}
+     */
+    this.modified_ = false
 
     this.data_ = data
     if (!data.cards) {
@@ -75,6 +98,8 @@ class AccessTokenModel {
   /** @type {string[]} */
   get cards() { return this.data_.cards }
 
+  get modified() { return this.modified_ }
+
   /** @type {string} */
   set access_point(value) { this.data_.access_point = value }
   /** @type {string} */
@@ -86,13 +111,13 @@ class AccessTokenModel {
    */
   record(multi) {
     const args = [`token:${this.uuid}`]
-    Object.entries(this.data_).forEach(([key, value]) => {
+    for (let key in this.data_) {
       if (key === 'cards') {
-        value.forEach(code => { args.push(`card:${code}`, `${code}`) })
+        this.data_[key].forEach(code => { args.push(`card:${code}`, `${code}`) })
       } else {
-        args.push(key, value)
+        args.push(key, this.data_[key])
       }
-    })
+    }
     multi.hmset(args, err => {
       if (err) { log.error(`Error recording token data: ${err}`) }
     })
@@ -114,8 +139,14 @@ class AccessTokenModel {
    */
   update(data, multi) {
     if (!Util.checkArraysEqual(this.cards, data.cards)) {
+      this.modified_ = true
       this.detachCards(multi)
     }
+
+    if (this.data_.access_point !== data.access_point || this.data_.access_profile !== data.access_profile) {
+      this.modified_ = true
+    }
+
     this.data_ = data
   }
 

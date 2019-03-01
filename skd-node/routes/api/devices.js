@@ -2,13 +2,16 @@ const router = require('express').Router()
 const intel = require('intel')
 const path = require('path')
 const validator = require('validator')
+const config = require('config')
 const DeviceModel = require(path.join(__dirname, '../../nosql/device'))
+const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+const RequestError = require(path.join(__dirname, '../../util/request-error'))
 
 /**
  * Returns all devices in system [{device}, ...]
  */
 router.get('/', (_req, res) => {
-  const log = intel.getLogger('SERVER.API.DEVICES.GET')
+  const log = intel.getLogger('REST.API.DEVICES.GET')
 
   DeviceModel.readAll()
     .then(devices => {
@@ -24,7 +27,7 @@ router.get('/', (_req, res) => {
  * Get device by UUID
  */
 router.get('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.DEVICES.GET.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.DEVICES.GET.${req.params.uuid}`)
 
   if (!validator.isUUID(req.params.uuid)) {
     res.status(400).json({ success: false, message: `${req.params.uuid} is not valid UUID`})
@@ -49,7 +52,7 @@ router.get('/:uuid', (req, res) => {
  * Modify device data
  */
 router.put('/:uuid', (req, res) => {
-  const log = intel.getLogger(`SERVER.API.DEVICE.PUT.${req.params.uuid}`)
+  const log = intel.getLogger(`REST.API.DEVICE.PUT.${req.params.uuid}`)
 
   if (!validator.isUUID(req.params.uuid)) {
     res.status(400).json({ success: false, message: `${req.params.uuid} is not valid UUID`})
@@ -67,7 +70,20 @@ router.put('/:uuid', (req, res) => {
       if (device) {
         const data = req.body
         if (data.controller === device.controller && data.address === device.address) {
-          device.update(data).then(() => { res.status(200).json({ success: true }) })
+          device.update(data)
+            .then(() => {
+              log.debug(`Successfully updated device ${device.uuid} data`)
+              // Send audit event
+              EventSender.sendEvent({
+                reason: EventSender.EVENT_TYPE_MODIFY_DATA,
+                object_type: DeviceModel.TYPE,
+                object_id: device.uuid,
+                object_name: `устройство #${config.serial}:${device.address}`,
+                author_id: 'admin',
+                author_name: 'admin'
+              })
+              res.status(200).json({ success: true })
+            })
         } else {
           const message = `Device params 'controller' and 'address' can't be changed from this API`
           log.error(message)
@@ -87,7 +103,7 @@ router.put('/:uuid', (req, res) => {
  * Delete device by uuid
  */
 router.delete('/:uuid', (req, res) => {
-  log = intel.getLogger('SERVER.API.DEVICE.DELETE')
+  log = intel.getLogger('REST.API.DEVICE.DELETE')
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `${req.params.uuid} is not a valid UUID`
@@ -96,18 +112,32 @@ router.delete('/:uuid', (req, res) => {
     return
   }
 
+  log.debug(`Deleting device ${req.params.uuid}`)
   DeviceModel.findById(req.params.uuid)
     .then(device => {
-      log.debug(`Deleting device ${device.uuid}`)
-      return device.delete()
+      if (device) {
+        return device.delete().then(() => device)
+      } else {
+        throw new RequestError(404, `Device ${req.params.uuid} does not exist`)
+      }
     })
-    .then(() => {
+    .then(device => {
       log.info(`Successfully deleted device ${req.params.uuid}`)
+      // Send audit event
+      EventSender.sendEvent({
+        reason: EventSender.EVENT_TYPE_DELETE,
+        object_type: DeviceModel.TYPE,
+        object_id: device.uuid,
+        object_name: `устройство #${config.serial}:${device.address}`,
+        author_id: 'admin',
+        author_name: 'admin'
+      })
       res.status(200).json({ success: true })
     })
     .catch(err => {
+      if (!err.status) { err.status = 500 }
       log.error(`Error deleting device ${req.params.uuid}: ${err.message}`)
-      res.status(500).json({ success: false, message: err.message })
+      res.status(err.status).json({ success: false, message: err.message })
     })
 })
 

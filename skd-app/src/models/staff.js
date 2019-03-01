@@ -18,7 +18,8 @@ class StaffModel {
     const found = loadedStaff.find((item, idx) => {
       if (item.uuid === employee.uuid) {
          loadedStaff[idx] = employee
-       }
+         return true
+       } else { return false }
     })
     if (!found) {
       loadedStaff.push(employee)
@@ -34,7 +35,8 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: `v1/staff/${uuid}`,
+        url: `/api/v1/staff/${uuid}`,
+        timeout: 600000,
         extract: xhr => { return { status: xhr.status, body: xhr.responseText } }
       }).then(res => {
         if (res.status === 200) {
@@ -58,7 +60,8 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: 'v1/staff'
+        url: '/api/v1/staff',
+        timeout: 600000
       })
       .then(data => {
         loadedStaff = []
@@ -75,19 +78,20 @@ class StaffModel {
 
   /**
    * Search for staff matching one of patterns:
-   * 1: surname-name-second_name*
+   * 1: surname*name*second_name*
    * 2: department*
    * @param  {object} options - search parameters
    * @return {array<StaffModel>}         array of found employees
    */
   static search(options) {
-    if (!options.surname && !options.department) {
+    if (!(options.surname || options.name || options.second_name) && !options.department) {
       return StaffModel.loadAll()
     }
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: 'v1/staff',
+        url: '/api/v1/staff',
+        timeout: 600000,
         data: options,
         extract: xhr => { return { status: xhr.status, body: xhr.responseText } }
       })
@@ -122,11 +126,17 @@ class StaffModel {
     return loadedStaff
   }
 
+  static clearLoaded() {
+    loadedStaff = []
+  }
+
   /**
    * Constructs new employee from server data
    * @param {object} data - employee description
    */
   constructor(data) {
+    this.checked_ = false
+
     if (!data) {
       this.data_ = {
         uuid: uuid(),
@@ -153,7 +163,8 @@ class StaffModel {
   get department() { return this.data_.department }
   get access_profile() { return this.data_.access_profile }
   get access_point() { return this.data_.access_point }
-  get cards() { return this.data_.cards}
+  get cards() { return this.data_.cards }
+  get checked() { return this.checked_ }
 
   set uuid(newValue) { this.data_.uuid = newValue }
   set name(newValue) { this.data_.name = newValue }
@@ -164,6 +175,7 @@ class StaffModel {
   set department(newDepartment) { this.data_.department = newDepartment }
   set access_profile(newProfile) { this.data_.access_profile = newProfile }
   set access_point(value) { this.data_.access_point = value }
+  set checked(value) { this.checked_ = value }
 
   /**
    * Create new employee on server
@@ -173,8 +185,9 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'POST',
-        url: 'v1/staff',
+        url: '/api/v1/staff',
         useBody: true,
+        timeout: 600000,
         data: this.data_
       }).then(() => {
         StaffModel.addToLoaded(this)
@@ -192,7 +205,8 @@ class StaffModel {
   save() {
     return m.request({
       method: 'PUT',
-      url: `v1/staff/${this.uuid}`,
+      url: `/api/v1/staff/${this.uuid}`,
+      timeout: 600000,
       data: this.data_
     }).then(() => {
       return
@@ -206,9 +220,11 @@ class StaffModel {
    * @return {Promise<null>} Empty promise or error
    */
   delete() {
+    loadedStaff = loadedStaff.filter(employee => employee.uuid !== this.uuid)
     return m.request({
       method: 'DELETE',
-      url: `v1/staff/${this.uuid}`
+      url: `/api/v1/staff/${this.uuid}`,
+      timeout: 600000
     }).then(() => { return Promise.resolve() })
       .catch(err => { return Promise.reject(new Error(`Error deleting employee: ${err}`)) })
   }

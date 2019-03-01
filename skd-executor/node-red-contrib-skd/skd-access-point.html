@@ -1,0 +1,23 @@
+<script type="text/javascript">
+  RED.nodes.registerType('skd-access-point', {
+    category: 'function',
+    color: '#25cae8',
+    defaults: { name: {value: ""} },
+    inputs: 1,
+    outputs: 1,
+    icon: 'db.png',
+    paletteLabel: 'SKD access point',
+    label: function() { return this.name || 'SKD access point' }
+  })
+</script>
+
+<script type="text/x-red" data-template-name="skd-access-point">
+  <div class="form-row">
+    <label for="node-input-name"><i class="icon-tag"></i> Name</label>
+    <input type="text" id="node-input-name" placeholder="Name">
+  </div>
+</script>
+
+<script type="text/x-red" data-help-name="skd-access-point">
+  <p>SKD access point data reader</p>
+</script>

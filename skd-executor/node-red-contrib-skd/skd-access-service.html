@@ -1,0 +1,23 @@
+<script type="text/javascript">
+  RED.nodes.registerType('skd-access-service', {
+    category: 'service',
+    color: '#ff6060',
+    defaults: { name: { value: "" } },
+    inputs: 1,
+    outputs: 1,
+    icon: 'bridge.png',
+    paletteLabel: 'SKD access service',
+    label: function() { return this.name || 'SKD access service' }
+  })
+</script>
+
+<script type="text/x-red" data-template-name="skd-access-service">
+  <div class="form-row">
+    <label for="node-input-name"><i class="icon-tag"> Name</i></label>
+    <input type="text" id="node-input-name" placeholder="Name">
+  </div>
+</script>
+
+<script type="text/x-red" data-help-name="skd-access-service">
+  <p>SKD access service connection point</p>
+</script>

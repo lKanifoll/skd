@@ -1,0 +1,274 @@
+'use strict'
+import m from 'mithril'
+import AuditEventModel from '../models/audit-event'
+import AccessEventModel from '../models/access-event'
+
+const headers = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
+const row = ['time_string', 'type', 'href', 'author_name']
+
+export default class Journal {
+  constructor() {
+    this.audit_ = true
+    this.access_ = true
+    this.autoUpdate_ = false
+    this.timerId_ = null
+    this.buttonsDisabled_ = false
+    this.allChecked_ = false
+    this.searchDisabled_ = false
+    this.deleteDisabled_ = false
+
+    this.flags_ = [
+      { id: 'show_audit_events', name: 'Аудит', key: 'audit_', onclick: () => { this.onAuditToggle() } },
+      { id: 'show_access_events', name: 'Доступ', key: 'access_', onclick: () => { this.onAccessToggle() } },
+      { id: 'show_auto_update', name: 'Авто обновление', key: 'autoUpdate_', onclick: () => { this.toggleAutoUpdate() } }
+    ]
+
+    this.events_ = []
+    this.auditEvents_ = []
+    this.accessEvents_ = []
+  }
+
+  clearStatus() {
+    m.render(document.getElementById('journal_status_container'), null)
+  }
+
+  onAuditToggle() {
+    this.audit_ = !this.audit_
+    sessionStorage.setItem('journal_audit', this.audit_.toString())
+    if (!this.audit_) {
+      this.events_ = this.events_.filter(event => !(event instanceof AuditEventModel))
+    } else {
+      if (this.access_) { this.mergeEvents() }
+      else { this.events_ = this.auditEvents_ }
+    }
+  }
+
+  onAccessToggle() {
+    this.access_ = !this.access_
+    sessionStorage.setItem('journal_access', this.access_.toString())
+    if (!this.access_) {
+      this.events_ = this.events_.filter(event => !(event instanceof AccessEventModel))
+    } else {
+      if (this.audit_) { this.mergeEvents() }
+      else { this.events_ = this.accessEvents_ }
+    }
+  }
+
+  error(message) {
+    m.render(document.getElementById('journal_status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
+  }
+
+  mergeEvents() {
+    this.events_ = []
+    let i = 0, j = 0
+    for (; i < this.auditEvents_.length && j < this.accessEvents_.length;) {
+      const audit = this.auditEvents_[i]
+      const access = this.accessEvents_[j]
+      if (audit.timestamp > access.timestamp) {
+        this.events_.push(audit)
+        ++i
+      } else {
+        this.events_.push(access)
+        ++j
+      }
+    }
+
+    for (; i < this.auditEvents_.length; ++i) {
+      this.events_.push(this.auditEvents_[i])
+    }
+
+    for (; j < this.accessEvents_.length; ++j) {
+      this.events_.push(this.accessEvents_[j])
+    }
+  }
+
+  oninit() {
+    let flag = sessionStorage.getItem('journal_auto_update')
+    if (flag !== null) {
+      this.autoUpdate_ = !(flag === 'true')
+      this.toggleAutoUpdate()
+    }
+    flag = sessionStorage.getItem('journal_audit')
+    if (flag !== null) {
+      this.audit_ = (flag === 'true')
+    }
+    flag = sessionStorage.getItem('journal_access')
+    if (flag !== null) {
+      this.access_ = (flag === 'true')
+    }
+
+    if (this.audit_) { this.auditEvents_ = AuditEventModel.getCached() }
+    if (this.access_) { this.accessEvents_ = AccessEventModel.getCached() }
+    this.mergeEvents()
+  }
+
+  toggleAutoUpdate() {
+    this.autoUpdate_ = !this.autoUpdate_
+    sessionStorage.setItem('journal_auto_update', this.autoUpdate_.toString())
+    if (this.autoUpdate_) {
+      this.buttonsDisabled_ = true
+      this.timerId_ = setInterval(() => { this.onUpdateTimer() }, 1000)
+    } else {
+      clearInterval(this.timerId_)
+      this.timerId_ = null
+      this.buttonsDisabled_ = false
+    }
+  }
+
+  onUpdateTimer() {
+    this.clearStatus()
+    const promises = []
+    if (this.audit_) {
+      const from = AuditEventModel.getLatestCachedTime()
+      const to = new Date()
+      from.setMilliseconds(from.getMilliseconds())
+      promises.push(AuditEventModel.findMore(from, to))
+    }
+
+    if (this.access_) {
+      const from = AccessEventModel.getLatestCachedTime()
+      const to = new Date()
+      from.setMilliseconds(from.getMilliseconds())
+      promises.push(AccessEventModel.findMore(from, to))
+    }
+
+    Promise.all(promises)
+      .then(res => {
+        if (this.audit_) {
+          this.auditEvents_ = res[0]
+          if (this.access_) { this.accessEvents_ = res[1] } else { this.accessEvents_ = [] }
+        } else {
+          this.auditEvents_ = []
+          if (this.access_) { this.accessEvents_ = res[0] }
+        }
+        this.mergeEvents()
+      })
+      .catch(err => { this.error = `Ошибка во время обновления событий: ${err.message}` })
+  }
+
+  async searchForEvents() {
+    this.clearStatus()
+    this.events_ = []
+    this.auditEvents_ = []
+    this.accessEvents_ = []
+    this.searchDisabled_ = true
+
+    const element = document.getElementById('search_btn')
+    try {
+      m.render(element, m('span.spinner-grow.spinner-grow-sm'))
+
+      if (this.audit_) {
+        const events = await AuditEventModel.find(new Date(0), new Date())
+        this.auditEvents_ = events
+      }
+
+      if (this.access_) {
+        const events = await AccessEventModel.find(new Date(0), new Date())
+        this.accessEvents_ = events
+      }
+
+      this.mergeEvents()
+    } catch (err) {
+      this.error = `Ошибка во время загрузки событий: ${err.message}`
+    }
+    m.render(element, 'Найти')
+    this.searchDisabled_ = false
+    m.redraw()
+  }
+
+  async deleteEvents() {
+    this.clearStatus()
+    this.deleteDisabled_ = true
+
+    const element = document.getElementById('delete_btn')
+    try {
+      m.render(element, m('span.spinner-grow.spinner-grow-sm'))
+      if (this.allChecked_) {
+        if (this.audit_) { AuditEventModel.clearCache() }
+        if (this.access_) { AccessEventModel.clearCache() }
+        const promises = this.events_.map(event => event.delete())
+        this.events_ = []
+        await Promise.all(promises)
+        this.deleteDisabled_ = false
+        m.render(element, 'Удалить')
+        m.redraw()
+        return
+      }
+
+      const promises = []
+      this.events_ = this.events_.filter(event => {
+        if (!event.checked) {
+          return true
+        } else {
+          promises.push(event.delete())
+          return false
+        }
+      })
+      await Promise.all(promises)
+    } catch (err) {
+      this.error = `Ошибка во время удаления событий: ${err.message}`
+    }
+
+    this.deleteDisabled_ = false
+    m.render(element, 'Удалить')
+    m.redraw()
+  }
+
+  createEventsTable() {
+    return m('table.table.table-sm.table-hover', [
+      m('thead', m('tr', [
+        m('th', { scope: 'col' }, m('.form-check.form-check-inline', m('input', {
+          type: 'checkbox',
+          class: 'form-check-input',
+          checked: this.allChecked_,
+          onclick: () => { this.allChecked_ = !this.allChecked_ }
+        }))),
+        headers.map(header => m('th', { key: `header_${header}`, scope: 'col' }, header))
+      ])),
+      m('tbody', this.events_.map((event, idx) => {
+        return m('tr', { key: event.uuid, class: event.row_class }, [
+          m('td', m('.form-check', m('input', {
+            type: 'checkbox',
+            class: 'form-check-input',
+            checked: event.checked || this.allChecked_,
+            onclick: () => { event.checked = !event.checked }
+          }))),
+          m('th', { scope: 'row' }, idx + 1),
+          row.map(col => m('td', event[col]))
+        ])
+      }))
+    ])
+  }
+
+  view() {
+    return m('journal', [
+      m('#journal_status_container'),
+      m('.form-inline', [
+        this.flags_.map(flag => {
+          return m('.custom-control.custom-switch.my-1.mr-2', [
+            m('input', {
+              type: 'checkbox',
+              class: 'custom-control-input',
+              id: flag.id,
+              checked: this[flag.key],
+              onclick: flag.onclick
+            }),
+            m('label.custom-control-label', { for: flag.id }, flag.name),
+          ])
+        }),
+        m('button#search_btn.btn.btn-outline-primary.mr-2.mb-2', {
+          type: 'button',
+          disabled: this.buttonsDisabled_ || this.searchDisabled_,
+          onclick: () => { this.searchForEvents() }
+        }, 'Найти'),
+        m('button#delete_btn.btn.btn-outline-danger.mb-2', {
+          type: 'button',
+          disabled: this.buttonsDisabled_ || this.deleteDisabled_,
+          onclick: () => { this.deleteEvents() }
+        }, 'Удалить')
+      ]),
+      m('br'),
+      this.createEventsTable()
+    ])
+  }
+}

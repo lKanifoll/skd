@@ -6,14 +6,13 @@ import AccessProfilePointsEdit from '../components/access-profile-points-edit'
 export default class AccessProfileCreate {
   constructor() {
     this.profile_ = new AccessProfileModel()
-    this.status_ = m('')
   }
 
   oncreate() {
     m.mount(document.getElementById('access_profile_points_edit'), {
       view: () => {
         return m(AccessProfilePointsEdit, {
-          added_points_ids: [],
+          added_points_schedules: [],
           on_error_callback: err => { this.error = err },
           on_added_points_change_callback: (addedPoints => { this.onAddedPointsChange(addedPoints) })
         })
@@ -21,12 +20,20 @@ export default class AccessProfileCreate {
     })
   }
 
-  set success(message) { this.status_ = m('div', { class: 'alert alert-success', role: 'alert' }, message) }
+  clearStatus() {
+    m.render(document.getElementById('status_container'), null)
+  }
 
-  set error(message) { this.status_ = m('div', { class: 'alert alert-danger', role: 'alert' }, message) }
+  set success(message) {
+    m.render(document.getElementById('status_container'), m('.alert.alert-success', { role: 'alert' }, message))
+  }
+
+  set error(message) {
+    m.render(document.getElementById('status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
+  }
 
   createProfile() {
-    this.status_ = m('')
+    this.clearStatus()
     this.profile_.create()
       .then(() => {
         this.success = m(`a[href=/access_profiles/${this.profile_.uuid}]`, { oncreate: m.route.link }, `Профиль "${this.profile_.name}" успешно создан`)
@@ -38,15 +45,18 @@ export default class AccessProfileCreate {
   }
 
   onAddedPointsChange(addedPoints) {
-    this.profile_.access_points = addedPoints.map(point => {
-      return point.uuid
+    this.profile_.clearAccessPoints()
+    addedPoints.forEach(point => {
+      let scheduleUuid = point.schedule_uuid
+      if (!scheduleUuid) { scheduleUuid = '' }
+      this.profile_.addAccessPoint(point.uuid, scheduleUuid)
     })
   }
 
   view() {
     return m('access_profile_create', [
+      m('#status_container'),
       m('p', { class: 'h3 text-center' }, 'Создать новый профиль'),
-      this.status_,
       // UUID
       m('div', { class: 'form-group' }, [
         m('label', { for: 'profile_uuid' }, 'ID'),
@@ -69,7 +79,8 @@ export default class AccessProfileCreate {
         m('div', { id: "access_profile_points_edit" })
       ]),
 
-      m('button', { type: 'submit', class: 'btn btn-outline-dark', onclick: () => this.createProfile() }, 'Создать')
+      m('button', { type: 'submit', class: 'btn btn-outline-dark', onclick: () => this.createProfile() }, 'Создать'),
+      m('br')
     ])
   }
 }

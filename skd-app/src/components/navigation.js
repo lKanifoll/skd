@@ -12,18 +12,23 @@ const menus = [
     { name: 'Редактировать', href: '/access_points' },
     { name: 'Создать', href: '/access_points/add' }
   ] },
-  { path: 'access_profile', name: 'Профили доступа', submenus: [
-    { name: 'Просмотр', href: '/access_profiles' },
-    { name: 'Создать', href: '/access_profiles/create' }
+  { path: 'access_profile', name: 'Профили и расписания', submenus: [
+    { name: 'Профили', href: '/access_profiles' },
+    { name: 'Создать профиль', href: '/access_profiles/create' },
+    { name: 'Расписания', href: '/schedules' },
+    { name: 'Создать расписание', href: '/schedules/create' }
   ] },
-  { path: 'territories', name: 'Территории' }
+  { path: 'territories', name: 'Территории' },
+  { path: 'journal', name: 'Журнал событий' }
 ]
 
 export default class Navigation {
   view(vnode) {
     return m('nav', { class: 'navbar navbar-expand-lg navbar-dark bg-dark' }, [
       m(`a[href=/]`, { class: 'navbar-brand', oncreate: () => { m.route.link } }, 'SKD'),
-      m('button', { class: 'navbar-toggler', type: 'button', 'data-toggle': 'collapse', 'data-target':'#navbarContent' }),
+      m('button', { class: 'navbar-toggler', type: 'button', 'data-toggle': 'collapse', 'data-target':'#navbarContent' }, [
+        m('span', { class: 'navbar-toggler-icon' })
+      ]),
       m('div', { class: 'collapse navbar-collapse', id: 'navbarContent'},
         m('ul', { class: 'navbar-nav mr-auto' }, menus.map((menu, idx) => {
           let realClass = 'nav-item'

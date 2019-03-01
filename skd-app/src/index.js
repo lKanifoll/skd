@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import 'bootstrap'
-import 'bootstrap/dist/css/bootstrap.min.css'
+import '../scss/custom.scss'
 import CardsView from './views/cards'
 import CardView from './views/card'
 import StaffView from './views/staff'
@@ -14,6 +14,10 @@ import AccessProfilesView from './views/access-profiles'
 import AccessProfilesCreateView from './views/access-profiles-create'
 import AccessProfileEditView from './views/access-profile-edit'
 import TerritoriesView from './views/territories'
+import JournalView from './views/journal'
+import SchedulesView from './views/schedules'
+import SchedulesCreateView from './views/schedules-create'
+import ScheduleView from './views/schedule'
 
 m.route(document.body, '/cards', {
   '/cards': CardsView,
@@ -27,5 +31,9 @@ m.route(document.body, '/cards', {
   '/access_profiles/create': AccessProfilesCreateView,
   '/access_profiles/:uuid': AccessProfileEditView,
   '/access_profiles': AccessProfilesView,
-  '/territories': TerritoriesView
+  '/territories': TerritoriesView,
+  '/journal': JournalView,
+  '/schedules': SchedulesView,
+  '/schedules/create': SchedulesCreateView,
+  '/schedules/:uuid': ScheduleView
 })

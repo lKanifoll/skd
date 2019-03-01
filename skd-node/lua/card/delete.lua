@@ -1,0 +1,27 @@
+local cardKey = 'card:'..KEYS[1]
+
+local exists = redis.call('exists', cardKey)
+if exists == 0 then return nil end
+
+-- Update related access token card field and then actually delete card
+local data = redis.call('hgetall', cardKey)
+local uuid = redis.call('hget', cardKey, 'user_uuid')
+local name
+if uuid ~= '' then
+  redis.call('hdel', 'token:'..id, cardKey)
+  local name = redis.call('hmget', 'staff:'..uuid, 'surname', 'name', 'second_name')
+  name = sns[1]..' '..sns[2]..' '..sns[3]
+end
+
+redis.call('del', cardKey)
+redis.call('lrem', 'cards_all', 1, KEYS[1])
+
+local ret = {}
+ret[1] = data
+if uuid == '' then
+  ret[2] = nil
+else
+  ret[2] = { uuid, name }
+end
+
+return ret

@@ -18,6 +18,10 @@ get:
       description: Invalid UUID
       schema:
         $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
 put:
   description: Edit employee data
   parameters:
@@ -43,6 +47,11 @@ put:
       description: Specified employee does not exist
       schema:
         $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
 delete:
   description: Delete specified employee
   parameters:
@@ -61,5 +70,9 @@ delete:
         $ref: '../definitions/status.yaml'
     404:
       description: Specified employee does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
       schema:
         $ref: '../definitions/status.yaml'

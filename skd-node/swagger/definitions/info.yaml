@@ -1,0 +1,11 @@
+type: object
+required:
+- serial
+- current_time
+properties:
+  serial:
+    type: string
+    description: Controller serial number
+  current_time:
+    type: integer
+    description: Controller current time as UTC unix timestamp in milliseconds

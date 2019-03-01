@@ -1,0 +1,36 @@
+/**
+ * AuditEvent model implementation
+ * @module nosql/event
+ * @see AuditEventModel
+ */
+
+const path = require('path')
+const EventModel = require(path.join(__dirname, './event.js'))
+
+class AccessEventModel extends EventModel
+{
+
+  static get EVENTS_DESCRIPTION() {
+    return [
+      { reason: 'ACCESS REQUEST', type: 'REQUEST', description: 'Запрос на доступ через точку прохода' },
+      { reason: 'ACCESS POINT', type: 'ALLOWED', description: 'Разрешён проход через личную точку прохода' },
+      { reason: 'ACCESS PROFILE', type: 'ALLOWED', description: 'Разрешён проход по профилю доступа' },
+      { reason: 'REQUEST TIMEOUT', type: 'FORBIDDEN', description: 'Проход запрещён из-за долгой обработки запроса' },
+      { reason: 'NO PROFILE', type: 'FORBIDDEN', description: 'Проход запрещён из-за отсутствия профиля доступа' },
+      { reason: 'APB', type: 'FORBIDDEN', description: 'Сработала система блокировки двойного прохода' },
+      { reason: 'NOT IN PROFILE', type: 'FORBIDDEN', description: 'Проход запрещён из-за нехватки прав доступа' },
+      { reason: 'NO SCHEDULE', type: 'FORBIDDEN', description: 'Проход запрещён из-за отсутствия расписания' },
+      { reason: 'NOT IN SCHEDULE', type: 'FORBIDDEN', description: 'Проход запрещён из-за попытки доступа вне расписания' },
+      { reason: 'NO CARD USER', type: 'FORBIDDEN', description: 'Проход запрещён для карты не привязанной к пользователю' },
+      { reason: 'UNKNOWN CARD', type: 'FORBIDDEN', description: 'Проход запрещён для неизвестной карты' }
+    ]
+  }
+
+  static get TYPE() { return 'access' }
+
+  constructor(params) {
+    super(params)
+  }
+}
+
+module.exports = AccessEventModel

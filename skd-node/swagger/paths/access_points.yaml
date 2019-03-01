@@ -12,6 +12,10 @@ get:
       description: Bad request parameters
       schema:
         $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
 post:
   description: Add new access point
   parameters:
@@ -32,5 +36,9 @@ post:
         $ref: '../definitions/status.yaml'
     409:
       description: Access point already exists
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
       schema:
         $ref: '../definitions/status.yaml'

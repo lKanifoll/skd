@@ -9,7 +9,7 @@ import uuid from 'uuid/v1'
 
 export default class AccessProfileModel {
   static loadAll() {
-    return m.request({ method: 'GET', url: '/v1/access_profiles' })
+    return m.request({ method: 'GET', url: '/api/v1/access_profiles' })
       .then(data => {
         const ret = []
         data.forEach(profile => { ret.push(new AccessProfileModel(profile)) })
@@ -21,7 +21,7 @@ export default class AccessProfileModel {
   }
 
   static loadById(uuid) {
-    return m.request({ method: 'GET', url: `/v1/access_profiles/${uuid}` })
+    return m.request({ method: 'GET', url: `/api/v1/access_profiles/${uuid}` })
       .then(data => {
         return Promise.resolve(new AccessProfileModel(data))
       })
@@ -47,16 +47,35 @@ export default class AccessProfileModel {
   get access_points() { return this.data_.access_points }
 
   set name(value) { this.data_.name = value }
-  set access_points(value) { this.data_.access_points = value }
+  // set access_points(value) { this.data_.access_points = value }
 
-  addAccessPoint(uuid) {
-    if (!this.data_.access_points.find(point => { return point === uuid })) {
-      this.data_.access_points.push(uuid)
+  setAccessPointSchedule(pointUuid, scheduleUuid) {
+    const found = this.data_.access_points.find(point => point.uuid === pointUuid )
+    if (found) {
+      found.schedule_uuid = scheduleUuid
     }
   }
 
+  getAccessPointSchedule(uuid) {
+    const found = this.data_.access_points.find(point => point.uuid === uuid )
+    if (found) { return found.schedule_uuid } else { return null }
+  }
+
+  addAccessPoint(pointUuid, scheduleUuid) {
+    const found = this.data_.access_points.find(point => point.uuid === uuid)
+    if (found) {
+      found.schedule_uuid = scheduleUuid
+    } else {
+      this.data_.access_points.push({ uuid: pointUuid, schedule_uuid: scheduleUuid })
+    }
+  }
+
+  clearAccessPoints() {
+    this.data_.access_points = []
+  }
+
   save() {
-    return m.request({ method: 'PUT', url: `/v1/access_profiles/${this.uuid}`, data: this.data_ })
+    return m.request({ method: 'PUT', url: `/api/v1/access_profiles/${this.uuid}`, data: this.data_ })
       .then(() => {
         return Promise.resolve()
       })
@@ -66,7 +85,7 @@ export default class AccessProfileModel {
   }
 
   create() {
-    return m.request({ method: 'POST', url: '/v1/access_profiles', data: this.data_ })
+    return m.request({ method: 'POST', url: '/api/v1/access_profiles', data: this.data_ })
       .then(() => {
         return Promise.resolve()
       })
@@ -76,7 +95,7 @@ export default class AccessProfileModel {
   }
 
   delete() {
-    return m.request({ method: 'DELETE', url: `/v1/access_profiles/${this.uuid}` })
+    return m.request({ method: 'DELETE', url: `/api/v1/access_profiles/${this.uuid}` })
       .then(() => {
         return Promise.resolve()
       })

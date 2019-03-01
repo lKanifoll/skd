@@ -13,18 +13,21 @@ export default class Employee {
     this.employee_ = new StaffModel()
     this.freeCards_ = []
     this.myCards_ = []
-    this.status_ = m('div')
     this.selectedCard_ = null
     this.deleteDialog_ = m('div')
     this.profiles_ = []
   }
 
+  clearStatus() {
+    m.render(document.getElementById('status_container'), null)
+  }
+
   set error(message) {
-    this.status_ = m('div', { class: 'alert alert-danger', role: 'alert' }, message)
+    m.render(document.getElementById('status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
   }
 
   set success(message) {
-    this.status_ = m('div', { class: 'alert alert-success', role: 'alert' }, message)
+    m.render(document.getElementById('status_container'), m('.alert.alert-success', { role: 'alert' }, message))
   }
 
   oncreate() {
@@ -47,7 +50,7 @@ export default class Employee {
                 Model: AccessProfileModel,
                 on_select_cb: profile => {
                   if (profile) { this.employee_.access_profile = profile.uuid }
-                  else { this.employee_.access_profile = profile.uuid }
+                  else { this.employee_.access_profile = '' }
                 },
                 on_error_cb: err => { this.error = `Ошибка при загрузке данных: ${err}` },
                 selected_uuid: this.employee_.access_profile,
@@ -92,7 +95,7 @@ export default class Employee {
   }
 
   saveEmployee() {
-    this.status_ = m('div')
+    this.clearStatus()
     this.employee_.save().then(() => {
       this.success = `Данные сохранены`
       this.updateCardsView()
@@ -103,7 +106,7 @@ export default class Employee {
   }
 
   detachCard(card) {
-    this.status_ = m('div', { id: 'status' })
+    this.clearStatus()
     this.employee_.removeCard(card)
     this.employee_.save()
       .then(() => {
@@ -117,7 +120,7 @@ export default class Employee {
   }
 
   deleteEmployee() {
-    this.status_ = m('div', { id: 'status' })
+    this.clearStatus()
     this.employee_.delete()
       .then(() => {
         m.route.set('/staff')
@@ -129,9 +132,9 @@ export default class Employee {
 
   createPersonView() {
     return m('person', [
-      this.status_,
+      m('#status_container'),
       m('div', { class: 'input-group' }, [
-        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'uuid' }, 'Индентификатор')),
+        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'uuid' }, 'Идентификатор')),
         m('input', {
           type: 'text',
           class: 'form-control',

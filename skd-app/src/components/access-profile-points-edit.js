@@ -1,10 +1,12 @@
 'use strict'
 import m from 'mithril'
 import AccessPointModel from '../models/access-point'
+import SelectByName from './select-by-name'
+import ScheduleModel from '../models/schedule'
 
 export default class AccessProfilePointsEdit {
   constructor(vnode) {
-    this.addedPointsIds_ = vnode.attrs.added_points_ids
+    this.addedPointsSchedules_ = vnode.attrs.added_points_schedules
     this.onErrorCallback_ = vnode.attrs.on_error_callback
     this.onAddedPointsChangeCallback_ = vnode.attrs.on_added_points_change_callback
     this.addedPoints_ = []
@@ -17,7 +19,9 @@ export default class AccessProfilePointsEdit {
       .then(points => {
         this.points_ = points
         this.points_ = this.points_.filter(point => {
-          if (this.addedPointsIds_.find(uuid => { return uuid === point.uuid })) {
+          const found = this.addedPointsSchedules_.find(ap => ap.uuid === point.uuid)
+          if (found) {
+            point.schedule_uuid = found.schedule_uuid
             this.addedPoints_.push(point)
             return false
           } else {
@@ -67,8 +71,8 @@ export default class AccessProfilePointsEdit {
 
   view() {
     return m('access_profile_points_edit', [
-      m('div', { class: 'input-group' }, [
-        m('div', { class: 'input-group-prepend' }, [
+      m('.input-group.mb-2', [
+        m('.input-group-prepend', [
           m('button', { type: 'button', class: 'btn btn-outline-success', onclick: () => { this.addAccessPoint() } }, 'Добавить')
         ]),
         m('select', {
@@ -85,11 +89,27 @@ export default class AccessProfilePointsEdit {
           })
         ])
       ]),
-      m('ul', { class: 'list-group' }, [
+      m('.list-group', [
         this.addedPoints_.map(point => {
-          return m('li', { key: point.uuid, class: 'list-group-item' }, [
-            m('span', { class: 'text align-middle' }, point.name),
-            m('button', { class: 'btn btn-outline-danger btn-sm float-right', onclick: () => { this.removeAccessPoint(point) } }, 'X')
+          return m('.list-group-item', { key: point.uuid }, [
+            m('h6.mb-3', `${point.name}: ${point.terraA} -> ${point.terraB}`),
+            m('.input-group.mb-2', [
+              m(SelectByName, {
+                Model: ScheduleModel,
+                on_select_cb: schedule => {
+                  if (schedule) {
+                    point.schedule_uuid = schedule.uuid
+                  } else {
+                    point.schedule_uuid = ''
+                  }
+                  this.onAddedPointsChangeCallback_(this.addedPoints_)
+                },
+                on_error_cb: err => { this.error = err.message },
+                selected_uuid: point.schedule_uuid ? point.schedule_uuid : '',
+                label: 'по раписанию'
+              }),
+            ]),
+            m('button.btn.btn-outline-danger.btn-sm', { onclick: () => { this.removeAccessPoint(point) } }, 'Удалить')
           ])
         })
       ])

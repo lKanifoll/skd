@@ -1,0 +1,17 @@
+type: array
+items:
+  type: object
+  required:
+  - type
+  - category
+  - description
+  properties:
+    type:
+      type: string
+      description: Event type
+    reason:
+      type: string
+      description: Event reason
+    description:
+      type: string
+      description: Event short description
