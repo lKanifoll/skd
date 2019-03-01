@@ -15,6 +15,7 @@
 #include <type_traits>
 
 #include "osdp_mediaaccess.hpp"
+#include "osdp_transport.hpp"
 #include "serial_port.hpp"
 
 //-------------------------------------------------------------------------------------------------
@@ -42,9 +43,15 @@ int main(int argc, char** argv)
   {
     Osdp::MediaAccess::Reader<trInputBuffer> OsdpMediaReader;
     Osdp::MediaAccess::Writer OsdpMediaWriter;
-
+    
     Osdp::BindInput(SerialPortInst, OsdpMediaReader);
     Osdp::BindOutput(OsdpMediaWriter, SerialPortInst);
+
+    Osdp::Transport::Reader OsdpTransportReader;
+    Osdp::Transport::Writer OsdpTransportWriter;
+
+    Osdp::BindInput(OsdpMediaReader, OsdpTransportReader);
+    Osdp::BindOutput(OsdpTransportWriter, OsdpMediaWriter);
 
     Osdp::Packet OutputPacket;
     OutputPacket.Header().ADDR = 1;
@@ -53,7 +60,7 @@ int main(int argc, char** argv)
 
     int pollCtr = 0;
 
-    OsdpMediaReader.BindExternalParser([&](/*const char* data, std::size_t size*/ Osdp::Packet&& packet) {
+    OsdpTransportReader.BindExternalParser([&](/*const char* data, size_t size*/ Osdp::Packet&& packet) {
       size_t size = packet.size();
       printf("------ OSDP packet received [len = %lu]\n", size);
 
@@ -61,7 +68,7 @@ int main(int argc, char** argv)
       fprintf(stderr, "%s%9lu /%9lu", bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size, ++pCtr);
 
       printf("++++++ OSDP packet send\n");
-      OsdpMediaWriter.WriteData(OutputPacket);
+      OsdpTransportWriter.WriteData(OutputPacket);
       pollCtr++;
     });
 
@@ -70,7 +77,7 @@ int main(int argc, char** argv)
       if (!pollCtr)
       {
         printf("++++++ OSDP packet send\n");
-        OsdpMediaWriter.WriteData(OutputPacket);
+        OsdpTransportWriter.WriteData(OutputPacket);
       }
       pollCtr = 0;
       usleep(200000);

@@ -63,12 +63,12 @@ public:
     }
   }
 
-  void BindExternalParser(const std::function<void(const char* data, std::size_t size)>& callback)
+  void BindExternalParser(const std::function<void(const char* data, size_t size)>& callback)
   {
     ExternalParserCallback = callback;
   }
 
-  void WriteData(const char* data, std::size_t size)
+  void WriteData(const char* data, size_t size)
   {
     return BufferedWrite(data, size);
   }
@@ -209,7 +209,7 @@ private:
     }
   }
 
-  void BufferedWrite(const char* data, std::size_t size)
+  void BufferedWrite(const char* data, size_t size)
   {
     if (!data || !size)
       return;

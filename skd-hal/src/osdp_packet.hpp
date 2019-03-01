@@ -9,6 +9,7 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
+#include <stdexcept>
 #include <string>
 
 //-------------------------------------------------------------------------------------------------
@@ -113,6 +114,10 @@ public:
   {
     if (withHeader)
     {
+      if (size < sizeof(_PacketHeader))
+      {
+        throw std::logic_error("[BasePacket::assign] Invalid packet size");
+      }
       std::string::assign(data, size);
     }
     else

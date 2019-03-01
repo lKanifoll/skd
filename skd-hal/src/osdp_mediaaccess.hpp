@@ -1,7 +1,9 @@
 /**
  * @file     osdp_mediaaccess.hpp
  * @brief    OSDP media access layer
- * @details  Copyright (c) 2019 RVI
+ * @details  This layer ensures OSDP-data intergity.
+ *  It contains algorithms for lookup valid OSDP packets in an incoming data stream.
+ *  Copyright (c) 2019 RVI
  * @author   a.shumov (shumovag@rvigroup.ru)
  * @since
  */
@@ -31,12 +33,12 @@ public:
   Reader() = default;
   virtual ~Reader() = default;
 
-  void ParseData(const char* data, std::size_t size)
+  void ParseData(const char* data, size_t size)
   {
     return ParseBufferedData(data, size);
   }
 
-  void BindExternalParser(const std::function<void(const char* data, std::size_t size)>& callback)
+  void BindExternalParser(const std::function<void(const char* data, size_t size)>& callback)
   {
     ExternalCallback.DataAndSize = callback;
   }
@@ -55,7 +57,7 @@ private:
 
   /* @brief Lookup first potential OSDP packet header
    */
-  LookupResult ValidPacketHeaderLookup(const char* data, std::size_t size)
+  LookupResult ValidPacketHeaderLookup(const char* data, size_t size)
   {
     if (!data || !size)
       return {0, 0};
@@ -92,7 +94,7 @@ private:
 
   /* @brief Lookup first valid OSDP packet
    */
-  LookupResult ValidPacketLookup(const char* data, std::size_t size, int recurseCtr = 0)
+  LookupResult ValidPacketLookup(const char* data, size_t size, int recurseCtr = 0)
   {
     if (recurseCtr > 0)
       PDEBUG("[ValidPacketLookup] Recursion depth = %u\n", recurseCtr);
@@ -142,7 +144,7 @@ private:
     return {0, size};
   }
 
-  void ParseBufferedData(const char* data, std::size_t size)
+  void ParseBufferedData(const char* data, size_t size)
   {
     if (!data && size)
       return;
@@ -190,18 +192,25 @@ private:
 
   void RunExternalCallbacks(const char* data, size_t size)
   {
-    const PacketHeader& currHeader = *reinterpret_cast<const PacketHeader*>(data);
-    size -= currHeader.CTRL.CRC ? 2 : 1;
+    try
+    {
+      const PacketHeader& currHeader = *reinterpret_cast<const PacketHeader*>(data);
+      size -= currHeader.CTRL.CRC ? 2 : 1;
 
-    if (ExternalCallback.DataAndSize)
-    {
-      ExternalCallback.DataAndSize(data, size);
+      if (ExternalCallback.DataAndSize)
+      {
+        ExternalCallback.DataAndSize(data, size);
+      }
+      if (ExternalCallback.PacketDref)
+      {
+        Packet res;
+        res.assign(data, size, true);
+        ExternalCallback.PacketDref(std::move(res));
+      }
     }
-    if (ExternalCallback.PacketDref)
+    catch (std::exception& e)
     {
-      Packet res;
-      res.assign(data, size, true);
-      ExternalCallback.PacketDref(std::move(res));
+      PDEBUG("[%s] Parse data exception: %s\n", __PRETTY_FUNCTION__, e.what());
     }
   }
 
@@ -233,7 +242,7 @@ public:
   Writer() = default;
   virtual ~Writer() = default;
 
-  void WriteData(const char* data, std::size_t size)
+  void WriteData(const char* data, size_t size)
   {
     ProtectAndWrite(data, size);
   }
@@ -247,7 +256,7 @@ public:
     });
   }
 
-  void BindExternalWriter(const std::function<void(const char* data, std::size_t size)>& callback)
+  void BindExternalWriter(const std::function<void(const char* data, size_t size)>& callback)
   {
     ExternalWriterCallback = callback;
   }
@@ -258,7 +267,7 @@ private:
   Writer& operator=(Writer&&) = delete;
   Writer& operator=(const Writer&) = delete;
 
-  void ProtectAndWrite(const char* data, std::size_t size)
+  void ProtectAndWrite(const char* data, size_t size)
   {
     if (!ExternalWriterCallback)
       return;

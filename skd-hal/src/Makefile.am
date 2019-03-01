@@ -13,6 +13,7 @@ skd_hal_SOURCES = \
   runtime/task_config.cpp runtime/task_config.h \
   serial_port.hpp \
   osdp_mediaaccess.hpp \
+  osdp_transport.hpp \
   osdp_common.cpp osdp_common.h \
   osdp_packet.hpp
 
@@ -22,5 +23,6 @@ skd_test1_SOURCES = \
   runtime/task_config.cpp runtime/task_config.h \
   serial_port.hpp \
   osdp_mediaaccess.hpp \
+  osdp_transport.hpp \
   osdp_common.cpp osdp_common.h \
   osdp_packet.hpp
