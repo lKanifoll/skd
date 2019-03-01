@@ -1,12 +1,58 @@
+--------------------------------------------------------------------------------
+-- CREATE STAFF LUA REDIS EXTENSION                                           --
+--------------------------------------------------------------------------------
+-- Checks employee for existance and if it does not exist - creates new
+-- Expects all KEYS and ARGS as strings
+-- KEYS[1] - employee UUID
+-- KEYS[2] - employee SNS search key
+-- KEYS[3] - employee department search key
+-- ARGV[1] - employee data as JSON string
+-- ARGV[2] - token data as JSON string
+-- Returns nil if employee already exists, 'ok' if operation succeeded,
+-- 'error' and '<error description>' if some of supplied cards does not exist
+--------------------------------------------------------------------------------
+
 local uuid = KEYS[1]
-local key = 'staff:'..uuid
+local staffKey = 'staff:'..uuid
+local tokenKey = 'token:'..uuid
 
-if redis.call('exists', cardKey) == 1 then return nil end
+local staffExists, tokenExists = redis.call('exists', staffKey, tokenKey)
+if staffExists ~= 0 then return nil end
 
-local args = {}
+local staffArgs = {}
 for k, v in pairs(cjson.decode(ARGV[1])) do
-  table.insert(args, k)
-  table.insert(args, v)
+  table.insert(staffArgs, k)
+  table.insert(staffArgs, v)
 end
-redic.call('rpush', 'staff_all', uuid)
-return redis.call('hmset', key, unpack(args))
+
+local tokenParams = cjson.decode(ARGV[2])
+
+local cards = {}
+for i, v in ipairs(tokenParams.cards) do
+  local id = 'card:'..v
+  table.insert(cards, id)
+  tokenParams[id] = v
+end
+tokenParams.cards = nil
+
+-- Check cards for existance
+if #cards ~= 0 and redis.call('exists', unpack(cards)) ~= #cards then
+  return { 'error', 'One or few of supplied cards do not exist!' }
+end
+
+local tokenArgs = {}
+for k, v in pairs(tokenParams) do
+  table.insert(tokenArgs, k)
+  table.insert(tokenArgs, v)
+end
+
+redis.call('rpush', 'staff_all', uuid)
+redis.call('hmset', staffKey, unpack(staffArgs))
+redis.call('hmset', tokenKey, unpack(tokenArgs))
+
+-- Create search keys to use for scan
+local nameSearchKey = KEYS[2]
+local departmentSearchKey = KEYS[3]
+redis.call('mset', nameSearchKey, uuid, departmentSearchKey, uuid)
+
+return 'ok'

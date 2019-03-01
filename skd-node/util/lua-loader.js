@@ -8,7 +8,14 @@ const log = intel.getLogger('REST.LUA')
 const db = redis.createClient(config.redis_main)
 db.on('error', err => log.error(`Redis error: ${err}`))
 
-const paths = ['card/create.lua', 'card/delete.lua', 'card/record.lua']
+process.on('SkdClose', () => {
+  db.quit()
+})
+
+const paths = [
+  'card/create.lua', 'card/delete.lua', 'card/update.lua',
+  'staff/create.lua', 'staff/delete.lua', 'staff/update.lua'
+]
 
 let scripts = {}
 
@@ -18,9 +25,9 @@ class LuaLoader {
       return new Promise((resolve, reject) => {
         const file = path.join(__dirname, '../lua/', script)
         fs.readFile(file, (err, data) => {
-          if (err) { reject(new Error(`Error reading script '${path}': ${err}`)); return }
+          if (err) { reject(new Error(`Error reading script '${file}': ${err}`)); return }
           db.script('load', data, (err, res) => {
-            if (err) { reject(new Error(`Error loading script to db: ${err}`)); return }
+            if (err) { reject(new Error(`Error loading script ${file} to db: ${err}`)); return }
             resolve(res)
           })
         })

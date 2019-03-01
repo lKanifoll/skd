@@ -32,7 +32,7 @@ const testEmployee = {
   'department': 'mocha_test_department',
   'access_profile': 'mocha_test_access_profile',
   'access_point': '',
-  'cards': [222222, 111111, 333333]
+  'cards': [111111, 222222, 333333]
 }
 
 const modifiedEmployee = {
@@ -44,7 +44,7 @@ const modifiedEmployee = {
   'department': 'mocha_test_department_modified',
   'access_profile': 'mocha_test_access_profile_modified',
   'access_point': 'mocha_test_access_point_modified',
-  'cards': [999999, 111111]
+  'cards': [111111, 999999]
 }
 
 describe('staff', () => {

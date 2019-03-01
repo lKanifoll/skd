@@ -13,15 +13,19 @@ const config = require('config')
 const AccessTokenModel = require(path.join(__dirname, './access-token'))
 const CardModel = require(path.join(__dirname, './card'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
 const db = redis.createClient(config.redis_main)
+const replica = redis.createClient(config.redis_replica)
 const log = intel.getLogger('REST.MODEL.STAFF')
 
 db.on('error', err => log.error(`Redis error: ${err}`))
+replica.on('error', err => { log.error(`Redis replication server error: ${err}`) })
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
+  replica.quit()
 })
 
 /**
@@ -234,36 +238,26 @@ class StaffModel {
    * @returns {Promise<StaffModel>} promise with this or error
    */
   async create() {
-    // Check if exists
-    await new Promise((resolve, reject) => {
-      db.exists(`staff:${this.uuid}`, (err, result) => {
-        if (err) {
-          reject(new Error(`Error checking employee for existance in db: ${err}`))
-        } else {
-          if (result === 0) {
-            resolve()
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('staff/create.lua')
+      if (sha) {
+        replica.evalsha(sha, 3, this.uuid, this.name_search_key, this.department_search_key,
+                        JSON.stringify(this.data_), JSON.stringify(this.token_.json()), (err, res) => {
+          if (err) { reject(new Error(`Error creating employee ${this.uuid}: ${err}`)); return }
+          if (res) {
+            if (res === 'ok') {
+              resolve()
+            } else {
+              reject(new RequestError(400, res[1]))
+            }
           } else {
-            const err = new RequestError(400, `Employee ${this.uuid} already exists`)
-            reject(err)
+            reject(new RequestError(409, `Employee ${this.uuid} already exists`))
           }
-        }
-      })
-    })
-
-    // Check cards for existance
-    if (this.token_.cards.length) {
-      const exist = await CardModel.checkAllExist(this.token_.cards)
-      if (!exist) {
-        throw new RequestError(400, `One or few of supplied cards do not exist!`)
+        })
+      } else {
+        reject(new Error(`'staff/create.lua' sha1 was not found`))
       }
-    }
-
-    // Add to staff list
-    const multi = db.multi()
-    multi.rpush('staff_all', this.uuid, err => {
-      if (err) { log.error(`Error adding employee ${this.uuid} to staff list: ${err}`) }
     })
-    return this.record(multi)
   }
 
   /**
@@ -365,30 +359,20 @@ class StaffModel {
    * @returns {Promise} empty promise or error
    */
   delete() {
-    const multi = db.multi()
-    this.deleteSearchKeys(multi)
-    multi.lrem('staff_all', 1, this.uuid, err => {
-      if (err) { log.error(`Error removing employee ${this.uuid} UUID from staff list: ${err}`) }
-    })
-    multi.del(`staff:${this.uuid}`, err => {
-      if (err) { log.error(`Error deleting employee record ${this.uuid}: ${err}`) }
-    })
-    this.token_.delete(multi)
-
     return new Promise((resolve, reject) => {
-      multi.exec((err, results) => {
-        if (err) {
-          reject(new Error(`Error deleting employee ${this.uuid}: ${err}`))
-        } else {
-          for (let res of results) {
-            if (res instanceof redis.RedisError) {
-              reject(new Error(`Error deleting employee ${this.uuid}: ${err}`))
-              break;
-            }
+      const sha = LuaLoader.getScriptSha('staff/delete.lua')
+      if (sha) {
+        replica.evalsha(sha, 3, this.uuid, this.name_search_key, this.department_search_key, (err, res) => {
+          if (err) { reject(new Error(`Error creating employee ${this.uuid}: ${err}`)); return }
+          if (res) {
             resolve()
+          } else {
+            reject(new RequestError(404, `Employee ${this.uuid} does not exist exists`))
           }
-        }
-      })
+        })
+      } else {
+        reject(new Error(`'staff/delete.lua' sha1 was not found`))
+      }
     })
   }
 

@@ -13,13 +13,16 @@ const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
 const db = redis.createClient(config.redis_main)
+const replica = redis.createClient(config.redis_replica)
 const log = intel.getLogger('REST.MODEL.CARD')
 
 db.on('error', err => log.error(`Redis error: ${err}`))
+replica.on('error', err => log.error(`Redis replication server error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
+  replica.quit()
 })
 
 /**
@@ -30,12 +33,12 @@ class CardModel {
   /**
    * @typedef CardModel.CardParameters
    * @type {Object}
-   * @property {number} code - card code (primary key)
+   * @property {number} code      - card code (primary key)
    * @property {number} privilege - card privilege level
    * @property {string} user_uuid - user (staff: {@link module:nosql/staff~StaffModel StaffModel}
    *                                or visitor: {@link module:nosql/visitor~VisitorModel VisitorModel})
    *                                UUID to whom card attached or empty string
-   * @property {string} comment - card optional description
+   * @property {string} comment   - card optional description
    */
 
   /**
@@ -46,6 +49,13 @@ class CardModel {
    */
 
   /**
+   * @typedef CardModel.DeletionResult
+   * @type {Object}
+   * @property {CardModel} card                       - deleted card model
+   * @property {CardModel.AffectedUser} [affected_user] - affected user data
+   */
+
+  /**
    * Audit events object type
    * @type {string}
    * @readonly
@@ -53,7 +63,7 @@ class CardModel {
   static get TYPE() { return 'cards' }
 
   /**
-  * @brief Get all cards from database
+  * Get all cards from database
   * @details Scan for cards:*, then get fields for every card
   * @returns {Promise<CardModel[]>} promise with array of cards
   */
@@ -70,11 +80,16 @@ class CardModel {
     return Util.readModel(db, `card:${code}`, CardModel, 'card')
   }
 
+  /**
+   * Delete card by it's id
+   * @param  {Number} code - card code
+   * @return {Promise<CardModel.DeletionResult>}      promise with deletion operation result
+   */
   static deleteById(code) {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/delete.lua')
       if (sha) {
-        db.evalsha(sha, 1, code.toString(), (err, res) => {
+        replica.evalsha(sha, 1, code.toString(), (err, res) => {
           if (err) { reject(new Error(`Error executing delete script for card ${code}: ${err}`)); return }
 
           if (!res) { reject(new RequestError(404, `Card ${req.params.code} does not exist`)); return }
@@ -156,7 +171,6 @@ class CardModel {
   get user_uuid() { return this.data_.user_uuid }
   /** @type {string} */
   get comment() { return this.data_.comment }
-
   /** @type {bool} */
   get privilege_modified() { return this.privilegeModified_ }
 
@@ -168,34 +182,16 @@ class CardModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/create.lua')
       if (sha) {
-        db.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), (err, res) => {
+        replica.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error creating card ${this.code}: ${err}`)); return }
           if (res) {
             resolve()
           } else {
-            reject(new RequestError(400, `Card ${this.code} already exists`))
+            reject(new RequestError(409, `Card ${this.code} already exists`))
           }
         })
       } else {
         reject(new Error(`'card/create.lua' sha1 was not found`))
-      }
-    })
-  }
-
-  /**
-   * Record card data to data base
-   * @returns {Promise} empty promise or error
-   */
-  record() {
-    return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('card/record.lua')
-      if (sha) {
-        db.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), err => {
-          if (err) { reject(new Error(`Error recording card ${this.code}: ${err}`)); return }
-          resolve()
-        })
-      } else {
-        reject(new Error(`'card/record.lua' sha1 was not found`))
       }
     })
   }
@@ -208,7 +204,18 @@ class CardModel {
   update(data) {
     this.privilegeModified_ = this.data_.privilege !== data.privilege
     this.data_ = data
-    return this.record()
+
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('card/update.lua')
+      if (sha) {
+        replica.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), err => {
+          if (err) { reject(new Error(`Error recording card ${this.code}: ${err}`)); return }
+          resolve()
+        })
+      } else {
+        reject(new Error(`'card/update.lua' sha1 was not found`))
+      }
+    })
   }
 
   /**
@@ -220,7 +227,7 @@ class CardModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/delete.lua')
       if (sha) {
-        db.evalsha(sha, 1, this.code.toString(), (err, res) => {
+        replica.evalsha(sha, 1, this.code.toString(), (err, res) => {
           if (err) { reject(new Error(`Error executing delete script for card ${this.code}: ${err}`)) }
           else {
             if (res) {
