@@ -45,7 +45,7 @@ class BasePacket : protected std::string
 public:
   struct ControlParameters
   {
-    int unused;
+    bool OutOfPoll; /// @brief It is true, when an incoming OSDP packet is not a reply on the last send packet
   };
 
   struct _PacketHeader : public PacketHeader
@@ -130,6 +130,11 @@ public:
     return *this;
   }
 
+  inline explicit operator bool()
+  {
+    return std::string::size() > sizeof(_PacketHeader);
+  }
+
   inline void Prepare() const
   {
     auto* header = reinterpret_cast<PacketHeader*>(const_cast<value_type*>(std::string::data()));
@@ -163,7 +168,7 @@ public:
     {
       printf("%02X ", x);
     }
-    printf(" | ctrlprms(unused = %d)\n", CtrlPrmsData.unused);
+    printf(" | ctrlprms(oof = %d)\n", CtrlPrmsData.OutOfPoll);
   }
 
   template <typename _T> auto lookup(_T __t) const -> decltype(__t(std::string::c_str(), std::string::size()))

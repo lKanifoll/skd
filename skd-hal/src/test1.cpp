@@ -43,12 +43,13 @@ int main(int argc, char** argv)
   {
     Osdp::MediaAccess::Reader<trInputBuffer> OsdpMediaReader;
     Osdp::MediaAccess::Writer OsdpMediaWriter;
-    
+
     Osdp::BindInput(SerialPortInst, OsdpMediaReader);
     Osdp::BindOutput(OsdpMediaWriter, SerialPortInst);
 
-    Osdp::Transport::Reader OsdpTransportReader;
-    Osdp::Transport::Writer OsdpTransportWriter;
+    Osdp::Transport::Common OsdpTransportCommon;
+    Osdp::Transport::Reader& OsdpTransportReader = OsdpTransportCommon;
+    Osdp::Transport::Writer& OsdpTransportWriter = OsdpTransportCommon;
 
     Osdp::BindInput(OsdpMediaReader, OsdpTransportReader);
     Osdp::BindOutput(OsdpTransportWriter, OsdpMediaWriter);
@@ -60,7 +61,22 @@ int main(int argc, char** argv)
 
     int pollCtr = 0;
 
-    OsdpTransportReader.BindExternalParser([&](/*const char* data, size_t size*/ Osdp::Packet&& packet) {
+    OsdpTransportReader.BindExternalParser([&](Osdp::Packet&& packet) {
+      if (!RootEntry::Instance()->TaskOn())
+        return;
+
+      if (!packet)
+      {
+        printf("An empty packed received\n");
+        OsdpTransportWriter.WriteData(OutputPacket);
+      }
+
+      if (packet.CtrlPrms().OutOfPoll)
+      {
+        printf("An out-of-flow packed received\n");
+        ;
+      }
+
       size_t size = packet.size();
       printf("------ OSDP packet received [len = %lu]\n", size);
 
@@ -68,19 +84,17 @@ int main(int argc, char** argv)
       fprintf(stderr, "%s%9lu /%9lu", bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size, ++pCtr);
 
       printf("++++++ OSDP packet send\n");
+
       OsdpTransportWriter.WriteData(OutputPacket);
       pollCtr++;
     });
 
+    printf("++++++ OSDP packet send\n");
+    OsdpTransportWriter.WriteData(OutputPacket);
+
     while (RootEntry::Instance()->TaskOn())
     {
-      if (!pollCtr)
-      {
-        printf("++++++ OSDP packet send\n");
-        OsdpTransportWriter.WriteData(OutputPacket);
-      }
-      pollCtr = 0;
-      usleep(200000);
+      sleep(1);
     }
 
     SerialPortInst.Stop();
