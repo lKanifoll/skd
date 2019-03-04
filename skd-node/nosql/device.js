@@ -11,14 +11,19 @@ const config = require('config')
 const uuid = require('uuid/v1')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
+const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const RequestError = require(path.join(__dirname, '../util/request-error'))
 
 const log = intel.getLogger('REST.MODEL.DEVICE')
 const db = redis.createClient(config.redis_config)
+const replica = redis.createClient(config.redis_replica)
 db.on('error', err => log.error(`Redis error: ${err}`))
+replica.on('error', err => log.error(`Redis replication error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
+  replica.quit()
 })
 
 class SubdeviceModel {
@@ -50,18 +55,18 @@ class SubdeviceModel {
 
   set access_point(uuid) { this.data_.access_point = uuid }
 
+  isUpdateValid(other) {
+    for (let key of Object.keys(this.data_)) {
+      if (key === 'name') { continue }
+      if (this.data_[key] !== other.data_[key]) { return false }
+    }
+
+    return true
+  }
+
   record(multi) {
     multi.hmset(`device_subdev:${this.deviceUuid_}:${this.address}`, this.data_, err => {
       if (err) { log.error(`Error writing subdevice ${this.deviceUuid_}:${this.data_.address}: ${err}`) }
-    })
-  }
-
-  delete(multi) {
-    multi.lrem(`device_subdevs_all:${this.deviceUuid_}`, 1, this.data_.address, err => {
-      if (err) { log.error(`Error deleting subdevice ${this.deviceUuid_}:${this.data_.address} from subdevs list: ${err}`) }
-    })
-    multi.del(`device_subdev:${this.deviceUuid_}:${this.data_.address}`, err => {
-      if (err) { log.error(`Error deleting subdevice ${this.deviceUuid_}:${this.data_.address}: ${err}`) }
     })
   }
 
@@ -183,13 +188,37 @@ class DeviceModel {
    * @param  {DeviceModel.DeviceParameters} data - updated parameters
    * @return {Promise}      empty promise or error
    */
-  update(data) {
-    this.data_ = data
-    const plainSubdevs = this.data_.subdevices
-    delete this.data_.plainSubdevs
-    this.subdevices_ = plainSubdevs.map(subdev => new SubdeviceModel(subdev, data.uuid))
+  async update(data) {
+    if (this.address !== data.address) {
+      throw new RequestError(400, `Error updating device ${this.uuid}: Address can't be changed from this API`)
+    }
 
-    return this.record()
+    this.data_.name = data.name
+    const subdevs = data.subdevices.map(subdev => new SubdeviceModel(subdev, data.uuid))
+    for (let i = 0; i < this.subdevices_.length; ++i) {
+      if (!subdevs[i] || !this.subdevices_[i].isUpdateValid(subdevs[i])) {
+        throw new RequestError(400, `Error updating device ${this.uuid}: Can change only "name" parameter for subdevices`)
+      }
+    }
+
+    this.subdevices_ = subdevs
+
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('device/update.lua')
+      if (sha) {
+        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), JSON.stringify(this.subdevices_), (err, res) => {
+          if (err) { reject(new Error(`Error executing delete script for device ${this.uuid}: ${err}`)); return }
+
+          if (res) {
+            resolve()
+          } else {
+            reject(new RequestError(404, `Device ${this.uuid} does not exist`))
+          }
+        })
+      } else {
+        reject(new Error(`'device/update.lua' script not present in db`))
+      }
+    })
   }
 
   /**
@@ -198,10 +227,6 @@ class DeviceModel {
    */
   record() {
     const multi = db.multi()
-
-    // multi.set(`device_search:${this.controller}:${this.address}:${this.uuid}`, this.uuid, err => {
-    //   if (err) { log.error(`Error recording device search key: ${err}`) }
-    // })
 
     multi.hmset(`device:${this.uuid}`, this.data_, err => {
       if (err) { log.error(`Error recording device ${this.uuid} data: ${err}`) }
@@ -233,42 +258,21 @@ class DeviceModel {
    * @return {Promise} empty promise or error
    */
   delete() {
-    const multi = db.multi()
-
-    multi.del(`device_search:${this.controller}:${this.address}`, err => {
-      if (err) { log.error(`Error deleting device ${this.uuid} search key: ${err}`) }
-    })
-    multi.lrem(`devices_all`, 1, this.uuid, err => {
-      if (err) { log.error(`Error deleting device ${this.uuid} from devices list: ${err}`) }
-    })
-    multi.del(`device:${this.uuid}`, err => {
-      if (err) { log.error(`Error deleteting device ${this.uuid} data: ${err}`) }
-    })
-
-    this.subdevices_.forEach(subdev => {
-      subdev.delete(multi)
-    })
-
-    multi.del(`device_subdevs_all:${this.uuid}`, err => {
-      if (err) { log.error(`Error deleting device ${this.uuid} subdevices list: ${err}`) }
-    })
-
     return new Promise((resolve, reject) => {
-      multi.exec((err, results) => {
-        if (err) {
-          reject(new Error(`Error deleting device ${this.uuid} data: ${err}`))
-          return
-        }
+      const sha = LuaLoader.getScriptSha('device/delete.lua')
+      if (sha) {
+        replica.evalsha(sha, 2, this.uuid, config.serial, (err, res) => {
+          if (err) { reject(new Error(`Error executing delete script for device ${this.uuid}: ${err}`)); return }
 
-        for (let res of results) {
-          if (res instanceof redis.RedisError) {
-            reject(new Error(`Error deleting device ${this.uuid} data: ${err}`))
-            return
+          if (res) {
+            resolve()
+          } else {
+            reject(new RequestError(404, `Device ${this.uuid} does not exist`))
           }
-        }
-
-        resolve()
-      })
+        })
+      } else {
+        reject(new Error(`'device/delete.lua' script not present in db`))
+      }
     })
   }
 

@@ -11,7 +11,6 @@ const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 const config = require('config')
 const AccessTokenModel = require(path.join(__dirname, './access-token'))
-const CardModel = require(path.join(__dirname, './card'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
@@ -237,7 +236,7 @@ class StaffModel {
    * Create new employee in database. Returns error if employee already exists
    * @returns {Promise<StaffModel>} promise with this or error
    */
-  async create() {
+  create() {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff/create.lua')
       if (sha) {
@@ -284,73 +283,27 @@ class StaffModel {
   async update(data) {
     const update = new StaffModel(data)
 
-    // Check cards for existance
-    if (update.token.cards.length) {
-      const exist = await CardModel.checkAllExist(update.token.cards)
-      if (!exist) {
-        throw new RequestError(400, `One or few of supplied cards do not exist!`)
-      }
-    }
-
-    const multi = db.multi()
-    if (update.name_search_key !== this.name_search_key ||
-        update.department_search_key !== this.department_search_key ) {
-      this.deleteSearchKeys(multi)
-    }
-    this.token_.update(update.token.json(), multi)
-    for (let key in this.data_) {
-      if (this.data_[key] !== update.data_[key]) {
-        this.dataModified_ = true
-        break
-      }
-    }
-    this.data_ = update.data_
-
-    return this.record(multi)
-  }
-
-  /**
-   * Record employee data to database and update {@link module:nosql/card~CardModel} user_uuid field for
-   * attached cards
-   * @param {object} [multi] - redis multi object for using cammands packet
-   * @returns {Promise} empty promise or error
-   */
-  record(multi) {
-    if (!multi) {
-      multi = db.multi()
-    }
     return new Promise((resolve, reject) => {
-        // Set employee data
-        multi.hmset(`staff:${this.uuid}`, this.data_, err => {
-          if(err) {
-            log.error(`Error posting new employee to staff: ${err}`)
-          } else {
-            log.debug(`Successfully saved employee ${this.uuid}`)
-          }
-        })
-        // Add name and deparment search entry
-        multi.mset(this.name_search_key, this.uuid, this.department_search_key, this.uuid, err => {
-          if (err) {
-            log.error(`Error setting search entries for employee #${this.uuid}: ${err}`)
-          } else {
-            log.debug(`Successfully added new employee name and department search keys`)
-          }
-        })
-        // Record token data
-        this.token_.record(multi),
-        multi.exec((err, result) => {
-          if (err) {
-            reject(new Error(`Error executing multi commands: ${err}`))
-          } else {
-            for (let res of result) {
-              if (res instanceof redis.RedisError) {
-                reject(new Error(`Error recording employee ${this.uuid} to db: ${res}`))
-                return
-              }
+      const sha = LuaLoader.getScriptSha('staff/update.lua')
+      if (sha) {
+        replica.evalsha(sha, 5, this.uuid, this.name_search_key, this.department_search_key,
+                        update.name_search_key, update.department_search_key, JSON.stringify(this.token_.cards),
+                        JSON.stringify(update.data_), JSON.stringify(update.token_.json()), (err, res) => {
+          if (err) { reject(new Error(`Error updating employee ${this.uuid}: ${err}`)); return }
+          if (res) {
+            if (res === 'ok') {
+              this.token_.update(update.token_)
+              resolve()
+            } else {
+              reject(new RequestError(400, res[1]))
             }
-            resolve()
+          } else {
+            reject(new RequestError(404, `Employee ${this.uuid} does not exists`))
           }
         })
+      } else {
+        reject(new Error(`'staff/update.lua' sha1 was not found`))
+      }
     })
   }
 
@@ -372,24 +325,6 @@ class StaffModel {
         })
       } else {
         reject(new Error(`'staff/delete.lua' sha1 was not found`))
-      }
-    })
-  }
-
-  /**
-   * Delete employee search keys
-   * @private
-   * @returns {Promise} empty promise or error
-   */
-  deleteSearchKeys(multi) {
-    multi.del(this.name_search_key, (err) => {
-      if (err) {
-        log.error(`Error deleting search key ${this.name_search_key}: ${err}`)
-      }
-    })
-    multi.del(this.department_search_key, (err) => {
-      if (err) {
-        log.error(`Error deleting search key ${this.department_search_key}: ${err}`)
       }
     })
   }

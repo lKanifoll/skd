@@ -1,0 +1,25 @@
+--------------------------------------------------------------------------------
+-- DELETE DEVICE LUA REDIS EXTENSION                                          --
+--------------------------------------------------------------------------------
+-- Deletes specified device with all it's subdevices. KEYS expected as strings
+-- KEYS[1] - device UUID
+-- KEYS[2] - controller serial
+-- Returns nil if device does not exist, otherwise 'ok'
+--------------------------------------------------------------------------------
+
+local uuid = KEYS[1]
+local key = 'device:'..uuid
+local subdevsKey = 'device_subdevs_all:'..uuid
+
+redis.call('select', 1)
+
+if redis.call('exists', key) == 0 then return nil end
+
+local subdevs = redis.call('lrange', subdevsKey, 0, -1)
+for i, v in ipairs(subdevs) do
+  redis.call('del', 'device_subdev:'..uuid..':'..v)
+end
+local address = redis.call('hget', key, 'address')
+redis.call('del', key, 'device_search:'..KEYS[2]..':'..address, subdevsKey)
+
+return 'ok'

@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- UPDATE CARD PARAMETERS LUA REDIS EXTENSION                                           --
+-- UPDATE CARD PARAMETERS LUA REDIS EXTENSION                                 --
 --------------------------------------------------------------------------------
 -- Recrods card parameters. All KEYS and ARGV are string values
 -- KEYS[1] - card code

@@ -233,7 +233,7 @@ class CardModel {
             if (res) {
               resolve({ uuid: res[1][0], name: res[1][1] })
             } else {
-              reject(new RequestError(404, `Card ${req.params.code} does not exist`))
+              reject(new RequestError(404, `Card ${this.code} does not exist`))
             }
           }
         })

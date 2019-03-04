@@ -43,18 +43,6 @@ class AccessTokenModel {
     return Util.readModel(db, `token:${uuid}`, AccessTokenModel, 'access token')
   }
 
-  static onCardDelete(uuid, code) {
-    new Promise((resolve, reject) => {
-      db.hdel(`token:${uuid}`, `card:${code}`, err => {
-        if (err) {
-          reject(new Error(`Error deleting card:${code} from token ${uuid}: ${err}`))
-        } else {
-          resolve()
-        }
-      })
-    })
-  }
-
   /**
    * Creates new access token model from db data or AccessTokenModel.AccessTokenParameters.
    * Db data containst card:<code> fields instead of cards array which then will be converted
@@ -106,41 +94,12 @@ class AccessTokenModel {
   set access_profile(value) { this.data_.access_profile = value }
 
   /**
-   * Add token recording command to redis multi packet
-   * @param  {object} multi - redis multi object
-   */
-  record(multi) {
-    const args = [`token:${this.uuid}`]
-    for (let key in this.data_) {
-      if (key === 'cards') {
-        this.data_[key].forEach(code => { args.push(`card:${code}`, `${code}`) })
-      } else {
-        args.push(key, this.data_[key])
-      }
-    }
-    multi.hmset(args, err => {
-      if (err) { log.error(`Error recording token data: ${err}`) }
-    })
-    if (this.data_.cards) {
-      this.data_.cards.forEach(code => {
-        multi.hset(`card:${code}`, 'user_uuid', this.uuid, err => {
-          if (err) {
-            log.error(`Error attaching card to user ${this.uuid}: ${err}`)
-          }
-        })
-      })
-    }
-  }
-
-  /**
    * Update token with new parameters
    * @param  {AccessTokenModel.AccessTokenParameters} data  - parameters to update from
-   * @param  {object} multi - redis db multi object
    */
-  update(data, multi) {
+  update(data) {
     if (!Util.checkArraysEqual(this.cards, data.cards)) {
       this.modified_ = true
-      this.detachCards(multi)
     }
 
     if (this.data_.access_point !== data.access_point || this.data_.access_profile !== data.access_profile) {
@@ -151,46 +110,12 @@ class AccessTokenModel {
   }
 
   /**
-   * Detach cards from user
-   * @private
-   * @param {object} multi - redis db multi object
-   * @returns {Promise} empty promise or error
-   */
-  detachCards(multi) {
-    if (this.data_.cards.length === 0) {
-      return
-    }
-
-    this.data_.cards.forEach(code => {
-      multi.hdel(`token:${this.uuid}`, `card:${code}`, err => {
-        if (err) { log.error(`Error deleting card:${code} from token: ${err}`) }
-      })
-      multi.hset(`card:${code}`, 'user_uuid', '', err => {
-        if (err) { log.error(`Error setting card ${code} user_uuid: ${err}`) }
-      })
-    })
-    this.data_.cards = []
-  }
-
-  /**
-   * Delete token data from db
-   * @param  {object} multi - redis multi object
-   */
-  delete(multi) {
-    this.detachCards(multi)
-    multi.del(`token:${this.uuid}`, err => {
-      if (err) { log.error(`Error deleting token ${this.uuid} from db: ${err}`) }
-    })
-  }
-
-  /**
    * Get token JSON representation
    * @return {object} token as JSON object
    */
   json() {
     return this.data_
   }
-
 }
 
 module.exports = AccessTokenModel

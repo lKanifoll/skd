@@ -10,14 +10,27 @@
 -- ARGV[1] - old cards array as JSON string
 -- ARGV[2] - employee new parameters
 -- ARGV[3] - token new parameters
+-- Returns nil if staff with uuid does not exist, ok if operation succeeded,
+-- error and description otherwise
 --------------------------------------------------------------------------------
 
 local uuid = KEYS[1]
 local staffKey = 'staff:'..uuid
-local tokenKey = 'staff:'..uuid
+local tokenKey = 'token:'..uuid
+
+if redis.call('exists', staffKey, tokenKey) ~= 2 then
+  return nil
+end
 
 local tokenParams = cjson.decode(ARGV[3])
-if redis.call('exists', unpack(tokenParams.cards)) ~= #tokenParams.cards then
+local newCards = {}
+for i, v in ipairs(tokenParams.cards) do
+  local id = 'card:'..v
+  tokenParams[id] = v
+  table.insert(newCards, id)
+end
+
+if #newCards ~= 0 and redis.call('exists', unpack(newCards)) ~= #newCards then
   return { 'error', 'One or few of supplied cards do not exist!' }
 end
 
@@ -39,19 +52,18 @@ for i, v in ipairs(cjson.decode(ARGV[1])) do
   if redis.call('exists', id) == 1 then
     redis.call('hset', id, 'user_uuid', '')
   end
+  redis.call('hdel', tokenKey, id)
 end
 
 -- Attach cards to token
-for i, v in tokenParams.cards do
-  redis.call('hset', 'card:'..v, 'user_uuid', uuid)
+for i, v in ipairs(newCards) do
+  redis.call('hset', v, 'user_uuid', uuid)
 end
 
 -- Record token data
-for i, v in ipairs(tokenParams.cards) do tokenParams['card:'..v] = v end
 tokenParams.cards = nil
-
 args = {}
-for k, v in pairs(cjson.decode(ARGV[3])) do
+for k, v in pairs(tokenParams) do
   table.insert(args, k)
   table.insert(args, v)
 end
