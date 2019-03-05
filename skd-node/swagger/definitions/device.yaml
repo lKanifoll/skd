@@ -46,6 +46,4 @@ properties:
           description: Subdevice address inside host device
         access_point:
           type: string
-          minLength: 36
-          maxLength: 36
           description: UUID of access point to which this subdevice attached

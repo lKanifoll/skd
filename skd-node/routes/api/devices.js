@@ -70,7 +70,7 @@ router.put('/:uuid', (req, res) => {
       if (device) {
         const data = req.body
         if (data.controller === device.controller && data.address === device.address) {
-          device.update(data)
+          return device.update(data)
             .then(() => {
               log.debug(`Successfully updated device ${device.uuid} data`)
               // Send audit event

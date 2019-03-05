@@ -64,12 +64,6 @@ class SubdeviceModel {
     return true
   }
 
-  record(multi) {
-    multi.hmset(`device_subdev:${this.deviceUuid_}:${this.address}`, this.data_, err => {
-      if (err) { log.error(`Error writing subdevice ${this.deviceUuid_}:${this.data_.address}: ${err}`) }
-    })
-  }
-
   json() {
     return this.data_
   }
@@ -188,16 +182,21 @@ class DeviceModel {
    * @param  {DeviceModel.DeviceParameters} data - updated parameters
    * @return {Promise}      empty promise or error
    */
-  async update(data) {
+  update(data) {
     if (this.address !== data.address) {
-      throw new RequestError(400, `Error updating device ${this.uuid}: Address can't be changed from this API`)
+      return Promise.reject(new RequestError(400, `Address can't be changed from this API`))
     }
 
     this.data_.name = data.name
+    if (this.subdevices_.length !== data.subdevices.length) {
+      return Promise.reject(new RequestError(400, `Can change only "name" parameter for subdevices`))
+    }
+
     const subdevs = data.subdevices.map(subdev => new SubdeviceModel(subdev, data.uuid))
-    for (let i = 0; i < this.subdevices_.length; ++i) {
-      if (!subdevs[i] || !this.subdevices_[i].isUpdateValid(subdevs[i])) {
-        throw new RequestError(400, `Error updating device ${this.uuid}: Can change only "name" parameter for subdevices`)
+    for (let sub of this.subdevices_) {
+      const found = subdevs.find(item => item.address === sub.address)
+      if (!found || !sub.isUpdateValid(found)) {
+        return Promise.reject(new RequestError(400, `Can change only "name" parameter for subdevices`))
       }
     }
 
@@ -206,7 +205,7 @@ class DeviceModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('device/update.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), JSON.stringify(this.subdevices_), (err, res) => {
+        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), JSON.stringify(data.subdevices), (err, res) => {
           if (err) { reject(new Error(`Error executing delete script for device ${this.uuid}: ${err}`)); return }
 
           if (res) {
@@ -218,38 +217,6 @@ class DeviceModel {
       } else {
         reject(new Error(`'device/update.lua' script not present in db`))
       }
-    })
-  }
-
-  /**
-   * Record device data to db
-   * @return {Promise} empty promise or error
-   */
-  record() {
-    const multi = db.multi()
-
-    multi.hmset(`device:${this.uuid}`, this.data_, err => {
-      if (err) { log.error(`Error recording device ${this.uuid} data: ${err}`) }
-    })
-
-    this.subdevices_.forEach(subdev => { subdev.record(multi) })
-
-    return new Promise((resolve, reject) => {
-      multi.exec((err, results) => {
-        if (err) {
-          reject(new Error(`Error recording device ${this.uuid} data: ${err}`))
-          return
-        }
-
-        for (let res of results) {
-          if (res instanceof redis.RedisError) {
-            reject(new Error(`Error recording device ${this.uuid} data: ${res}`))
-            return
-          }
-        }
-
-        resolve()
-      })
     })
   }
 

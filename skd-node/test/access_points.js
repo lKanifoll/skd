@@ -9,12 +9,15 @@ const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
 const uuid = require('uuid/v1')
+const fs = require('fs')
 
 chai.use(chaiHttp)
 
 const db = redis.createClient(config.redis_main)
+const replica = redis.createClient(config.redis_replica)
 const log = intel.getLogger('TEST.CARDS')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
+replica.on('error', err => { log.error(`Redis replica error: ${err}`) })
 
 const testDevice1 = {
   name: 'test device 1',
@@ -46,7 +49,7 @@ const testPoint = {
   uuid: uuid(),
   name: 'Дверь в туалет',
   side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
-  side_b_reader: `${testDevice2.uuid}:${testDevice1.subdevices[0].address}`,
+  side_b_reader: `${testDevice2.uuid}:${testDevice2.subdevices[0].address}`,
   side_a_terra: 'Офис',
   side_b_terra: 'Туалет',
   devices: []
@@ -55,27 +58,55 @@ const testPoint = {
 const update = {
   uuid: testPoint.uuid,
   name: 'Дверь из проходной в офис',
-  side_a_reader: testPoint.side_a_reader,
-  side_b_reader: `${uuid()}:0x2`,
+  side_a_reader: testPoint.side_b_reader,
+  side_b_reader: testPoint.side_a_reader,
   side_a_terra: 'Офис',
   side_b_terra: 'Проходная',
   devices: []
 }
 
+function writeDevice(device) {
+  return new Promise((resolve, reject) => {
+    const script = fs.readFileSync(path.join(__dirname, '../lua/device/create.lua'), 'utf-8')
+    replica.eval(script, 2, device.uuid, config.serial, JSON.stringify(device), (err, res) => {
+      if (err) { reject(new Error(`Error creating device ${device.uuid}: ${err}`)); return }
+      if (res) {
+        resolve()
+      } else {
+        reject(new Error(`Device ${device.uuid} already exists`))
+      }
+    })
+  })
+}
+
+function deleteDevice(device) {
+  return new Promise((resolve, reject) => {
+    const script = fs.readFileSync(path.join(__dirname, '../lua/device/delete.lua'), 'utf-8')
+    replica.eval(script, 2, device.uuid, config.serial, (err, res) => {
+      if (err) { reject (new Error(`Error deleting device ${device.uuid}: ${err}`)); return }
+      resolve()
+    })
+  })
+}
 
 describe('access_points', () => {
   before(done => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
-      done()
+      const promises = [writeDevice(testDevice1), writeDevice(testDevice2)]
+      Promise.all(promises).then(() => done())
     })
   })
 
   after(done => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis after testing: ${err}`) }
-      db.quit()
-      done()
+      Promise.all([deleteDevice(testDevice1), deleteDevice(testDevice2)])
+        .then(() => {
+          db.quit()
+          replica.quit()
+          done()
+        })
     })
   })
 
@@ -142,5 +173,4 @@ describe('access_points', () => {
       done()
     })
   })
-
 })

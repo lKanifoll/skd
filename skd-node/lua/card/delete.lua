@@ -1,8 +1,8 @@
 --------------------------------------------------------------------------------
--- DELETE CARD LUA REDIS EXTENSION                                           --
+-- DELETE CARD LUA REDIS EXTENSION                                            --
 --------------------------------------------------------------------------------
 -- Deletes specified card. KEYS expected as strings
--- KEYS[1] - card code
+-- KEYS[1] - card code as string
 -- Returns nil if card does not exist, otherwise two arrays:
 -- 1. card parameters as string array with alternating keys and values
 -- 2. affected user UUID and full name if any was affected by card deletion
@@ -10,8 +10,7 @@
 
 local cardKey = 'card:'..KEYS[1]
 
-local exists = redis.call('exists', cardKey)
-if exists == 0 then return nil end
+if redis.call('exists', cardKey) == 0 then return nil end
 
 -- Update related access token card field and then actually delete card
 local data = redis.call('hgetall', cardKey)
@@ -20,9 +19,11 @@ local uuid = redis.call('hget', cardKey, 'user_uuid')
 -- Get affected user full name if any
 local name
 if uuid ~= '' then
-  redis.call('hdel', 'token:'..id, cardKey)
-  local name = redis.call('hmget', 'staff:'..uuid, 'surname', 'name', 'second_name')
-  name = sns[1]..' '..sns[2]..' '..sns[3]
+  redis.call('hdel', 'token:'..uuid, cardKey)
+  if redis.call('exists', 'staff:'..uuid) ~= 0 then
+    local name = redis.call('hmget', 'staff:'..uuid, 'surname', 'name', 'second_name')
+    name = name[1]..' '..name[2]..' '..name[3]
+  end
 end
 
 redis.call('del', cardKey)

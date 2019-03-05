@@ -40,6 +40,11 @@ if #cards ~= 0 and redis.call('exists', unpack(cards)) ~= #cards then
   return { 'error', 'One or few of supplied cards do not exist!' }
 end
 
+-- Attach cards
+for i, v in ipairs(cards) do
+  redis.call('hset', v, 'user_uuid', uuid)
+end
+
 local tokenArgs = {}
 for k, v in pairs(tokenParams) do
   table.insert(tokenArgs, k)
