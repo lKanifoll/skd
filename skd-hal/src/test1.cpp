@@ -69,12 +69,13 @@ int main(int argc, char** argv)
       {
         printf("An empty packed received\n");
         OsdpTransportWriter.WriteData(OutputPacket);
+        return;
       }
 
       if (packet.CtrlPrms().OutOfPoll)
       {
         printf("An out-of-flow packed received\n");
-        ;
+        return;
       }
 
       size_t size = packet.size();

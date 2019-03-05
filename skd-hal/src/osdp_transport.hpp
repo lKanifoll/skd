@@ -19,6 +19,7 @@
 #include <condition_variable>
 #include <functional>
 #include <mutex>
+#include <thread>
 
 //-------------------------------------------------------------------------------------------------
 #define PDEBUG printf
@@ -62,14 +63,6 @@ protected:
   {
     std::array<DeviceState, SizeofAddressMap> Device;
     PacketHeader LastWriteHeader;
-    int RwDelayTimeoutMs = 200;
-
-    struct
-    {
-      std::mutex M;
-      std::condition_variable Cv;
-      bool Complete = false;
-    } RwSync;
   } State = {};
 };
 
@@ -96,11 +89,7 @@ public:
       {
         State.LastWriteHeader = {};
         PDEBUG("Last write packet reply is received\n");
-        {
-          std::lock_guard<std::mutex> lk(State.RwSync.M);
-          State.RwSync.Complete = true;
-        }
-        State.RwSync.Cv.notify_all();
+        IncomingReplyNotification();
       }
       else
       {
@@ -127,6 +116,10 @@ protected:
       ExternalParserCallback(std::move(packet));
   }
 
+  virtual void IncomingReplyNotification()
+  {
+  }
+
 private:
   Reader(Reader&&) = delete;
   Reader(const Reader&) = delete;
@@ -146,7 +139,7 @@ public:
 
   void WriteData(Packet& ref)
   {
-    SyncWrite(ref);
+    WriteDataEx(ref);
   }
 
   void BindExternalWriter(const std::function<void(const Packet& ref)>& callback)
@@ -155,39 +148,15 @@ public:
   }
 
 protected:
-  void SyncWrite(Packet& packet)
+  virtual void WriteDataEx(Packet& packet)
   {
     if (!ExternalWriterCallback)
       return;
 
     packet.Header().CTRL.SQN = State.Device[packet.Header().ADDR].SqnInc();
     State.LastWriteHeader = packet.Header();
-    State.RwSync.Complete = false;
 
     ExternalWriterCallback(packet);
-    WaitForSuccessWrite();
-  }
-
-  void WaitForSuccessWrite()
-  {
-    std::unique_lock<std::mutex> lk(State.RwSync.M);
-    if (false == State.RwSync.Cv.wait_for(lk, std::chrono::milliseconds(State.RwDelayTimeoutMs), [&]() {
-          return State.RwSync.Complete;
-          ;
-        }))
-    {
-      // std::cerr << "Thread " << idx << " finished waiting. i == " << i << '\n';
-      PDEBUG("Send data timeout\n");
-      WriteDataFailure();
-    }
-    else
-    {
-      PDEBUG("Send data complete\n");
-    }
-  }
-
-  virtual void WriteDataFailure()
-  {
   }
 
 private:
@@ -206,13 +175,108 @@ class Common
   , public Writer
 {
 public:
-  Common() = default;
-  virtual ~Common() = default;
+  Common()
+  {
+    StartBackgroundThread();
+  }
+
+  virtual ~Common()
+  {
+    StopBackgroundThread();
+  }
 
 protected:
-  virtual void WriteDataFailure() override
+  virtual void IncomingReplyNotification() override
   {
-    // RunExternalParser(Packet());
+    PDEBUG("IncomingReplyNotification()\n ");
+    {
+      std::lock_guard<std::mutex> lk(SyncData.Mut);
+      SyncData.WriteComplete = true;
+    }
+    SyncData.Cond.notify_all();
+  }
+
+  virtual void WriteDataEx(Packet& packet) override
+  {
+    if (!packet.CtrlPrms().OutOfPoll)
+    {
+      {
+        std::lock_guard<std::mutex> lk(SyncData.Mut);
+        SyncData.StartWrite = true;
+        SyncData.WriteComplete = false;
+      }
+      SyncData.Cond.notify_one();
+    }
+
+    Writer::WriteDataEx(packet);
+  }
+
+protected:
+  void StartBackgroundThread()
+  {
+    StopBackgroundThread();
+
+    BackgroundThreadRun = 1;
+    BackgroundThread = std::thread(std::bind(&Common::BackgroundProcess, this));
+  }
+
+  void StopBackgroundThread()
+  {
+    if (BackgroundThread.joinable())
+    {
+      BackgroundThreadRun = 0;
+      SyncData.Cond.notify_one();
+      BackgroundThread.join();
+    }
+  }
+
+  void BackgroundProcess()
+  {
+    while (BackgroundThreadRun)
+    {
+      BackgroundSleep([&] { return !BackgroundThreadRun || SyncData.StartWrite; });
+
+      bool startWrite = false;
+
+      {
+        std::lock_guard<std::mutex> lk(SyncData.Mut);
+        if (startWrite = SyncData.StartWrite)
+        {
+          SyncData.StartWrite = false;
+        }
+      }
+
+      if (startWrite)
+      {
+        PDEBUG("SyncData.StartWrite OK\n");
+
+        std::unique_lock<std::mutex> lk(SyncData.Mut);
+        if (false == SyncData.Cond.wait_for(
+                         lk, std::chrono::milliseconds(SyncData.RwDelayTimeoutMs + SyncData.IncomingExceptionDelayMs),
+                         [&]() { return SyncData.WriteComplete; }))
+        {
+          PDEBUG("Send data timeout\n");
+          WriteDataFailure();
+        }
+        else
+        {
+          PDEBUG("Send data complete\n");
+        }
+      }
+    }
+  }
+
+  template <typename _Tboolexpression> void BackgroundSleep(_Tboolexpression exp)
+  {
+    PDEBUG("Background thread Suspend\n");
+    std::unique_lock<std::mutex> lk(SyncData.Mut);
+    SyncData.Cond.wait(lk, exp);
+    PDEBUG("Background thread Resume\n");
+  }
+
+  void WriteDataFailure()
+  {
+    std::thread([&] { return Reader::RunExternalParser(Packet()); }).detach();
   }
 
 private:
@@ -221,9 +285,21 @@ private:
   Common& operator=(Common&&) = delete;
   Common& operator=(const Common&) = delete;
 
-protected:
-  int unused = 0;
-};
+private:
+  std::thread BackgroundThread;
+  int BackgroundThreadRun = 0;
+
+  struct
+  {
+    std::mutex Mut;
+    std::condition_variable Cond;
+    bool WriteComplete = false;
+    bool StartWrite = false;
+
+    int RwDelayTimeoutMs = 200;
+    const int IncomingExceptionDelayMs = 20;
+  } SyncData;
+}; // namespace Transport
 
 //-------------------------------------------------------------------------------------------------
 } // namespace Transport
