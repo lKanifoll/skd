@@ -176,7 +176,8 @@ class CardModel {
 
   /**
    * Create new card. Throws error if card with specified code already exists
-   * @return {Promise}  - empty promise on success
+   * @returns {Promise<CardModel.AffectedUser>|Promise} if user was affected -
+   * promise with {CardModel.AffectedUser}, otherwise - empty promise
    */
   async create() {
     return new Promise((resolve, reject) => {
@@ -185,7 +186,16 @@ class CardModel {
         replica.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error creating card ${this.code}: ${err}`)); return }
           if (res) {
-            resolve()
+            if (res[0] === 'ok') {
+              if (res[1]) {
+                // User affected
+                resolve({ uuid: res[1][0], full_name: res[1][1] })
+              } else {
+                resolve()
+              }
+            } else {
+              reject(new RequestError(409, res[1]))
+            }
           } else {
             reject(new RequestError(409, `Card ${this.code} already exists`))
           }

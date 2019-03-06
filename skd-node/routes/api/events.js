@@ -95,8 +95,9 @@ router.delete('/:uuid', (req, res) => {
       }
     })
     .catch(err => {
+      const status = err.status ? err.status : 500
       log.error(`Error deleting event ${req.params.uuid}: ${err.message}`)
-      res.status(500).json({ success: false, message: err.message })
+      res.status(status).json({ success: false, message: err.message })
     })
 })
 

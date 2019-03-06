@@ -6,9 +6,11 @@
   "access_events_topic": "/events/access",
   "access_commands_topic": "/commands/access",
   "redis_main": {
+    "port": 6380,
     "db": 0
   },
   "redis_config": {
+    "port": 6380,
     "db": 1
   }
 }

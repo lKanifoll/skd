@@ -17,6 +17,8 @@ properties:
     maxItems: 3
     items:
       type: object
+      minItems: 3
+      maxItems: 3
       required:
         - year
         - calendar

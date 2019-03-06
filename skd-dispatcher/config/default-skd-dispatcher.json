@@ -5,7 +5,14 @@
   "access_events_topic": "/events/access",
   "hardware_events_topic": "/events/hardware",
   "access_commands_topic": "/commands/access",
+  "redis_replica": {
+  },
+  "redis_main": {
+    "port": 6380,
+    "db": 0
+  },
   "redis_journal": {
+    "port": 6380,
     "db": 2
   }
 }

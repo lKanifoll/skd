@@ -22,7 +22,7 @@ class AccessEventsHandler extends AbstractHandler {
     const multi = this.mainDb_.multi()
     const now = DateTime.local()
     multi.hget(`schedule:calendar:${now.year}:${uuid}`, `${now.day}.${now.month}`, err => {
-      if (err) { reject(new Error(`Error getting shcedule ${uuid} calendar: ${err}`)) }
+      if (err) { this.log_.error(`Error getting shcedule ${uuid} calendar: ${err}`) }
     })
     multi.lrange(`schedule:int:${uuid}`, 0, -1, err => {
       if (err) { this.log_.error(`Error getting schedule ${uuid} intervals ${err}`) }
@@ -140,7 +140,7 @@ class AccessEventsHandler extends AbstractHandler {
 
   setUserTerra(uuid, terra) {
     return new Promise((resolve, reject) => {
-      this.mainDb_.hset(`token:${uuid}`, 'terra', terra, err => {
+      this.replica_.hset(`token:${uuid}`, 'terra', terra, err => {
         if (err) { reject(new Error(`Error setting user ${uuid} current territory: ${err}`)) }
         else { resolve() }
       })

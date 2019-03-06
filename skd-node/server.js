@@ -84,7 +84,7 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
 
   // Load lua scripts to Redis
   try {
-    const loaded = await LuaLoader.loadScripts()
+    const loaded = await LuaLoader.loadScripts(path.join(__dirname, './lua'))
     Object.keys(loaded).forEach(item => {
       log.debug(`${item} -> ${loaded[item]}`)
     })

@@ -1,45 +1,36 @@
 const redis = require('redis')
 const config = require('config')
 const genUuid = require('uuid/v1')
+const path = require('path')
+const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
 class AbstractHandler {
   constructor(log) {
-    this.journalDb_ = redis.createClient(config.redis_journal)
+    this.replica_ = redis.createClient(config.redis_replica)
     this.log_ = log
 
-    this.journalDb_.on('error', err => { log.error(`Journal db error: ${err}`) })
+    this.replica_.on('error', err => { log.error(`Journal db replica error: ${err}`) })
   }
 
-  recordEvent(event) {
+  async recordEvent(event) {
     event.uuid = genUuid()
-    const multi = this.journalDb_.multi()
     const type = this.TYPE
 
-    multi.hmset(`${type}_event:${event.uuid}`, event, err => {
-      if (err) { this.log_.error(`Error recording journal event data: ${err}`) }
-    })
-    multi.zadd(type, parseInt(event.timestamp), event.uuid, err => {
-      if (err) { this.log_.error(`Error adding ${type} event to search list: ${err}`) }
+    await new Promise(resolve => {
+      const sha = LuaLoader.getScriptSha('event-create.lua')
+      if (sha) {
+        this.replica_.evalsha(sha, 1, event.uuid, type, JSON.stringify(event), (err, res) => {
+          if (err) { this.log_.error(`Error creating ${type} event ${event.uuid}: ${err}`); return }
+          if (!res) { this.log_.error(`${type} event ${event.uuid} already exists`); return }
+          resolve()
+        })
+      } else {
+        this.log_.error(`'event-create.lua' sha1 was not found`)
+        resolve()
+      }
     })
 
     delete event.uuid
-    return new Promise(resolve => {
-      multi.exec((err, results) => {
-        if (err) {
-          this.log_.error(`Error recording ${type} event ${JSON.stringify(event)} to journal: ${err}`)
-          resolve()
-          return
-        }
-
-        for (let res of results) {
-          if (res instanceof redis.RedisError) {
-            this.log_.error(`Error recording ${type} event ${JSON.stringify(event)} to journal: ${res}`)
-          }
-        }
-
-        resolve()
-      })
-    })
   }
 
   async handleEvent(event) {

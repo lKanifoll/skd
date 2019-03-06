@@ -8,15 +8,19 @@ const redis = require('redis')
 const intel = require('intel')
 const config = require('config')
 const Util = require(path.join(__dirname, './util'))
+const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
 const log = intel.getLogger('REST.MODEL.EVENT')
 const db = redis.createClient(config.redis_journal)
+const replica = redis.createClient(config.redis_replica)
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })
+replica.on('error', err => { log.error(`Redis replica error: ${err}`) })
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
+  replica.quit()
 })
 
 /**
@@ -80,25 +84,19 @@ class EventModel {
    */
   static deleteById(uuid) {
     return new Promise((resolve, reject) => {
-      db.multi()
-      .del(`${this.TYPE}_event:${uuid}`, err => {
-        if (err) { log.error(`Error deleting ${this.TYPE} event data: ${err}`) }
-      })
-      .zrem(`${this.TYPE}`, uuid, err => {
-        if (err) { log.error(`Error removing ${uuid} from ${this.TYPE} list: ${err}`) }
-      })
-      .exec((err, results) => {
-        if (err) { reject(new Error(`Error removing ${this.TYPE}`)) }
-        else {
-          for (let res of results) {
-            if (res instanceof redis.RedisError) {
-              reject(new Error(`Error removing ${this.TYPE} event: ${err}`))
-              return
-            }
+      const sha = LuaLoader.getScriptSha('event/delete.lua')
+      if (sha) {
+        replica.evalsha(sha, 1, uuid, this.TYPE, (err, res) => {
+          if (err) { reject(new Error(`Error deleting ${this.TYPE} event ${uuid}: ${err}`)); return }
+          if (res) {
+            resolve()
+          } else {
+            reject(new RequestError(404, `${this.TYPE} event ${uuid} does not exist exists`))
           }
-          resolve()
-        }
-      })
+        })
+      } else {
+        reject(new Error(`'event/delete.lua' sha1 was not found`))
+      }
     })
   }
 

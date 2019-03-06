@@ -1,0 +1,45 @@
+--------------------------------------------------------------------------------
+-- CREATE ACCESS PROFILE LUA REDIS EXTENSION                                  --
+--------------------------------------------------------------------------------
+-- Checks access profile for existance and if it does not exist - creates new
+-- KEYS[1] - access profile UUID
+-- ARGV[1] - access profile data as JSON string
+-- ARGV[2] - access profile points data as JSON string
+-- Returns nil if access profile already exists, 'ok' if operation succeeded,
+-- 'error' and description in case of error
+--------------------------------------------------------------------------------
+
+local uuid = KEYS[1]
+local key = 'access_profile:'..uuid
+
+if redis.call('exists', key) == 1 then return nil end
+
+local points = cjson.decode(ARGV[2])
+
+-- Add access points
+local args = {}
+for k, v in pairs(points) do
+  if redis.call('exists', 'access_point:'..k) == 0 then
+    return { 'error', 'Access point '..k..' does not exist' }
+  end
+  if redis.call('exists', 'schedule:data:'..v) == 0 then
+    return { 'error', 'Schedule '..v..' does not exist' }
+  end
+
+  table.insert(args, k)
+  table.insert(args, v)
+end
+if #args ~= 0 then
+  redis.call('hmset', 'access_profile_points:'..uuid, unpack(args))
+end
+
+-- Set parameters
+args = {}
+for k, v in pairs(cjson.decode(ARGV[1])) do
+  table.insert(args, k)
+  table.insert(args, v)
+end
+redis.call('hmset', key, unpack(args))
+redis.call('rpush', 'access_profiles_all', uuid)
+
+return 'ok'

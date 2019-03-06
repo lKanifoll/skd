@@ -12,15 +12,19 @@ const path = require('path')
 const uuid = require('uuid/v1')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_PROFILE')
 const db = redis.createClient(config.redis_main)
+const replica = redis.createClient(config.redis_replica)
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })
+replica.on('error', err => { log.error(`Redis replica error: ${err}`) })
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
+  replica.quit()
 })
 
 /**
@@ -130,65 +134,23 @@ class AccessProfileModel {
    * @return {Promise} empty promise or RequestError
    * @see RequestError
    */
-  async create() {
-    await new Promise((resolve, reject) => {
-      db.exists(`access_profile:${this.uuid}`, (err, res) => {
-        if (err) {
-          reject(new Error(`Error checking access profile ${this.uuid} for existance ${err}`))
-        } else {
-          if (res === 0) {
+  create() {
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('access-profile/create.lua')
+      if (sha) {
+        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), JSON.stringify(this.access_points_), (err, res) => {
+          if (err) { reject(new Error(`Error creating access profile ${this.uuid}: ${err}`)); return }
+          if (!res) { reject(new RequestError(409, `Access profile ${this.uuid} already exists`)); return }
+
+          if (res === 'ok') {
             resolve()
           } else {
-            reject(new RequestError(409, `Access profile ${this.uuid} already exists`))
+            reject(new RequestError(400, res[1]))
           }
-        }
-      })
-    })
-
-    // Add to staff list
-    const multi = db.multi()
-    multi.rpush('access_profiles_all', this.uuid, err => {
-      if (err) { log.error(`Error adding access_profile ${this.uuid} to list: ${err}`) }
-    })
-    return this.record(multi)
-  }
-
-  /**
-   * Record access profile data to data base
-   * @param {Obejct} [multi] - redis multi object
-   * @return {Promise} empty promise or error
-   */
-  record(multi) {
-    if (!multi) { multi = db.multi() }
-
-    return new Promise((resolve, reject) => {
-      multi.hmset(`access_profile:${this.uuid}`, this.data_, err => {
-        if (err) { log.error(`Error recording access profile ${this.uuid}: ${err}`) }
-      })
-      multi.del(`access_profile_points:${this.uuid}`, err => {
-        if (err) { log.error(`Error deleting profile ${this.uuid} access points: ${err}`) }
-      })
-
-      if (Object.keys(this.access_points_).length) {
-        multi.hmset(`access_profile_points:${this.uuid}`, this.access_points_, err => {
-          if (err) { log.error(`Error recording access profile ${this.uuid} access points (${JSON.stringify(this.access_points)}): ${err}`) }
         })
+      } else {
+        reject(new Error(`'access-profile/create.lua' sha1 was not found`))
       }
-
-      multi.exec((err, result) => {
-        if (err) {
-          reject(new Error(`Error recording access profile ${this.uuid} data: ${err}`))
-        } else {
-          for (let res of result) {
-            if (res instanceof redis.RedisError) {
-              reject(new Error(`Error recording access profile ${this.uuid} data: ${res}`))
-              return
-            }
-            resolve()
-          }
-        }
-      })
-
     })
   }
 
@@ -201,7 +163,24 @@ class AccessProfileModel {
     const update = new AccessProfileModel(profile)
     this.data_ = update.data_
     this.access_points_ = update.access_points
-    return this.record()
+
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('access-profile/update.lua')
+      if (sha) {
+        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), JSON.stringify(this.access_points_), (err, res) => {
+          if (err) { reject(new Error(`Error updating access profile ${this.uuid}: ${err}`)); return }
+          if (!res) { reject(new RequestError(404, `Access profile ${this.uuid} does not exist`)); return }
+
+          if (res === 'ok') {
+            resolve()
+          } else {
+            reject(new RequestError(400, res[1]))
+          }
+        })
+      } else {
+        reject(new Error(`'access-profile/update.lua' sha1 was not found`))
+      }
+    })
   }
 
   /**
@@ -210,29 +189,19 @@ class AccessProfileModel {
    */
   delete() {
     return new Promise((resolve, reject) => {
-      const multi = db.multi()
-      multi.lrem('access_profiles_all', 1, this.uuid, err => {
-        if (err) { log.error(`Error deleting access profile ${this.uuid} from list: ${err}`) }
-      })
-      multi.del(`access_profile:${this.uuid}`, err => {
-        if (err) { log.error(`Error deleting access profile ${this.uuid} hash: ${err}`) }
-      })
-      multi.del(`access_profile_points:${this.uuid}`, err => {
-        if (err) { log.error(`Error deleting access profile ${this.uuid} points (${JSON.stringify(this.access_points)}): ${err}`)}
-      })
-      multi.exec((err, result) => {
-        if (err) {
-          reject(new Error(`Error deleting access profile ${this.uuid}: ${err}`))
-        } else {
-          for (let res of result) {
-            if (res instanceof redis.RedisError) {
-              reject(new Error(`Error deleting access profile ${this.uuid}: ${res}`))
-              return
-            }
+      const sha = LuaLoader.getScriptSha('access-profile/delete.lua')
+      if (sha) {
+        replica.evalsha(sha, 1, this.uuid, (err, res) => {
+          if (err) { reject(new Error(`Error deleting access profile ${this.uuid}: ${err}`)); return }
+          if (res) {
             resolve()
+          } else {
+            reject(new RequestError(404, `Access profile ${this.uuid} does not exist exists`))
           }
-        }
-      })
+        })
+      } else {
+        reject(new Error(`'access-profile/delete.lua' sha1 was not found`))
+      }
     })
   }
 

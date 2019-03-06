@@ -16,8 +16,8 @@ process.on('SkdClose', () => {
 let scripts = {}
 
 class LuaLoader {
-  static loadScripts() {
-    const paths = glob.sync(path.join(__dirname, '../lua/**/*.lua'))
+  static loadScripts(luaRootPath) {
+    const paths = glob.sync(path.join(luaRootPath, '/**/*.lua'))
 
     const promises = paths.map(file => {
       return new Promise((resolve, reject) => {

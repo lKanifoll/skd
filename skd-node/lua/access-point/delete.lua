@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- DELETE ACCESS POINT LUA REDIS EXTENSION                                            --
+-- DELETE ACCESS POINT LUA REDIS EXTENSION                                    --
 --------------------------------------------------------------------------------
 -- Deletes specified access point. KEYS expected as strings
 -- KEYS[1] - access point UUID
@@ -32,5 +32,11 @@ redis.call('select', 0)
 
 redis.call('del', key)
 redis.call('lrem', 'access_points_all', 1, uuid)
+
+-- Remove from access profiles
+local profiles = redis.call('lrange', 'access_profiles_all', 0, -1)
+for i, v in ipairs(profiles) do
+  redis.call('hdel', 'access_profile_points:'..v, uuid)
+end
 
 return 'ok'

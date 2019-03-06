@@ -316,7 +316,7 @@ class StaffModel {
       const sha = LuaLoader.getScriptSha('staff/delete.lua')
       if (sha) {
         replica.evalsha(sha, 3, this.uuid, this.name_search_key, this.department_search_key, (err, res) => {
-          if (err) { reject(new Error(`Error creating employee ${this.uuid}: ${err}`)); return }
+          if (err) { reject(new Error(`Error deleting employee ${this.uuid}: ${err}`)); return }
           if (res) {
             resolve()
           } else {

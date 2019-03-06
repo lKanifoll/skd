@@ -30,7 +30,7 @@ redis.call('del', cardKey)
 redis.call('lrem', 'cards_all', 1, KEYS[1])
 
 local ret = {}
-ret[1] = data
+ret[1] = unpack(data)
 if uuid == '' then
   ret[2] = nil
 else

@@ -3,7 +3,6 @@ const intel = require('intel')
 const path = require('path')
 const CardModel = require(path.join(__dirname, '../../nosql/card'))
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
-const TokenModel = require(path.join(__dirname, '../../nosql/access-token'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
@@ -17,32 +16,6 @@ const sendAuditEvent = (reason, card) => {
     object_type: CardModel.TYPE,
     object_id: card.code,
     object_name: name,
-    author_id: 'admin',
-    author_name: 'admin'
-  })
-}
-
-async function updateCardUser(code, userUuid, log) {
-  if (!userUuid) { return null }
-
-  const user = await StaffModel.findById(userUuid)
-  if (!user) {
-    log.warn(`Token without user ${userUuid}!`)
-    return null
-  }
-
-  const cards = user.token.cards.filter(item => item === code)
-  if (cards.length === user.token.cards) {
-    return null
-  }
-
-  await TokenModel.onCardDelete()
-
-  EventSender.sendEvent({
-    type: EventSender.EVENT_TYPE_MODIFY_TOKEN,
-    object_type: StaffModel.TYPE,
-    object_id: userUuid,
-    object_name: user.full_name,
     author_id: 'admin',
     author_name: 'admin'
   })
@@ -100,9 +73,20 @@ router.post('/', (req, res) => {
 
   const card = new CardModel(req.body)
     card.create()
-    .then(() => {
+    .then(affectedUser => {
       log.info(`Successfully added new card ${card.code}`)
       sendAuditEvent(EventSender.EVENT_TYPE_CREATE, card)
+      if (affectedUser) {
+        log.info(`Card creation affected user ${res.affectedUser.uuid}`)
+        EventSender.sendEvent({
+          type: EventSender.EVENT_TYPE_MODIFY_TOKEN,
+          object_type: StaffModel.TYPE,
+          object_id: affectedUser.uuid,
+          object_name: affectedUser.full_name,
+          author_id: 'admin',
+          author_name: 'admin'
+        })
+      }
       res.status(201).json({ success: true })
     })
     .catch(err => {
@@ -172,7 +156,7 @@ router.delete('/:code', (req, res) => {
         EventSender.sendEvent({
           type: EventSender.EVENT_TYPE_MODIFY_TOKEN,
           object_type: StaffModel.TYPE,
-          object_id: res.affected_user.uui,
+          object_id: res.affected_user.uuid,
           object_name: res.affected_user.full_name,
           author_id: 'admin',
           author_name: 'admin'

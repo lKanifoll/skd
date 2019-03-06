@@ -13,7 +13,6 @@ const uuid = require('uuid/v1')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
-const AccessProfile = require(path.join(__dirname, './access-profile'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')

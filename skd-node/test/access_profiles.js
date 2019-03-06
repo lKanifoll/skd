@@ -12,8 +12,10 @@ const intel = require('intel')
 chai.use(chaiHttp)
 
 const db = redis.createClient(config.redis_main)
+const replica = redis.createClient(config.redis_replica)
 const log = intel.getLogger('TEST.ACCESS_PROFILES')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
+replica.on('error', err => { log.error(`Redis replica error: ${err}`) })
 
 const testProfile = {
   uuid: 'e3c862a1-18a0-4f50-95a1-4e0d0825ee25',
@@ -34,15 +36,20 @@ describe('access_profiles', () => {
   before(done => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
-      done()
+      replica.mset(`access_point:${testProfile.access_points[0].uuid}`, 'test',
+                    `schedule:data:${testProfile.access_points[0].schedule_uuid}`, 'test', () => done())
     })
   })
 
   after(done => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis after testing: ${err}`) }
-      db.quit()
-      done()
+      replica.del(`access_point:${testProfile.access_points[0].uuid}`,
+                  `schedule:data:${testProfile.access_points[0].schedule_uuid}`, () => {
+        db.quit()
+        replica.quit()
+        done()
+      })
     })
   })
 
