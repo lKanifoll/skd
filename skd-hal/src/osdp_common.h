@@ -34,23 +34,21 @@ constexpr size_t MaxPacketSize = 1440;
 
 template <typename _T_To, typename _T_Who>
 inline auto BindInput(_T_To& _To, _T_Who& _Who) -> 
-decltype(_To.BindExternalParser(std::function<void(const char*, size_t)>()), _Who.ParseData((const char*)0, size_t()), void())
+decltype(
+  _To.BindExternalParser(std::function<void(const char*, size_t)>()),
+  static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::ParseData),
+  void())
 {
   constexpr auto ParseFunc = static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::ParseData);
   _To.BindExternalParser(std::bind(ParseFunc, &_Who, std::placeholders::_1, std::placeholders::_2));
 }
 
 template <typename _T_To, typename _T_Who>
-inline auto BindOutput(_T_To& _To, _T_Who& _Who) ->
-decltype(_To.BindExternalWriter(std::function<void(const char*, size_t)>()), _Who.WriteData((const char*)0, size_t()), void())
-{
-  constexpr auto WriteFunc = static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::WriteData);
-  _To.BindExternalWriter(std::bind(WriteFunc, &_Who, std::placeholders::_1, std::placeholders::_2));
-}
-
-template <typename _T_To, typename _T_Who>
 inline auto BindInput(_T_To& _To, _T_Who& _Who) -> 
-decltype(_To.BindExternalParser(std::function<void(Packet &&)>()), _Who.ParseData(Packet()), void())
+decltype(
+  _To.BindExternalParser(std::function<void(Packet &&)>()),
+  static_cast<void (_T_Who::*)(Packet &&)>(&_T_Who::ParseData),
+  void())
 {
   constexpr auto ParseFunc = static_cast<void (_T_Who::*)(Packet &&)>(&_T_Who::ParseData);
   _To.BindExternalParser(std::bind(ParseFunc, &_Who, std::placeholders::_1));
@@ -58,9 +56,35 @@ decltype(_To.BindExternalParser(std::function<void(Packet &&)>()), _Who.ParseDat
 
 template <typename _T_To, typename _T_Who>
 inline auto BindOutput(_T_To& _To, _T_Who& _Who) ->
-decltype(_To.BindExternalWriter(std::function<void(const Packet&)>()), _Who.WriteData(Packet()), void())
+decltype(
+  _To.BindExternalWriter(std::function<void(const char*, size_t)>()),
+  static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::WriteData),
+  void())
+{
+  constexpr auto WriteFunc = static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::WriteData);
+  _To.BindExternalWriter(std::bind(WriteFunc, &_Who, std::placeholders::_1, std::placeholders::_2));
+}
+
+template <typename _T_To, typename _T_Who>
+inline auto BindOutput(_T_To& _To, _T_Who& _Who) ->
+decltype(
+  _To.BindExternalWriter(std::function<void(const Packet&)>()),
+  static_cast<void (_T_Who::*)(const Packet &)>(&_T_Who::WriteData),
+  void())
 {
   constexpr auto WriteFunc = static_cast<void (_T_Who::*)(const Packet &)>(&_T_Who::WriteData);
+  _To.BindExternalWriter(std::bind(WriteFunc, &_Who, std::placeholders::_1));
+}
+
+template <typename _T_To, typename _T_Who>
+inline auto BindOutput(_T_To& _To, _T_Who& _Who) ->
+decltype(
+  _To.BindExternalWriter(std::function<void(Packet&)>()),
+  static_cast<void (_T_Who::*)(Packet &)>(&_T_Who::WriteData),
+  void())
+{
+  //std::is_same<void (_T_Who::*)(Packet&), decltype(&_T_Who::WriteData)>::value,
+  constexpr auto WriteFunc = static_cast<void (_T_Who::*)(Packet &)>(&_T_Who::WriteData);
   _To.BindExternalWriter(std::bind(WriteFunc, &_Who, std::placeholders::_1));
 }
 

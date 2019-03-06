@@ -93,12 +93,12 @@ public:
       }
       else
       {
-        packet.CtrlPrms().OutOfPoll = true;
+        packet.CtrlPrms().OutOfFlow = true;
       }
     }
     else
     {
-      packet.CtrlPrms().OutOfPoll = true;
+      packet.CtrlPrms().OutOfFlow = true;
     }
 
     RunExternalParser(std::move(packet));
@@ -154,7 +154,7 @@ protected:
       return;
 
     packet.Header().CTRL.SQN = State.Device[packet.Header().ADDR].SqnInc();
-    if (!packet.CtrlPrms().OutOfPoll)
+    if (!packet.CtrlPrms().OutOfFlow)
     {
       State.LastWriteHeader = packet.Header();
     }
@@ -222,7 +222,7 @@ protected:
   virtual void WriteDataEx(Packet& packet) override
   {
     std::unique_lock<std::mutex> writeLock(SyncData.WriteMutex, std::defer_lock);
-    if (!packet.CtrlPrms().OutOfPoll)
+    if (!packet.CtrlPrms().OutOfFlow)
     {
       writeLock.lock();
       {
@@ -317,7 +317,7 @@ private:
     int RwDelayTimeoutMs = 200;
     const int IncomingExceptionDelayMs = 50;
   } SyncData;
-}; // namespace LiteSync
+};
 } // namespace LiteSync
 
 //-------------------------------------------------------------------------------------------------
@@ -352,7 +352,7 @@ protected:
   virtual void WriteDataEx(Packet& packet) override
   {
     std::unique_lock<std::mutex> writeLock(SyncData.WriteMutex, std::defer_lock);
-    if (!packet.CtrlPrms().OutOfPoll)
+    if (!packet.CtrlPrms().OutOfFlow)
     {
       writeLock.lock();
       {

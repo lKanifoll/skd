@@ -14,6 +14,7 @@
 #include <iostream>
 #include <type_traits>
 
+#include "osdp_command.hpp"
 #include "osdp_mediaaccess.hpp"
 #include "osdp_transport.hpp"
 #include "serial_port.hpp"
@@ -54,25 +55,31 @@ int main(int argc, char** argv)
     Osdp::BindInput(OsdpMediaReader, OsdpTransportReader);
     Osdp::BindOutput(OsdpTransportWriter, OsdpMediaWriter);
 
+    Osdp::Command::Reader OsdpCommandReader;
+    Osdp::Command::Writer OsdpCommandWriter;
+
+    Osdp::BindInput(OsdpTransportReader, OsdpCommandReader);
+    Osdp::BindOutput(OsdpCommandWriter, OsdpTransportWriter);
+
     Osdp::Packet OutputPacket;
     OutputPacket.Header().ADDR = 1;
     OutputPacket.Header().CTRL.CRC = 1;
-    OutputPacket += {0x61, 0x00};
+    OutputPacket += {0x60};
 
     int pollCtr = 0;
 
-    OsdpTransportReader.BindExternalParser([&](Osdp::Packet&& packet) {
+    OsdpCommandReader.BindExternalParser([&](Osdp::Packet&& packet) {
       if (!RootEntry::Instance()->TaskOn())
         return;
 
       if (!packet)
       {
         printf("An empty packed received\n");
-        OsdpTransportWriter.WriteData(OutputPacket);
+        OsdpCommandWriter.WriteData(OutputPacket);
         return;
       }
 
-      if (packet.CtrlPrms().OutOfPoll)
+      if (packet.CtrlPrms().OutOfFlow)
       {
         printf("An out-of-flow packed received\n");
         return;
@@ -86,12 +93,12 @@ int main(int argc, char** argv)
 
       printf("++++++ OSDP packet send\n");
 
-      OsdpTransportWriter.WriteData(OutputPacket);
+      OsdpCommandWriter.WriteData(OutputPacket);
       pollCtr++;
     });
 
     printf("++++++ OSDP packet send\n");
-    OsdpTransportWriter.WriteData(OutputPacket);
+    OsdpCommandWriter.WriteData(OutputPacket);
 
     while (RootEntry::Instance()->TaskOn())
     {

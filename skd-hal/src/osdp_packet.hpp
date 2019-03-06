@@ -45,7 +45,11 @@ class BasePacket : protected std::string
 public:
   struct ControlParameters
   {
-    bool OutOfPoll; /// @brief It is true, when an incoming OSDP packet is not a reply on the last send packet
+    /* @brief No flow control attribute
+     * @details It is true, when an incoming OSDP packet is not a reply on the last send packet or
+     *  when outcoming OSDP packet should be send without acknowledgement
+     */
+    bool OutOfFlow;
   };
 
   struct _PacketHeader : public PacketHeader
@@ -168,7 +172,7 @@ public:
     {
       printf("%02X ", x);
     }
-    printf(" | ctrlprms(oof = %d)\n", CtrlPrmsData.OutOfPoll);
+    printf(" | ctrlprms(oof = %d)\n", CtrlPrmsData.OutOfFlow);
   }
 
   template <typename _T> auto lookup(_T __t) const -> decltype(__t(std::string::c_str(), std::string::size()))
