@@ -14,6 +14,7 @@
 #include <iostream>
 #include <type_traits>
 
+#include "osdp_application.hpp"
 #include "osdp_command.hpp"
 #include "osdp_mediaaccess.hpp"
 #include "osdp_transport.hpp"
@@ -55,50 +56,68 @@ int main(int argc, char** argv)
     Osdp::BindInput(OsdpMediaReader, OsdpTransportReader);
     Osdp::BindOutput(OsdpTransportWriter, OsdpMediaWriter);
 
-    Osdp::Command::Reader OsdpCommandReader;
-    Osdp::Command::Writer OsdpCommandWriter;
+    Osdp::Command::Common OsdpCommandCommon;
+    Osdp::Command::Reader& OsdpCommandReader = OsdpCommandCommon;
+    Osdp::Command::Writer& OsdpCommandWriter = OsdpCommandCommon;
 
     Osdp::BindInput(OsdpTransportReader, OsdpCommandReader);
     Osdp::BindOutput(OsdpCommandWriter, OsdpTransportWriter);
 
+    Osdp::Application::Common OsdpApplicationCommon;
+    Osdp::Application::Reader& OsdpApplicationReader = OsdpApplicationCommon;
+    Osdp::Application::Writer& OsdpApplicationWriter = OsdpApplicationCommon;
+
+    Osdp::BindInput(OsdpCommandReader, OsdpApplicationReader);
+    Osdp::BindOutput(OsdpApplicationWriter, OsdpCommandWriter);
+
     Osdp::Packet OutputPacket;
-    OutputPacket.Header().ADDR = 1;
+    OutputPacket.Header().ADDR = 4;
     OutputPacket.Header().CTRL.CRC = 1;
     OutputPacket += {0x60};
 
     int pollCtr = 0;
 
-    OsdpCommandReader.BindExternalParser([&](Osdp::Packet&& packet) {
+    OsdpApplicationReader.BindExternalParser([&](Osdp::Packet&& packet) {
       if (!RootEntry::Instance()->TaskOn())
         return;
 
+      if (packet.size() > 6)
+        packet.print();
+
+      if (++OutputPacket.Header().ADDR > 4)
+        OutputPacket.Header().ADDR = 3;
+
+      usleep(3000);
+
       if (!packet)
       {
-        printf("An empty packed received\n");
-        OsdpCommandWriter.WriteData(OutputPacket);
+        printf("An empty packet received\n");
+        // packet.print();
+        OsdpApplicationWriter.WriteData(OutputPacket);
         return;
       }
 
       if (packet.CtrlPrms().OutOfFlow)
       {
         printf("An out-of-flow packed received\n");
+        // packet.print();
         return;
       }
 
       size_t size = packet.size();
-      printf("------ OSDP packet received [len = %lu]\n", size);
+      // printf("------ OSDP packet received [len = %lu]\n", size);
 
       static long int bCtr, pCtr;
       fprintf(stderr, "%s%9lu /%9lu", bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size, ++pCtr);
 
-      printf("++++++ OSDP packet send\n");
+      // printf("++++++ OSDP packet send\n");
 
       OsdpCommandWriter.WriteData(OutputPacket);
       pollCtr++;
     });
 
-    printf("++++++ OSDP packet send\n");
-    OsdpCommandWriter.WriteData(OutputPacket);
+    //printf("++++++ OSDP packet send\n");
+    OsdpApplicationWriter.WriteData(OutputPacket);
 
     while (RootEntry::Instance()->TaskOn())
     {

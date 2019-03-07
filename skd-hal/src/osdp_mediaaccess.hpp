@@ -292,6 +292,8 @@ private:
       memcpy(trailer.data, &res, trailer.size);
     }
 
+    const char prefix = 0xFF;
+    ExternalWriterCallback(&prefix, 1);
     ExternalWriterCallback(data, size);
     ExternalWriterCallback(trailer.data, trailer.size);
   }

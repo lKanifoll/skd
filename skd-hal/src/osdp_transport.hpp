@@ -22,7 +22,7 @@
 #include <thread>
 
 //-------------------------------------------------------------------------------------------------
-#define PDEBUG printf
+#define PDEBUG // printf
 
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
@@ -222,15 +222,17 @@ protected:
   virtual void WriteDataEx(Packet& packet) override
   {
     std::unique_lock<std::mutex> writeLock(SyncData.WriteMutex, std::defer_lock);
-    if (!packet.CtrlPrms().OutOfFlow)
+    if (packet.CtrlPrms().OutOfFlow)
     {
+      Writer::WriteDataEx(packet);
+      return;
+    }
+
       writeLock.lock();
       {
         std::lock_guard<std::mutex> lk(SyncData.CtrMutex);
         SyncData.SendCounter++;
       }
-    }
-
     Writer::WriteDataEx(packet);
   }
 
@@ -352,8 +354,13 @@ protected:
   virtual void WriteDataEx(Packet& packet) override
   {
     std::unique_lock<std::mutex> writeLock(SyncData.WriteMutex, std::defer_lock);
-    if (!packet.CtrlPrms().OutOfFlow)
+
+    if (packet.CtrlPrms().OutOfFlow)
     {
+      Writer::WriteDataEx(packet);
+      return;
+    }
+
       writeLock.lock();
       {
         std::lock_guard<std::mutex> lk(SyncData.CondMutex);
@@ -361,8 +368,6 @@ protected:
         SyncData.WriteComplete = false;
       }
       SyncData.Cond.notify_one();
-    }
-
     Writer::WriteDataEx(packet);
   }
 

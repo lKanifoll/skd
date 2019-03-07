@@ -168,7 +168,7 @@ public:
 
   void print()
   {
-    for (auto x : *this)
+    for (unsigned char x : *this)
     {
       printf("%02X ", x);
     }
@@ -196,6 +196,11 @@ public:
   const_iterator end() const
   {
     return std::string::end();
+  }
+
+  value_type operator[](size_t idx)
+  {
+    return std::string::operator[](idx + sizeof(_PacketHeader));
   }
 };
 

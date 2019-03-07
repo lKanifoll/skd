@@ -15,6 +15,7 @@ skd_hal_SOURCES = \
   osdp_mediaaccess.hpp \
   osdp_transport.hpp \
   osdp_command.hpp \
+  osdp_application.hpp \
   osdp_common.cpp osdp_common.h \
   osdp_packet.hpp
 
@@ -26,5 +27,6 @@ skd_test1_SOURCES = \
   osdp_mediaaccess.hpp \
   osdp_transport.hpp \
   osdp_command.hpp \
+  osdp_application.hpp \
   osdp_common.cpp osdp_common.h \
   osdp_packet.hpp
