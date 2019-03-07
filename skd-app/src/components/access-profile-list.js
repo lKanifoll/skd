@@ -14,11 +14,11 @@ export default class AccessProfileList {
   }
 
   set success(message) {
-    m.render(document.getElementById('status_container'), m('.alert.alert-success', { role: 'alert' }, message))
+    m.render(document.getElementById('profile_list_status_container'), m('.alert.alert-success', { role: 'alert' }, message))
   }
 
   set error(message) {
-    m.render(document.getElementById('status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
+    m.render(document.getElementById('profile_list_status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
   }
 
   getPointById(uuid) {
@@ -157,7 +157,7 @@ export default class AccessProfileList {
 
   view() {
     return m('access_profile_list', [
-      m('#status_container'),
+      m('#profile_list_status_container'),
       this.profiles_.map(profile => { return [ this.createProfileCard(profile), m('br')] }),
       m('div', { id: 'confirm_delete_dialog' })
     ])

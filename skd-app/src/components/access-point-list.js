@@ -63,7 +63,7 @@ export default class AccessPointList {
       return
     }
 
-    this.filteredPoints_ = this.points_.filter(point => point.name.toLocaleLowerCase().includes(this.filter_))
+    this.filteredPoints_ = this.points_.filter(point => point.name.toLocaleLowerCase().includes(this.filter_.toLocaleLowerCase()))
   }
 
   view() {

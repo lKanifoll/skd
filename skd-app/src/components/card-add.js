@@ -5,19 +5,22 @@ import CardModel from '../models/card'
 class CardForm {
   constructor() {
     this.card_ = new CardModel()
-    this.status_ = m('div', { id: 'status' })
+  }
+
+  clearStatus() {
+    m.render(document.getElementById('card_add_status_container'), null)
   }
 
   set success(message) {
-    this.status_ = m('div', { class: 'alert alert-success', role: 'alert' }, message)
+    m.render(document.getElementById('card_add_status_container'), m('.alert.alert-success', { role: 'alert' }, message))
   }
 
   set error(message) {
-    this.status_ = m('div', { class: 'alert alert-danger', role: 'alert' }, message)
+    m.render(document.getElementById('card_add_status_container'), m('.alert alert-danger', { role: 'alert' }, message))
   }
 
   createCard() {
-    this.status_ = m('div', { id: 'status' })
+    this.clearStatus()
     this.card_.create()
       .then(() => {
         this.success = m(`a[href=/cards/${this.card_.code}]`, { oncreate: m.route.link }, `Карта ${this.card_.code} успешно добавлена`)
@@ -30,7 +33,7 @@ class CardForm {
 
   view() {
     return m('div', [
-      this.status_,
+      m('#card_add_status_container'),
       m('p', { class: 'h3 text-center' }, 'Добавить карту'),
       m('div', { class: 'form-group' }, [
         m('label', { for: 'card_code' }, 'Код карты'),

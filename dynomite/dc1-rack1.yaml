@@ -1,0 +1,14 @@
+dyn_o_mite:
+  datacenter: dc-1
+  rack: rack1
+  dyn_listen: 172.16.30.88:8181
+  dyn_seeds: 
+  - 172.16.30.88:8181:rack1:dc-1:0
+  - 172.16.30.127:8181:rack1:dc-2:0
+  listen: 0.0.0.0:6380
+  servers: 127.0.0.1:6379:1
+  tokens: '0'
+  secure_server_option: none
+  data_store: 0
+  read_consistency: dc_one
+  write_consistency: dc_one

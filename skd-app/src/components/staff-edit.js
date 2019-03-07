@@ -133,16 +133,16 @@ export default class Employee {
   createPersonView() {
     return m('person', [
       m('#status_container'),
-      m('div', { class: 'input-group' }, [
-        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'uuid' }, 'Идентификатор')),
-        m('input', {
-          type: 'text',
-          class: 'form-control',
-          value: this.employee_.uuid,
-          disabled: true,
-          'aria-label': 'uuid',
-          'aria-describedby': 'uuid' })
-      ]),
+      // m('div', { class: 'input-group' }, [
+      //   m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'uuid' }, 'Идентификатор')),
+      //   m('input', {
+      //     type: 'text',
+      //     class: 'form-control',
+      //     value: this.employee_.uuid,
+      //     disabled: true,
+      //     'aria-label': 'uuid',
+      //     'aria-describedby': 'uuid' })
+      // ]),
       m('div', { class: 'input-group' }, [
         m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'surname' }, 'Фамилия')),
         m('input', {

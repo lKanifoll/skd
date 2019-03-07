@@ -134,7 +134,7 @@ export default class DeviceList {
   }
 
   createControllerCard(controller, devices) {
-    return m('.card', [
+    return m('.card.mb-4', [
       m('.card-header', [
         m('h5', `Контроллер ${controller}`, m('button', {
           class: 'btn btn-outline-dark float-right',

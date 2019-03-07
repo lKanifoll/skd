@@ -170,7 +170,7 @@ class StaffModel {
   set name(newValue) { this.data_.name = newValue }
   set second_name(newValue) { this.data_.second_name = newValue }
   set surname(newValue) { this.data_.surname = newValue }
-  set full_тame(newFullName) { [this.data_.surname, this.data_.second_name, this.data_.name] = newFullName.split(' ') }
+  set full_name(newFullName) { [this.data_.surname, this.data_.second_name, this.data_.name] = newFullName.split(' ') }
   set position(newPosition) { this.data_.position = newPosition }
   set department(newDepartment) { this.data_.department = newDepartment }
   set access_profile(newProfile) { this.data_.access_profile = newProfile }

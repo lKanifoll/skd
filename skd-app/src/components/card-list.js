@@ -2,26 +2,37 @@
 import m from 'mithril'
 import validator from 'validator'
 import CardModel from '../models/card'
+import StaffModel from '../models/staff'
 
 const theads = ['Код', 'Уровень', 'Пользователь', 'Описание', '']
 
 class CardList {
   constructor() {
     this.cards_ = []
-    this.status_ = m('div', { id: 'status' })
+  }
+
+  clearStatus() {
+    m.render(document.getElementById('card_list_status_container'), null)
   }
 
   set success(message) {
-    this.status_ = m('div', { class: 'alert alert-success', role: 'alert' }, message)
+    m.render(document.getElementById('card_list_status_container'), m('div.alert.alert-success', { role: 'alert' }, message))
   }
 
   set error(message) {
-    this.status_ = m('div', { class: 'alert alert-danger', role: 'alert' }, message)
+    m.render(document.getElementById('card_list_status_container'), m('div.alert.alert-danger', { role: 'alert' }, message))
   }
 
   update() {
-    this.status_ = m('div', { id: 'status' })
+    this.clearStatus()
     CardModel.loadAll()
+      .then(cards => {
+        const promises = cards.map(async (card) => {
+          const employee = await StaffModel.load(card.user_uuid)
+          card.user_name = employee.full_name
+        })
+        return Promise.all(promises).then(() => cards)
+      })
       .then(cards => {
         this.cards_ = cards
       })
@@ -31,7 +42,7 @@ class CardList {
   }
 
   deleteCard(card) {
-    this.status_ = m('div', { id: 'status' })
+    this.clearStatus()
     card.delete()
       .then(() => {
         this.success = `Карта ${card.code} успешно удалена`
@@ -44,13 +55,13 @@ class CardList {
 
   view() {
     return m('CardList', [
-      this.status_,
+      m('#card_list_status_container'),
       m('table.table.table-hover.table-sm', [
         m('thead', { class: 'thead-dark' }, m('tr', theads.map((thead, idx) => { return m('th', { key: `thead#${idx}`, scop: 'col' }, thead) }))),
         m('tbody', this.cards_.map((card, idx) => {
           let user = null
           if (validator.isUUID(card.user_uuid)) {
-            user = m('td', m(`a[href=/staff/${card.user_uuid}]`, { oncreate: m.route.link }, card.user_uuid))
+            user = m('td', m(`a[href=/staff/${card.user_uuid}]`, { oncreate: m.route.link }, card.user_name))
           } else {
             user = m('td', 'не привязана')
           }

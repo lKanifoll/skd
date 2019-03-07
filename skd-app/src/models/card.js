@@ -103,9 +103,17 @@ class CardModel {
 
   set user_uuid(value) { this.userUuid_ = value }
   /** @type {number} */
-  set code(value) { this.code_ = parseInt(value) }
+  set code(value) {
+    const code = parseInt(value)
+    if (isNaN(code)) { this.code_ = null }
+    else { this.code_ = code }
+  }
   /** @type {number} */
-  set privilege(value) { this.privilege_ = parseInt(value) }
+  set privilege(value) {
+    const privilege = parseInt(value)
+    if (isNaN(privilege)) { this.privilege_ = null }
+    else { this.privilege_ = privilege }
+  }
   /** @type {string} */
   set comment(value) { this.comment_ = value }
 

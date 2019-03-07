@@ -19,7 +19,8 @@ const menus = [
     { name: 'Создать расписание', href: '/schedules/create' }
   ] },
   { path: 'territories', name: 'Территории' },
-  { path: 'journal', name: 'Журнал событий' }
+  { path: 'journal', name: 'Журнал событий' },
+  { path: 'admin', name: 'Администрирование' }
 ]
 
 export default class Navigation {

@@ -1,17 +1,15 @@
 {
   "port": 6000,
   "redis_replica": {
+    "port": 6380
   },
   "redis_main": {
-    "port": 6380,
     "db": 0
   },
   "redis_config" : {
-    "port": 6380,
     "db": 1
   },
   "redis_journal": {
-    "port": 6380,
     "db": 2
   },
   "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
