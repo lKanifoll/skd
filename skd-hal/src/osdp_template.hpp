@@ -1,6 +1,6 @@
 /**
  * @file     osdp_template.hpp
- * @brief    A sample of a OSDP protocol layer
+ * @brief    A sample of an OSDP protocol layer
  * @details  Copyright (c) 2019 RVI
  * @author   a.shumov (shumovag@rvigroup.ru)
  * @since

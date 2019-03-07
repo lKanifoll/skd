@@ -198,9 +198,16 @@ public:
     return std::string::end();
   }
 
-  value_type operator[](size_t idx)
+  unsigned char& operator[](size_t idx)
   {
-    return std::string::operator[](idx + sizeof(_PacketHeader));
+    unsigned char* value = reinterpret_cast<unsigned char*>(&std::string::operator[](idx + sizeof(_PacketHeader)));
+    return *value;
+  }
+
+  const unsigned char& operator[](size_t idx) const
+  {
+    const unsigned char* value = reinterpret_cast<const unsigned char*>(&std::string::operator[](idx + sizeof(_PacketHeader)));
+    return *value;
   }
 };
 

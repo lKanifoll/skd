@@ -7,6 +7,9 @@
  */
 //-------------------------------------------------------------------------------------------------
 #include "osdp_common.h"
+
+#include <chrono>
+
 #include <cstdio>
 
 //-------------------------------------------------------------------------------------------------
@@ -101,6 +104,14 @@ int IsValidPacketHeader(const void* data)
     return 1;
 
   return 0;
+}
+
+//-------------------------------------------------------------------------------------------------
+uint64_t GetTickCountMs()
+{
+  using u64ms = std::chrono::duration<uint64_t, std::milli>;
+  u64ms ms = std::chrono::duration_cast<u64ms>(std::chrono::system_clock::now().time_since_epoch());
+  return ms.count();
 }
 
 //-------------------------------------------------------------------------------------------------

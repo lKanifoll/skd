@@ -14,6 +14,8 @@
 #include <functional>
 #include <type_traits>
 
+#include <cstdint>
+
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
@@ -23,6 +25,8 @@ uint16_t CalculatePacketCrc16(const void* data, size_t size);
 
 int CheckPacketIntegrity(const void* data, size_t size);
 int IsValidPacketHeader(const void* data);
+
+uint64_t GetTickCountMs();
 
 //-------------------------------------------------------------------------------------------------
 constexpr uint8_t PacketMarker = 0x53;

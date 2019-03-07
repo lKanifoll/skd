@@ -1,6 +1,6 @@
 /**
  * @file     osdp_application.hpp
- * @brief    A sample of a OSDP protocol layer
+ * @brief    OSDP application layer
  * @details  This layer ensures ...
  *  Copyright (c) 2019 RVI
  * @author   a.shumov (shumovag@rvigroup.ru)
@@ -12,6 +12,13 @@
 //-------------------------------------------------------------------------------------------------
 #include "osdp_common.h"
 
+#include "mqtt_client.hpp"
+
+#include <list>
+
+//-------------------------------------------------------------------------------------------------
+#define PDEBUG printf
+
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
@@ -21,8 +28,20 @@ namespace Application
 class Base
 {
 public:
-  Base() = default;
-  virtual ~Base() = default;
+  Base()
+  {
+    Mqtt.connect_async("127.0.0.1");
+    Mqtt.loop_start();
+  };
+  virtual ~Base()
+  {
+    Mqtt.loop_stop(true);
+  };
+
+protected:
+  MqttClient Mqtt;
+  std::string EventsTopic = "/221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1/events/hardware";
+  std::string CommandsTopic = "/221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1/commands/hardware";
 
 private:
   Base(Base&&) = delete;
@@ -40,6 +59,65 @@ public:
 
   void ParseData(Packet&& packet)
   {
+    if (!packet && ExternalParserCallback)
+    {
+      ExternalParserCallback(std::move(packet));
+      return;
+    }
+
+    switch (static_cast<RepType>(packet[0]))
+    {
+    case RepType::RAW:
+    {
+      const uint8_t readerNumber = packet[1];
+      const uint8_t formatCode = packet[2];
+      const uint16_t bitCount = packet[3] | (packet[4] << 8);
+      if (bitCount == 26)
+      {
+        if (formatCode == 0x01)
+        {
+          uint32_t cardCode = packet[8] | (packet[7] << 8) | (packet[6] << 16) | (packet[5] << 24);
+          cardCode >>= 7;
+          cardCode &= 0x00FFFFFF;
+          PDEBUG("cardCode: %u [%08X]\n", cardCode, cardCode);
+
+          {
+            Json::Value newEvent;
+            newEvent["timestamp"] = std::to_string(GetTickCountMs());
+            newEvent["type"] = "CARD READ";
+            newEvent["data"] = cardCode;
+            newEvent["device_addr"] = std::to_string(packet.Header().ADDR);
+            newEvent["subdev_addr"] = "0x0";
+            newEvent["subdev_type"] = "reader";
+            std::string NewEventString = newEvent.toStyledString();
+
+            PDEBUG("Send event: %s\n", NewEventString.c_str());
+
+            Mqtt.publish(nullptr, EventsTopic.c_str(), NewEventString.size(), NewEventString.c_str());
+          }
+        }
+        else
+        {
+          PDEBUG("Temporary unsupported formatCode [%02X]\n", formatCode);
+        }
+      }
+      else
+      {
+        PDEBUG("Temporary unsupported bitCount [%hu]\n", bitCount);
+      }
+    }
+    break;
+    case RepType::ACK:
+    {
+    }
+    break;
+    default:
+    {
+      PDEBUG("Temporary unsupported packet type [%02X]\n", packet[0]);
+    }
+    break;
+    }
+
     if (ExternalParserCallback)
       ExternalParserCallback(std::move(packet));
   }
@@ -57,17 +135,46 @@ private:
 
 private:
   std::function<void(Packet&& dref)> ExternalParserCallback = nullptr;
-};
+}; // namespace Osdp
 
 //-------------------------------------------------------------------------------------------------
 class Writer : protected virtual Base
 {
 public:
-  Writer() = default;
-  virtual ~Writer() = default;
+  Writer()
+  {
+    Mqtt.OnMessageCallback =
+        std::bind(&Writer::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+  };
+  virtual ~Writer()
+  {
+    Mqtt.unsubscribe(nullptr, CommandsTopic.c_str());
+    Mqtt.OnMessageCallback = 0;
+  };
 
   void WriteData(Packet& packet)
   {
+    if (!packet)
+      return;
+
+    if (packet[0] == static_cast<unsigned char>(CmdType::POLL))
+    {
+      if (!OutPacketsList.empty())
+      {
+        if (ExternalWriterCallback)
+        {
+          Packet outPacket;
+          std::swap(outPacket, OutPacketsList.front());
+          OutPacketsList.pop_front();
+          PDEBUG("send a command: ");
+          outPacket.print();
+          ExternalWriterCallback(outPacket);
+        }
+        return;
+      }
+    }
+
     if (ExternalWriterCallback)
       ExternalWriterCallback(packet);
   }
@@ -75,6 +182,92 @@ public:
   void BindExternalWriter(const std::function<void(Packet& ref)>& callback)
   {
     ExternalWriterCallback = callback;
+  }
+
+protected:
+  std::list<Packet> OutPacketsList;
+  void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
+  {
+    PDEBUG(">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
+    if (topic == CommandsTopic)
+    {
+      try
+      {
+        std::string devAddr = message["device_addr"].asString();
+        std::string subAddr = message["subdev_addr"].asString();
+        std::string type = message["type"].asString();
+
+        unsigned int iAddr = std::stoi(devAddr);
+        if (iAddr > 0x7E)
+        {
+          PDEBUG("Invalid device address [%u]", iAddr);
+          return;
+        }
+
+        if (subAddr == "0x0")
+        {
+          if (type == "GREEN LED ON")
+          {
+            Packet newPacket;
+            newPacket.Header().ADDR = iAddr;
+            newPacket.Header().CTRL.CRC = 1;
+            newPacket += {static_cast<unsigned char>(CmdType::LED)};
+            newPacket += {0x00, 0x00};
+            newPacket += {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+            newPacket += {0x01, 0x01, 0x01, 0x02, 0x02};
+            OutPacketsList.push_back(newPacket);
+          }
+          else if (type == "RED LED ON")
+          {
+            Packet newPacket;
+            newPacket.Header().ADDR = iAddr;
+            newPacket.Header().CTRL.CRC = 1;
+            newPacket += {static_cast<unsigned char>(CmdType::LED)};
+            newPacket += {0x00, 0x00};
+            newPacket += {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+            newPacket += {0x01, 0x01, 0x01, 0x01, 0x01};
+            OutPacketsList.push_back(newPacket);
+          }
+          else
+          {
+            PDEBUG("Temporary unsupported command type [%s]\n", type.c_str());
+          }
+        }
+        else if (subAddr == "0x3")
+        {
+          if (type == "OPEN")
+          {
+            Packet newPacket;
+            newPacket.Header().ADDR = iAddr;
+            newPacket.Header().CTRL.CRC = 1;
+            newPacket += {static_cast<unsigned char>(CmdType::OUT)};
+            newPacket += {0x00, 0x02, 0x00, 0x00};
+            OutPacketsList.push_back(newPacket);
+          }
+          else if (type == "CLOSE")
+          {
+            Packet newPacket;
+            newPacket.Header().ADDR = iAddr;
+            newPacket.Header().CTRL.CRC = 1;
+            newPacket += {static_cast<unsigned char>(CmdType::OUT)};
+            newPacket += {0x00, 0x01, 0x00, 0x00};
+            OutPacketsList.push_back(newPacket);
+          }
+          else
+          {
+            PDEBUG("Temporary unsupported command type [%s]\n", type.c_str());
+          }
+        }
+        else
+        {
+          PDEBUG("Temporary unsupported subAddr [%s]\n", subAddr.c_str());
+        }
+      }
+      catch (std::exception& e)
+      {
+        PDEBUG("Error: %s\n", e.what());
+      }
+    }
   }
 
 private:

@@ -81,9 +81,9 @@ public:
       return;
     }
 
-    const unsigned char addr = packet.Header().ADDR & ~0x80;
+    packet.Header().ADDR &= ~0x80;
 
-    if (addr == State.LastWriteHeader.ADDR)
+    if (packet.Header().ADDR == State.LastWriteHeader.ADDR)
     {
       if (packet.Header().CTRL.SQN == State.LastWriteHeader.CTRL.SQN)
       {
@@ -228,11 +228,11 @@ protected:
       return;
     }
 
-      writeLock.lock();
-      {
-        std::lock_guard<std::mutex> lk(SyncData.CtrMutex);
-        SyncData.SendCounter++;
-      }
+    writeLock.lock();
+    {
+      std::lock_guard<std::mutex> lk(SyncData.CtrMutex);
+      SyncData.SendCounter++;
+    }
     Writer::WriteDataEx(packet);
   }
 
@@ -361,13 +361,13 @@ protected:
       return;
     }
 
-      writeLock.lock();
-      {
-        std::lock_guard<std::mutex> lk(SyncData.CondMutex);
-        SyncData.StartWrite = true;
-        SyncData.WriteComplete = false;
-      }
-      SyncData.Cond.notify_one();
+    writeLock.lock();
+    {
+      std::lock_guard<std::mutex> lk(SyncData.CondMutex);
+      SyncData.StartWrite = true;
+      SyncData.WriteComplete = false;
+    }
+    SyncData.Cond.notify_one();
     Writer::WriteDataEx(packet);
   }
 
@@ -459,7 +459,6 @@ using Common = HardSync::Common;
 
 //-------------------------------------------------------------------------------------------------
 } // namespace Transport
-namespace L3 = Transport;
 } // namespace Osdp
 
 //-------------------------------------------------------------------------------------------------

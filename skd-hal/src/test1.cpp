@@ -112,7 +112,7 @@ int main(int argc, char** argv)
 
       // printf("++++++ OSDP packet send\n");
 
-      OsdpCommandWriter.WriteData(OutputPacket);
+      OsdpApplicationWriter.WriteData(OutputPacket);
       pollCtr++;
     });
 
