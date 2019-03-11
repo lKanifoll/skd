@@ -12,18 +12,20 @@ router.get('/', async (_req, res) => {
     serial: config.serial,
     current_time: new Date().getTime(),
     memory_usage: 0,
+    memory_total: 0,
     cpu_load: 0,
     cpu_temperature: 0
   }
 
   let data = await si.mem()
   ret.memory_usage = Math.round(100*data.active/data.total)
+  ret.memory_total = data.total
 
   data = await si.currentLoad()
   ret.cpu_load = Math.round(data.currentload)
 
-  data = await si.cpuTemperature()
-  ret.cpu_temperature = data.max
+  data = await si.cpu()
+  ret.cpu_description = `${data.manufacturer} ${data.brand}`
 
   res.status(200).json(ret)
 })

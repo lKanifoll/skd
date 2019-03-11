@@ -1,7 +1,7 @@
 {
   "port": 5000,
   "redis_replica": {
-    "port": 6380
+    
   },
   "redis_main": {
     "db": 0
