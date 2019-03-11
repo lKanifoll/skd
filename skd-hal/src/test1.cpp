@@ -71,7 +71,7 @@ int main(int argc, char** argv)
     Osdp::BindOutput(OsdpApplicationWriter, OsdpCommandWriter);
 
     Osdp::Packet OutputPacket;
-    OutputPacket.Header().ADDR = 4;
+    OutputPacket.Header().ADDR = 2;
     OutputPacket.Header().CTRL.CRC = 1;
     OutputPacket += {0x60};
 
@@ -84,10 +84,20 @@ int main(int argc, char** argv)
       if (packet.size() > 6)
         packet.print();
 
-      if (++OutputPacket.Header().ADDR > 4)
+      switch (OutputPacket.Header().ADDR)
+      {
+      case 2:
         OutputPacket.Header().ADDR = 3;
+        break;
+      case 3:
+        OutputPacket.Header().ADDR = 2;
+        break;
+      default:
+        OutputPacket.Header().ADDR = 2;
+        break;
+      }
 
-      usleep(3000);
+      usleep(20000);
 
       if (!packet)
       {
@@ -116,7 +126,7 @@ int main(int argc, char** argv)
       pollCtr++;
     });
 
-    //printf("++++++ OSDP packet send\n");
+    // printf("++++++ OSDP packet send\n");
     OsdpApplicationWriter.WriteData(OutputPacket);
 
     while (RootEntry::Instance()->TaskOn())
