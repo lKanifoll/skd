@@ -44,18 +44,11 @@ end
 if params.side_a_reader ~= '' then
   local ret = checkDevice(params.side_a_reader)
   if ret ~= 'ok' then return ret end
-  redis.call('hset', 'device_subdev:'..params.side_a_reader, 'access_point', uuid)
 end
 
 if params.side_b_reader ~= '' then
   local ret = checkDevice(params.side_b_reader)
   if ret ~= 'ok' then return ret end
-  redis.call('hset', 'device_subdev:'..params.side_b_reader, 'access_point', uuid)
-end
-
--- Attach new devices
-for i, v in ipairs(params.devices) do
-  redis.call('hset', 'device_subdev:'..v, 'access_point', uuid)
 end
 
 -- Detach old readers
@@ -74,6 +67,20 @@ for i, v in ipairs(old) do
     redis.call('hset', id, 'access_point', '')
   end
 end
+
+-- Attach new devices
+for i, v in ipairs(params.devices) do
+  redis.call('hset', 'device_subdev:'..v, 'access_point', uuid)
+end
+
+if params.side_a_reader ~= '' then
+  redis.call('hset', 'device_subdev:'..params.side_a_reader, 'access_point', uuid)
+end
+
+if params.side_b_reader ~= '' then
+  redis.call('hset', 'device_subdev:'..params.side_b_reader, 'access_point', uuid)
+end
+
 redis.call('select', 0)
 
 params.devices = nil

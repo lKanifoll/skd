@@ -28,8 +28,8 @@ LuaLoader.loadScripts(path.join(__dirname, './lua'))
       log.debug(`${item} -> ${loaded[item]}`)
     })
 
-    log.info(`Connecting to MQTT server ${config.mqtt_host}`)
-    const client = mqtt.connect(config.mqtt_host)
+    log.info(`Connecting to MQTT server ${config.mqtt_server}`)
+    const client = mqtt.connect(config.mqtt_server)
 
     const mTopicHandlers = new Map()
     mTopicHandlers.set('/' + config.serial + config.audit_events_topic, new AuditEventsHandler())

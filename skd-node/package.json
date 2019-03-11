@@ -32,6 +32,7 @@
     "request": "^2.88.0",
     "swagger-express-middleware": "^1.2.0",
     "swagger-ui-express": "^4.0.2",
+    "systeminformation": "^4.0.15",
     "validator": "^10.9.0",
     "yamljs": "^0.3.0"
   },
@@ -41,6 +42,7 @@
     "@types/luxon": "^1.10.2",
     "@types/request": "^2.48.1",
     "@types/swagger-ui-express": "^3.0.0",
+    "@types/systeminformation": "^3.23.1",
     "@types/uuid": "^3.4.4",
     "@types/yamljs": "^0.2.30",
     "chai": "^4.2.0",

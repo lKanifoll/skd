@@ -101,7 +101,8 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
         log.info('Starting api docs UI')
         app.use('/api-docs/ui', swaggerUi.serve, swaggerUi.setup(yamljs.parse(body)))
       } else {
-        log.error(`Could not start swagger api-doc UI: ${err}`)
+        if (err) { log.error(`Could not start swagger api-doc UI: ${err}`) }
+        else { log.error(`Could not start swagger api-doc UI: responded with ${res.statusCode}`) }
       }
     })
   })
