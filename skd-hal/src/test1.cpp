@@ -71,7 +71,7 @@ int main(int argc, char** argv)
     Osdp::BindOutput(OsdpApplicationWriter, OsdpCommandWriter);
 
     Osdp::Packet OutputPacket;
-    OutputPacket.Header().ADDR = 2;
+    OutputPacket.Header().ADDR = 1;
     OutputPacket.Header().CTRL.CRC = 1;
     OutputPacket += {0x60};
 
@@ -93,11 +93,11 @@ int main(int argc, char** argv)
         OutputPacket.Header().ADDR = 2;
         break;
       default:
-        OutputPacket.Header().ADDR = 2;
+        OutputPacket.Header().ADDR = 1;
         break;
       }
 
-      usleep(20000);
+      //usleep(20000);
 
       if (!packet)
       {

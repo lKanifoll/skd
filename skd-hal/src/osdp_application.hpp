@@ -10,12 +10,13 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
+#include "mqtt_client.hpp"
 #include "osdp_common.h"
 #include "runtime/task_config.h"
 
-#include "mqtt_client.hpp"
-
 #include <list>
+
+#include <cstring>
 
 //-------------------------------------------------------------------------------------------------
 #define PDEBUG printf
@@ -33,6 +34,8 @@ public:
   {
     Mqtt.connect_async("127.0.0.1");
     Mqtt.loop_start();
+    PDEBUG("EventsTopic = %s\n", EventsTopic.c_str());
+    PDEBUG("CommandsTopic = %s\n", CommandsTopic.c_str());
   };
   virtual ~Base()
   {
@@ -88,7 +91,7 @@ public:
             newEvent["type"] = "CARD READ";
             newEvent["data"] = cardCode;
             newEvent["device_addr"] = std::to_string(packet.Header().ADDR);
-            newEvent["subdev_addr"] = "0x0";
+            newEvent["subdev_addr"] = std::string("/reader/") + std::to_string(readerNumber);
             newEvent["subdev_type"] = "reader";
             std::string NewEventString = newEvent.toStyledString();
 
@@ -205,26 +208,30 @@ protected:
           return;
         }
 
-        if (subAddr == "0x0")
+        if (0 == subAddr.find("/reader/"))
         {
+          char readerNum = std::stoi(subAddr.substr(strlen("/reader/")));
+
           if (type == "GREEN LED ON")
           {
+            char ledNum = 0;
             Packet newPacket;
             newPacket.Header().ADDR = iAddr;
             newPacket.Header().CTRL.CRC = 1;
             newPacket += {static_cast<unsigned char>(CmdType::LED)};
-            newPacket += {0x00, 0x00};
+            newPacket += {readerNum, ledNum};
             newPacket += {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
             newPacket += {0x01, 0x01, 0x01, 0x02, 0x02};
             OutPacketsList.push_back(newPacket);
           }
           else if (type == "RED LED ON")
           {
+            char ledNum = 0;
             Packet newPacket;
             newPacket.Header().ADDR = iAddr;
             newPacket.Header().CTRL.CRC = 1;
             newPacket += {static_cast<unsigned char>(CmdType::LED)};
-            newPacket += {0x00, 0x00};
+            newPacket += {readerNum, ledNum};
             newPacket += {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
             newPacket += {0x01, 0x01, 0x01, 0x01, 0x01};
             OutPacketsList.push_back(newPacket);
@@ -234,15 +241,17 @@ protected:
             PDEBUG("Temporary unsupported command type [%s]\n", type.c_str());
           }
         }
-        else if (subAddr == "0x3")
+        else if (0 == subAddr.find("/lock/"))
         {
+          char outNum = std::stoi(subAddr.substr(strlen("/lock/")));
+
           if (type == "OPEN")
           {
             Packet newPacket;
             newPacket.Header().ADDR = iAddr;
             newPacket.Header().CTRL.CRC = 1;
             newPacket += {static_cast<unsigned char>(CmdType::OUT)};
-            newPacket += {0x00, 0x02, 0x00, 0x00};
+            newPacket += {outNum, 0x02, 0x00, 0x00};
             OutPacketsList.push_back(newPacket);
           }
           else if (type == "CLOSE")
@@ -251,7 +260,7 @@ protected:
             newPacket.Header().ADDR = iAddr;
             newPacket.Header().CTRL.CRC = 1;
             newPacket += {static_cast<unsigned char>(CmdType::OUT)};
-            newPacket += {0x00, 0x01, 0x00, 0x00};
+            newPacket += {outNum, 0x01, 0x00, 0x00};
             OutPacketsList.push_back(newPacket);
           }
           else
