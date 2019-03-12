@@ -9,6 +9,6 @@
   "hardware_commands_topic": "/commands/hardware/",
   "redis_config": {
     "db": 1,
-    "port": 6380
+    "port": 6379
   }
 }

@@ -51,7 +51,6 @@ class AccessEventsHandler extends AbstractHandler {
           for (let idx = 0; idx < intervals.length; idx += 2) {
             const from = DateTime.fromFormat(intervals[idx], 'h:ss')
             const to = DateTime.fromFormat(intervals[idx+1], 'h:ss')
-            this.log_.verbose(`Checking time ${now.toHTTP()} is in interval ${from.toHTTP()}, ${to.toHTTP()}`)
             if (!to.isValid || !from.isValid) { continue }
 
             if (from <= now && now <= to) {
@@ -66,7 +65,7 @@ class AccessEventsHandler extends AbstractHandler {
     })
   }
 
-  async checkHasAccess(userUuid, cardCode, apUuid, timestamp, terra) {
+  async checkHasAccess(userUuid, cardCode, apUuid, timestamp, from, to) {
     // Deny access if event is too late
     if (new Date().getTime() - timestamp > 3000) {
       return { access: false, reason: 'REQUEST TIMEOUT' }
@@ -107,7 +106,7 @@ class AccessEventsHandler extends AbstractHandler {
     }
 
     this.log_.verbose(`Checking user terra ${userTerra}`)
-    if (userTerra && userTerra === terra) {
+    if (userTerra && from !== to && userTerra === to) {
       this.log_.warn(`Anti passback rule activated for user ${userUuid} through ${apUuid} to ${terra}!`)
       return { access: false, reason: 'APB' }
     }
@@ -169,7 +168,7 @@ class AccessEventsHandler extends AbstractHandler {
 
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
     try {
-      const ret = await this.checkHasAccess(event.user_uuid, event.card_code, event.access_point_uuid, event.timestamp, event.to)
+      const ret = await this.checkHasAccess(event.user_uuid, event.card_code, event.access_point_uuid, event.timestamp, event.from, event.to)
       if (ret.access) {
         reply.type = 'ALLOWED'
         reply.reason = ret.reason

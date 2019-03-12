@@ -6,7 +6,6 @@
   "hardware_events_topic": "/events/hardware",
   "access_commands_topic": "/commands/access",
   "redis_replica": {
-    "port": 6380
   },
   "redis_main": {
     "db": 0

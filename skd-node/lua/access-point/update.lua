@@ -58,6 +58,8 @@ for i, v in ipairs(readers) do
     redis.call('hset', id, 'access_point', '')
   end
 end
+redis.call('hset', key, 'side_a_reader', '')
+redis.call('hset', key, 'side_b_reader', '')
 
 -- Detach old devices
 local old = cjson.decode(ARGV[2])
@@ -83,6 +85,7 @@ end
 
 redis.call('select', 0)
 
+redis.call('del', key)
 params.devices = nil
 local args = {}
 for k, v in pairs(params) do

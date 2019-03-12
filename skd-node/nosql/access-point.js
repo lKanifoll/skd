@@ -136,6 +136,7 @@ class AccessPointModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/update.lua')
       if (sha) {
+        log.warn(`Old devices: ${JSON.stringify(this.devices)}`)
         replica.evalsha(sha, 1, this.uuid, JSON.stringify(data), JSON.stringify(this.devices), (err, res) => {
           if (err) { reject(new Error(`Error creating access point ${this.uuid}: ${err}`)); return }
           if (res) {

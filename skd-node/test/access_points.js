@@ -37,12 +37,20 @@ const testDevice2 = {
   name: 'test device 2',
   controller: config.serial,
   address: '0x21',
-  subdevices: [{
-    name: 'reader 0x1',
-    address: '0x1',
-    type: 'reader',
-    access_point: ''
-  }]
+  subdevices: [
+    {
+      name: 'reader 0x1',
+      address: '0x1',
+      type: 'reader',
+      access_point: ''
+    },
+    {
+      name: 'lock 0x2',
+      address: '0x2',
+      type: 'lock',
+      access_point: ''
+    }
+ ]
 }
 
 const testPoint = {
@@ -52,7 +60,7 @@ const testPoint = {
   side_b_reader: `${testDevice2.uuid}:${testDevice2.subdevices[0].address}`,
   side_a_terra: 'Офис',
   side_b_terra: 'Туалет',
-  devices: []
+  devices: [`${testDevice2.uuid}:${testDevice2.subdevices[1].address}`]
 }
 
 const update = {

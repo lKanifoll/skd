@@ -28,8 +28,14 @@ class CardList {
     CardModel.loadAll()
       .then(cards => {
         const promises = cards.map(async (card) => {
-          const employee = await StaffModel.load(card.user_uuid)
-          card.user_name = employee.full_name
+          if (card.user_uuid) {
+            try {
+              const employee = await StaffModel.load(card.user_uuid)
+              card.user_name = employee.full_name
+            } catch(err) {
+              ;;
+            }
+          }
         })
         return Promise.all(promises).then(() => cards)
       })
