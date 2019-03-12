@@ -62,15 +62,15 @@ export default class AccessProfileEdit {
   view() {
     return m('access_profile_edit', [
       m('#status_container'),
-      m('div', { class: 'input-group' }, [
-        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text' }, 'ID')),
-        m('input', {
-          type: 'text',
-          class: 'form-control',
-          disabled: 'true',
-          value: this.profile_.uuid
-        })
-      ]),
+      // m('div', { class: 'input-group' }, [
+      //   m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text' }, 'ID')),
+      //   m('input', {
+      //     type: 'text',
+      //     class: 'form-control',
+      //     disabled: 'true',
+      //     value: this.profile_.uuid
+      //   })
+      // ]),
       m('div', { class: 'input-group' }, [
         m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text' }, 'Имя')),
         m('input', {

@@ -6,6 +6,27 @@ import genUuid from 'uuid/v1'
 
 const templates = ['5/2', '2/2', '1/3', '']
 
+function validateTime(value, id) {
+  const e = document.getElementById(id)
+  if (DateTime.fromFormat(value, 'H:mm').isValid) {
+    e.classList.remove('border', 'border-danger')
+  } else {
+    e.classList.add('border', 'border-danger')
+  }
+}
+
+function validateDate(value, id) {
+  const e = document.getElementById(id)
+  const dt = DateTime.fromFormat(value, 'd.L.yyyy')
+  if (dt.isValid) {
+    e.classList.remove('border', 'border-danger')
+  } else {
+    e.classList.add('border', 'border-danger')
+  }
+
+  return dt
+}
+
 export default class ScheduleCreate {
   constructor(vnode) {
     this.editForm_ = vnode.attrs.edit_form
@@ -38,15 +59,15 @@ export default class ScheduleCreate {
   }
 
   clearStatus() {
-    m.render(document.getElementById('status_container'), null)
+    m.render(document.getElementById('schedule_status_container'), null)
   }
 
   set success(message) {
-    m.render(document.getElementById('status_container'), m('.alert.alert-success', { role: 'alert' }, message))
+    m.render(document.getElementById('schedule_status_container'), m('.alert.alert-success', { role: 'alert' }, message))
   }
 
   set error(message) {
-    m.render(document.getElementById('status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
+    m.render(document.getElementById('schedule_status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
   }
 
   createWeekRow(date, month) {
@@ -75,10 +96,10 @@ export default class ScheduleCreate {
           style: this.manualSelect_ || this.selectFromTo_ !== '' ? { cursor: 'pointer' } : {},
           'date-day': `${date.day}.${date.month}`,
           onmouseenter: m.withAttr('id', id => {
-            document.getElementById(id).setAttribute('class', `${cls} bg-light`)
+            document.getElementById(id).classList.add('bg-light')
           }),
           onmouseleave: m.withAttr('id', id => {
-            document.getElementById(id).setAttribute('class', `${cls}`)
+            document.getElementById(id).classList.remove('bg-light')
           }),
           onclick: month !== date.month ? () => {} : m.withAttr('date-day', (day) => {
             if (this.manualSelect_) {
@@ -115,7 +136,7 @@ export default class ScheduleCreate {
       date = date.plus({ days: 7 })
       if (date.month > month || date.year > this.selectedYear_) { break }
     }
-    return m('table', { class: 'table table-sm table-borderless w-25' }, [
+    return m('table.table.table-sm.table-borderless.w-25', [
       m('thead', m('tr', m('th', { colspan: '7' }, monthString))),
       m('tbody', [
         weeks
@@ -159,44 +180,40 @@ export default class ScheduleCreate {
       ]),
       m('.input-group.mr-2.mb-2', [
         m('.input-group-prepend', m('span.input-group-text', 'С')),
-        m('input.form-control', {
+        m('input#schedule_start_input.form-control', {
           type: 'text',
-          value: this.start_.toFormat('d.L.yyyy'),
           disabled: this.manualSelect_,
           onclick: () => {
             this.selectFromTo_ = 'from'
           },
+          oncreate: () => {
+            document.getElementById('schedule_start_input').setAttribute('value', this.start_.toFormat('d.L.yyyy'))
+          },
           oninput: m.withAttr('value', value => {
             this.selectFromTo_ = ''
-            const dt = DateTime.fromFormat(value, 'd.L.yyyy')
+            const dt = validateDate(value, 'schedule_start_input')
             if (dt.isValid) {
-              if (dt.year !== this.selectedYear_) {
-                this.start_ = dt.set({ year: this.selectedYear_ })
-              } else {
-                this.start_ = dt
-              }
+              this.start_ = dt.set({ year: this.selectedYear_ })
             }
           })
         })
       ]),
       m('.input-group.mr-2.mb-2', [
         m('.input-group-prepend', m('span.input-group-text', 'По')),
-        m('input.form-control', {
+        m('input#schedule_stop_input.form-control', {
           type: 'text',
-          value: this.stop_.toFormat('d.L.yyyy'),
           disabled: this.manualSelect_,
           onclick: () => {
             this.selectFromTo_ = 'to'
           },
+          oncreate: () => {
+            document.getElementById('schedule_stop_input').setAttribute('value', this.stop_.toFormat('d.L.yyyy'))
+          },
           oninput: m.withAttr('value', value => {
             this.selectFromTo_ = ''
-            const dt = DateTime.fromFormat(value, 'd.L.yyyy')
+            const dt = validateDate(value, 'schedule_stop_input')
             if (dt.isValid) {
-              if (dt.year !== this.selectedYear_) {
-                this.stop_ = dt.set({ year: this.selectedYear_ })
-              } else {
-                this.stop_ = dt
-              }
+              this.stop_ = dt.set({ year: this.selectedYear_ })
             }
           })
         })
@@ -326,14 +343,6 @@ export default class ScheduleCreate {
 
     return m('div', [
       m('.input-group.mb-2', [
-        m('.input-group-prepend', m('sapn.input-group-text', 'Идентификатор')),
-        m('input.form-control', {
-          type: 'text',
-          readonly: true,
-          value: this.schedule_.uuid
-        })
-      ]),
-      m('.input-group.mb-2', [
         m('.input-group-prepend', m('span.input-group-text', 'Имя')),
         m('input.form-control', {
           type: 'text',
@@ -372,18 +381,22 @@ export default class ScheduleCreate {
       this.schedule_.intervals.map((interval, idx) => {
         return m('.input-group.mb-2', { key: `interval_${idx}` }, [
           m('.input-group-prepend', m('span.input-group-text', 'c')),
-          m('input.form-control', {
+          m('input#schedule_from_input.form-control', {
             type: 'text',
             value: interval.from,
             oninput: m.withAttr('value', value => {
               interval.from = value
+              validateTime(value, 'schedule_from_input')
             })
           }),
           m('.input-group-prepend', m('span.input-group-text', 'до')),
-          m('input.form-control.mr-1', {
+          m('input#schedule_to_input.form-control.mr-1', {
             type: 'text',
             value: interval.to,
-            oninput: m.withAttr('value', value => { interval.to = value })
+            oninput: m.withAttr('value', value => {
+              interval.to = value
+              validateTime(value, 'schedule_to_input')
+            })
           }),
           this.schedule_.intervals.length > 1 ?
             m('button.btn.btn-outline-danger.btn', {
@@ -401,18 +414,18 @@ export default class ScheduleCreate {
 
   view() {
     return m('schedule_create', [
-      m('#status_container'),
+      m('#schedule_status_container'),
       m('.row', [
         m('.col-md-5', [
-          m('.card.mb-4', m('.card-body', this.createSubmitControls())),
           m('.card.mb-4', [
             m('.card-header', 'Установка рабочих/выходных дней'),
             m('.card-body', this.createToolbox())
           ]),
-          m('.card', [
+          m('.card.mb-4', [
             m('.card-header', 'Рабочие часы'),
             m('.card-body', this.createIntervals())
-          ])
+          ]),
+          m('.card', m('.card-body', this.createSubmitControls())),
         ]),
         m('.col-md-7', [
           this.createYearsPagination(),

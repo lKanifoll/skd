@@ -22,7 +22,7 @@ class AccessEventsHandler extends AbstractHandler {
     const multi = this.mainDb_.multi()
     const now = DateTime.local()
     multi.hget(`schedule:calendar:${now.year}:${uuid}`, `${now.day}.${now.month}`, err => {
-      if (err) { this.log_.error(`Error getting shcedule ${uuid} calendar: ${err}`) }
+      if (err) { this.log_.error(`Error getting schedule ${uuid} calendar: ${err}`) }
     })
     multi.lrange(`schedule:int:${uuid}`, 0, -1, err => {
       if (err) { this.log_.error(`Error getting schedule ${uuid} intervals ${err}`) }
@@ -40,7 +40,7 @@ class AccessEventsHandler extends AbstractHandler {
           }
         }
 
-        // if today is a workking day - check time intervals
+        // if today is a working day - check time intervals
         let hasAccess = false
         if (results[0] === '1' && results[1]) {
           // no intervals means all day long
@@ -51,6 +51,7 @@ class AccessEventsHandler extends AbstractHandler {
           for (let idx = 0; idx < intervals.length; idx += 2) {
             const from = DateTime.fromFormat(intervals[idx], 'h:ss')
             const to = DateTime.fromFormat(intervals[idx+1], 'h:ss')
+            this.log_.verbose(`Checking time ${now.toLocaleString()} is in interval ${from.toLocaleString()}, ${to.toLocaleString()}`)
             if (!to.isValid || !from.isValid) { continue }
 
             if (from <= now && now <= to) {
