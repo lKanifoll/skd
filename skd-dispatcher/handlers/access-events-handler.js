@@ -51,7 +51,7 @@ class AccessEventsHandler extends AbstractHandler {
           for (let idx = 0; idx < intervals.length; idx += 2) {
             const from = DateTime.fromFormat(intervals[idx], 'h:ss')
             const to = DateTime.fromFormat(intervals[idx+1], 'h:ss')
-            this.log_.verbose(`Checking time ${now.toLocaleString()} is in interval ${from.toLocaleString()}, ${to.toLocaleString()}`)
+            this.log_.verbose(`Checking time ${now.toHTTP()} is in interval ${from.toHTTP()}, ${to.toHTTP()}`)
             if (!to.isValid || !from.isValid) { continue }
 
             if (from <= now && now <= to) {
