@@ -59,6 +59,8 @@ const char* TaskConfig::Usage() const
           "Options:\n"
           HELP_STR("-c, --config FILENAME")
           HELP_STR("           set configuration file name [def: config.json]")
+          HELP_STR("--id MACHINE_ID")
+          HELP_STR("           set machine id [def: 221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1]")
           "\n" 
           "Advanced options:\n"
           HELP_STR("-d, --as-daemon")
@@ -261,6 +263,10 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     else if ("-c" == argvs[i] || "--config" == argvs[i])
     {
       this->UserConfig.MainConfigFile = argvs[i + 1];
+    }
+    else if ("--id" == argvs[i])
+    {
+      this->UserConfig.MachineId = argvs[i + 1];
     }
   }
 

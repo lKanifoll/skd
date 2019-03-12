@@ -11,6 +11,7 @@
 
 //-------------------------------------------------------------------------------------------------
 #include "osdp_common.h"
+#include "runtime/task_config.h"
 
 #include "mqtt_client.hpp"
 
@@ -40,8 +41,8 @@ public:
 
 protected:
   MqttClient Mqtt;
-  std::string EventsTopic = "/221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1/events/hardware";
-  std::string CommandsTopic = "/221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1/commands/hardware";
+  std::string EventsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
+  std::string CommandsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
 
 private:
   Base(Base&&) = delete;
