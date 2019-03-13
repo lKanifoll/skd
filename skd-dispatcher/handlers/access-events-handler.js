@@ -105,9 +105,9 @@ class AccessEventsHandler extends AbstractHandler {
       return { access: false, reason: 'NO PROFILE' }
     }
 
-    this.log_.verbose(`Checking user terra ${userTerra}`)
+    this.log_.verbose(`Checking user terra ${userTerra} for APB`)
     if (userTerra && from !== to && userTerra === to) {
-      this.log_.warn(`Anti passback rule activated for user ${userUuid} through ${apUuid} to ${terra}!`)
+      this.log_.warn(`Anti passback rule activated for user ${userUuid} through ${apUuid} to ${to}!`)
       return { access: false, reason: 'APB' }
     }
 

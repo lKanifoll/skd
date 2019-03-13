@@ -97,7 +97,7 @@ export default class AccessPointModel {
 
   /** @type {string[]} */
   get tags() {
-    const tags = []
+    let tags = []
     if (!this.data_.side_a_terra && !this.data_.side_b_terra) {
       tags = ['без тэга']
     } else {
