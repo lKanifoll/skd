@@ -1,7 +1,13 @@
 {
+  "deviceList": [
+    {
+      "addr": 1,
+      "delay": 0
+    }
+  ],
   "serialPort": {
-    "device": "/dev/ttyS1",
-    "baudrate": "9600",
+    "device": "/dev/ttyS2",
+    "baudrate": "115200",
     "byteWidth": "8",
     "parity": "none",
     "stopbits": "1",

@@ -70,12 +70,63 @@ int main(int argc, char** argv)
     Osdp::BindInput(OsdpCommandReader, OsdpApplicationReader);
     Osdp::BindOutput(OsdpApplicationWriter, OsdpCommandWriter);
 
+    struct Device
+    {
+      int addr = -1;
+      int delay = 0;
+    };
+    std::list<Device> DeviceList;
+
+    auto GetCurrDevice = [&DeviceList]() -> const Device& {
+      return DeviceList.back();
+      ;
+    };
+
+    auto GetNextDevice = [&DeviceList]() -> const Device& {
+      DeviceList.push_back(DeviceList.front());
+      DeviceList.pop_front();
+      return DeviceList.back();
+    };
+
+    if (1)
+    {
+      Json::Value jsonDevListValue = jsonValue.get("deviceList", Json::Value());
+
+      if (!jsonDevListValue.empty())
+      {
+        for (int idx = 0; !jsonDevListValue[idx].empty(); idx++)
+        {
+          try
+          {
+            Device newDevice;
+
+            if (!jsonDevListValue[idx]["addr"].empty() && jsonDevListValue[idx]["addr"].isInt())
+              newDevice.addr = jsonDevListValue[idx]["addr"].asInt();
+
+            if (!jsonDevListValue[idx]["delay"].empty() && jsonDevListValue[idx]["delay"].isInt())
+              newDevice.delay = jsonDevListValue[idx]["delay"].asInt();
+
+            if (newDevice.addr >= 0 && newDevice.addr <= 0x7F)
+              DeviceList.push_back(newDevice);
+          }
+          catch (std::exception& e)
+          {
+            printf("Parse data error: %s\n", e.what());
+          }
+        }
+      }
+    }
+
+    if (DeviceList.empty())
+    {
+      printf("Not found any device in the configuration\n");
+      exit(0);
+    }
+
     Osdp::Packet OutputPacket;
-    OutputPacket.Header().ADDR = 1;
+    OutputPacket.Header().ADDR = GetNextDevice().addr;
     OutputPacket.Header().CTRL.CRC = 1;
     OutputPacket += {0x60};
-
-    int pollCtr = 0;
 
     OsdpApplicationReader.BindExternalParser([&](Osdp::Packet&& packet) {
       if (!RootEntry::Instance()->TaskOn())
@@ -84,20 +135,10 @@ int main(int argc, char** argv)
       if (packet.size() > 6)
         packet.print();
 
-      switch (OutputPacket.Header().ADDR)
-      {
-      case 2:
-        OutputPacket.Header().ADDR = 3;
-        break;
-      case 3:
-        OutputPacket.Header().ADDR = 2;
-        break;
-      default:
-        OutputPacket.Header().ADDR = 1;
-        break;
-      }
+      if (GetCurrDevice().delay)
+        std::this_thread::sleep_for(std::chrono::milliseconds(GetCurrDevice().delay));
 
-      //usleep(20000);
+      OutputPacket.Header().ADDR = GetNextDevice().addr;
 
       if (!packet)
       {
@@ -123,7 +164,6 @@ int main(int argc, char** argv)
       // printf("++++++ OSDP packet send\n");
 
       OsdpApplicationWriter.WriteData(OutputPacket);
-      pollCtr++;
     });
 
     // printf("++++++ OSDP packet send\n");

@@ -161,6 +161,7 @@ private:
     }
 
     size_t shiftInBuffer = 0;
+    size_t shiftInBufferLast = 0;
 
     while (1)
     {
@@ -169,6 +170,9 @@ private:
       auto res = ValidPacketLookup(&Buffer.Array[shiftInBuffer], Buffer.Size - shiftInBuffer);
       shiftInBuffer += res.shift;
 
+      PrintInvalidData(&Buffer.Array[shiftInBufferLast], shiftInBuffer - shiftInBufferLast,
+                       res.ok ? "invalid data~2: " : "invalid data~1: ");
+
       if (!res.ok)
         break;
 
@@ -176,6 +180,7 @@ private:
       const PacketHeader* currHeader = reinterpret_cast<const PacketHeader*>(&Buffer.Array[shiftInBuffer]);
       RunExternalCallbacks(reinterpret_cast<const char*>(currHeader), currHeader->LEN);
       shiftInBuffer += currHeader->LEN;
+      shiftInBufferLast = shiftInBuffer;
     }
 
     if (shiftInBuffer > Buffer.Size)
@@ -211,6 +216,19 @@ private:
     catch (std::exception& e)
     {
       PDEBUG("[%s] Parse data exception: %s\n", __PRETTY_FUNCTION__, e.what());
+    }
+  }
+
+  void PrintInvalidData(char* data, size_t read_bytes, const char* prefix = "")
+  {
+    if (read_bytes && !(read_bytes == 1 && data[0] == 0xff))
+    {
+      printf("%s", prefix);
+      for (int i = 0; i < read_bytes; i++)
+      {
+        printf("%02X ", static_cast<unsigned char>(data[i]));
+      }
+      printf("  [%lu]\n", read_bytes);
     }
   }
 
