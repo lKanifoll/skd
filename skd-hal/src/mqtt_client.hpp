@@ -38,6 +38,8 @@ public:
     if (rc == 0)
     {
       IsConnected = true;
+      if (OnConnectCallback)
+        OnConnectCallback();
     }
   }
 
@@ -74,6 +76,7 @@ public:
 
 public:
   std::function<void(const std::string& topic, const Json::Value& message)> OnMessageCallback = nullptr;
+  std::function<void()> OnConnectCallback = nullptr;
 
 private:
   bool IsConnected = false;

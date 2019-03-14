@@ -147,9 +147,10 @@ class Writer : protected virtual Base
 public:
   Writer()
   {
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
     Mqtt.OnMessageCallback =
         std::bind(&Writer::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
-    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+    Mqtt.OnConnectCallback = std::bind(&Writer::MqttOnConnectCallback, this);
   };
   virtual ~Writer()
   {
@@ -278,6 +279,11 @@ protected:
         PDEBUG("Error: %s\n", e.what());
       }
     }
+  }
+
+  void MqttOnConnectCallback()
+  {
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
   }
 
 private:
