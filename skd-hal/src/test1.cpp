@@ -111,7 +111,7 @@ int main(int argc, char** argv)
           }
           catch (std::exception& e)
           {
-            printf("Parse data error: %s\n", e.what());
+            fprintf(stderr, "Parse data error: %s\n", e.what());
           }
         }
       }
@@ -119,8 +119,8 @@ int main(int argc, char** argv)
 
     if (DeviceList.empty())
     {
-      printf("Not found any device in the configuration\n");
-      exit(0);
+      fprintf(stderr, "Not found any device in the configuration\n");
+      exit(1);
     }
 
     Osdp::Packet OutputPacket;
@@ -142,7 +142,7 @@ int main(int argc, char** argv)
 
       if (!packet)
       {
-        printf("An empty packet received\n");
+        fprintf(stderr, "An empty packet received\n");
         // packet.print();
         OsdpApplicationWriter.WriteData(OutputPacket);
         return;
@@ -150,7 +150,7 @@ int main(int argc, char** argv)
 
       if (packet.CtrlPrms().OutOfFlow)
       {
-        printf("An out-of-flow packed received\n");
+        fprintf(stderr, "An out-of-flow packed received\n");
         // packet.print();
         return;
       }
@@ -159,7 +159,7 @@ int main(int argc, char** argv)
       // printf("------ OSDP packet received [len = %lu]\n", size);
 
       static long int bCtr, pCtr;
-      fprintf(stderr, "%s%9lu /%9lu", bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size, ++pCtr);
+      printf("%s%9lu /%9lu", bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size, ++pCtr);
 
       // printf("++++++ OSDP packet send\n");
 

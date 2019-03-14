@@ -223,12 +223,12 @@ private:
   {
     if (read_bytes && !(read_bytes == 1 && data[0] == 0xff))
     {
-      printf("%s", prefix);
+      fprintf(stderr, "%s", prefix);
       for (int i = 0; i < read_bytes; i++)
       {
-        printf("%02X ", static_cast<unsigned char>(data[i]));
+        fprintf(stderr, "%02X ", static_cast<unsigned char>(data[i]));
       }
-      printf("  [%lu]\n", read_bytes);
+      fprintf(stderr, "  [%lu]\n", read_bytes);
     }
   }
 
