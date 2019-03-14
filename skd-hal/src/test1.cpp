@@ -132,6 +132,8 @@ int main(int argc, char** argv)
       if (!RootEntry::Instance()->TaskOn())
         return;
 
+      usleep(0);
+      
       if (packet.size() > 6)
         packet.print();
 
@@ -143,7 +145,6 @@ int main(int argc, char** argv)
       if (!packet)
       {
         fprintf(stderr, "An empty packet received\n");
-        // packet.print();
         OsdpApplicationWriter.WriteData(OutputPacket);
         return;
       }
@@ -151,17 +152,13 @@ int main(int argc, char** argv)
       if (packet.CtrlPrms().OutOfFlow)
       {
         fprintf(stderr, "An out-of-flow packed received\n");
-        // packet.print();
         return;
       }
 
       size_t size = packet.size();
-      // printf("------ OSDP packet received [len = %lu]\n", size);
 
-      static long int bCtr, pCtr;
-      //printf("%s%9lu /%9lu", bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size, ++pCtr);
-
-      // printf("++++++ OSDP packet send\n");
+      //static long int bCtr, pCtr;
+      //fprintf(stderr, "%s%9lu /%9lu", bCtr ? "" : "", bCtr += size, ++pCtr);
 
       OsdpApplicationWriter.WriteData(OutputPacket);
     });
