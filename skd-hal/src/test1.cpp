@@ -159,7 +159,7 @@ int main(int argc, char** argv)
       // printf("------ OSDP packet received [len = %lu]\n", size);
 
       static long int bCtr, pCtr;
-      printf("%s%9lu /%9lu", bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size, ++pCtr);
+      //printf("%s%9lu /%9lu", bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size, ++pCtr);
 
       // printf("++++++ OSDP packet send\n");
 
