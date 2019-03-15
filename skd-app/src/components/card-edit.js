@@ -66,7 +66,7 @@ export default class CardEdit {
   view() {
     // Input fields
     const components = this.fields_.map(field => {
-      return m('div', { class: 'input-group' }, [
+      return m('.input-group.mb-2', [
         m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: field.name }, field.name)),
         m('input', {
           type: 'text',

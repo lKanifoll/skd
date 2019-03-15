@@ -133,7 +133,7 @@ export default class Employee {
   createPersonView() {
     return m('person', [
       m('#status_container'),
-      // m('div', { class: 'input-group' }, [
+      // m('.input-group.mb-2', [
       //   m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'uuid' }, 'Идентификатор')),
       //   m('input', {
       //     type: 'text',
@@ -143,7 +143,7 @@ export default class Employee {
       //     'aria-label': 'uuid',
       //     'aria-describedby': 'uuid' })
       // ]),
-      m('div', { class: 'input-group' }, [
+      m('.input-group.mb-2', [
         m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'surname' }, 'Фамилия')),
         m('input', {
           type: 'text',
@@ -153,7 +153,7 @@ export default class Employee {
           'aria-label': 'surname',
           'aria-describedby': 'surname' })
       ]),
-      m('div', { class: 'input-group' }, [
+      m('.input-group.mb-2', [
         m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'name' }, 'Имя')),
         m('input', {
           type: 'text',
@@ -163,7 +163,7 @@ export default class Employee {
           'aria-label': 'name',
           'aria-describedby': 'name' })
       ]),
-      m('div', { class: 'input-group' }, [
+      m('.input-group.mb-2', [
         m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'second_name' }, 'Отчество')),
         m('input', {
           type: 'text',
@@ -173,7 +173,7 @@ export default class Employee {
           'aria-label': 'second_name',
           'aria-describedby': 'second_name' })
       ]),
-      m('div', { class: 'input-group' }, [
+      m('.input-group.mb-2', [
         m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'position' }, 'Должность')),
         m('input', {
           type: 'text',
@@ -183,7 +183,7 @@ export default class Employee {
           'aria-label': 'position',
           'aria-describedby': 'position' })
       ]),
-      m('div', { class: 'input-group' }, [
+      m('.input-group.mb-2', [
         m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'department' }, 'Подразделение')),
         m('input', {
           type: 'text',
@@ -193,18 +193,16 @@ export default class Employee {
           'aria-label': 'department',
           'aria-describedby': 'department' })
       ]),
-      m('div', { class: 'input-group', id: 'select_access_profile_container' }),
-      m('div', { class: 'input-group', id: 'select_access_point_container' }),
-      m('br'),
-      m('button', { class: 'btn btn-outline-dark', onclick: () => { this.saveEmployee() } }, 'Сохранить'),
+      m('.input-group.mb-2#select_access_profile_container'),
+      m('.input-group.mb-4#select_access_point_container'),
+      m('button.btn.btn-outline-dark', { onclick: () => { this.saveEmployee() } }, 'Сохранить'),
     ])
   }
 
   createProfileSelect() {
-    return m('div', { class: 'input-group' }, [
+    return m('.input-group.mb-2', [
       m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'access_profile' }, 'Профиль доступа')),
-      m('select', {
-        class: 'form-control',
+      m('select.form-control', {
         oninput: m.withAttr('value', value => {
           this.employee_.access_profile = value
         }),
@@ -235,8 +233,8 @@ export default class Employee {
           )
         })
       ]),
-      m('div', { class: 'input-group' }, [
-        m('div', { class: 'input-group-prepend' }, [
+      m('.input-group', [
+        m('.input-group-prepend', [
           m('button', {
             class: 'btn btn-outline-success',
             type: 'button',
@@ -274,14 +272,14 @@ export default class Employee {
 
   view() {
     return m('employee_edit', [
-      m('div', { class: 'card-body' }, [
-        m('h5', { class: 'card-title' }, 'Личные данные сотрудника'),
+      m('.card-body', [
+        m('h5.card-title', 'Личные данные сотрудника'),
         this.createPersonView(),
       ]),
       // Cards
       this.createCardsView(),
-      m('div', { class: 'card-body' }, [
-        m('button', { class: 'btn btn-outline-danger', 'data-toggle': 'modal', 'data-target': '#deleteDialog', onclick: () => {
+      m('.card-body', [
+        m('button.btn.btn-outline-danger', { 'data-toggle': 'modal', 'data-target': '#deleteDialog', onclick: () => {
           this.deleteDialog_ = m(ConfirmDialog, {
             question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
             on_confirm_cb: () => { this.confirmDelete() },

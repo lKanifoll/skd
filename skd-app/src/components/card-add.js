@@ -1,6 +1,7 @@
 'use strict'
 import m from 'mithril'
 import CardModel from '../models/card'
+import Util from '../util'
 
 class CardForm {
   constructor() {
@@ -37,38 +38,45 @@ class CardForm {
       m('p', { class: 'h3 text-center' }, 'Добавить карту'),
       m('div', { class: 'form-group' }, [
         m('label', { for: 'card_code' }, 'Код карты'),
-        m('input', {
+        m('input#card_code', {
           type: 'text',
           class: 'form-control',
-          id: 'card_code',
           placeholder: 'Введите код карты',
           value: this.card_.code,
-          oninput: m.withAttr('value', (value) => { this.card_.code = value })
+          oninput: m.withAttr('value', value => {
+            if (Util.validateInt(value)) {
+              this.card_.code = value
+            }
+          })
         })
       ]),
-      m('div', { class: 'form-group' }, [
+      m('.form-group', [
         m('label', { for: 'card_privilege' }, 'Уровень привилегий'),
-        m('input', {
+        m('input#card_privilege', {
           type: 'text',
           class: 'form-control',
-          id: 'card_privilege',
           placeholder: 'Введите уровень привилегий',
           value: this.card_.privilege,
-          oninput: m.withAttr('value', (value) => { this.card_.privilege = value })
+          oninput: m.withAttr('value', value => {
+            if (Util.validateInt(value)) {
+              this.card_.privilege = value
+            }
+          })
         })
       ]),
-      m('div', { class: 'form-group' }, [
+      m('.form-group', [
         m('label', { for: 'card_comment' }, 'Описание'),
-        m('input', {
+        m('input#card_comment', {
           type: 'text',
           class: 'form-control',
-          id: 'card_comment',
           placeholder: 'Введите описание',
           value: this.card_.comment,
-          oninput: m.withAttr('value', (value) => { this.card_.comment = value })
+          oninput: m.withAttr('value', value => {
+            this.card_.comment = value
+          })
         })
       ]),
-      m('button', { class: 'btn btn-outline-dark', onclick: () => { this.createCard() } }, 'Добавить')
+      m('button.btn.btn-outline-dark', { onclick: () => { this.createCard() } }, 'Добавить')
     ])
   }
 }

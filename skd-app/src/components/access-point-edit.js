@@ -93,18 +93,18 @@ export default class AccessPointEdit {
   }
 
   createDevicesSelect() {
-    if (this.nonReaders_.length) {
+    if (!this.selectedSubdev_ && this.nonReaders_.length) {
       this.selectedSubdev_ = this.nonReaders_[0]
     }
 
     return m('.input-group', [
       m('select.form-control', { oninput: m.withAttr('value', value => {
           this.selectedSubdev_ = this.nonReaders_.find(subdev => subdev.id === value)
-        }) }, [
-        this.nonReaders_.map((subdev, idx) => {
-          return m('option', { key: `non-reader-${subdev.id}`, selected: idx === 0, value: subdev.id }, subdev.description)
+        }) },
+        this.nonReaders_.map(subdev => {
+          return m('option', { key: `non-reader-${subdev.id}`, selected: this.selectedSubdev_.id === subdev.id, value: subdev.id }, subdev.description)
         })
-      ]),
+      ),
       m('.input-group-append', m('button.btn.btn-outline-dark', {
         type: 'button',
         onclick: () => {
@@ -113,6 +113,10 @@ export default class AccessPointEdit {
             this.selectedSubdev_.access_point = this.point_.uuid
             this.nonReaders_ = this.nonReaders_.filter(subdev => subdev.id !== this.selectedSubdev_.id)
             this.attachedSubdevs_.push(this.selectedSubdev_)
+            this.selectedSubdev_ = null
+            if (this.nonReaders_.length) {
+              this.selectedSubdev_ = this.nonReaders_[0]
+            }
           }
         }
       }, 'Прикрепить'))
@@ -165,9 +169,9 @@ export default class AccessPointEdit {
             })
           ),
           m('.input-group',
-            // Selects
+            // Readres selects
             this.selects_.map(select => {
-              return m('.input-group', [
+              return m('.input-group.mb-1', [
                 m('.input-group-prepend', { key: select.prop }, m('span.input-group-text', select.name)),
                 m('select.form-control', {
                   id: `select_${select.prop}`,
