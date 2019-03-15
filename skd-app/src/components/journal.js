@@ -240,6 +240,12 @@ export default class Journal {
     ])
   }
 
+  onremove() {
+    if (this.timerId_) {
+      clearInterval(this.timerId_)
+    }
+  }
+
   view() {
     return m('journal', [
       m('#journal_status_container'),

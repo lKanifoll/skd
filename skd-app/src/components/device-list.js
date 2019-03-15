@@ -78,8 +78,7 @@ export default class DeviceList {
   createDeviceInput(device) {
     return [
       m('div', [
-        // m('p.h6.mb-2', device.name),
-        m('.input-group', [
+        m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Имя')),
           m('input.form-control', {
             type: 'text',
@@ -158,6 +157,7 @@ export default class DeviceList {
     })
     return m('device_list', [
       m('#status_container'),
+      m('h3.text-center.mb-2', 'Доступные устройства'),
       cards
     ])
   }
