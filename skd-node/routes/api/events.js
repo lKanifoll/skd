@@ -9,12 +9,12 @@ router.get('/', (req, res) => {
   const log = intel.getLogger('REST.API.EVENTS.GET')
 
   const from = new Date(req.query.from)
-  let to     = new Date()
+  let to     = '+inf'
   if (req.query.to) {
-    to = new Date(req.query.to)
+    to = new Date(req.query.to).getTime()
   }
-  log.debug(`Getting events from ${from.toLocaleString()} to ${to.toLocaleString()}`)
-  req.EventModel.findByTimeInterval(from.getTime(), to.getTime())
+  log.debug(`Getting events from ${from.toLocaleString()} to ${to}`)
+  req.EventModel.findByTimeInterval(from.getTime(), to)
     .then(events => {
       log.debug(`Sending ${events.length} events`)
       res.status(200).json(events.map(event => event.json()))

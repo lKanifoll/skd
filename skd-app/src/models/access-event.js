@@ -10,7 +10,7 @@ export default class AccessEventModel {
   static find(from, to) {
     cache = []
     latestTime = new Date(0)
-    return m.request({ method: 'GET', url: `/api/v1/access_events`, data: { from: from.getTime(), to: to.getTime() } })
+    return m.request({ method: 'GET', url: `/api/v1/access_events`, data: { from: from.getTime() } })
       .then(events => {
         cache = events.map(event => {
           const model = new AccessEventModel(event)
@@ -27,7 +27,7 @@ export default class AccessEventModel {
   }
 
   static findMore(from, to) {
-    return m.request({ method: 'GET', url: `/api/v1/access_events`, data: { from: from.getTime(), to: to.getTime() } })
+    return m.request({ method: 'GET', url: `/api/v1/access_events`, data: { from: from.getTime() } })
       .then(events => {
         const models = events.map(event => new AccessEventModel(event))
         models.reverse().forEach(model => {
