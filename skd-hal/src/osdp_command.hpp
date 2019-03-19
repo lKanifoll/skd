@@ -90,41 +90,49 @@ protected:
 
   // clang-format off
   const std::map<CmdType, std::set<RepType>> CmdReqAccordances = {
-    {CmdType::POLL,     {RepType::ACK, RepType::NAK, RepType::LSTATR, RepType::ISTATR, RepType::OSTATR,
+    {CmdType::POLL,     {RepType::NAK, RepType::BUSY, RepType::ACK, RepType::LSTATR, RepType::ISTATR, RepType::OSTATR,
                          RepType::RSTATR, RepType::RAW, RepType::FMT, RepType::KEYPPAD, RepType::BIOREADR, RepType::BIOMATCHR}},
-    {CmdType::ID,       {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::CAP,      {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::DIAG,     {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::LSTAT,    {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::ISTAT,    {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::OSTAT,    {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::RSTAT,    {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::OUT,      {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::LED,      {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::BUZ,      {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::TEXT,     {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::TDSET,    {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::COMSET,   {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::DATA,     {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::PROMPT,   {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::BIOREAD,  {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::BIOMATCH, {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::KEYSET,   {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::CHLNG,    {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::SCRYPT,   {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::ABORT,    {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::MAXREPLY, {RepType::ACK, RepType::NAK, RepType::BUSY}},
-    {CmdType::MFG,      {RepType::ACK, RepType::NAK, RepType::BUSY}},
+    {CmdType::ID,       {RepType::NAK, RepType::BUSY, RepType::PDID}},
+    {CmdType::CAP,      {RepType::NAK, RepType::BUSY, RepType::PDCAP}},
+    {CmdType::DIAG,     {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::LSTAT,    {RepType::NAK, RepType::BUSY, RepType::LSTATR}},
+    {CmdType::ISTAT,    {RepType::NAK, RepType::BUSY, RepType::ISTATR}},
+    {CmdType::OSTAT,    {RepType::NAK, RepType::BUSY, RepType::OSTATR}},
+    {CmdType::RSTAT,    {RepType::NAK, RepType::BUSY, RepType::RSTATR}},
+    {CmdType::OUT,      {RepType::NAK, RepType::BUSY, RepType::ACK, RepType::OSTATR}},
+    {CmdType::LED,      {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::BUZ,      {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::TEXT,     {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::TDSET,    {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::COMSET,   {RepType::NAK, RepType::BUSY, RepType::COM}},
+    {CmdType::DATA,     {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::PROMPT,   {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::BIOREAD,  {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::BIOMATCH, {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::KEYSET,   {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::CHLNG,    {RepType::NAK, RepType::BUSY, RepType::CCRYPT}},
+    {CmdType::SCRYPT,   {RepType::NAK, RepType::BUSY, RepType::RMAC_I}},
+    {CmdType::ABORT,    {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::MAXREPLY, {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::MFG,      {RepType::NAK, RepType::BUSY, RepType::ACK, RepType::MFGREP}},
   };
   // clang-format on
 
   int CheckIfValidReplyCode(CmdType cCode, RepType rCode)
   {
-    switch (cCode)
+    auto cRes = CmdReqAccordances.find(cCode);
+    if (cRes != CmdReqAccordances.end())
     {
-    case CmdType::POLL:
-      break;
+      auto& rList = (*cRes).second;
+      auto rRes = rList.find(rCode);
+      if (rRes != rList.end())
+      {
+        return 0;
+      }
     }
+
+    PDEBUG("The accordance is not found [%02X <-> %02X]\n", static_cast<int>(cCode), static_cast<int>(rCode));
+    return 1;
   }
 
 private:
