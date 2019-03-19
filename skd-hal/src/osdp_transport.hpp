@@ -349,7 +349,7 @@ protected:
       SyncData.WriteComplete = true;
     }
     SyncData.Cond.notify_one();
-    std::this_thread::yield(); // Reschedule threads immediately
+    ConditionalWait([&] { return !SyncData.StartWrite; });
   }
 
   virtual void WriteDataEx(Packet& packet) override
@@ -368,7 +368,7 @@ protected:
       SyncData.StartWrite = true;
       SyncData.WriteComplete = false;
     }
-    SyncData.Cond.notify_one();
+    SyncData.Cond.notify_all();
     Writer::WriteDataEx(packet);
   }
 
@@ -395,24 +395,25 @@ protected:
   {
     while (BackgroundThreadRun)
     {
-      BackgroundSleep([&] { return !BackgroundThreadRun || SyncData.StartWrite; });
+      ConditionalWait([&] { return !BackgroundThreadRun || SyncData.StartWrite; });
 
       std::unique_lock<std::mutex> lk(SyncData.CondMutex);
 
       if (SyncData.StartWrite)
       {
-        SyncData.StartWrite = false;
         if (false == SyncData.Cond.wait_for(
                          lk, std::chrono::milliseconds(SyncData.RwDelayTimeoutMs + SyncData.IncomingExceptionDelayMs),
                          [&] { return SyncData.WriteComplete; }))
         {
           WriteDataFailure();
         }
+        SyncData.StartWrite = false;
+        SyncData.Cond.notify_all();
       }
     }
   }
 
-  template <typename _Tboolexpression> void BackgroundSleep(_Tboolexpression exp)
+  template <typename _Tboolexpression> void ConditionalWait(_Tboolexpression exp)
   {
     std::unique_lock<std::mutex> lk(SyncData.CondMutex);
     SyncData.Cond.wait(lk, exp);
