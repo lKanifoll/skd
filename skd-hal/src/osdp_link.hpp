@@ -1,6 +1,6 @@
 /**
- * @file     osdp_mediaaccess.hpp
- * @brief    OSDP media access layer
+ * @file     osdp_link.hpp
+ * @brief    OSDP link layer
  * @details  This layer ensures OSDP-data intergity.
  *  It contains algorithms for lookup valid OSDP packets in an incoming data stream.
  *  Copyright (c) 2019 RVI
@@ -24,7 +24,7 @@
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
-namespace MediaAccess
+namespace Link
 {
 //-------------------------------------------------------------------------------------------------
 template <size_t InternalBufferSize = 4096> class Reader
@@ -321,7 +321,7 @@ private:
 };
 
 //-------------------------------------------------------------------------------------------------
-} // namespace MediaAccess
+} // namespace Link
 } // namespace Osdp
 
 //-------------------------------------------------------------------------------------------------

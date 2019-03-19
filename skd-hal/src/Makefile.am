@@ -12,7 +12,7 @@ skd_hal_SOURCES = \
   advanced/entry_point.hpp \
   runtime/task_config.cpp runtime/task_config.h \
   serial_port.hpp \
-  osdp_mediaaccess.hpp \
+  osdp_link.hpp \
   osdp_transport.hpp \
   osdp_command.hpp \
   osdp_application.hpp \
@@ -24,7 +24,7 @@ skd_test1_SOURCES = \
   advanced/entry_point.hpp \
   runtime/task_config.cpp runtime/task_config.h \
   serial_port.hpp \
-  osdp_mediaaccess.hpp \
+  osdp_link.hpp \
   osdp_transport.hpp \
   osdp_command.hpp \
   osdp_application.hpp \

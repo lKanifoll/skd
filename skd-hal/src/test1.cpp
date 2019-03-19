@@ -16,7 +16,7 @@
 
 #include "osdp_application.hpp"
 #include "osdp_command.hpp"
-#include "osdp_mediaaccess.hpp"
+#include "osdp_link.hpp"
 #include "osdp_transport.hpp"
 #include "serial_port.hpp"
 
@@ -43,18 +43,18 @@ int main(int argc, char** argv)
   SerialPort<spInputBuffer> SerialPortInst;
   if (0 == SerialPortInst.Start(jsonSPConfValue))
   {
-    Osdp::MediaAccess::Reader<trInputBuffer> OsdpMediaReader;
-    Osdp::MediaAccess::Writer OsdpMediaWriter;
+    Osdp::Link::Reader<trInputBuffer> OsdpLinkReader;
+    Osdp::Link::Writer OsdpLinkWriter;
 
-    Osdp::BindInput(SerialPortInst, OsdpMediaReader);
-    Osdp::BindOutput(OsdpMediaWriter, SerialPortInst);
+    Osdp::BindInput(SerialPortInst, OsdpLinkReader);
+    Osdp::BindOutput(OsdpLinkWriter, SerialPortInst);
 
     Osdp::Transport::Common OsdpTransportCommon;
     Osdp::Transport::Reader& OsdpTransportReader = OsdpTransportCommon;
     Osdp::Transport::Writer& OsdpTransportWriter = OsdpTransportCommon;
 
-    Osdp::BindInput(OsdpMediaReader, OsdpTransportReader);
-    Osdp::BindOutput(OsdpTransportWriter, OsdpMediaWriter);
+    Osdp::BindInput(OsdpLinkReader, OsdpTransportReader);
+    Osdp::BindOutput(OsdpTransportWriter, OsdpLinkWriter);
 
     Osdp::Command::Common OsdpCommandCommon;
     Osdp::Command::Reader& OsdpCommandReader = OsdpCommandCommon;
