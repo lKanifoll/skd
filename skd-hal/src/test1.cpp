@@ -132,8 +132,6 @@ int main(int argc, char** argv)
       if (!RootEntry::Instance()->TaskOn())
         return;
 
-      usleep(0);
-      
       if (packet.size() > 6)
         packet.print();
 

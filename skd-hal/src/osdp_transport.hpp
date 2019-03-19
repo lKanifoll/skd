@@ -349,6 +349,7 @@ protected:
       SyncData.WriteComplete = true;
     }
     SyncData.Cond.notify_one();
+    std::this_thread::yield(); // Reschedule threads immediately
   }
 
   virtual void WriteDataEx(Packet& packet) override
@@ -396,24 +397,15 @@ protected:
     {
       BackgroundSleep([&] { return !BackgroundThreadRun || SyncData.StartWrite; });
 
-      bool startWrite = false;
+      std::unique_lock<std::mutex> lk(SyncData.CondMutex);
 
+      if (SyncData.StartWrite)
       {
-        std::lock_guard<std::mutex> lk(SyncData.CondMutex);
-        if (startWrite = SyncData.StartWrite)
-        {
-          SyncData.StartWrite = false;
-        }
-      }
-
-      if (startWrite)
-      {
-        std::unique_lock<std::mutex> lk(SyncData.CondMutex);
+        SyncData.StartWrite = false;
         if (false == SyncData.Cond.wait_for(
                          lk, std::chrono::milliseconds(SyncData.RwDelayTimeoutMs + SyncData.IncomingExceptionDelayMs),
                          [&] { return SyncData.WriteComplete; }))
         {
-          PDEBUG("Send data timeout\n");
           WriteDataFailure();
         }
       }
