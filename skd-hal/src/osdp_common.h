@@ -27,6 +27,7 @@ int CheckPacketIntegrity(const void* data, size_t size);
 int IsValidPacketHeader(const void* data);
 
 uint64_t GetTickCountMs();
+uint64_t GetTimestampMs();
 
 //-------------------------------------------------------------------------------------------------
 constexpr uint8_t PacketMarker = 0x53;

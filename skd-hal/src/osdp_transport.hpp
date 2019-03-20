@@ -139,6 +139,7 @@ public:
 
   void WriteData(Packet& ref)
   {
+    std::lock_guard<std::mutex> writeLock(WriteMutex);
     WriteDataEx(ref);
   }
 
@@ -170,6 +171,7 @@ private:
 
 private:
   std::function<void(const Packet& ref)> ExternalWriterCallback = nullptr;
+  std::mutex WriteMutex;
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -221,14 +223,12 @@ protected:
 
   virtual void WriteDataEx(Packet& packet) override
   {
-    std::unique_lock<std::mutex> writeLock(SyncData.WriteMutex, std::defer_lock);
     if (packet.CtrlPrms().OutOfFlow)
     {
       Writer::WriteDataEx(packet);
       return;
     }
 
-    writeLock.lock();
     {
       std::lock_guard<std::mutex> lk(SyncData.CtrMutex);
       SyncData.SendCounter++;
@@ -311,7 +311,6 @@ private:
 
   struct
   {
-    std::mutex WriteMutex;
     std::mutex CtrMutex;
     int SendCounter = 0;
     int RecvCounter = 0;
@@ -354,15 +353,12 @@ protected:
 
   virtual void WriteDataEx(Packet& packet) override
   {
-    std::unique_lock<std::mutex> writeLock(SyncData.WriteMutex, std::defer_lock);
-
     if (packet.CtrlPrms().OutOfFlow)
     {
       Writer::WriteDataEx(packet);
       return;
     }
 
-    writeLock.lock();
     {
       std::lock_guard<std::mutex> lk(SyncData.CondMutex);
       SyncData.StartWrite = true;
@@ -436,7 +432,6 @@ private:
 
   struct
   {
-    std::mutex WriteMutex;
     std::mutex CondMutex;
     std::condition_variable Cond;
     bool WriteComplete = false;

@@ -198,20 +198,50 @@ public:
     return std::string::end();
   }
 
-  unsigned char& operator[](size_t idx)
+  inline unsigned char& operator[](size_t idx)
   {
     unsigned char* value = reinterpret_cast<unsigned char*>(&std::string::operator[](idx + sizeof(_PacketHeader)));
     return *value;
   }
 
-  const unsigned char& operator[](size_t idx) const
+  inline const unsigned char& operator[](size_t idx) const
   {
-    const unsigned char* value = reinterpret_cast<const unsigned char*>(&std::string::operator[](idx + sizeof(_PacketHeader)));
+    const unsigned char* value =
+        reinterpret_cast<const unsigned char*>(&std::string::operator[](idx + sizeof(_PacketHeader)));
     return *value;
   }
 };
 
-using Packet = ProtectedPacket;
+class NotEncryptedPacket : public ProtectedPacket
+{
+public:
+  inline unsigned char CMND()
+  {
+    return operator[](0);
+  }
+
+  inline unsigned char REPLY()
+  {
+    return operator[](0);
+  }
+
+  inline unsigned char DATA(size_t idx)
+  {
+    return operator[](1 + idx);
+  }
+
+  inline const unsigned char* DATA()
+  {
+    return &operator[](1);
+  }
+
+  inline size_t SizeofDATA()
+  {
+    return std::string::size() - sizeof(_PacketHeader) - 1;
+  }
+};
+
+using Packet = NotEncryptedPacket;
 
 //-------------------------------------------------------------------------------------------------
 } // namespace Osdp

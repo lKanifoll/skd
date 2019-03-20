@@ -32,7 +32,7 @@ class Base
 public:
   struct DeviceState
   {
-    CmdType LastSendCmdType;
+    uint8_t LastSendCmdType;
   };
 
 public:
@@ -65,12 +65,41 @@ public:
   {
     if (!packet)
     {
-      PDEBUG("Eempty packet\n");
+      PDEBUG("PD Reply timeout\n");
+      return RunExternalParser(std::move(packet));
     }
 
     if (packet.CtrlPrms().OutOfFlow)
     {
       PDEBUG("Out-of-flow packet\n");
+      return RunExternalParser(std::move(packet));
+    }
+
+    auto ADDR = packet.Header().ADDR;
+    auto CMND = State.Device[ADDR].LastSendCmdType;
+    auto REPLY = packet.REPLY();
+
+    if (CheckIfValidReplyCode(static_cast<CmdType>(CMND), static_cast<RepType>(REPLY)))
+    {
+      PDEBUG("Invalid reply code [%02X -> %02X]\n", CMND, REPLY);
+      packet.print();
+      return RunExternalParser(Packet());
+    }
+
+    switch (static_cast<RepType>(REPLY))
+    {
+    case RepType::NAK:
+    {
+      PDEBUG("Negative Acknowledge\n", CMND, REPLY);
+      return RunExternalParser(Packet());
+    }
+    break;
+    case RepType::BUSY:
+    {
+      PDEBUG("PD Busy Reply\n");
+      return RunExternalParser(Packet());
+    }
+    break;
     }
 
     RunExternalParser(std::move(packet));
@@ -163,9 +192,10 @@ public:
       return;
     }
 
-    State.Device[packet.Header().ADDR].LastSendCmdType = static_cast<CmdType>(packet[0]);
-    // PDEBUG("State.Device[packet.Header().ADDR].LastSendCmdType = %02X\n",
-    // State.Device[packet.Header().ADDR].LastSendCmdType);
+    auto ADDR = packet.Header().ADDR;
+    auto CMND = packet.CMND();
+
+    State.Device[ADDR].LastSendCmdType = CMND;
     ExternalWriterCallback(packet);
   }
 

@@ -165,7 +165,6 @@ private:
 
     while (1)
     {
-      PDEBUG(">1 shiftInBuffer = %lu\n", shiftInBuffer);
       // 1. Lookup valid OSDP packet
       auto res = ValidPacketLookup(&Buffer.Array[shiftInBuffer], Buffer.Size - shiftInBuffer);
       shiftInBuffer += res.shift;

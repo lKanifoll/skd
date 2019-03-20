@@ -69,25 +69,28 @@ public:
       return;
     }
 
-    switch (static_cast<RepType>(packet[0]))
+    auto REPLY = packet.REPLY();
+    auto DATA = packet.DATA();
+
+    switch (static_cast<RepType>(REPLY))
     {
     case RepType::RAW:
     {
-      const uint8_t readerNumber = packet[1];
-      const uint8_t formatCode = packet[2];
-      const uint16_t bitCount = packet[3] | (packet[4] << 8);
+      const uint8_t readerNumber = DATA[0];
+      const uint8_t formatCode = DATA[1];
+      const uint16_t bitCount = DATA[2] | (DATA[3] << 8);
       if (bitCount == 26)
       {
         if (formatCode == 0x01)
         {
-          uint32_t cardCode = packet[8] | (packet[7] << 8) | (packet[6] << 16) | (packet[5] << 24);
+          uint32_t cardCode = DATA[7] | (DATA[6] << 8) | (DATA[5] << 16) | (DATA[4] << 24);
           cardCode >>= 7;
           cardCode &= 0x00FFFFFF;
           PDEBUG("cardCode: %u [%08X]\n", cardCode, cardCode);
 
           {
             Json::Value newEvent;
-            newEvent["timestamp"] = std::to_string(GetTickCountMs());
+            newEvent["timestamp"] = std::to_string(GetTimestampMs());
             newEvent["type"] = "CARD READ";
             newEvent["data"] = cardCode;
             newEvent["device_addr"] = std::to_string(packet.Header().ADDR);
@@ -117,7 +120,7 @@ public:
     break;
     default:
     {
-      PDEBUG("Temporary unsupported packet type [%02X]\n", packet[0]);
+      PDEBUG("Temporary unsupported packet type [%02X]\n", REPLY);
     }
     break;
     }
@@ -163,7 +166,7 @@ public:
     if (!packet)
       return;
 
-    if (packet[0] == static_cast<unsigned char>(CmdType::POLL))
+    if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL))
     {
       if (!OutPacketsList.empty())
       {

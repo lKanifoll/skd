@@ -8,17 +8,16 @@
 //-------------------------------------------------------------------------------------------------
 #include "runtime/task_config.h"
 
-#include <thread>
-
-#include <fstream>
-#include <iostream>
-#include <type_traits>
-
 #include "osdp_application.hpp"
 #include "osdp_command.hpp"
 #include "osdp_link.hpp"
 #include "osdp_transport.hpp"
 #include "serial_port.hpp"
+
+#include <fstream>
+#include <iostream>
+#include <thread>
+#include <type_traits>
 
 //-------------------------------------------------------------------------------------------------
 int main(int argc, char** argv)
@@ -155,8 +154,8 @@ int main(int argc, char** argv)
 
       size_t size = packet.size();
 
-      //static long int bCtr, pCtr;
-      //fprintf(stderr, "%s%9lu /%9lu", bCtr ? "" : "", bCtr += size, ++pCtr);
+      // static long int bCtr, pCtr;
+      // fprintf(stderr, "%s%9lu /%9lu", bCtr ? "" : "", bCtr += size, ++pCtr);
 
       OsdpApplicationWriter.WriteData(OutputPacket);
     });
@@ -166,7 +165,7 @@ int main(int argc, char** argv)
 
     while (RootEntry::Instance()->TaskOn())
     {
-      sleep(1);
+      std::this_thread::sleep_for(std::chrono::seconds(1));
     }
 
     SerialPortInst.Stop();

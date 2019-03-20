@@ -110,6 +110,14 @@ int IsValidPacketHeader(const void* data)
 uint64_t GetTickCountMs()
 {
   using u64ms = std::chrono::duration<uint64_t, std::milli>;
+  u64ms ms = std::chrono::duration_cast<u64ms>(std::chrono::steady_clock::now().time_since_epoch());
+  return ms.count();
+}
+
+//-------------------------------------------------------------------------------------------------
+uint64_t GetTimestampMs()
+{
+  using u64ms = std::chrono::duration<uint64_t, std::milli>;
   u64ms ms = std::chrono::duration_cast<u64ms>(std::chrono::system_clock::now().time_since_epoch());
   return ms.count();
 }
