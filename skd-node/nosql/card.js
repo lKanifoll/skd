@@ -179,7 +179,7 @@ class CardModel {
    * @returns {Promise<CardModel.AffectedUser>|Promise} if user was affected -
    * promise with {CardModel.AffectedUser}, otherwise - empty promise
    */
-  async create() {
+  create() {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/create.lua')
       if (sha) {

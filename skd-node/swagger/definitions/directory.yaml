@@ -1,0 +1,15 @@
+type: object
+required:
+- name
+- value_type
+- values
+properties:
+  name:
+    type: string
+  value_type:
+    type: string
+    enum: [string, integer]
+  values:
+    type: array
+    items:
+      type: string

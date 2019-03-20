@@ -19,7 +19,6 @@
     "@types/redis": "^2.8.8",
     "@types/swagger-express-middleware": "^1.0.9",
     "@types/validator": "^9.4.3",
-    "body-parser": "^1.18.3",
     "config": "^3.0.0",
     "express": "^4.16.4",
     "glob": "^7.1.3",
