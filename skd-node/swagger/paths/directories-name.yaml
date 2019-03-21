@@ -33,7 +33,7 @@ put:
   - name: directory
     in: body
     required: true
-    type:
+    schema:
       $ref: '../definitions/directory.yaml'
   responses:
     200:

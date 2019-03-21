@@ -84,7 +84,9 @@ describe('directories', () => {
 
   it('should modify directory on /api/v1/directories/<name> PUT', done => {
     testDir.values.push('new_value')
-    chai.request(server).put(`/api/v1/directories/${testDir.name}`).send(testDir1).end((err, res) => {
+    const name = testDir.name
+    testDir.name = 'New test name'
+    chai.request(server).put(`/api/v1/directories/${name}`).send(testDir).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -104,8 +106,8 @@ describe('directories', () => {
       res.should.json
       res.body.should.be.a('array')
       res.body.length.should.equal(2)
-      res.body[0].should.deep.equal(testDir)
-      res.body[1].should.deep.equal(testDir1)
+      res.body[1].should.deep.equal(testDir)
+      res.body[0].should.deep.equal(testDir1)
       done()
     })
   })
