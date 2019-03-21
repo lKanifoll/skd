@@ -5,7 +5,11 @@ import SubdeviceModel from './subdevice'
 export default class DeviceModel {
   static loadAll() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'GET', url: '/api/v1/devices', extract: xhr => { return { status: xhr.status, body: JSON.parse(xhr.responseText) } } })
+      m.request({
+        method: 'GET',
+        url: '/api/v1/devices',
+        extract: xhr => { return { status: xhr.status, body: JSON.parse(xhr.responseText) } }
+      })
         .then(res => {
           resolve(res.body.map(device => { return new DeviceModel(device) }))
         })

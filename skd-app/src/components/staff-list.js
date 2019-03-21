@@ -32,7 +32,7 @@ class StaffList {
       const button = document.getElementById('search_button')
       button.setAttribute('disabled', 'disabled')
       m.mount(button, {
-        view: () => m('span', { class: 'spinner-grow spinner-grow-sm', role: 'status' })
+        view: () => m('span.spinner-grow.spinner-grow-sm', { role: 'status' })
       })
     } else {
       const button = document.getElementById('search_button')

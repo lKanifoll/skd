@@ -37,5 +37,6 @@ m.route(document.body, '/cards', {
   '/schedules': SchedulesView,
   '/schedules/create': SchedulesCreateView,
   '/schedules/:uuid': ScheduleView,
-  '/admin': AdminView
+  '/admin': AdminView,
+  '/admin/:submenu': AdminView
 })

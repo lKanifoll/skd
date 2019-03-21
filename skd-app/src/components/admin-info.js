@@ -11,12 +11,12 @@ export default class Admin {
   drawChart(info) {
     if (this.chart_) { this.chart_.destroy() }
     m.render(document.getElementById('load_chart'), m('canvas#canvas_area', {
+      height: 100,
       oncreate: vnode => {
         const ctx = vnode.dom.getContext('2d')
         this.chart_ = new Chart(ctx, {
-          type: 'bar',
+          type: 'horizontalBar',
           data: {
-            labels: ['Текущая загрузка'],
             datasets: [
               {
                 label: 'CPU',
@@ -44,7 +44,7 @@ export default class Admin {
           },
           options: {
             scales: {
-              yAxes: [{
+              xAxes: [{
                 ticks: {
                   suggestedMax: 100,
                   beginAtZero: true
@@ -103,7 +103,7 @@ export default class Admin {
               ]),
               m('tr', [
                 m('th', 'Текущее время'),
-                m('td', new Date(this.info_.current_time).toLocaleString())
+                m('td', this.info_.current_date_time_string)
               ]),
               m('tr', [
                 m('th', 'Описание CPU'),
