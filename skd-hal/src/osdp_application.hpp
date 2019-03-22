@@ -13,9 +13,11 @@
 #include "mqtt_client.hpp"
 #include "osdp_common.h"
 #include "runtime/task_config.h"
+#include "wiegand.h"
 
 #include <list>
 
+#include <cinttypes>
 #include <cstring>
 
 //-------------------------------------------------------------------------------------------------
@@ -76,41 +78,57 @@ public:
     {
     case RepType::RAW:
     {
+      std::string NewMqttEvent;
+
       const uint8_t readerNumber = DATA[0];
       const uint8_t formatCode = DATA[1];
       const uint16_t bitCount = DATA[2] | (DATA[3] << 8);
-      if (bitCount == 26)
+
+      if (formatCode == 0x01)
       {
-        if (formatCode == 0x01)
+        auto CardReadEvt = [&](uint64_t cardCode) {
+          PDEBUG("cardCode: %" PRIu64 " [%" PRIX64 "]\n", cardCode, cardCode);
+
+          Json::Value newEvent;
+          newEvent["timestamp"] = std::to_string(GetTimestampMs());
+          newEvent["type"] = "CARD READ";
+          newEvent["data"] = static_cast<Json::Value::UInt64>(cardCode);
+          newEvent["device_addr"] = std::to_string(packet.Header().ADDR);
+          newEvent["subdev_addr"] = std::string("/reader/") + std::to_string(readerNumber);
+          newEvent["subdev_type"] = "reader";
+          return newEvent.toStyledString();
+        };
+
+        switch (bitCount)
         {
-          uint32_t cardCode = DATA[7] | (DATA[6] << 8) | (DATA[5] << 16) | (DATA[4] << 24);
-          cardCode >>= 7;
-          cardCode &= 0x00FFFFFF;
-          PDEBUG("cardCode: %u [%08X]\n", cardCode, cardCode);
-
-          {
-            Json::Value newEvent;
-            newEvent["timestamp"] = std::to_string(GetTimestampMs());
-            newEvent["type"] = "CARD READ";
-            newEvent["data"] = cardCode;
-            newEvent["device_addr"] = std::to_string(packet.Header().ADDR);
-            newEvent["subdev_addr"] = std::string("/reader/") + std::to_string(readerNumber);
-            newEvent["subdev_type"] = "reader";
-            std::string NewEventString = newEvent.toStyledString();
-
-            PDEBUG("Send event: %s\n", NewEventString.c_str());
-
-            Mqtt.publish(nullptr, EventsTopic.c_str(), NewEventString.size(), NewEventString.c_str());
-          }
-        }
-        else
-        {
-          PDEBUG("Temporary unsupported formatCode [%02X]\n", formatCode);
+        case 26:
+          NewMqttEvent = CardReadEvt(Wiegand::_26bit::GetFullCode(&DATA[4]));
+          break;
+        case 33:
+          NewMqttEvent = CardReadEvt(Wiegand::_33bit::GetFullCode(&DATA[4]));
+          break;
+        case 34:
+          NewMqttEvent = CardReadEvt(Wiegand::_34bit::GetFullCode(&DATA[4]));
+          break;
+        case 35:
+          NewMqttEvent = CardReadEvt(Wiegand::_35bit::GetFullCode(&DATA[4]));
+          break;
+        case 37:
+          NewMqttEvent = CardReadEvt(Wiegand::_37bit::GetFullCode(&DATA[4]));
+          break;
+        default:
+          PDEBUG("Temporary unsupported bitCount [%hu]\n", bitCount);
         }
       }
       else
       {
-        PDEBUG("Temporary unsupported bitCount [%hu]\n", bitCount);
+        PDEBUG("Temporary unsupported formatCode [%02X]\n", formatCode);
+      }
+
+      if (NewMqttEvent.size())
+      {
+        PDEBUG("Send event: %s\n", NewMqttEvent.c_str());
+        Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str());
       }
     }
     break;

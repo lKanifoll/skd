@@ -84,8 +84,8 @@ private:
         return {1, shiftInBuffer};
 
       shiftInBuffer += 1;
-      PDEBUG("[%s] Invalid packet header [shiftInBuffer = %lu, size = %lu]\n", __PRETTY_FUNCTION__, shiftInBuffer,
-             size);
+      PDEBUG("[%s] Invalid packet header [shiftInBuffer = %zu, size = %zu]\n", __PRETTY_FUNCTION__,
+             shiftInBuffer, size);
       continue;
     }
 
@@ -130,7 +130,8 @@ private:
           return {1, shiftInBuffer};
 
         shiftInBuffer += 1;
-        PDEBUG("[%s] Invalid packet [shiftInBuffer = %lu, size = %lu]\n", __PRETTY_FUNCTION__, shiftInBuffer, size);
+        PDEBUG("[%s] Invalid packet [shiftInBuffer = %zu, size = %zu]\n", __PRETTY_FUNCTION__,
+               shiftInBuffer, size);
         continue;
       }
       else
@@ -153,11 +154,12 @@ private:
     {
       memcpy(&Buffer.Array[Buffer.Size], data, size);
       Buffer.Size += size;
-      PDEBUG("[%s] [Buffer.Size = %lu]\n", __PRETTY_FUNCTION__, Buffer.Size);
+      PDEBUG("[%s] [Buffer.Size = %zu]\n", __PRETTY_FUNCTION__, Buffer.Size);
     }
     else
     {
-      PDEBUG("[%s] Error. Input data stream is too large [Buffer.Size = %lu]\n", __PRETTY_FUNCTION__, Buffer.Size);
+      PDEBUG("[%s] Error. Input data stream is too large [Buffer.Size = %zu]\n", __PRETTY_FUNCTION__,
+             Buffer.Size);
     }
 
     size_t shiftInBuffer = 0;
@@ -184,12 +186,12 @@ private:
 
     if (shiftInBuffer > Buffer.Size)
     {
-      PDEBUG("Logic error: shiftInBuffer > Buffer.Size (%lu > %lu)\n", shiftInBuffer, Buffer.Size);
+      PDEBUG("Logic error: shiftInBuffer > Buffer.Size (%zu > %zu)\n", shiftInBuffer, Buffer.Size);
       Buffer.Size = 0;
       return;
     }
 
-    PDEBUG("Shift elements %lu [new_size = %lu]\n", shiftInBuffer, Buffer.Size - shiftInBuffer);
+    PDEBUG("Shift elements %zu [new_size = %zu]\n", shiftInBuffer, Buffer.Size - shiftInBuffer);
     memcpy(&Buffer.Array[0], &Buffer.Array[shiftInBuffer], Buffer.Size - shiftInBuffer);
     Buffer.Size -= shiftInBuffer;
   }
@@ -227,7 +229,7 @@ private:
       {
         fprintf(stderr, "%02X ", static_cast<unsigned char>(data[i]));
       }
-      fprintf(stderr, "  [%lu]\n", read_bytes);
+      fprintf(stderr, "  [%zu]\n", read_bytes);
     }
   }
 

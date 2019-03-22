@@ -110,7 +110,7 @@ int TaskConfig::SetStackSizeLimit(size_t value) const
     return ret;
   }
 
-  printf("Stack size was set to %lu bytes\n", value);
+  printf("Stack size was set to %zu bytes\n", value);
   return 0;
 }
 
@@ -122,7 +122,7 @@ int TaskConfig::SetVirtualMemoryLimit(size_t value) const
     return ret;
   }
 
-  printf("Memory limit was set to %lu bytes\n", value);
+  printf("Memory limit was set to %zu bytes\n", value);
   return 0;
 }
 
@@ -134,7 +134,7 @@ int TaskConfig::SetNumberOfFilesLimit(size_t value) const
     return ret;
   }
 
-  printf("Max number of open files value was set to %lu\n", value);
+  printf("Max number of open files value was set to %zu\n", value);
   return 0;
 }
 

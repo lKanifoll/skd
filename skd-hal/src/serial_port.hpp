@@ -166,7 +166,7 @@ private:
     }
     else
     {
-      PDEBUG("[%s] Read %lu bytes\n", __PRETTY_FUNCTION__, read_bytes);
+      PDEBUG("[%s] Read %zu bytes\n", __PRETTY_FUNCTION__, read_bytes);
       if (ExternalParserCallback)
       {
         try
