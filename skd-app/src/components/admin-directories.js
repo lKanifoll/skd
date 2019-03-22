@@ -1,6 +1,7 @@
 'use strict'
 import m from 'mithril'
 import DirectoryModel from '../models/directory'
+import DirectoryEdit from '../components/directory-edit'
 
 export default class AdminDirectories {
   constructor() {
@@ -17,9 +18,14 @@ export default class AdminDirectories {
   }
 
   oncreate() {
+    m.render(document.getElementById('directory_edit_form'), m(DirectoryEdit, {
+      dir: this.newDir_,
+      on_save_cb: () => { this.createNewDir() }
+    }))
+
     DirectoryModel.loadAll()
       .then(dirs => {
-        this.dirs_ = dirs
+        this.dirs_ = dirs.sort()
       })
       .catch(err => {
         this.error = `Не удалось загрузить справочники: ${err.message}`
@@ -28,13 +34,25 @@ export default class AdminDirectories {
 
   createNewDir() {
     this.clearStatus()
+    this.newDir_values = this.newDir_.values.filter(value => value.length)
     this.newDir_.create()
       .then(() => {
         this.dirs_.push(this.newDir_)
         this.newDir_ = new DirectoryModel()
+        const e = document.getElementById('directory_edit_form')
+        m.render(e, null)
+        m.render(e, m(DirectoryEdit, {
+          dir: this.newDir_,
+          on_save_cb: () => { this.createNewDir() }
+        }))
       })
       .catch(err => {
         this.error = `Не удалось создать справочник: ${err.message}`
+        this.newDir_ = new DirectoryModel(this.newDir_.data_)
+        m.render(document.getElementById('directory_edit_form'), m(DirectoryEdit, {
+          dir: this.newDir_,
+          on_save_cb: () => { this.createNewDir() }
+        }))
       })
   }
 
@@ -45,62 +63,63 @@ export default class AdminDirectories {
       .catch(err => this.error = err.message)
   }
 
+  setDirEdit(idx) {
+    const dir = this.dirs_[idx]
+    m.mount(document.getElementById(`id_dir_${idx}`), {
+      view: () => {
+        return m(DirectoryEdit, {
+          dir: dir,
+          edit_form: true,
+          on_cancel_cb: () => { this.setDirView(idx) },
+          on_save_cb: () => {
+            this.clearStatus()
+            dir.save()
+              .then(() => { this.setDirView(idx) })
+              .catch(err => { this.error = `Не удалось сохранить справочник "${dir.name}": ${err.message}` })
+          }
+        })
+      }
+    })
+  }
+
+  createDirView(idx) {
+    const dir = this.dirs_[idx]
+    return m('.card.mb-4.shadow', [
+      m('.card-header.d-flex.align-items-center', [
+        m('span.h5.mr-4', dir.name),
+        m('.text-right', [
+          m('i.fa.fa-edit.btn', { onclick: () => { this.setDirEdit(idx) } }),
+          m('i.fa.fa-trash.btn.text-danger', { onclick: () => { this.deleteDir(dir) } })
+        ])
+      ]),
+      m('ul.list-group.list-group-flush', [
+        dir.values.map(value => m('li.list-group-item', { key: value }, value))
+      ]),
+    ])
+  }
+
+  setDirView(idx) {
+    m.mount(document.getElementById(`id_dir_${idx}`), {
+      view: () => {
+        return this.createDirView(idx)
+      }
+    })
+  }
+
   view() {
     return m('admin_directories', [
       m('#admin_directories_status'),
 
       // Existing directories cards
       m('.row', [
-        this.dirs_.map((dir, idx) => {
-          return m('.col-sm-auto', { key: `#dir_${idx}`}, [
-            m('.card.mb-4', [
-              m('.card-header.h5', [
-                m('span.mr-2', dir.name),
-                m('button.btn.btn-sm.btn-outline-danger.float-right', { onclick: () => { this.deleteDir(dir) } }, 'Удалить')
-              ]),
-              m('ul.list-group.list-group-flush', [
-                dir.values.map(value => m('li.list-group-item', value))
-              ]),
-            ])
+        this.dirs_.map((_dir, idx) => {
+          return m(`.col-sm-auto#id_dir_${idx}`, { key: `dir_${idx}`}, [
+            this.createDirView(idx)
           ])
         }),
       ]),
 
-      // Create new directory card
-      m('.card', [
-        m('.card-header.h5', 'Создать новый справочник'),
-        m('.card-body', [
-          m('.form-group', [
-            m('label', { for: 'dir_name' }, 'Название'),
-            m('input.form-control#dir_name', {
-              placeholder: 'Введите название',
-              value: this.newDir_.name,
-              oninput: m.withAttr('value', value => { this.newDir_.name = value })
-            })
-          ]),
-          m('.form-group', [
-            m('label', { for: 'dir_value_type' }, 'Тип значений'),
-            m('select.form-control#dir_value_type',
-            {
-              value: 'string',
-              oninput: m.withAttr('value', value => this.newDir_.value_type = value)
-            }, [
-              m('option', { value: 'string', selected: this.newDir_.value_type === 'string' }, 'Строка'),
-              m('option', { value: 'integer', selected: this.newDir_.value_type === 'integer' }, 'Целое число')
-            ])
-          ]),
-          m('.form-group', [
-            m('label', { for: 'dir_values' }, 'Значения'),
-            m('textarea.form-control#dir_values', {
-              rows: 10,
-              placeholder: 'Введите значения: каждое значение с новой строки',
-              value: this.newDir_.values.join('\n'),
-              oninput: m.withAttr('value', value => { this.newDir_.values = value.split('\n') })
-            })
-          ]),
-          m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { this.createNewDir() } }, 'Создать')
-        ])
-      ]),
+      m('#directory_edit_form'),
 
       m('br')
     ])

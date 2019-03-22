@@ -9,7 +9,11 @@ export default class DirectoryModel {
         url: '/api/v1/directories'
       })
         .then(dirs => {
-          resolve(dirs.map(dir => new DirectoryModel(dir)))
+          resolve(dirs.map(dir => {
+            const model = new DirectoryModel(dir)
+            model.origin_ = `/api/v1/directories/${model.name}`
+            return model
+          }))
         })
         .catch(err => {
           reject(err)
@@ -23,7 +27,9 @@ export default class DirectoryModel {
       url: `/api/v1/directories/${name}`
     })
       .then(dir => {
-        resolve(new DirectoryModel(dir))
+        const model = new DirectoryModel(dir)
+        model.origin_ = `/api/v1/directories/${model.name}`
+        resolve(model)
       })
       .catch(err => {
         reject(err)
@@ -70,8 +76,26 @@ export default class DirectoryModel {
         url: '/api/v1/directories',
         data: this.data_
       })
-      .then(() => resolve())
+      .then(() => {
+        this.origin_ = `/api/v1/directories/${this.name}`
+        resolve()
+      })
       .catch(err => reject(err))
+    })
+  }
+
+  save() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'PUT',
+        url: this.origin_ ? this.origin_ : `/api/v1/directories/${this.name}`,
+        data: this.data_
+      })
+        .then(() => {
+          this.origin_ = `/api/v1/directories/${this.name}`
+          resolve()
+        })
+        .catch(err => reject(err))
     })
   }
 

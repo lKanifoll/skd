@@ -97,7 +97,7 @@ class DirectoryModel {
   constructor(data) {
     this.data_ = data
     if (this.data_.values && this.data_.value_type === 'integer') {
-      this.data_.values = this.data_.values.map(value => parseInt(value))
+      this.data_.values = this.data_.values.map(value => parseInt(value, 10))
     }
   }
 
@@ -116,7 +116,7 @@ class DirectoryModel {
    */
   create() {
     return new Promise((resolve, reject) => {
-      if (this.value_type !== 'string' && this.values.find(value => isNaN(value))) {
+      if (this.value_type !== 'string' && this.values.find(value => Number.isNaN(value) || value == null) !== undefined) {
         reject(new RequestError(400, `One or fiew values from directory ${this.name} are not numbers`))
       }
 
@@ -145,12 +145,13 @@ class DirectoryModel {
     const oldName = this.name
     this.data_ = data
     if (this.data_.value_type === 'integer') {
-      this.data_.values = this.data_.values.map(value => parseInt(value))
+      this.data_.values = this.data_.values.map(value => parseInt(value, 10))
     }
 
     return new Promise((resolve, reject) => {
-      if (this.value_type !== 'string' && this.values.find(value => isNaN(value))) {
-        reject(new RequestError(400, `One or fiew values from directory ${this.name} are not numbers`))
+      if (this.value_type !== 'string' && this.values.find(value => Number.isNaN(value) || value == null) !== undefined) {
+        reject(new RequestError(400, `One or fiew values from directory "${this.name}" are not numbers`))
+        return
       }
 
       const sha = LuaLoader.getScriptSha('directory/update.lua')

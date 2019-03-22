@@ -24,11 +24,13 @@ export default {
 
     return m('admin_view', [
       m(Navigation, { path: 'admin' }),
-      m('br'),
       m('.container-fluid', [
-        m('.row', [
-          m('.col-sm-2.mb-2', m(AdminMenu, { path: path })),
-          m('.col-md-10', submenu)
+        m('.row.flex-nowrap', [
+          m('.col-2-auto.mb-2.bg-light', m(AdminMenu, { path: path })),
+          m('.col-md-10', [
+            m('br'),
+            submenu
+          ])
         ])
       ])
     ])

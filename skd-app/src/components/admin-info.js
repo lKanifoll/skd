@@ -93,7 +93,7 @@ export default class Admin {
         return m('.card', [
           m('.card-header', [
             m('span.h5', 'Система'),
-            m('button.btn.btn-outline-primary.float-right', { onclick: () => this.update() }, 'Обновить'),
+            m('button.btn.btn-outline-dark.float-right', { onclick: () => this.update() }, m('i.fa.fa-refresh')),
           ]),
           m('.card-body',[
             m('table.table.table-striped', m('tbody', [

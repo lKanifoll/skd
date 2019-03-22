@@ -31,15 +31,11 @@ class StaffList {
     if (searching) {
       const button = document.getElementById('search_button')
       button.setAttribute('disabled', 'disabled')
-      m.mount(button, {
-        view: () => m('span.spinner-grow.spinner-grow-sm', { role: 'status' })
-      })
+      m.render(button, m('span.spinner-grow.spinner-grow-sm', { role: 'status' }))
     } else {
       const button = document.getElementById('search_button')
       button.removeAttribute('disabled')
-      m.mount(button, {
-        view: () => m('span', 'Найти')
-      })
+      m.render(button, m('i.fa.fa-search'))
     }
   }
 
@@ -127,7 +123,7 @@ class StaffList {
   createStaffTable() {
     this.staffTable_ = m('staff_table', [
       m('div', { class: 'form-inline'}, [
-        m('div', { class: 'form-group mb-2' }, m('button', { class: 'btn btn-sm btn-outline-danger', onclick: () => { this.deleteSelected() } }, 'Удалить'))
+        m('div', { class: 'form-group mb-2' }, m('button', { class: 'btn btn-sm btn-outline-danger', onclick: () => { this.deleteSelected() } }, m('i.fa.fa-trash')))
       ]),
       m('table', { class: 'table table-hover table-sm' }, [
         m('thead', { class: 'thead-dark' }, m('tr', [
@@ -166,7 +162,7 @@ class StaffList {
       type: 'button',
       id: 'search_button',
       onclick: () => { this.search() }
-    }, 'Найти')
+    }, m('i.fa.fa-search'))
   }
 
   createDepartmentSearch() {
