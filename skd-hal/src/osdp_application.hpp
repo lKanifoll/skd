@@ -16,6 +16,7 @@
 #include "wiegand.h"
 
 #include <list>
+#include <mutex>
 
 #include <cinttypes>
 #include <cstring>
@@ -49,6 +50,13 @@ protected:
   std::string EventsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
   std::string CommandsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
 
+  struct
+  {
+    std::list<Packet> List;
+    std::mutex Mutex;
+    size_t LastSendCommandRetriesCnt;
+  } OutputPackets = {};
+
 private:
   Base(Base&&) = delete;
   Base(const Base&) = delete;
@@ -65,6 +73,30 @@ public:
 
   void ParseData(Packet&& packet)
   {
+    if (1)
+    {
+      std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
+      if (OutputPackets.LastSendCommandRetriesCnt)
+      {
+        if (!packet)
+        {
+          PDEBUG("Last command execution failed\n");
+          if (OutputPackets.LastSendCommandRetriesCnt > 5)
+          {
+            PDEBUG("Too many retries. Delete the command\n");
+            OutputPackets.LastSendCommandRetriesCnt = 0;
+            OutputPackets.List.pop_front();
+          }
+        }
+        else
+        {
+          PDEBUG("Last command execution complete\n");
+          OutputPackets.LastSendCommandRetriesCnt = 0;
+          OutputPackets.List.pop_front();
+        }
+      }
+    }
+
     if (!packet && ExternalParserCallback)
     {
       ExternalParserCallback(std::move(packet));
@@ -83,6 +115,7 @@ public:
       const uint8_t readerNumber = DATA[0];
       const uint8_t formatCode = DATA[1];
       const uint16_t bitCount = DATA[2] | (DATA[3] << 8);
+      const uint8_t* cardData = &DATA[4];
 
       if (formatCode == 0x01)
       {
@@ -102,19 +135,19 @@ public:
         switch (bitCount)
         {
         case 26:
-          NewMqttEvent = CardReadEvt(Wiegand::_26bit::GetFullCode(&DATA[4]));
+          NewMqttEvent = CardReadEvt(Wiegand::_26bit::GetFullCode(cardData));
           break;
         case 33:
-          NewMqttEvent = CardReadEvt(Wiegand::_33bit::GetFullCode(&DATA[4]));
+          NewMqttEvent = CardReadEvt(Wiegand::_33bit::GetFullCode(cardData));
           break;
         case 34:
-          NewMqttEvent = CardReadEvt(Wiegand::_34bit::GetFullCode(&DATA[4]));
+          NewMqttEvent = CardReadEvt(Wiegand::_34bit::GetFullCode(cardData));
           break;
         case 35:
-          NewMqttEvent = CardReadEvt(Wiegand::_35bit::GetFullCode(&DATA[4]));
+          NewMqttEvent = CardReadEvt(Wiegand::_35bit::GetFullCode(cardData));
           break;
         case 37:
-          NewMqttEvent = CardReadEvt(Wiegand::_37bit::GetFullCode(&DATA[4]));
+          NewMqttEvent = CardReadEvt(Wiegand::_37bit::GetFullCode(cardData));
           break;
         default:
           PDEBUG("Temporary unsupported bitCount [%hu]\n", bitCount);
@@ -186,15 +219,17 @@ public:
 
     if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL))
     {
-      if (!OutPacketsList.empty())
+      std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
+      if (!OutputPackets.List.empty())
       {
         if (ExternalWriterCallback)
         {
-          Packet outPacket;
-          std::swap(outPacket, OutPacketsList.front());
-          OutPacketsList.pop_front();
-          PDEBUG("send a command: ");
+          Packet& outPacket = OutputPackets.List.front();
+#ifdef PDEBUG
+          PDEBUG(OutputPackets.LastSendCommandRetriesCnt ? "Resend last command: " : "Send new command: ");
           outPacket.print();
+#endif
+          OutputPackets.LastSendCommandRetriesCnt++;
           ExternalWriterCallback(outPacket);
         }
         return;
@@ -211,7 +246,6 @@ public:
   }
 
 protected:
-  std::list<Packet> OutPacketsList;
   void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
   {
     PDEBUG(">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
@@ -244,7 +278,9 @@ protected:
             newPacket += {readerNum, ledNum};
             newPacket += {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
             newPacket += {0x01, 0x01, 0x01, 0x02, 0x02};
-            OutPacketsList.push_back(newPacket);
+
+            std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
+            OutputPackets.List.push_back(newPacket);
           }
           else if (type == "RED LED ON")
           {
@@ -256,7 +292,9 @@ protected:
             newPacket += {readerNum, ledNum};
             newPacket += {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
             newPacket += {0x01, 0x01, 0x01, 0x01, 0x01};
-            OutPacketsList.push_back(newPacket);
+
+            std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
+            OutputPackets.List.push_back(newPacket);
           }
           else
           {
@@ -274,7 +312,9 @@ protected:
             newPacket.Header().CTRL.CRC = 1;
             newPacket += {static_cast<unsigned char>(CmdType::OUT)};
             newPacket += {outNum, 0x02, 0x00, 0x00};
-            OutPacketsList.push_back(newPacket);
+
+            std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
+            OutputPackets.List.push_back(newPacket);
           }
           else if (type == "CLOSE")
           {
@@ -283,7 +323,9 @@ protected:
             newPacket.Header().CTRL.CRC = 1;
             newPacket += {static_cast<unsigned char>(CmdType::OUT)};
             newPacket += {outNum, 0x01, 0x00, 0x00};
-            OutPacketsList.push_back(newPacket);
+
+            std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
+            OutputPackets.List.push_back(newPacket);
           }
           else
           {

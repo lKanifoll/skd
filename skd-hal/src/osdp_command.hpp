@@ -79,9 +79,9 @@ public:
     auto CMND = State.Device[ADDR].LastSendCmdType;
     auto REPLY = packet.REPLY();
 
-    if (CheckIfValidReplyCode(static_cast<CmdType>(CMND), static_cast<RepType>(REPLY)))
+    if (0 != CheckIfValidReplyCode(static_cast<CmdType>(CMND), static_cast<RepType>(REPLY)))
     {
-      PDEBUG("Invalid reply code [%02X -> %02X]\n", CMND, REPLY);
+      printf("Invalid reply code [%02X -> %02X]:\n", CMND, REPLY);
       packet.print();
       return RunExternalParser(Packet());
     }
@@ -89,20 +89,13 @@ public:
     switch (static_cast<RepType>(REPLY))
     {
     case RepType::NAK:
-    {
-      PDEBUG("Negative Acknowledge\n", CMND, REPLY);
-      return RunExternalParser(Packet());
-    }
-    break;
     case RepType::BUSY:
-    {
-      PDEBUG("PD Busy Reply\n");
+      printf("Bad reply:\n");
+      packet.print();
       return RunExternalParser(Packet());
+    default:
+      return RunExternalParser(std::move(packet));
     }
-    break;
-    }
-
-    RunExternalParser(std::move(packet));
   }
 
   void BindExternalParser(const std::function<void(Packet&& dref)>& callback)
@@ -119,8 +112,9 @@ protected:
 
   // clang-format off
   const std::map<CmdType, std::set<RepType>> CmdReqAccordances = {
-    {CmdType::POLL,     {RepType::NAK, RepType::BUSY, RepType::ACK, RepType::LSTATR, RepType::ISTATR, RepType::OSTATR,
-                         RepType::RSTATR, RepType::RAW, RepType::FMT, RepType::KEYPPAD, RepType::BIOREADR, RepType::BIOMATCHR}},
+    {CmdType::POLL,     {RepType::NAK, RepType::BUSY, RepType::ACK, RepType::LSTATR, 
+                         RepType::ISTATR, RepType::OSTATR, RepType::RSTATR, RepType::RAW, 
+                         RepType::FMT, RepType::KEYPPAD, RepType::BIOREADR, RepType::BIOMATCHR}},
     {CmdType::ID,       {RepType::NAK, RepType::BUSY, RepType::PDID}},
     {CmdType::CAP,      {RepType::NAK, RepType::BUSY, RepType::PDCAP}},
     {CmdType::DIAG,     {RepType::NAK, RepType::BUSY, RepType::ACK}},
