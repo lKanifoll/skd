@@ -81,7 +81,7 @@ public:
         if (!packet)
         {
           PDEBUG("Last command execution failed\n");
-          if (OutputPackets.LastSendCommandRetriesCnt > 5)
+          if (OutputPackets.LastSendCommandRetriesCnt > RootEntry::Instance()->Settings().NumberOfCommandRetries)
           {
             PDEBUG("Too many retries. Delete the command\n");
             OutputPackets.LastSendCommandRetriesCnt = 0;

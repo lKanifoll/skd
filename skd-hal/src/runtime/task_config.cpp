@@ -59,8 +59,10 @@ const char* TaskConfig::Usage() const
           "Options:\n"
           HELP_STR("-c, --config FILENAME")
           HELP_STR("           set configuration file name [def: config.json]")
-          HELP_STR("--id MACHINE_ID")
+          HELP_STR("-I, --id MACHINE_ID")
           HELP_STR("           set machine id [def: 221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1]")
+          HELP_STR("-r, --retries NUM")
+          HELP_STR("           set max number of command retries [def: 5]")
           "\n" 
           "Advanced options:\n"
           HELP_STR("-d, --as-daemon")
@@ -264,9 +266,13 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     {
       this->UserConfig.MainConfigFile = argvs[i + 1];
     }
-    else if ("--id" == argvs[i])
+    else if ("-I" == argvs[i] || "--id" == argvs[i])
     {
       this->UserConfig.MachineId = argvs[i + 1];
+    }
+    else if ("-r" == argvs[i] || "--retries" == argvs[i])
+    {
+      this->UserConfig.NumberOfCommandRetries = nonull_int(argvs[i + 1]);
     }
   }
 
