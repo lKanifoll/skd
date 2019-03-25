@@ -21,7 +21,10 @@ if oldName ~= params.name then
 end
 redis.call('del', key, valuesKey)
 
-redis.call('rpush', 'directory_values:'..params.name, unpack(params.values))
+redis.call('del', 'directory_values:'..oldName)
+if #params.values ~= 0 then
+  redis.call('rpush', 'directory_values:'..params.name, unpack(params.values))
+end
 
 params.values = nil
 local args = {}

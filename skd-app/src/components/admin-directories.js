@@ -2,6 +2,7 @@
 import m from 'mithril'
 import DirectoryModel from '../models/directory'
 import DirectoryEdit from '../components/directory-edit'
+import LongList from '../components/long-list'
 
 export default class AdminDirectories {
   constructor() {
@@ -34,7 +35,7 @@ export default class AdminDirectories {
 
   createNewDir() {
     this.clearStatus()
-    this.newDir_values = this.newDir_.values.filter(value => value.length)
+    this.newDir_.values = this.newDir_.values.filter(value => value.length)
     this.newDir_.create()
       .then(() => {
         this.dirs_.push(this.newDir_)
@@ -65,7 +66,9 @@ export default class AdminDirectories {
 
   setDirEdit(idx) {
     const dir = this.dirs_[idx]
-    m.mount(document.getElementById(`id_dir_${idx}`), {
+    const e = document.getElementById(`id_dir_${idx}`)
+    m.mount(e, null)
+    m.mount(e, {
       view: () => {
         return m(DirectoryEdit, {
           dir: dir,
@@ -73,6 +76,7 @@ export default class AdminDirectories {
           on_cancel_cb: () => { this.setDirView(idx) },
           on_save_cb: () => {
             this.clearStatus()
+            dir.values = dir.values.filter(value => value.length)
             dir.save()
               .then(() => { this.setDirView(idx) })
               .catch(err => { this.error = `Не удалось сохранить справочник "${dir.name}": ${err.message}` })
@@ -84,6 +88,7 @@ export default class AdminDirectories {
 
   createDirView(idx) {
     const dir = this.dirs_[idx]
+    if (!dir) { return }
     return m('.card.mb-4.shadow', [
       m('.card-header.d-flex.align-items-center', [
         m('span.h5.mr-4', dir.name),
@@ -92,14 +97,14 @@ export default class AdminDirectories {
           m('i.fa.fa-trash.btn.text-danger', { onclick: () => { this.deleteDir(dir) } })
         ])
       ]),
-      m('ul.list-group.list-group-flush', [
-        dir.values.map(value => m('li.list-group-item', { key: value }, value))
-      ]),
+      m(LongList, { values: dir.values })
     ])
   }
 
   setDirView(idx) {
-    m.mount(document.getElementById(`id_dir_${idx}`), {
+    const e = document.getElementById(`id_dir_${idx}`)
+    m.mount(e, null)
+    m.mount(e, {
       view: () => {
         return this.createDirView(idx)
       }

@@ -1,6 +1,7 @@
 'use strict'
 import m from 'mithril'
 import DirectoryModel from '../models/directory'
+import genUuid from 'uuid/v1'
 
 export default class DirectoryEdit {
   constructor(vnode) {
@@ -8,17 +9,77 @@ export default class DirectoryEdit {
     this.onSave_ = vnode.attrs.on_save_cb || (() => {})
     this.onCancel_ = vnode.attrs.on_cancel_cb || (() => {})
     this.editForm_ = vnode.attrs.edit_form || false
+    this.id_ = genUuid()
   }
 
   createButtons() {
     if (this.editForm_) {
       return [
-        m('button.btn.btn-outline-success.mr-2', { type: 'button', onclick: () => { { this.onSave_() } } }, 'Сохранить'),
+        m('button.btn.btn-outline-success.mr-2', { type: 'button', onclick: () => { if (this.validate()) { this.onSave_() } } }, 'Сохранить'),
         m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { this.onCancel_() } }, 'Отмена')
       ]
     } else {
-      return m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { if (this.onSave_) { this.onSave_() } } }, 'Создать')
+      return m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { if (this.validate()) { this.onSave_() } } }, 'Создать')
     }
+  }
+
+  createFileInput() {
+    return m('.custom-file.mb-3', [
+      m(`input#${this.id_}_dir_load_from_file.custom-file-input`, { type: 'file', onchange: m.withAttr('files', files => {
+        if (files.length) {
+          const reader = new FileReader()
+          reader.onload = event => {
+            Array.prototype.push.apply(this.dir_.values, event.target.result.split('\n'))
+            m.render(document.getElementById(`${this.id_}_dir_values_container`), this.createValuesInput())
+          }
+          reader.readAsText(files[0], 'utf-8')
+
+          const e = document.getElementById(`${this.id_}_dir_load_from_file_container`)
+          m.render(e, null)
+          m.render(e, this.createFileInput())
+        }
+      }) }),
+      m('label.custom-file-label', { for: `${this.id_}_dir_load_from_file` }, 'Загрузить из файла'),
+    ])
+  }
+
+  createValuesInput() {
+    return m('.form-group', [
+      m('label', { for: `${this.id_}_dir_values` }, 'Значения'),
+      m(`textarea.form-control#${this.id_}_dir_values`, {
+        rows: 10,
+        placeholder: 'Введите значения: каждое значение с новой строки',
+        value: this.dir_.values.join('\n'),
+        oninput: m.withAttr('value', value => {
+          this.dir_.values = value.split('\n'),
+          document.getElementById(`${this.id_}_dir_values`).classList.remove('is-invalid')
+        })
+      }),
+      m('.invalid-feedback', 'Значения могут быть только числовыми')
+    ])
+  }
+
+  validate() {
+    this.dir_.values = this.dir_.values.filter(value => value.length)
+
+    let ok = true
+    if (!this.dir_.name) {
+      document.getElementById(`${this.id_}_dir_name`).classList.add('is-invalid')
+      ok = false
+    }
+
+    if (this.dir_.value_type === 'integer') {
+      for (let value of this.dir_.values) {
+        const number = parseInt(value, 10)
+        if (Number.isNaN(number) || number === null) {
+          document.getElementById(`${this.id_}_dir_values`).classList.add('is-invalid')
+          ok = false
+          break;
+        }
+      }
+    }
+
+    return ok
   }
 
   view() {
@@ -26,16 +87,27 @@ export default class DirectoryEdit {
       m('.card-header.h5', this.editForm_ ? this.dir_.name : 'Создать новый справочник'),
       m('.card-body', [
         m('.form-group', [
-          m('label', { for: 'dir_name' }, 'Название'),
-          m('input.form-control#dir_name', {
+          m('label', { for: `${this.id_}_dir_name` }, 'Название'),
+          m(`input.form-control#${this.id_}_dir_name`, {
             placeholder: 'Введите название',
             value: this.dir_.name,
-            oninput: m.withAttr('value', value => { this.dir_.name = value })
-          })
+            oninput: m.withAttr('value', value => {
+              this.dir_.name = value
+              const cl = document.getElementById(`${this.id_}_dir_name`).classList
+              if (value) {
+                cl.remove('is-invalid')
+                cl.add('is-valid')
+              } else {
+                cl.add('is-invalid')
+                cl.remove('is-valid')
+              }
+            })
+          }),
+          m('.invalid-feedback', 'Должно быть указано имя'),
         ]),
         m('.form-group', [
-          m('label', { for: 'dir_value_type' }, 'Тип значений'),
-          m('select.form-control#dir_value_type',
+          m('label', { for: `${this.id_}_dir_value_type` }, 'Тип значений'),
+          m(`select.form-control#${this.id_}_dir_value_type`,
           {
             value: this.dir_.value_type,
             oninput: m.withAttr('value', value => this.dir_.value_type = value)
@@ -44,17 +116,8 @@ export default class DirectoryEdit {
             m('option', { value: 'integer', selected: this.dir_.value_type === 'integer' }, 'Целое число')
           ])
         ]),
-        m('.form-group', [
-          m('label', { for: 'dir_values' }, 'Значения'),
-          m('textarea.form-control#dir_values', {
-            rows: 10,
-            placeholder: 'Введите значения: каждое значение с новой строки',
-            value: this.dir_.values.join('\n'),
-            oninput: m.withAttr('value', value => {
-              this.dir_.values = value.split('\n')
-            })
-          })
-        ]),
+        m(`#${this.id_}_dir_load_from_file_container`, this.createFileInput()),
+        m(`#${this.id_}_dir_values_container`, this.createValuesInput()),
         this.createButtons()
       ])
     ])

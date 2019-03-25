@@ -1,0 +1,26 @@
+'use strict'
+import m from 'mithril'
+
+export default class LongList {
+  constructor(vnode) {
+    this.start_ = 0
+    this.values_ = vnode.attrs.values
+  }
+
+  view() {
+    if (this.values_.length <= 10) {
+      return m('ul.list-group.list-group-flush', [
+        this.values_.map(value => m('li.list-group-item', { key: value }, value))
+      ])
+    } else {
+      const part = this.values_.slice(this.start_, this.start_ + 10)
+      return m('ul.list-group.list-group-flush', [
+        this.start_ === 0 ? m('') :
+          m('li.list-group-item.text-center.btn', { onclick: () => { this.start_ -= 10 } }, m('i.fa.fa-chevron-up')),
+        part.map(value => m('li.list-group-item', { key: value }, value)),
+        this.start_ + 10 >= this.values_.length ? m('') :
+          m('li.list-group-item.text-center.btn', { onclick: () => { this.start_ += 10 } }, m('i.fa.fa-chevron-down'))
+      ])
+    }
+  }
+}

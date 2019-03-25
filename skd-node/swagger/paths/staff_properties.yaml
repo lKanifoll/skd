@@ -1,0 +1,37 @@
+get:
+  description: Returns all registered staff properties
+  parameters: []
+  responses:
+    200:
+      description: Successfully returned registered staff properties
+      schema:
+        type: array
+        items:
+          $ref: '../definitions/staff-property.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
+post:
+  description: Register new staff properties
+  parameters:
+  - name: properties
+    in: body
+    required: true
+    schema:
+      type: array
+      items:
+        $ref: '../definitions/staff-property.yaml'
+  responses:
+    200:
+      description: Successfully added new staff property
+
+# put:
+#   description: Update staff properties data
+#   parameters:
+#   - name: properties
+#     in: body
+#     required: true
+#     schema:
+#       type: array

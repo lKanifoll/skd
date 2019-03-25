@@ -13,7 +13,9 @@ local key = 'directory:'..name
 if redis.call('exists', key) ~= 0 then return nil end
 
 local params = cjson.decode(ARGV[1])
-redis.call('rpush', 'directory_values:'..name, unpack(params.values))
+if #params.values ~= 0 then
+  redis.call('rpush', 'directory_values:'..name, unpack(params.values))
+end
 
 local args = {}
 params.values = nil

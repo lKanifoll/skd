@@ -40,3 +40,5 @@
   $ref: './directories.yaml'
 /directories/{name}:
   $ref: './directories-name.yaml'
+/staff_properties:
+  $ref: './staff_properties.yaml'

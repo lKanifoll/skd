@@ -21,6 +21,7 @@ const events = require(path.join(__dirname, 'routes/api/events'))
 const schedules = require(path.join(__dirname, 'routes/api/schedules'))
 const info = require(path.join(__dirname, 'routes/api/info'))
 const directories = require(path.join(__dirname, 'routes/api/directories'))
+const staff_properties = require(path.join(__dirname, 'routes/api/staff_properties'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -76,6 +77,7 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
   app.use('/api/v1/schedules', schedules)
   app.use('/api/v1/info', info),
   app.use('/api/v1/directories', directories)
+  app.use('/api/v1/staff_properties', staff_properties)
 
   // Error handling
   app.use((err, _req, res, _next) => {
