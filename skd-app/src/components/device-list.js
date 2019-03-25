@@ -156,8 +156,8 @@ export default class DeviceList {
       cards.push(this.createControllerCard(controller, devices))
     })
     return m('device_list', [
-      m('#status_container'),
       m('h3.text-center.mb-2', 'Доступные устройства'),
+      m('#status_container'),
       cards
     ])
   }

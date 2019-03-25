@@ -1,0 +1,132 @@
+'use strict'
+import m from 'mithril'
+import DirectoryModel from '../models/directory'
+import DirectoryEdit from '../components/directory-edit'
+import LongList from '../components/long-list'
+
+export default class AdminDirectories {
+  constructor() {
+    this.dirs_ = []
+    this.newDir_ = new DirectoryModel()
+  }
+
+  clearStatus() {
+    m.render(document.getElementById('admin_directories_status'), null)
+  }
+
+  set error(message) {
+    m.render(document.getElementById('admin_directories_status'), m('.alert.alert-danger', { role: 'alert' }, message))
+  }
+
+  oncreate() {
+    m.render(document.getElementById('directory_edit_form'), m(DirectoryEdit, {
+      dir: this.newDir_,
+      on_save_cb: () => { this.createNewDir() }
+    }))
+
+    DirectoryModel.loadAll()
+      .then(dirs => {
+        this.dirs_ = dirs.sort()
+      })
+      .catch(err => {
+        this.error = `Не удалось загрузить справочники: ${err.message}`
+      })
+  }
+
+  createNewDir() {
+    this.clearStatus()
+    this.newDir_.values = this.newDir_.values.filter(value => value.length)
+    this.newDir_.create()
+      .then(() => {
+        this.dirs_.push(this.newDir_)
+        this.newDir_ = new DirectoryModel()
+        const e = document.getElementById('directory_edit_form')
+        m.render(e, null)
+        m.render(e, m(DirectoryEdit, {
+          dir: this.newDir_,
+          on_save_cb: () => { this.createNewDir() }
+        }))
+      })
+      .catch(err => {
+        this.error = `Не удалось создать справочник: ${err.message}`
+        this.newDir_ = new DirectoryModel(this.newDir_.data_)
+        m.render(document.getElementById('directory_edit_form'), m(DirectoryEdit, {
+          dir: this.newDir_,
+          on_save_cb: () => { this.createNewDir() }
+        }))
+      })
+  }
+
+  deleteDir(dir) {
+    this.clearStatus()
+    dir.delete()
+      .then(() => this.dirs_ = this.dirs_.filter(item => dir.name !== item.name))
+      .catch(err => this.error = err.message)
+  }
+
+  setDirEdit(idx) {
+    const dir = this.dirs_[idx]
+    const e = document.getElementById(`id_dir_${idx}`)
+    m.mount(e, null)
+    m.mount(e, {
+      view: () => {
+        return m(DirectoryEdit, {
+          dir: dir,
+          edit_form: true,
+          on_cancel_cb: () => { this.setDirView(idx) },
+          on_save_cb: () => {
+            this.clearStatus()
+            dir.values = dir.values.filter(value => value.length)
+            dir.save()
+              .then(() => { this.setDirView(idx) })
+              .catch(err => { this.error = `Не удалось сохранить справочник "${dir.name}": ${err.message}` })
+          }
+        })
+      }
+    })
+  }
+
+  createDirView(idx) {
+    const dir = this.dirs_[idx]
+    if (!dir) { return }
+    return m('.card.mb-4.shadow', [
+      m('.card-header.d-flex.align-items-center', [
+        m('span.h5.mr-4', dir.name),
+        m('.text-right', [
+          m('i.fa.fa-edit.btn', { onclick: () => { this.setDirEdit(idx) } }),
+          m('i.fa.fa-trash.btn.text-danger', { onclick: () => { this.deleteDir(dir) } })
+        ])
+      ]),
+      m(LongList, { values: dir.values })
+    ])
+  }
+
+  setDirView(idx) {
+    const e = document.getElementById(`id_dir_${idx}`)
+    m.mount(e, null)
+    m.mount(e, {
+      view: () => {
+        return this.createDirView(idx)
+      }
+    })
+  }
+
+  view() {
+    return m('admin_directories', [
+      m('#admin_directories_status'),
+
+      // Existing directories cards
+      m('.row', [
+        this.dirs_.map((_dir, idx) => {
+          return m(`.col-sm-auto#id_dir_${idx}`, { key: `dir_${idx}`}, [
+            this.createDirView(idx)
+          ])
+        }),
+      ]),
+
+      m('#directory_edit_form'),
+
+      m('br')
+    ])
+  }
+}

@@ -20,6 +20,8 @@ describe('all', () => {
   require(path.join(__dirname, './schedules'))
   require(path.join(__dirname, './audit_events'))
   require(path.join(__dirname, './access_events'))
+  require(path.join(__dirname, './directories'))
+  require(path.join(__dirname, './staff_properties'))
 
   after(done => {
     server.close(() => { done() })

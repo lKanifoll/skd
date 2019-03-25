@@ -1,0 +1,38 @@
+get:
+  description: Returns list of directories
+  parameters: []
+  responses:
+    200:
+      description: Successfully returned list of directories
+      schema:
+        type: array
+        items:
+          $ref: '../definitions/directory.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
+post:
+  description: Add new directory
+  parameters:
+  - in: body
+    name: directory
+    required: true
+    schema:
+      $ref: '../definitions/directory.yaml'
+  responses:
+    201:
+      description: Derectory has been successfully added
+    400:
+      description: Bad request
+      schema:
+        $ref: '../definitions/status.yaml'
+    409:
+      description: Directory already exists
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'

@@ -18,7 +18,7 @@ const replica = redis.createClient(config.redis_replica)
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 replica.on('error', err => { log.error(`Redis replica error: ${err}`) })
 
-// Sanely close redis connection
+// Sanely close redis connections
 process.on('SkdClose', () => {
   db.quit()
   replica.quit()

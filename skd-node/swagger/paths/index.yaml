@@ -36,3 +36,9 @@
   $ref: './access_events-uuid.yaml'
 /info:
   $ref: './info.yaml'
+/directories:
+  $ref: './directories.yaml'
+/directories/{name}:
+  $ref: './directories-name.yaml'
+/staff_properties:
+  $ref: './staff_properties.yaml'
