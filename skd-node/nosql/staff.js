@@ -35,17 +35,17 @@ class StaffModel {
   /**
    * @typedef StaffModel.StaffParameters
    * @type {Object}
-   * @property {string} uuid
-   * @property {string} name
-   * @property {string} second_name
-   * @property {string} department
-   * @property {string} access_profile - employee access profile UUID
-   * @property {number[]} cards - array of attached cards codes ({@link module:nosql/card})
+   * @property {String} uuid
+   * @property {String} name
+   * @property {String} second_name
+   * @property {String} department
+   * @property {String} access_profile - employee access profile UUID
+   * @property {Number[]} cards - array of attached cards codes ({@link module:nosql/card})
    */
 
    /**
     * Audit events object type
-    * @type {string}
+    * @type {String}
     * @readonly
     */
    static get TYPE() { return 'staff' }
