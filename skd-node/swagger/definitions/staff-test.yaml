@@ -1,0 +1,59 @@
+staff:
+  type: object
+  required:
+    - name
+    - second_name
+    - surname
+    - uuid
+    - access_point
+    - cards
+  properties:
+    - name:
+        type: string
+        display_name: Имя
+        required: true
+        minLength: 1
+    - second_name:
+        name: second_name
+        type: string
+        display_name: Отчество
+        required: true
+        minLength: 1
+    - surname:
+        name: surname
+        type: string
+        display_name: Фамилия
+        required: true
+        minLength: 1
+    - uuid:
+        name: uuid
+        type: string
+        required: true
+        minLength: 36
+        maxLength: 36
+    - access_point:
+        name: access_point
+        type: string
+        required: true
+    - cards:
+        name: cards
+        type: array
+        items:
+          type: integer
+        required: true
+search_parameters:
+  - in: query
+    name: name
+    type: string
+    description: Employee name search parameter
+    required: false
+  - in: query
+    name: second_name
+    type: string
+    description: Employee second name search parameter
+    required: false
+  - in: query
+    name: surname
+    type: string
+    description: Employee surname search parameter
+    required: false

@@ -7,6 +7,8 @@ module.exports = {
     instances: 1,
     autorestart: true,
     watch: true,
+    ignore_watch: ['swagger/*'],
+     // ['lua', 'nosql', 'public', 'routes', 'util', 'server.js'],
     env: {
       NODE_ENV: 'development'
     },

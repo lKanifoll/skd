@@ -1,0 +1,60 @@
+staff:
+  type: object
+  required:
+  - access_profile
+  - cards
+  - department
+  - name
+  - position
+  - second_name
+  - surname
+  - uuid
+  - access_point
+  properties:
+    uuid:
+      type: string
+    name:
+      type: string
+      minLength: 1
+    second_name:
+      type: string
+      minLength: 1
+    surname:
+      type: string
+      minLength: 1
+    position:
+      type: string
+      minLength: 1
+    department:
+      type: string
+      minLength: 1
+    access_profile:
+      type: string
+    access_point:
+      type: string
+    cards:
+      type: array
+      items:
+        type: integer
+
+search_parameters:
+- in: query
+  name: name
+  type: string
+  description: Employee name search parameter
+  required: false
+- in: query
+  name: second_name
+  type: string
+  description: Employee second name search parameter
+  required: false
+- in: query
+  name: surname
+  type: string
+  description: Employee surname search parameter
+  required: false
+- in: query
+  name: department
+  type: string
+  description: Employee department search parameter
+  required: false

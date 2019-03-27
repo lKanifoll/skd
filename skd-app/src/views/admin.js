@@ -5,6 +5,7 @@ import AdminInfo from '../components/admin-info'
 import AdminMenu from '../components/admin-menu'
 import AdminDirectories from '../components/admin-directories'
 import AdminUsers from '../components/admin-users'
+import AdminStaffProps from '../components/admin-staff-pops'
 
 export default {
   view: () => {
@@ -19,6 +20,10 @@ export default {
         submenu = m(AdminUsers)
         path = 'users'
         break;
+      case 'staff_properties':
+        submenu = m(AdminStaffProps)
+        path = 'staff_properties'
+        break
       default: submenu = m(AdminInfo); path = 'info'
     }
 

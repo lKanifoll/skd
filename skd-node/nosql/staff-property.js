@@ -31,17 +31,20 @@ const defaultProperties = [
     name: 'name',
     type: 'string',
     display_name: 'Имя',
-    required: true
+    required: true,
+    default: true
   }, {
     name: 'second_name',
     type: 'string',
     display_name: 'Отчество',
-    required: true
+    required: true,
+    default: true
   }, {
     name: 'surname',
     type: 'string',
     display_name: 'Фамилия',
-    required: true
+    required: true,
+    default: true,
   }
 ]
 
@@ -140,8 +143,14 @@ class StaffPropertyModel {
     }
   }
 
-  /** @type {string} */
+  /** @type {String} */
   get name() { return this.data_.name }
+
+  /** @type {Boolean} */
+  get required() { return this.data_.required }
+
+  /** @type {String} */
+  get type() { return this.data_.type }
 
   /**
    * Delete property
@@ -165,8 +174,8 @@ class StaffPropertyModel {
 
   /**
    * Update property with new parameters
-   * @param  {StaffPropertyModel.parameters} data [description]
-   * @return {[type]}      [description]
+   * @param  {StaffPropertyModel.parameters} data - new parameters
+   * @return {Promise}      empty promise
    */
   update(data) {
     if (this.constructor.DEFAULT_PROPERTIES.find(prop => prop.name === data.name) !== undefined) {

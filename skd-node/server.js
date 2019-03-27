@@ -51,6 +51,8 @@ const middleware = new swagger.Middleware(app)
 const eventCleaner = require(path.join(__dirname, 'util/event-cleaner'))
 eventCleaner.armCleanupTimer()
 
+require(path.join(__dirname, 'util/swagger-generator')).generateStaff()
+
 // Init swagger
 middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
   app.use(

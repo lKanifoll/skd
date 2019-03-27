@@ -1,60 +1,62 @@
 staff:
   type: object
   required:
-  - access_profile
-  - cards
-  - department
-  - name
-  - position
-  - second_name
-  - surname
-  - uuid
-  - access_point
+    - name
+    - second_name
+    - surname
+    - uuid
+    - access_point
+    - cards
   properties:
-    uuid:
-      type: string
-    name:
-      type: string
-      minLength: 1
-    second_name:
-      type: string
-      minLength: 1
-    surname:
-      type: string
-      minLength: 1
-    position:
-      type: string
-      minLength: 1
-    department:
-      type: string
-      minLength: 1
-    access_profile:
-      type: string
-    access_point:
-      type: string
-    cards:
-      type: array
-      items:
-        type: integer
-
+    - name:
+        type: string
+        display_name: Имя
+        required: true
+        default: true
+        minLength: 1
+    - second_name:
+        name: second_name
+        type: string
+        display_name: Отчество
+        required: true
+        default: true
+        minLength: 1
+    - surname:
+        name: surname
+        type: string
+        display_name: Фамилия
+        required: true
+        default: true
+        minLength: 1
+    - uuid:
+        name: uuid
+        type: string
+        required: true
+        minLength: 36
+        maxLength: 36
+    - access_point:
+        name: access_point
+        type: string
+        required: true
+    - cards:
+        name: cards
+        type: array
+        items:
+          type: integer
+        required: true
 search_parameters:
-- in: query
-  name: name
-  type: string
-  description: Employee name search parameter
-  required: false
-- in: query
-  name: second_name
-  type: string
-  description: Employee second name search parameter
-  required: false
-- in: query
-  name: surname
-  type: string
-  description: Employee surname search parameter
-  required: false
-- in: query
-  name: department
-  type: string
-  description: Employee department search parameter
-  required: false
+  - in: query
+    name: name
+    type: string
+    description: Employee name search parameter
+    required: false
+  - in: query
+    name: second_name
+    type: string
+    description: Employee second name search parameter
+    required: false
+  - in: query
+    name: surname
+    type: string
+    description: Employee surname search parameter
+    required: false
