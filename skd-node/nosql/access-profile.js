@@ -65,6 +65,7 @@ class AccessProfileModel {
     */
    static async findById(uuid) {
      const profile = await Util.readModel(db, `access_profile:${uuid}`, AccessProfileModel, 'access_profile')
+     if (!profile) { return null }
      await profile.readAccessPoints()
      return profile
    }
