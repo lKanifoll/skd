@@ -4,6 +4,8 @@ staff:
     - name
     - second_name
     - surname
+    - position
+    - department
     - uuid
     - access_point
     - cards
@@ -28,6 +30,23 @@ staff:
         required: true
         default: true
         minLength: 1
+    - position:
+        name: position
+        type: string
+        required: true
+        display_name: должность
+        minLength: 1
+    - department:
+        type: string
+        required: true
+        display_name: Подразделение
+        value_directory: Подразделения
+        name: department
+    - age:
+        required: false
+        type: integer
+        display_name: Возраст
+        name: age
     - uuid:
         name: uuid
         type: string

@@ -117,6 +117,8 @@ router.put('/:name', (req, res) => {
  * Delete property by name
  */
 router.delete('/:name', (req, res) => {
+  const log = intel.getLogger(`REST.API.STAFF_PROPERTIES.DELETE.${req.params.name}`)
+
   if (StaffPropertyModel.isDefault([{ name: req.params.name }])) {
     const message = `"${req.params.name}" property is default and therefore can't be deleted!`
     log.error(`Error deleting property: ${message}`)

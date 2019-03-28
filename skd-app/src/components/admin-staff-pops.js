@@ -2,6 +2,7 @@
 import m from 'mithril'
 import StaffPropertyModel from '../models/staff-property'
 import DirectoryModel from '../models/directory'
+import CommandModel from '../models/command'
 
 export default class AdminStaffProps {
   constructor() {
@@ -9,6 +10,19 @@ export default class AdminStaffProps {
     this.newProps_ = []
     this.newProp_ = new StaffPropertyModel()
     this.dirs_ = []
+    this.invalidAdd_ = false
+    this.deleteProps_ = []
+
+    this.progress_ = 0
+    this.timerId_ = null
+  }
+
+  clearStatus() {
+    m.render(document.getElementById('admin_staff_properties_status'), null)
+  }
+
+  set success(message) {
+    m.render(document.getElementById('admin_staff_properties_status'), m('.alert.alert-success', { role: 'alert' }, message))
   }
 
   set error(message) {
@@ -23,33 +37,143 @@ export default class AdminStaffProps {
       })
       .then(dirs => {
         this.dirs_ = dirs
+        this.mountAllProps()
       })
       .catch(err => {
         this.error = `Не удалось загрузить данные: ${err.message}`
       })
   }
 
-  createPropForm(prop, isNew, onclick) {
+  onremove() {
+    if (this.timerId_) {
+      clearTimeout(this.timerId_)
+    }
+  }
+
+  onAddProp() {
+    if (!this.newProp_.name_valid || !this.newProp_.display_name_valid
+        || this.props_.find(item => item.name === this.newProp_.name) !== undefined
+        || this.newProps_.find(item => item.name === this.newProp_.name) !== undefined) {
+      this.invalidAdd_ = true
+      return
+    }
+
+    this.invalidAdd_ = false
+
+    this.newProps_.push(this.newProp_)
+    this.newProp_ = new StaffPropertyModel()
+
+    this.mountAllProps()
+  }
+
+  onDeleteProp(prop) {
+    this.newProps_ = this.newProps_.filter(item => item.name !== prop.name)
+    const found = this.props_.find(item => item.name === prop.name)
+    if (found !== undefined) {
+      this.deleteProps_.push(found)
+      this.props_ = this.props_.filter(item => item.name !== prop.name)
+    }
+  }
+
+  validateProp(prop) {
+    if (!prop.name_valid || !prop.display_name_valid) {
+      return false
+    }
+
+    let count = 0
+    this.props_.forEach(item => {
+      if (prop.name === item.name) { ++count }
+    })
+    this.newProps_.forEach(item => {
+      if (prop.name === item.name) { ++count }
+    })
+
+    if (count > 1) {
+      document.getElementById(`${prop.id}_name`).classList.add('is-invalid')
+      return false
+    }
+
+    return true
+  }
+
+  validateAll() {
+    for (let prop of this.props_) {
+      if (!this.validateProp(prop)) {
+        return false
+      }
+    }
+
+    for (let prop of this.newProps_) {
+      if (!this.validateProp(prop)) {
+        return false
+      }
+    }
+
+    return true
+  }
+
+  async saveChanges() {
+    if (!this.validateAll() ) { return }
+
+    this.clearStatus()
+    try {
+      let promises = this.deleteProps_.map(prop => prop.delete())
+      await Promise.all(promises)
+
+      for (let prop of this.props_) {
+        if (prop.modified_) {
+          await prop.save()
+        }
+      }
+
+      if (this.newProps_.length) {
+        await StaffPropertyModel.createNew(this.newProps_)
+      }
+
+      this.props_ = this.props_.filter(prop => this.deleteProps_.find(item => item.name === prop.name) === undefined)
+      Array.prototype.push.apply(this.props_, this.newProps_)
+      this.deleteProps_ = []
+      this.newProps_ = []
+
+      this.success = `Данные успешно сохранены`
+    } catch (err) {
+      this.error = `Не удалось сохранить изменения: ${err.message}`
+    }
+    this.mountAllProps()
+  }
+
+  createPropForm(prop, isNew) {
     return m('fieldset', { disabled: prop.default }, [
       m('.form-inline', [
+        // Add/del button
         m('.form-group.mr-3', [
             isNew ?
-              m('button.btn.btn-outline-success.btn-sm', m('i.fa.fa-plus'))
-            : m('button.btn.btn-outline-danger.btn-sm', m('i.fa.fa-trash')),
+              m('button.btn.btn-outline-success.btn-sm', {
+                onclick: () => { this.onAddProp() }
+              }, m('i.fa.fa-plus'))
+            : m('button.btn.btn-outline-danger.btn-sm', {
+              onclick: () => { this.onDeleteProp(prop) }
+            }, m('i.fa.fa-trash')),
         ]),
-        m('.form-group.mr-1', m('input.form-control', {
+        // Params
+        m('.form-group.mr-2', m('input.form-control', {
           type: 'text',
           placeholder: 'Имя',
+          id: `${prop.id}_name`,
+          class: (isNew && this.invalidAdd_ && !prop.name_valid) || (!isNew && !prop.name_valid) ? 'is-invalid' : '',
           value: prop.name,
-          oninput: m.withAttr('value', value => { prop.name = value })
+          oninput: m.withAttr('value', value => {
+            prop.name = value
+          })
         })),
-        m('.form-group.mr-1', m('input.form-control', {
+        m('.form-group.mr-2', m('input.form-control', {
           type: 'text',
           placeholder: 'Имя для отображения',
+          class: (isNew && this.invalidAdd_ && !prop.display_name_valid) || (!isNew && !prop.display_name_valid) ? 'is-invalid' : '',
           value: prop.display_name,
           oninput: m.withAttr('value', value => { prop.display_name = value })
         })),
-        m('.form-group.mr-1', m('select.form-control', {
+        m('.form-group.mr-2', m('select.form-control', {
           value: prop.type,
           oninput: m.withAttr('value', value => {
             prop.type = value
@@ -66,8 +190,10 @@ export default class AdminStaffProps {
             }, StaffPropertyModel.typeName(type))
           })
         ])),
+
+        // Value type directory
         prop.type === 'directory_entry' ?
-          m('.form-group.mr-1', m('select.form-control', {
+          m('.form-group.mr-2', m('select.form-control', {
             value: prop.value_directory,
             oninput: m.withAttr('value', value => { prop.value_directory = value })
           }, this.dirs_.map(dir => {
@@ -83,37 +209,78 @@ export default class AdminStaffProps {
             m('input.custom-control-input#required_check', {
               type: 'checkbox',
               checked: prop.required,
-              onchange: () => { alert(prop.required); prop.required = !porp.required; }
             }),
-            m('label.custom-control-label', { for: 'required_check' }, 'Обязательное поле')
-          ]),
-        // m('.form-group.mr-4', [
-        // ])
+            m('label.custom-control-label', {
+              for: 'required_check',
+              onclick: () => { if (!prop.default) { prop.required = !prop.required }  }
+            }, 'Обязательное поле')
+          ])
       ])
     ])
   }
 
+  mountAllProps() {
+    const e = document.getElementById('staff_props_list')
+    m.mount(e, null)
+    m.mount(e, {
+      view: () => {
+        return [
+          this.props_.map(prop => m('li.list-group-item', { key: prop.id }, m(`#${prop.id}`))),
+          this.newProps_.map(prop => m('li.list-group-item', { key: prop.id }, m(`#${prop.id}`))),
+          m('li.list-group-item', this.createPropForm(this.newProp_, true))
+        ]
+      },
+
+      oncreate: () => {
+        this.props_.forEach(prop => {
+          m.mount(document.getElementById(prop.id), {
+            view: () => { return this.createPropForm(prop, false) }
+          })
+        })
+        this.newProps_.forEach(prop => {
+          m.mount(document.getElementById(prop.id), {
+            view: () => { return this.createPropForm(prop, false) }
+          })
+        })
+      }
+    })
+  }
+
+  applyChanges() {
+    CommandModel.sendCommand(CommandModel.APPLY_STAFF_PROPERTIES)
+    m.render(document.getElementById('staff_props_progress'), m('.progress.mb-4', [
+          m('.progress-bar.bg-success', { role: 'progress', style: `width: ${this.progress_}%` })
+    ]))
+
+    this.timerId_ = setTimeout(() => {
+      this.onProgress()
+    }, 100)
+  }
+
+  onProgress() {
+    if (this.progress_ >= 100) {
+      m.mount(document.getElementById('staff_props_progress'), null)
+      this.progress_ = 0
+      this.timerId_ = null
+      return
+    }
+
+    this.progress_ += 2
+    m.render(document.getElementById('staff_props_progress'), m('.progress.mb-4', [
+          m('.progress-bar.bg-success.progress-bar-stripped', { role: 'progress', style: `width: ${this.progress_}%` })
+    ]))
+    this.timerId_ = setTimeout(() => {
+      this.onProgress()
+    }, 100)
+  }
+
   view() {
     return m('admin_staff_properties', [
+      m('#staff_props_progress'),
       m('#admin_staff_properties_status'),
-      m('ul.list-group.mb-4', [
-        this.props_.concat(this.newProps_).map(prop => m('li.list-group-item', { key: prop.name }, [
-          this.createPropForm(prop)
-        ])),
-
-        // Add new
-        m('li.list-group-item', [
-          this.createPropForm(this.newProp_, true)
-        ])
-      ]),
-
-      m('button.btn.btn-outline-dark.mb-4', { onclick: () => { alert(JSON.stringify(this.newProp_)) } }, 'Сохранить'),
-
-      // m('.card', [
-      //   m('.card-body', [
-      //   ])
-      // ])
-
+      m('ul.list-group.mb-4#staff_props_list'),
+      m('button.btn.btn-outline-primary.mb-4.mr-2', { onclick: () => { this.saveChanges() } }, 'Сохранить'),
+      m('button.btn.btn-outline-success.mb-4', { onclick: () => { this.applyChanges() } }, 'Применить конфигурацию'),
     ])
   }
 }

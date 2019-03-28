@@ -20,17 +20,20 @@ const defaultProperties = [
     name: 'name',
     type: 'string',
     display_name: 'Имя',
-    required: true
+    required: true,
+    default: true
   }, {
     name: 'second_name',
     type: 'string',
     display_name: 'Отчество',
-    required: true
+    required: true,
+    default: true
   }, {
     name: 'surname',
     type: 'string',
     display_name: 'Фамилия',
-    required: true
+    required: true,
+    default: true
   }
 ]
 

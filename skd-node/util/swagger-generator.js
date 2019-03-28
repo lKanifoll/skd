@@ -66,7 +66,7 @@ class SwaggerGenerator {
     const props = await StaffPropertiesModel.readAll()
     const staff = {
       type: 'object',
-      required: props.map(prop => {
+      required: props.filter(prop => prop.required).map(prop => {
         if (prop.required) { return prop.name }
       }).concat(this.STAFF_INTERNAL.map(prop => prop.name)),
       properties: props.map(prop => {

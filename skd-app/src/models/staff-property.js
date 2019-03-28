@@ -1,5 +1,6 @@
 'use strict'
 import m from 'mithril'
+import genUuid from 'uuid/v1'
 
 const valueTypes = ['string', 'integer', 'directory_entry']
 
@@ -8,7 +9,7 @@ export default class StaffPropertyModel {
 
   static typeName(type) {
     switch (type) {
-      case 'string': return 'строка'
+      case 'string': return 'текст'
       case 'integer': return 'целое число'
       case 'directory_entry': return 'справочник'
       default: return ''
@@ -22,7 +23,11 @@ export default class StaffPropertyModel {
         url: '/api/v1/staff_properties'
       })
         .then(data => {
-          resolve(data.map(prop => new StaffPropertyModel(prop)))
+          resolve(data.map(prop => {
+            const ret = new StaffPropertyModel(prop)
+            ret.serverName_ = ret.name
+            return ret
+          }))
         })
         .catch(err => {
           reject(err)
@@ -38,6 +43,9 @@ export default class StaffPropertyModel {
         data: props.map(prop => prop.data_)
       })
         .then(() => {
+          props.forEach(prop => {
+            prop.serverName_ = prop.name
+          })
           resolve()
         })
         .catch(err => {
@@ -53,7 +61,13 @@ export default class StaffPropertyModel {
       type: 'string',
       required: false
     }
+
+    this.modified_ = false
+    this.serverName_ = false
+    this.id_ = genUuid()
   }
+
+  get id() { return this.id_ }
 
   get name () { return this.data_.name }
 
@@ -67,19 +81,43 @@ export default class StaffPropertyModel {
 
   get value_directory() { return this.data_.value_directory }
 
+  get name_valid() { return (typeof this.name === 'string') && (this.name !== '') }
 
-  set name(value) { this.data_.name = value }
+  get display_name_valid() { return typeof this.display_name === 'string' && this.display_name !== '' }
 
-  set display_name(value) { this.data_.display_name = value }
+  get modified() { return this.modified_ }
+
+
+  set name(value) { this.data_.name = value; this.modified_ = true }
+
+  set display_name(value) { this.data_.display_name = value; this.modified_ = true }
 
   set type(value) {
     this.data_.type = value
     if (this.type !== 'directory_entry') {
       delete this.data_.value_directory
     }
+    this.modified_ = true
   }
 
-  set required(value) { this.data_.required = value }
+  set required(value) { this.data_.required = value; this.modified_ = true }
 
-  set value_directory(value) { this.data_.value_directory = value }
+  set value_directory(value) { this.data_.value_directory = value; this.modified_ = true }
+
+  delete() {
+    return new Promise((resolve, reject) => {
+      m.request({ method: 'DELETE', url: `/api/v1/staff_properties/${this.name}` })
+        .then(() => { resolve() })
+        .catch(err => { reject(err) })
+    })
+  }
+
+  save() {
+    const name = this.serverName_ || this.name
+    return new Promise((resolve, reject) => {
+      m.request({ method: 'PUT', url: `/api/v1/staff_properties/${name}`, data: this.data_ })
+        .then(() => { this.serverName_ = this.name; resolve() })
+        .catch(err => { reject(err) })
+    })
+  }
 }
