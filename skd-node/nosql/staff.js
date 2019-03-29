@@ -38,7 +38,7 @@ class StaffModel {
    * @property {String} uuid
    * @property {String} name
    * @property {String} second_name
-   * @property {String} department
+   * @property {String} surname
    * @property {String} access_profile - employee access profile UUID
    * @property {Number[]} cards - array of attached cards codes ({@link module:nosql/card})
    */
@@ -80,13 +80,11 @@ class StaffModel {
   }
 
   /**
-   * Search for staff by parameters. If department specified in options,
-   * then staff will be searched by department, otherwise staff will be searched by SNS
+   * Search for staff by SNS
    * @param {Object} options             - search parameters
    * @param {string} options.surname     - employee surname prefix
    * @param {string} options.name        - employee name prefix
    * @param {string} options.second_name - employee second name prefix
-   * @param {string} options.department  - employee
    * @return {Promise<StaffModel[]>}         promise with found StaffModel array or error
    */
   static async search(options) {
@@ -94,21 +92,17 @@ class StaffModel {
     const staff = []
 
     // Setup scan match pattern
-    if (options.department) {
-      match = `staff_dep_*${options.department.toLocaleLowerCase()}*`
-    } else {
-      let surname = '', name = '', secondName = ''
-      if (options.surname) {
-        surname = options.surname.toLocaleLowerCase()
-      }
-      if (options.name) {
-        name = options.name.toLocaleLowerCase()
-      }
-      if (options.second_name) {
-        secondName = options.second_name.toLocaleLowerCase()
-      }
-      match = `staff_sns_*${surname}*_*${name}*_*${secondName}*_*`
+    let surname = '', name = '', secondName = ''
+    if (options.surname) {
+      surname = options.surname.toLocaleLowerCase()
     }
+    if (options.name) {
+      name = options.name.toLocaleLowerCase()
+    }
+    if (options.second_name) {
+      secondName = options.second_name.toLocaleLowerCase()
+    }
+    match = `staff_sns_*${surname}*_*${name}*_*${secondName}*_*`
 
     const search = await new Promise((resolve, reject) => {
       // Scan with pattern
@@ -215,10 +209,6 @@ class StaffModel {
   /** @type {string} */
   get full_name() { return `${this.data_.surname} ${this.data_.name} ${this.data_.second_name}` }
   /** @type {string} */
-  get department() { return this.data_.department }
-  /** @type {string} */
-  get department_search_key()  { return `staff_dep_${this.department.toLocaleLowerCase()}_${this.uuid}` }
-  /** @type {string} */
   get name_search_key() { return `staff_sns_${this.data_.surname.toLocaleLowerCase()}_${this.data_.name.toLocaleLowerCase()}_${this.data_.second_name.toLocaleLowerCase()}_${this.uuid}` }
   /** @type {boolean} */
   get data_modified() { return this.dataModified_ }
@@ -240,7 +230,7 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff/create.lua')
       if (sha) {
-        replica.evalsha(sha, 3, this.uuid, this.name_search_key, this.department_search_key,
+        replica.evalsha(sha, 2, this.uuid, this.name_search_key,
                         JSON.stringify(this.data_), JSON.stringify(this.token_.json()), (err, res) => {
           if (err) { reject(new Error(`Error creating employee ${this.uuid}: ${err}`)); return }
           if (res) {
@@ -286,8 +276,8 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff/update.lua')
       if (sha) {
-        replica.evalsha(sha, 5, this.uuid, this.name_search_key, this.department_search_key,
-                        update.name_search_key, update.department_search_key, JSON.stringify(this.token_.cards),
+        replica.evalsha(sha, 3, this.uuid, this.name_search_key,
+                        update.name_search_key, JSON.stringify(this.token_.cards),
                         JSON.stringify(update.data_), JSON.stringify(update.token_.json()), (err, res) => {
           if (err) { reject(new Error(`Error updating employee ${this.uuid}: ${err}`)); return }
           if (res) {
@@ -315,7 +305,7 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 3, this.uuid, this.name_search_key, this.department_search_key, (err, res) => {
+        replica.evalsha(sha, 2, this.uuid, this.name_search_key, (err, res) => {
           if (err) { reject(new Error(`Error deleting employee ${this.uuid}: ${err}`)); return }
           if (res) {
             resolve()

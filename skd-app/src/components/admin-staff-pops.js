@@ -88,7 +88,7 @@ export default class AdminStaffProps {
       if (prop.name === item.name) { ++count }
     })
 
-    if (count > 1) {
+    if (count > 1 || !prop.name.match(/^(?!(?:uuid|cards|access_point))[\s\S]+/g)) {
       document.getElementById(`${prop.id}_name`).classList.add('is-invalid')
       return false
     }

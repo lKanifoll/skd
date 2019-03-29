@@ -55,7 +55,7 @@ router.get('/:uuid', (req, res) => {
       if (profile) {
         res.status(200).json(profile.json())
       } else {
-        const message = `Access profile with UUID ${req.params.uud} does not exsist`
+        const message = `Access profile with UUID ${req.params.uuid} does not exsist`
         log.warn(message)
         res.status(404).json({ success: false, message: message })
       }

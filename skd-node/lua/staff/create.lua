@@ -5,7 +5,6 @@
 -- Expects all KEYS and ARGS as strings
 -- KEYS[1] - employee UUID
 -- KEYS[2] - employee SNS search key
--- KEYS[3] - employee department search key
 -- ARGV[1] - employee data as JSON string
 -- ARGV[2] - token data as JSON string
 -- Returns nil if employee already exists, 'ok' if operation succeeded,
@@ -57,7 +56,6 @@ redis.call('hmset', tokenKey, unpack(tokenArgs))
 
 -- Create search keys to use for scan
 local nameSearchKey = KEYS[2]
-local departmentSearchKey = KEYS[3]
-redis.call('mset', nameSearchKey, uuid, departmentSearchKey, uuid)
+redis.call('set', nameSearchKey, uuid)
 
 return 'ok'

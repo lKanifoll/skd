@@ -47,16 +47,15 @@ const staffSearch = [
   }
 ]
 
-function propToDsc(prop) {
-  const ret = {}
-  ret[prop.name] = {}
-  Object.keys(prop).forEach(key => {
-    if (key !== prop.name) {
-      ret[prop.name][key] = prop[key]
-    }
+function propsToDsc(props, obj) {
+  props.forEach(prop => {
+    obj[prop.name] = {}
+    Object.keys(prop).forEach(key => {
+      if (key !== 'name') {
+        obj[prop.name][key] = prop[key]
+      }
+    })
   })
-
-  return ret
 }
 
 class SwaggerGenerator {
@@ -64,19 +63,24 @@ class SwaggerGenerator {
 
   static async generateStaff() {
     const props = await StaffPropertiesModel.readAll()
+
+    props.forEach(prop => {
+      switch (prop.type) {
+        case 'directory_entry': prop.type = 'string'; break
+        case 'string': prop.type = 'string'; prop.minLength = 1; break
+      }
+    })
+
+    const properties = {}
+    propsToDsc(props.map(prop => prop.json()), properties)
+    propsToDsc(this.STAFF_INTERNAL, properties)
+
     const staff = {
       type: 'object',
       required: props.filter(prop => prop.required).map(prop => {
         if (prop.required) { return prop.name }
       }).concat(this.STAFF_INTERNAL.map(prop => prop.name)),
-      properties: props.map(prop => {
-        const ret = propToDsc(prop.json())
-        switch (prop.type) {
-          case 'directory_entry': ret[prop.name].type = 'string'; break
-          case 'string': ret[prop.name].type = 'string'; ret[prop.name].minLength = 1; break
-        }
-        return ret
-      }).concat(this.STAFF_INTERNAL.map(prop => propToDsc(prop)))
+      properties: properties
     }
 
     try {

@@ -152,6 +152,9 @@ class StaffPropertyModel {
   /** @type {String} */
   get type() { return this.data_.type }
 
+  /** @type {String} */
+  set type(value) { return this.data_.type = value }
+
   /**
    * Delete property
    * @return {Promise} empty promise

@@ -4,7 +4,6 @@
 -- Deletes specified employee. All KEYS and ARGV are strings
 -- KEYS[1] - employee UUID
 -- KEYS[2] - SNS search key
--- KEYS[3] - department search key
 --------------------------------------------------------------------------------
 
 local uuid = KEYS[1]
@@ -26,6 +25,6 @@ for i, v in ipairs(cards) do
 end
 
 redis.call('lrem', 'staff_all', 1, uuid)
-redis.call('del', staffKey, tokenKey, KEYS[2], KEYS[3])
+redis.call('del', staffKey, tokenKey, KEYS[2])
 
 return 'ok'
