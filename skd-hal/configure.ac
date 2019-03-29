@@ -2,6 +2,12 @@ AC_INIT([skd_hal], [0.5])
 AC_CONFIG_SRCDIR([src/main.cpp])
 AM_INIT_AUTOMAKE([subdir-objects])
 
+AC_DEFINE_UNQUOTED(DHOSTNAME, [`hostname`])
+
+if test $BUILD_NUMBER; then
+  AC_DEFINE_UNQUOTED(BUILD_NUMBER, [$BUILD_NUMBER])
+fi
+
 AC_PROG_CXX
 AC_PROG_CC
 AC_CHECK_PROGS(INSTALL, install)

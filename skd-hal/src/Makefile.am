@@ -4,8 +4,7 @@ bin_PROGRAMS = \
 
 AM_CXXFLAGS = \
   $(all_includes) \
-  -std=c++11 \
-  -DDHOSTNAME=`hostname`
+  -std=c++11
 
 skd_hal_SOURCES = \
   main.cpp \
