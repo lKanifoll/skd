@@ -8,6 +8,7 @@
 //-------------------------------------------------------------------------------------------------
 #include "runtime/task_config.h"
 
+#include "hw_enumerator.hpp"
 #include "osdp_application.hpp"
 #include "osdp_command.hpp"
 #include "osdp_link.hpp"
@@ -69,98 +70,61 @@ int main(int argc, char** argv)
     Osdp::BindInput(OsdpCommandReader, OsdpApplicationReader);
     Osdp::BindOutput(OsdpApplicationWriter, OsdpCommandWriter);
 
-    struct Device
-    {
-      int addr = -1;
-      int delay = 0;
-    };
-    std::list<Device> DeviceList;
+    HwEnumerator DeviceList;
+    DeviceList.Init(jsonValue.get("deviceList", Json::Value()));
 
-    auto GetCurrDevice = [&DeviceList]() -> const Device& {
-      return DeviceList.back();
-      ;
-    };
-
-    auto GetNextDevice = [&DeviceList]() -> const Device& {
-      DeviceList.push_back(DeviceList.front());
-      DeviceList.pop_front();
-      return DeviceList.back();
-    };
-
-    if (1)
-    {
-      Json::Value jsonDevListValue = jsonValue.get("deviceList", Json::Value());
-
-      if (!jsonDevListValue.empty())
-      {
-        for (int idx = 0; !jsonDevListValue[idx].empty(); idx++)
-        {
-          try
-          {
-            Device newDevice;
-
-            if (!jsonDevListValue[idx]["addr"].empty() && jsonDevListValue[idx]["addr"].isInt())
-              newDevice.addr = jsonDevListValue[idx]["addr"].asInt();
-
-            if (!jsonDevListValue[idx]["delay"].empty() && jsonDevListValue[idx]["delay"].isInt())
-              newDevice.delay = jsonDevListValue[idx]["delay"].asInt();
-
-            if (newDevice.addr >= 0 && newDevice.addr <= 0x7F)
-              DeviceList.push_back(newDevice);
-          }
-          catch (std::exception& e)
-          {
-            fprintf(stderr, "Parse data error: %s\n", e.what());
-          }
-        }
-      }
-    }
-
-    if (DeviceList.empty())
+    if (DeviceList.Empty())
     {
       fprintf(stderr, "Not found any device in the configuration\n");
       exit(1);
     }
 
     Osdp::Packet OutputPacket;
-    OutputPacket.Header().ADDR = GetNextDevice().addr;
+    OutputPacket.Header().ADDR = DeviceList.GetNextDevice().addr;
     OutputPacket.Header().CTRL.CRC = 1;
     OutputPacket += {0x60};
 
+    /* This function parses incoming OSDP packeta and
+     * sends a POLL packet to the next OSDP device
+     */
     OsdpApplicationReader.BindExternalParser([&](Osdp::Packet&& packet) {
       if (!RootEntry::Instance()->TaskOn())
         return;
 
-      if (packet.size() > 6)
-        packet.print();
-
-      if (GetCurrDevice().delay)
-        std::this_thread::sleep_for(std::chrono::milliseconds(GetCurrDevice().delay));
-
-      OutputPacket.Header().ADDR = GetNextDevice().addr;
-
       if (!packet)
       {
         fprintf(stderr, "An empty packet received\n");
-        OsdpApplicationWriter.WriteData(OutputPacket);
-        return;
       }
-
-      if (packet.CtrlPrms().OutOfFlow)
+      else
       {
-        fprintf(stderr, "An out-of-flow packed received\n");
-        return;
+        if (packet.CtrlPrms().OutOfFlow)
+        {
+          packet.print();
+          fprintf(stderr, "An out-of-flow packed received\n");
+          return;
+        }
+
+        size_t size = packet.size();
+        /*static long int bCtr, pCtr;
+        static float gtc = Osdp::GetTickCountMs() - 1;
+        float now = Osdp::GetTickCountMs();
+        fprintf(stderr, "%s%9lu /%9lu (%5lu /%5lu)",
+                bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "",
+                bCtr += size, ++pCtr, (unsigned long)(bCtr / ((now - gtc) / 1000)),
+                (unsigned long)(pCtr / ((now - gtc) / 1000)));*/
       }
 
-      size_t size = packet.size();
+      if (DeviceList.GetCurrDevice().delay)
+        std::this_thread::sleep_for(std::chrono::milliseconds(DeviceList.GetCurrDevice().delay));
 
-      // static long int bCtr, pCtr;
-      // fprintf(stderr, "%s%9lu /%9lu", bCtr ? "" : "", bCtr += size, ++pCtr);
-
+      /* Send a POLL packet to the next OSDP device in the hardware configuration
+       */
+      OutputPacket.Header().ADDR = DeviceList.GetNextDevice().addr;
       OsdpApplicationWriter.WriteData(OutputPacket);
     });
 
-    // printf("++++++ OSDP packet send\n");
+    /* Send a POLL packet to the first OSDP device in the hardware configuration
+     */
     OsdpApplicationWriter.WriteData(OutputPacket);
 
     while (RootEntry::Instance()->TaskOn())
