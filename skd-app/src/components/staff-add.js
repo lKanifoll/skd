@@ -10,6 +10,7 @@ export default class StaffForm {
     this.employee_ = new StaffModel()
     this.props_ = []
     this.dirs_ = []
+    this.imageCapture_ = null
   }
 
   clearStatus() {
@@ -25,6 +26,15 @@ export default class StaffForm {
   }
 
   oncreate() {
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => {
+        document.querySelector('video').srcObject = stream
+        this.imageCapture_ = new ImageCapture(stream.getVideoTracks()[0])
+      })
+      .catch(err => {
+        this.error = `Ошибка просмотра веб камеры: ${err.message}`
+      })
+
     DirectoryModel.loadAll()
       .then(dirs => {
         this.dirs_ = dirs
@@ -155,27 +165,57 @@ export default class StaffForm {
     }
   }
 
+  takePhoto() {
+    if (this.imageCapture_ === null) { return }
+
+    this.imageCapture_.takePhoto() //  { imageWidth: 320, imageHeight: 240 }
+      .then(blob => {
+        console.log('Took photo: ', blob),
+        m.render(document.getElementById('photo'), m('img', { src: URL.createObjectURL(blob), width: 320, height: 240 }))
+      })
+      .catch(err => {
+        this.error = `Ошибка получения фото: ${err.message}`
+      })
+  }
+
   view() {
     return m('staff_add', [
       m('h3.text-center', 'Добавить нового сотрудника'),
       m('#staff_add_status'),
-      m('.form-group', [
-        m('label#uuid', { for: 'uuid' }, 'ID'),
-        m('input.form-control', {
-          type: 'text',
-          readonly: true,
-          value: this.employee_.uuid
-        })
-      ]),
 
-      this.props_.map(prop => {
-        return this.createPropField(prop)
-      }),
+      m('.row', [
+        // Col 1
+        m('.col-sm-3', { style: 'min-width: 330px;' }, [
+          m('.form-group', [
+            m('video#webcam', { autoplay: true, width: '320px', height: '240px' }),
+          ]),
+          m('.form-group', [
+            m('button.btn.btn-outline-dark', { onclick: () => { this.takePhoto() } }, 'Сделать фото')
+          ]),
+          m('.form-group', [
+            m("#photo")
+          ])
+        ]),
+        // Col 2
+        m('.col-sm-9', { style: 'max-width: 1080px;' }, [
+          m('.form-group', [
+            m('label#uuid', { for: 'uuid' }, 'ID'),
+            m('input.form-control', {
+              type: 'text',
+              readonly: true,
+              value: this.employee_.uuid
+            }),
+          ]),
+          this.props_.map(prop => {
+            return this.createPropField(prop)
+          }),
 
-      m('button.btn.btn-outline-dark', {
-        type: 'button',
-        onclick: () => { this.createEmployee() }
-      }, 'Добавить')
+          m('button.btn.btn-outline-dark', {
+            type: 'button',
+            onclick: () => { this.createEmployee() }
+          }, 'Добавить')
+        ])
+      ])
     ])
   }
 }

@@ -1,4 +1,5 @@
 {
+  "https": true,
   "port": 5000,
   "redis_replica": {
     "port": 6380

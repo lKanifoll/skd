@@ -18,6 +18,7 @@ local props = cjson.decode(ARGV[1])
 for i, prop in ipairs(props) do
   local args = {}
   if prop.required == true then prop.required = 1 else prop.required = 0 end
+  if prop.show_in_search == true then prop.show_in_search = 1 else prop.show_in_search = 0 end
   for k, v in pairs(prop) do
     table.insert(args, k)
     table.insert(args, v)

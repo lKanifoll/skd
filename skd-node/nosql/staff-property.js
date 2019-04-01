@@ -32,19 +32,22 @@ const defaultProperties = [
     type: 'string',
     display_name: 'Имя',
     required: true,
-    default: true
+    default: true,
+    show_in_search: true
   }, {
     name: 'second_name',
     type: 'string',
     display_name: 'Отчество',
     required: true,
-    default: true
+    default: true,
+    show_in_search: true
   }, {
     name: 'surname',
     type: 'string',
     display_name: 'Фамилия',
     required: true,
     default: true,
+    show_in_search: true
   }
 ]
 
@@ -140,6 +143,10 @@ class StaffPropertyModel {
     if (this.data_.required) {
       if (this.data_.required === '1') { this.data_.required = true }
       else if (this.data_.required === '0') { this.data_.required = false }
+    }
+    if (this.data_.show_in_search) {
+      if (this.data_.show_in_search === '1') { this.data_.show_in_search = true }
+      else if (this.data_.show_in_search === '0') { this.data_.show_in_search = false }
     }
   }
 

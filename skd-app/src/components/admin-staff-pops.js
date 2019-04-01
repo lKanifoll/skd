@@ -205,7 +205,7 @@ export default class AdminStaffProps {
           })))
           : m(''),
 
-          m('.custom-control.custom-checkbox', [
+          m('.custom-control.custom-checkbox.mr-2', [
             m('input.custom-control-input#required_check', {
               type: 'checkbox',
               checked: prop.required,
@@ -214,6 +214,16 @@ export default class AdminStaffProps {
               for: 'required_check',
               onclick: () => { if (!prop.default) { prop.required = !prop.required }  }
             }, 'Обязательное поле')
+          ]),
+          m('.custom-control.custom-checkbox', [
+            m('input.custom-control-input#show_in_search_check', {
+              type: 'checkbox',
+              checked: prop.show_in_search,
+            }),
+            m('label.custom-control-label', {
+              for: 'show_in_search_check',
+              onclick: () => { if (!prop.default) { prop.show_in_search = !prop.show_in_search }  }
+            }, 'Показывать в рузультатах поиска')
           ])
       ])
     ])

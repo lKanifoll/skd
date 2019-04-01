@@ -8,6 +8,9 @@ const config = require('config')
 const swaggerUi = require('swagger-ui-express')
 const yamljs = require('yamljs')
 const request = require('request')
+const fs = require('fs')
+const https = require('https')
+const http = require('http')
 
 require('events').EventEmitter.defaultMaxListeners = 15
 
@@ -43,6 +46,10 @@ if (process.env.NODE_ENV !== 'test') {
   const io = require('@pm2/io')
   io.init({ transactions: true, http: true, metrics: { network: true } })
 }
+
+// Configure HTTPS
+const privateKey = fs.readFileSync(path.join(__dirname, 'cert/key.pem')).toString()
+const certificate = fs.readFileSync(path.join(__dirname, 'cert/cert.pem')).toString()
 
 const log = intel.getLogger('REST')
 const app = express()
@@ -100,11 +107,23 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
     log.error(`Error loading LUA scripts to Redis: ${err.message}`)
   }
 
-  const srv = app.listen(config.port, () => {
+  let srv
+  if (config.https) {
+     srv = https.createServer({ key: privateKey, cert: certificate }, app)
+  } else {
+    srv = http.createServer(app)
+  }
+
+  srv.listen(config.port, () => {
     log.info(`Started server on port ${config.port}`)
     app.emit('SkdStarted', srv)
 
-    request(`http://localhost:${config.port}/api-docs`, (err, res, body) => {
+    let url = `https://localhost:${config.port}/api-docs`
+    if (!config.https) {
+      url = `http://localhost:${config.port}/api-docs`
+    }
+
+    request({ url: url, rejectUnauthorized: false }, (err, res, body) => {
       if (!err && res.statusCode === 200) {
         log.info('Starting api docs UI')
         app.use('/api-docs/ui', swaggerUi.serve, swaggerUi.setup(yamljs.parse(body)))

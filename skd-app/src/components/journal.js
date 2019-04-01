@@ -171,7 +171,7 @@ export default class Journal {
     } catch (err) {
       this.error = `Ошибка во время загрузки событий: ${err.message}`
     }
-    m.render(element, 'Найти')
+    m.render(element, m('i.fa.fa-search'))
     this.searchDisabled_ = false
     m.redraw()
   }
@@ -190,7 +190,7 @@ export default class Journal {
         this.events_ = []
         await Promise.all(promises)
         this.deleteDisabled_ = false
-        m.render(element, 'Удалить')
+        m.render(element, m('i.fa.fa-trash'))
         m.redraw()
         return
       }
@@ -210,7 +210,7 @@ export default class Journal {
     }
 
     this.deleteDisabled_ = false
-    m.render(element, 'Удалить')
+    m.render(element, m('i.fa.fa-trash'))
     m.redraw()
   }
 
@@ -266,12 +266,12 @@ export default class Journal {
           type: 'button',
           disabled: this.buttonsDisabled_ || this.searchDisabled_,
           onclick: () => { this.searchForEvents() }
-        }, 'Найти'),
+        }, m('i.fa.fa-search')),
         m('button#delete_btn.btn.btn-outline-danger.mb-2', {
           type: 'button',
           disabled: this.buttonsDisabled_ || this.deleteDisabled_,
           onclick: () => { this.deleteEvents() }
-        }, 'Удалить')
+        }, m('i.fa.fa-trash'))
       ]),
       m('br'),
       this.createEventsTable()

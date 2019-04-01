@@ -21,19 +21,22 @@ const defaultProperties = [
     type: 'string',
     display_name: 'Имя',
     required: true,
-    default: true
+    default: true,
+    show_in_search: true,
   }, {
     name: 'second_name',
     type: 'string',
     display_name: 'Отчество',
     required: true,
-    default: true
+    default: true,
+    show_in_search: true,
   }, {
     name: 'surname',
     type: 'string',
     display_name: 'Фамилия',
     required: true,
-    default: true
+    default: true,
+    show_in_search: true,
   }
 ]
 
@@ -43,13 +46,15 @@ const newProperties = [
     type: 'directory_entry',
     display_name: 'Должность',
     required: true,
-    value_directory: 'Positions'
+    value_directory: 'Positions',
+    show_in_search: true,
   }, {
     name: 'department',
     type: 'directory_entry',
     display_name: 'Подразделение',
     required: false,
-    value_directory: 'Departments'
+    value_directory: 'Departments',
+    show_in_search: false,
   }
 ]
 
@@ -57,7 +62,8 @@ const updatedProp = {
   name: 'super_department_int',
   type: 'integer',
   display_name: 'Идентификатор отдела',
-  required: false
+  required: false,
+  show_in_search: true
 }
 
 describe('directories', () => {

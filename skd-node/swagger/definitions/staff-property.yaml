@@ -5,6 +5,7 @@ required:
 - display_name
 - type
 - required
+- show_in_search
 properties:
   name:
     type: string
@@ -21,3 +22,6 @@ properties:
   value_directory:
     description: Directory name from which property values are taken. Required when property type is directory_entry
     type: string
+  show_in_search:
+    description: Show property in staff search results
+    type: boolean
