@@ -258,13 +258,18 @@ export default class AdminStaffProps {
 
   applyChanges() {
     CommandModel.sendCommand(CommandModel.APPLY_STAFF_PROPERTIES)
-    m.render(document.getElementById('staff_props_progress'), m('.progress.mb-4', [
-          m('.progress-bar.bg-success', { role: 'progress', style: `width: ${this.progress_}%` })
-    ]))
+    .then(() => {
+      m.render(document.getElementById('staff_props_progress'), m('.progress.mb-4', [
+            m('.progress-bar.bg-success', { role: 'progress', style: `width: ${this.progress_}%` })
+      ]))
 
-    this.timerId_ = setTimeout(() => {
-      this.onProgress()
-    }, 100)
+      this.timerId_ = setTimeout(() => {
+        this.onProgress()
+      }, 100)
+    })
+    .catch(err => {
+      this.error = `Не удалось применить конфигурацию: ${err.message}`
+    })
   }
 
   onProgress() {
@@ -275,7 +280,7 @@ export default class AdminStaffProps {
       return
     }
 
-    this.progress_ += 2
+    this.progress_ += 1
     m.render(document.getElementById('staff_props_progress'), m('.progress.mb-4', [
           m('.progress-bar.bg-success.progress-bar-stripped', { role: 'progress', style: `width: ${this.progress_}%` })
     ]))

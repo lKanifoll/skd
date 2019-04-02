@@ -42,10 +42,12 @@ staff:
       value_directory: Подразделения
       required: true
     age:
-      required: false
+      show_in_search: true
       type: integer
       display_name: Возраст
+      required: false
     car:
+      show_in_search: true
       type: string
       display_name: Марка Авто
       value_directory: Авто из файла
@@ -56,6 +58,12 @@ staff:
       required: true
       value_directory: Города
       display_name: Город
+    Birthday:
+      show_in_search: false
+      type: string
+      required: false
+      value_directory: Даты 2019
+      display_name: День рождения
     uuid:
       type: string
       required: true

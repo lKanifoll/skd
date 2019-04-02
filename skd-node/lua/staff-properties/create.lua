@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE STAFF PROPERTIES LUA REDIS EXTENSION                                --
 --------------------------------------------------------------------------------
--- Checks few staff properties for existance and if then does not exist - creates new
+-- Checks few staff properties for existance and if they does not exist - creates new
 -- KEYS[1] - array of properties names as JSON string
 -- ARGV[1] - array of properties data as JSON string
 -- Returns nil if any of properties already exists, 'ok' if operation succeeded
@@ -19,6 +19,7 @@ for i, prop in ipairs(props) do
   local args = {}
   if prop.required == true then prop.required = 1 else prop.required = 0 end
   if prop.show_in_search == true then prop.show_in_search = 1 else prop.show_in_search = 0 end
+  prop.default = nil
   for k, v in pairs(prop) do
     table.insert(args, k)
     table.insert(args, v)

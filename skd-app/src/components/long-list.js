@@ -7,6 +7,18 @@ export default class LongList {
     this.values_ = vnode.attrs.values
     this.filtered_ = this.values_
     this.search_ = false
+    this.searchValue_ = ''
+  }
+
+  onupdate(vnode) {
+    if (this.values_ !== vnode.attrs.values) {
+      this.start_ = 0
+      this.values_ = vnode.attrs.values
+      this.filtered_ = this.values_
+      this.search_ = false
+      this.searchValue_ = ''
+      m.redraw()
+    }
   }
 
   view() {
@@ -22,7 +34,9 @@ export default class LongList {
           m('input.form-control', {
             type: 'text',
             placeholder: 'Поиск',
+            value: this.searchValue_,
             oninput: m.withAttr('value', value => {
+              this.searchValue_ = value
               if (!value) {
                 this.search_ = false
                 this.filtered_ = this.values_

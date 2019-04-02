@@ -29,6 +29,7 @@ redis.call('del', key)
 local args = {}
 if params.required == true then params.required = 1 else params.required = 0 end
 if params.show_in_search == true then params.show_in_search = 1 else params.show_in_search = 0 end
+params.default = nil
 for k, v in pairs(params) do
   table.insert(args, k)
   table.insert(args, v)

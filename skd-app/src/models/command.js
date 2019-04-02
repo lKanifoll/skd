@@ -6,9 +6,13 @@ export default class CommandModel {
 
   static sendCommand(command) {
     if (command === this.APPLY_STAFF_PROPERTIES) {
-      m.request({ method: 'POST', url: `/api/v1/commands/${command}` })
-        .then()
-        .catch()
+      return new Promise((resolve, reject) => {
+        m.request({ method: 'POST', url: `/api/v1/commands/${command}` })
+        .then(() => resolve())
+        .catch(err => reject(err))        
+      })
+    } else {
+      return Promise.reject(new Error(`Unknown command "${command}"`))
     }
   }
 }

@@ -25,6 +25,6 @@ for i, v in ipairs(cards) do
 end
 
 redis.call('lrem', 'staff_all', 1, uuid)
-redis.call('del', staffKey, tokenKey, KEYS[2])
+redis.call('del', staffKey, tokenKey, KEYS[2], 'image:'..uuid)
 
 return 'ok'

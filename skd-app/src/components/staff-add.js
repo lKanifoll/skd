@@ -11,6 +11,7 @@ export default class StaffForm {
     this.props_ = []
     this.dirs_ = []
     this.imageCapture_ = null
+    this.photo_ = null
   }
 
   clearStatus() {
@@ -26,14 +27,7 @@ export default class StaffForm {
   }
 
   oncreate() {
-    navigator.mediaDevices.getUserMedia({ video: true })
-      .then(stream => {
-        document.querySelector('video').srcObject = stream
-        this.imageCapture_ = new ImageCapture(stream.getVideoTracks()[0])
-      })
-      .catch(err => {
-        this.error = `Ошибка просмотра веб камеры: ${err.message}`
-      })
+    this.setupWebcam()
 
     DirectoryModel.loadAll()
       .then(dirs => {
@@ -58,6 +52,16 @@ export default class StaffForm {
       })
       .catch(err => {
         this.error = `Не удалось загрузить данные: ${err.message}`
+      })
+  }
+
+  setupWebcam() {
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => {
+        document.querySelector('video').srcObject = stream
+      })
+      .catch(err => {
+        this.error = `Ошибка просмотра веб камеры: ${err.message}`
       })
   }
 
@@ -123,7 +127,6 @@ export default class StaffForm {
         m('select.form-control', {
           id: prop.id,
           value: this.employee_.getProperty(prop.name),
-          required: prop.required,
           oninput: m.withAttr('value', value => {
             if (value === '') {
               this.employee_.deleteProperty(prop.name)
@@ -146,7 +149,6 @@ export default class StaffForm {
         m('label', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name),
         m(`input.form-control#${prop.id}`, {
           type: 'text',
-          required: prop.required,
           value: this.employee_.getProperty(prop.name),
           placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязатльно для заполнения',
           oninput: m.withAttr('value', value => {
@@ -165,17 +167,34 @@ export default class StaffForm {
     }
   }
 
-  takePhoto() {
-    if (this.imageCapture_ === null) { return }
+  createWebcamView() {
+    return [
+      m('br'),
+      m('video#webcam', { autoplay: true, width: '320px', height: '240px' }, 'Видео недоступно'),
+      m('button.btn.btn-outline-dark.btn-block.mx-auto', { onclick: () => { this.takePhoto() }, style: 'max-width: 320px' }, m('i.fa.fa-camera'))
+    ]
+  }
 
-    this.imageCapture_.takePhoto() //  { imageWidth: 320, imageHeight: 240 }
-      .then(blob => {
-        console.log('Took photo: ', blob),
-        m.render(document.getElementById('photo'), m('img', { src: URL.createObjectURL(blob), width: 320, height: 240 }))
-      })
-      .catch(err => {
-        this.error = `Ошибка получения фото: ${err.message}`
-      })
+  takePhoto() {
+    const canvas = document.querySelector('canvas')
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(document.getElementById('webcam'), 0, 0, 320, 240)
+    document.getElementById('photo').setAttribute('src', canvas.toDataURL('image/jpeg', 0.7))
+
+    const container = document.getElementById('photo_container')
+    m.render(container, null)
+    document.getElementById('retake_btn').removeAttribute('style')
+
+    this.photo_ = canvas.toDataURL('image/jpeg', 0.7)
+  }
+
+  clearPhoto() {
+    this.photo_ = null
+    document.getElementById('photo').removeAttribute('src')
+    document.getElementById('retake_btn').setAttribute('style', 'display: none')
+    const container = document.getElementById('photo_container')
+    m.render(container, this.createWebcamView())
+    this.setupWebcam()
   }
 
   view() {
@@ -185,16 +204,18 @@ export default class StaffForm {
 
       m('.row', [
         // Col 1
-        m('.col-sm-3', { style: 'min-width: 330px;' }, [
-          m('.form-group', [
-            m('video#webcam', { autoplay: true, width: '320px', height: '240px' }),
+        m('.col-sm-3.text-center', { style: 'min-width: 330px;' }, [
+          m("canvas", { width: 320, height: 240, style: 'display: none' }),
+          m('h4', 'Фото сотрудника'),
+          m('#staff_photo_status'),
+          m('#photo_container', [
+            this.createWebcamView()
           ]),
-          m('.form-group', [
-            m('button.btn.btn-outline-dark', { onclick: () => { this.takePhoto() } }, 'Сделать фото')
+          m('br'),
+          m('img#photo.mb-1'),
+          m('.#retake_btn', { style: 'display: none' }, [
+            m('button.btn.btn-outline-dark.btn-block.mx-auto', { onclick: () => { this.clearPhoto() }, style: 'max-width: 320px' }, m('i.fa.fa-repeat'))
           ]),
-          m('.form-group', [
-            m("#photo")
-          ])
         ]),
         // Col 2
         m('.col-sm-9', { style: 'max-width: 1080px;' }, [
