@@ -105,13 +105,16 @@ int main(int argc, char** argv)
           return;
         }
 
-        size_t size = packet.size();
-        static long int bCtr, pCtr;
-        static float gtc = Osdp::GetTickCountMs() - 1;
-        float now = Osdp::GetTickCountMs();
-        fprintf(stderr, "%s%9lu /%9lu (%5lu /%5lu)",
-                bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size,
-                ++pCtr, (unsigned long)(bCtr / ((now - gtc) / 1000)), (unsigned long)(pCtr / ((now - gtc) / 1000)));
+        if (RootEntry::Instance()->Settings().Stats)
+        {
+          size_t size = packet.size();
+          static long int bCtr, pCtr;
+          static float gtc = Osdp::GetTickCountMs() - 1;
+          float now = Osdp::GetTickCountMs();
+          fprintf(stderr, "%s%9lu /%9lu (%5lu /%5lu)",
+                  bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size,
+                  ++pCtr, (unsigned long)(bCtr / ((now - gtc) / 1000)), (unsigned long)(pCtr / ((now - gtc) / 1000)));
+        }
       }
 
       if (DeviceList.GetCurrDevice().delay)

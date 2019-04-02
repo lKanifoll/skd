@@ -63,6 +63,8 @@ const char* TaskConfig::Usage() const
           HELP_STR("           set machine id [def: 221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1]")
           HELP_STR("-r, --retries NUM")
           HELP_STR("           set max number of command retries [def: 5]")
+          HELP_STR("--stats")
+          HELP_STR("           print statistics")
           "\n" 
           "Advanced options:\n"
           HELP_STR("-d, --as-daemon")
@@ -273,6 +275,10 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     else if ("-r" == argvs[i] || "--retries" == argvs[i])
     {
       this->UserConfig.NumberOfCommandRetries = nonull_int(argvs[i + 1]);
+    }
+    else if ("--stat" == argvs[i])
+    {
+      this->UserConfig.Stats = 1;
     }
   }
 
