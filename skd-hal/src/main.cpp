@@ -71,7 +71,8 @@ int main(int argc, char** argv)
     Osdp::BindOutput(OsdpApplicationWriter, OsdpCommandWriter);
 
     HwEnumerator DeviceList;
-    DeviceList.Init(jsonValue.get("deviceList", Json::Value()));
+    // DeviceList.Init(jsonValue.get("deviceList", Json::Value()));
+    DeviceList.Init();
 
     if (DeviceList.Empty())
     {
@@ -84,7 +85,7 @@ int main(int argc, char** argv)
     OutputPacket.Header().CTRL.CRC = 1;
     OutputPacket += {0x60};
 
-    /* This function parses incoming OSDP packeta and
+    /* This function parses incoming OSDP packets and
      * sends a POLL packet to the next OSDP device
      */
     OsdpApplicationReader.BindExternalParser([&](Osdp::Packet&& packet) {
@@ -105,13 +106,12 @@ int main(int argc, char** argv)
         }
 
         size_t size = packet.size();
-        /*static long int bCtr, pCtr;
+        static long int bCtr, pCtr;
         static float gtc = Osdp::GetTickCountMs() - 1;
         float now = Osdp::GetTickCountMs();
         fprintf(stderr, "%s%9lu /%9lu (%5lu /%5lu)",
-                bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "",
-                bCtr += size, ++pCtr, (unsigned long)(bCtr / ((now - gtc) / 1000)),
-                (unsigned long)(pCtr / ((now - gtc) / 1000)));*/
+                bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size,
+                ++pCtr, (unsigned long)(bCtr / ((now - gtc) / 1000)), (unsigned long)(pCtr / ((now - gtc) / 1000)));
       }
 
       if (DeviceList.GetCurrDevice().delay)
