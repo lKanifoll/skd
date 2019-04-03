@@ -1,0 +1,185 @@
+/**
+ * @file     wiegand.cpp
+ * @brief    Wiegand-specific functions
+ * @details  Copyright (c) 2019 RVI
+ * @author   a.shumov (shumovag@rvigroup.ru)
+ * @since
+ */
+//-------------------------------------------------------------------------------------------------
+#include "wiegand.h"
+
+//-------------------------------------------------------------------------------------------------
+namespace Wiegand
+{
+namespace _26bit
+{
+namespace H10301
+{
+uint32_t GetFullCode(const uint8_t* data)
+{
+  uint32_t res = (data[0] << 24) | (data[1] << 16) | (data[2] << 8) | data[3];
+  res >>= 7;
+  res &= 0x00FFFFFF;
+  return res;
+}
+
+uint8_t GetFacilityCode(const uint8_t* data)
+{
+  uint16_t res = (data[0] << 8) | data[1];
+  res >>= 7;
+  res &= 0x00FF;
+  return res;
+}
+
+uint16_t GetCardholderId(const uint8_t* data)
+{
+  uint32_t res = (data[1] << 16) | (data[2] << 8) | data[3];
+  res >>= 7;
+  res &= 0x0000FFFF;
+  return res;
+}
+} // namespace H10301
+} // namespace _26bit
+
+//-------------------------------------------------------------------------------------------------
+namespace _33bit
+{
+namespace D10202
+{
+uint32_t GetFullCode(const uint8_t* data)
+{
+  uint32_t res = (data[0] << 24) | (data[1] << 16) | (data[2] << 8) | data[3];
+  res &= 0x7FFFFFFF;
+  return res;
+}
+
+uint8_t GetFacilityCode(const uint8_t* data)
+{
+  uint8_t res = data[0];
+  res &= 0x7F;
+  return res;
+}
+
+uint32_t GetCardholderId(const uint8_t* data)
+{
+  uint32_t res = (data[1] << 16) | (data[2] << 8) | data[3];
+  res &= 0x00FFFFFF;
+  return res;
+}
+} // namespace D10202
+} // namespace _33bit
+
+//-------------------------------------------------------------------------------------------------
+namespace _34bit
+{
+namespace N1002
+{
+uint32_t GetFullCode(const uint8_t* data)
+{
+  uint64_t res = (static_cast<uint64_t>(data[0]) << 32) | (data[1] << 24) | (data[2] << 16) | (data[3] << 8) | data[4];
+  res >>= 7;
+  res &= 0x00000000FFFFFFFF;
+  return res;
+}
+
+uint16_t GetFacilityCode(const uint8_t* data)
+{
+  uint32_t res = (data[0] << 16) | (data[1] << 8) | data[2];
+  res >>= 7;
+  res &= 0x0000FFFF;
+  return res;
+}
+
+uint16_t GetCardholderId(const uint8_t* data)
+{
+  uint32_t res = (data[2] << 16) | (data[3] << 8) | data[4];
+  res >>= 7;
+  res &= 0x0000FFFF;
+  return res;
+}
+} // namespace N1002
+} // namespace _34bit
+
+//-------------------------------------------------------------------------------------------------
+namespace _35bit
+{
+namespace H51644
+{
+uint64_t GetFullCode(const uint8_t* data)
+{
+  uint64_t res = (static_cast<uint64_t>(data[0]) << 32) | (data[1] << 24) | (data[2] << 16) | (data[3] << 8) | data[4];
+  res >>= 6;
+  res &= 0x00000001FFFFFFFF;
+  return res;
+}
+
+uint16_t GetFacilityCode(const uint8_t* data)
+{
+  uint16_t res = (data[0] << 8) | data[1];
+  res >>= 2;
+  res &= 0x1FFF;
+  return res;
+}
+
+uint32_t GetCardholderId(const uint8_t* data)
+{
+  uint32_t res = (data[1] << 24) | (data[2] << 16) | (data[3] << 8) | data[4];
+  res >>= 6;
+  res &= 0x000FFFFF;
+  return res;
+}
+} // namespace H51644
+} // namespace _35bit
+
+//-------------------------------------------------------------------------------------------------
+namespace _37bit
+{
+namespace H10302
+{
+uint64_t GetFullCode(const uint8_t* data)
+{
+  uint64_t res = (static_cast<uint64_t>(data[0]) << 32) | (data[1] << 24) | (data[2] << 16) | (data[3] << 8) | data[4];
+  res >>= 4;
+  res &= 0x00000007FFFFFFFF;
+  return res;
+}
+uint64_t GetCardholderId(const uint8_t* data)
+{
+  return GetFullCode(data);
+}
+} // namespace H10302
+} // namespace _37bit
+
+//-------------------------------------------------------------------------------------------------
+namespace _37bit
+{
+namespace H10304
+{
+uint64_t GetFullCode(const uint8_t* data)
+{
+  uint64_t res = (static_cast<uint64_t>(data[0]) << 32) | (data[1] << 24) | (data[2] << 16) | (data[3] << 8) | data[4];
+  res >>= 4;
+  res &= 0x00000007FFFFFFFF;
+  return res;
+}
+uint16_t GetFacilityCode(const uint8_t* data)
+{
+  uint32_t res = (data[0] << 16) | (data[1] << 8) | data[2];
+  res >>= 7;
+  res &= 0x0000FFFF;
+  return res;
+}
+uint32_t GetCardholderId(const uint8_t* data)
+{
+  uint32_t res = (data[2] << 16) | (data[3] << 8) | data[4];
+  res >>= 4;
+  res &= 0x0007FFFF;
+  return res;
+}
+} // namespace H10304
+} // namespace _37bit
+
+//-------------------------------------------------------------------------------------------------
+} // namespace Wiegand
+
+//-------------------------------------------------------------------------------------------------

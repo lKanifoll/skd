@@ -1,0 +1,343 @@
+/**
+ * @file     task_config.cpp
+ * @brief
+ * @details  Copyright (c) 2018-2019 RVI
+ * @author   a.shumov (shumovag@rvigroup.ru)
+ * @since
+ */
+//-------------------------------------------------------------------------------------------------
+#include "task_config.h"
+
+#include <fcntl.h>
+#include <sys/resource.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include <csignal>
+#include <cstring>
+
+#include <algorithm>
+#include <fstream>
+#include <thread>
+
+//-------------------------------------------------------------------------------------------------
+/// Software version
+#ifndef PACKAGE_VERSION
+#define PACKAGE_VERSION "1.0"
+#endif // PACKAGE_VERSION
+
+#ifndef BUILD_NUMBER
+#define BUILD_NUMBER 0
+#endif // BUILD_NUMBER
+
+//-------------------------------------------------------------------------------------------------
+#define _Q(x) #x
+#define __Q(x) _Q(x)
+
+//-------------------------------------------------------------------------------------------------
+const char* TaskConfig::SoftwareVersion() const
+{
+  return PACKAGE_VERSION "." __Q(BUILD_NUMBER);
+}
+
+//-------------------------------------------------------------------------------------------------
+const char* TaskConfig::SoftwareInfo() const
+{
+  return "Version " PACKAGE_VERSION "." __Q(BUILD_NUMBER) ", date: " __DATE__ " " __TIME__ ", gcc: " __VERSION__
+                                                          ", host: " __Q(DHOSTNAME);
+}
+
+//-------------------------------------------------------------------------------------------------
+const char* TaskConfig::Usage() const
+{
+#define HELP_STR(str) "\t" str "\n"
+  // clang-format off
+  return  "[-v] [-h] ...\n"
+          "\n"
+          "The Hardware abstraction Layer for the Access Control System\n"
+          "\n"
+          "Options:\n"
+          HELP_STR("-c, --config FILENAME")
+          HELP_STR("           set configuration file name [def: config.json]")
+          HELP_STR("-I, --id MACHINE_ID")
+          HELP_STR("           set machine id [def: 221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1]")
+          HELP_STR("-r, --retries NUM")
+          HELP_STR("           set max number of command retries [def: 5]")
+          HELP_STR("--stats")
+          HELP_STR("           print statistics")
+          "\n" 
+          "Advanced options:\n"
+          HELP_STR("-d, --as-daemon")
+          HELP_STR("           run in daemon mode") 
+          HELP_STR("-s, --stack-size SIZE") 
+          HELP_STR("           set size of stack in bytes") 
+          HELP_STR("-m, --mem-limit SIZE") 
+          HELP_STR("           set virtual memory limit in bytes") 
+          HELP_STR("-n, --num-files NUM") 
+          HELP_STR("           set maximum number of open files") 
+          HELP_STR("-h, --help") 
+          HELP_STR("           print this help") 
+          HELP_STR("-i, --info")
+          HELP_STR("           about the program") 
+          HELP_STR("-v         print version")
+          "";
+  // clang-format on
+#undef HELP_STR
+}
+
+//-------------------------------------------------------------------------------------------------
+int TaskConfig::SetRuntimeLimit(size_t type, size_t value) const
+{
+  struct rlimit lim;
+  if (int err = getrlimit(type, &lim))
+  {
+    printf("getrlimit() %s\n", strerror(err));
+    return err;
+  }
+  else
+  {
+    lim.rlim_cur = value;
+    if (int err = setrlimit(type, &lim))
+    {
+      printf("setrlimit() %s\n", strerror(err));
+      return err;
+    }
+  }
+  return 0;
+}
+
+//-------------------------------------------------------------------------------------------------
+int TaskConfig::SetStackSizeLimit(size_t value) const
+{
+  if (int ret = SetRuntimeLimit(RLIMIT_STACK, value))
+  {
+    return ret;
+  }
+
+  printf("Stack size was set to %zu bytes\n", value);
+  return 0;
+}
+
+//-------------------------------------------------------------------------------------------------
+int TaskConfig::SetVirtualMemoryLimit(size_t value) const
+{
+  if (int ret = SetRuntimeLimit(RLIMIT_AS, value))
+  {
+    return ret;
+  }
+
+  printf("Memory limit was set to %zu bytes\n", value);
+  return 0;
+}
+
+//-------------------------------------------------------------------------------------------------
+int TaskConfig::SetNumberOfFilesLimit(size_t value) const
+{
+  if (int ret = SetRuntimeLimit(RLIMIT_NOFILE, value))
+  {
+    return ret;
+  }
+
+  printf("Max number of open files value was set to %zu\n", value);
+  return 0;
+}
+
+//-------------------------------------------------------------------------------------------------
+void TaskConfig::SignalHandler(int sig)
+{
+  switch (sig)
+  {
+  case SIGINT:
+    printf("SIGINT signal\n");
+    RootEntry::Instance()->TaskOnFlag = 0;
+    break;
+  case SIGHUP:
+    printf("SIGNUP signal\n");
+    break;
+  case SIGABRT:
+    printf("SIGABRT signal\n");
+    exit(0);
+    break;
+  case SIGTERM:
+    printf("SIGTERM signal\n");
+    exit(0);
+    break;
+  }
+}
+
+//-------------------------------------------------------------------------------------------------
+/**
+ *
+ */
+int TaskConfig::SwitchToDaemonMode() const
+{
+  if (int pid = fork())
+  {
+    if (pid < 0)
+    {
+      printf("fork() %s\n", strerror(pid));
+      exit(1);
+    }
+    exit(0);
+  }
+  else
+  {
+    std::this_thread::sleep_for(std::chrono::milliseconds(100)); // timeout for work with lock file
+    printf("Switching to the daemon mode\n");
+
+    // 1. New process group
+    setsid();
+
+    // 2. Close stdin, stdout, stderr
+    close(STDIN_FILENO);
+    close(STDOUT_FILENO);
+    close(STDERR_FILENO);
+
+    // 3. Open stdin, stdout, stderr
+    !dup(dup(open("/dev/null", O_RDWR)));
+
+    // 4. Set newly created file permissions
+    umask(027);
+
+    // 5. Working directory
+    // 6. Lockfile
+    // 7. Signals
+    // 8. Logging
+  }
+  return 0;
+}
+
+//-------------------------------------------------------------------------------------------------
+int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
+{
+  if (!argc || !argv)
+    return -1;
+
+  // Convert input parameters to
+  std::vector<std::string> argvs(&argv[0], &argv[argc]);
+
+  auto nonull_int = [](std::string& str, size_t endidx = 0) -> long {
+    try
+    {
+      long res = std::stol(str, &endidx);
+      return endidx == str.size() ? res : 0;
+    }
+    catch (const std::exception&)
+    { // std::invalid_argument, std::out_of_range
+      return 0;
+    }
+  };
+
+  argvs.push_back(""); // Add the fictive argument for successfull access to an after-the-last value
+
+  // Parse input data
+  for (int i = 1; i < argc; ++i)
+  {
+    if ("-v" == argvs[i])
+    {
+      printf("%s\n", this->SoftwareVersion());
+      exit(0);
+    }
+    else if ("-i" == argvs[i] || "--info" == argvs[i])
+    {
+      printf("%s\n", this->SoftwareInfo());
+      exit(0);
+    }
+    else if ("-h" == argvs[i] || "--help" == argvs[i])
+    {
+      printf("\nUsage: %s %s\n", argvs[0].c_str(), this->Usage());
+      exit(0);
+    }
+    else if ("-d" == argvs[i] || "--as-daemon" == argvs[i])
+    {
+      this->DaemonMode = 1;
+    }
+    else if ("-s" == argvs[i] || "--stack-size" == argvs[i])
+    {
+      this->StackSizeLimit = nonull_int(argvs[i + 1]);
+    }
+    else if ("-m" == argvs[i] || "--mem-limit" == argvs[i])
+    {
+      this->VirtualMemoryLimit = nonull_int(argvs[i + 1]);
+    }
+    else if ("-n" == argvs[i] || "--num-files" == argvs[i])
+    {
+      this->NumberOfFilesLimit = nonull_int(argvs[i + 1]);
+    }
+    else if ("-c" == argvs[i] || "--config" == argvs[i])
+    {
+      this->UserConfig.MainConfigFile = argvs[i + 1];
+    }
+    else if ("-I" == argvs[i] || "--id" == argvs[i])
+    {
+      this->UserConfig.MachineId = argvs[i + 1];
+    }
+    else if ("-r" == argvs[i] || "--retries" == argvs[i])
+    {
+      this->UserConfig.NumberOfCommandRetries = nonull_int(argvs[i + 1]);
+    }
+    else if ("--stat" == argvs[i])
+    {
+      this->UserConfig.Stats = 1;
+    }
+  }
+
+  return 0;
+}
+
+//-------------------------------------------------------------------------------------------------
+int TaskConfig::CheckInputArgs() const
+{
+  if (!this->UserConfig.MainConfigFile.size() || !std::ifstream(this->UserConfig.MainConfigFile.c_str()).good())
+  {
+    printf("Configuration file not found\n");
+    exit(1);
+  }
+
+  return 0;
+}
+
+//-------------------------------------------------------------------------------------------------
+int TaskConfig::ApplyInputArgs()
+{
+  if (this->DaemonMode)
+  {
+    SwitchToDaemonMode();
+    this->DaemonMode = -1; // for is_daemon() function
+  }
+  if (this->StackSizeLimit)
+  {
+    SetStackSizeLimit(this->StackSizeLimit);
+  }
+  if (this->VirtualMemoryLimit)
+  {
+    SetVirtualMemoryLimit(this->VirtualMemoryLimit);
+  }
+  if (this->NumberOfFilesLimit)
+  {
+    SetNumberOfFilesLimit(this->NumberOfFilesLimit);
+  }
+
+  signal(SIGINT, TaskConfig::SignalHandler);  // Interrupt signal
+  signal(SIGHUP, TaskConfig::SignalHandler);  // Hangup signal
+  signal(SIGABRT, TaskConfig::SignalHandler); // Abort signal
+  signal(SIGTERM, TaskConfig::SignalHandler); // Software termination signal
+  signal(SIGCHLD, SIG_IGN);                   // Ignore child terminate signals
+
+  return 0;
+}
+
+//-------------------------------------------------------------------------------------------------
+int TaskConfig::PrintAboutInfo() const
+{
+  printf("%s\n", this->SoftwareInfo());
+  return 0;
+}
+
+//-------------------------------------------------------------------------------------------------
+int TaskConfig::SetThreadName(const std::string& name) const
+{
+  return pthread_setname_np(pthread_self(), name.c_str());
+}
+
+//-------------------------------------------------------------------------------------------------
