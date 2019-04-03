@@ -4,12 +4,15 @@ const intel = require('intel')
 const path = require('path')
 const ImageModel = require(path.join(__dirname, '../../nosql/image'))
 
+/**
+ * Get existing image
+ */
 router.get('/:uuid', (req, res) => {
   const log = intel.getLogger('REST.API.IMAGES.GET')
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `${req.params.uuid} is not a valid UUID`
-    log.error(`Error posting new image: ${message}`)
+    log.error(`Error getting image: ${message}`)
     res.status(400).json({ success: false, message: message })
     return
   }
@@ -23,7 +26,7 @@ router.get('/:uuid', (req, res) => {
     })
     .catch(err => {
       err.status = err.status || 500
-      log.error(`Error posting new image ${req.params.uuid}: ${err.message}`)
+      log.error(`Error getting image ${req.params.uuid}: ${err.message}`)
       res.status(err.status).json({ success: false, message: err.message })
     })
 })
@@ -56,12 +59,57 @@ router.post('/', (req, res) => {
     })
 })
 
+/**
+ * Update image
+ */
 router.put('/:uuid', (req, res) => {
-  res.status(501).json({ success: false, message: 'Method not implemented' })
+  const log = intel.getLogger(`REST.API.IMAGES.PUT.${req.params.uuid}`)
+
+  if (!validator.isUUID(req.params.uuid)) {
+    const message = `${req.params.uuid} is not a valid UUID`
+    log.error(`Error posting new image: ${message}`)
+    res.status(400).json({ success: false, message: message })
+    return
+  }
+
+  log.debug(`Updating image ${req.params.uuid} by new data of size ${req.body.image_data.length}`)
+  ImageModel.updateData(req.params.uuid, req.body.image_data)
+    .then(() => {
+      log.info(`Successfully updated image ${req.params.uuid}`)
+      res.status(200).json({ success: true, message: 'OK' })
+    })
+    .catch(err => {
+      err.status = err.status || 500
+      log.error(`Error updating image ${req.params.uuid}: ${err.message}`)
+      res.status(err.status).json({ success: false, message: err.message })
+    })
 })
 
+/**
+ * Delete image by UUID
+ */
 router.delete('/:uuid', (req, res) => {
-  res.status(501).json({ success: false, message: 'Method not implemented' })
+  const log = intel.getLogger(`REST.API.IMAGES.DELETE.${req.params.uuid}`)
+
+  if (!validator.isUUID(req.params.uuid)) {
+    const message = `${req.params.uuid} is not a valid UUID`
+    log.error(`Error deleting image: ${message}`)
+    res.status(400).json({ success: false, message: message })
+    return
+  }
+
+  log.debug(`Deleting image ${req.params.uuid}`)
+
+  ImageModel.deleteById(req.params.uuid)
+    .then(() => {
+      log.info(`Successfully deleted image ${req.params.uuid}`)
+      res.status(200).json({ success: true, message: 'OK' })
+    })
+    .catch(err => {
+      err.status = err.status || 500
+      log.error(`Error deleting image ${req.params.uuid}: ${err.message}`)
+      res.status(err.status).json({ success: false, message: err.message })
+    })
 })
 
 module.exports = router

@@ -39,7 +39,11 @@ put:
     201:
       description: Image has been successfully saved
     400:
-      description: Bad request
+      description: Invalid UUID
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified image does not exist
       schema:
         $ref: '../definitions/status.yaml'
     500:
@@ -54,16 +58,15 @@ delete:
     name: uuid
     type: string
     required: true
-  - in: body
-    name: image
-    schema:
-      $ref: '../definitions/image.yaml'
-    required: true
   responses:
     201:
       description: Image has been successfully saved
     400:
-      description: Bad request
+      description: Invalid UUID
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified image does not exist
       schema:
         $ref: '../definitions/status.yaml'
     500:

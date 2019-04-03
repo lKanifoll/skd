@@ -8,7 +8,7 @@ export default class EmployeeView {
     return m('employee_view', [
       m(Navigation, { path: 'staff' }),
       m('br'),
-      m('div', { class: 'container' }, m(StaffEdit)),
+      m('div', { class: 'container-fluid' }, m(StaffEdit)),
     ])
   }
 }

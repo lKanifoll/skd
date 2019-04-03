@@ -10,6 +10,8 @@ const intel = require('intel')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 const config = require('config')
+const fs = require('fs')
+const yaml = require('js-yaml')
 const AccessTokenModel = require(path.join(__dirname, './access-token'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
@@ -26,6 +28,13 @@ process.on('SkdClose', () => {
   db.quit()
   replica.quit()
 })
+
+let props = {}
+try {
+  props = yaml.safeLoad(fs.readFileSync(path.join(__dirname, '../swagger/definitions/staff.yaml'), 'utf-8')).staff.properties
+} catch(err) {
+  log.error(`Error getting staff properties configuration: ${err.message}`)
+}
 
 /**
  * Class StaffModel represents employee
@@ -189,6 +198,13 @@ class StaffModel {
       delete this.data_['access_profile']
       delete this.data_['cards']
     }
+
+    Object.keys(this.data_).forEach(key => {
+      const prop = props[key]
+      if (prop && prop.type === 'integer') {
+        this.data_[key] = parseInt(this.data_[key], 10)
+      }
+    })
   }
 
   /**

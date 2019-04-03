@@ -21,6 +21,7 @@ db.on('error', err => { log.error(`Redis error: ${err}`) })
 const uuid = genUuid()
 const jpeg = Base64.encode(fs.readFileSync(path.join(__dirname, 'data/jpeg.jpg')))
 const testImage = { uuid: uuid, image_data: jpeg }
+const updateImage = { uuid: testImage.uuid, image_data: Base64.encode(fs.readFileSync(path.join(__dirname, 'data/jpeg2.jpg'))) }
 
 describe('images', () => {
   before(done => {
@@ -55,7 +56,7 @@ describe('images', () => {
   })
 
   it('should get image on /api/v1/images/<UUID> GET', done => {
-    chai.request(server).get(`/api/v1/images/${uuid}`)
+    chai.request(server).get(`/api/v1/images/${testImage.uuid}`)
       .then(res => {
         should.exist(res)
         res.should.have.status(200)
@@ -67,5 +68,59 @@ describe('images', () => {
       .catch(err => {
         done(err)
       })
+  })
+
+  it('should update image data on /api/v1/images/<UUID> PUT', done => {
+    chai.request(server).put(`/api/v1/images/${testImage.uuid}`).send(updateImage).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get updated image on /api/v1/images/<UUID> GET', done => {
+    chai.request(server).get(`/api/v1/images/${testImage.uuid}`)
+      .then(res => {
+        should.exist(res)
+        res.should.have.status(200)
+        res.should.json
+        res.body.should.be.a('object')
+        res.body.should.deep.equal(updateImage)
+        done()
+      })
+      .catch(err => {
+        done(err)
+      })
+  })
+
+  it('should return 404 error on non-existent image deletion on /api/v1/images/<UUID> DELETE', done => {
+    chai.request(server).delete(`/api/v1/images/${genUuid()}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(404)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(false)
+      done()
+    })
+  })
+
+  it('should delete image on /api/v1/images/<UUID> DELETE', done => {
+    chai.request(server).delete(`/api/v1/images/${testImage.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
   })
 }) // describe

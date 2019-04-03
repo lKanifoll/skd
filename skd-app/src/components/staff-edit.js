@@ -9,6 +9,8 @@ import ConfirmDialog from '../components/confirm-dialog'
 import SelectByName from './select-by-name'
 import StaffPropertyModel from '../models/staff-property'
 import DirectoryModel from '../models/directory'
+import ImageModel from '../models/image'
+import PhotoPicker from './photo-picker'
 
 export default class Employee {
   constructor() {
@@ -19,6 +21,7 @@ export default class Employee {
     this.deleteDialog_ = m('div')
     this.profiles_ = []
     this.props_ = []
+    this.photo_ = []
   }
 
   clearStatus() {
@@ -101,6 +104,25 @@ export default class Employee {
               }
             }
           })
+
+          return ImageModel.load(this.employee_.uuid)
+        })
+        .then(image => {
+          // Configure photo picker
+          m.mount(document.getElementById('photo_picker_container'), { view: () => {
+            return m(PhotoPicker, {
+              photo: image,
+              image_uuid: image.uuid,
+              on_photo_cb: photo => {
+                this.photo_ = photo
+                // document.getElementById('photo_caption').innerText = 'Фото сотрудника'
+              },
+              on_clear_cb: () => {
+                this.photo_ = null
+                // document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника'
+              }
+            })
+          } })
         })
         .catch(err => {
           this.error = `Ошибка при загрузке данных: ${err.message}`
@@ -249,7 +271,7 @@ export default class Employee {
       this.props_.map(prop => this.createPropInput(prop)),
       m('.input-group.mb-2#select_access_profile_container'),
       m('.input-group.mb-4#select_access_point_container'),
-      m('button.btn.btn-outline-dark', { onclick: () => { this.saveEmployee() } }, 'Сохранить'),
+      m('button.btn.btn-outline-success.mr-2', { onclick: () => { this.saveEmployee() } }, 'Сохранить'),
     ])
   }
 
@@ -300,7 +322,7 @@ export default class Employee {
                 this.saveEmployee()
               }
             }
-          }, 'Добавить'),
+          }, m('i.fa.fa-plus')),
         ]),
         m('select', { class: 'form-control', oninput: m.withAttr('value', value => {
           value = parseInt(value)
@@ -326,21 +348,29 @@ export default class Employee {
 
   view() {
     return m('employee_edit', [
-      m('.card-body', [
-        m('h5.card-title', 'Личные данные сотрудника'),
-        this.createPersonView(),
-      ]),
-      // Cards
-      this.createCardsView(),
-      m('.card-body', [
-        m('button.btn.btn-outline-danger', { 'data-toggle': 'modal', 'data-target': '#deleteDialog', onclick: () => {
-          this.deleteDialog_ = m(ConfirmDialog, {
-            question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
-            on_confirm_cb: () => { this.confirmDelete() },
-            id: 'deleteDialog'
-          })
-        } }, 'Удалить сотрудника'),
-        this.deleteDialog_
+      m('.row', [
+        m('.col-sm-3.text-center', { style: 'min-width: 330px' }, [
+          m('h4', 'Фото сотрудника'),
+          m('#photo_picker_container'),
+          // Cards
+          this.createCardsView(),
+        ]),
+
+        m('.col-lg-9', { style: 'max-width: 1080px' }, [
+          m('h4', 'Личные данные сотрудника'),
+          this.createPersonView(),
+
+          // Delete button
+          m('button.btn.btn-outline-danger', { 'data-toggle': 'modal', 'data-target': '#deleteDialog', onclick: () => {
+            this.deleteDialog_ = m(ConfirmDialog, {
+              question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
+              on_confirm_cb: () => { this.confirmDelete() },
+              id: 'deleteDialog'
+            })
+          } }, 'Удалить сотрудника'),
+          this.deleteDialog_
+        ])
+
       ])
     ])
   }
