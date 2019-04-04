@@ -21,7 +21,7 @@ export default class Employee {
     this.deleteDialog_ = m('div')
     this.profiles_ = []
     this.props_ = []
-    this.photo_ = []
+    this.photo_ = null
   }
 
   clearStatus() {
@@ -105,30 +105,38 @@ export default class Employee {
             }
           })
 
-          return ImageModel.load(this.employee_.uuid)
-        })
-        .then(image => {
-          // Configure photo picker
-          m.mount(document.getElementById('photo_picker_container'), { view: () => {
-            return m(PhotoPicker, {
-              photo: image,
-              image_uuid: image.uuid,
-              on_photo_cb: photo => {
-                this.photo_ = photo
-                // document.getElementById('photo_caption').innerText = 'Фото сотрудника'
-              },
-              on_clear_cb: () => {
-                this.photo_ = null
-                // document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника'
-              }
+          ImageModel.load(this.employee_.uuid)
+            .then(image => {
+              this.createImage(image)
             })
-          } })
+            .catch(err => {
+              this.createImage()
+            })
         })
         .catch(err => {
           this.error = `Ошибка при загрузке данных: ${err.message}`
           m.redraw()
         })
     }
+  }
+
+  createImage(image) {
+    if (!image) { document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника' }
+    // Configure photo picker
+    m.mount(document.getElementById('photo_picker_container'), { view: () => {
+      return m(PhotoPicker, {
+        photo: image,
+        image_uuid: this.employee_.uuid,
+        on_photo_cb: photo => {
+          this.photo_ = photo
+          document.getElementById('photo_caption').innerText = 'Фото сотрудника'
+        },
+        on_clear_cb: () => {
+          this.photo_ = null
+          document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника'
+        }
+      })
+    } })
   }
 
   updateCardsView() {
@@ -179,13 +187,21 @@ export default class Employee {
   saveEmployee() {
     this.clearStatus()
     if (!this.validate()) { return }
-    this.employee_.save().then(() => {
-      this.success = `Данные сохранены`
-      this.updateCardsView()
-    }).catch(err => {
-      this.error = `Ошибка при сохранинии данных: ${err.message}`
-      this.updateCardsView()
-    })
+    this.employee_.save()
+      .then(() => {
+        this.updateCardsView()
+        if (this.photo_ !== null) {
+          return this.photo_.save()
+            .catch(_err => this.photo_.create())
+        }
+      })
+      .then(() => {
+        this.success = `Данные сохранены`
+      })
+      .catch(err => {
+        this.error = `Ошибка при сохранинии данных: ${err.message}`
+        this.updateCardsView()
+      })
   }
 
   detachCard(card) {
@@ -350,7 +366,7 @@ export default class Employee {
     return m('employee_edit', [
       m('.row', [
         m('.col-sm-3.text-center', { style: 'min-width: 330px' }, [
-          m('h4', 'Фото сотрудника'),
+          m('h4#photo_caption', 'Фото сотрудника'),
           m('#photo_picker_container'),
           // Cards
           this.createCardsView(),
