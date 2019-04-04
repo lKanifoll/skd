@@ -1,0 +1,11 @@
+post:
+  description: Execute command
+  parameters:
+  - in: path
+    name: command
+    type: string
+    required: true
+    minLength: 1
+  responses:
+    200:
+      description: Command accepted

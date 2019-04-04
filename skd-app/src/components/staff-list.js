@@ -2,8 +2,7 @@
 import m from 'mithril'
 import StaffModel from '../models/staff'
 import AccessProfileModel from '../models/access-profile'
-
-const thead = ['#', 'Имя', 'Должность', 'Подразделение', 'Профиль доступа', '']
+import StaffPropertiesModel from '../models/staff-property'
 
 class StaffList {
   constructor() {
@@ -11,8 +10,8 @@ class StaffList {
     this.profiles_ = []
     this.search_ = { surname: '', name: '', second_name: '', department: '' }
     this.staffTable_ = m('div', { id: 'staff-table' })
-    this.searchBy_ = 'sns'
     this.allChecked_ = false
+    this.tableProps_ = []
   }
 
   clearStatus() {
@@ -44,10 +43,14 @@ class StaffList {
     AccessProfileModel.loadAll()
       .then(profiles => {
         this.profiles_ = profiles
+        return StaffPropertiesModel.loadAll()
+      })
+      .then(props => {
+        this.tableProps_ = props.filter(prop => prop.show_in_search && !prop.default)
         if (this.staff_.length) { this.createStaffTable() }
       })
       .catch(err => {
-        this.error = `Ошибка при загрузке профилей доступа: ${err.message}`
+        this.error = `Ошибка при загрузке данных: ${err.message}`
       })
   }
 
@@ -57,14 +60,10 @@ class StaffList {
     this.createStaffTable()
     this.searching = true
     let search = {}
-    if (this.searchBy_ === 'sns') {
-      search = {
-        surname: this.search_.surname,
-        name: this.search_.name,
-        second_name: this.search_.second_name
-      }
-    } else {
-      search = { department: this.search_.department }
+    search = {
+      surname: this.search_.surname,
+      name: this.search_.name,
+      second_name: this.search_.second_name
     }
 
     StaffModel.search(search)
@@ -122,20 +121,20 @@ class StaffList {
 
   createStaffTable() {
     this.staffTable_ = m('staff_table', [
-      m('div', { class: 'form-inline'}, [
-        m('div', { class: 'form-group mb-2' }, m('button', { class: 'btn btn-sm btn-outline-danger', onclick: () => { this.deleteSelected() } }, m('i.fa.fa-trash')))
+      m('.form-inline', [
+        m('.form-group.mb-2', m('button.btn.btn-sm.btn-outline-danger', { onclick: () => { this.deleteSelected() } }, m('i.fa.fa-trash')))
       ]),
-      m('table', { class: 'table table-hover table-sm' }, [
-        m('thead', { class: 'thead-dark' }, m('tr', [
+      m('table.table.table-hover.table-sm', [
+        m('thead.thead-dark', m('tr', [
           m('th', { scope: 'col' }, m('div', { class: 'form-check form-check-inline' }, m('input', {
             type: 'checkbox',
             class: 'form-check-input',
             checked: this.allChecked_,
             onclick: () => { this.allChecked_ = !this.allChecked_; this.createStaffTable() }
           }))),
-          thead.map((item, idx) => {
+          ['#', { display_name: 'ФИО' }, { display_name: 'Профиль доступа' }].concat(this.tableProps_).map((item, idx) => {
             if (idx === 0) { return m('th.text-right', { key: `thead_${idx}`, scope: 'col' }, item) }
-            return m('th', { key: `thead_${idx}`, scope: 'col' }, item)
+            return m('th', { key: `thead_${idx}`, scope: 'col' }, item.display_name)
           })]
         )),
         m('tbody', this.staff_.map((employee, idx) => {
@@ -148,9 +147,10 @@ class StaffList {
             }))),
             m('td.align-middle.text-right', idx + 1),
             m('td.align-middle', m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
-            m('td.align-middle', employee.position),
-            m('td.align-middle', employee.department),
             m('td.align-middle', this.getProfileName(employee.access_profile)),
+            this.tableProps_.map(prop => {
+              return m('td.align-middle', employee.getProperty(prop.name))
+            })
           ])
         }))
       ])
@@ -163,22 +163,6 @@ class StaffList {
       id: 'search_button',
       onclick: () => { this.search() }
     }, m('i.fa.fa-search'))
-  }
-
-  createDepartmentSearch() {
-    return [
-      m('.col-auto', [
-        m('label', { for: 'department', class: 'sr-only' }, 'Департамент'),
-        m('input.form-control.mb-2', {
-          type: 'text',
-          id: 'department',
-          placeholder: 'Подразделение',
-          value: this.search_.department,
-          oninput: m.withAttr('value', value => { this.search_.department = value })
-        }),
-      ]),
-      m('.col-auto', this.createSearchBtn())
-    ]
   }
 
   createSnsSearch() {
@@ -217,29 +201,10 @@ class StaffList {
   }
 
   view() {
-    let search
-    if (this.searchBy_ === 'sns') {
-      search = this.createSnsSearch()
-    } else {
-      search = this.createDepartmentSearch()
-    }
     return m('staff_list', [
       m('div', { id: 'status_container' }),
       // Staff search form
-      m('div',
-        m('div', { class: 'form-row align-items-center' }, [
-          m('div', { class: 'col-auto' },
-            m('select.mb-2', {
-              class: 'custom-select',
-              oninput: m.withAttr('value', (value) => { this.searchBy_ = value })
-            }, [
-              m('option', { value: 'sns' }, 'По ФИО'),
-              m('option', { value: 'department' }, 'По подразделению')
-            ]),
-          ),
-          search
-        ])
-      ),
+      m('.form-row', this.createSnsSearch()),
       m('br'),
       // Found staff table
       this.staffTable_,

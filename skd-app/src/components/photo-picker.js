@@ -1,0 +1,147 @@
+'use strict'
+import m from 'mithril'
+import ImageModel from '../models/image'
+import NoPhotoImage from '../../images/no-photo.jpg'
+
+export default class PhotoPicker {
+  constructor(vnode) {
+    this.photo_ = vnode.attrs.photo || null
+    this.uuid = vnode.attrs.image_uuid
+    this.onPhoto_ = vnode.attrs.on_photo_cb || (() => {})
+    this.onClear_ = vnode.attrs.on_clear_cb || (() => {})
+
+    this.fallBackPhoto_ = vnode.attrs.photo || null
+  }
+
+  clearStatus() {
+    m.render(document.getElementById('photo_status_container'), null)
+  }
+
+  set error(message) {
+    m.render(document.getElementById('photo_status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
+  }
+
+  createWebcamView() {
+    return [
+      m('.d-flex.justify-content-center', [
+        m('video#webcam.mb-1.ml-1.mr-1', { autoplay: true, width: '320px', height: '240px', style: 'display: block' }, 'Видео недоступно'),
+      ]),
+      m('#photo_btn.d-flex.justify-content-center.mb-2', [
+        m('button.btn.btn-outline-dark.btn-block', { onclick: () => { this.takePhoto(document.getElementById('webcam')) }, style: 'width: 320px' }, m('i.fa.fa-camera'))
+      ])
+    ]
+  }
+
+  oncreate() {
+    this.setupWebcam()
+    if (this.photo_ !== null) {
+      this.showPhoto(this.photo_)
+    }
+  }
+
+  showPhoto(photo) {
+    const canvas = document.querySelector('canvas')
+    const ctx = canvas.getContext('2d')
+    const image = new Image;
+    image.onload = () => {
+      ctx.drawImage(image, 0, 0, 320, 240)
+      const img = document.getElementById('photo')
+      img.setAttribute('src', canvas.toDataURL('image/jpeg', 0.7))
+      img.removeAttribute('style')
+    }
+    image.src = photo.image_data
+
+    const container = document.getElementById('photo_container')
+    m.render(container, null)
+    document.getElementById('retake_btn').removeAttribute('style')
+  }
+
+  takePhoto(source) {
+    const canvas = document.querySelector('canvas')
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(source, 0, 0, 320, 240)
+    const photo = document.getElementById('photo')
+    photo.setAttribute('src', canvas.toDataURL('image/jpeg', 0.7))
+    photo.removeAttribute('style')
+
+    const container = document.getElementById('photo_container')
+    m.render(container, null)
+    document.getElementById('retake_btn').removeAttribute('style')
+
+    this.photo_ = new ImageModel({ uuid: this.uuid, image_data: canvas.toDataURL('image/jpeg', 0.7) })
+    this.fallBackPhoto_ = this.photo_
+    this.onPhoto_(this.photo_)
+  }
+
+  clearPhoto() {
+    this.photo_ = null
+    document.getElementById('photo').removeAttribute('src')
+    document.getElementById('retake_btn').setAttribute('style', 'display: none')
+    document.getElementById('photo').setAttribute('style', 'display: none')
+    const container = document.getElementById('photo_container')
+    m.render(container, this.createWebcamView())
+    this.setupWebcam()
+    this.onClear_()
+  }
+
+  loadFromFile(files) {
+    if (files.length) {
+      this.clearStatus()
+      const reader = new FileReader()
+      reader.onload = e => {
+        const image = new Image
+        image.onload = () => this.takePhoto(image)
+        image.src = e.target.result
+      }
+      reader.onerror = e => {
+        this.error = e.type
+        reader.abort()
+      }
+      reader.readAsDataURL(files[0])
+    }
+  }
+
+  setupWebcam() {
+    this.clearStatus()
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => {
+        const video = document.querySelector('video')
+        if (video) { video.srcObject = stream }
+      })
+      .catch(_err => {
+        this.error = 'Ошибка просмотра веб камеры'
+
+        if (this.fallBackPhoto_ === null) {
+          photo.setAttribute('src', NoPhotoImage)
+          photo.removeAttribute('style')
+
+          const container = document.getElementById('photo_container')
+          m.render(container, null)
+          document.getElementById('retake_btn').removeAttribute('style')
+        } else {
+          this.showPhoto(this.fallBackPhoto_)
+          this.onPhoto_(this.fallBackPhoto_)
+        }
+      })
+  }
+
+  view() {
+    return m('photo_picker.mb-2', [
+      m('#photo_status_container'),
+      m('#photo_container', [
+        this.createWebcamView()
+      ]),
+      m('img#photo.mb-1'),
+      m('#retake_btn.mb-2', { style: 'display: none' }, [
+        m('button.btn.btn-outline-dark.btn-block.mx-auto', { onclick: () => { this.clearPhoto() }, style: 'width: 320px' }, m('i.fa.fa-repeat'))
+      ]),
+
+      // Load photo from file
+      m('.custom-file.text-left', [
+        m('input#photo_from_file.custom-file-input', { type: 'file', onchange: m.withAttr('files', files => { this.loadFromFile(files) }) }),
+        m('label.custom-file-label', { for: 'photo_from_file' }, 'Загрузить из файла')
+      ]),
+      m("canvas", { width: 320, height: 240, style: 'display: none' }),
+    ])
+  }
+}

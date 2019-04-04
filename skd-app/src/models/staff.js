@@ -79,12 +79,11 @@ class StaffModel {
   /**
    * Search for staff matching one of patterns:
    * 1: surname*name*second_name*
-   * 2: department*
    * @param  {object} options - search parameters
    * @return {array<StaffModel>}         array of found employees
    */
   static search(options) {
-    if (!(options.surname || options.name || options.second_name) && !options.department) {
+    if (!(options.surname || options.name || options.second_name)) {
       return StaffModel.loadAll()
     }
     return new Promise((resolve, reject) => {
@@ -144,7 +143,6 @@ class StaffModel {
         second_name: null,
         surname: null,
         position: null,
-        department: null,
         access_profile: '',
         access_point: '',
         cards: []
@@ -159,8 +157,6 @@ class StaffModel {
   get second_name() { return this.data_.second_name }
   get surname() { return this.data_.surname }
   get full_name() { return `${this.data_.surname} ${this.data_.name} ${this.data_.second_name}` }
-  get position() { return this.data_.position }
-  get department() { return this.data_.department }
   get access_profile() { return this.data_.access_profile }
   get access_point() { return this.data_.access_point }
   get cards() { return this.data_.cards }
@@ -171,11 +167,21 @@ class StaffModel {
   set second_name(newValue) { this.data_.second_name = newValue }
   set surname(newValue) { this.data_.surname = newValue }
   set full_name(newFullName) { [this.data_.surname, this.data_.second_name, this.data_.name] = newFullName.split(' ') }
-  set position(newPosition) { this.data_.position = newPosition }
-  set department(newDepartment) { this.data_.department = newDepartment }
   set access_profile(newProfile) { this.data_.access_profile = newProfile }
   set access_point(value) { this.data_.access_point = value }
   set checked(value) { this.checked_ = value }
+
+  getProperty(name) {
+    return this.data_[name]
+  }
+
+  setProperty(name, value) {
+    this.data_[name] = value
+  }
+
+  deleteProperty(name) {
+    delete this.data_[name]
+  }
 
   /**
    * Create new employee on server

@@ -1,19 +1,149 @@
 const router = require('express').Router()
 const path = require('path')
-const StaffPropertiesModel = require(path.join(__dirname, '../../nosql/staff-properties'))
+const intel = require('intel')
+const StaffPropertyModel = require(path.join(__dirname, '../../nosql/staff-property'))
+const RequestError = require(path.join(__dirname, '../../util/request-error'))
 
+/**
+ * Get all existing staff properties
+ */
 router.get('/', (_req, res) => {
-  StaffPropertiesModel.readAll()
+  const log = intel.getLogger(`REST.API.STAFF_PROPERTIES.GET`)
+
+  StaffPropertyModel.readAll()
     .then(props => {
+      log.verbose(`Sending ${props.length} staff properties`)
       res.status(200).json(props.map(prop => prop.json()))
     })
     .catch(err => {
+      log.error(`Error reading properties: ${err.message}`)
       res.status(500).json({ success: false, message: err.message })
     })
 })
 
-router.post('/', (_req, res) => {
-  res.status(501).json({ success: false, message: 'Method not implemented' })
+/**
+ * Get staff property by name
+ */
+router.get('/:name', (req, res) => {
+  const log = intel.getLogger(`REST.API.STAFF_PROPERTIES.GET.${req.params.name}`)
+
+  StaffPropertyModel.findByName(req.params.name)
+    .then(prop => {
+      if (prop) {
+        res.status(200).json(prop.json())
+      } else {
+        throw new RequestError(404, `Staff property "${req.params.name}" does not exist`)
+      }
+    })
+    .catch(err => {
+      const status = err.status || 500
+      log.error(`Error getting staff property "${req.params.name}": ${err.message}`)
+      res.status(status).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Create new
+ */
+router.post('/', (req, res) => {
+  const log = intel.getLogger('REST.API.STAFF_PROPERTIES.POST')
+
+  if (StaffPropertyModel.isDefault(req.body)) {
+    const message = 'One or few of supplied properties already exist'
+    log.error(`Error adding new staff properties: ${message}`)
+    res.status(409).json({ success: false, message: message })
+    return
+  }
+
+  for (let prop of req.body) {
+    if (prop.type === 'directory_entry' && !prop.value_directory) {
+      const message = `"value_directory" property is not set for "${prop.name}"`
+      log.error(`Error adding new staff properties: ${message}`)
+      res.status(400).json({ success: false, message: message })
+      return
+    }
+  }
+
+  log.debug(`Adding new staff properties: ${JSON.stringify(req.body)}`)
+
+  StaffPropertyModel.createProperties(req.body)
+    .then(() => {
+      res.status(201).json({ success: true, message: `Successfully created ${req.body.length} new staff properties` })
+    })
+    .catch(err => {
+      const status = err.status || 500
+      log.error(`Error adding new staff properties: ${err.message}`)
+      res.status(status).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Update staff property data
+ */
+router.put('/:name', (req, res) => {
+  const log = intel.getLogger(`REST.API.STAFF_PROPERTIES.PUT`)
+
+  // Check if default parameter name not changed
+  if (StaffPropertyModel.isDefault([{ name: req.params.name }])) {
+    if (req.params.name !== req.body.name) {
+      const message = `Default property "${req.params.name}" name can't be changed!`
+      log.error(`Error updating staff property "${req.params.name}": ${message}`)
+      res.status(400).json({ success: false, message: message })
+      return
+    }
+  }
+
+  StaffPropertyModel.findByName(req.params.name)
+    .then(prop => {
+      if (prop) {
+        log.info(`Updating staff property "${req.params.name}" with ${JSON.stringify(req.body)}`)
+        return prop.update(req.body)
+      } else {
+        throw new RequestError(404, `Staff property "${req.params.name}" does not exist`)
+      }
+    })
+    .then(() => {
+      log.info(`Successfully update staff property "${req.params.name}"`)
+      res.status(200).json({ success: true, message: 'OK' })
+    })
+    .catch(err => {
+      const status = err.status || 500
+      log.error(`Error updating staff property "${req.params.name}": ${err.message}`)
+      res.status(status).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Delete property by name
+ */
+router.delete('/:name', (req, res) => {
+  const log = intel.getLogger(`REST.API.STAFF_PROPERTIES.DELETE.${req.params.name}`)
+
+  if (StaffPropertyModel.isDefault([{ name: req.params.name }])) {
+    const message = `"${req.params.name}" property is default and therefore can't be deleted!`
+    log.error(`Error deleting property: ${message}`)
+    res.status(400).json({ success: false, message: message })
+    return
+  }
+
+  log.debug(`Deleting staff property "${req.params.name}"`)
+  StaffPropertyModel.findByName(req.params.name)
+    .then(prop => {
+      if (prop) {
+        return prop.delete()
+      } else {
+        throw new RequestError(404, `Staff property "${req.params.name}" does not exist`)
+      }
+    })
+    .then(() => {
+      log.info(`Staff property "${req.params.name}" successfully deleted`)
+      res.status(200).json({ success: true, message: 'OK' })
+    })
+    .catch(err => {
+      const status = err.status || 500
+      log.error(`Error deleting staff property "${req.params.name}: ${err.message}"`)
+      res.status(status).json({ success: false, message: err.message })
+    })
 })
 
 module.exports = router

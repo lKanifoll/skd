@@ -7,6 +7,10 @@ import AccessProfileModel from '../models/access-profile'
 import AccessPointModel from '../models/access-point'
 import ConfirmDialog from '../components/confirm-dialog'
 import SelectByName from './select-by-name'
+import StaffPropertyModel from '../models/staff-property'
+import DirectoryModel from '../models/directory'
+import ImageModel from '../models/image'
+import PhotoPicker from './photo-picker'
 
 export default class Employee {
   constructor() {
@@ -16,6 +20,8 @@ export default class Employee {
     this.selectedCard_ = null
     this.deleteDialog_ = m('div')
     this.profiles_ = []
+    this.props_ = []
+    this.photo_ = null
   }
 
   clearStatus() {
@@ -75,12 +81,62 @@ export default class Employee {
               label: 'Личная точка прохода'
             })}
           })
+
+          return DirectoryModel.loadAll()
+        })
+        .then(dirs => {
+          this.dirs_ = dirs
+          return StaffPropertyModel.loadAll()
+        })
+        .then(props => {
+          this.props_ = props
+          props.forEach(prop => {
+            if (prop.type === 'directory_entry') {
+              const dir = this.dirs_.find(item => item.name === prop.value_directory)
+              if (dir && dir.values.length) {
+                if (prop.required) {
+                  if (!this.employee_.getProperty(prop.name)) {
+                    this.employee_.setProperty(prop.name, dir.values[0])
+                  }
+                } else {
+                  dir.values.unshift('')
+                }
+              }
+            }
+          })
+
+          ImageModel.load(this.employee_.uuid)
+            .then(image => {
+              this.createImage(image)
+            })
+            .catch(err => {
+              this.createImage()
+            })
         })
         .catch(err => {
           this.error = `Ошибка при загрузке данных: ${err.message}`
           m.redraw()
         })
     }
+  }
+
+  createImage(image) {
+    if (!image) { document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника' }
+    // Configure photo picker
+    m.mount(document.getElementById('photo_picker_container'), { view: () => {
+      return m(PhotoPicker, {
+        photo: image,
+        image_uuid: this.employee_.uuid,
+        on_photo_cb: photo => {
+          this.photo_ = photo
+          document.getElementById('photo_caption').innerText = 'Фото сотрудника'
+        },
+        on_clear_cb: () => {
+          this.photo_ = null
+          document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника'
+        }
+      })
+    } })
   }
 
   updateCardsView() {
@@ -94,15 +150,58 @@ export default class Employee {
     this.myCards_ = cards.filter(card => { return this.employee_.hasCard(card.code) })
   }
 
+  validate() {
+    let valid = true
+    for (let prop of this.props_) {
+      let ok = true
+      const value = this.employee_.getProperty(prop.name)
+      if (prop.required && !value) {
+        ok = false
+      }
+
+      if (prop.type === 'directory_entry' && prop.required && value) {
+        const dir = this.dirs_.find(dir => dir.name === prop.value_directory)
+        if (dir && dir.values.find(item => item === value) === undefined) {
+          ok = false
+        }
+      }
+
+      if (prop.type === 'integer' && value) {
+        const int = parseInt(value)
+        if (Number.isNaN(int) || int === null) {
+          ok = false
+        } else {
+          this.employee_.setProperty(prop.name, int)
+        }
+      }
+
+      if (!ok) {
+        document.getElementById(prop.id).classList.add('is-invalid')
+        valid = false
+      }
+    }
+
+    return valid
+  }
+
   saveEmployee() {
     this.clearStatus()
-    this.employee_.save().then(() => {
-      this.success = `Данные сохранены`
-      this.updateCardsView()
-    }).catch(err => {
-      this.error = `Ошибка при сохранинии данных: ${err.message}`
-      this.updateCardsView()
-    })
+    if (!this.validate()) { return }
+    this.employee_.save()
+      .then(() => {
+        this.updateCardsView()
+        if (this.photo_ !== null) {
+          return this.photo_.save()
+            .catch(_err => this.photo_.create())
+        }
+      })
+      .then(() => {
+        this.success = `Данные сохранены`
+      })
+      .catch(err => {
+        this.error = `Ошибка при сохранинии данных: ${err.message}`
+        this.updateCardsView()
+      })
   }
 
   detachCard(card) {
@@ -130,72 +229,65 @@ export default class Employee {
       })
   }
 
+  createPropInput(prop) {
+    if (prop.type === 'directory_entry') {
+      let dir = this.dirs_.find(item => item.name === prop.value_directory)
+      if (!dir) { dir = { values: [] } }
+      return m('.input-group.mb-2', { key: prop.id }, [
+        m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
+        m('select.form-control', {
+          id: prop.id,
+          value: this.employee_.getProperty(prop.name),
+          required: prop.required,
+          oninput: m.withAttr('value', value => {
+            if (value === '') {
+              delete this.employee_.deleteProperty(prop.name)
+            } else {
+              this.employee_.setProperty(prop.name, value)
+            }
+            document.getElementById(prop.id).classList.remove('is-invalid')
+          })
+        }, [
+          dir.values.map(value => {
+            return m('option', {
+              key: `dir_value_${value}`,
+              value: value,
+              selected: this.employee_.getProperty(prop.name) === value
+            }, value)
+          })
+        ])
+      ])
+    } else {
+      return m('.input-group.mb-2', { key: prop.id }, [
+        m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
+        m(`input.form-control#${prop.id}`, {
+          type: 'text',
+          required: prop.required,
+          value: this.employee_.getProperty(prop.name),
+          placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязатльно для заполнения',
+          oninput: m.withAttr('value', value => {
+            document.getElementById(prop.id).classList.remove('is-invalid')
+            if (value === '') {
+              delete this.employee_.deleteProperty(prop.name)
+            } else {
+              this.employee_.setProperty(prop.name, value)
+            }
+          })
+        }),
+        prop.type === 'integer' ?
+          m('.invalid-feedback', `Введите число`)
+          : m('.invalid-feedback', `Необходимо заполнить поле "${prop.display_name}"`)
+      ])
+    }
+  }
+
   createPersonView() {
-    return m('person', [
+    return m('employee', [
       m('#status_container'),
-      // m('.input-group.mb-2', [
-      //   m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'uuid' }, 'Идентификатор')),
-      //   m('input', {
-      //     type: 'text',
-      //     class: 'form-control',
-      //     value: this.employee_.uuid,
-      //     disabled: true,
-      //     'aria-label': 'uuid',
-      //     'aria-describedby': 'uuid' })
-      // ]),
-      m('.input-group.mb-2', [
-        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'surname' }, 'Фамилия')),
-        m('input', {
-          type: 'text',
-          class: 'form-control',
-          value: this.employee_.surname,
-          oninput: m.withAttr('value', value => { this.employee_.surname = value }),
-          'aria-label': 'surname',
-          'aria-describedby': 'surname' })
-      ]),
-      m('.input-group.mb-2', [
-        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'name' }, 'Имя')),
-        m('input', {
-          type: 'text',
-          class: 'form-control',
-          value: this.employee_.name,
-          oninput: m.withAttr('value', value => { this.employee_.name = value }),
-          'aria-label': 'name',
-          'aria-describedby': 'name' })
-      ]),
-      m('.input-group.mb-2', [
-        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'second_name' }, 'Отчество')),
-        m('input', {
-          type: 'text',
-          class: 'form-control',
-          oninput: m.withAttr('value', value => { this.employee_.second_name = value }),
-          value: this.employee_.second_name,
-          'aria-label': 'second_name',
-          'aria-describedby': 'second_name' })
-      ]),
-      m('.input-group.mb-2', [
-        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'position' }, 'Должность')),
-        m('input', {
-          type: 'text',
-          class: 'form-control',
-          oninput: m.withAttr('value', value => { this.employee_.position = value }),
-          value: this.employee_.position,
-          'aria-label': 'position',
-          'aria-describedby': 'position' })
-      ]),
-      m('.input-group.mb-2', [
-        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'department' }, 'Подразделение')),
-        m('input', {
-          type: 'text',
-          class: 'form-control',
-          oninput: m.withAttr('value', value => { this.employee_.department = value }),
-          value: this.employee_.department,
-          'aria-label': 'department',
-          'aria-describedby': 'department' })
-      ]),
+      this.props_.map(prop => this.createPropInput(prop)),
       m('.input-group.mb-2#select_access_profile_container'),
       m('.input-group.mb-4#select_access_point_container'),
-      m('button.btn.btn-outline-dark', { onclick: () => { this.saveEmployee() } }, 'Сохранить'),
+      m('button.btn.btn-outline-success.mr-2', { onclick: () => { this.saveEmployee() } }, 'Сохранить'),
     ])
   }
 
@@ -229,7 +321,7 @@ export default class Employee {
         this.myCards_.map(card => {
           return m('li', { key: `card#${card.code}`, class: 'list-group-item' },
             m(`a[href=/cards/${card.code}]`, { class: 'align-middle', oncreate: m.route.link }, card.description),
-            m('button', { class: 'btn btn-outline-danger btn-sm float-right', onclick: () => { this.detachCard(card) } }, 'X')
+            m('button', { class: 'btn btn-outline-danger btn-sm float-right', onclick: () => { this.detachCard(card) } }, m('i.fa.fa-trash'))
           )
         })
       ]),
@@ -246,7 +338,7 @@ export default class Employee {
                 this.saveEmployee()
               }
             }
-          }, 'Добавить'),
+          }, m('i.fa.fa-plus')),
         ]),
         m('select', { class: 'form-control', oninput: m.withAttr('value', value => {
           value = parseInt(value)
@@ -272,21 +364,29 @@ export default class Employee {
 
   view() {
     return m('employee_edit', [
-      m('.card-body', [
-        m('h5.card-title', 'Личные данные сотрудника'),
-        this.createPersonView(),
-      ]),
-      // Cards
-      this.createCardsView(),
-      m('.card-body', [
-        m('button.btn.btn-outline-danger', { 'data-toggle': 'modal', 'data-target': '#deleteDialog', onclick: () => {
-          this.deleteDialog_ = m(ConfirmDialog, {
-            question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
-            on_confirm_cb: () => { this.confirmDelete() },
-            id: 'deleteDialog'
-          })
-        } }, 'Удалить сотрудника'),
-        this.deleteDialog_
+      m('.row', [
+        m('.col-sm-3.text-center', { style: 'min-width: 330px' }, [
+          m('h4#photo_caption', 'Фото сотрудника'),
+          m('#photo_picker_container'),
+          // Cards
+          this.createCardsView(),
+        ]),
+
+        m('.col-lg-9', { style: 'max-width: 1080px' }, [
+          m('h4', 'Личные данные сотрудника'),
+          this.createPersonView(),
+
+          // Delete button
+          m('button.btn.btn-outline-danger', { 'data-toggle': 'modal', 'data-target': '#deleteDialog', onclick: () => {
+            this.deleteDialog_ = m(ConfirmDialog, {
+              question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
+              on_confirm_cb: () => { this.confirmDelete() },
+              id: 'deleteDialog'
+            })
+          } }, 'Удалить сотрудника'),
+          this.deleteDialog_
+        ])
+
       ])
     ])
   }

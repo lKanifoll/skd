@@ -22,6 +22,7 @@ describe('all', () => {
   require(path.join(__dirname, './access_events'))
   require(path.join(__dirname, './directories'))
   require(path.join(__dirname, './staff_properties'))
+  require(path.join(__dirname, './images'))
 
   after(done => {
     server.close(() => { done() })

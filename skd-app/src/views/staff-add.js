@@ -8,7 +8,8 @@ export default class StaffAddView {
     return m('staff_add_view', [
       m(Navigation, { path: 'staff' }),
       m('br'),
-      m('div', { class: 'container' }, m(StaffAdd)),
+      m('div', { class: 'container-fluid' }, m(StaffAdd)),
+      m('br')
     ])
   }
 }

@@ -42,3 +42,11 @@
   $ref: './directories-name.yaml'
 /staff_properties:
   $ref: './staff_properties.yaml'
+/staff_properties/{name}:
+  $ref: './staff_properties-name.yaml'
+/commands/{command}:
+  $ref: './commands.yaml'
+/images/:
+  $ref: './images.yaml'
+/images/{uuid}:
+  $ref: './images-uuid.yaml'

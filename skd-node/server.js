@@ -8,6 +8,9 @@ const config = require('config')
 const swaggerUi = require('swagger-ui-express')
 const yamljs = require('yamljs')
 const request = require('request')
+const fs = require('fs')
+const https = require('https')
+const http = require('http')
 
 require('events').EventEmitter.defaultMaxListeners = 15
 
@@ -22,6 +25,8 @@ const schedules = require(path.join(__dirname, 'routes/api/schedules'))
 const info = require(path.join(__dirname, 'routes/api/info'))
 const directories = require(path.join(__dirname, 'routes/api/directories'))
 const staff_properties = require(path.join(__dirname, 'routes/api/staff_properties'))
+const commands = require(path.join(__dirname, 'routes/api/commands'))
+const images = require(path.join(__dirname, 'routes/api/images'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -42,6 +47,10 @@ if (process.env.NODE_ENV !== 'test') {
   const io = require('@pm2/io')
   io.init({ transactions: true, http: true, metrics: { network: true } })
 }
+
+// Configure HTTPS
+const privateKey = fs.readFileSync(path.join(__dirname, 'cert/key.pem')).toString()
+const certificate = fs.readFileSync(path.join(__dirname, 'cert/cert.pem')).toString()
 
 const log = intel.getLogger('REST')
 const app = express()
@@ -78,6 +87,8 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
   app.use('/api/v1/info', info),
   app.use('/api/v1/directories', directories)
   app.use('/api/v1/staff_properties', staff_properties)
+  app.use('/api/v1/commands', commands),
+  app.use('/api/v1/images', images)
 
   // Error handling
   app.use((err, _req, res, _next) => {
@@ -98,11 +109,23 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
     log.error(`Error loading LUA scripts to Redis: ${err.message}`)
   }
 
-  const srv = app.listen(config.port, () => {
+  let srv
+  if (config.https) {
+     srv = https.createServer({ key: privateKey, cert: certificate }, app)
+  } else {
+    srv = http.createServer(app)
+  }
+
+  srv.listen(config.port, () => {
     log.info(`Started server on port ${config.port}`)
     app.emit('SkdStarted', srv)
 
-    request(`http://localhost:${config.port}/api-docs`, (err, res, body) => {
+    let url = `https://localhost:${config.port}/api-docs`
+    if (!config.https) {
+      url = `http://localhost:${config.port}/api-docs`
+    }
+
+    request({ url: url, rejectUnauthorized: false }, (err, res, body) => {
       if (!err && res.statusCode === 200) {
         log.info('Starting api docs UI')
         app.use('/api-docs/ui', swaggerUi.serve, swaggerUi.setup(yamljs.parse(body)))
@@ -118,6 +141,8 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
     process.emit('SkdClose')
     log.info(`Closing server`)
   })
+
+  process.on('CloseSkd', () => { srv.close() })
 })
 
 module.exports = app

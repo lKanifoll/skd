@@ -1,0 +1,138 @@
+/**
+ * Image model module
+ * @module nosql/image
+ * @see ImageModel
+ */
+
+const redis = require('redis')
+const config = require('config')
+const intel = require('intel')
+const path = require('path')
+const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const RequestError = require(path.join(__dirname, '../util/request-error'))
+
+const log = intel.getLogger('REST.MODEL.IMAGE')
+const db = redis.createClient(config.redis_main)
+const replica = redis.createClient(config.redis_replica)
+
+db.on('error', err => { log.error(`Redis main db error: ${err.message}`) })
+replica.on('error', err => { log.error(`Redis replica error: ${err.message}`) })
+
+// Sanely close redis connection
+process.on('SkdClose', () => {
+  db.quit()
+  replica.quit()
+})
+
+/**
+ * @class ImageModel implements image in data base
+ * @alias ImageModel
+ */
+class ImageModel {
+  /**
+   * @typedef ImageModel.ImageParameters
+   * @type {object}
+   * @property {string} uuid       - image UUID
+   * @property {string} image_data - image encoded in Base64
+   */
+
+  /**
+   * Find and read image in db by UUID
+   * @param  {string} uuid - image UUID
+   * @return {Promise<ImageModel>}      promise with image model
+   */
+  static findById(uuid) {
+    return new Promise((resolve, reject) => {
+      db.hgetall(`image:${uuid}`, (err, res) => {
+        if (err) { reject(new Error(`Error getting image data from db: ${err}`)); return }
+        if (!res) { reject(new RequestError(404, `Image ${uuid} does not exist`))}
+        resolve(new ImageModel(res))
+      })
+    })
+  }
+
+  /**
+   * Delete specified image from db
+   * @param  {string} uuid - image UUID
+   * @return {Promise}      empty promise
+   */
+  static deleteById(uuid) {
+    return new Promise((resolve, reject) => {
+      db.del(`image:${uuid}`, (err, res) => {
+        if (err) { reject(new Error(`Error deleting image from db: ${err}`)); return }
+        if (res === 0) { reject(new RequestError(404, `Image ${uuid} does not exist`)); return }
+        resolve()
+      })
+    })
+  }
+
+  /**
+   * Update image data
+   * @param  {string} uuid       - image UUID
+   * @param  {string} image_data - image encoded in Base64
+   * @return {Promise}            empty promise
+   */
+  static updateData(uuid, image_data) {
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('image/update.lua')
+      if (sha) {
+        replica.evalsha(sha, 1, uuid, image_data, (err, res) => {
+          if (err) { reject(new Error(`Error creating image ${uuid}: ${err}`)); return }
+          if (res) {
+            resolve()
+          } else {
+            reject(new RequestError(404, `Image ${uuid} does not exist`))
+          }
+        })
+      } else {
+        reject(new Error(`'image/update.lua' sha1 was not found`))
+      }
+    })
+  }
+
+  /**
+   * Create new ImageModel instance
+   * @param {ImageModel.ImageParameters} data - image data
+   */
+  constructor(data) {
+    this.data_ = data
+  }
+
+  /** @type {string} */
+  get uuid() { return this.data_.uuid }
+
+  /** @type {string} */
+  get image_data() { return this.data_.image_data }
+
+  /**
+   * Create image record in data base
+   * @return {Promise} empty promise
+   */
+  create() {
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('image/create.lua')
+      if (sha) {
+        replica.evalsha(sha, 1, this.uuid, this.image_data, (err, res) => {
+          if (err) { reject(new Error(`Error creating image ${this.uuid}: ${err}`)); return }
+          if (res) {
+            resolve()
+          } else {
+            reject(new RequestError(409, `Image ${this.uuid} already exists`))
+          }
+        })
+      } else {
+        reject(new Error(`'image/create.lua' sha1 was not found`))
+      }
+    })
+  }
+
+  /**
+   * Get image data as JSON object
+   * @return {object} image data JSON representation
+   */
+  json() {
+    return this.data_
+  }
+}
+
+module.exports = ImageModel

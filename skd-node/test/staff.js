@@ -8,6 +8,8 @@ const chai = require('chai')
       redis = require('redis')
       config = require('config')
       intel = require('intel')
+      fs = require('fs')
+      yaml = require('js-yaml')
 
 chai.use(chaiHttp)
 const should = chai.should()
@@ -28,8 +30,6 @@ const testEmployee = {
   'name': 'mocha_test_name',
   'second_name': 'mocha_test_second_name',
   'surname': 'mocha_test_surname',
-  'position': 'mocha_test_position',
-  'department': 'mocha_test_department',
   'access_profile': 'mocha_test_access_profile',
   'access_point': '',
   'cards': [111111, 222222, 333333]
@@ -40,12 +40,26 @@ const modifiedEmployee = {
   'name': 'mocha_test_name_modified',
   'second_name': 'mocha_test_second_name_modified',
   'surname': 'mocha_test_surname_modified',
-  'position': 'mocha_test_position_modified',
-  'department': 'mocha_test_department_modified',
   'access_profile': 'mocha_test_access_profile_modified',
   'access_point': 'mocha_test_access_point_modified',
   'cards': [111111, 999999]
 }
+
+// Get dynamic staff parameters
+const props = yaml.safeLoad(fs.readFileSync(path.join(__dirname, '../swagger/definitions/staff.yaml'), 'utf-8')).staff.properties
+Object.keys(testEmployee).forEach(key => {
+  delete props[key]
+})
+Object.keys(props).forEach(key => {
+  const prop = props[key]
+  if (prop.type === 'integer') {
+    testEmployee[key] = 123
+    modifiedEmployee[key] = 321
+  } else {
+    testEmployee[key] = 'test_string'
+    modifiedEmployee[key] = 'updated_test_string'
+  }
+})
 
 describe('staff', () => {
   before(done => {
@@ -129,18 +143,6 @@ describe('staff', () => {
 
   it('should search for staff by *<name>* on /api/v1/staff GET with appropriate search query', done => {
     chai.request(server).get(`/api/v1/staff/`).query({ name: 'name' }).end((err, res) => {
-      should.not.exist(err)
-      should.exist(res)
-      res.should.have.status(200)
-      res.should.json
-      res.body.should.be.a('array')
-      res.body[0].should.deep.equal(testEmployee)
-      done()
-    })
-  })
-
-  it('should search for staff by <department>* on /api/v1/staff GET with appropriate search request in body', done => {
-    chai.request(server).get(`/api/v1/staff/`).query({ department: 'mocha_test_dep' }).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

@@ -1,0 +1,12 @@
+type: object
+required:
+- uuid
+- image_data
+properties:
+  uuid:
+    type: string
+    minLength: 36
+    maxLength: 36
+  image_data:
+    type: string
+    format: byte[]

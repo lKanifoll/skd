@@ -79,6 +79,10 @@ export default class DirectoryEdit {
       }
     }
 
+    for (let i = 0; i < this.dir_.values.length; ++i) {
+      this.dir_.values[i] = this.dir_.values[i].replace(/\t/g, ' ').trim().replace(/\s{2,}/g)
+    }
+
     return ok
   }
 
