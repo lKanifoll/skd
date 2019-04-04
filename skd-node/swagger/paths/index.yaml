@@ -50,3 +50,5 @@
   $ref: './images.yaml'
 /images/{uuid}:
   $ref: './images-uuid.yaml'
+/network:
+  $ref: './network.yaml'
