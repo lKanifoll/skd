@@ -4,7 +4,8 @@ import m from 'mithril'
 const menus = [
   { path: 'info', name: 'Система' },
   { path: 'directories', name: 'Справочники' },
-  { path: 'staff_properties', name: 'Поля персонала' }
+  { path: 'staff_properties', name: 'Поля персонала' },
+  { path: 'network', name: 'Сеть' }
 ]
 
 export default class AdminMenu {

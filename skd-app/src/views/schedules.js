@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import Navigation from '../components/navigation'
-import ScheduleList from '../components/schedule-list'
+import ScheduleList from '../components/schedule/schedule-list'
 
 export default {
   view: () => {

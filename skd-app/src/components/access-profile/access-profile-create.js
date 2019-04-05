@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
-import AccessProfileModel from '../models/access-profile'
-import AccessProfilePointsEdit from '../components/access-profile-points-edit'
+import AccessProfileModel from '../../models/access-profile'
+import AccessProfilePointsEdit from './access-profile-points-edit'
 
 export default class AccessProfileCreate {
   constructor() {

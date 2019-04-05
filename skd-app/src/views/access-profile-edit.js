@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import Navigation from '../components/navigation'
-import AccessProfileEdit from '../components/access-profile-edit'
+import AccessProfileEdit from '../components/access-profile/access-profile-edit'
 
 export default {
   view: () => {

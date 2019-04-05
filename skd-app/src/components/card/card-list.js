@@ -1,8 +1,8 @@
 'user strict'
 import m from 'mithril'
 import validator from 'validator'
-import CardModel from '../models/card'
-import StaffModel from '../models/staff'
+import CardModel from '../../models/card'
+import StaffModel from '../../models/staff'
 
 const theads = ['Код', 'Уровень', 'Пользователь', 'Описание', '']
 
@@ -16,11 +16,11 @@ class CardList {
   }
 
   set success(message) {
-    m.render(document.getElementById('card_list_status_container'), m('div.alert.alert-success', { role: 'alert' }, message))
+    m.render(document.getElementById('card_list_status_container'), m('.alert.alert-success', { role: 'alert' }, message))
   }
 
   set error(message) {
-    m.render(document.getElementById('card_list_status_container'), m('div.alert.alert-danger', { role: 'alert' }, message))
+    m.render(document.getElementById('card_list_status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
   }
 
   update() {
@@ -72,16 +72,18 @@ class CardList {
             user = m('td', 'не привязана')
           }
           return m('tr', { key: `card#${idx}`, scope: 'row' }, [
-            m('td', { class: 'align-middle' }, m(`a[href=/cards/${card.code}]`, { oncreate: m.route.link }, card.code)),
-            m('td', { class: 'align-middle' }, `${card.privilege}`),
+            m('td.align-middle', m(`a[href=/cards/${card.code}]`, { oncreate: m.route.link }, card.code)),
+            m('td.align-middle', `${card.privilege}`),
             user,
-            m('td', { class: 'align-middle' }, `${card.comment}`),
-            m('td', { class: 'align-middle' }, m('button', { class: 'btn btn-outline-danger btn-sm', onclick: () => { this.deleteCard(card) } }, 'X'))
+            m('td.align-middle', `${card.comment}`),
+            m('td.align-middle', m('button.btn.btn-outline-danger.btn-sm', {
+              onclick: () => { this.deleteCard(card) }
+            }, m('i.fa.fa-trash')))
           ])
         }))
       ]),
       m('br'),
-      m('button', { class: 'btn btn-outline-dark', onclick: () => { this.update() } }, 'Обновить')
+      m('button.btn.btn-outline-dark', { onclick: () => { this.update() } }, 'Обновить')
     ])
   }
 

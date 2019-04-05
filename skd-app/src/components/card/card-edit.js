@@ -1,8 +1,8 @@
 'use strict'
 import m from 'mithril'
-import CardModel from '../models/card'
-import StaffModel from '../models/staff'
-import ConfirmDialog from '../components/confirm-dialog'
+import CardModel from '../../models/card'
+import StaffModel from '../../models/staff'
+import ConfirmDialog from '../confirm-dialog'
 
 export default class CardEdit {
   constructor() {

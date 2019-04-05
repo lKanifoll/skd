@@ -1,8 +1,8 @@
 'use strict'
 import m from 'mithril'
-import AccessPointModel from '../models/access-point'
-import SelectByName from './select-by-name'
-import ScheduleModel from '../models/schedule'
+import AccessPointModel from '../../models/access-point'
+import SelectByName from '../select-by-name'
+import ScheduleModel from '../../models/schedule'
 
 export default class AccessProfilePointsEdit {
   constructor(vnode) {

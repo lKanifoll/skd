@@ -7,20 +7,24 @@ const server = require(path.join(__dirname, '../server'))
 const network = require('network')
 const intel = require('intel')
 const dns = require('dns')
-const should = chai.should()
+const mqtt = require('mqtt')
+const config = require('config')
 
+const should = chai.should()
 chai.use(chaiHttp)
 
-
 const log = intel.getLogger('TEST.NETWORK')
-let config = {}
+const setTopic = '/' + config.serial + config.config_set_topic
+const replyTopic = '/' + config.serial + config.config_reply_topic
+let networkConf = {}
 
 describe('images', () => {
   before(done => {
+    // Get current network config to check API
     network.get_active_interface((err, iface) => {
-      if (err) { res.status(500).json({ success: false, message: err }); return}
+      if (err) { log.error(`Error getting network config: ${err}`); return }
       const servers = dns.getServers()
-      config = {
+      networkConf = {
         dhcp: true,
         address: iface.ip_address,
         netmask: iface.netmask,
@@ -29,10 +33,38 @@ describe('images', () => {
         dns1: servers[0] || '0.0.0.0',
         dns2: servers[1] || '0.0.0.0',
       }
+      log.info(`Got network config: ${JSON.stringify(networkConf)}`)
 
-      log.info(`Got network config: ${JSON.stringify(config)}`)
-      done()
+      // Configure MQTT to emulate success reply on set
+      client = mqtt.connect(config.mqtt_server)
+      client.on('connect', () => {
+        log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
+        client.subscribe(setTopic, err => {
+          if (err) { log.error(`Error subscribing to topic "${setTopic}": ${err}`); return }
+          log.info(`Successfully subscribed to config reply topic "${setTopic}"`)
+          done()
+        })
+      })
+      client.on('error', err => {
+        log.error(`MQTT error: ${err}`)
+      })
+      client.on('message', (topic, message) => {
+        if (topic === setTopic) {
+          const request = JSON.parse(message)
+          const reply = {
+            req_id: request.req_id,
+            type: 'NETWORK',
+            success: true
+          }
+          client.publish(replyTopic, JSON.stringify(reply), { qos: 2 })
+        }
+      })
+
     })
+  })
+
+  after(done => {
+    client.end(() => { done() })
   })
 
   it('should get network configuration on /api/v1/network GET', done => {
@@ -42,13 +74,13 @@ describe('images', () => {
       res.should.have.status(200)
       res.should.json
       res.body.should.be.a('object')
-      res.body.should.deep.equal(config)
+      res.body.should.deep.equal(networkConf)
       done()
     })
   })
 
   it('should change network configuration on /api/v1/network POST', done => {
-    chai.request(server).post('/api/v1/network').send(config).end((err, res) => {
+    chai.request(server).post('/api/v1/network').send(networkConf).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

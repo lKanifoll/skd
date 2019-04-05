@@ -1,6 +1,6 @@
 'use strict'
 import m from 'mithril'
-import ScheduleModel from '../models/schedule'
+import ScheduleModel from '../../models/schedule'
 
 export default class ScheduleList {
   constructor() {
