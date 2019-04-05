@@ -29,19 +29,23 @@ int main(int argc, char** argv)
   RootEntry::Instance()->PrintAboutInfo();
   RootEntry::Instance()->ApplyInputArgs();
 
+  // Read config file
   std::ifstream ConfigFile(RootEntry::Instance()->Settings().MainConfigFile);
 
   Json::Reader jsonReader;
-  Json::Value jsonValue;
-  jsonReader.parse(ConfigFile, jsonValue);
+  Json::Value jsonConfig;
+  jsonReader.parse(ConfigFile, jsonConfig);
 
-  Json::Value jsonSPConfValue = jsonValue.get("serialPort", Json::Value());
+  const std::string channelName = std::string("channel.") + std::to_string(RootEntry::Instance()->Settings().ChannelId);
+  Json::Value jsonChannelConfig = jsonConfig.get(channelName.c_str(), Json::Value());
+
+  Json::Value jsonSerialPortConfig = jsonChannelConfig.get("serialPort", Json::Value());
 
   constexpr size_t spInputBuffer = Osdp::MaxPacketSize * 2;
   constexpr size_t trInputBuffer = Osdp::MaxPacketSize * 4;
 
   SerialPort<spInputBuffer> SerialPortInst;
-  if (0 == SerialPortInst.Start(jsonSPConfValue))
+  if (0 == SerialPortInst.Start(jsonSerialPortConfig))
   {
     Osdp::Link::Reader<trInputBuffer> OsdpLinkReader;
     Osdp::Link::Writer OsdpLinkWriter;

@@ -21,8 +21,8 @@
 class MqttClient : public mosqpp::mosquittopp
 {
 public:
-  MqttClient()
-    : mosquittopp()
+  MqttClient(const std::string& id = "")
+    : mosquittopp(id.c_str())
   {
     mosqpp::lib_init();
   }

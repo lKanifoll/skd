@@ -99,10 +99,15 @@ public:
           if (res != std::string::npos)
           {
             std::string id = element.substr(prefix.size()).c_str();
+
+            int res = GetDeviceAddressByString(id);
+            if (res < 0)
+              continue;
+
             PDEBUG("divice id = %s\n", element.substr(prefix.size()).c_str());
 
             Device newDevice;
-            newDevice.addr = stoi(id);
+            newDevice.addr = res;
             newDevice.delay = 0;
             if (newDevice.addr >= 0 && newDevice.addr <= 0x7F)
               DeviceList.push_back(newDevice);
@@ -137,13 +142,32 @@ public:
   };
 
 protected:
-  std::list<Device> DeviceList;
+  int GetDeviceAddressByString(const std::string& addr)
+  {
+    try
+    {
+      const std::string prefix =
+          std::string("/") + std::to_string(RootEntry::Instance()->Settings().ChannelId) + std::string("/");
+      if (0 == addr.find(prefix))
+      {
+        return std::stoi(addr.substr(prefix.size()));
+      }
+    }
+    catch (std::exception&)
+    {
+      ;
+    }
+    return -1;
+  }
 
 private:
   HwEnumerator(HwEnumerator&&) = delete;
   HwEnumerator(const HwEnumerator&) = delete;
   HwEnumerator& operator=(HwEnumerator&&) = delete;
   HwEnumerator& operator=(const HwEnumerator&) = delete;
+
+private:
+  std::list<Device> DeviceList;
 };
 
 //-------------------------------------------------------------------------------------------------

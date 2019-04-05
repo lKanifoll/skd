@@ -1,4 +1,4 @@
-AC_INIT([skd_hal], [0.5])
+AC_INIT([skd_hal], [1.0])
 AC_CONFIG_SRCDIR([src/main.cpp])
 AM_INIT_AUTOMAKE([subdir-objects])
 

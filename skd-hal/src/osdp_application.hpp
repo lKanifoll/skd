@@ -46,7 +46,7 @@ public:
   };
 
 protected:
-  MqttClient Mqtt;
+  MqttClient Mqtt{GetUuid()};
   std::string EventsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
   std::string CommandsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
 
@@ -126,7 +126,7 @@ public:
           newEvent["timestamp"] = std::to_string(GetTimestampMs());
           newEvent["type"] = "CARD READ";
           newEvent["data"] = static_cast<Json::Value::UInt64>(cardCode);
-          newEvent["device_addr"] = std::to_string(packet.Header().ADDR);
+          newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
           newEvent["subdev_addr"] = std::string("/reader/") + std::to_string(readerNumber);
           newEvent["subdev_type"] = "reader";
           return newEvent.toStyledString();
@@ -183,6 +183,12 @@ public:
   void BindExternalParser(const std::function<void(Packet&& dref)>& callback)
   {
     ExternalParserCallback = callback;
+  }
+
+  std::string MakeDeviceAddressString(int addr)
+  {
+    return std::string("/") + std::to_string(RootEntry::Instance()->Settings().ChannelId) + std::string("/") +
+           std::to_string(addr);
   }
 
 private:
@@ -257,7 +263,13 @@ protected:
         std::string subAddr = message["subdev_addr"].asString();
         std::string type = message["type"].asString();
 
-        unsigned int iAddr = std::stoi(devAddr);
+        int res = GetDeviceAddressByString(devAddr);
+        if (res < 0)
+        {
+          return;
+        }
+
+        unsigned int iAddr = res;
         if (iAddr > 0x7E)
         {
           PDEBUG("Invalid device address [%u]", iAddr);
@@ -347,6 +359,24 @@ protected:
   void MqttOnConnectCallback()
   {
     Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+  }
+
+  int GetDeviceAddressByString(const std::string& addr)
+  {
+    try
+    {
+      const std::string prefix =
+          std::string("/") + std::to_string(RootEntry::Instance()->Settings().ChannelId) + std::string("/");
+      if (0 == addr.find(prefix))
+      {
+        return std::stoi(addr.substr(prefix.size()));
+      }
+    }
+    catch (std::exception&)
+    {
+      ;
+    }
+    return -1;
   }
 
 private:

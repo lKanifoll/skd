@@ -29,19 +29,23 @@ int main(int argc, char** argv)
   RootEntry::Instance()->PrintAboutInfo();
   RootEntry::Instance()->ApplyInputArgs();
 
+  // Read config file
   std::ifstream ConfigFile(RootEntry::Instance()->Settings().MainConfigFile);
 
   Json::Reader jsonReader;
-  Json::Value jsonValue;
-  jsonReader.parse(ConfigFile, jsonValue);
+  Json::Value jsonConfig;
+  jsonReader.parse(ConfigFile, jsonConfig);
 
-  Json::Value jsonSPConfValue = jsonValue.get("serialPort", Json::Value());
+  const std::string channelName = std::string("channel.") + std::to_string(RootEntry::Instance()->Settings().ChannelId);
+  Json::Value jsonChannelConfig = jsonConfig.get(channelName.c_str(), Json::Value());
+
+  Json::Value jsonSerialPortConfig = jsonChannelConfig.get("serialPort", Json::Value());
 
   constexpr size_t spInputBuffer = Osdp::MaxPacketSize * 2;
   constexpr size_t trInputBuffer = Osdp::MaxPacketSize * 4;
 
   SerialPort<spInputBuffer> SerialPortInst;
-  if (0 == SerialPortInst.Start(jsonSPConfValue))
+  if (0 == SerialPortInst.Start(jsonSerialPortConfig))
   {
     Osdp::Link::Reader<trInputBuffer> OsdpLinkReader;
     Osdp::Link::Writer OsdpLinkWriter;
@@ -71,7 +75,8 @@ int main(int argc, char** argv)
     Osdp::BindOutput(OsdpApplicationWriter, OsdpCommandWriter);
 
     HwEnumerator DeviceList;
-    DeviceList.Init(jsonValue.get("deviceList", Json::Value()));
+    DeviceList.Init(jsonChannelConfig.get("deviceList", Json::Value()));
+    //DeviceList.Init();
 
     if (DeviceList.Empty())
     {
@@ -84,7 +89,7 @@ int main(int argc, char** argv)
     OutputPacket.Header().CTRL.CRC = 1;
     OutputPacket += {0x60};
 
-    /* This function parses incoming OSDP packeta and
+    /* This function parses incoming OSDP packets and
      * sends a POLL packet to the next OSDP device
      */
     OsdpApplicationReader.BindExternalParser([&](Osdp::Packet&& packet) {
@@ -104,14 +109,16 @@ int main(int argc, char** argv)
           return;
         }
 
-        size_t size = packet.size();
-        /*static long int bCtr, pCtr;
-        static float gtc = Osdp::GetTickCountMs() - 1;
-        float now = Osdp::GetTickCountMs();
-        fprintf(stderr, "%s%9lu /%9lu (%5lu /%5lu)",
-                bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "",
-                bCtr += size, ++pCtr, (unsigned long)(bCtr / ((now - gtc) / 1000)),
-                (unsigned long)(pCtr / ((now - gtc) / 1000)));*/
+        if (RootEntry::Instance()->Settings().Stats)
+        {
+          size_t size = packet.size();
+          static long int bCtr, pCtr;
+          static float gtc = Osdp::GetTickCountMs() - 1;
+          float now = Osdp::GetTickCountMs();
+          fprintf(stderr, "%s%9lu /%9lu (%5lu /%5lu)",
+                  bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size,
+                  ++pCtr, (unsigned long)(bCtr / ((now - gtc) / 1000)), (unsigned long)(pCtr / ((now - gtc) / 1000)));
+        }
       }
 
       if (DeviceList.GetCurrDevice().delay)

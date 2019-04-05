@@ -51,6 +51,7 @@ private:
   TaskConfig() = default;
   ~TaskConfig() = default;
 
+  int CheckAndLockProcess() const;
   int SwitchToDaemonMode() const;
   int SetRuntimeLimit(size_t type, size_t value) const;
   int SetStackSizeLimit(size_t value) const;
@@ -70,6 +71,7 @@ private:
   {
     std::string MainConfigFile = "config.json";
     std::string MachineId = "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1";
+    size_t ChannelId = 1;
     size_t NumberOfCommandRetries = 5;
     size_t Stats = 0;
   } UserConfig;

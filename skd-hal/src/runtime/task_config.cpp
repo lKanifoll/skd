@@ -35,6 +35,10 @@
 #define __Q(x) _Q(x)
 
 //-------------------------------------------------------------------------------------------------
+/// Name of lock-file
+static const std::string LockFilename = "/var/run/skd_hal.pid";
+
+//-------------------------------------------------------------------------------------------------
 const char* TaskConfig::SoftwareVersion() const
 {
   return PACKAGE_VERSION "." __Q(BUILD_NUMBER);
@@ -61,6 +65,8 @@ const char* TaskConfig::Usage() const
           HELP_STR("           set configuration file name [def: config.json]")
           HELP_STR("-I, --id MACHINE_ID")
           HELP_STR("           set machine id [def: 221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1]")
+          HELP_STR("-C, --ch CHANNEL_ID")
+          HELP_STR("           set logical channel id [def: 1]")
           HELP_STR("-r, --retries NUM")
           HELP_STR("           set max number of command retries [def: 5]")
           HELP_STR("--stats")
@@ -166,9 +172,36 @@ void TaskConfig::SignalHandler(int sig)
 }
 
 //-------------------------------------------------------------------------------------------------
-/**
- *
- */
+int TaskConfig::CheckAndLockProcess() const
+{
+  std::string lockfile = LockFilename + "." + std::to_string(RootEntry::Instance()->Settings().ChannelId);
+
+  int lockFd = open(lockfile.c_str(), O_RDWR | O_CREAT, 0640);
+  if (lockFd >= 0)
+  {
+    if (lockf(lockFd, F_TLOCK, 0) < 0)
+    {
+      char pidStr[10];
+      size_t res = read(lockFd, pidStr, sizeof(pidStr)); // Read PID from lockfile
+      int pid_val = 0;
+      sscanf(pidStr, "%d", &pid_val);
+      return pid_val;
+    }
+    else
+    {
+      char pidStr[10];
+      snprintf(pidStr, sizeof(pidStr), "%d\n", getpid());
+      size_t res = write(lockFd, pidStr, strlen(pidStr)); // Write PID to lockfile
+    }
+  }
+  else
+  {
+    printf("Can't create lock file\n");
+  }
+  return 0;
+}
+
+//-------------------------------------------------------------------------------------------------
 int TaskConfig::SwitchToDaemonMode() const
 {
   if (int pid = fork())
@@ -201,6 +234,8 @@ int TaskConfig::SwitchToDaemonMode() const
 
     // 5. Working directory
     // 6. Lockfile
+    CheckAndLockProcess();
+
     // 7. Signals
     // 8. Logging
   }
@@ -272,6 +307,10 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     {
       this->UserConfig.MachineId = argvs[i + 1];
     }
+    else if ("-C" == argvs[i] || "--ch" == argvs[i])
+    {
+      this->UserConfig.ChannelId = nonull_int(argvs[i + 1]);
+    }
     else if ("-r" == argvs[i] || "--retries" == argvs[i])
     {
       this->UserConfig.NumberOfCommandRetries = nonull_int(argvs[i + 1]);
@@ -288,6 +327,13 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
 //-------------------------------------------------------------------------------------------------
 int TaskConfig::CheckInputArgs() const
 {
+  if (CheckAndLockProcess())
+  {
+    printf("Process is already running.\n");
+    printf("Maybe you need to use --ch option to change logical channel id\n");
+    exit(0);
+  }
+
   if (!this->UserConfig.MainConfigFile.size() || !std::ifstream(this->UserConfig.MainConfigFile.c_str()).good())
   {
     printf("Configuration file not found\n");

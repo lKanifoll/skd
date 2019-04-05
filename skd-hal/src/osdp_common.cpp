@@ -9,6 +9,7 @@
 #include "osdp_common.h"
 
 #include <chrono>
+#include <fstream>
 
 #include <cstdio>
 
@@ -120,6 +121,15 @@ uint64_t GetTimestampMs()
   using u64ms = std::chrono::duration<uint64_t, std::milli>;
   u64ms ms = std::chrono::duration_cast<u64ms>(std::chrono::system_clock::now().time_since_epoch());
   return ms.count();
+}
+
+//-------------------------------------------------------------------------------------------------
+std::string GetUuid()
+{
+  std::ifstream stream("/proc/sys/kernel/random/uuid", std::ios::in | std::ios::binary);
+  std::string uuid;
+  stream >> uuid;
+  return uuid;
 }
 
 //-------------------------------------------------------------------------------------------------

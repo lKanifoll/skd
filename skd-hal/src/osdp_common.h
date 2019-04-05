@@ -13,6 +13,7 @@
 
 #include <functional>
 #include <type_traits>
+#include <string>
 
 #include <cstdint>
 
@@ -28,6 +29,7 @@ int IsValidPacketHeader(const void* data);
 
 uint64_t GetTickCountMs();
 uint64_t GetTimestampMs();
+std::string GetUuid();
 
 //-------------------------------------------------------------------------------------------------
 constexpr uint8_t PacketMarker = 0x53;
