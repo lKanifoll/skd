@@ -5,7 +5,8 @@ const menus = [
   { path: 'info', name: 'Система' },
   { path: 'directories', name: 'Справочники' },
   { path: 'staff_properties', name: 'Поля персонала' },
-  { path: 'network', name: 'Сеть' }
+  { path: 'network', name: 'Сеть' },
+  { path: 'date_time', name: 'Дата/Время' }
 ]
 
 export default class AdminMenu {

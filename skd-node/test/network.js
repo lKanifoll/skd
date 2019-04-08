@@ -9,6 +9,7 @@ const intel = require('intel')
 const dns = require('dns')
 const mqtt = require('mqtt')
 const config = require('config')
+const { exec } = require('child_process')
 
 const should = chai.should()
 chai.use(chaiHttp)
@@ -17,15 +18,16 @@ const log = intel.getLogger('TEST.NETWORK')
 const setTopic = '/' + config.serial + config.config_set_topic
 const replyTopic = '/' + config.serial + config.config_reply_topic
 let networkConf = {}
+let client = null
 
-describe('images', () => {
+describe('network', () => {
   before(done => {
     // Get current network config to check API
     network.get_active_interface((err, iface) => {
       if (err) { log.error(`Error getting network config: ${err}`); return }
       const servers = dns.getServers()
       networkConf = {
-        dhcp: true,
+        dhcp: false,
         address: iface.ip_address,
         netmask: iface.netmask,
         gateway: iface.gateway_ip,
@@ -33,34 +35,43 @@ describe('images', () => {
         dns1: servers[0] || '0.0.0.0',
         dns2: servers[1] || '0.0.0.0',
       }
-      log.info(`Got network config: ${JSON.stringify(networkConf)}`)
 
-      // Configure MQTT to emulate success reply on set
-      client = mqtt.connect(config.mqtt_server)
-      client.on('connect', () => {
-        log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
-        client.subscribe(setTopic, err => {
-          if (err) { log.error(`Error subscribing to topic "${setTopic}": ${err}`); return }
-          log.info(`Successfully subscribed to config reply topic "${setTopic}"`)
-          done()
-        })
-      })
-      client.on('error', err => {
-        log.error(`MQTT error: ${err}`)
-      })
-      client.on('message', (topic, message) => {
-        if (topic === setTopic) {
-          const request = JSON.parse(message)
-          const reply = {
-            req_id: request.req_id,
-            type: 'NETWORK',
-            success: true
-          }
-          client.publish(replyTopic, JSON.stringify(reply), { qos: 2 })
+      exec(`ip -4 address show dev ${iface.name} dynamic`, (err, stdout, stderr) => {
+        if (err) {
+          log.error(`Error getting DHCP flag: ${err.message}, stderr: ${stderr}`)
+          res.status(500).json({ success: false, message: `Error getting interface DHCP flag` })
+          return
         }
-      })
+        if (stdout.length) { networkConf.dhcp = true }
 
-    })
+        log.info(`Got network config: ${JSON.stringify(networkConf)}`)
+
+        // Configure MQTT to emulate success reply on set
+        client = mqtt.connect(config.mqtt_server)
+        client.on('connect', () => {
+          log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
+          client.subscribe(setTopic, err => {
+            if (err) { log.error(`Error subscribing to topic "${setTopic}": ${err}`); return }
+            log.info(`Successfully subscribed to config reply topic "${setTopic}"`)
+            done()
+          })
+        })
+        client.on('error', err => {
+          log.error(`MQTT error: ${err}`)
+        })
+        client.on('message', (topic, message) => {
+          if (topic === setTopic) {
+            const request = JSON.parse(message)
+            const reply = {
+              req_id: request.req_id,
+              type: 'NETWORK',
+              success: true
+            }
+            client.publish(replyTopic, JSON.stringify(reply), { qos: 2 })
+          }
+        })
+      }) // exec
+    }) // get_active_interface
   })
 
   after(done => {

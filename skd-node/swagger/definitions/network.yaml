@@ -1,11 +1,6 @@
 type: object
 required:
   - dhcp
-  - address
-  - netmask
-  - gateway
-  - dns1
-  - dns2
 properties:
   dhcp:
     type: boolean
@@ -25,4 +20,4 @@ properties:
     type: string
     pattern: ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$
   mac_address:
-    type: string   
+    type: string

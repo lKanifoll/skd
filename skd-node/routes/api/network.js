@@ -1,61 +1,13 @@
 const router = require('express').Router()
 const network = require('network')
 const dns = require('dns')
-const mqtt = require('mqtt')
-const config = require('config')
 const intel = require('intel')
 const genUuid = require('uuid/v1')
+const { exec } = require('child_process')
+const path = require('path')
+const configurator = require(path.join(__dirname, '../../util/configurator'))
 
 const log = intel.getLogger('REST.API.NETWORK')
-const setTopic = '/' + config.serial + config.config_set_topic
-const replyTopic = '/' + config.serial + config.config_reply_topic
-
-client = mqtt.connect(config.mqtt_server)
-client.on('connect', () => {
-  log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
-  client.subscribe(replyTopic, err => {
-    if (err) { log.error(`Error subscribing to topic "${replyTopic}": ${err}`) }
-    else { log.info(`Successfully subscribed to config reply topic "${replyTopic}"`) }
-  })
-})
-client.on('error', err => {
-  log.error(`MQTT error: ${err}`)
-})
-
-// Sanely close MQTT connection
-process.on('SkdClose', () => {
-  client.end()
-})
-
-class ReplyHandler {
-  constructor() {
-    this.handler_ = () => {}
-  }
-
-  setHandler(handler) {
-    this.handler_ = handler
-  }
-
-  removeHandler() {
-    this.handler_ = () => {}
-  }
-
-  handleReply(message) {
-    this.handler_(message)
-  }
-}
-
-const replyHandler = new ReplyHandler()
-client.on('message', (topic, message) => {
-  if (topic === replyTopic) {
-    try {
-      log.verbose(`Got config reply message: ${message}`)
-      replyHandler.handleReply(JSON.parse(message))
-    } catch (err) {
-      log.error(`Error parsing config reply message ${message}: ${err.message}`)
-    }
-  }
-})
 
 /**
  * Get network configuration
@@ -65,7 +17,7 @@ router.get('/', (_req, res) => {
     if (err) { res.status(500).json({ success: false, message: err }); return}
     const servers = dns.getServers()
     const ret = {
-      dhcp: true,
+      dhcp: false,
       address: iface.ip_address,
       netmask: iface.netmask,
       gateway: iface.gateway_ip,
@@ -73,7 +25,17 @@ router.get('/', (_req, res) => {
       dns1: servers[0] || '0.0.0.0',
       dns2: servers[1] || '0.0.0.0',
     }
-    res.status(200).json(ret)
+
+    exec(`ip -4 address show dev ${iface.name} dynamic`, (err, stdout, stderr) => {
+      if (err) {
+        log.error(`Error getting DHCP flag: ${err.message}, stderr: ${stderr}`)
+        res.status(500).json({ success: false, message: `Error getting interface DHCP flag` })
+        return
+      }
+
+      if (stdout.length) { ret.dhcp = true }
+      res.status(200).json(ret)
+    })
   })
 })
 
@@ -86,31 +48,33 @@ router.post('/', (req, res) => {
 
   const timer = setTimeout(() => {
     log.error(`Error setting new network configuration: Timeout expired`)
-    replyHandler.removeHandler()
+    configurator.removeHandler(id)
     res.status(500).json({ success: false, message: 'Internal opertation timeout expired' })
   }, 2000)
 
-  replyHandler.setHandler(reply => {
-    if (reply.req_id === id) {
-      clearTimeout(timer)
-      if (reply.success) {
-        log.info(`New network configuration has been successfully set`)
-        res.status(200).json({ success: true, message: 'OK' })
-      } else {
-        log.error(`Error setting network configuration: ${reply.message}`)
-        res.status(500).json({ success: false, message: reply.message })
-      }
-
-      replyHandler.removeHandler()
+  configurator.addHandler(id, reply => {
+    clearTimeout(timer)
+    if (reply.success) {
+      log.info(`New network configuration has been successfully set`)
+      res.status(200).json({ success: true, message: 'OK' })
+    } else {
+      log.error(`Error setting network configuration: ${reply.message}`)
+      res.status(500).json({ success: false, message: reply.message })
     }
+
+    configurator.removeHandler(id)
   })
 
   const request = {
     req_id: id,
-    type: 'NETWORK'
+    type: 'NETWORK',
+    dns: []
   }
+  if (req.body.dns1) { request.dns.push(req.body.dns1); delete req.body.dns1 }
+  if (req.body.dns2) { request.dns.push(req.body.dns1); delete req.body.dns1 }
   Object.keys(req.body).forEach(key => request[key] = req.body[key])
-  client.publish(setTopic, JSON.stringify(request), { qos: 2 })
+
+  configurator.sendRequest(request)
 })
 
 module.exports = router

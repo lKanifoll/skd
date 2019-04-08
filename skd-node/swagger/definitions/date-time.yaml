@@ -1,0 +1,11 @@
+type: object
+required:
+  - timestamp
+  - timezone
+properties:
+  timestamp:
+    type: integer
+    description: UTC UNIX timestamp in milliseconds
+  timezone:
+    type: string
+    description: One of returned by GET on timezones request
