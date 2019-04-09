@@ -1,6 +1,6 @@
 'use strict'
 import m from 'mithril'
-import { DateTime, IANAZone, Info } from 'luxon'
+import { DateTime } from 'luxon'
 
 export default class AdminDateTime {
   constructor() {

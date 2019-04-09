@@ -14,7 +14,7 @@ const log = intel.getLogger('REST.API.NETWORK')
  */
 router.get('/', (_req, res) => {
   network.get_active_interface((err, iface) => {
-    if (err) { res.status(500).json({ success: false, message: err }); return}
+    if (err) { res.status(500).json({ success: false, message: err.message }); return}
     const servers = dns.getServers()
     const ret = {
       dhcp: false,
@@ -71,8 +71,14 @@ router.post('/', (req, res) => {
     dns: []
   }
   if (req.body.dns1) { request.dns.push(req.body.dns1); delete req.body.dns1 }
-  if (req.body.dns2) { request.dns.push(req.body.dns1); delete req.body.dns1 }
-  Object.keys(req.body).forEach(key => request[key] = req.body[key])
+  if (req.body.dns2) { request.dns.push(req.body.dns2); delete req.body.dns2 }
+
+  if (req.body.dhcp) {
+    request.dhcp = true
+    delete request.dns
+  } else {
+    Object.keys(req.body).forEach(key => request[key] = req.body[key])
+  }
 
   configurator.sendRequest(request)
 })
