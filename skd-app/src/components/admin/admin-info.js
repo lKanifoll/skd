@@ -92,7 +92,7 @@ export default class Admin {
       view: () => {
         return m('.card', [
           m('.card-header', [
-            m('span.h5', 'Система'),
+            m('span.h5', 'О системе'),
             m('button.btn.btn-outline-dark.float-right', { onclick: () => this.update() }, m('i.fa.fa-refresh')),
           ]),
           m('.card-body',[

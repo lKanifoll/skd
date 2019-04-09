@@ -1,6 +1,7 @@
 const router = require('express').Router()
 const ct = require('countries-and-timezones')
 const fs = require('fs')
+const { exec } = require('child_process')
 const intel = require('intel')
 const genUuid = require('uuid/v1')
 const path = require('path')
@@ -13,14 +14,44 @@ const log = intel.getLogger('REST.API.DATE_TIME')
  * Get current date/time and timezone
  */
 router.get('/', (_req, res) => {
-  fs.readFile('/etc/timezone', (err, data) => {
+  fs.readFile('/etc/timezone', (err, tzData) => {
     if (err) {
-      log.error(`Error getting current timezone from '/etc/timezone': ${err}`)
-      res.status(500).json({ success: false, message: err })
+      log.error(`Error getting current timezone from '/etc/timezone': ${err.message}`)
+      res.status(500).json({ success: false, message: err.message })
       return
     }
 
-    res.status(200).json({ timestamp: (new Date).getTime(), timezone: data.toString().trim() })
+    log.verbose(`Getting NTP status...`)
+    exec('systemctl status systemd-timesyncd.service', err => {
+      if (err) {
+        log.verbose(`NTP off`)
+        res.status(200).json({ ntp: false, timestamp: (new Date).getTime(), timezone: tzData.toString().trim() })
+        return
+      }
+
+      log.verbose(`NTP on`)
+
+      fs.readFile('/etc/systemd/timesyncd.conf', (err, ntpDataBuff) => {
+        if (err) {
+          log.error(`Error getting ntp configuration: ${err.message}, stderr: ${stderr}`)
+          res.status(500).json({ success: false, message: err.message })
+          return
+        }
+
+        // Get NTP server and port
+        const ntpData = ntpDataBuff.toString()
+        let pos = ntpData.search(/^(NTP=)/m)
+        if (pos !== -1) {
+          let [srv, port] = ntpData.substr(pos + 4).split('\n')[0].split(':', 2)
+          if (!port) { port = 123 }
+          res.status(200).json({ ntp: true, ntp_server: srv, ntp_port: port ,timestamp: (new Date).getTime(), timezone: tzData.toString().trim() })
+          return
+        }
+
+        res.status(200).json({ ntp: true, ntp_server: 'ntp.ubuntu.com', ntp_port: 123 ,timestamp: (new Date).getTime(), timezone: tzData.toString().trim() })
+      })
+    }) // exec
+
   })
 })
 

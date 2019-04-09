@@ -97,16 +97,18 @@ export default class AdminNetwork {
   }
 
   view() {
-    return m('admin_network', [
+    return m('.container', [
       m('#admin_network_status'),
-      m('.card', [
-        m('.card-header', [ m('span.h5', 'Сеть'), m('button.btn.btn-outline-dark.btn-sm.float-right', {
+      m('.card', { style: 'max-width: 720px'}, [
+        m('.card-header', [ m('span.h5', 'Сетевые настройки'), m('button.btn.btn-outline-dark.btn-sm.float-right', {
           onclick: () => { this.loadConfig() }
         }, m('i.fa.fa-refresh')) ]),
         m('.card-body', [
+
+          // DHCP
           m('.form-group.row', [
-            m('.col-sm-2.col-form-label', { for: 'dhcp_input' }, 'Установка IP адреса'),
-            m('.col-sm-10', [
+            m('.col-sm-3.col-form-label', { for: 'dhcp_input' }, 'Установка IP адреса'),
+            m('.col-sm-9', [
               m('select.form-control#dhcp_input', {
                 value: this.config_.dhcp,
                 onchange: m.withAttr('value', value => {
@@ -118,9 +120,11 @@ export default class AdminNetwork {
               ])
             ])
           ]),
+
+          // IP address
           m('.form-group.row', [
-            m('.col-sm-2.col-form-label', { for: 'ip_input'}, 'IP адрес'),
-            m('.col-sm-10', [
+            m('.col-sm-3.col-form-label', { for: 'ip_input'}, 'IP адрес'),
+            m('.col-sm-9', [
               m('input.form-control#ip_input', {
                 type: 'text',
                 disabled: this.config_.dhcp,
@@ -134,9 +138,11 @@ export default class AdminNetwork {
               })
             ])
           ]),
+
+          // Netmask
           m('.form-group.row', [
-            m('.col-sm-2.col-form-label', { for: 'netmask_input'}, 'Маска подсети'),
-            m('.col-sm-10', [
+            m('.col-sm-3.col-form-label', { for: 'netmask_input'}, 'Маска подсети'),
+            m('.col-sm-9', [
               m('input.form-control#netmask_input', {
                 type: 'text',
                 disabled: this.config_.dhcp,
@@ -150,9 +156,11 @@ export default class AdminNetwork {
               }),
             ])
           ]),
+
+          // Default gateway
           m('.form-group.row', [
-            m('.col-sm-2.col-form-label', { for: 'gateway_input' }, 'Шлюз'),
-            m('.col-sm-10', [
+            m('.col-sm-3.col-form-label', { for: 'gateway_input' }, 'Шлюз'),
+            m('.col-sm-9', [
               m('input.form-control#gateway_input', {
                 type: 'text',
                 disabled: this.config_.dhcp,
@@ -166,9 +174,11 @@ export default class AdminNetwork {
               })
             ])
           ]),
+
+          // MAC address
           m('.form-group.row', [
-            m('.col-sm-2.col-form-label', { for: 'mac_input'}, 'MAC адрес'),
-            m('.col-sm-10', [
+            m('.col-sm-3.col-form-label', { for: 'mac_input'}, 'MAC адрес'),
+            m('.col-sm-9', [
               m('input.form-control#mac_input', {
                 type: 'text',
                 readonly: true,
@@ -176,9 +186,11 @@ export default class AdminNetwork {
               })
             ])
           ]),
+
+          // DNS server 1
           m('.form-group.row', [
-            m('.col-sm-2.col-form-label', { for: 'dns1_input'}, 'DNS сервер 1'),
-            m('.col-sm-10', [
+            m('.col-sm-3.col-form-label', { for: 'dns1_input'}, 'DNS сервер 1'),
+            m('.col-sm-9', [
               m('input.form-control#dns1_input', {
                 type: 'text',
                 disabled: this.config_.dhcp,
@@ -192,9 +204,11 @@ export default class AdminNetwork {
               })
             ])
           ]),
+
+          // DNS server 2
           m('.form-group.row', [
-            m('.col-sm-2.col-form-label', { for: 'dns2_input'}, 'DNS сервер 2'),
-            m('.col-sm-10', [
+            m('.col-sm-3.col-form-label', { for: 'dns2_input'}, 'DNS сервер 2'),
+            m('.col-sm-9', [
               m('input.form-control#dns2_input', {
                 type: 'text',
                 disabled: this.config_.dhcp,
