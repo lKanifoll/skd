@@ -102,7 +102,7 @@ export default class AdminDateTime {
       if (!ok) { return }
     }
 
-    this.config_.ntp = !this.manual_
+    this.config_.ntp = !this.manual_ && !dt
     dt = dt || DateTime.local()
     this.config_.timestamp = dt.toMillis()
     this.clearStatus()
@@ -266,7 +266,7 @@ export default class AdminDateTime {
 
         m('.card-footer', [
           m('button.btn.btn-outline-dark.mr-2#set_btn', { onclick: () => { this.setConfig() } }, 'Установить'),
-          m('button.btn.btn-outline-dark#pc_btn', { onclick: () => { this.pcSync() } }, 'Синхронизировать с ПК')
+          m('button.btn.btn-outline-dark#pc_btn', { style: this.dtStyle_, onclick: () => { this.pcSync() } }, 'Синхронизировать с ПК')
         ])
       ])
     ])
