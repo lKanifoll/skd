@@ -100,15 +100,12 @@ export default class AdminDateTime {
       }
 
       if (!ok) { return }
-    } else {
-      dt = DateTime.local()
-      this.config_.timezone = dt.zoneName
     }
 
     this.config_.ntp = !this.manual_
+    dt = dt || DateTime.local()
     this.config_.timestamp = dt.toMillis()
     this.clearStatus()
-
 
     this.setSpinner(btnId)
     m.request({ method: 'POST', url: '/api/v1/date_time', data: this.config_ })

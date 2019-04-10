@@ -50,7 +50,7 @@ router.post('/', (req, res) => {
     log.error(`Error setting new network configuration: Timeout expired`)
     configurator.removeHandler(id)
     res.status(500).json({ success: false, message: 'Internal opertation timeout expired' })
-  }, 2000)
+  }, 10000)
 
   configurator.addHandler(id, reply => {
     clearTimeout(timer)
