@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import Navigation from '../components/navigation'
-import AccessPointAdd from '../components/access-point-add'
+import AccessPointAdd from '../components/access-point/access-point-add'
 
 export default {
   view: () => {

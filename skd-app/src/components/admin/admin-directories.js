@@ -1,8 +1,8 @@
 'use strict'
 import m from 'mithril'
-import DirectoryModel from '../models/directory'
-import DirectoryEdit from '../components/directory-edit'
-import LongList from '../components/long-list'
+import DirectoryModel from '../../models/directory'
+import DirectoryEdit from '../directory-edit'
+import LongList from '../long-list'
 
 export default class AdminDirectories {
   constructor() {

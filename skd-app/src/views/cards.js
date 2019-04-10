@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
-import CardList from '../components/card-list'
-import CardForm from '../components/card-add'
+import CardList from '../components/card/card-list'
+import CardForm from '../components/card/card-add'
 import Navigation from '../components/navigation'
 
 export default {

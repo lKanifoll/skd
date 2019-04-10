@@ -1,10 +1,10 @@
 'use strict'
 import m from 'mithril'
 import getUuid from 'uuid/v1'
-import AccessProfileModel from '../models/access-profile'
-import AccessPointModel from '../models/access-point'
-import ScheduleModel from '../models/schedule'
-import ConfirmDialog from '../components/confirm-dialog'
+import AccessProfileModel from '../../models/access-profile'
+import AccessPointModel from '../../models/access-point'
+import ScheduleModel from '../../models/schedule'
+import ConfirmDialog from '../confirm-dialog'
 
 export default class AccessProfileList {
   constructor() {

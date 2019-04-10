@@ -1,0 +1,121 @@
+const router = require('express').Router()
+const ct = require('countries-and-timezones')
+const fs = require('fs')
+const { exec } = require('child_process')
+const intel = require('intel')
+const genUuid = require('uuid/v1')
+const path = require('path')
+const configurator = require(path.join(__dirname, '../../util/configurator'))
+
+const tz = ct.getAllTimezones()
+const log = intel.getLogger('REST.API.DATE_TIME')
+
+/**
+ * Get current date/time and timezone
+ */
+router.get('/', (_req, res) => {
+  fs.readFile('/etc/timezone', (err, tzData) => {
+    if (err) {
+      log.error(`Error getting current timezone from '/etc/timezone': ${err.message}`)
+      res.status(500).json({ success: false, message: err.message })
+      return
+    }
+
+    log.verbose(`Getting NTP status...`)
+    exec('systemctl status systemd-timesyncd.service', err => {
+      if (err) {
+        log.verbose(`NTP off`)
+        res.status(200).json({ ntp: false, timestamp: (new Date).getTime(), timezone: tzData.toString().trim() })
+        return
+      }
+
+      log.verbose(`NTP on`)
+
+      fs.readFile('/etc/systemd/timesyncd.conf', (err, ntpDataBuff) => {
+        if (err) {
+          log.error(`Error getting ntp configuration: ${err.message}, stderr: ${stderr}`)
+          res.status(500).json({ success: false, message: err.message })
+          return
+        }
+
+        // Get NTP server and port
+        const ntpData = ntpDataBuff.toString()
+        let pos = ntpData.search(/^(NTP=)/m)
+        if (pos !== -1) {
+          const srv = ntpData.substr(pos + 4).split('\n')[0]
+          res.status(200).json({ ntp: true, ntp_server: srv ,timestamp: (new Date).getTime(), timezone: tzData.toString().trim() })
+          return
+        }
+
+        res.status(200).json({ ntp: true, ntp_server: 'ntp.ubuntu.com', timestamp: (new Date).getTime(), timezone: tzData.toString().trim() })
+      })
+    }) // exec
+
+  })
+})
+
+/**
+ * Set current date/time and timezone
+ */
+router.post('/', (req, res) => {
+  if (Object.keys(tz).find(zone => zone.name === req.timezone) === undefined) {
+    message = 'Invalid timezone'
+    log.error(`Error setting date/time: ${message}`)
+    res.status(400).json({ success: false, message: message })
+    return
+  }
+
+  if (req.body.ntp && !req.body.ntp_server) {
+    message = 'NTP server not specified'
+    log.error(`Error setting date/time: ${message}`)
+    res.status(400).json({ success: false, message: messsage })
+  }
+
+  const id = genUuid()
+  const timer = setTimeout(() => {
+    log.error(`Error setting date/time: Timeout expired`)
+    configurator.removeHandler(id)
+    res.status(500).json({ success: false, message: 'Internal timeout expired' })
+  }, 2000)
+
+  configurator.addHandler(id, reply => {
+    clearTimeout(timer)
+    configurator.removeHandler(id)
+    if (reply.success) {
+      res.status(200).json({ success: true, message: 'OK' })
+    } else {
+      log.error(`Error setting date/time: ${reply.message}`)
+      res.status(500).json({ success: false, message: reply.message })
+    }
+  })
+  const request = {
+    type: 'DATE/TIME',
+    req_id: id,
+    ntp: req.body.ntp,
+    timezone: req.body.timezone
+  }
+
+  if (req.body.ntp) {
+    request.ntp_server = req.body.ntp_server
+  } else {
+    request.timestamp = req.body.timestamp
+  }
+
+  configurator.sendRequest(request)
+})
+
+/**
+ * Get supported timezones
+ */
+router.get('/timezones', (_req, res) => {
+  const ret = Object.keys(tz).map(key => {
+    return {
+      name: tz[key].name,
+      offset: tz[key].offsetStr
+    }
+  })
+
+  res.status(200).json(ret)
+})
+
+module.exports = router

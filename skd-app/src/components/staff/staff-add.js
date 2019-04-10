@@ -1,10 +1,10 @@
 'use strict'
 
 import m from 'mithril'
-import StaffModel from '../models/staff'
-import StaffPropertyModel from '../models/staff-property'
-import DirectoryModel from '../models/directory'
-import PhotoPicker from './photo-picker'
+import StaffModel from '../../models/staff'
+import StaffPropertyModel from '../../models/staff-property'
+import DirectoryModel from '../../models/directory'
+import PhotoPicker from '../photo-picker'
 
 export default class StaffForm {
   constructor() {

@@ -1,8 +1,8 @@
 'use strict'
 import m from 'mithril'
-import StaffPropertyModel from '../models/staff-property'
-import DirectoryModel from '../models/directory'
-import CommandModel from '../models/command'
+import StaffPropertyModel from '../../models/staff-property'
+import DirectoryModel from '../../models/directory'
+import CommandModel from '../../models/command'
 
 export default class AdminStaffProps {
   constructor() {

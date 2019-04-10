@@ -1,6 +1,6 @@
 'use strict'
 import m from 'mithril'
-import AccessProfileModel from '../models/access-profile'
+import AccessProfileModel from '../../models/access-profile'
 import AccessProfilePointsEdit from './access-profile-points-edit'
 
 export default class AccessProfileEdit {

@@ -1,0 +1,33 @@
+get:
+  description: Get network configuration
+  responses:
+    200:
+      description: Successfully sent network configuration
+      schema:
+        $ref: '../definitions/network.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
+
+post:
+  description: Set new network configuration
+  parameters:
+    - in: body
+      name: network
+      required: true
+      schema:
+        $ref: '../definitions/network.yaml'
+  responses:
+    200:
+      description: Successfully set new network configuration
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Bad parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'

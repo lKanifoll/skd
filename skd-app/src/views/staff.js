@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
-import StaffList from '../components/staff-list'
 import Navigation from '../components/navigation'
+import StaffList from '../components/staff/staff-list'
 
 export default {
   view: () => {

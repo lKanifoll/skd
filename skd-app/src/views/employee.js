@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import Navigation from '../components/navigation'
-import StaffEdit from '../components/staff-edit'
+import StaffEdit from '../components/staff/staff-edit'
 
 export default class EmployeeView {
   view() {

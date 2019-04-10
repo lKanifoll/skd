@@ -1,6 +1,6 @@
 'use strict'
 import m from 'mithril'
-import ConfirmDialog from './confirm-dialog'
+import ConfirmDialog from '../confirm-dialog'
 
 export default class AccessPointEdit {
   constructor(vnode) {

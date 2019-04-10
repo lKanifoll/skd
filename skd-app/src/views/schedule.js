@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import Navigation from '../components/navigation'
-import ScheduleCreate from '../components/schedule-create'
+import ScheduleCreate from '../components/schedule/schedule-create'
 import validator from 'validator'
 
 export default {

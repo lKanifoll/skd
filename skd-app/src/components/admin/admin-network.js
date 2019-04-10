@@ -1,0 +1,230 @@
+'use strict'
+import m from 'mithril'
+
+export default class AdminNetwork {
+  constructor() {
+    this.config_ = {}
+  }
+
+  clearStatus() {
+    m.render(document.getElementById('admin_network_status'), null)
+  }
+
+  set success(message) {
+    m.render(document.getElementById('admin_network_status'), m('.alert.alert-success', { role: 'alert' }, message))
+  }
+
+  set error(message) {
+    m.render(document.getElementById('admin_network_status'), m('.alert.alert-danger', { role: 'alert' }, message))
+  }
+
+  oncreate() {
+    this.loadConfig()
+  }
+
+  loadConfig() {
+    m.request({ method: 'GET', url: '/api/v1/network' })
+      .then(config => {
+        this.config_ = config
+      })
+      .catch(err => {
+        this.error = `Не удалось получить сетевые настройки: ${err.message}`
+      })
+  }
+
+  validateIp(ip) {
+    return ip.match(/^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$/) !== null
+  }
+
+  validateNetmask(ip) {
+    return ip.match(/^(((255\.){3}(255|254|252|248|240|224|192|128|0+))|((255\.){2}(255|254|252|248|240|224|192|128|0+)\.0)|((255\.)(255|254|252|248|240|224|192|128|0+)(\.0+){2})|((255|254|252|248|240|224|192|128|0+)(\.0+){3}))$/) !== null
+  }
+
+  setSpinner() {
+    m.render(document.getElementById('set_btn'), m('.spinner-grow', { role: 'status' }))
+  }
+
+  clearSpinner() {
+    m.render(document.getElementById('set_btn'), 'Установить')
+  }
+
+  setConfig() {
+    this.clearStatus()
+
+    if (this.config_.dhcp) {
+      this.setSpinner()
+      m.request({ method: 'POST', url: '/api/v1/network', data: { dhcp: true } })
+        .then(() => { this.success = `Настройки успешно установелны`; this.clearSpinner() })
+        .catch(err => { this.error = `Ошибка: ${err.message}`; this.clearSpinner() })
+      return
+    }
+
+    // validate
+    let valid = true
+    if (!this.validateIp(this.config_.address)) {
+      document.getElementById('ip_input').classList.add('is-invalid')
+      valid = false
+    }
+
+    if (!this.validateNetmask(this.config_.netmask)) {
+      document.getElementById('netmask_input').classList.add('is-invalid')
+      valid = false
+    }
+
+    if (!this.validateIp(this.config_.gateway)) {
+      document.getElementById('gateway_input').classList.add('is-invalid')
+      valid = false
+    }
+
+    if (!this.validateIp(this.config_.dns1)) {
+      document.getElementById('dns1_input').classList.add('is-invalid')
+      if (!this.config_.dns2) { this.config_.dns2 = '0.0.0.0' }
+      valid = false
+    }
+
+    if (!this.validateIp(this.config_.dns2)) {
+      document.getElementById('dns1_input').classList.add('is-invalid')
+      if (!this.config_.dns2) { this.config_.dns2 = '0.0.0.0' }
+      valid = false
+    }
+
+    if (valid) {
+      this.setSpinner()
+      m.request({ method: 'POST', url: '/api/v1/network', data: this.config_ })
+        .then(() => { this.success = `Настройки успешно установелны`; this.clearSpinner() })
+        .catch(err => { this.error = `Ошибка: ${err.message}`; this.clearSpinner() })
+    }
+  }
+
+  view() {
+    return m('.container', [
+      m('#admin_network_status'),
+      m('.card', { style: 'max-width: 720px'}, [
+        m('.card-header', [ m('span.h5', 'Сетевые настройки'), m('button.btn.btn-outline-dark.btn-sm.float-right', {
+          onclick: () => { this.loadConfig() }
+        }, m('i.fa.fa-refresh')) ]),
+        m('.card-body', [
+
+          // DHCP
+          m('.form-group.row', [
+            m('.col-sm-3.col-form-label', { for: 'dhcp_input' }, 'Установка IP адреса'),
+            m('.col-sm-9', [
+              m('select.form-control#dhcp_input', {
+                value: this.config_.dhcp,
+                onchange: m.withAttr('value', value => {
+                  this.config_.dhcp = value === 'true'
+                })
+              },[
+                m('option', { selected: this.config_.dhcp, value: true }, 'Динамический'),
+                m('option', { selected: !this.config_.dhcp, value: false }, 'Статический')
+              ])
+            ])
+          ]),
+
+          // IP address
+          m('.form-group.row', [
+            m('.col-sm-3.col-form-label', { for: 'ip_input'}, 'IP адрес'),
+            m('.col-sm-9', [
+              m('input.form-control#ip_input', {
+                type: 'text',
+                disabled: this.config_.dhcp,
+                value: this.config_.address,
+                oninput: m.withAttr('value', value => {
+                  this.config_.address = value
+                  if (this.validateIp(value)) {
+                    document.getElementById('ip_input').classList.remove('is-invalid')
+                  }
+                })
+              })
+            ])
+          ]),
+
+          // Netmask
+          m('.form-group.row', [
+            m('.col-sm-3.col-form-label', { for: 'netmask_input'}, 'Маска подсети'),
+            m('.col-sm-9', [
+              m('input.form-control#netmask_input', {
+                type: 'text',
+                disabled: this.config_.dhcp,
+                value: this.config_.netmask,
+                oninput: m.withAttr('value', value => {
+                  this.config_.netmask = value
+                  if (this.validateNetmask(value)) {
+                    document.getElementById('netmask_input').classList.remove('is-invalid')
+                  }
+                })
+              }),
+            ])
+          ]),
+
+          // Default gateway
+          m('.form-group.row', [
+            m('.col-sm-3.col-form-label', { for: 'gateway_input' }, 'Шлюз'),
+            m('.col-sm-9', [
+              m('input.form-control#gateway_input', {
+                type: 'text',
+                disabled: this.config_.dhcp,
+                value: this.config_.gateway,
+                oninput: m.withAttr('value', value => {
+                  this.config_.gateway = value
+                  if (this.validateIp(value)) {
+                    document.getElementById('gateway_input').classList.remove('is-invalid')
+                  }
+                })
+              })
+            ])
+          ]),
+
+          // MAC address
+          m('.form-group.row', [
+            m('.col-sm-3.col-form-label', { for: 'mac_input'}, 'MAC адрес'),
+            m('.col-sm-9', [
+              m('input.form-control#mac_input', {
+                type: 'text',
+                readonly: true,
+                value: this.config_.mac_address,
+              })
+            ])
+          ]),
+
+          // DNS server 1
+          m('.form-group.row', [
+            m('.col-sm-3.col-form-label', { for: 'dns1_input'}, 'DNS сервер 1'),
+            m('.col-sm-9', [
+              m('input.form-control#dns1_input', {
+                type: 'text',
+                disabled: this.config_.dhcp,
+                value: this.config_.dns1,
+                oninput: m.withAttr('value', value => {
+                  this.config_.dns1 = value
+                  if (this.validateIp(value)) {
+                    document.getElementById('dns1_input').classList.remove('is-invalid')
+                  }
+                })
+              })
+            ])
+          ]),
+
+          // DNS server 2
+          m('.form-group.row', [
+            m('.col-sm-3.col-form-label', { for: 'dns2_input'}, 'DNS сервер 2'),
+            m('.col-sm-9', [
+              m('input.form-control#dns2_input', {
+                type: 'text',
+                disabled: this.config_.dhcp,
+                value: this.config_.dns2,
+                oninput: m.withAttr('value', value => {
+                  this.config_.dns2 = value
+                  if (this.validateIp(value)) {
+                    document.getElementById('dns2_input').classList.remove('is-invalid')
+                  }
+                })
+              })
+            ])
+          ]),
+        ]),
+        m('.card-footer', m('button.btn.btn-outline-dark#set_btn', { onclick: () => { this.setConfig() } }, 'Установить'))
+      ])
+    ])
+  }
+}

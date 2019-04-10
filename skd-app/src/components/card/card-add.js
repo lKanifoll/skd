@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
-import CardModel from '../models/card'
-import Util from '../util'
+import CardModel from '../../models/card'
+import Util from '../../util'
 
 class CardForm {
   constructor() {

@@ -1,16 +1,16 @@
 'use strict'
 import m from 'mithril'
 import validator from 'validator'
-import StaffModel from '../models/staff'
-import CardModel from '../models/card'
-import AccessProfileModel from '../models/access-profile'
-import AccessPointModel from '../models/access-point'
-import ConfirmDialog from '../components/confirm-dialog'
-import SelectByName from './select-by-name'
-import StaffPropertyModel from '../models/staff-property'
-import DirectoryModel from '../models/directory'
-import ImageModel from '../models/image'
-import PhotoPicker from './photo-picker'
+import StaffModel from '../../models/staff'
+import CardModel from '../../models/card'
+import AccessProfileModel from '../../models/access-profile'
+import AccessPointModel from '../../models/access-point'
+import ConfirmDialog from '../confirm-dialog'
+import SelectByName from '../select-by-name'
+import StaffPropertyModel from '../../models/staff-property'
+import DirectoryModel from '../../models/directory'
+import ImageModel from '../../models/image'
+import PhotoPicker from '../photo-picker'
 
 export default class Employee {
   constructor() {
@@ -317,7 +317,7 @@ export default class Employee {
   createCardsView() {
     return m('div', { class: 'card-body' }, [
       m('h5', { class: 'card-title' }, 'Карты'),
-      m('ul', { class: 'list-group' }, [
+      m('ul.mb-1', { class: 'list-group' }, [
         this.myCards_.map(card => {
           return m('li', { key: `card#${card.code}`, class: 'list-group-item' },
             m(`a[href=/cards/${card.code}]`, { class: 'align-middle', oncreate: m.route.link }, card.description),

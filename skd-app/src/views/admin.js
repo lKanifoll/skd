@@ -1,11 +1,13 @@
 'use strict'
 import m from 'mithril'
 import Navigation from '../components/navigation'
-import AdminInfo from '../components/admin-info'
-import AdminMenu from '../components/admin-menu'
-import AdminDirectories from '../components/admin-directories'
-import AdminUsers from '../components/admin-users'
-import AdminStaffProps from '../components/admin-staff-pops'
+import AdminInfo from '../components/admin/admin-info'
+import AdminMenu from '../components/admin/admin-menu'
+import AdminDirectories from '../components/admin/admin-directories'
+import AdminUsers from '../components/admin/admin-users'
+import AdminStaffProps from '../components/admin/admin-staff-pops'
+import AdminNetwork from '../components/admin/admin-network'
+import AdminDateTime from '../components/admin/admin-date-time'
 
 export default {
   view: () => {
@@ -24,6 +26,14 @@ export default {
         submenu = m(AdminStaffProps)
         path = 'staff_properties'
         break
+      case 'network':
+        submenu = m(AdminNetwork)
+        path = 'network'
+        break;
+      case 'date_time':
+        submenu = m(AdminDateTime)
+        path = 'date_time'
+        break;
       default: submenu = m(AdminInfo); path = 'info'
     }
 

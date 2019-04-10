@@ -50,3 +50,9 @@
   $ref: './images.yaml'
 /images/{uuid}:
   $ref: './images-uuid.yaml'
+/network:
+  $ref: './network.yaml'
+/date_time:
+  $ref: './date_time.yaml'
+/date_time/timezones:
+  $ref: './date_time-timezones.yaml'

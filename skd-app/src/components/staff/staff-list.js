@@ -1,8 +1,8 @@
 'use strict'
 import m from 'mithril'
-import StaffModel from '../models/staff'
-import AccessProfileModel from '../models/access-profile'
-import StaffPropertiesModel from '../models/staff-property'
+import StaffModel from '../../models/staff'
+import AccessProfileModel from '../../models/access-profile'
+import StaffPropertiesModel from '../../models/staff-property'
 
 class StaffList {
   constructor() {

@@ -1,0 +1,17 @@
+get:
+  description: Returns available timezones with their offsets
+  responses:
+    200:
+      description: Successfully received timezones
+      schma:
+        type: array
+        items:
+          type: object
+          required:
+            - name
+            - offset
+          parameters:
+            name:
+              type: string
+            offset:
+              type: string

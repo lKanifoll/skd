@@ -1,7 +1,7 @@
 'user strict'
 import m from 'mithril'
 import Navigation from '../components/navigation'
-import StaffAdd from '../components/staff-add'
+import StaffAdd from '../components/staff/staff-add'
 
 export default class StaffAddView {
   view() {
