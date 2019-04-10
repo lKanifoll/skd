@@ -6,9 +6,32 @@ const intel = require('intel')
 const genUuid = require('uuid/v1')
 const path = require('path')
 const configurator = require(path.join(__dirname, '../../util/configurator'))
+const { DateTime } = require('luxon')
 
-const tz = ct.getAllTimezones()
+let tz = ct.getAllTimezones()
 const log = intel.getLogger('REST.API.DATE_TIME')
+
+// Read timezones
+exec('timedatectl list-timezones', (err, stdout) => {
+  if (err) {
+    log.error(`Error getting timezones: ${err.message}`)
+    tz = ct.getAllTimezones()
+    return
+  }
+
+  tz = {}
+  stdout.split('\n').forEach(str => {
+    const name = str.trim()
+    const dt = DateTime.local().setZone(name)
+    if (name && dt.isValid && dt.zone.isValid) {
+      tz[name] = {
+        name: name,
+        offset: dt.zone.offset(dt.toMillis()),
+        offsetStr: dt.zone.offsetName(dt.toMillis(), { format: 'short' })
+      }
+    }
+  })
+})
 
 /**
  * Get current date/time and timezone
@@ -111,7 +134,8 @@ router.get('/timezones', (_req, res) => {
   const ret = Object.keys(tz).map(key => {
     return {
       name: tz[key].name,
-      offset: tz[key].offsetStr
+      offset: parseInt(tz[key].offset, 10),
+      offset_string: tz[key].offsetStr
     }
   })
 

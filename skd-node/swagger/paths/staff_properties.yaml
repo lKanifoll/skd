@@ -26,12 +26,3 @@ post:
   responses:
     200:
       description: Successfully added new staff property
-
-# put:
-#   description: Update staff properties data
-#   parameters:
-#   - name: properties
-#     in: body
-#     required: true
-#     schema:
-#       type: array
