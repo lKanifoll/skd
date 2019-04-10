@@ -115,8 +115,8 @@ export default class AdminNetwork {
                   this.config_.dhcp = value === 'true'
                 })
               },[
-                m('option', { selected: this.config_.dhcp, value: true }, 'Динамически'),
-                m('option', { selected: !this.config_.dhcp, value: false }, 'Статически')
+                m('option', { selected: this.config_.dhcp, value: true }, 'Динамический'),
+                m('option', { selected: !this.config_.dhcp, value: false }, 'Статический')
               ])
             ])
           ]),

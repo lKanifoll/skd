@@ -42,13 +42,12 @@ router.get('/', (_req, res) => {
         const ntpData = ntpDataBuff.toString()
         let pos = ntpData.search(/^(NTP=)/m)
         if (pos !== -1) {
-          let [srv, port] = ntpData.substr(pos + 4).split('\n')[0].split(':', 2)
-          if (!port) { port = 123 }
-          res.status(200).json({ ntp: true, ntp_server: srv, ntp_port: port ,timestamp: (new Date).getTime(), timezone: tzData.toString().trim() })
+          const srv = ntpData.substr(pos + 4).split('\n')[0]
+          res.status(200).json({ ntp: true, ntp_server: srv ,timestamp: (new Date).getTime(), timezone: tzData.toString().trim() })
           return
         }
 
-        res.status(200).json({ ntp: true, ntp_server: 'ntp.ubuntu.com', ntp_port: 123 ,timestamp: (new Date).getTime(), timezone: tzData.toString().trim() })
+        res.status(200).json({ ntp: true, ntp_server: 'ntp.ubuntu.com', timestamp: (new Date).getTime(), timezone: tzData.toString().trim() })
       })
     }) // exec
 
@@ -64,6 +63,12 @@ router.post('/', (req, res) => {
     log.error(`Error setting date/time: ${message}`)
     res.status(400).json({ success: false, message: message })
     return
+  }
+
+  if (req.body.ntp && !req.body.ntp_server) {
+    message = 'NTP server not specified'
+    log.error(`Error setting date/time: ${message}`)
+    res.status(400).json({ success: false, message: messsage })
   }
 
   const id = genUuid()
@@ -83,13 +88,19 @@ router.post('/', (req, res) => {
       res.status(500).json({ success: false, message: reply.message })
     }
   })
-
   const request = {
     type: 'DATE/TIME',
     req_id: id,
-    timestamp: req.body.timestamp,
+    ntp: req.body.ntp,
     timezone: req.body.timezone
   }
+
+  if (req.body.ntp) {
+    request.ntp_server = req.body.ntp_server
+  } else {
+    request.timestamp = req.body.timestamp
+  }
+
   configurator.sendRequest(request)
 })
 

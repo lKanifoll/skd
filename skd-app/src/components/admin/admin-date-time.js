@@ -14,6 +14,8 @@ export default class AdminDateTime {
     this.manual_ = true
     this.dtStyle_ = ''
     this.ntpStyle_ = 'display: none'
+
+    this.timeDiff_ = 0
   }
 
   clearStatus() {
@@ -25,7 +27,12 @@ export default class AdminDateTime {
   }
 
   oncreate() {
+    this.setupClock()
     this.loadConfig()
+  }
+
+  onremove() {
+    this.clearClock()
   }
 
   makeValid() {
@@ -34,12 +41,13 @@ export default class AdminDateTime {
   }
 
   loadConfig() {
-    this.clearPcClock()
+    this.clearStatus()
     m.request({ method: 'GET', url: '/api/v1/date_time' })
       .then(config => {
         this.config_ = config
 
         const dt = DateTime.fromMillis(this.config_.timestamp).setZone(this.config_.timezone)
+        // this.timeDiff_ = dt -
         this.timeStr_ = dt.toFormat('hh:mm:ss')
         this.dateStr_ = dt.toFormat('dd.MM.yyyy')
         this.makeValid()
@@ -67,10 +75,19 @@ export default class AdminDateTime {
       })
   }
 
-  setConfig() {
-    let dt
+  pcSync() {
+    const dt = DateTime.local()
+    this.config_.timezone = dt.zoneName
+    this.setConfig(dt)
+  }
+
+  setConfig(dt) {
+    const btnId = dt ? 'pc_btn' : 'set_btn'
+
     if (this.manual_) {
-      dt = DateTime.fromFormat(`${this.timeStr_} ${this.dateStr_}`, 'hh:mm:ss dd.MM.yyyy').setZone(this.config_.timezone)
+      if (!dt) {
+        dt = DateTime.fromFormat(`${this.timeStr_} ${this.dateStr_}`, 'hh:mm:ss dd.MM.yyyy').setZone(this.config_.timezone)
+      }
 
       if (!dt.isValid) {
         document.getElementById('time_input').classList.add('is-invalid')
@@ -82,29 +99,33 @@ export default class AdminDateTime {
       this.config_.timezone = dt.zoneName
     }
 
+    this.config_.ntp = !this.manual_
     this.config_.timestamp = dt.toMillis()
     this.clearStatus()
-    this.setSpinner()
+
+
+    this.setSpinner(btnId)
     m.request({ method: 'POST', url: '/api/v1/date_time', data: this.config_ })
       .then(() => {
         this.success = 'Настройки даты/времени успешно установелны'
-        this.clearSpinner()
+        this.clearSpinner(btnId)
       })
       .catch(err => {
         this.error = `Не удалось установить настройки даты/времени: ${err.message}`
-        this.clearSpinner()
+        this.clearSpinner(btnId)
       })
   }
 
-  setSpinner() {
-    m.render(document.getElementById('set_btn'), m('.spinner-grow', { role: 'status' }))
+  setSpinner(btnId) {
+    m.render(document.getElementById(btnId), m('.spinner-grow', { role: 'status' }))
   }
 
-  clearSpinner() {
-    m.render(document.getElementById('set_btn'), 'Установить')
+  clearSpinner(btnId) {
+    const name = btnId === 'set_btn' ? 'Установить' : 'Синхронизировать с ПК'
+    m.render(document.getElementById(btnId), name)
   }
 
-  setupPcClock() {
+  setupClock() {
     clearInterval(this.timer_)
     const dt = DateTime.local()
     this.config_.timestamp = dt.toMillis()
@@ -123,13 +144,9 @@ export default class AdminDateTime {
     }, 100)
   }
 
-  clearPcClock() {
+  clearClock() {
     clearInterval(this.timer_)
     this.timer_ = null
-  }
-
-  onremove() {
-    this.clearPcClock()
   }
 
   view() {
@@ -176,6 +193,7 @@ export default class AdminDateTime {
                 disabled: !this.manual_,
                 value: this.timeStr_,
                 oninput: m.withAttr('value', value => {
+                  this.clearClock()
                   this.timeStr_ = value
                   const e = document.getElementById('time_input')
                   if (DateTime.fromFormat(value, 'hh:mm:ss').isValid) {
@@ -241,22 +259,12 @@ export default class AdminDateTime {
                 value: this.config_.ntp_server
               })
             ])
-          ]),
-
-          // NTP server port
-          m('.form-group.row', { style: this.ntpStyle_ }, [
-            m('.col-sm-3.col-form-label', { for: 'ntp_server_input' }, 'Порт'),
-            m('.col-sm-9', [
-              m('input.form-control#ntp_port_input', {
-                type: 'text',
-                value: '123'
-              })
-            ])
           ])
         ]), // body
 
         m('.card-footer', [
-          m('button.btn.btn-outline-dark#set_btn', { onclick: () => { this.setConfig() } }, 'Установить')
+          m('button.btn.btn-outline-dark.mr-2#set_btn', { onclick: () => { this.setConfig() } }, 'Установить'),
+          m('button.btn.btn-outline-dark#pc_btn', { onclick: () => { this.pcSync() } }, 'Синхронизировать с ПК')
         ])
       ])
     ])

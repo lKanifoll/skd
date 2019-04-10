@@ -71,7 +71,7 @@ describe('date_time', () => {
 
   it('should set specified date/time on /api/v1/date_time POST', done => {
     chai.request(server).post('/api/v1/date_time')
-    .send({ timestamp: (new Date).getTime(), timezone: 'Europe/Moscow' })
+    .send({ ntp: false, timestamp: (new Date).getTime(), timezone: 'Europe/Moscow' })
     .end((err, res) => {
       should.not.exist(err)
       should.exist(res)

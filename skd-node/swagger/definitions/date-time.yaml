@@ -1,14 +1,14 @@
 type: object
 required:
   - ntp
+  - timezone
 properties:
   ntp:
     type: boolean
     description: Using ntp server
   ntp_server:
     type: string
-  ntp_port:
-    type: integer
+    minLength: 1
   timestamp:
     type: integer
     description: UTC UNIX timestamp in milliseconds
