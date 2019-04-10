@@ -100,15 +100,12 @@ export default class AdminDateTime {
       }
 
       if (!ok) { return }
-    } else {
-      dt = DateTime.local()
-      this.config_.timezone = dt.zoneName
     }
 
-    this.config_.ntp = !this.manual_
+    this.config_.ntp = !this.manual_ && !dt
+    dt = dt || DateTime.local()
     this.config_.timestamp = dt.toMillis()
     this.clearStatus()
-
 
     this.setSpinner(btnId)
     m.request({ method: 'POST', url: '/api/v1/date_time', data: this.config_ })
@@ -269,7 +266,7 @@ export default class AdminDateTime {
 
         m('.card-footer', [
           m('button.btn.btn-outline-dark.mr-2#set_btn', { onclick: () => { this.setConfig() } }, 'Установить'),
-          m('button.btn.btn-outline-dark#pc_btn', { onclick: () => { this.pcSync() } }, 'Синхронизировать с ПК')
+          m('button.btn.btn-outline-dark#pc_btn', { style: this.dtStyle_, onclick: () => { this.pcSync() } }, 'Синхронизировать с ПК')
         ])
       ])
     ])

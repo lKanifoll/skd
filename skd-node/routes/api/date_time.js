@@ -91,7 +91,7 @@ router.post('/', (req, res) => {
   if (req.body.ntp && !req.body.ntp_server) {
     message = 'NTP server not specified'
     log.error(`Error setting date/time: ${message}`)
-    res.status(400).json({ success: false, message: messsage })
+    res.status(400).json({ success: false, message: message })
   }
 
   const id = genUuid()
@@ -99,7 +99,7 @@ router.post('/', (req, res) => {
     log.error(`Error setting date/time: Timeout expired`)
     configurator.removeHandler(id)
     res.status(500).json({ success: false, message: 'Internal timeout expired' })
-  }, 2000)
+  }, 10000)
 
   configurator.addHandler(id, reply => {
     clearTimeout(timer)
