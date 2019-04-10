@@ -10,8 +10,11 @@ get:
           required:
             - name
             - offset
+            - offset_string
           parameters:
             name:
               type: string
             offset:
+              type: integer
+            offset_string:
               type: string
