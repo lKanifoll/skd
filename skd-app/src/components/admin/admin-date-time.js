@@ -88,11 +88,18 @@ export default class AdminDateTime {
         dt = DateTime.fromFormat(`${this.timeStr_} ${this.dateStr_}`, 'HH:mm:ss dd.MM.yyyy').setZone(this.config_.timezone)
       }
 
-      if (!dt.isValid) {
+      const ok = true
+      if (!DateTime.fromFormat(this.timeStr_, 'HH:mm:ss').isValid) {
         document.getElementById('time_input').classList.add('is-invalid')
-        document.getElementById('date_input').classList.add('is-invalid')
-        return
+        ok = false
       }
+
+      if (!DateTime.fromFormat(this.dateStr_, 'dd.MM.yyyy').isValid) {
+        document.getElementById('date_input').classList.add('is-invalid')
+        ok = false
+      }
+
+      if (!ok) { return }
     } else {
       dt = DateTime.local()
       this.config_.timezone = dt.zoneName
