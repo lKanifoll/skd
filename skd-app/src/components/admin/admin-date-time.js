@@ -46,7 +46,7 @@ export default class AdminDateTime {
       .then(config => {
         this.config_ = config
 
-        const dt = DateTime.fromMillis(this.config_.timestamp).setZone(this.config_.timezone)
+        const dt = DateTime.fromMillis(this.config_.timestamp, { zone: this.config_.timezone })
         this.timeStr_ = dt.toFormat('HH:mm:ss')
         this.dateStr_ = dt.toFormat('dd.MM.yyyy')
         this.makeValid()
@@ -85,7 +85,7 @@ export default class AdminDateTime {
 
     if (this.manual_) {
       if (!dt) {
-        dt = DateTime.fromFormat(`${this.timeStr_} ${this.dateStr_}`, 'HH:mm:ss dd.MM.yyyy').setZone(this.config_.timezone)
+        dt = DateTime.fromFormat(`${this.timeStr_} ${this.dateStr_}`, 'HH:mm:ss dd.MM.yyyy', { zone: this.config_.timezone }).setZone()
       }
 
       const ok = true
@@ -246,7 +246,7 @@ export default class AdminDateTime {
                     key: zone.name,
                     selected: this.config_.timezone === zone.name,
                     value: zone.name
-                  }, `${zone.name} (GMT${zone.offset})`)
+                  }, `${zone.name} (${zone.offset_string})`)
                 })
               ])
             ])
