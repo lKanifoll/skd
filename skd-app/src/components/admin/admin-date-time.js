@@ -47,8 +47,7 @@ export default class AdminDateTime {
         this.config_ = config
 
         const dt = DateTime.fromMillis(this.config_.timestamp).setZone(this.config_.timezone)
-        // this.timeDiff_ = dt -
-        this.timeStr_ = dt.toFormat('hh:mm:ss')
+        this.timeStr_ = dt.toFormat('HH:mm:ss')
         this.dateStr_ = dt.toFormat('dd.MM.yyyy')
         this.makeValid()
 
@@ -86,7 +85,7 @@ export default class AdminDateTime {
 
     if (this.manual_) {
       if (!dt) {
-        dt = DateTime.fromFormat(`${this.timeStr_} ${this.dateStr_}`, 'hh:mm:ss dd.MM.yyyy').setZone(this.config_.timezone)
+        dt = DateTime.fromFormat(`${this.timeStr_} ${this.dateStr_}`, 'HH:mm:ss dd.MM.yyyy').setZone(this.config_.timezone)
       }
 
       if (!dt.isValid) {
@@ -127,18 +126,12 @@ export default class AdminDateTime {
 
   setupClock() {
     clearInterval(this.timer_)
-    const dt = DateTime.local()
-    this.config_.timestamp = dt.toMillis()
-    this.config_.timezone = dt.zoneName
-    this.timeStr_ = dt.toFormat('hh:mm:ss')
-    this.dateStr_ = dt.toFormat('dd.MM.yyyy')
-    this.makeValid()
+    const diff = DateTime.local().toMillis() - this.config_.timestamp
 
     this.timer_ = setInterval(() => {
       const dt = DateTime.local()
-      this.config_.timestamp = dt.toMillis()
-      this.config_.timezone = dt.zoneName
-      this.timeStr_ = dt.toFormat('hh:mm:ss')
+      this.config_.timestamp = dt.toMillis() - diff
+      this.timeStr_ = dt.toFormat('HH:mm:ss')
       this.dateStr_ = dt.toFormat('dd.MM.yyyy')
       m.redraw()
     }, 100)
@@ -196,7 +189,7 @@ export default class AdminDateTime {
                   this.clearClock()
                   this.timeStr_ = value
                   const e = document.getElementById('time_input')
-                  if (DateTime.fromFormat(value, 'hh:mm:ss').isValid) {
+                  if (DateTime.fromFormat(value, 'HH:mm:ss').isValid) {
                     e.classList.remove('is-invalid')
                   } else {
                     e.classList.add('is-invalid')
@@ -216,6 +209,7 @@ export default class AdminDateTime {
                 disabled: !this.manual_,
                 value: this.dateStr_,
                 oninput: m.withAttr('value', value => {
+                  this.clearClock()
                   this.dateStr_ = value
                   const e = document.getElementById('date_input')
                   if (DateTime.fromFormat(value, 'dd.MM.yyyy').isValid) {
@@ -236,6 +230,7 @@ export default class AdminDateTime {
               m('select.custom-select', {
                 value: this.config_.timezone,
                 oninput: m.withAttr('value', value => {
+                  this.clearClock()
                   this.config_.timezone = value
                 })
               }, [
@@ -256,7 +251,10 @@ export default class AdminDateTime {
             m('.col-sm-9', [
               m('input.form-control#ntp_server_input', {
                 type: 'text',
-                value: this.config_.ntp_server
+                value: this.config_.ntp_server,
+                oninput: m.withAttr('value', value => {
+                  this.config_.ntp_server = value
+                })
               })
             ])
           ])
