@@ -1,0 +1,26 @@
+post:
+  description: Send search command
+  parameters:
+    - in: body
+      required: true
+      schema:
+        type: object
+        required:
+          - command
+        properties:
+          command:
+            type: string
+            enum: [start, stop]
+  responses:
+    200:
+      description: Command successfully applied
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Invalid parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'

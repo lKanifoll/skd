@@ -1,0 +1,13 @@
+get:
+  description: Get current device search status
+  responses:
+    200:
+      description: Successfully returned device search status
+      schema:
+        type: object
+        required:
+          - status
+        properties:
+          status:
+            type: string
+            enum: [started, stopped]
