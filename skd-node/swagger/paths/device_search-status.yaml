@@ -10,4 +10,4 @@ get:
         properties:
           status:
             type: string
-            enum: [started, stopped]
+            enum: [STARTED, STOPPED]

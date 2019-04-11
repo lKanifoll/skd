@@ -10,7 +10,7 @@ post:
         properties:
           command:
             type: string
-            enum: [start, stop]
+            enum: [START, STOP]
   responses:
     200:
       description: Command successfully applied

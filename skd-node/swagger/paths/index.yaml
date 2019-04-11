@@ -56,3 +56,7 @@
   $ref: './date_time.yaml'
 /date_time/timezones:
   $ref: './date_time-timezones.yaml'
+/device_search/status:
+  $ref: './device_search-status.yaml'
+/device_search:
+  $ref: './device_search.yaml'
