@@ -3,6 +3,8 @@ const config = require('config')
 const intel = require('intel')
 const genUuid = require('uuid/v1')
 const mqtt = require('mqtt')
+const path = require('path')
+const DeviceSearchModel = require(path.join(__dirname, '../../nosql/device-search'))
 
 const log = intel.getLogger('REST.API.DEVICE_SEARCH')
 const cmdTopic = '/' + config.serial + config.device_search_cmd
@@ -29,6 +31,13 @@ client.on('message', (_topic, message) => {
   try {
     const event = JSON.parse(message)
 
+    // Add new found device
+    if (event.type === 'FOUND') {
+      DeviceSearchModel.addFoundDevice(event.timestamp, event.device)
+        .catch(err => { log.error(`Error adding newly found device, event: ${message}, error: ${err}`) })
+      return
+    }
+
     // Send status to all the needy
     if (event.type === 'STATUS') {
       queue.forEach(handler => handler(event))
@@ -51,6 +60,19 @@ client.on('message', (_topic, message) => {
 // Sanely close MQTT connection on exit
 process.on('SkdClose', () => {
   client.end()
+})
+
+/**
+ * Get last or current search results
+ */
+router.get('/', (_req, res) => {
+  DeviceSearchModel.readFoundDevices()
+    .then(devices => {
+      res.status(200).json(devices.map(device => device.json()))
+    })
+    .catch(err => {
+      res.status(500).json({ success: false, message: err.message })
+    })
 })
 
 /**
@@ -87,6 +109,28 @@ router.get('/status', (_req, res) => {
 router.post('/', (req, res) => {
   log.info(`Got device search command ${req.body.command}`)
 
+  // Handle save device command
+  // if (req.body.command === 'SAVE') {
+  //   if (!req.body.address) {
+  //     const message = `Address of device to save was not specified`
+  //     log.error(`Error saving device: ${message}`)
+  //     res.status(400).json({ success: false, message: message })
+  //     return
+  //   }
+  //
+  //   DeviceSearchModel.save(req.body.address)
+  //     .then(uuid => {
+  //
+  //     })
+  // }
+
+  if (req.body.start_addr && req.body.stop_addr && parseInt(req.body.start_addr, 10) > parseInt(req.body.stop_addr)) {
+    const message = `Start address (${req.body.start_addr}) can't be bigger than stop address (${req.body.stop_addr})`
+    log.error(`Error executing command: ${message}`)
+    res.status(400).json({ success: false, message: message })
+    return
+  }
+
   const id = genUuid()
 
   // Setup command response timeout
@@ -98,6 +142,11 @@ router.post('/', (req, res) => {
   // Setup response handler
   handlers[id] = event => {
     if (event.type === req.body.command) {
+      if (event.type === 'START') {
+        log.info(`Clearing search results older than ${event.timestamp}`)
+        DeviceSearchModel.clearSearch(event.timestamp)
+          .catch(err => { log.error(`Error clearing old search results: ${err.message}`) })
+      }
       clearTimeout(timer)
       delete handlers[id]
       if (event.success) {
@@ -108,7 +157,14 @@ router.post('/', (req, res) => {
     }
   }
 
-  client.publish(cmdTopic, JSON.stringify({ req_id: id, type: req.body.command }), { qos: 2 })
+  const command = {
+    req_id: id,
+    type: req.body.command,
+    start_addr: req.body.command.start_addr || 1,
+    stop_addr: req.body.command.stop_addr ||  126
+   }
+
+  client.publish(cmdTopic, JSON.stringify(command), { qos: 2 })
 })
 
 module.exports = router

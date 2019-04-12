@@ -1,3 +1,15 @@
+get:
+  description: Get last or current search results
+  responses:
+    200:
+      description: Successfully returned device search results
+      schema:
+        $ref: '../definitions/device-search-results.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
+
 post:
   description: Send search command
   parameters:
@@ -11,6 +23,20 @@ post:
           command:
             type: string
             enum: [START, STOP]
+          start_addr:
+            description: Device RS485 address to start device search from (inclusive)
+            type: integer
+            minimum: 1
+            maximum: 126
+          stop_addr:
+            description: Device RS485 address to stop device search at (inclusive)
+            type: integer
+            minimum: 1
+            maximum: 126
+          # address:
+          #   description: Address of device to save, received from device search results
+          #   type: string
+
   responses:
     200:
       description: Command successfully applied

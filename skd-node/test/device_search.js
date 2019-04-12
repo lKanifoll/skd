@@ -7,6 +7,7 @@ const server = require(path.join(__dirname, '../server'))
 const intel = require('intel')
 const mqtt = require('mqtt')
 const config = require('config')
+const redis = require('redis')
 
 const should = chai.should()
 chai.use(chaiHttp)
@@ -14,9 +15,16 @@ chai.use(chaiHttp)
 const log = intel.getLogger('TEST.DEVICE_SEARCH')
 const cmdTopic = '/' + config.serial + config.device_search_cmd
 const eventsTopic = '/' + config.serial + config.device_search_events
+const db = redis.createClient(config.redis_search)
+db.on('error', err => { log.error(`Redis error: ${err}`) })
 
 let client
 let searchStatus = 'STOPPED'
+const testDevice = {
+  address: 'test0x1',
+  vendor: 'Test vendor',
+  subdevices: [{ address: '1', type: 'reader' }, { address: '2', type: 'lock' }]
+}
 
 describe('device_search', () => {
   before(done => {
@@ -27,7 +35,8 @@ describe('device_search', () => {
         if (err) {
           log.error(`Error subscribing on "${cmdTopic}": ${err}`)
         }
-        done()
+
+        db.flushdb(() => { done() })
       })
     })
 
@@ -36,11 +45,24 @@ describe('device_search', () => {
       switch(command.type) {
         case 'START':
           searchStatus = 'STARTED'
-          client.publish(eventsTopic, JSON.stringify({ req_id: command.req_id, type: 'START', success: true }))
+          client.publish(eventsTopic, JSON.stringify({
+            req_id: command.req_id,
+            type: 'START',
+            success: true,
+            timestamp: new Date().getTime()
+          }))
           break
         case 'STOP':
-          searchStatus = 'STOPPED'
-          client.publish(eventsTopic, JSON.stringify({ req_id: command.req_id, type: 'STOP', success: true }))
+          // Imitate found device
+          client.publish(eventsTopic, JSON.stringify({
+            type: 'FOUND',
+            timestamp: new Date().getTime(),
+            device: testDevice
+          }))
+          setTimeout(() => {
+            searchStatus = 'STOPPED'
+            client.publish(eventsTopic, JSON.stringify({ req_id: command.req_id, type: 'STOP', success: true }))
+          }, 1000)
           break
         case 'STATUS':
           client.publish(eventsTopic, JSON.stringify({ type: 'STATUS', status: searchStatus }))
@@ -50,11 +72,14 @@ describe('device_search', () => {
   })
 
   after(done => {
-    client.end(() => { done() })
+    db.flushdb(() => {
+      db.quit()
+      client.end(() => { done() })
+    })
   })
 
   it('should start device search on /api/v1/device_search POST', done => {
-    chai.request(server).post('/api/v1/device_search').send({ command: 'START' }).end((err, res) => {
+    chai.request(server).post('/api/v1/device_search').send({ command: 'START', start_addr: 1, stop_addr: 123 }).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -88,6 +113,19 @@ describe('device_search', () => {
       res.body.should.be.a('object')
       res.body.should.have.property('success')
       res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get device search results on /api/v1/device_search GET', done => {
+    chai.request(server).get('/api/v1/device_search').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.deep.equal(testDevice)
       done()
     })
   })

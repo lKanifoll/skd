@@ -12,7 +12,7 @@ const fs = require('fs')
 const https = require('https')
 const http = require('http')
 
-require('events').EventEmitter.defaultMaxListeners = 15
+require('events').EventEmitter.defaultMaxListeners = 25
 
 // Import routes
 const staff = require(path.join(__dirname, 'routes/api/staff'))
@@ -116,8 +116,12 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
   }
 
   let srv
+  let redirHttp
   if (config.https) {
      srv = https.createServer({ key: privateKey, cert: certificate }, app)
+     redirHttp = express()
+     redirHttp.get('*', (req, res) => { res.redirect('https://' + req.headers.host + req.url) })
+     redirHttp.listen(8080)
   } else {
     srv = http.createServer(app)
   }
@@ -148,7 +152,12 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
     log.info(`Closing server`)
   })
 
-  process.on('CloseSkd', () => { srv.close() })
+  process.on('CloseSkd', () => {
+    srv.close()
+    if (redirHttp) {
+      redirHttp.close()
+    }
+  })
 })
 
 module.exports = app

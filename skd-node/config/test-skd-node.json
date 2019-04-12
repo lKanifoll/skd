@@ -16,11 +16,15 @@
     "port": 6677,
     "db": 2
   },
+  "redis_search": {
+    "port": 6677,
+    "db": 3
+  },
   "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
   "mqtt_server": "mqtt://localhost",
   "events_topic": "/test/events/audit",
-  "config_set_topic": "/config/set",
-  "config_reply_topic": "/config/reply",
-  "device_search_cmd": "/device_search/commands",
-  "device_search_events": "/device_search/events"
+  "config_set_topic": "/test/config/set",
+  "config_reply_topic": "/test/config/reply",
+  "device_search_cmd": "/test/device_search/commands",
+  "device_search_events": "/test/device_search/events"
 }
