@@ -116,6 +116,9 @@ int main(int argc, char** argv)
 
     printf("search_addr = %u\n", search_addr);
 
+    // Delay due to parsec troubles
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
     // Send packet
     Osdp::Packet OutputPacket;
     OutputPacket.Header().ADDR = search_addr;
@@ -176,13 +179,16 @@ int main(int argc, char** argv)
           return;
         }
 
-        size_t size = packet.size();
-        static long int bCtr, pCtr;
-        static float gtc = Osdp::GetTickCountMs() - 1;
-        float now = Osdp::GetTickCountMs();
-        fprintf(stderr, "%s%9lu /%9lu (%5lu /%5lu)",
-                bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size,
-                ++pCtr, (unsigned long)(bCtr / ((now - gtc) / 1000)), (unsigned long)(pCtr / ((now - gtc) / 1000)));
+        if (0 != packet.Header().ADDR)
+        {
+          size_t size = packet.size();
+          static long int bCtr, pCtr;
+          static float gtc = Osdp::GetTickCountMs() - 1;
+          float now = Osdp::GetTickCountMs();
+          fprintf(stderr, "%s%9lu /%9lu (%5lu /%5lu)",
+                  bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size,
+                  ++pCtr, (unsigned long)(bCtr / ((now - gtc) / 1000)), (unsigned long)(pCtr / ((now - gtc) / 1000)));
+        }
       }
     }
 

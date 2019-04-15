@@ -61,20 +61,21 @@ const char* TaskConfig::Usage() const
           "The Hardware abstraction Layer for the Access Control System\n"
           "\n"
           "Options:\n"
-          HELP_STR("-c, --config FILENAME        set configuration file name [def: config.json]")
-          HELP_STR("-I, --id MACHINE_ID          set machine id [def: 221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1]")
-          HELP_STR("-C, --ch CHANNEL_ID          set logical channel id [def: 1]")
-          HELP_STR("-r, --retries NUM            set max number of command retries [def: 5]")
-          HELP_STR("    --stats                  print statistics")
+          HELP_STR("-c, --config FILENAME         set configuration file name [def: config.json]")
+          HELP_STR("-V, --vendors-config FILENAME set vendors configuration file name [def: vendors-config.json]")
+          HELP_STR("-I, --id MACHINE_ID           set machine id [def: 221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1]")
+          HELP_STR("-C, --ch CHANNEL_ID           set logical channel id [def: 1]")
+          HELP_STR("-r, --retries NUM             set max number of command retries [def: 5]")
+          HELP_STR("    --stats                   print statistics")
           "\n"
           "Advanced options:\n"
-          HELP_STR("-d, --as-daemon              run in daemon mode") 
-          HELP_STR("-s, --stack-size SIZE        set size of stack in bytes") 
-          HELP_STR("-m, --mem-limit SIZE         set virtual memory limit in bytes") 
-          HELP_STR("-n, --num-files NUM          set maximum number of open files") 
-          HELP_STR("-h, --help                   print this help") 
-          HELP_STR("-i, --info                   about the program") 
-          HELP_STR("-v                           print version")
+          HELP_STR("-d, --as-daemon               run in daemon mode") 
+          HELP_STR("-s, --stack-size SIZE         set size of stack in bytes") 
+          HELP_STR("-m, --mem-limit SIZE          set virtual memory limit in bytes") 
+          HELP_STR("-n, --num-files NUM           set maximum number of open files") 
+          HELP_STR("-h, --help                    print this help") 
+          HELP_STR("-i, --info                    about the program") 
+          HELP_STR("-v                            print version")
           "";
   // clang-format on
 #undef HELP_STR
@@ -291,6 +292,10 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     else if ("-c" == argvs[i] || "--config" == argvs[i])
     {
       this->UserConfig.MainConfigFile = argvs[i + 1];
+    }
+    else if ("-V" == argvs[i] || "--vendors-config" == argvs[i])
+    {
+      this->UserConfig.VendorsConfigFile = argvs[i + 1];
     }
     else if ("-I" == argvs[i] || "--id" == argvs[i])
     {

@@ -19,7 +19,8 @@ skd_hal_SOURCES = \
   osdp_packet.hpp \
   mqtt_client.hpp \
   wiegand.cpp wiegand.h \
-  hw_enumerator.hpp
+  hw_enumerator.hpp \
+  vendors.cpp vendors.h
 
 skd_test1_SOURCES = \
   test1.cpp \
@@ -34,4 +35,5 @@ skd_test1_SOURCES = \
   osdp_packet.hpp \
   mqtt_client.hpp \
   wiegand.cpp wiegand.h \
-  hw_enumerator.hpp 
+  hw_enumerator.hpp \
+  vendors.cpp vendors.h

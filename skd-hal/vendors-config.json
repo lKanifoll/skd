@@ -1,0 +1,108 @@
+{
+  "vendors": [
+    {
+      "oui": "50:52:53",
+      "name": "PARSEC",
+      "devices": [
+        {
+          "model": 1,
+          "version": 4,
+          "name": "PNR-EH19",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              }
+            ]
+          }
+        },
+        {
+          "model": 2,
+          "version": 4,
+          "name": "PNR-EH26",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "oui": "00:00:00",
+      "name": "RUBEZH_DEMO",
+      "devices": [
+        {
+          "model": 1,
+          "version": 0,
+          "name": "OSDP-Wiegand Converter",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader 1"
+              },
+              {
+                "address": "/reader/1",
+                "type": "reader",
+                "name": "Card Reader 2"
+              },
+              {
+                "address": "/lock/0",
+                "type": "lock",
+                "name": "Lock 1"
+              },
+              {
+                "address": "/lock/1",
+                "type": "lock",
+                "name": "Lock 2"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "oui": "40:F4:13",
+      "name": "RUBEZH",
+      "devices": [
+        {
+          "model": 1,
+          "version": 0,
+          "name": "OSDP-Wiegand Converter",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader 1"
+              },
+              {
+                "address": "/reader/1",
+                "type": "reader",
+                "name": "Card Reader 2"
+              },
+              {
+                "address": "/lock/0",
+                "type": "lock",
+                "name": "Lock 1"
+              },
+              {
+                "address": "/lock/1",
+                "type": "lock",
+                "name": "Lock 2"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
