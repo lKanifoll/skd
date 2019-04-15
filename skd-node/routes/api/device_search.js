@@ -1,7 +1,6 @@
 const router = require('express').Router()
 const config = require('config')
 const intel = require('intel')
-const genUuid = require('uuid/v1')
 const mqtt = require('mqtt')
 const path = require('path')
 const validator = require('validator')
@@ -10,6 +9,9 @@ const DeviceSearchModel = require(path.join(__dirname, '../../nosql/device-searc
 const log = intel.getLogger('REST.API.DEVICE_SEARCH')
 const cmdTopic = '/' + config.serial + config.device_search_cmd
 const eventsTopic = '/' + config.serial + config.device_search_events
+
+// Search state
+let currentSearch = null
 
 // Configure MQTT
 const client = mqtt.connect(config.mqtt_server)
@@ -27,7 +29,6 @@ client.on('error', err => {
 })
 
 let queue = []
-const handlers = {}
 client.on('message', (_topic, message) => {
   try {
     const event = JSON.parse(message)
@@ -41,17 +42,13 @@ client.on('message', (_topic, message) => {
 
     // Send status to all the needy
     if (event.type === 'STATUS') {
+      if (event.status === 'STOPPED' && currentSearch !== null) {
+        clearTimeout(currentSearch.timer)
+        currentSearch = null
+      }
       queue.forEach(handler => handler(event))
       queue = []
       return
-    }
-
-    // Handle address response
-    const handler = handlers[event.req_id]
-    if (handler) {
-      handler(event)
-    } else {
-      log.warn(`Unhandled event: ${message}`)
     }
   } catch (err) {
     log.error(`Error handling event message: ${err.message}`)
@@ -104,53 +101,76 @@ router.get('/status', (_req, res) => {
   client.publish(cmdTopic, JSON.stringify({ type: 'STATUS' }), { qos: 2 })
 })
 
+function checkInterface(interface) {
+  if (!interface) { return true }
+
+  if (interface.start_addr && interface.stop_addr && parseInt(interface.start_addr, 10) > parseInt(interface.stop_addr, 10)) {
+    return true
+  }
+
+  return false
+}
+
 /**
  * Execute device search command
  */
 router.post('/', (req, res) => {
   log.info(`Got device search command ${req.body.command}`)
 
-  if (req.body.start_addr && req.body.stop_addr && parseInt(req.body.start_addr, 10) > parseInt(req.body.stop_addr)) {
-    const message = `Start address (${req.body.start_addr}) can't be bigger than stop address (${req.body.stop_addr})`
+  if (req.body.command === 'STOP') {
+    client.publish(cmdTopic, JSON.stringify({ type: req.body.command }), { qos: 2 })
+    res.status(200).json({ success: true, message: 'OK' })
+    return
+  }
+
+  if ((req.body.if1 && !checkInterface(req.body.if1)) || (req.body.if2 && !checkInterface(req.body.if2))) {
+    const message = `Start address can't be bigger than stop address`
     log.error(`Error executing command: ${message}`)
     res.status(400).json({ success: false, message: message })
     return
   }
 
-  const id = genUuid()
-
-  // Setup command response timeout
-  const timer = setTimeout(() => {
-    delete handlers[id]
-    res.status(500).json({ success: false, message: 'Internal operation timeout expired' })
-  }, 10000)
-
-  // Setup response handler
-  handlers[id] = event => {
-    if (event.type === req.body.command) {
-      if (event.type === 'START') {
-        log.info(`Clearing search results older than ${event.timestamp}`)
-        DeviceSearchModel.clearSearch(event.timestamp)
-          .catch(err => { log.error(`Error clearing old search results: ${err.message}`) })
-      }
-      clearTimeout(timer)
-      delete handlers[id]
-      if (event.success) {
-        res.status(200).json({ success: true, message: 'OK' })
-      } else {
-        res.status(500).json({ success: false, message: event.messasge })
-      }
-    }
+  if (currentSearch !== null) {
+    res.status(200).json({ success: true, message: 'OK' })
+    return
   }
 
-  const command = {
-    req_id: id,
-    type: req.body.command,
-    start_addr: req.body.command.start_addr || 1,
-    stop_addr: req.body.command.stop_addr ||  126
-   }
+  if (!req.body.if1 && !req.body.if2) {
+    req.body.if1 = req.body.if2 = { start_addr: 1, stop_addr: 126 }
+  }
 
-  client.publish(cmdTopic, JSON.stringify(command), { qos: 2 })
+  const ts = new Date().getTime()
+  currentSearch = {
+    timestamp: ts,
+    if1: req.body.if1,
+    if2: req.body.if2,
+    timer: null
+  }
+
+  const startSearch = () => {
+    // Setup search timeout
+    currentSearch.timer = setTimeout(() => {
+      currentSearch = null
+    }, 40000)
+
+    const command = {
+      type: req.body.command,
+      if1: req.body.if1,
+      if2: req.body.if2,
+    }
+    client.publish(cmdTopic, JSON.stringify(command), { qos: 2 })
+
+    res.status(200).json({ success: true, message: 'OK' })
+  }
+
+  DeviceSearchModel.clearSearch(ts)
+    .then(() => {
+      startSearch()
+    })
+    .catch(err => {
+      log.error(`Error clearing old search results: ${err.message}`)
+      startSearch()
+    })
 })
 
 /**

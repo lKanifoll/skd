@@ -8,11 +8,13 @@ const RequestError = require(path.join(__dirname, '../util/request-error'))
 
 const log = intel.getLogger('REST.MODEL.DEVICE_SEARCH')
 const db = redis.createClient(config.redis_search)
+const replica = redis.createClient(config.redis_replica)
 db.on('error', err => { log.error(`Redis search db error: ${err}`) })
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
+  replica.quit()
 })
 
 class SubdeviceModel {
@@ -81,8 +83,17 @@ class DeviceSearchModel {
             return
           }
 
-          if (res === 'ok') {
-            resolve()
+          if (res[0] === 'ok') {
+            // Save device to main db
+            replica.evalsha(createSha, 2, device.uuid, config.serial, res[1], (err, res) => {
+              if (err) { reject(new Error(`Error adding device with address ${device.address}, as ${device.uuid}: ${err}`)); return }
+
+              if (res === 'ok') {
+                resolve()
+              } else {
+                reject(new RequestError(409, `Device with UUID ${device.uuid} already exists`))
+              }
+            })
           } else {
             reject(new RequestError(res[0], res[1]))
           }

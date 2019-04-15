@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
-import DeviceModel from '../models/device'
-import AccessPointModel from '../models/access-point'
+import DeviceModel from '../../models/device'
+import AccessPointModel from '../../models/access-point'
 
 export default class DeviceList {
   constructor() {

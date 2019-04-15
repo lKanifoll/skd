@@ -51,6 +51,11 @@ const savedDevice = {
   }]
 }
 
+const if1 = {
+  start_addr: 1,
+  stop_addr: 126
+}
+
 describe('device_search', () => {
   before(done => {
     client = mqtt.connect(config.mqtt_server)
@@ -70,12 +75,7 @@ describe('device_search', () => {
       switch(command.type) {
         case 'START':
           searchStatus = 'STARTED'
-          client.publish(eventsTopic, JSON.stringify({
-            req_id: command.req_id,
-            type: 'START',
-            success: true,
-            timestamp: new Date().getTime()
-          }))
+          client.publish(eventsTopic, JSON.stringify({ type: 'STATUS', status: searchStatus, if1: if1 }))
           break
         case 'STOP':
           // Imitate found devices
@@ -91,11 +91,12 @@ describe('device_search', () => {
           }))
           setTimeout(() => {
             searchStatus = 'STOPPED'
-            client.publish(eventsTopic, JSON.stringify({ req_id: command.req_id, type: 'STOP', success: true }))
-          }, 1000)
+            client.publish(eventsTopic, JSON.stringify({ type: 'STATUS', status: searchStatus }))
+            process.emit('DeviceSearchStopped')
+          }, 1200)
           break
         case 'STATUS':
-          client.publish(eventsTopic, JSON.stringify({ type: 'STATUS', status: searchStatus }))
+          client.publish(eventsTopic, JSON.stringify({ type: 'STATUS', status: searchStatus, if1: if1 }))
           break
       }
     })
@@ -143,7 +144,8 @@ describe('device_search', () => {
       res.body.should.be.a('object')
       res.body.should.have.property('success')
       res.body.success.should.equal(true)
-      done()
+
+      process.on('DeviceSearchStopped', () => done())
     })
   })
 
@@ -190,7 +192,7 @@ describe('device_search', () => {
 
   it('should not saved device with conflicting UUID on /api/v1/device_search/save/<address> POST', done => {
     chai.request(server).post(`/api/v1/device_search/save/${testDevice.address}`)
-        .send({ uuid: savedDevice.uuid, name: savedDevice.name })
+        .send({ uuid: genUuid(), name: savedDevice.name })
         .end((err, res) => {
           should.not.exist(err)
           should.exist(res)

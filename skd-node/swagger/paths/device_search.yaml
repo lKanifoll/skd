@@ -23,19 +23,40 @@ post:
           command:
             type: string
             enum: [START, STOP]
-          start_addr:
-            description: Device RS485 address to start device search from (inclusive)
-            type: integer
-            minimum: 1
-            maximum: 126
-          stop_addr:
-            description: Device RS485 address to stop device search at (inclusive)
-            type: integer
-            minimum: 1
-            maximum: 126
-          # address:
-          #   description: Address of device to save, received from device search results
-          #   type: string
+          if1:
+            description: RS485 interface 1
+            type: object
+            required:
+              - start_addr
+              - stop_addr
+            properties:
+              start_addr:
+                type: integer
+                minimum: 1
+                maximum: 126
+                description: Device RS485 address to start device search from (inclusive)
+              stop_addr:
+                description: Device RS485 address to stop device search at (inclusive)
+                type: integer
+                minimum: 1
+                maximum: 126
+          if2:
+            description: RS485 interface 1
+            type: object
+            required:
+              - start_addr
+              - stop_addr
+            properties:
+              start_addr:
+                type: integer
+                minimum: 1
+                maximum: 126
+                description: Device RS485 address to start device search from (inclusive)
+              stop_addr:
+                description: Device RS485 address to stop device search at (inclusive)
+                type: integer
+                minimum: 1
+                maximum: 126
 
   responses:
     200:

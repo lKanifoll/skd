@@ -6,8 +6,8 @@
 -- KEYS[2] - device UUID
 -- ARGV[1] - controller id
 -- ARGV[2] - device user parameters
--- Returns 'ok' if operation succeeded, null if device with specified address
--- does not exist
+-- Returns 'ok' if operation succeeded and saving device parameters, null if device with specified address
+-- does not exist and {<error_code>, <description>} if error occured
 --------------------------------------------------------------------------------
 
 local addr = KEYS[1]
@@ -17,9 +17,9 @@ local subsKey = 'found_device_subdevs:'..addr
 
 redis.call('select', 1)
 
--- Check UUID is unique among devices
-if redis.call('exists', 'device:'..uuid) == 1 then
-  return { 409, 'Device '..uuid..' already exists' }
+-- Check add is unique among controller devices
+if redis.call('exists', 'device_search:'..ARGV[1]..':'..addr) == 1 then
+  return { 409, 'Device with address '..addr..' already added on controller '..ARGV[1] }
 end
 
 redis.call('select', 3)
@@ -50,40 +50,7 @@ for i, sub in ipairs(redis.call('lrange', subsKey, 0, -1)) do
   end
   subParams.name = subParams.type..' '..subParams.address
   subdevs[i] = subParams
-
-  redis.call('del', subKey)
 end
+params.subdevices = subdevs
 
-redis.call('del', key, subsKey)
-redis.call('lrem', 'found_devices_all', 1, key)
-
--------------------------------
--- Add new device to main db --
--------------------------------
-
-key = 'device:'..uuid
-
-redis.call('select', 1)
-
-redis.call('rpush', 'devices_all', uuid)
-
-local args = {}
-for k, v in pairs(params) do
-  table.insert(args, k)
-  table.insert(args, v)
-end
-
-redis.call('set', 'device_search:'..KEYS[2]..':'..params.address, uuid)
-redis.call('hmset', key, unpack(args))
-
-for i, v in ipairs(subdevs) do
-  redis.call('rpush', 'device_subdevs_all:'..uuid, v.address)
-  args = {}
-  for k, v in pairs(v) do
-    table.insert(args, k)
-    table.insert(args, v)
-  end
-  redis.call('hmset', 'device_subdev:'..uuid..':'..v.address, unpack(args))
-end
-
-return 'ok'
+return { 'ok', cjson.encode(params) }
