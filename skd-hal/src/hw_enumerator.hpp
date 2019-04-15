@@ -39,6 +39,13 @@ public:
 
   void Init(const Json::Value& jsonDevList)
   {
+    DeviceList.clear();
+    {
+      Device newDevice;
+      newDevice.addr = 0;
+      DeviceList.push_back(newDevice);
+    }
+
     if (!jsonDevList.empty())
     {
       for (int idx = 0; !jsonDevList[idx].empty(); idx++)
@@ -66,6 +73,13 @@ public:
 
   void Init()
   {
+    DeviceList.clear();
+    {
+      Device newDevice;
+      newDevice.addr = 0;
+      DeviceList.push_back(newDevice);
+    }
+
     redisContext* redis_context = nullptr;
     redisReply* redis_reply = nullptr;
 
@@ -124,12 +138,12 @@ public:
     redisFree(redis_context);
   }
 
-  bool Empty()
+  bool Empty() const
   {
     return DeviceList.empty();
   }
 
-  const Device& GetCurrDevice()
+  const Device& GetCurrDevice() const
   {
     return DeviceList.back();
   };

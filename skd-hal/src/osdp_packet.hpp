@@ -50,6 +50,10 @@ public:
      *  when outcoming OSDP packet should be send without acknowledgement
      */
     bool OutOfFlow;
+
+    /* @brief The number of send packet retries
+     */
+    size_t RetryCounter;
   };
 
   struct _PacketHeader : public PacketHeader
@@ -134,7 +138,7 @@ public:
     return *this;
   }
 
-  inline explicit operator bool()
+  inline explicit operator bool() const
   {
     return std::string::size() > sizeof(_PacketHeader);
   }
@@ -166,7 +170,7 @@ public:
     return CtrlPrmsData;
   }
 
-  void print()
+  void print() const
   {
     for (unsigned char x : *this)
     {

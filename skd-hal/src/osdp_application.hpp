@@ -15,8 +15,11 @@
 #include "runtime/task_config.h"
 #include "wiegand.h"
 
+#include <iomanip>
 #include <list>
 #include <mutex>
+#include <sstream>
+#include <string>
 
 #include <cinttypes>
 #include <cstring>
@@ -37,8 +40,6 @@ public:
   {
     Mqtt.connect_async("127.0.0.1");
     Mqtt.loop_start();
-    PDEBUG("EventsTopic = %s\n", EventsTopic.c_str());
-    PDEBUG("CommandsTopic = %s\n", CommandsTopic.c_str());
   };
   virtual ~Base()
   {
@@ -49,6 +50,8 @@ protected:
   MqttClient Mqtt{GetUuid()};
   std::string EventsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
   std::string CommandsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
+  std::string DeviceSearchEventsTopic =
+      std::string("/") + RootEntry::Instance()->Settings().MachineId + "/device_search/events";
 
   struct
   {
@@ -81,7 +84,8 @@ public:
         if (!packet)
         {
           PDEBUG("Last command execution failed\n");
-          if (OutputPackets.LastSendCommandRetriesCnt > RootEntry::Instance()->Settings().NumberOfCommandRetries)
+          const Packet& LastSendPacket = OutputPackets.List.front();
+          if (OutputPackets.LastSendCommandRetriesCnt > LastSendPacket.CtrlPrms().RetryCounter)
           {
             PDEBUG("Too many retries. Delete the command\n");
             OutputPackets.LastSendCommandRetriesCnt = 0;
@@ -165,6 +169,27 @@ public:
       }
     }
     break;
+    case RepType::PDID:
+    {
+      packet.print();
+      std::string NewMqttEvent;
+
+      Json::Value newEvent;
+      newEvent["timestamp"] = std::to_string(GetTimestampMs());
+      newEvent["type"] = "FOUND";
+      newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
+      newEvent["device"]["vendor"] = MakeDeviceVendorString(&DATA[0]);
+      newEvent["subdevices"] = Json::Value(Json::arrayValue);
+
+      NewMqttEvent = newEvent.toStyledString();
+
+      if (NewMqttEvent.size())
+      {
+        PDEBUG("Send event: %s\n", NewMqttEvent.c_str());
+        Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str());
+      }
+    }
+    break;
     case RepType::ACK:
     {
     }
@@ -189,6 +214,28 @@ public:
   {
     return std::string("/") + std::to_string(RootEntry::Instance()->Settings().ChannelId) + std::string("/") +
            std::to_string(addr);
+  }
+
+  std::string MakeDeviceVendorString(const unsigned char* osdp_PDID)
+  {
+    const uint8_t* vendorCode = &osdp_PDID[0];
+    const uint8_t modelNumber = osdp_PDID[3];
+    const uint8_t version = osdp_PDID[4];
+    const uint32_t SerialNumber = osdp_PDID[5] | (osdp_PDID[6] << 8) | (osdp_PDID[7] << 16) | (osdp_PDID[8] << 24);
+    const uint8_t fwMajor = osdp_PDID[9];
+    const uint8_t fwMinor = osdp_PDID[10];
+    const uint8_t fwBuild = osdp_PDID[11];
+
+    std::stringstream ss;
+    ss << "Undefined vendor";
+    ss << " (" << std::hex << std::uppercase;
+    ss << std::setw(2) << std::setfill('0') << +vendorCode[0] << ":";
+    ss << std::setw(2) << std::setfill('0') << +vendorCode[1] << ":";
+    ss << std::setw(2) << std::setfill('0') << +vendorCode[2] << ".";
+    ss << std::dec << std::nouppercase << +modelNumber << "." << +version << ") ";
+    ss << " s/n:" << SerialNumber << " ver:" << +fwMajor << "." << +fwMinor << "." << +fwBuild;
+
+    return ss.str();
   }
 
 private:
@@ -290,6 +337,7 @@ protected:
             newPacket += {readerNum, ledNum};
             newPacket += {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
             newPacket += {0x01, 0x01, 0x01, 0x02, 0x02};
+            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
             std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
             OutputPackets.List.push_back(newPacket);
@@ -304,6 +352,7 @@ protected:
             newPacket += {readerNum, ledNum};
             newPacket += {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
             newPacket += {0x01, 0x01, 0x01, 0x01, 0x01};
+            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
             std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
             OutputPackets.List.push_back(newPacket);
@@ -324,6 +373,7 @@ protected:
             newPacket.Header().CTRL.CRC = 1;
             newPacket += {static_cast<unsigned char>(CmdType::OUT)};
             newPacket += {outNum, 0x02, 0x00, 0x00};
+            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
             std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
             OutputPackets.List.push_back(newPacket);
@@ -335,6 +385,7 @@ protected:
             newPacket.Header().CTRL.CRC = 1;
             newPacket += {static_cast<unsigned char>(CmdType::OUT)};
             newPacket += {outNum, 0x01, 0x00, 0x00};
+            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
             std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
             OutputPackets.List.push_back(newPacket);

@@ -98,7 +98,7 @@ int main(int argc, char** argv)
 
       if (!packet)
       {
-        fprintf(stderr, "An empty packet received\n");
+        //fprintf(stderr, "An empty packet received\n");
       }
       else
       {
