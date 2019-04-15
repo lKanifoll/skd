@@ -4,6 +4,7 @@ const intel = require('intel')
 const path = require('path')
 const Util = require(path.join(__dirname, 'util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const RequestError = require(path.join(__dirname, '../util/request-error'))
 
 const log = intel.getLogger('REST.MODEL.DEVICE_SEARCH')
 const db = redis.createClient(config.redis_search)
@@ -58,6 +59,36 @@ class DeviceSearchModel {
         })
       } else {
         reject(new Error(`'device_search/cleanup.lua' script not present in db`))
+      }
+    })
+  }
+
+  static saveFoundDevice(device) {
+    return new Promise((resolve, reject) => {
+      const createSha = LuaLoader.getScriptSha('device/create.lua')
+      if (!createSha) {
+        reject(new Error(`'device_search/create.lua' script not present in db`))
+        return
+      }
+
+      const sha = LuaLoader.getScriptSha('device_search/save.lua')
+      if (sha) {
+        db.evalsha(sha, 2, device.address, device.uuid, config.serial, JSON.stringify(device), (err, res) => {
+          if (err) { reject(new Error(`Error clearing device search: ${err}`)); return }
+
+          if (res === null) {
+            reject(new RequestError(404, `Device with address ${device.address} is not in search results`))
+            return
+          }
+
+          if (res === 'ok') {
+            resolve()
+          } else {
+            reject(new RequestError(res[0], res[1]))
+          }
+        })
+      } else {
+        reject(new Error(`'device_search/save.lua' script not present in db`))
       }
     })
   }

@@ -4,6 +4,7 @@ const intel = require('intel')
 const genUuid = require('uuid/v1')
 const mqtt = require('mqtt')
 const path = require('path')
+const validator = require('validator')
 const DeviceSearchModel = require(path.join(__dirname, '../../nosql/device-search'))
 
 const log = intel.getLogger('REST.API.DEVICE_SEARCH')
@@ -109,21 +110,6 @@ router.get('/status', (_req, res) => {
 router.post('/', (req, res) => {
   log.info(`Got device search command ${req.body.command}`)
 
-  // Handle save device command
-  // if (req.body.command === 'SAVE') {
-  //   if (!req.body.address) {
-  //     const message = `Address of device to save was not specified`
-  //     log.error(`Error saving device: ${message}`)
-  //     res.status(400).json({ success: false, message: message })
-  //     return
-  //   }
-  //
-  //   DeviceSearchModel.save(req.body.address)
-  //     .then(uuid => {
-  //
-  //     })
-  // }
-
   if (req.body.start_addr && req.body.stop_addr && parseInt(req.body.start_addr, 10) > parseInt(req.body.stop_addr)) {
     const message = `Start address (${req.body.start_addr}) can't be bigger than stop address (${req.body.stop_addr})`
     log.error(`Error executing command: ${message}`)
@@ -165,6 +151,32 @@ router.post('/', (req, res) => {
    }
 
   client.publish(cmdTopic, JSON.stringify(command), { qos: 2 })
+})
+
+/**
+ * Save device from search results to main db
+ */
+router.post('/save/:address', (req, res) => {
+  log.info(`Saving new device to system: ${req.params.address} as ${req.body.uuid}`)
+
+  if (!validator.isUUID(req.body.uuid)) {
+    const message = `${req.body.uuid} is not a valid UUID`
+    log.error(message)
+    res.status(400).json({ success: false, message: message })
+    return
+  }
+
+  req.body.address = req.params.address
+  DeviceSearchModel.saveFoundDevice(req.body)
+    .then(() => {
+      log.info(`Successfully saved device ${req.params.address} as ${req.body.uuid}`)
+      res.status(200).json({ success: true, message: 'OK' })
+    })
+    .catch(err => {
+      err.status = err.status || 500
+      log.error(`Error saving device ${req.params.address}: ${err.message}`)
+      res.status(err.status).json({ success: false, message: err.message })
+    })
 })
 
 module.exports = router

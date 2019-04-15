@@ -8,6 +8,7 @@ const intel = require('intel')
 const mqtt = require('mqtt')
 const config = require('config')
 const redis = require('redis')
+const genUuid = require('uuid/v1')
 
 const should = chai.should()
 chai.use(chaiHttp)
@@ -24,6 +25,30 @@ const testDevice = {
   address: 'test0x1',
   vendor: 'Test vendor',
   subdevices: [{ address: '1', type: 'reader' }, { address: '2', type: 'lock' }]
+}
+
+const testDevice2 = {
+  address: 'test0x2',
+  vendor: 'Test vendor',
+  subdevices: [{ address: '1', type: 'reader' }, { address: '2', type: 'lock' }]
+}
+
+const savedDevice = {
+  uuid: genUuid(),
+  name: 'test device',
+  address: 'test0x1',
+  vendor: 'Test vendor',
+  subdevices: [{
+    address: '1',
+    type: 'reader',
+    name: 'reader 1',
+    access_point: ''
+  }, {
+    address: '2',
+    type: 'lock',
+    name: 'lock 2',
+    access_point: ''
+  }]
 }
 
 describe('device_search', () => {
@@ -53,11 +78,16 @@ describe('device_search', () => {
           }))
           break
         case 'STOP':
-          // Imitate found device
+          // Imitate found devices
           client.publish(eventsTopic, JSON.stringify({
             type: 'FOUND',
             timestamp: new Date().getTime(),
             device: testDevice
+          }))
+          client.publish(eventsTopic, JSON.stringify({
+            type: 'FOUND',
+            timestamp: new Date().getTime() + 1,
+            device: testDevice2
           }))
           setTimeout(() => {
             searchStatus = 'STOPPED'
@@ -124,9 +154,52 @@ describe('device_search', () => {
       res.should.have.status(200)
       res.should.json
       res.body.should.be.a('array')
-      res.body.length.should.equal(1)
+      res.body.length.should.equal(2)
       res.body[0].should.deep.equal(testDevice)
+      res.body[1].should.deep.equal(testDevice2)
       done()
     })
+  })
+
+  it('should add device from search results to main db on /api/v1/device_search/save/<address> POST', done => {
+    chai.request(server).post(`/api/v1/device_search/save/${testDevice.address}`)
+        .send({ uuid: savedDevice.uuid, name: savedDevice.name })
+        .end((err, res) => {
+          should.not.exist(err)
+          should.exist(res)
+          res.should.have.status(200)
+          res.should.json
+          res.body.should.be.a('object')
+          res.body.should.have.property('success')
+          res.body.success.should.equal(true)
+          done()
+        })
+  })
+
+  it('should get saved device on /api/v1/device/<UUID> GET', done => {
+    chai.request(server).get(`/api/v1/devices/${savedDevice.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.deep.equal(savedDevice)
+      done()
+    })
+  })
+
+  it('should not saved device with conflicting UUID on /api/v1/device_search/save/<address> POST', done => {
+    chai.request(server).post(`/api/v1/device_search/save/${testDevice.address}`)
+        .send({ uuid: savedDevice.uuid, name: savedDevice.name })
+        .end((err, res) => {
+          should.not.exist(err)
+          should.exist(res)
+          res.should.have.status(409)
+          res.should.json
+          res.body.should.be.a('object')
+          res.body.should.have.property('success')
+          res.body.success.should.equal(false)
+          done()
+        })
   })
 })

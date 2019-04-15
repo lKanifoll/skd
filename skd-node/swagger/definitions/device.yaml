@@ -18,7 +18,7 @@ properties:
   name:
     type: string
     minLength: 1
-  type:
+  vendor:
     type: string
     minLength: 1
   access_point:
@@ -35,7 +35,7 @@ properties:
       properties:
         type:
           type: string
-          description: Event type
+          description: Subdevice type
           minLength: 1
         name:
           type: string
