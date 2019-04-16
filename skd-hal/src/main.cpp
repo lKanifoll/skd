@@ -74,7 +74,7 @@ int main(int argc, char** argv)
     Osdp::BindInput(OsdpCommandReader, OsdpApplicationReader);
     Osdp::BindOutput(OsdpApplicationWriter, OsdpCommandWriter);
 
-    HwEnumerator DeviceList;
+    DevicePollEnumerator DeviceList;
     // DeviceList.Init(jsonValue.get("deviceList", Json::Value()));
     DeviceList.Init();
 

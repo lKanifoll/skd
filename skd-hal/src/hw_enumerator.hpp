@@ -10,6 +10,7 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
+#include "osdp_common.h"
 #include "runtime/task_config.h"
 
 #include <hiredis/hiredis.h>
@@ -24,7 +25,7 @@
 #define PDEBUG // printf
 
 //-------------------------------------------------------------------------------------------------
-class HwEnumerator
+class DevicePollEnumerator
 {
 public:
   struct Device
@@ -34,8 +35,8 @@ public:
   };
 
 public:
-  HwEnumerator() = default;
-  virtual ~HwEnumerator() = default;
+  DevicePollEnumerator() = default;
+  virtual ~DevicePollEnumerator() = default;
 
   void Init(const Json::Value& jsonDevList)
   {
@@ -45,6 +46,8 @@ public:
       newDevice.addr = 0;
       DeviceList.push_back(newDevice);
     }
+
+    InitListFlag = true;
 
     if (!jsonDevList.empty())
     {
@@ -79,6 +82,8 @@ public:
       newDevice.addr = 0;
       DeviceList.push_back(newDevice);
     }
+
+    InitListFlag = true;
 
     redisContext* redis_context = nullptr;
     redisReply* redis_reply = nullptr;
@@ -145,14 +150,34 @@ public:
 
   const Device& GetCurrDevice() const
   {
-    return DeviceList.back();
+    return DeviceList.front();
   };
 
   const Device& GetNextDevice()
   {
     DeviceList.push_back(DeviceList.front());
     DeviceList.pop_front();
-    return DeviceList.back();
+    return DeviceList.front();
+  };
+
+  Osdp::Packet GetNextPollPacket()
+  {
+    if (InitListFlag)
+      InitListFlag = false;
+    else
+      GetNextDevice();
+
+    if (Empty())
+      return Osdp::Packet();
+
+    const Device& device = GetCurrDevice();
+
+    Osdp::Packet packet;
+    packet.Header().ADDR = device.addr;
+    packet.Header().CTRL.CRC = 1;
+    packet += {static_cast<unsigned char>(Osdp::CmdType::POLL)};
+
+    return packet;
   };
 
 protected:
@@ -175,13 +200,102 @@ protected:
   }
 
 private:
-  HwEnumerator(HwEnumerator&&) = delete;
-  HwEnumerator(const HwEnumerator&) = delete;
-  HwEnumerator& operator=(HwEnumerator&&) = delete;
-  HwEnumerator& operator=(const HwEnumerator&) = delete;
+  DevicePollEnumerator(DevicePollEnumerator&&) = delete;
+  DevicePollEnumerator(const DevicePollEnumerator&) = delete;
+  DevicePollEnumerator& operator=(DevicePollEnumerator&&) = delete;
+  DevicePollEnumerator& operator=(const DevicePollEnumerator&) = delete;
 
 private:
   std::list<Device> DeviceList;
+  bool InitListFlag = false;
+};
+
+//-------------------------------------------------------------------------------------------------
+class DeviceSearchEnumerator
+{
+public:
+  struct Device
+  {
+    int addr = -1;
+    int delay = 0;
+  };
+
+public:
+  DeviceSearchEnumerator() = default;
+  virtual ~DeviceSearchEnumerator() = default;
+
+  void Init(size_t startAddr = 0x01, size_t stopAddr = 0x7E)
+  {
+    std::list<Device> localDeviceList;
+
+    InitListFlag = true;
+
+    if (startAddr == 0x00)
+      startAddr = 0x01;
+
+    if (stopAddr > 0x7F)
+      stopAddr = 0x7F;
+
+    if (startAddr <= stopAddr)
+    {
+      for (size_t i = startAddr; i <= stopAddr; i++)
+      {
+        Device newDevice;
+        newDevice.addr = i;
+        newDevice.delay = 100;
+        localDeviceList.push_back(newDevice);
+      }
+    }
+
+    DeviceList.swap(localDeviceList);
+  }
+
+  inline bool Empty() const
+  {
+    return DeviceList.empty();
+  }
+
+  const Device& GetCurrDevice() const
+  {
+    return DeviceList.front();
+  };
+
+  const Device& GetNextDevice()
+  {
+    DeviceList.pop_front();
+    return DeviceList.front();
+  };
+
+  Osdp::Packet GetNextIdPacket()
+  {
+    if (InitListFlag)
+      InitListFlag = false;
+    else
+      GetNextDevice();
+
+    if (Empty())
+      return Osdp::Packet();
+
+    const Device& device = GetCurrDevice();
+
+    Osdp::Packet packet;
+    packet.Header().ADDR = device.addr;
+    packet.Header().CTRL.CRC = 1;
+    packet += {static_cast<unsigned char>(Osdp::CmdType::ID)};
+
+    printf("Search %u [%zu]\n", packet.Header().ADDR, DeviceList.size());
+    return packet;
+  };
+
+private:
+  DeviceSearchEnumerator(DeviceSearchEnumerator&&) = delete;
+  DeviceSearchEnumerator(const DeviceSearchEnumerator&) = delete;
+  DeviceSearchEnumerator& operator=(DeviceSearchEnumerator&&) = delete;
+  DeviceSearchEnumerator& operator=(const DeviceSearchEnumerator&) = delete;
+
+private:
+  std::list<Device> DeviceList;
+  bool InitListFlag = false;
 };
 
 //-------------------------------------------------------------------------------------------------
