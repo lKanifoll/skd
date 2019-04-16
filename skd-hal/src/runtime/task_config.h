@@ -75,6 +75,8 @@ private:
     size_t ChannelId = 1;
     size_t NumberOfCommandRetries = 5;
     size_t Stats = 0;
+    size_t PollZeroDevice = 1;
+    size_t OsdpBusTimeoutMs = 0;
   } UserConfig;
 
   friend class EntryPoint<TaskConfig>;

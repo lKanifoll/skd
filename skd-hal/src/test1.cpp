@@ -120,8 +120,9 @@ int main(int argc, char** argv)
     {
     case MODE_SEARCH:
     {
-      if (DeviceSearchEnum.GetCurrDevice().delay)
-        std::this_thread::sleep_for(std::chrono::milliseconds(DeviceSearchEnum.GetCurrDevice().delay));
+      size_t delay = DeviceSearchEnum.GetCurrDevice().delay + RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
+      if (delay)
+        std::this_thread::sleep_for(std::chrono::milliseconds(delay));
 
       MODE = MODE_POLL;
 
@@ -132,8 +133,9 @@ int main(int argc, char** argv)
     {
       UpdateStatistics(packet);
 
-      if (DevicePollEnum.GetCurrDevice().delay)
-        std::this_thread::sleep_for(std::chrono::milliseconds(DevicePollEnum.GetCurrDevice().delay));
+      size_t delay = DevicePollEnum.GetCurrDevice().delay + RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
+      if (delay)
+        std::this_thread::sleep_for(std::chrono::milliseconds(delay));
 
       if (!DeviceSearchEnum.Empty())
         MODE = MODE_SEARCH;
@@ -170,7 +172,7 @@ int main(int argc, char** argv)
       OsdpApplicationWriter.WriteData(OutputPacket);
 
       static int ctr;
-      if (ctr++ > 1000)
+      if (ctr++ > 100)
       {
         ctr = 0;
         DeviceSearchEnum.Init(1, 10);

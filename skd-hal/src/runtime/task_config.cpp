@@ -66,6 +66,8 @@ const char* TaskConfig::Usage() const
           HELP_STR("-I, --id MACHINE_ID           set machine id [def: 221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1]")
           HELP_STR("-C, --ch CHANNEL_ID           set logical channel id [def: 1]")
           HELP_STR("-r, --retries NUM             set max number of command retries [def: 5]")
+          HELP_STR("-t, --bus-timeout MS          set OSDP bus timeout, ms [def: 0]")
+          HELP_STR("-z, --disable-zero-device     disable polling for on-board STM32")
           HELP_STR("    --stats                   print statistics")
           "\n"
           "Advanced options:\n"
@@ -308,6 +310,14 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     else if ("-r" == argvs[i] || "--retries" == argvs[i])
     {
       this->UserConfig.NumberOfCommandRetries = nonull_int(argvs[i + 1]);
+    }
+    else if ("-z" == argvs[i] || "--disable-zero-device" == argvs[i])
+    {
+      this->UserConfig.PollZeroDevice = 0;
+    }
+    else if ("-t" == argvs[i] || "--bus-timeout" == argvs[i])
+    {
+      this->UserConfig.OsdpBusTimeoutMs = nonull_int(argvs[i + 1]);
     }
     else if ("--stat" == argvs[i])
     {

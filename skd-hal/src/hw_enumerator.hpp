@@ -41,6 +41,7 @@ public:
   void Init(const Json::Value& jsonDevList)
   {
     DeviceList.clear();
+    if (RootEntry::Instance()->Settings().PollZeroDevice)
     {
       Device newDevice;
       newDevice.addr = 0;
@@ -77,6 +78,7 @@ public:
   void Init()
   {
     DeviceList.clear();
+    if (RootEntry::Instance()->Settings().PollZeroDevice)
     {
       Device newDevice;
       newDevice.addr = 0;
