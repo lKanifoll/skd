@@ -28,7 +28,6 @@ client.on('error', err => {
   log.error(`MQTT error: ${err}`)
 })
 
-let queue = []
 client.on('message', (_topic, message) => {
   try {
     const event = JSON.parse(message)
@@ -46,9 +45,6 @@ client.on('message', (_topic, message) => {
         clearTimeout(currentSearch.timer)
         currentSearch = null
       }
-      queue.forEach(handler => handler(event))
-      queue = []
-      return
     }
   } catch (err) {
     log.error(`Error handling event message: ${err.message}`)
@@ -79,32 +75,19 @@ router.get('/', (_req, res) => {
 router.get('/status', (_req, res) => {
   log.debug(`Getting device search status`)
 
-  let handler = null
-
-  // Setup operation timeout
-  let timer = setTimeout(() => {
-    queue = queue.filter(item => item !== handler)
-    res.status(500).json({ success: false, message: 'Internal operation timeout expired' })
-  }, 10000)
-
-  // Setup reply handler
-  handler = event => {
-    if (event.type === 'STATUS') {
-      log.debug(`Got device search status: ${event.status}`)
-      clearTimeout(timer)
-      queue = queue.filter(item => item !== handler)
-      res.status(200).json({ status: event.status })
-    }
-  }
-  queue.push(handler)
-
   client.publish(cmdTopic, JSON.stringify({ type: 'STATUS' }), { qos: 2 })
+
+  if (currentSearch) {
+    res.status(200).json({ status: 'STARTED', if1: currentSearch.if1, if2: currentSearch.if2 })
+  } else {
+    res.status(200).json({ status: 'STOPPED' })
+  }
 })
 
 function checkInterface(interface) {
   if (!interface) { return true }
 
-  if (interface.start_addr && interface.stop_addr && parseInt(interface.start_addr, 10) > parseInt(interface.stop_addr, 10)) {
+  if (interface.start_addr && interface.stop_addr && parseInt(interface.stop_addr, 10) >= parseInt(interface.start_addr, 10)) {
     return true
   }
 

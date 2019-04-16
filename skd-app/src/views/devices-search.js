@@ -8,9 +8,10 @@ export default {
     return m('device_search_view', [
       m(Navigation, { path: 'device' }),
       m('br'),
-      m('.container', [
+      m('.container-fluid', [
         m(DeviceSearch)
-      ])
+      ]),
+      m('br')
     ])
   }
 }

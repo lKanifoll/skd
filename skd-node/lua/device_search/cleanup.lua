@@ -13,7 +13,9 @@ redis.call('select', 3)
 local devices = redis.call('lrange', 'found_devices_all', 0, -1)
 for i, dev in ipairs(devices) do
   local key = 'found_device:'..dev
-  if tonumber(redis.call('hget', key, 'timestamp')) < ts then
+  local devTs = tonumber(redis.call('hget', key, 'timestamp'))
+  if devTs == nil then devTs = 0 end
+  if devTs < ts then
     -- Remove subdevices
     local subsKey = 'found_device_subdevs:'..dev
     for ii, sub in ipairs(redis.call('lrange', subsKey, 0 , -1)) do

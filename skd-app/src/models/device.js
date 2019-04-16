@@ -39,6 +39,7 @@ export default class DeviceModel {
   get name() { return this.data_.name }
   get description() { return `${this.data_.name} ${this.data_.address}`}
   get subdevices() { return this.subdevices_ }
+  get vendor() { return this.data_.vendor }
 
   set name(value) { this.data_.name = value }
 
