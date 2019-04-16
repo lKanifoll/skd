@@ -246,6 +246,7 @@ public:
   {
     Mqtt.unsubscribe(nullptr, CommandsTopic.c_str());
     Mqtt.OnMessageCallback = 0;
+    Mqtt.OnConnectCallback = 0;
   };
 
   void WriteData(Packet& packet)

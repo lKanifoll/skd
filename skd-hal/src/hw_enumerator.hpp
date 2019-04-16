@@ -10,6 +10,7 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
+#include "mqtt_client.hpp"
 #include "osdp_common.h"
 #include "runtime/task_config.h"
 
@@ -17,6 +18,7 @@
 #include <jsoncpp/json/json.h>
 
 #include <list>
+#include <mutex>
 #include <string>
 
 #include <cstring>
@@ -223,8 +225,22 @@ public:
   };
 
 public:
-  DeviceSearchEnumerator() = default;
-  virtual ~DeviceSearchEnumerator() = default;
+  DeviceSearchEnumerator()
+  {
+    Mqtt.connect_async("127.0.0.1");
+    Mqtt.loop_start();
+    Mqtt.subscribe(nullptr, DeviceSearchCommandsTopic.c_str());
+    Mqtt.OnMessageCallback =
+        std::bind(&DeviceSearchEnumerator::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
+    Mqtt.OnConnectCallback = std::bind(&DeviceSearchEnumerator::MqttOnConnectCallback, this);
+  };
+  virtual ~DeviceSearchEnumerator()
+  {
+    Mqtt.loop_stop(true);
+    Mqtt.unsubscribe(nullptr, DeviceSearchCommandsTopic.c_str());
+    Mqtt.OnMessageCallback = 0;
+    Mqtt.OnConnectCallback = 0;
+  };
 
   void Init(size_t startAddr = 0x01, size_t stopAddr = 0x7E)
   {
@@ -249,21 +265,31 @@ public:
       }
     }
 
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
     DeviceList.swap(localDeviceList);
+  }
+
+  void Release()
+  {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    DeviceList.clear();
   }
 
   inline bool Empty() const
   {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
     return DeviceList.empty();
   }
 
   const Device& GetCurrDevice() const
   {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
     return DeviceList.front();
   };
 
   const Device& GetNextDevice()
   {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
     DeviceList.pop_front();
     return DeviceList.front();
   };
@@ -289,6 +315,71 @@ public:
     return packet;
   };
 
+protected:
+  void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
+  {
+    PDEBUG(">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
+    if (topic == DeviceSearchCommandsTopic)
+    {
+      try
+      {
+        std::string ifName = std::string("if") + std::to_string(RootEntry::Instance()->Settings().ChannelId);
+        std::string type = message["type"].asString();
+
+        if (type == "STATUS")
+        {
+          Json::Value newEvent;
+          newEvent["type"] = "STATUS";
+
+          if (Empty())
+          {
+            newEvent["status"] = "STOPPED";
+          }
+          else
+          {
+            newEvent["status"] = "STARTED";
+            newEvent[ifName.c_str()]["start_addr"] = 1;
+            newEvent[ifName.c_str()]["stop_addr"] = 126;
+          }
+
+          std::string NewMqttEvent = newEvent.toStyledString();
+          if (NewMqttEvent.size())
+          {
+            PDEBUG("Send event: %s\n", NewMqttEvent.c_str());
+            Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str());
+          }
+        }
+        else if (type == "START")
+        {
+          if (!message[ifName.c_str()].empty())
+          {
+            int startAddr = message[ifName.c_str()]["start_addr"].asInt();
+            int stopAddr = message[ifName.c_str()]["stop_addr"].asInt();
+
+            this->Init(startAddr, stopAddr);
+          }
+        }
+        else if (type == "STOP")
+        {
+          this->Release();
+        }
+        else
+        {
+          PDEBUG("Temporary unsupported command type [%s]\n", type.c_str());
+        }
+      }
+      catch (std::exception& e)
+      {
+        PDEBUG("Error: %s\n", e.what());
+      }
+    }
+  }
+
+  void MqttOnConnectCallback()
+  {
+    Mqtt.subscribe(nullptr, DeviceSearchCommandsTopic.c_str());
+  }
+
 private:
   DeviceSearchEnumerator(DeviceSearchEnumerator&&) = delete;
   DeviceSearchEnumerator(const DeviceSearchEnumerator&) = delete;
@@ -297,7 +388,16 @@ private:
 
 private:
   std::list<Device> DeviceList;
+  mutable std::mutex DeviceListMutex;
+
   bool InitListFlag = false;
+
+  MqttClient Mqtt{Osdp::GetUuid()};
+
+  std::string DeviceSearchEventsTopic =
+      std::string("/") + RootEntry::Instance()->Settings().MachineId + "/device_search/events";
+  std::string DeviceSearchCommandsTopic =
+      std::string("/") + RootEntry::Instance()->Settings().MachineId + "/device_search/commands";
 };
 
 //-------------------------------------------------------------------------------------------------

@@ -171,13 +171,6 @@ int main(int argc, char** argv)
       Osdp::Packet OutputPacket = DevicePollEnum.GetNextPollPacket();
       OsdpApplicationWriter.WriteData(OutputPacket);
 
-      static int ctr;
-      if (ctr++ > 100)
-      {
-        ctr = 0;
-        DeviceSearchEnum.Init(1, 10);
-      }
-
       break;
     }
     }
