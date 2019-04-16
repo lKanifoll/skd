@@ -22,7 +22,7 @@ export default class DeviceSearch {
     }
 
     this.pollTimer_ = null
-
+    this.selectedRow_ = null
     this.found_ = []
   }
 
@@ -68,6 +68,7 @@ export default class DeviceSearch {
 
   startSearch() {
     this.search_ = true
+    this.selectedRow_ = null
     this.found_ = []
 
     const command = {
@@ -136,6 +137,7 @@ export default class DeviceSearch {
         ]))
       })
       .catch(err => {
+        this.error = `Не удалось отправить остановить поиск: ${err.message}`
         this.onSearchStopped()
       })
   }
@@ -150,10 +152,14 @@ export default class DeviceSearch {
     ])
   }
 
-  createAddrSelect(current, label, disabled) {
-    return m('select.custom-select', { disabled: disabled }, [
-      m('option', { value: null, selected: this.if1_.start_addr === null }, label),
-      addrs.map(addr => m('option', { key: addr, value: addr, selected: parseInt(addr, 10) === current }, addr))
+  createAddrSelect(iface, prop, label, disabled) {
+    return m('select.custom-select', {
+      disabled: disabled,
+      oninput: m.withAttr('value', value => { iface[prop] = parseInt(value, 10) }),
+      value: iface[prop]
+    }, [
+      m('option', { value: null, selected: iface[prop] === null }, label),
+      addrs.map(addr => m('option', { key: addr, value: addr, selected: parseInt(addr, 10) === iface[prop] }, addr))
     ])
   }
 
@@ -162,7 +168,7 @@ export default class DeviceSearch {
     const flag = `useIf${id}_`
 
     return m('.form-row.align-items.center', [
-      m('.col-auto', [
+      m('.col-auto.my-2', [
         m('.custom-control.custom-checkbox.my-1', [
           m('input.custom-control-input', {
             id: id,
@@ -174,14 +180,14 @@ export default class DeviceSearch {
           m('label.custom-control-label', { for: id }, `Интерфейс ${id}`)
         ])
       ]),
-      m('.col-auto', this.createAddrSelect(iface.start_addr, 'Начальный адрес', this.search_ || !this[flag])),
-      m('.col-auto', this.createAddrSelect(iface.stop_addr, 'Конечный адрес', this.search_ || !this[flag]))
+      m('.col-auto.my-2', this.createAddrSelect(iface, 'start_addr', 'Начальный адрес', this.search_ || !this[flag])),
+      m('.col-auto.my-2', this.createAddrSelect(iface, 'stop_addr', 'Конечный адрес', this.search_ || !this[flag]))
     ])
   }
 
   createSearchBtn() {
     if (this.search_) {
-      return m('button.btn.btn-outline-dark.mr-2#search_btn', {
+      return m('button.btn.btn-outline-dark.mr-2.my-2#search_btn', {
         onclick: () => { this.startSearch() },
         disabled: this.search_ || (!this.useIf1_ && !this.useIf2_)
       }, [
@@ -189,7 +195,7 @@ export default class DeviceSearch {
         m('.spinner-grow.spinner-grow-sm')
       ])
     } else {
-      return m('button.btn.btn-outline-dark.mr-2#search_btn', {
+      return m('button.btn.btn-outline-dark.mr-2.my-2#search_btn', {
         onclick: () => { this.startSearch() },
         disabled: this.search_ || (!this.useIf1_ && !this.useIf2_)
       }, m('i.fa.fa-search.mr-2'), 'Начать поиск')
@@ -197,7 +203,7 @@ export default class DeviceSearch {
   }
 
   createDeviceForm(device) {
-    return m('fieldset', { disabled: this.search_ }, [
+    return [ m('fieldset', { disabled: this.search_ }, [
       m('.input-group', [
         m('.input-group-prepend.mb-1', m('.input-group-text', 'Имя')),
         m('input.form-control', {
@@ -224,8 +230,8 @@ export default class DeviceSearch {
         })
       ]),
       device.subdevices.map(subdev => {
-        return m('.form-row.align-items-center.mt-2', [
-          m('.col-lg.mr-2', [
+        return m('.form-row.align-items-center', [
+          m('.col-lg.mr-2.my-1', [
             m('input.form-control', {
               type: 'text',
               id: `${subdev.id}.name`,
@@ -234,7 +240,7 @@ export default class DeviceSearch {
               oninput: m.withAttr('value', value => { subdev.name = value; device.modifyed = true })
             })
           ]),
-          m('.col-auto.mr-2', [
+          m('.col-auto.mr-2.my-1', [
             m('input.form-control', {
               type: 'text',
               id: `${subdev.id}.address`,
@@ -242,7 +248,7 @@ export default class DeviceSearch {
               value: subdev.address
             }),
           ]),
-          m('.col-auto.mr-2', m('input.form-control', {
+          m('.col-auto.my-1', m('input.form-control', {
             type: 'text',
             class: 'form-control',
             id: `${subdev.id}.type`,
@@ -250,8 +256,11 @@ export default class DeviceSearch {
             value: subdev.type
           }))
         ])
-      })
-    ])
+      }), // subdevices
+    ]),
+    m('button.btn.btn-outline-dark.float-right.my-2', {
+      onclick: event => { this.selectedRow_ = null; event.stopPropagation() }
+    }, 'Скрыть')]
   }
 
   view() {
@@ -271,7 +280,7 @@ export default class DeviceSearch {
             ]),
             m('.card-footer', [
               this.createSearchBtn(),
-              m('button.btn.btn-outline-danger#stop_btn', {
+              m('button.btn.btn-outline-danger.my-2#stop_btn', {
                 onclick: () => { this.stopSearch() },
                 disabled: !this.search_
               }, m('i.fa.fa-times.mr-2'), 'Остановить поиск')
@@ -281,17 +290,39 @@ export default class DeviceSearch {
         ]), // col
 
         // Search results
-        m('.col-auto', m('.row', [
-          this.found_.map(device => {
-            return m('.col-auto.mb-4', [
-              m('.card.shadow', [
-                m('.card-body', [
-                  this.createDeviceForm(device)
-                ])
+
+        m('.col-sm-8', [
+          m('table.table.table-bordered.table-hover', [
+            m('thead', [
+              m('tr', { onclick: () => { this.selectedRow_ = null } }, [
+                m('th', { scope: 'col' }, '#'),
+                m('th', { scope: 'col' }, 'Адрес'),
+                m('th', { scope: 'col' }, 'Производитель'),
+                m('th', { scope: 'col' }, 'Устройства')
               ])
+            ]),
+            m('tbody', [
+              this.found_.map((device, idx) => {
+                if (this.selectedRow_ === idx) {
+                  return m('tr', [
+                    m('td', { colspan: 4 }, [
+                      m('.card.shadow', m('.card-body', this.createDeviceForm(device)))
+                    ])
+                  ])
+                } else {
+                  return m(`tr`, {
+                    onclick: () => { this.selectedRow_ = idx }
+                  }, [
+                    m('th', { scope: 'row' }, idx + 1),
+                    m('td', device.address),
+                    m('td', device.vendor),
+                    m('td', device.subdevices.length)
+                  ])
+                }
+              })
             ])
-          })
-        ])) // col
+          ])
+        ]) // col
 
       ]) // row
     ])
