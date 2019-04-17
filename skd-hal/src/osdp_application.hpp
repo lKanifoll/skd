@@ -168,7 +168,7 @@ public:
       if (NewMqttEvent.size())
       {
         PDEBUG("Send event: %s\n", NewMqttEvent.c_str());
-        Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str());
+        Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
       }
     }
     break;
@@ -191,7 +191,7 @@ public:
       if (NewMqttEvent.size())
       {
         PDEBUG("Send event: %s\n", NewMqttEvent.c_str());
-        Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str());
+        Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
       }
     }
     break;

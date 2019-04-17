@@ -310,8 +310,6 @@ public:
     packet.Header().ADDR = device.addr;
     packet.Header().CTRL.CRC = 1;
     packet += {static_cast<unsigned char>(Osdp::CmdType::ID)};
-
-    printf("Search %u [%zu]\n", packet.Header().ADDR, DeviceList.size());
     return packet;
   };
 
@@ -326,8 +324,7 @@ protected:
         std::string ifName = std::string("if") + std::to_string(RootEntry::Instance()->Settings().ChannelId);
         std::string type = message["type"].asString();
 
-        if (type == "STATUS")
-        {
+        auto SendStatus = [&]() {
           Json::Value newEvent;
           newEvent["type"] = "STATUS";
 
@@ -346,8 +343,14 @@ protected:
           if (NewMqttEvent.size())
           {
             PDEBUG("Send event: %s\n", NewMqttEvent.c_str());
-            Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str());
+            Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(),
+                         2 /*QoS*/);
           }
+        };
+
+        if (type == "STATUS")
+        {
+          SendStatus();
         }
         else if (type == "START")
         {
@@ -358,10 +361,12 @@ protected:
 
             this->Init(startAddr, stopAddr);
           }
+          SendStatus();
         }
         else if (type == "STOP")
         {
           this->Release();
+          SendStatus();
         }
         else
         {
