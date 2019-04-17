@@ -9,6 +9,7 @@ const DeviceSearchModel = require(path.join(__dirname, '../../nosql/device-searc
 const log = intel.getLogger('REST.API.DEVICE_SEARCH')
 const cmdTopic = '/' + config.serial + config.device_search_cmd
 const eventsTopic = '/' + config.serial + config.device_search_events
+const configTopic = '/' + config.serial + config.config_set_topic
 
 // Search state
 let currentSearch = null
@@ -183,6 +184,8 @@ router.post('/save', (req, res) => {
   }
   DeviceSearchModel.saveFoundDevice(req.body)
     .then(() => {
+      // Send backend notification to reload controlled devices
+      client.publish(configTopic, JSON.stringify({ type: 'RELOAD HAL DEVICE LIST' }), { qos: 2 })
       log.info(`Successfully saved device ${address} as ${req.body.uuid}`)
       res.status(200).json({ success: true, message: 'OK' })
     })

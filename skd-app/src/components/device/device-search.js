@@ -390,7 +390,7 @@ export default class DeviceSearch {
                         m('td.align-middle', 'Добавлено')
                         :
                         m('td.align-middle.text-center', m('button.btn.btn-outline-success.btn-sm', {
-                          disabled: added,
+                          disabled: added || this.search_,
                           onclick: e => { e.stopPropagation(); this.onAddDevice(device) }
                         }, m('i.fa.fa-plus')))
                       ])
