@@ -19,9 +19,21 @@ export default class DeviceModel {
     })
   }
 
+  static load(uuid) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/devices/${uuid}`
+      })
+        .then(data => { resolve(new DeviceModel(data)) })
+        .catch(err => reject(err))
+    })
+  }
+
   constructor(data) {
     this.data_ = data
     this.subdevices_ = []
+    this.modifyed_ = false
     if (data.subdevices) {
       this.subdevices_ = data.subdevices.map(subdev => new SubdeviceModel(subdev, this))
       this.subdevices_.sort((a, b) => {
@@ -40,21 +52,38 @@ export default class DeviceModel {
   get description() { return `${this.data_.name} ${this.data_.address}`}
   get subdevices() { return this.subdevices_ }
   get vendor() { return this.data_.vendor }
+  get modifyed() { return this.modifyed_ }
 
   set name(value) { this.data_.name = value }
+  set modifyed(value) { this.modifyed_ = !!value }
 
   save() {
     this.data_.subdevices = this.subdevices_.map(subdev => subdev.data)
 
     return m.request({ method: 'PUT', url: `/api/v1/devices/${this.uuid}`, data: this.data_ })
-    .then(() => {
-      delete this.data_.subdevices
-      return Promise.resolve()
-    })
-    .catch(err => {
-      delete this.data_.subdevices
-      return Promise.reject(new Error(`Error saving device ${this.name} data: ${err}`))
+      .then(() => {
+        delete this.data_.subdevices
+        return Promise.resolve()
+      })
+      .catch(err => {
+        delete this.data_.subdevices
+        return Promise.reject(new Error(`Error saving device ${this.name} data: ${err}`))
+      })
+  }
+
+  delete() {
+    return new Promise((resolve, reject) => {
+      m.request({ method: 'DELETE', url: `/api/v1/devices/${this.uuid}` })
+        .then(() => resolve())
+        .catch(err => reject(err))
     })
   }
 
+  reload() {
+    return DeviceModel.load(this.uuid).then(model => {
+      this.data_ = model.data_
+      this.subdevices_ = model.subdevices_
+      this.modifyed_ = false
+    })
+  }
 }

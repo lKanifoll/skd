@@ -1,9 +1,11 @@
 'use strict'
 import m from 'mithril'
 import DeviceModel from '../../models/device'
+import Status from '../status'
+import genUuid from 'uuid/v1'
 
 const addrs = []
-for (let i = 1; i <127; ++i) { addrs.push(i) }
+for (let i = 1; i < 127; ++i) { addrs.push(i) }
 
 export default class DeviceSearch {
   constructor() {
@@ -24,19 +26,18 @@ export default class DeviceSearch {
     this.pollTimer_ = null
     this.selectedRow_ = null
     this.found_ = []
+    this.devices_ = []
+
+    this.status_ = new Status()
   }
 
-  set error(message) {
+  set success(message) {
     const e = document.getElementById('device_search_status')
     m.render(e, null)
-    m.render(e, m('.alert.alert-danger.alert-dismissable.fade.show', { role: 'alert' }, [
+    m.render(e, m('.alert.alert-success.alert-dismissable.fade.show', { role: 'alert' }, [
       message,
       m('button.close', { type: 'button', 'data-dismiss': 'alert' }, m('i.fa.fa-times'))
     ]))
-  }
-
-  clearStatus() {
-    m.render(document.getElementById('device_search_status'), null)
   }
 
   requestSearchStatus() {
@@ -53,13 +54,29 @@ export default class DeviceSearch {
         }
       })
       .catch(err => {
-        this.error = `Ошибка при зпаросе статуса: ${err.message}`
+        this.status_.error = `Ошибка при зпаросе статуса: ${err.message}`
         this.onSearchStopped()
       })
   }
 
   oncreate() {
+    m.mount(document.getElementById('device_search_status'), this.status_)
+
     this.startPolling()
+
+    // Get controller info
+    let controller
+    m.request({ method: 'GET', url: '/api/v1/info' })
+      .then(info => {
+        controller = info.serial
+        return DeviceModel.loadAll()
+      })
+      .then(devices => {
+        this.devices_ = devices.filter(device => device.controller === controller)
+      })
+      .catch(err => {
+        this.status_.error = `Не удалось получить список добавленных устройств: ${err.message}`
+      })
   }
 
   onremove() {
@@ -102,7 +119,7 @@ export default class DeviceSearch {
         this.startPolling()
       })
       .catch(err => {
-        this.error = `Не удалось выполнить команду начала поиска: ${err.message}`
+        this.status_.error = `Не удалось выполнить команду начала поиска: ${err.message}`
         this.onSearchStopped()
       })
   }
@@ -121,10 +138,15 @@ export default class DeviceSearch {
   getSearchResults() {
     m.request({ method: 'GET', url: '/api/v1/device_search' })
       .then(devices => {
-        this.found_ = devices.map(device => new DeviceModel(device))
+        this.found_ = devices.map(device => {
+          const model = new DeviceModel(device)
+          model.name = `Устройство ${device.address}`
+          model.subdevices.forEach(sub => sub.name = `${sub.type} ${sub.address}`)
+          return model
+        })
       })
       .catch(() => {
-        this.error = `Не удалось получить результаты поиска: ${err.message}`
+        this.status_.error = `Не удалось получить результаты поиска: ${err.message}`
       })
   }
 
@@ -137,7 +159,7 @@ export default class DeviceSearch {
         ]))
       })
       .catch(err => {
-        this.error = `Не удалось отправить остановить поиск: ${err.message}`
+        this.status_.error = `Не удалось отправить остановить поиск: ${err.message}`
         this.onSearchStopped()
       })
   }
@@ -150,6 +172,34 @@ export default class DeviceSearch {
       m('i.fa.fa-times.mr-2'),
       'Остановить поиск'
     ])
+  }
+
+  onAddDevice(device) {
+    if (!device.name) {
+      device.name = `Устройство ${device.address}`
+    }
+    device.subdevices.forEach(sub => {
+      if (!sub.name) {
+        sub.name = `${sub.type} ${sub.address}`
+      }
+    })
+
+    const uuid = genUuid()
+    const subs = device.subdevices.map(item => { return { address: item.address, name: item.name } })
+    m.request({
+      method: 'POST',
+      url: `/api/v1/device_search/save`,
+      data: { address: device.address, uuid: uuid, name: device.name, subdevices: subs },
+    })
+      .then(() => {
+        return DeviceModel.load(uuid)
+      })
+      .then(dev => {
+        this.devices_.push(dev)
+      })
+      .catch(err => {
+        this.status_.error = `Не удалось добавить устройство "${device.name}": ${err.message}`
+      })
   }
 
   createAddrSelect(iface, prop, label, disabled) {
@@ -203,7 +253,8 @@ export default class DeviceSearch {
   }
 
   createDeviceForm(device) {
-    return [ m('fieldset', { disabled: this.search_ }, [
+    const added = this.devices_.find(item => item.address === device.address) !== undefined
+    return [ m('fieldset', { disabled: this.search_ || added }, [
       m('.input-group', [
         m('.input-group-prepend.mb-1', m('.input-group-text', 'Имя')),
         m('input.form-control', {
@@ -222,13 +273,14 @@ export default class DeviceSearch {
         })
       ]),
       m('.input-group', [
-        m('.input-group-prepend.mb-2', m('.input-group-text', 'Производитель')),
+        m('.input-group-prepend.mb-2', m('.input-group-text', 'Описание')),
         m('input.form-control', {
           type: 'text',
           value: device.vendor,
           readonly: true
         })
       ]),
+      m('.card-title.my-2.font-weight-bold', 'Периферия'),
       device.subdevices.map(subdev => {
         return m('.form-row.align-items-center', [
           m('.col-lg.mr-2.my-1', [
@@ -260,16 +312,21 @@ export default class DeviceSearch {
     ]),
     m('button.btn.btn-outline-dark.float-right.my-2', {
       onclick: event => { this.selectedRow_ = null; event.stopPropagation() }
-    }, 'Скрыть')]
+    }, 'Скрыть'),
+    m('button.btn.btn-outline-success.float-right.my-2.mr-2#add_btn', {
+      type: 'button',
+      disabled: this.search_ || added,
+      onclick: () => { this.onAddDevice(device) }
+    }, 'Добавить в систему')]
   }
 
   view() {
     return m('device_search', [
+      m('#device_search_status'),
 
-      m('.row', [
+      m('.row.justify-content-center', [
         // Search params
-        m('.col-sm-4.mb-4', [
-          m('#device_search_status'),
+        m('.col-auto.mb-4', [
 
           m('.card', [
             m('.card-header', m('h4', 'Параметры поиска')),
@@ -290,38 +347,60 @@ export default class DeviceSearch {
         ]), // col
 
         // Search results
-
-        m('.col-sm-8', [
-          m('table.table.table-bordered.table-hover', [
-            m('thead', [
-              m('tr', { onclick: () => { this.selectedRow_ = null } }, [
-                m('th', { scope: 'col' }, '#'),
-                m('th', { scope: 'col' }, 'Адрес'),
-                m('th', { scope: 'col' }, 'Производитель'),
-                m('th', { scope: 'col' }, 'Устройства')
-              ])
-            ]),
-            m('tbody', [
-              this.found_.map((device, idx) => {
-                if (this.selectedRow_ === idx) {
-                  return m('tr', [
-                    m('td', { colspan: 4 }, [
-                      m('.card.shadow', m('.card-body', this.createDeviceForm(device)))
-                    ])
+        m('.col-auto', [
+          m('.card', [
+            m('.card-header', m('h4', 'Результаты последнего поиска')),
+            m('.card-body', [
+              m('table.table.table-hover.text-center', { style: 'min-width: 720px' } , [
+                m('thead', [
+                  m('tr', { onclick: () => { this.selectedRow_ = null } }, [
+                    m('th', { scope: 'col' }, '#'),
+                    m('th', { scope: 'col' }, 'Адрес'),
+                    m('th', { scope: 'col' }, 'Описание'),
+                    m('th', { scope: 'col' }, 'Периферия'),
+                    m('th', { scope: 'clo' }, 'Добавить')
                   ])
-                } else {
-                  return m(`tr`, {
-                    onclick: () => { this.selectedRow_ = idx }
-                  }, [
-                    m('th', { scope: 'row' }, idx + 1),
-                    m('td', device.address),
-                    m('td', device.vendor),
-                    m('td', device.subdevices.length)
-                  ])
-                }
-              })
+                ]),
+                m('tbody', [
+                  this.found_.map((device, idx) => {
+                    const added = this.devices_.find(item => item.address === device.address)
+                    if (added) { device = added }
+                    if (this.selectedRow_ === idx) {
+                      return m('tr', [
+                        m('td', {
+                          key: `device_search_item_${idx}`,
+                          colspan: 5,
+                          class: added ? 'table-success' : ''
+                        }, [
+                          m('.card.shadow', m('.card-body', this.createDeviceForm(device)))
+                        ])
+                      ])
+                    } else {
+                      return m(`tr`, {
+                        key: `device_search_item_${idx}`,
+                        class: added ? 'table-success' : '',
+                        style: 'cursor: pointer',
+                        onclick: () => { this.selectedRow_ = idx }
+                      }, [
+                        m('th.align-middle', { scope: 'row' }, idx + 1),
+                        m('td.align-middle', device.address),
+                        m('td.align-middle', device.vendor),
+                        m('td.align-middle', device.subdevices.length),
+                        added ?
+                        m('td.align-middle', 'Добавлено')
+                        :
+                        m('td.align-middle.text-center', m('button.btn.btn-outline-success.btn-sm', {
+                          disabled: added,
+                          onclick: e => { e.stopPropagation(); this.onAddDevice(device) }
+                        }, m('i.fa.fa-plus')))
+                      ])
+                    }
+                  })
+                ]) // tbody
+              ]) // table
             ])
-          ])
+          ]) // card
+
         ]) // col
 
       ]) // row

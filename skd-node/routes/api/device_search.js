@@ -28,8 +28,10 @@ client.on('error', err => {
   log.error(`MQTT error: ${err}`)
 })
 
+// Handle device search event
 client.on('message', (_topic, message) => {
   try {
+    log.verbose(`Got new device search event: ${message}`)
     const event = JSON.parse(message)
 
     // Add new found device
@@ -159,9 +161,7 @@ router.post('/', (req, res) => {
 /**
  * Save device from search results to main db
  */
-router.post('/save/:address', (req, res) => {
-  log.info(`Saving new device to system: ${req.params.address} as ${req.body.uuid}`)
-
+router.post('/save', (req, res) => {
   if (!validator.isUUID(req.body.uuid)) {
     const message = `${req.body.uuid} is not a valid UUID`
     log.error(message)
@@ -169,15 +169,26 @@ router.post('/save/:address', (req, res) => {
     return
   }
 
-  req.body.address = req.params.address
+  const address = req.body.address
+  log.info(`Saving new device to system: ${address} as ${req.body.uuid}`)
+
+  if (req.body.subdevices) {
+    const subsMap = {}
+    req.body.subdevices.forEach(sub => {
+      subsMap[sub.address] = sub.name
+    })
+    req.body.subdevices = subsMap
+  } else {
+    req.body.subdevices = {}
+  }
   DeviceSearchModel.saveFoundDevice(req.body)
     .then(() => {
-      log.info(`Successfully saved device ${req.params.address} as ${req.body.uuid}`)
+      log.info(`Successfully saved device ${address} as ${req.body.uuid}`)
       res.status(200).json({ success: true, message: 'OK' })
     })
     .catch(err => {
       err.status = err.status || 500
-      log.error(`Error saving device ${req.params.address}: ${err.message}`)
+      log.error(`Error saving device ${address}: ${err.message}`)
       res.status(err.status).json({ success: false, message: err.message })
     })
 })

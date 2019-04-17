@@ -1,19 +1,20 @@
 post:
   description: Save device from search results to the system
   parameters:
-    - in: path
-      name: address
-      required: true
-      type: string
     - in: body
       name: device
       required: true
       schema:
         type: object
         required:
+          - address
           - uuid
           - name
+          - subdevices
         properties:
+          address:
+            type: string
+            minLength: 1
           uuid:
             type: string
             minLength: 36
@@ -21,6 +22,21 @@ post:
           name:
             type: string
             minLength: 1
+          subdevices:
+            description: Subdevices parameters to save
+            type: array
+            items:
+              type: object
+              required:
+                - address
+                - name
+              properties:
+                address:
+                  type: string
+                  minLength: 1
+                name:
+                  type: string
+                  minLength: 1
 
   responses:
     200:

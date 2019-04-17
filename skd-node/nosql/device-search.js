@@ -75,7 +75,9 @@ class DeviceSearchModel {
 
       const sha = LuaLoader.getScriptSha('device_search/save.lua')
       if (sha) {
-        db.evalsha(sha, 2, device.address, device.uuid, config.serial, JSON.stringify(device), (err, res) => {
+        const subdevices = device.subdevices
+        delete device.subdevices
+        db.evalsha(sha, 2, device.address, device.uuid, config.serial, JSON.stringify(device), JSON.stringify(subdevices), (err, res) => {
           if (err) { reject(new Error(`Error clearing device search: ${err}`)); return }
 
           if (res === null) {

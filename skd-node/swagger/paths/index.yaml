@@ -60,5 +60,5 @@
   $ref: './device_search-status.yaml'
 /device_search:
   $ref: './device_search.yaml'
-/device_search/save/{address}:
+/device_search/save:
   $ref: './device_search-save.yaml'

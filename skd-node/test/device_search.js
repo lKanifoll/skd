@@ -38,10 +38,11 @@ const savedDevice = {
   name: 'test device',
   address: 'test0x1',
   vendor: 'Test vendor',
+  controller: config.serial,
   subdevices: [{
     address: '1',
     type: 'reader',
-    name: 'reader 1',
+    name: 'dev1',
     access_point: ''
   }, {
     address: '2',
@@ -110,16 +111,18 @@ describe('device_search', () => {
   })
 
   it('should start device search on /api/v1/device_search POST', done => {
-    chai.request(server).post('/api/v1/device_search').send({ command: 'START', start_addr: 1, stop_addr: 123 }).end((err, res) => {
-      should.not.exist(err)
-      should.exist(res)
-      res.should.have.status(200)
-      res.should.json
-      res.body.should.be.a('object')
-      res.body.should.have.property('success')
-      res.body.success.should.equal(true)
-      done()
-    })
+    searchStatus = 'STARTED'
+    chai.request(server).post('/api/v1/device_search').send({ command: 'START', start_addr: 1, stop_addr: 123 })
+      .end((err, res) => {
+        should.not.exist(err)
+        should.exist(res)
+        res.should.have.status(200)
+        res.should.json
+        res.body.should.be.a('object')
+        res.body.should.have.property('success')
+        res.body.success.should.equal(true)
+        done()
+      })
   })
 
   it('should get current device search status on /api/v1/device_search/status GET', done => {
@@ -163,9 +166,14 @@ describe('device_search', () => {
     })
   })
 
-  it('should add device from search results to main db on /api/v1/device_search/save/<address> POST', done => {
-    chai.request(server).post(`/api/v1/device_search/save/${testDevice.address}`)
-        .send({ uuid: savedDevice.uuid, name: savedDevice.name })
+  it('should add device from search results to main db on /api/v1/device_search/save POST', done => {
+    chai.request(server).post('/api/v1/device_search/save')
+        .send({
+          address: savedDevice.address,
+          uuid: savedDevice.uuid,
+          name: savedDevice.name,
+          subdevices: [{ address: '1', name: 'dev1' }]
+        })
         .end((err, res) => {
           should.not.exist(err)
           should.exist(res)
@@ -190,9 +198,9 @@ describe('device_search', () => {
     })
   })
 
-  it('should not saved device with conflicting UUID on /api/v1/device_search/save/<address> POST', done => {
-    chai.request(server).post(`/api/v1/device_search/save/${testDevice.address}`)
-        .send({ uuid: genUuid(), name: savedDevice.name })
+  it('should not saved device with conflicting UUID on /api/v1/device_search/save POST', done => {
+    chai.request(server).post('/api/v1/device_search/save')
+        .send({ address: savedDevice.address, uuid: genUuid(), name: savedDevice.name, subdevices: [] })
         .end((err, res) => {
           should.not.exist(err)
           should.exist(res)

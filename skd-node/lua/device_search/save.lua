@@ -6,6 +6,7 @@
 -- KEYS[2] - device UUID
 -- ARGV[1] - controller id
 -- ARGV[2] - device user parameters
+-- ARGV[3] - subdevices parameters
 -- Returns 'ok' if operation succeeded and saving device parameters, null if device with specified address
 -- does not exist and {<error_code>, <description>} if error occured
 --------------------------------------------------------------------------------
@@ -39,6 +40,7 @@ for k, v in pairs(cjson.decode(ARGV[2])) do
 end
 
 -- Subdevices parameters
+local inputSubs = cjson.decode(ARGV[3])
 local subdevs = {}
 for i, sub in ipairs(redis.call('lrange', subsKey, 0, -1)) do
   local subKey = 'found_device_subdev:'..addr..':'..sub
@@ -48,7 +50,14 @@ for i, sub in ipairs(redis.call('lrange', subsKey, 0, -1)) do
   for j = 1, #data, 2 do
     subParams[data[j]] = data[j+1]
   end
-  subParams.name = subParams.type..' '..subParams.address
+
+  local name = inputSubs[subParams.address]
+  if name ~= nil then
+    subParams.name = name
+  else
+    subParams.name = subParams.type..' '..subParams.address
+  end
+
   subdevs[i] = subParams
 end
 params.subdevices = subdevs
