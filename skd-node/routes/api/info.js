@@ -10,8 +10,8 @@ router.get('/', async (_req, res) => {
 
   const ret = {
     serial: config.serial,
-    current_time: new Date().getTime(),
-    current_date_time_string: new Date().toString(),
+    current_time: Date.now(),
+    current_date_time_string: new Date().toLocaleString('ru'),
     memory_usage: 0,
     memory_total: 0,
     cpu_load: 0

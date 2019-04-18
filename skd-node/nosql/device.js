@@ -3,6 +3,7 @@
  * @module nosql/device
  * @see module:nosql/device
  * @see module:nosql/access-point
+ * @see module:util/configurator
  */
 
 const intel = require('intel')
@@ -13,6 +14,7 @@ const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const configurator = require(path.join(__dirname, '../util/configurator'))
 
 const log = intel.getLogger('REST.MODEL.DEVICE')
 const db = redis.createClient(config.redis_config)
@@ -232,6 +234,7 @@ class DeviceModel {
           if (err) { reject(new Error(`Error executing delete script for device ${this.uuid}: ${err}`)); return }
 
           if (res) {
+            configurator.sendRequest({ type: 'RELOAD HAL DEVICE LIST' })
             resolve()
           } else {
             reject(new RequestError(404, `Device ${this.uuid} does not exist`))

@@ -202,6 +202,16 @@ export default class DeviceSearch {
       })
   }
 
+  onDeleteDevice(device) {
+    device.delete()
+      .then(() => {
+        this.devices_ = this.devices_.filter(item => item.uuid !== device.uuid)
+      })
+      .catch(err => {
+        this.status_.error = `Не удалось удалить устройство "${device.address}": ${err.message}`
+      })
+  }
+
   createAddrSelect(iface, prop, label, disabled) {
     return m('select.custom-select', {
       disabled: disabled,
@@ -252,8 +262,7 @@ export default class DeviceSearch {
     }
   }
 
-  createDeviceForm(device) {
-    const added = this.devices_.find(item => item.address === device.address) !== undefined
+  createDeviceForm(device, added) {
     return [ m('fieldset', { disabled: this.search_ || added }, [
       m('.input-group', [
         m('.input-group-prepend.mb-1', m('.input-group-text', 'Имя')),
@@ -312,12 +321,19 @@ export default class DeviceSearch {
     ]),
     m('button.btn.btn-outline-dark.float-right.my-2', {
       onclick: event => { this.selectedRow_ = null; event.stopPropagation() }
-    }, 'Скрыть'),
-    m('button.btn.btn-outline-success.float-right.my-2.mr-2#add_btn', {
-      type: 'button',
-      disabled: this.search_ || added,
-      onclick: () => { this.onAddDevice(device) }
-    }, 'Добавить в систему')]
+    }, m('i.fa.fa-compress')),
+    added ?
+      m('button.btn.btn-outline-danger.float-right.my-2.mr-2#del_btn', {
+        type: 'button',
+        disabled: this.search_,
+        onclick: () => { this.onDeleteDevice(added) }
+      }, m('i.fa.fa-trash'))
+    :
+      m('button.btn.btn-outline-success.float-right.my-2.mr-2#add_btn', {
+        type: 'button',
+        disabled: this.search_,
+        onclick: () => { this.onAddDevice(device) }
+      }, m('i.fa.fa-plus'))]
   }
 
   view() {
@@ -364,21 +380,32 @@ export default class DeviceSearch {
                 m('tbody', [
                   this.found_.map((device, idx) => {
                     const added = this.devices_.find(item => item.address === device.address)
-                    if (added) { device = added }
+                    let addedClass = ''
+                    let addedDsc = 'Добавлено'
+                    if (added) {
+                      if (device.isEqual(added)) {
+                        addedClass = 'table-success'
+                        addedDsc = 'Добавлено'
+                        device = added
+                      } else {
+                        addedClass = 'table-danger'
+                        addedDsc = 'Несоответствие'
+                      }
+                    }
                     if (this.selectedRow_ === idx) {
                       return m('tr', [
                         m('td', {
                           key: `device_search_item_${idx}`,
                           colspan: 5,
-                          class: added ? 'table-success' : ''
+                          class: addedClass
                         }, [
-                          m('.card.shadow', m('.card-body', this.createDeviceForm(device)))
+                          m('.card.shadow', m('.card-body', this.createDeviceForm(device, added)))
                         ])
                       ])
                     } else {
                       return m(`tr`, {
                         key: `device_search_item_${idx}`,
-                        class: added ? 'table-success' : '',
+                        class: addedClass,
                         style: 'cursor: pointer',
                         onclick: () => { this.selectedRow_ = idx }
                       }, [
@@ -387,7 +414,7 @@ export default class DeviceSearch {
                         m('td.align-middle', device.vendor),
                         m('td.align-middle', device.subdevices.length),
                         added ?
-                        m('td.align-middle', 'Добавлено')
+                        m('td.align-middle', addedDsc)
                         :
                         m('td.align-middle.text-center', m('button.btn.btn-outline-success.btn-sm', {
                           disabled: added || this.search_,

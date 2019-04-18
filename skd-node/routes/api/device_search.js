@@ -5,11 +5,13 @@ const mqtt = require('mqtt')
 const path = require('path')
 const validator = require('validator')
 const DeviceSearchModel = require(path.join(__dirname, '../../nosql/device-search'))
+const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+const DeviceModel = require(path.join(__dirname, '../../nosql/device'))
+const configurator = require(path.join(__dirname, '../../util/configurator'))
 
 const log = intel.getLogger('REST.API.DEVICE_SEARCH')
 const cmdTopic = '/' + config.serial + config.device_search_cmd
 const eventsTopic = '/' + config.serial + config.device_search_events
-const configTopic = '/' + config.serial + config.config_set_topic
 
 // Search state
 let currentSearch = null
@@ -193,8 +195,17 @@ router.post('/save', (req, res) => {
   DeviceSearchModel.saveFoundDevice(req.body)
     .then(() => {
       // Send backend notification to reload controlled devices
-      client.publish(configTopic, JSON.stringify({ type: 'RELOAD HAL DEVICE LIST' }), { qos: 2 })
+      configurator.sendRequest({ type: 'RELOAD HAL DEVICE LIST' })
       log.info(`Successfully saved device ${address} as ${req.body.uuid}`)
+      // Send audit event
+      EventSender.sendEvent({
+        reason: EventSender.EVENT_TYPE_CREATE,
+        object_type: DeviceModel.TYPE,
+        object_id: req.body.uuid,
+        object_name: `устройство #${config.serial}:${address}`,
+        author_id: 'admin',
+        author_name: 'admin'
+      })
       res.status(200).json({ success: true, message: 'OK' })
     })
     .catch(err => {

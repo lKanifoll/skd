@@ -1,3 +1,8 @@
+/**
+ * Configurator module
+ * @module util/configurator
+ */
+
 const mqtt = require('mqtt')
 const config = require('config')
 const intel = require('intel')

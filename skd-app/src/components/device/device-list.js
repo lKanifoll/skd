@@ -2,23 +2,70 @@
 import m from 'mithril'
 import DeviceModel from '../../models/device'
 import AccessPointModel from '../../models/access-point'
+import InfoModel from '../../models/info'
 import Status from '../status'
 
 export default class DeviceList {
   constructor() {
+    this.devices_ = []
+    this.controllers_ = []
+    this.selectedController_ = ''
     this.mCtrlDevices_ = new Map()
     this.points_ = new Map()
     this.status_ = new Status()
     this.selectedDevice_ = null
+    this.info_ = {}
   }
 
   view() {
     const cards = []
-    this.mCtrlDevices_.forEach((devices, controller) => {
-      cards.push(this.createControllerCard(controller, devices))
-    })
+    if (this.selectedController_) {
+      cards.push(this.createControllerCard(this.selectedController_, this.mCtrlDevices_.get(this.selectedController_)))
+    } else {
+      this.mCtrlDevices_.forEach((devices, controller) => {
+        cards.push(this.createControllerCard(controller, devices))
+      })
+    }
+
     return m('device_list', [
-      m('h3.text-center.mb-4', 'Используемые устройства'),
+      // Navigation
+      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-4', [
+        // Controllers select
+        m('.input-group.col-sm-3.my-2', [
+          m('select.custom-select', {
+            value: '',
+            oninput: m.withAttr('value', value => {
+              this.selectedController_ = value
+            })
+          }, [
+            m('option', { value: '', selected: this.selectedController_ === '' }, 'Все контроллеры'),
+            m('option', {
+              value: this.info_.serial,
+              selected: this.selectedController_ === this.info_.serial
+            }, `Текущий (${this.info_.serial})`),
+            this.controllers_.map(controller => {
+              if (controller !== this.info_.serial) {
+                return m('option', { value: controller, selected: this.selectedController_ === controller }, controller)
+              }
+            })
+          ])
+        ]),
+
+        // Name search
+        m('.input-group.col-sm-3.my-2', [
+          m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
+          m('input.form-control', {
+            type: 'search',
+            placeholder: 'Поиск устройств по имени',
+            oninput: m.withAttr('value', value => {
+              const found = this.devices_.filter(device => {
+                return device.name.toLocaleLowerCase().indexOf(value.toLocaleLowerCase()) !== -1
+              })
+              this.makeDeviceMap(found)
+            })
+          })
+        ])
+      ]),
       m('#device_list_status'),
       cards
     ])
@@ -27,37 +74,49 @@ export default class DeviceList {
   oncreate() {
     m.mount(document.getElementById('device_list_status'), this.status_)
 
-    AccessPointModel.loadAll()
+    InfoModel.load()
+      .then(info => {
+        this.info_ = info
+        return AccessPointModel.loadAll()
+      })
       .then(points => {
         points.forEach(point => { this.points_.set(point.uuid, point.name) })
         return DeviceModel.loadAll()
       })
       .then(devices => {
-        this.mCtrlDevices_.clear()
-        devices.forEach(device => {
-          let array = this.mCtrlDevices_.get(device.controller)
-          if (!array) {
-            array = []
-            this.mCtrlDevices_.set(device.controller, array)
-          }
-          array.push(device)
-        })
-        if (this.mCtrlDevices_.size === 0) {
+        this.devices_ = devices
+        if (!this.devices_.length) {
           this.status_.success = 'Нет подключённых устройств'
-        } else {
-          // Sort devices by name
-          this.mCtrlDevices_.forEach(value => {
-            value.sort((a, b) => {
-              if (a.address > b.address) { return 1 }
-              else if (a.address < b.address) { return -1 }
-              else { return 0 }
-            })
-          })
         }
+        this.makeDeviceMap(this.devices_)
       })
       .catch(err => {
-        this.status_.error = `Не удалось загрузить список устройств: ${err.message}`
+        this.status_.error = `Не удалось загрузить данные: ${err.message}`
       })
+  }
+
+  makeDeviceMap(devices) {
+    this.mCtrlDevices_.clear()
+    this.controllers_ = []
+
+    devices.forEach(device => {
+      let array = this.mCtrlDevices_.get(device.controller)
+      if (!array) {
+        array = []
+        this.mCtrlDevices_.set(device.controller, array)
+      }
+      array.push(device)
+    })
+
+    // Sort devices by address
+    this.mCtrlDevices_.forEach((value, key) => {
+      this.controllers_.push(key)
+      value.sort((a, b) => {
+        if (a.address > b.address) { return 1 }
+        else if (a.address < b.address) { return -1 }
+        else { return 0 }
+      })
+    })
   }
 
   onSaveModifiedDevices(devices) {
@@ -159,7 +218,7 @@ export default class DeviceList {
             }))
           ])
         }), // subdevices
-        m('button.btn.btn-outline-dark.float-right.my-2', { onclick: () => { this.selectedDevice_ = null} }, 'Скрыть')
+        m('button.btn.btn-outline-dark.float-right.my-2', { onclick: () => { this.selectedDevice_ = null} }, m('i.fa.fa-compress'))
       ]) // div
   }
 
@@ -220,10 +279,16 @@ export default class DeviceList {
   createControllerCard(controller, devices) {
     return m('.card.mb-4.shadow', [
       m('.card-header', [
-        m('h5', `Контроллер ${controller}`, m('button', {
-          class: 'btn btn-outline-dark float-right btn-sm',
-          onclick: () => { this.onSaveModifiedDevices(devices) }
-        }, 'Сохранить')),
+        m('h5', [
+          controller === this.info_.serial ?
+            m('i.fa.fa-home.mr-1.text-success') :
+            m(''),
+          `Контроллер ${controller}`,
+          m('button', {
+            class: 'btn btn-outline-dark float-right btn-sm',
+            onclick: () => { this.onSaveModifiedDevices(devices) }
+          }, 'Сохранить')
+        ]),
       ]),
       m('.card-body', this.createDevicesTable(devices))
     ])

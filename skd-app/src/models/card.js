@@ -3,44 +3,61 @@ import m from 'mithril'
 
 let loadedCards = []
 
+/**
+ * @class CardModel implementes access card
+ * @alias CardModel
+ */
 class CardModel {
+
+  /**
+   * @typedef CardModel.CardParameters
+   * @type {object}
+   * @property {number} code      - card code
+   * @property {number} privilege - card access privilege
+   * @property {string} comment   - card description string
+   * @property {string} user_uuid - card user
+   */
 
   /**
    * Load all cards from server. Loaded cards cached
    * @return {Promise<array<CardModel>>} promise with array of loaded cards or error
    */
   static loadAll() {
-    return m.request({
-      method: 'GET',
-      url: '/api/v1/cards'
-    }).then(data => {
-      loadedCards = []
-      data.forEach(item => {
-        loadedCards.push(new CardModel(item))
-      })
-      return loadedCards
+    return new Promise((resolve, reject) => {
+      m.request({ method: 'GET', url: '/api/v1/cards' })
+        .then(data => {
+          loadedCards = []
+          data.forEach(item => {
+            loadedCards.push(new CardModel(item))
+          })
+          resolve(loadedCards)
+        })
+        .catch(err => reject(err))
     })
   }
 
   /**
    * Load card from server by code
-   * @param  {integer} code card code
+   * @param  {number} code - card code
    * @return {Promise<CardModel>}      loaded card or error
    */
   static load(code) {
-    return m.request({
-      method: 'GET',
-      url: `/api/v1/cards/${code}`,
-      extract: xhr => { return { status: xhr.status, body: JSON.parse(xhr.responseText) } }
-    })
-    .then(res => {
-      if (res.status === 200) {
-        const loaded = new CardModel(res.body)
-        CardModel.addToLoaded(loaded)
-        return loaded
-      } else {
-        return Promise.reject(new Error(`Server responded with status: ${res.status}`))
-      }
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/cards/${code}`,
+        extract: xhr => { return { status: xhr.status, body: JSON.parse(xhr.responseText) } }
+      })
+      .then(res => {
+        if (res.status === 200) {
+          const loaded = new CardModel(res.body)
+          CardModel.addToLoaded(loaded)
+          resolve(loaded)
+        } else {
+          reject(new Error(`Server responded with status: ${res.status}`))
+        }
+      })
+      .catch(err => reject(err))
     })
   }
 
@@ -69,6 +86,10 @@ class CardModel {
     return loadedCards
   }
 
+  /**
+   * Create new card model instance
+   * @param {CardModel.CardParameters} data - card parameters
+   */
   constructor(data) {
     if (data) {
       this.code_ = data.code
@@ -130,26 +151,46 @@ class CardModel {
     }
   }
 
+  /**
+   * Add new card to system
+   * @return {Promise<CardModel>} promise with this
+   */
   create() {
-    return m.request({
-      method: 'POST',
-      url: '/api/v1/cards',
-      data: this.json()
-    }).then(() => {
-      CardModel.addToLoaded(this)
-      return this
+    return new Promise((resolve, reject) => {
+      m.request({ method: 'POST', url: '/api/v1/cards', data: this.json() })
+        .then(() => {
+          CardModel.addToLoaded(this)
+          resolve(this)
+        })
+        .catch(err => reject(err))
     })
   }
 
+  /**
+   * Save card data
+   * @return {Promise} empty promise
+   */
   save() {
-    return m.request({ method: 'PUT', url: `/api/v1/cards/${this.code_}`, data: this.json() })
+    return new Promise((resolve, reject) => {
+      m.request({ method: 'PUT', url: `/api/v1/cards/${this.code_}`, data: this.json() })
+        .then(() => resolve())
+        .catch(err => reject(err))
+    })
   }
 
+  /**
+   * Delete card from system
+   * @return {Promise} empty promise
+   */
   delete() {
-    return m.request({ method: 'DELETE', url: `/api/v1/cards/${this.code_}` })
+    return new Promise((resolve, reject) => {
+      m.request({ method: 'DELETE', url: `/api/v1/cards/${this.code_}` })
       .then(() => {
         loadedCards = loadedCards.filter(card => { return card.code !== this.code })
+        resolve()
       })
+      .catch(err => reject(err))
+    })
   }
 }
 

@@ -32,7 +32,7 @@ export default class LongList {
         m('li.list-group-item', m('.input-group', [
           m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
           m('input.form-control', {
-            type: 'text',
+            type: 'search',
             placeholder: 'Поиск',
             value: this.searchValue_,
             oninput: m.withAttr('value', value => {

@@ -77,8 +77,7 @@ class StaffModel {
   }
 
   /**
-   * Search for staff matching one of patterns:
-   * 1: surname*name*second_name*
+   * Search for staff matching the pattern: surname*name*second_name*
    * @param  {object} options - search parameters
    * @return {array<StaffModel>}         array of found employees
    */
@@ -125,6 +124,9 @@ class StaffModel {
     return loadedStaff
   }
 
+  /**
+   * Clear staff cache
+   */
   static clearLoaded() {
     loadedStaff = []
   }
@@ -152,40 +154,74 @@ class StaffModel {
     }
   }
 
+  /** @type {string} */
   get uuid() { return this.data_.uuid }
+  /** @type {string} */
   get name() { return this.data_.name }
+  /** @type {string} */
   get second_name() { return this.data_.second_name }
+  /** @type {string} */
   get surname() { return this.data_.surname }
+  /** @type {string} */
   get full_name() { return `${this.data_.surname} ${this.data_.name} ${this.data_.second_name}` }
+  /** @type {string} */
   get access_profile() { return this.data_.access_profile }
+  /** @type {string} */
   get access_point() { return this.data_.access_point }
+  /**
+   * @type {CardModel[]}
+   * @see CardModel
+   */
   get cards() { return this.data_.cards }
+  /** @type {boolean} */
   get checked() { return this.checked_ }
 
+  /** @type {string} */
   set uuid(newValue) { this.data_.uuid = newValue }
+  /** @type {string} */
   set name(newValue) { this.data_.name = newValue }
+  /** @type {string} */
   set second_name(newValue) { this.data_.second_name = newValue }
+  /** @type {string} */
   set surname(newValue) { this.data_.surname = newValue }
+  /** @type {string} */
   set full_name(newFullName) { [this.data_.surname, this.data_.second_name, this.data_.name] = newFullName.split(' ') }
+  /** @type {string} */
   set access_profile(newProfile) { this.data_.access_profile = newProfile }
+  /** @type {string} */
   set access_point(value) { this.data_.access_point = value }
+  /** @type {boolean} */
   set checked(value) { this.checked_ = value }
 
+  /**
+   * Get staff property (one of properties defined by user)
+   * @param  {string} name - property name (id)
+   * @return {string|number|undefined}      proprety value if defined
+   */
   getProperty(name) {
     return this.data_[name]
   }
 
+  /**
+   * Set staff property (one of properties defined by user)
+   * @param {string} name         - property name
+   * @param {string|number} value - property value
+   */
   setProperty(name, value) {
     this.data_[name] = value
   }
 
+  /**
+   * Delete property
+   * @param  {string} name - property name
+   */
   deleteProperty(name) {
     delete this.data_[name]
   }
 
   /**
    * Create new employee on server
-   * @return {Promise<null>} Empty promise or error
+   * @return {Promise} Empty promise or error
    */
   create() {
     return new Promise((resolve, reject) => {
@@ -206,45 +242,58 @@ class StaffModel {
 
   /**
    * Save employee data to server
-   * @return {Promise<null>} Empty promise or error
+   * @return {Promise} Empty promise or error
    */
   save() {
-    return m.request({
-      method: 'PUT',
-      url: `/api/v1/staff/${this.uuid}`,
-      timeout: 600000,
-      data: this.data_
-    }).then(() => {
-      return
-    }).catch(err => {
-      return Promise.reject(err)
+    return new Promise((resolve, reject) => {
+      return m.request({
+        method: 'PUT',
+        url: `/api/v1/staff/${this.uuid}`,
+        timeout: 600000,
+        data: this.data_
+      }).then(() => resolve()).catch(err => reject(err))
     })
   }
 
   /**
    * Delete employee from server
-   * @return {Promise<null>} Empty promise or error
+   * @return {Promise} empty promise or error
    */
   delete() {
     loadedStaff = loadedStaff.filter(employee => employee.uuid !== this.uuid)
-    return m.request({
-      method: 'DELETE',
-      url: `/api/v1/staff/${this.uuid}`,
-      timeout: 600000
-    }).then(() => { return Promise.resolve() })
-      .catch(err => { return Promise.reject(new Error(`Error deleting employee: ${err}`)) })
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'DELETE',
+        url: `/api/v1/staff/${this.uuid}`,
+        timeout: 600000
+      }).then(() => resolve()).catch(err => reject(err))
+    })
   }
 
+  /**
+   * Add card to employee
+   * @param {CardModel} card
+   * @see CardModel
+   */
   addCard(card) {
     this.data_.cards.push(card.code)
     card.user_uuid = this.uuid
   }
 
+  /**
+   * Remove card from user
+   * @param  {CardModel} card - card to remove
+   */
   removeCard(card) {
     this.data_.cards = this.data_.cards.filter(code => { return code !== card.code })
     card.user_uuid = ''
   }
 
+  /**
+   * Check if user has specified card
+   * @param  {CardModel}  code - card to check
+   * @return {Boolean}      has or not
+   */
   hasCard(code) {
     if (this.data_.cards.find(card => { return card === code })) {
       return true

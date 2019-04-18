@@ -1,3 +1,9 @@
+/**
+ * Staff property model implementation module
+ * @module models/staff-property
+ * @see StaffPropertyModel
+ */
+
 'use strict'
 import m from 'mithril'
 import genUuid from 'uuid/v1'
@@ -8,7 +14,7 @@ const valueTypes = ['string', 'integer', 'directory_entry']
  * @class StaffPropertyModel represents tunable staff property
  * @alias StaffPropertyModel
  */
-export default class StaffPropertyModel {
+class StaffPropertyModel {
 
   /**
    * Supported value types
@@ -182,3 +188,5 @@ export default class StaffPropertyModel {
     })
   }
 }
+
+export default StaffPropertyModel
