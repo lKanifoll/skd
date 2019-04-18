@@ -37,17 +37,28 @@ public:
   };
 
 public:
-  DevicePollEnumerator() = default;
-  virtual ~DevicePollEnumerator() = default;
+  DevicePollEnumerator()
+  {
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+    Mqtt.OnMessageCallback =
+        std::bind(&DevicePollEnumerator::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
+    Mqtt.OnConnectCallback = std::bind(&DevicePollEnumerator::MqttOnConnectCallback, this);
+  };
+  virtual ~DevicePollEnumerator()
+  {
+    Mqtt.unsubscribe(nullptr, CommandsTopic.c_str());
+    Mqtt.OnMessageCallback = 0;
+    Mqtt.OnConnectCallback = 0;
+  };
 
   void Init(const Json::Value& jsonDevList)
   {
-    DeviceList.clear();
+    std::list<Device> localDeviceList;
     if (RootEntry::Instance()->Settings().PollZeroDevice)
     {
       Device newDevice;
       newDevice.addr = 0;
-      DeviceList.push_back(newDevice);
+      localDeviceList.push_back(newDevice);
     }
 
     InitListFlag = true;
@@ -67,7 +78,7 @@ public:
             newDevice.delay = jsonDevList[idx]["delay"].asInt();
 
           if (newDevice.addr >= 0 && newDevice.addr <= 0x7F)
-            DeviceList.push_back(newDevice);
+            localDeviceList.push_back(newDevice);
         }
         catch (std::exception& e)
         {
@@ -75,16 +86,19 @@ public:
         }
       }
     }
+
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    std::swap(localDeviceList, DeviceList);
   }
 
   void Init()
   {
-    DeviceList.clear();
+    std::list<Device> localDeviceList;
     if (RootEntry::Instance()->Settings().PollZeroDevice)
     {
       Device newDevice;
       newDevice.addr = 0;
-      DeviceList.push_back(newDevice);
+      localDeviceList.push_back(newDevice);
     }
 
     InitListFlag = true;
@@ -106,6 +120,7 @@ public:
           throw std::runtime_error(std::string("SELECT reply error"));
       }
       freeReplyObject(redis_reply);
+      redis_reply = nullptr;
 
       redis_reply = reinterpret_cast<redisReply*>(redisCommand(redis_context, "KEYS *"));
       {
@@ -133,32 +148,43 @@ public:
             newDevice.addr = res;
             newDevice.delay = 0;
             if (newDevice.addr >= 0 && newDevice.addr <= 0x7F)
-              DeviceList.push_back(newDevice);
+              localDeviceList.push_back(newDevice);
           }
         }
       }
       freeReplyObject(redis_reply);
+      redis_reply = nullptr;
     }
     catch (std::exception& e)
     {
-      redisFree(redis_context);
+      ;
     }
 
-    redisFree(redis_context);
+    if (redis_reply)
+      freeReplyObject(redis_reply);
+
+    if (redis_context)
+      redisFree(redis_context);
+
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    std::swap(localDeviceList, DeviceList);
   }
 
   bool Empty() const
   {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
     return DeviceList.empty();
   }
 
   const Device& GetCurrDevice() const
   {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
     return DeviceList.front();
   };
 
   const Device& GetNextDevice()
   {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
     DeviceList.push_back(DeviceList.front());
     DeviceList.pop_front();
     return DeviceList.front();
@@ -185,6 +211,31 @@ public:
   };
 
 protected:
+  void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
+  {
+    PDEBUG(">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
+    if (topic == CommandsTopic)
+    {
+      try
+      {
+        std::string type = message["type"].asString();
+        if (type == "RELOAD HAL DEVICE LIST")
+        {
+          this->Init();
+        }
+      }
+      catch (std::exception& e)
+      {
+        PDEBUG("Error: %s\n", e.what());
+      }
+    }
+  }
+
+  void MqttOnConnectCallback()
+  {
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+  }
+
   int GetDeviceAddressByString(const std::string& addr)
   {
     try
@@ -211,7 +262,13 @@ private:
 
 private:
   std::list<Device> DeviceList;
+  mutable std::mutex DeviceListMutex;
+
   bool InitListFlag = false;
+
+  MqttClient Mqtt{Osdp::GetUuid(), true};
+
+  std::string CommandsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/config/set";
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -227,17 +284,14 @@ public:
 public:
   DeviceSearchEnumerator()
   {
-    Mqtt.connect_async("127.0.0.1");
-    Mqtt.loop_start();
-    Mqtt.subscribe(nullptr, DeviceSearchCommandsTopic.c_str());
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
     Mqtt.OnMessageCallback =
         std::bind(&DeviceSearchEnumerator::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
     Mqtt.OnConnectCallback = std::bind(&DeviceSearchEnumerator::MqttOnConnectCallback, this);
   };
   virtual ~DeviceSearchEnumerator()
   {
-    Mqtt.loop_stop(true);
-    Mqtt.unsubscribe(nullptr, DeviceSearchCommandsTopic.c_str());
+    Mqtt.unsubscribe(nullptr, CommandsTopic.c_str());
     Mqtt.OnMessageCallback = 0;
     Mqtt.OnConnectCallback = 0;
   };
@@ -266,7 +320,7 @@ public:
     }
 
     std::lock_guard<std::mutex> lk(DeviceListMutex);
-    DeviceList.swap(localDeviceList);
+    std::swap(localDeviceList, DeviceList);
   }
 
   void Release()
@@ -317,7 +371,7 @@ protected:
   void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
   {
     PDEBUG(">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
-    if (topic == DeviceSearchCommandsTopic)
+    if (topic == CommandsTopic)
     {
       try
       {
@@ -330,21 +384,20 @@ protected:
 
           if (Empty())
           {
-            newEvent["status"] = "STOPPED";
+            newEvent[ifName.c_str()]["status"] = "STOPPED";
           }
           else
           {
-            newEvent["status"] = "STARTED";
-            newEvent[ifName.c_str()]["start_addr"] = 1;
-            newEvent[ifName.c_str()]["stop_addr"] = 126;
+            newEvent[ifName.c_str()]["status"] = "STARTED";
+            newEvent[ifName.c_str()]["start_addr"] = LastSearch.StartAddr;
+            newEvent[ifName.c_str()]["stop_addr"] = LastSearch.StopAddr;
           }
 
           std::string NewMqttEvent = newEvent.toStyledString();
           if (NewMqttEvent.size())
           {
             PDEBUG("Send event: %s\n", NewMqttEvent.c_str());
-            Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(),
-                         2 /*QoS*/);
+            Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
           }
         };
 
@@ -356,10 +409,10 @@ protected:
         {
           if (!message[ifName.c_str()].empty())
           {
-            int startAddr = message[ifName.c_str()]["start_addr"].asInt();
-            int stopAddr = message[ifName.c_str()]["stop_addr"].asInt();
+            LastSearch.StartAddr = message[ifName.c_str()]["start_addr"].asInt();
+            LastSearch.StopAddr = message[ifName.c_str()]["stop_addr"].asInt();
 
-            this->Init(startAddr, stopAddr);
+            this->Init(LastSearch.StartAddr, LastSearch.StopAddr);
           }
           SendStatus();
         }
@@ -382,7 +435,7 @@ protected:
 
   void MqttOnConnectCallback()
   {
-    Mqtt.subscribe(nullptr, DeviceSearchCommandsTopic.c_str());
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
   }
 
 private:
@@ -397,12 +450,17 @@ private:
 
   bool InitListFlag = false;
 
-  MqttClient Mqtt{Osdp::GetUuid()};
+  MqttClient Mqtt{Osdp::GetUuid(), true};
 
-  std::string DeviceSearchEventsTopic =
-      std::string("/") + RootEntry::Instance()->Settings().MachineId + "/device_search/events";
-  std::string DeviceSearchCommandsTopic =
+  std::string EventsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/device_search/events";
+  std::string CommandsTopic =
       std::string("/") + RootEntry::Instance()->Settings().MachineId + "/device_search/commands";
+
+  struct
+  {
+    int StartAddr;
+    int StopAddr;
+  } LastSearch = {};
 };
 
 //-------------------------------------------------------------------------------------------------

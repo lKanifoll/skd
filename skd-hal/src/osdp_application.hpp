@@ -37,18 +37,11 @@ namespace Application
 class Base
 {
 public:
-  Base()
-  {
-    Mqtt.connect_async("127.0.0.1");
-    Mqtt.loop_start();
-  };
-  virtual ~Base()
-  {
-    Mqtt.loop_stop(true);
-  };
+  Base() = default;
+  virtual ~Base() = default;
 
 protected:
-  MqttClient Mqtt{GetUuid()};
+  MqttClient Mqtt{GetUuid(), true};
   std::string EventsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
   std::string CommandsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
   std::string DeviceSearchEventsTopic =

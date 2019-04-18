@@ -21,15 +21,25 @@
 class MqttClient : public mosqpp::mosquittopp
 {
 public:
-  MqttClient(const std::string& id = "")
+  MqttClient(const std::string& id = "", bool localAsync = false)
     : mosquittopp(id.c_str())
+    , IsLocalAsyncMode(localAsync)
   {
     mosqpp::lib_init();
+    if (IsLocalAsyncMode)
+    {
+      connect_async("127.0.0.1");
+      loop_start();
+    }
   }
 
   virtual ~MqttClient()
   {
-    mosqpp::lib_cleanup();
+    if (IsLocalAsyncMode)
+    {
+      loop_stop(true);
+    }
+    // mosqpp::lib_cleanup();
   }
 
   void on_connect(int rc) override
@@ -80,6 +90,7 @@ public:
 
 private:
   bool IsConnected = false;
+  bool IsLocalAsyncMode = false;
 };
 
 //-------------------------------------------------------------------------------------------------
