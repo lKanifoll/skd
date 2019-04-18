@@ -31,7 +31,7 @@ export default class DeviceList {
       // Navigation
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-4', [
         // Controllers select
-        m('.input-group.col-sm-3.my-2', [
+        m('.input-group.col-lg-3.my-2', [
           m('select.custom-select', {
             value: '',
             oninput: m.withAttr('value', value => {
@@ -52,7 +52,7 @@ export default class DeviceList {
         ]),
 
         // Name search
-        m('.input-group.col-sm-3.my-2', [
+        m('.input-group.col-lg-4.my-2', [
           m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
           m('input.form-control', {
             type: 'search',
