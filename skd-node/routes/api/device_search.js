@@ -42,9 +42,15 @@ client.on('message', (_topic, message) => {
       return
     }
 
-    // Send status to all the needy
-    if (event.type === 'STATUS') {
-      if (event.status === 'STOPPED' && currentSearch !== null) {
+    // Update current status
+    if (event.type === 'STATUS' && currentSearch !== null) {
+      if (event.if1) {
+        currentSearch.if1_status = event.if1.status
+      }
+      if (event.if2) {
+        currentSearch.if2_status = event.if2.status
+      }
+      if (currentSearch.if1_status === 'STOPPED' && currentSearch.if2_status === 'STOPPED' ) {
         clearTimeout(currentSearch.timer)
         currentSearch = null
       }
@@ -130,6 +136,8 @@ router.post('/', (req, res) => {
     timestamp: ts,
     if1: req.body.if1,
     if2: req.body.if2,
+    if1_status: req.body.if1 ? 'STARTED' : 'STOPPED',
+    if2_status: req.body.if2 ? 'STARTED' : 'STOPPED',
     timer: null
   }
 

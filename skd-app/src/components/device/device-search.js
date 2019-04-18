@@ -140,8 +140,8 @@ export default class DeviceSearch {
       .then(devices => {
         this.found_ = devices.map(device => {
           const model = new DeviceModel(device)
-          model.name = `Устройство ${device.address}`
-          model.subdevices.forEach(sub => sub.name = `${sub.type} ${sub.address}`)
+          model.name = model.name || `Устройство ${device.address}`
+          model.subdevices.forEach(sub => sub.name = sub.name || `${sub.type} ${sub.address}`)
           return model
         })
       })
