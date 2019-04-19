@@ -4,6 +4,7 @@ const intel = require('intel')
 const fs = require('fs')
 const StaffPropertiesModel = require(path.join(__dirname, '../nosql/staff-property'))
 
+let basePath = path.join(__dirname, '../swagger')
 const log = intel.getLogger('REST.SWAGGER-GENERATOR')
 
 const staffInternal = [
@@ -61,6 +62,8 @@ function propsToDsc(props, obj) {
 class SwaggerGenerator {
   static get STAFF_INTERNAL() { return staffInternal }
 
+  static set basePath(path) { basePath = path }
+
   static async generateStaff() {
     const props = await StaffPropertiesModel.readAll()
 
@@ -85,7 +88,7 @@ class SwaggerGenerator {
 
     try {
       const dmp = yaml.dump({ staff: staff, search_parameters: staffSearch })
-      fs.writeFileSync(path.join(__dirname, '../swagger/definitions/staff.yaml'), dmp)
+      fs.writeFileSync(path.join(basePath, 'definitions/staff.yaml'), dmp)
       log.info(`Successfully generated staff swagger definition`)
     } catch (err) {
       log.error(`Error dumping props to yaml: ${err.message}`)

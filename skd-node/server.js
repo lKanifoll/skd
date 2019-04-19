@@ -11,6 +11,7 @@ const request = require('request')
 const fs = require('fs')
 const https = require('https')
 const http = require('http')
+const getopt = require('node-getopt')
 
 require('events').EventEmitter.defaultMaxListeners = 25
 
@@ -34,6 +35,13 @@ const device_search = require(path.join(__dirname, 'routes/api/device_search'))
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
 const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
+const SwaggerGenerator = require(path.join(__dirname, './util/swagger-generator'))
+
+const opt = getopt.create([
+  ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
+  ['c', 'configure', 'generate swagger staff definition before server start'],
+  ['h', 'help', 'display this help']
+]).bindHelp().parseSystem()
 
 // Configure logging
 intel.basicConfig({
@@ -44,120 +52,126 @@ intel.basicConfig({
   },
   level: intel.ALL
 })
-
-// Configure pm2 io
-if (process.env.NODE_ENV !== 'test') {
-  const io = require('@pm2/io')
-  io.init({ transactions: true, http: true, metrics: { network: true } })
-}
-
-// Configure HTTPS
-const privateKey = fs.readFileSync(path.join(__dirname, 'cert/key.pem')).toString()
-const certificate = fs.readFileSync(path.join(__dirname, 'cert/cert.pem')).toString()
-
 const log = intel.getLogger('REST')
 const app = express()
-const middleware = new swagger.Middleware(app)
 
-// Schedule events cleanup
-const eventCleaner = require(path.join(__dirname, 'util/event-cleaner'))
-eventCleaner.armCleanupTimer()
+log.info(`Getting swagger definition from ${opt.options['swagger-path']}`)
+SwaggerGenerator.basePath = opt.options['swagger-path']
 
-// Init swagger
-middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
-  app.use(
-    middleware.metadata(),
-    middleware.CORS(),
-    middleware.files(),
-    middleware.parseRequest(),
-    middleware.validateRequest(),
-    middleware.files({ apiPath: '/api-docs' })
-  )
+async function startServer() {
+  if (opt.options.configure) {
+    await SwaggerGenerator.generateStaff()
+  }
 
-  app.use(express.static(path.join(__dirname, 'public')))
+  // Configure HTTPS
+  const privateKey = fs.readFileSync(path.join(__dirname, 'cert/key.pem')).toString()
+  const certificate = fs.readFileSync(path.join(__dirname, 'cert/cert.pem')).toString()
 
-  // Routings
-  app.use('/api/v1/staff', staff)
-  app.use('/api/v1/cards', cards)
-  app.use('/api/v1/devices', devices)
-  app.use('/api/v1/access_points', access_points)
-  app.use('/api/v1/access_profiles', access_profiles)
-  app.use('/api/v1/audit_events', (req, _res, next) => { req.EventModel = AuditEventModel; next() })
-  app.use('/api/v1/audit_events', events)
-  app.use('/api/v1/access_events', (req, _res, next) => { req.EventModel = AccessEventModel; next() })
-  app.use('/api/v1/access_events', events)
-  app.use('/api/v1/schedules', schedules)
-  app.use('/api/v1/info', info),
-  app.use('/api/v1/directories', directories)
-  app.use('/api/v1/staff_properties', staff_properties)
-  app.use('/api/v1/commands', commands),
-  app.use('/api/v1/images', images),
-  app.use('/api/v1/network', network),
-  app.use('/api/v1/date_time', date_time)
-  app.use('/api/v1/device_search', device_search)
+  const middleware = new swagger.Middleware(app)
 
-  // Error handling
-  app.use((err, _req, res, _next) => {
-    if (!err.status) {
-      err.status = 500
-    }
-    log.error(`Error with status ${err.status}: ${err.message}`)
-    res.status(err.status).json({ success: false, message: err.message })
-  })
+  // Schedule events cleanup
+  const eventCleaner = require(path.join(__dirname, 'util/event-cleaner'))
+  eventCleaner.armCleanupTimer()
 
-  // Load lua scripts to Redis
-  try {
-    const loaded = await LuaLoader.loadScripts(path.join(__dirname, './lua'))
-    Object.keys(loaded).forEach(item => {
-      log.debug(`${item} -> ${loaded[item]}`)
+  // Init swagger
+  middleware.init(path.join(opt.options['swagger-path'], 'swagger.yaml'), async () => {
+    app.use(
+      middleware.metadata(),
+      middleware.CORS(),
+      middleware.files(),
+      middleware.parseRequest(),
+      middleware.validateRequest(),
+      middleware.files({ apiPath: '/api-docs' })
+    )
+
+    app.use(express.static(path.join(__dirname, 'public')))
+
+    // Routings
+    app.use('/api/v1/staff', staff)
+    app.use('/api/v1/cards', cards)
+    app.use('/api/v1/devices', devices)
+    app.use('/api/v1/access_points', access_points)
+    app.use('/api/v1/access_profiles', access_profiles)
+    app.use('/api/v1/audit_events', (req, _res, next) => { req.EventModel = AuditEventModel; next() })
+    app.use('/api/v1/audit_events', events)
+    app.use('/api/v1/access_events', (req, _res, next) => { req.EventModel = AccessEventModel; next() })
+    app.use('/api/v1/access_events', events)
+    app.use('/api/v1/schedules', schedules)
+    app.use('/api/v1/info', info),
+    app.use('/api/v1/directories', directories)
+    app.use('/api/v1/staff_properties', staff_properties)
+    app.use('/api/v1/commands', commands),
+    app.use('/api/v1/images', images),
+    app.use('/api/v1/network', network),
+    app.use('/api/v1/date_time', date_time)
+    app.use('/api/v1/device_search', device_search)
+
+    // Error handling
+    app.use((err, _req, res, _next) => {
+      if (!err.status) {
+        err.status = 500
+      }
+      log.error(`Error with status ${err.status}: ${err.message}`)
+      res.status(err.status).json({ success: false, message: err.message })
     })
-  } catch (err) {
-    log.error(`Error loading LUA scripts to Redis: ${err.message}`)
-  }
 
-  let srv
-  let redirHttp
-  if (config.https) {
-     srv = https.createServer({ key: privateKey, cert: certificate }, app)
-     redirHttp = express()
-     redirHttp.get('*', (req, res) => { res.redirect('https://' + req.headers.host + req.url) })
-     redirHttp.listen(8080)
-  } else {
-    srv = http.createServer(app)
-  }
-
-  srv.listen(config.port, () => {
-    log.info(`Started server on port ${config.port}`)
-    app.emit('SkdStarted', srv)
-
-    let url = `https://localhost:${config.port}/api-docs`
-    if (!config.https) {
-      url = `http://localhost:${config.port}/api-docs`
+    // Load lua scripts to Redis
+    try {
+      const loaded = await LuaLoader.loadScripts(path.join(__dirname, './lua'))
+      Object.keys(loaded).forEach(item => {
+        log.debug(`${item} -> ${loaded[item]}`)
+      })
+    } catch (err) {
+      log.error(`Error loading LUA scripts to Redis: ${err.message}`)
     }
 
-    request({ url: url, rejectUnauthorized: false }, (err, res, body) => {
-      if (!err && res.statusCode === 200) {
-        log.info('Starting api docs UI')
-        app.use('/api-docs/ui', swaggerUi.serve, swaggerUi.setup(yamljs.parse(body)))
-      } else {
-        if (err) { log.error(`Could not start swagger api-doc UI: ${err}`) }
-        else { log.error(`Could not start swagger api-doc UI: responded with ${res.statusCode}`) }
+    let srv
+    let redirHttp
+    let httpSrv
+    if (config.https) {
+      srv = https.createServer({ key: privateKey, cert: certificate }, app)
+      redirHttp = express()
+      redirHttp.get('*', (req, res) => { res.redirect('https://' + req.headers.host + req.url) })
+      httpSrv = redirHttp.listen(8080)
+    } else {
+      srv = http.createServer(app)
+    }
+
+    srv.listen(config.port, () => {
+      log.info(`Started server on port ${config.port}`)
+      app.emit('SkdStarted', srv)
+
+      let url = `https://localhost:${config.port}/api-docs`
+      if (!config.https) {
+        url = `http://localhost:${config.port}/api-docs`
+      }
+
+      request({ url: url, rejectUnauthorized: false }, (err, res, body) => {
+        if (!err && res.statusCode === 200) {
+          log.info('Starting api docs UI')
+          app.use('/api-docs/ui', swaggerUi.serve, swaggerUi.setup(yamljs.parse(body)))
+        } else {
+          if (err) { log.error(`Could not start swagger api-doc UI: ${err}`) }
+          else { log.error(`Could not start swagger api-doc UI: responded with ${res.statusCode}`) }
+        }
+      })
+    })
+
+    srv.on('close', () => {
+      eventCleaner.disarmCleanupTimer()
+      process.emit('SkdClose')
+      log.info(`Closing server`)
+    })
+
+    process.on('CloseSkd', () => {
+      srv.close()
+      if (redirHttp) {
+        httpSrv.close()
       }
     })
   })
+}
 
-  srv.on('close', () => {
-    eventCleaner.disarmCleanupTimer()
-    process.emit('SkdClose')
-    log.info(`Closing server`)
-  })
-
-  process.on('CloseSkd', () => {
-    srv.close()
-    if (redirHttp) {
-      redirHttp.close()
-    }
-  })
-})
+startServer().catch(err => { log.critical(`Server startup error: ${err.message}`) })
 
 module.exports = app

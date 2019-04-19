@@ -6,6 +6,7 @@ staff:
     - surname
     - position
     - department
+    - age
     - city
     - uuid
     - access_point
@@ -44,14 +45,14 @@ staff:
     age:
       show_in_search: true
       type: integer
+      required: true
       display_name: Возраст
-      required: false
     car:
       show_in_search: true
       type: string
+      required: false
       display_name: Марка Авто
       value_directory: Авто из файла
-      required: false
     city:
       show_in_search: true
       type: string
