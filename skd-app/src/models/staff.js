@@ -144,7 +144,6 @@ class StaffModel {
         name: null,
         second_name: null,
         surname: null,
-        position: null,
         access_profile: '',
         access_point: '',
         cards: []
