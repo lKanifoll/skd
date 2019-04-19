@@ -21,17 +21,16 @@ export default class DirectoryEdit {
           m(`input.form-control#${this.id_}_dir_name`, {
             placeholder: 'Введите название',
             value: this.dir_.name,
-            oninput: m.withAttr('value', value => {
-              this.dir_.name = value
-              const cl = document.getElementById(`${this.id_}_dir_name`).classList
-              if (value) {
-                cl.remove('is-invalid')
-                cl.add('is-valid')
+            oninput: event => {
+              this.dir_.name = event.target.value
+              if (this.dir_.name) {
+                event.target.classList.remove('is-invalid')
+                event.target.classList.add('is-valid')
               } else {
-                cl.add('is-invalid')
-                cl.remove('is-valid')
+                event.target.classList.add('is-invalid')
+                event.target.classList.remove('is-valid')
               }
-            })
+            }
           }),
           m('.invalid-feedback', 'Должно быть указано имя'),
         ]),
@@ -91,10 +90,10 @@ export default class DirectoryEdit {
         rows: 10,
         placeholder: 'Введите значения: каждое значение с новой строки',
         value: this.dir_.values.join('\n'),
-        oninput: m.withAttr('value', value => {
-          this.dir_.values = value.split('\n'),
-          document.getElementById(`${this.id_}_dir_values`).classList.remove('is-invalid')
-        })
+        oninput: event => {
+          this.dir_.values = event.target.value.split('\n'),
+          event.target.classList.remove('is-invalid')
+        }
       }),
       m('.invalid-feedback', 'Значения могут быть только числовыми')
     ])

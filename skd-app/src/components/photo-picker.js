@@ -131,7 +131,7 @@ export default class PhotoPicker {
   }
 
   view() {
-    return m('photo_picker.mb-2', [
+    return m('photo_picker.mb-4', [
       m('#photo_status_container'),
       m('#photo_container', [
         this.createWebcamView()

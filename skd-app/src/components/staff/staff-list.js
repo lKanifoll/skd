@@ -170,7 +170,7 @@ class StaffList {
       m('.col-auto', [
         m('label', { for: 'surname', class: 'sr-only' }, 'Фамилия'),
         m('input.form-control.mb-2', {
-          type: 'text',
+          type: 'search',
           id: 'surname',
           placeholder: 'Фамилия',
           value: this.search_.surname,
@@ -180,7 +180,7 @@ class StaffList {
       m('.col-auto', [
         m('label', { for: 'name', class: 'sr-only' }, 'Имя'),
         m('input.form-control.mb-2', {
-          type: 'text',
+          type: 'search',
           id: 'name',
           placeholder: 'Имя',
           value: this.search_.name,
@@ -190,7 +190,7 @@ class StaffList {
       m('.col-auto', [
         m('label', { for: 'second_name', class: 'sr-only' }, 'Отчество'),
         m('input.form-control.mb-2', {
-          type: 'text',
+          type: 'search',
           placeholder: 'Отчество',
           value: this.search_.second_name,
           oninput: m.withAttr('value', value => { this.search_.second_name = value })

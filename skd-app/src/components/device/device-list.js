@@ -45,7 +45,7 @@ export default class DeviceList {
             }, `Текущий (${this.info_.serial})`),
             this.controllers_.map(controller => {
               if (controller !== this.info_.serial) {
-                return m('option', { value: controller, selected: this.selectedController_ === controller }, controller)
+                return m('option', { key: controller, value: controller, selected: this.selectedController_ === controller }, controller)
               }
             })
           ])
@@ -73,6 +73,14 @@ export default class DeviceList {
 
   oncreate() {
     m.mount(document.getElementById('device_list_status'), this.status_)
+
+    // Close opened device card
+    document.getElementById('device_list_container').addEventListener('click', event => {
+      if (this.selectedDevice_ !== null && event.target.closest('[device_table]') === null) {
+        this.selectedDevice_ = null
+        m.redraw()
+      }
+    })
 
     InfoModel.load()
       .then(info => {
@@ -223,7 +231,7 @@ export default class DeviceList {
   }
 
   createDevicesTable(devices) {
-    return m('table.table.table-hover', [
+    return m('table.table.table-hover', { device_table: true }, [
       m('thead', [
         m('tr', { onclick: () => { this.selectedDevice_ = null} }, [
           m('th', { scope: 'col' }, '#'),
@@ -239,15 +247,15 @@ export default class DeviceList {
           if (this.selectedDevice_ === device.uuid) {
             return m('td', {
               colspan: 6,
-              key: device.uuid,
+              key: 'td' + device.uuid,
               class: device.modifyed ? 'table-warning' : '',
             }, m('.card.shadow', m('.card-body', this.createDeviceInput(device))))
           } else {
             return m('tr', {
-              key: device.uuid,
+              key: 'tr_' + device.uuid,
               class: device.modifyed ? 'table-warning' : '',
               style: 'cursor: pointer',
-              onclick: () => { this.selectedDevice_ = device.uuid }
+              onclick: event => { this.selectedDevice_ = device.uuid; event.stopPropagation() }
             }, [
               m('th.align-middle', { scope: 'row' }, idx + 1),
               m('td.align-middle', device.address),
@@ -277,7 +285,7 @@ export default class DeviceList {
   }
 
   createControllerCard(controller, devices) {
-    return m('.card.mb-4.shadow', [
+    return m('.card.mb-4.shadow', { key: 'card_' + controller }, [
       m('.card-header', [
         m('h5', [
           controller === this.info_.serial ?

@@ -53,6 +53,11 @@ class SubdeviceModel {
   /** @type {string} */
   set access_point(value) { this.data_.access_point = value }
 
+  /**
+   * In supplied array of subdevices find subdevice with the same address and type
+   * @param  {SubdeviceModel[]} subdevices - array of subdevices to search in
+   * @return {number}            index of first equal subdevice or -1
+   */
   findEqual(subdevices) {
     for (let i = 0; i < subdevices.length; ++i) {
       if (this.address === subdevices[i].address && this.type === subdevices[i].type) {

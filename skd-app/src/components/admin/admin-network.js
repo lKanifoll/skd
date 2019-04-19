@@ -1,24 +1,15 @@
 'use strict'
 import m from 'mithril'
+import Status from '../status'
 
 export default class AdminNetwork {
   constructor() {
     this.config_ = {}
-  }
-
-  clearStatus() {
-    m.render(document.getElementById('admin_network_status'), null)
-  }
-
-  set success(message) {
-    m.render(document.getElementById('admin_network_status'), m('.alert.alert-success', { role: 'alert' }, message))
-  }
-
-  set error(message) {
-    m.render(document.getElementById('admin_network_status'), m('.alert.alert-danger', { role: 'alert' }, message))
+    this.status_ = new Status()
   }
 
   oncreate() {
+    m.mount(document.getElementById('admin_network_status'), this.status_)
     this.loadConfig()
   }
 
@@ -28,7 +19,7 @@ export default class AdminNetwork {
         this.config_ = config
       })
       .catch(err => {
-        this.error = `Не удалось получить сетевые настройки: ${err.message}`
+        this.status_.error = `Не удалось получить сетевые настройки: ${err.message}`
       })
   }
 
@@ -49,13 +40,13 @@ export default class AdminNetwork {
   }
 
   setConfig() {
-    this.clearStatus()
+    this.status_.clear()
 
     if (this.config_.dhcp) {
       this.setSpinner()
       m.request({ method: 'POST', url: '/api/v1/network', data: { dhcp: true } })
-        .then(() => { this.success = `Настройки успешно установелны`; this.clearSpinner() })
-        .catch(err => { this.error = `Ошибка: ${err.message}`; this.clearSpinner() })
+        .then(() => { this.status_.success = `Настройки успешно установелны`; this.clearSpinner() })
+        .catch(err => { this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner() })
       return
     }
 
@@ -91,8 +82,8 @@ export default class AdminNetwork {
     if (valid) {
       this.setSpinner()
       m.request({ method: 'POST', url: '/api/v1/network', data: this.config_ })
-        .then(() => { this.success = `Настройки успешно установелны`; this.clearSpinner() })
-        .catch(err => { this.error = `Ошибка: ${err.message}`; this.clearSpinner() })
+        .then(() => { this.status_.success = `Настройки успешно установелны`; this.clearSpinner() })
+        .catch(err => { this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner() })
     }
   }
 

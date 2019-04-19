@@ -8,7 +8,7 @@ export default {
     return m('devices_view', [
       m(Navigation, { path: 'device' }),
       m('br'),
-      m('div', { class: 'container' }, m(DeviceList))
+      m('#device_list_container', m('.container', m(DeviceList)))
     ])
   }
 }

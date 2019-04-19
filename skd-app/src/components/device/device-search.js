@@ -31,13 +31,108 @@ export default class DeviceSearch {
     this.status_ = new Status()
   }
 
-  set success(message) {
-    const e = document.getElementById('device_search_status')
-    m.render(e, null)
-    m.render(e, m('.alert.alert-success.alert-dismissable.fade.show', { role: 'alert' }, [
-      message,
-      m('button.close', { type: 'button', 'data-dismiss': 'alert' }, m('i.fa.fa-times'))
-    ]))
+  view() {
+    return m('device_search', {
+      onclick: event => {
+        if (this.selectedRow_ !== null && event.target.closest('#search_results') === null) {
+          this.selectedRow_ = null
+        }
+      }
+    }, [
+      m('#device_search_status'),
+
+      m('.row.justify-content-center', [
+        // Search params
+        m('.col-auto.mb-4', [
+
+          m('.card', [
+            m('.card-header', m('h4', 'Параметры поиска')),
+            // Interfaces parameters
+            m('ul.list-group.list-group-flush', [
+              m('li.list-group-item', this.createInterfaceForm(1)),
+              m('li.list-group-item', this.createInterfaceForm(2))
+            ]),
+            m('.card-footer', [
+              this.createSearchBtn(),
+              m('button.btn.btn-outline-danger.my-2#stop_btn', {
+                onclick: () => { this.stopSearch() },
+                disabled: !this.search_
+              }, m('i.fa.fa-times.mr-2'), 'Остановить поиск')
+            ])
+          ]) // card
+
+        ]), // col
+
+        // Search results
+        m('.col-auto', [
+          m('.card', { style: 'min-width: 720px' }, [
+            m('.card-header', m('h4', 'Результаты последнего поиска')),
+            m('.card-body', [
+              m('table.table.table-hover.text-center#search_results', [
+                m('thead', [
+                  m('tr', { onclick: () => { this.selectedRow_ = null } }, [
+                    m('th', { scope: 'col' }, '#'),
+                    m('th', { scope: 'col' }, 'Адрес'),
+                    m('th', { scope: 'col' }, 'Описание'),
+                    m('th', { scope: 'col' }, 'Периферия'),
+                    m('th', { scope: 'clo' }, 'Добавить')
+                  ])
+                ]),
+                m('tbody', [
+                  this.found_.map((device, idx) => {
+                    const added = this.devices_.find(item => item.address === device.address)
+                    let addedClass = ''
+                    let addedDsc = 'Добавлено'
+                    if (added) {
+                      if (device.isEqual(added)) {
+                        addedClass = 'table-success'
+                        addedDsc = 'Добавлено'
+                        device = added
+                      } else {
+                        addedClass = 'table-danger'
+                        addedDsc = 'Несоответствие'
+                      }
+                    }
+                    if (this.selectedRow_ === idx) {
+                      return m('tr', [
+                        m('td', {
+                          key: `device_search_item_${idx}`,
+                          colspan: 5,
+                          class: addedClass
+                        }, [
+                          m('.card.shadow', m('.card-body', this.createDeviceForm(device, added)))
+                        ])
+                      ])
+                    } else {
+                      return m(`tr`, {
+                        key: `device_search_item_${idx}`,
+                        class: addedClass,
+                        style: 'cursor: pointer',
+                        onclick: event => { this.selectedRow_ = idx; event.stopPropagation() }
+                      }, [
+                        m('th.align-middle', { scope: 'row' }, idx + 1),
+                        m('td.align-middle', device.address),
+                        m('td.align-middle', device.vendor),
+                        m('td.align-middle', device.subdevices.length),
+                        added ?
+                        m('td.align-middle', addedDsc)
+                        :
+                        m('td.align-middle.text-center', m('button.btn.btn-outline-success.btn-sm', {
+                          disabled: added || this.search_,
+                          onclick: e => { e.stopPropagation(); this.onAddDevice(device) }
+                        }, m('i.fa.fa-plus')))
+                      ])
+                    }
+                  })
+                ]) // tbody
+              ]) // table
+            ])
+          ]) // card
+
+        ]) // col
+
+      ]) // row
+    ])
   }
 
   requestSearchStatus() {
@@ -219,7 +314,7 @@ export default class DeviceSearch {
       value: iface[prop]
     }, [
       m('option', { value: null, selected: iface[prop] === null }, label),
-      addrs.map(addr => m('option', { key: addr, value: addr, selected: parseInt(addr, 10) === iface[prop] }, addr))
+      addrs.map(addr => m('option', { key: 'option_' + addr, value: addr, selected: parseInt(addr, 10) === iface[prop] }, addr))
     ])
   }
 
@@ -291,7 +386,7 @@ export default class DeviceSearch {
       ]),
       m('.card-title.my-2.font-weight-bold', 'Периферия'),
       device.subdevices.map(subdev => {
-        return m('.form-row.align-items-center', [
+        return m('.form-row.align-items-center', { key: 'form_' + subdev.addr }, [
           m('.col-lg.mr-2.my-1', [
             m('input.form-control', {
               type: 'text',
@@ -334,103 +429,5 @@ export default class DeviceSearch {
         disabled: this.search_,
         onclick: () => { this.onAddDevice(device) }
       }, m('i.fa.fa-plus'))]
-  }
-
-  view() {
-    return m('device_search', [
-      m('#device_search_status'),
-
-      m('.row.justify-content-center', [
-        // Search params
-        m('.col-auto.mb-4', [
-
-          m('.card', [
-            m('.card-header', m('h4', 'Параметры поиска')),
-            // Interfaces parameters
-            m('ul.list-group.list-group-flush', [
-              m('li.list-group-item', this.createInterfaceForm(1)),
-              m('li.list-group-item', this.createInterfaceForm(2))
-            ]),
-            m('.card-footer', [
-              this.createSearchBtn(),
-              m('button.btn.btn-outline-danger.my-2#stop_btn', {
-                onclick: () => { this.stopSearch() },
-                disabled: !this.search_
-              }, m('i.fa.fa-times.mr-2'), 'Остановить поиск')
-            ])
-          ]) // card
-
-        ]), // col
-
-        // Search results
-        m('.col-auto', [
-          m('.card', [
-            m('.card-header', m('h4', 'Результаты последнего поиска')),
-            m('.card-body', [
-              m('table.table.table-hover.text-center', { style: 'min-width: 720px' } , [
-                m('thead', [
-                  m('tr', { onclick: () => { this.selectedRow_ = null } }, [
-                    m('th', { scope: 'col' }, '#'),
-                    m('th', { scope: 'col' }, 'Адрес'),
-                    m('th', { scope: 'col' }, 'Описание'),
-                    m('th', { scope: 'col' }, 'Периферия'),
-                    m('th', { scope: 'clo' }, 'Добавить')
-                  ])
-                ]),
-                m('tbody', [
-                  this.found_.map((device, idx) => {
-                    const added = this.devices_.find(item => item.address === device.address)
-                    let addedClass = ''
-                    let addedDsc = 'Добавлено'
-                    if (added) {
-                      if (device.isEqual(added)) {
-                        addedClass = 'table-success'
-                        addedDsc = 'Добавлено'
-                        device = added
-                      } else {
-                        addedClass = 'table-danger'
-                        addedDsc = 'Несоответствие'
-                      }
-                    }
-                    if (this.selectedRow_ === idx) {
-                      return m('tr', [
-                        m('td', {
-                          key: `device_search_item_${idx}`,
-                          colspan: 5,
-                          class: addedClass
-                        }, [
-                          m('.card.shadow', m('.card-body', this.createDeviceForm(device, added)))
-                        ])
-                      ])
-                    } else {
-                      return m(`tr`, {
-                        key: `device_search_item_${idx}`,
-                        class: addedClass,
-                        style: 'cursor: pointer',
-                        onclick: () => { this.selectedRow_ = idx }
-                      }, [
-                        m('th.align-middle', { scope: 'row' }, idx + 1),
-                        m('td.align-middle', device.address),
-                        m('td.align-middle', device.vendor),
-                        m('td.align-middle', device.subdevices.length),
-                        added ?
-                        m('td.align-middle', addedDsc)
-                        :
-                        m('td.align-middle.text-center', m('button.btn.btn-outline-success.btn-sm', {
-                          disabled: added || this.search_,
-                          onclick: e => { e.stopPropagation(); this.onAddDevice(device) }
-                        }, m('i.fa.fa-plus')))
-                      ])
-                    }
-                  })
-                ]) // tbody
-              ]) // table
-            ])
-          ]) // card
-
-        ]) // col
-
-      ]) // row
-    ])
   }
 }

@@ -100,6 +100,11 @@ export default class AdminDateTime {
       }
 
       if (!ok) { return }
+    } else {
+      if (!this.config_.ntp_server) {
+        document.getElementById('ntp_server_input').classList.add('is-invalid')
+        return
+      }
     }
 
     this.config_.ntp = !this.manual_ && !dt
@@ -189,16 +194,15 @@ export default class AdminDateTime {
                 type: 'text',
                 disabled: !this.manual_,
                 value: this.timeStr_,
-                oninput: m.withAttr('value', value => {
+                oninput: event => {
                   this.clearClock()
-                  this.timeStr_ = value
-                  const e = document.getElementById('time_input')
-                  if (DateTime.fromFormat(value, 'HH:mm:ss').isValid) {
-                    e.classList.remove('is-invalid')
+                  this.timeStr_ = event.target.value
+                  if (DateTime.fromFormat(this.timeStr_, 'HH:mm:ss').isValid) {
+                    event.target.classList.remove('is-invalid')
                   } else {
-                    e.classList.add('is-invalid')
+                    event.target.classList.add('is-invalid')
                   }
-                })
+                }
               }),
               m('.invalid-feedback', 'Формат ввода: чч:мм:сс')
             ])
@@ -212,16 +216,15 @@ export default class AdminDateTime {
                 type: 'text',
                 disabled: !this.manual_,
                 value: this.dateStr_,
-                oninput: m.withAttr('value', value => {
+                oninput: event => {
                   this.clearClock()
-                  this.dateStr_ = value
-                  const e = document.getElementById('date_input')
-                  if (DateTime.fromFormat(value, 'dd.MM.yyyy').isValid) {
-                    e.classList.remove('is-invalid')
+                  this.dateStr_ = event.target.value
+                  if (DateTime.fromFormat(event.target.value, 'dd.MM.yyyy').isValid) {
+                    event.target.classList.remove('is-invalid')
                   } else {
-                    e.classList.add('is-invalid')
+                    event.target.classList.add('is-invalid')
                   }
-                })
+                }
               }),
               m('.invalid-feedback', 'Формат ввода: дд.мм.гггг')
             ])
@@ -256,9 +259,10 @@ export default class AdminDateTime {
               m('input.form-control#ntp_server_input', {
                 type: 'text',
                 value: this.config_.ntp_server,
-                oninput: m.withAttr('value', value => {
-                  this.config_.ntp_server = value
-                })
+                oninput: event => {
+                  this.config_.ntp_server = event.target.value
+                  event.target.classList.remove('is-invalid')
+                }
               })
             ])
           ])

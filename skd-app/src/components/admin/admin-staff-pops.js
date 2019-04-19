@@ -3,6 +3,7 @@ import m from 'mithril'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import CommandModel from '../../models/command'
+import Status from '../status'
 
 export default class AdminStaffProps {
   constructor() {
@@ -15,21 +16,13 @@ export default class AdminStaffProps {
 
     this.progress_ = 0
     this.timerId_ = null
-  }
 
-  clearStatus() {
-    m.render(document.getElementById('admin_staff_properties_status'), null)
-  }
-
-  set success(message) {
-    m.render(document.getElementById('admin_staff_properties_status'), m('.alert.alert-success', { role: 'alert' }, message))
-  }
-
-  set error(message) {
-    m.render(document.getElementById('admin_staff_properties_status'), m('.alert.alert-danger', { role: 'alert' }, message))
+    this.status_ = new Status()
   }
 
   oncreate() {
+    m.mount(document.getElementById('admin_staff_properties_status'), this.status_)
+
     StaffPropertyModel.loadAll()
       .then(props => {
         this.props_ = props
@@ -40,7 +33,7 @@ export default class AdminStaffProps {
         this.mountAllProps()
       })
       .catch(err => {
-        this.error = `Не удалось загрузить данные: ${err.message}`
+        this.status_.error = `Не удалось загрузить данные: ${err.message}`
       })
   }
 
@@ -115,7 +108,7 @@ export default class AdminStaffProps {
   async saveChanges() {
     if (!this.validateAll() ) { return }
 
-    this.clearStatus()
+    this.status_.clear()
     try {
       let promises = this.deleteProps_.map(prop => prop.delete())
       await Promise.all(promises)
@@ -135,9 +128,9 @@ export default class AdminStaffProps {
       this.deleteProps_ = []
       this.newProps_ = []
 
-      this.success = `Данные успешно сохранены`
+      this.status_.success = `Данные успешно сохранены`
     } catch (err) {
-      this.error = `Не удалось сохранить изменения: ${err.message}`
+      this.status_.error = `Не удалось сохранить изменения: ${err.message}`
     }
     this.mountAllProps()
   }
@@ -258,18 +251,18 @@ export default class AdminStaffProps {
 
   applyChanges() {
     CommandModel.sendCommand(CommandModel.APPLY_STAFF_PROPERTIES)
-    .then(() => {
-      m.render(document.getElementById('staff_props_progress'), m('.progress.mb-4', [
-            m('.progress-bar.bg-success', { role: 'progress', style: `width: ${this.progress_}%` })
-      ]))
+      .then(() => {
+        m.render(document.getElementById('staff_props_progress'), m('.progress.mb-4', [
+          m('.progress-bar.bg-success', { role: 'progress', style: `width: ${this.progress_}%` })
+        ]))
 
-      this.timerId_ = setTimeout(() => {
-        this.onProgress()
-      }, 100)
-    })
-    .catch(err => {
-      this.error = `Не удалось применить конфигурацию: ${err.message}`
-    })
+        this.timerId_ = setTimeout(() => {
+          this.onProgress()
+        }, 100)
+      })
+      .catch(err => {
+        this.status_.error = `Не удалось применить конфигурацию: ${err.message}`
+      })
   }
 
   onProgress() {
