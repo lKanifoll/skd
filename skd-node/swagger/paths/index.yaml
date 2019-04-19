@@ -62,3 +62,7 @@
   $ref: './device_search.yaml'
 /device_search/save:
   $ref: './device_search-save.yaml'
+/auth_users:
+  $ref: './auth_users.yaml'
+/auth_users/{login}:
+  $ref: './auth_users-login.yaml'

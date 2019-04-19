@@ -1,0 +1,62 @@
+get:
+  description: Get authorization user
+  parameters:
+    - in: path
+      name: login
+      type: string
+      required: true
+  responses:
+    200:
+      description: Successfully returned authorization user with specified login
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: User with specified login was not found
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
+
+put:
+  description: Udate authorization user data
+  parameters:
+    - in: path
+      name: login
+      type: string
+      required: true
+    - in: body
+      name: user
+      schema:
+        $ref: '../definitions/auth-user.yaml'
+  responses:
+    200:
+      description: Successfully updated authorization user data
+    404:
+      description: User with specified login was not found
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
+
+delete:
+  description: Delete authorization user
+  parameters:
+    - in: path
+      name: login
+      type: string
+      required: true
+  responses:
+    200:
+      description: Successfully delete authorization user
+    404:
+      description: User with specified login was not found
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'

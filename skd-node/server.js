@@ -31,6 +31,7 @@ const images = require(path.join(__dirname, 'routes/api/images'))
 const network = require(path.join(__dirname, 'routes/api/network'))
 const date_time = require(path.join(__dirname, 'routes/api/date_time'))
 const device_search = require(path.join(__dirname, 'routes/api/device_search'))
+const auth_users = require(path.join(__dirname, 'routes/api/auth_users'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -105,6 +106,7 @@ async function startServer() {
     app.use('/api/v1/network', network),
     app.use('/api/v1/date_time', date_time)
     app.use('/api/v1/device_search', device_search)
+    app.use('/api/v1/auth_users', auth_users)
 
     // Error handling
     app.use((err, _req, res, _next) => {
