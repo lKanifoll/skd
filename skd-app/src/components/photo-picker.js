@@ -18,7 +18,12 @@ export default class PhotoPicker {
   }
 
   set error(message) {
-    m.render(document.getElementById('photo_status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
+    const e = document.getElementById('photo_status_container')
+    m.render(e, null)
+    m.render(document.getElementById('photo_status_container'), m('.alert.alert-danger.alert-dismissable.fade.show', { role: 'alert' }, [
+      message,
+      m('button.close', { type: 'button', 'data-dismiss': 'alert' }, m('i.fa.fa-times'))
+    ]))
   }
 
   createWebcamView() {
@@ -126,7 +131,7 @@ export default class PhotoPicker {
   }
 
   view() {
-    return m('photo_picker.mb-2', [
+    return m('photo_picker.mb-4', [
       m('#photo_status_container'),
       m('#photo_container', [
         this.createWebcamView()

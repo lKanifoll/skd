@@ -1,7 +1,17 @@
+/**
+ * Directory model implementation module
+ * @module models/direcotry
+ * @see DirectoryModel
+ */
+
 'use strict'
 import m from 'mithril'
 
-export default class DirectoryModel {
+/**
+ * @class DirectoryModel represents directory model implementation
+ * @alias DirectoryModel
+ */
+class DirectoryModel {
   static loadAll() {
     return new Promise((resolve, reject) => {
       m.request({
@@ -111,3 +121,5 @@ export default class DirectoryModel {
   }
 
 }
+
+export default DirectoryModel

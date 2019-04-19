@@ -25,6 +25,7 @@ describe('all', () => {
   require(path.join(__dirname, './images'))
   require(path.join(__dirname, './network'))
   require(path.join(__dirname, './date_time'))
+  require(path.join(__dirname, './device_search'))
 
   after(done => {
     server.close(() => { done() })

@@ -7,7 +7,10 @@ const menus = [
     { name: 'Поиск', href: '/staff' },
     { name: 'Добавить', href: '/staff/add' }
   ] },
-  { path: 'devices', name: 'Устройства' },
+  { path: 'device', name: 'Устройства', submenus: [
+    { name: 'Редактировать', href: '/devices' },
+    { name: 'Поиск', href: '/devices/search' }
+  ] },
   { path: 'access_point', name: 'Точки прохода', submenus: [
     { name: 'Редактировать', href: '/access_points' },
     { name: 'Создать', href: '/access_points/add' }

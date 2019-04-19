@@ -1,8 +1,34 @@
+/**
+ * Device model module
+ * @module models/device
+ * @see DeviceModel
+ * @see SubdeviceModel
+ */
+
 'use strict'
 import m from 'mithril'
 import SubdeviceModel from './subdevice'
 
-export default class DeviceModel {
+/**
+ * @class DeviceModel represents device
+ * @alias DeviceModel
+ */
+class DeviceModel {
+  /**
+   * @typedef DeviceModel.DeviceParameters
+   * @type {object}
+   * @property {string} [uuid]                                      - device UUID
+   * @property {string} address                                     - device bus address
+   * @property {string} name                                        - device name
+   * @property {string} controller                                  - device host
+   * @property {string} [vendor]                                    - vendor specific string
+   * @property {SubdeviceModel.SubdeviceParameters[]} [subdevices]  - device subdevices array
+   */
+
+  /**
+   * Load all devices from server
+   * @return {Promise<DeviceModel[]>} promise with all system devices
+   */
   static loadAll() {
     return new Promise((resolve, reject) => {
       m.request({
@@ -19,9 +45,30 @@ export default class DeviceModel {
     })
   }
 
+  /**
+   * Load device by UUID
+   * @param  {string} uuid - device UUID
+   * @return {Promise<DeviceModel>}      promise with specified device
+   */
+  static load(uuid) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/devices/${uuid}`
+      })
+        .then(data => { resolve(new DeviceModel(data)) })
+        .catch(err => reject(err))
+    })
+  }
+
+  /**
+   * Create new device model from device parameters
+   * @param {DeviceModel.DeviceParameters} data - device parameters
+   */
   constructor(data) {
     this.data_ = data
     this.subdevices_ = []
+    this.modifyed_ = false
     if (data.subdevices) {
       this.subdevices_ = data.subdevices.map(subdev => new SubdeviceModel(subdev, this))
       this.subdevices_.sort((a, b) => {
@@ -33,27 +80,80 @@ export default class DeviceModel {
     }
   }
 
+  /** @type {string} */
   get uuid() { return this.data_.uuid }
+  /** @type {string} */
   get controller() { return this.data_.controller }
+  /** @type {string} */
   get address() { return this.data_.address }
+  /** @type {string} */
   get name() { return this.data_.name }
-  get description() { return `${this.data_.name} ${this.data_.address}`}
+  /** @type {string} */
+  get description() { return `${this.data_.name} ${this.data_.address}` }
+  /** @type {SubdeviceModel[]} */
   get subdevices() { return this.subdevices_ }
+  /** @type {string} */
+  get vendor() { return this.data_.vendor }
+  /** @type {boolean} */
+  get modifyed() { return this.modifyed_ }
 
+  /** @type {string} */
   set name(value) { this.data_.name = value }
+  /** @type {boolean} */
+  set modifyed(value) { this.modifyed_ = !!value }
 
+  /**
+   * Save device from device search results in system
+   * @return {Promise} empty promise
+   */
   save() {
     this.data_.subdevices = this.subdevices_.map(subdev => subdev.data)
 
-    return m.request({ method: 'PUT', url: `/api/v1/devices/${this.uuid}`, data: this.data_ })
-    .then(() => {
-      delete this.data_.subdevices
-      return Promise.resolve()
-    })
-    .catch(err => {
-      delete this.data_.subdevices
-      return Promise.reject(new Error(`Error saving device ${this.name} data: ${err}`))
+    return new Promise((resolve, reject) => {
+      m.request({ method: 'PUT', url: `/api/v1/devices/${this.uuid}`, data: this.data_ })
+      .then(() => {
+        delete this.data_.subdevices
+        resolve()
+      })
+      .catch(err => {
+        delete this.data_.subdevices
+        reject(err)
+      })
     })
   }
 
+  /**
+   * Remove device from system
+   * @return {Promise} empty promise
+   */
+  delete() {
+    return new Promise((resolve, reject) => {
+      m.request({ method: 'DELETE', url: `/api/v1/devices/${this.uuid}` })
+        .then(() => resolve())
+        .catch(err => reject(err))
+    })
+  }
+
+  /**
+   * Reload device data from server
+   * @return {Promise} empty promise
+   */
+  async reload() {
+    const model = await DeviceModel.load(this.uuid)
+    this.data_ = model.data_
+    this.subdevices_ = model.subdevices_
+    this.modifyed_ = false
+  }
+
+  isEqual(other) {
+    if (this.address !== other.address) { return false }
+    if (this.subdevices.length !== other.subdevices.length) { return false }
+    for (let sub of this.subdevices) {
+      if (sub.findEqual(other.subdevices) === -1) { return false }
+    }
+
+    return true
+  }
 }
+
+export default DeviceModel

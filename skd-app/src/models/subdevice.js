@@ -1,20 +1,72 @@
+/**
+ * Subdevice model implementation module
+ * @module models/subdevice
+ * @see SubdeviceModel
+ * @see DeviceModel
+ */
+
 'use strict'
 
-export default class SubdeviceModel {
+/**
+ * @class SubdeviceModel implements DeviceModel subdevice model
+ * @alias SubdeviceModel
+ */
+class SubdeviceModel {
+
+  /**
+   * @typedef SubdeviceModel.SubdeviceParameters
+   * @type {object}
+   * @property {string} address      - subdevice address (with deivce address prefix)
+   * @property {string} type         - subdevice type
+   * @property {string} name         - subdevice name
+   * @property {string} access_point - access point UUID of which subdevice is a part of
+   */
+
+  /**
+   * Create new subdevice model instance
+   * @param {SubdeviceModel.SubdeviceParameters} data   subdevice parameters
+   * @param {DeviceModel} device - reference to host device
+   */
   constructor(data, device) {
     this.data_ = data
     this.device_ = device
   }
 
+  /** @type {SubdeviceModel.SubdeviceParameters} */
   get data() { return this.data_ }
 
+  /** @type {string} */
   get id() { return `${this.device_.uuid}:${this.data_.address}` }
+  /** @type {string} */
   get type() { return this.data_.type }
+  /** @type {string} */
   get name() { return this.data_.name }
+  /** @type {string} */
   get address() { return this.data_.address }
+  /** @type {string} */
   get access_point() { return this.data_.access_point }
+  /** @type {string} */
   get description() { return `${this.device_.name} -> ${this.data_.name} (адрес ${this.data_.address})` }
 
+  /** @type {string} */
   set name(value) { this.data_.name = value }
+  /** @type {string} */
   set access_point(value) { this.data_.access_point = value }
+
+  /**
+   * In supplied array of subdevices find subdevice with the same address and type
+   * @param  {SubdeviceModel[]} subdevices - array of subdevices to search in
+   * @return {number}            index of first equal subdevice or -1
+   */
+  findEqual(subdevices) {
+    for (let i = 0; i < subdevices.length; ++i) {
+      if (this.address === subdevices[i].address && this.type === subdevices[i].type) {
+        return i
+      }
+    }
+
+    return -1
+  }
 }
+
+export default SubdeviceModel

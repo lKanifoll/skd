@@ -1,6 +1,7 @@
 /**
- * Access point model
+ * Access point model implementation model
  * @module models/access-point
+ * @see AccessPointModel
  */
 
 'use strict'
@@ -11,7 +12,7 @@ import uuid from 'uuid/v1'
  * Calss AccessPointModel represents access point
  * @alias AccessPointModel
  */
-export default class AccessPointModel {
+class AccessPointModel {
   /**
    * @typedef AccessPointModel.AccessPointParams
    * @type {object}
@@ -184,3 +185,5 @@ export default class AccessPointModel {
     this.data_.devices = this.data_.devices.filter(device => { return device !== id })
   }
 }
+
+export default AccessPointModel

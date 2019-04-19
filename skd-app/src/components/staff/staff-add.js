@@ -5,6 +5,7 @@ import StaffModel from '../../models/staff'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import PhotoPicker from '../photo-picker'
+import Status from '../status'
 
 export default class StaffForm {
   constructor() {
@@ -12,21 +13,12 @@ export default class StaffForm {
     this.props_ = []
     this.dirs_ = []
     this.photo_ = null
-  }
-
-  clearStatus() {
-    m.render(document.getElementById('staff_add_status'), null)
-  }
-
-  set error(message) {
-    m.render(document.getElementById('staff_add_status'), m('.alert.alert-danger', { role: 'alert' }, message))
-  }
-
-  set success(message) {
-    m.render(document.getElementById('staff_add_status'), m('.alert.alert-success', { role: 'alert' }, message))
+    this.status_ = new Status()
   }
 
   oncreate() {
+    m.mount(document.getElementById('staff_add_status'), this.status_)
+
     // Configure photo picker
     m.mount(document.getElementById('photo_picker_container'), { view: () => {
       return m(PhotoPicker, {
@@ -64,7 +56,7 @@ export default class StaffForm {
         })
       })
       .catch(err => {
-        this.error = `Не удалось загрузить данные: ${err.message}`
+        this.status_.error = `Не удалось загрузить данные: ${err.message}`
       })
   }
 
@@ -103,11 +95,12 @@ export default class StaffForm {
   }
 
   createEmployee() {
-    this.clearStatus()
+    this.status_.clear()
     if (!this.validate()) { return }
+
     this.employee_.create()
       .then(() => {
-        this.success = m(
+        this.status_.success = m(
           `a[href=/staff/${this.employee_.uuid}]`,
           { oncreate: m.route.link },
           `Сотрудник ${this.employee_.full_name} успешно добавлен`
@@ -121,7 +114,7 @@ export default class StaffForm {
         this.photo_ = null
       })
       .catch(err => {
-        this.error = `Ошибка при добавлении нового сотрудника: ${err.message}`
+        this.status_.error = `Ошибка при добавлении нового сотрудника: ${err.message}`
       })
   }
 
@@ -160,14 +153,14 @@ export default class StaffForm {
           type: 'text',
           value: this.employee_.getProperty(prop.name),
           placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязатльно для заполнения',
-          oninput: m.withAttr('value', value => {
-            document.getElementById(prop.id).classList.remove('is-invalid')
-            if (value === '') {
+          oninput: event => {
+            event.target.classList.remove('is-invalid')
+            if (event.target.value === '') {
               this.employee_.deleteProperty(prop.name)
             } else {
-              this.employee_.setProperty(prop.name, value)
+              this.employee_.setProperty(prop.name, event.target.value)
             }
-          })
+          }
         }),
         prop.type === 'integer' ?
           m('.invalid-feedback', `Введите число`)

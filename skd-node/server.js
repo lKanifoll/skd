@@ -12,7 +12,7 @@ const fs = require('fs')
 const https = require('https')
 const http = require('http')
 
-require('events').EventEmitter.defaultMaxListeners = 15
+require('events').EventEmitter.defaultMaxListeners = 25
 
 // Import routes
 const staff = require(path.join(__dirname, 'routes/api/staff'))
@@ -29,6 +29,7 @@ const commands = require(path.join(__dirname, 'routes/api/commands'))
 const images = require(path.join(__dirname, 'routes/api/images'))
 const network = require(path.join(__dirname, 'routes/api/network'))
 const date_time = require(path.join(__dirname, 'routes/api/date_time'))
+const device_search = require(path.join(__dirname, 'routes/api/device_search'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -93,6 +94,7 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
   app.use('/api/v1/images', images),
   app.use('/api/v1/network', network),
   app.use('/api/v1/date_time', date_time)
+  app.use('/api/v1/device_search', device_search)
 
   // Error handling
   app.use((err, _req, res, _next) => {
@@ -114,8 +116,12 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
   }
 
   let srv
+  let redirHttp
   if (config.https) {
      srv = https.createServer({ key: privateKey, cert: certificate }, app)
+     redirHttp = express()
+     redirHttp.get('*', (req, res) => { res.redirect('https://' + req.headers.host + req.url) })
+     redirHttp.listen(8080)
   } else {
     srv = http.createServer(app)
   }
@@ -146,7 +152,12 @@ middleware.init(path.join(__dirname, 'swagger/swagger.yaml'), async () => {
     log.info(`Closing server`)
   })
 
-  process.on('CloseSkd', () => { srv.close() })
+  process.on('CloseSkd', () => {
+    srv.close()
+    if (redirHttp) {
+      redirHttp.close()
+    }
+  })
 })
 
 module.exports = app

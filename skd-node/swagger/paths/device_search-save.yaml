@@ -1,0 +1,61 @@
+post:
+  description: Save device from search results to the system
+  parameters:
+    - in: body
+      name: device
+      required: true
+      schema:
+        type: object
+        required:
+          - address
+          - uuid
+          - name
+          - subdevices
+        properties:
+          address:
+            type: string
+            minLength: 1
+          uuid:
+            type: string
+            minLength: 36
+            maxLength: 36
+          name:
+            type: string
+            minLength: 1
+          subdevices:
+            description: Subdevices parameters to save
+            type: array
+            items:
+              type: object
+              required:
+                - address
+                - name
+              properties:
+                address:
+                  type: string
+                  minLength: 1
+                name:
+                  type: string
+                  minLength: 1
+
+  responses:
+    200:
+      description: Successfully added device from search results to the system
+      schema:
+        $ref: '../definitions/status.yaml'
+    409:
+      description: Device has already been added to the system
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified device is not in search results
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Invaid parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'

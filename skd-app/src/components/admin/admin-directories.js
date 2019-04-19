@@ -11,6 +11,44 @@ export default class AdminDirectories {
     this.newDir_ = new DirectoryModel()
   }
 
+  view() {
+    return m('admin_directories', [
+      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
+        m('.input-group.col-sm-3.my-2', [
+          m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
+          m('input.form-control', {
+            type: 'search',
+            placeholder: 'Поиск справочников',
+            oninput: m.withAttr('value', value => {
+              if (value) {
+                this.dirs_ = this.loadedDirs_.filter(dir => dir.name.toLocaleLowerCase().search(value.toLocaleLowerCase()) !== -1)
+              } else {
+                this.dirs_ = this.loadedDirs_
+              }
+            })
+          })
+        ])
+      ]),
+
+      m('br'),
+
+      m('#admin_directories_status'),
+
+      // Existing directories cards
+      m('.row', [
+        this.dirs_.map((_dir, idx) => {
+          return m(`.col-sm-auto#id_dir_${idx}`, { key: `dir_${idx}`}, [
+            this.createDirView(idx)
+          ])
+        }),
+      ]),
+
+      m('#directory_edit_form'),
+
+      m('br')
+    ])
+  }
+
   clearStatus() {
     m.render(document.getElementById('admin_directories_status'), null)
   }
@@ -111,43 +149,5 @@ export default class AdminDirectories {
         return this.createDirView(idx)
       }
     })
-  }
-
-  view() {
-    return m('admin_directories', [
-      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
-        m('.input-group.col-sm-3.my-2', [
-          m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
-          m('input.form-control', {
-            type: 'text',
-            placeholder: 'Поиск в справочниках',
-            oninput: m.withAttr('value', value => {
-              if (value) {
-                this.dirs_ = this.loadedDirs_.filter(dir => dir.name.toLocaleLowerCase().search(value.toLocaleLowerCase()) !== -1)
-              } else {
-                this.dirs_ = this.loadedDirs_
-              }
-            })
-          })
-        ])
-      ]),
-
-      m('br'),
-
-      m('#admin_directories_status'),
-
-      // Existing directories cards
-      m('.row', [
-        this.dirs_.map((_dir, idx) => {
-          return m(`.col-sm-auto#id_dir_${idx}`, { key: `dir_${idx}`}, [
-            this.createDirView(idx)
-          ])
-        }),
-      ]),
-
-      m('#directory_edit_form'),
-
-      m('br')
-    ])
   }
 }

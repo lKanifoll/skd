@@ -19,6 +19,7 @@ local params = cjson.decode(ARGV[1])
 redis.call('hset', key, 'name', params.name)
 
 params = cjson.decode(ARGV[2])
+params.vendor = redis.call('hget', key, 'vendor')
 for i, v in ipairs(params) do
   redis.call('hset', 'device_subdev:'..uuid..':'..v.address, 'name', v.name)
 end

@@ -29,11 +29,21 @@ export default class Employee {
   }
 
   set error(message) {
-    m.render(document.getElementById('status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
+    const e = document.getElementById('status_container')
+    m.render(e, null)
+    m.render(e, m('.alert.alert-danger.alert-dismissable.fade.show', { role: 'alert' }, [
+      message,
+      m('button.close', { type: 'button', 'data-dismiss': 'alert' }, m('i.fa.fa-times'))
+    ]))
   }
 
   set success(message) {
-    m.render(document.getElementById('status_container'), m('.alert.alert-success', { role: 'alert' }, message))
+    const e = document.getElementById('status_container')
+    m.render(e, null)
+    m.render(e, m('.alert.alert-success.alert-dismissable.fade.show', { role: 'alert' }, [
+      message,
+      m('button.close', { type: 'button', 'data-dismiss': 'alert' }, m('i.fa.fa-times'))
+    ]))
   }
 
   oncreate() {

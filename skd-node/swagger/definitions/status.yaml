@@ -1,9 +1,8 @@
-status:
-  type: object
-  required:
-  - success
-  properties:
-    success:
-      type: boolean
-    message:
-      type: string
+type: object
+required:
+- success
+properties:
+  success:
+    type: boolean
+  message:
+    type: string

@@ -1,11 +1,14 @@
 'use strict'
 import m from 'mithril'
 import Chart from 'chart.js'
+import InfoModel from '../../models/info'
+import Status from '../status'
 
 export default class Admin {
   constructor() {
     this.chart_ = null
     this.info_ = null
+    this.status_ = new Status()
   }
 
   drawChart(info) {
@@ -58,6 +61,7 @@ export default class Admin {
   }
 
   oncreate() {
+    m.mount(document.getElementById('admin_info_status'), this.status_)
     this.update()
   }
 
@@ -65,18 +69,19 @@ export default class Admin {
     const e = document.getElementById('load_chart')
     if (e) { m.render(e, null) }
 
-    m.request({
-      method: 'GET',
-      url: '/api/v1/info'
-    })
-    .then(info => {
-      if (!this.info_) {
+    this.status_.clear()
+    InfoModel.load()
+      .then(info => {
+        if (!this.info_) {
+          this.info_ = info
+          this.drawInfoCard()
+        }
         this.info_ = info
-        this.drawInfoCard()
-      }
-      this.info_ = info
-      this.drawChart(info)
-    })
+        this.drawChart(info)
+      })
+      .catch(err => {
+        this.status_.error = `Не удалось загрузить данные: ${err.message}`
+      })
   }
 
   onremove() {
@@ -129,6 +134,7 @@ export default class Admin {
 
   view() {
     return m('admin', [
+      m('#admin_info_status'),
       m('#info_card_container.mb-2'),
     ])
   }

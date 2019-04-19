@@ -1,0 +1,73 @@
+get:
+  description: Get last or current search results
+  responses:
+    200:
+      description: Successfully returned device search results
+      schema:
+        $ref: '../definitions/device-search-results.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
+
+post:
+  description: Send search command
+  parameters:
+    - in: body
+      required: true
+      schema:
+        type: object
+        required:
+          - command
+        properties:
+          command:
+            type: string
+            enum: [START, STOP]
+          if1:
+            description: RS485 interface 1
+            type: object
+            required:
+              - start_addr
+              - stop_addr
+            properties:
+              start_addr:
+                type: integer
+                minimum: 1
+                maximum: 126
+                description: Device RS485 address to start device search from (inclusive)
+              stop_addr:
+                description: Device RS485 address to stop device search at (inclusive)
+                type: integer
+                minimum: 1
+                maximum: 126
+          if2:
+            description: RS485 interface 1
+            type: object
+            required:
+              - start_addr
+              - stop_addr
+            properties:
+              start_addr:
+                type: integer
+                minimum: 1
+                maximum: 126
+                description: Device RS485 address to start device search from (inclusive)
+              stop_addr:
+                description: Device RS485 address to stop device search at (inclusive)
+                type: integer
+                minimum: 1
+                maximum: 126
+
+  responses:
+    200:
+      description: Command successfully applied
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Invalid parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'

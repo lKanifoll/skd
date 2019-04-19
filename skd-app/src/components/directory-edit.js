@@ -12,6 +12,46 @@ export default class DirectoryEdit {
     this.id_ = genUuid()
   }
 
+  view() {
+    return m('.card.mb-4', { class: this.editForm_ ? 'shadow-lg' : '' }, [
+      m('.card-header.h5', this.editForm_ ? this.dir_.name : 'Создать новый справочник'),
+      m('.card-body', [
+        m('.form-group', [
+          m('label', { for: `${this.id_}_dir_name` }, 'Название'),
+          m(`input.form-control#${this.id_}_dir_name`, {
+            placeholder: 'Введите название',
+            value: this.dir_.name,
+            oninput: event => {
+              this.dir_.name = event.target.value
+              if (this.dir_.name) {
+                event.target.classList.remove('is-invalid')
+                event.target.classList.add('is-valid')
+              } else {
+                event.target.classList.add('is-invalid')
+                event.target.classList.remove('is-valid')
+              }
+            }
+          }),
+          m('.invalid-feedback', 'Должно быть указано имя'),
+        ]),
+        m('.form-group', [
+          m('label', { for: `${this.id_}_dir_value_type` }, 'Тип значений'),
+          m(`select.form-control#${this.id_}_dir_value_type`,
+          {
+            value: this.dir_.value_type,
+            oninput: m.withAttr('value', value => this.dir_.value_type = value)
+          }, [
+            m('option', { value: 'string', selected: this.dir_.value_type === 'string' }, 'Строка'),
+            m('option', { value: 'integer', selected: this.dir_.value_type === 'integer' }, 'Целое число')
+          ])
+        ]),
+        m(`#${this.id_}_dir_load_from_file_container`, this.createFileInput()),
+        m(`#${this.id_}_dir_values_container`, this.createValuesInput()),
+        this.createButtons()
+      ])
+    ])
+  }
+
   createButtons() {
     if (this.editForm_) {
       return [
@@ -50,10 +90,10 @@ export default class DirectoryEdit {
         rows: 10,
         placeholder: 'Введите значения: каждое значение с новой строки',
         value: this.dir_.values.join('\n'),
-        oninput: m.withAttr('value', value => {
-          this.dir_.values = value.split('\n'),
-          document.getElementById(`${this.id_}_dir_values`).classList.remove('is-invalid')
-        })
+        oninput: event => {
+          this.dir_.values = event.target.value.split('\n'),
+          event.target.classList.remove('is-invalid')
+        }
       }),
       m('.invalid-feedback', 'Значения могут быть только числовыми')
     ])
@@ -84,46 +124,5 @@ export default class DirectoryEdit {
     }
 
     return ok
-  }
-
-  view() {
-    return m('.card.mb-4', { class: this.editForm_ ? 'shadow-lg' : '' }, [
-      m('.card-header.h5', this.editForm_ ? this.dir_.name : 'Создать новый справочник'),
-      m('.card-body', [
-        m('.form-group', [
-          m('label', { for: `${this.id_}_dir_name` }, 'Название'),
-          m(`input.form-control#${this.id_}_dir_name`, {
-            placeholder: 'Введите название',
-            value: this.dir_.name,
-            oninput: m.withAttr('value', value => {
-              this.dir_.name = value
-              const cl = document.getElementById(`${this.id_}_dir_name`).classList
-              if (value) {
-                cl.remove('is-invalid')
-                cl.add('is-valid')
-              } else {
-                cl.add('is-invalid')
-                cl.remove('is-valid')
-              }
-            })
-          }),
-          m('.invalid-feedback', 'Должно быть указано имя'),
-        ]),
-        m('.form-group', [
-          m('label', { for: `${this.id_}_dir_value_type` }, 'Тип значений'),
-          m(`select.form-control#${this.id_}_dir_value_type`,
-          {
-            value: this.dir_.value_type,
-            oninput: m.withAttr('value', value => this.dir_.value_type = value)
-          }, [
-            m('option', { value: 'string', selected: this.dir_.value_type === 'string' }, 'Строка'),
-            m('option', { value: 'integer', selected: this.dir_.value_type === 'integer' }, 'Целое число')
-          ])
-        ]),
-        m(`#${this.id_}_dir_load_from_file_container`, this.createFileInput()),
-        m(`#${this.id_}_dir_values_container`, this.createValuesInput()),
-        this.createButtons()
-      ])
-    ])
   }
 }

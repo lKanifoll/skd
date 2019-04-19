@@ -1,3 +1,9 @@
+/**
+ * Image model implementation module
+ * @module modules/image
+ * @see ImageModel
+ */
+
 'use strict'
 import m from 'mithril'
 
@@ -5,7 +11,7 @@ import m from 'mithril'
  * @class ImageModel implements image model implementation
  * @alias ImageModel
  */
-export default class ImageModel {
+class ImageModel {
 
   /**
    * @typedef ImageModel.ImageParameters
@@ -81,3 +87,5 @@ export default class ImageModel {
     })
   }
 }
+
+export default ImageModel
