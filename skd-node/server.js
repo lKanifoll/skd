@@ -37,6 +37,7 @@ const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
 const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
 const SwaggerGenerator = require(path.join(__dirname, './util/swagger-generator'))
+const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
 
 const opt = getopt.create([
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -126,6 +127,9 @@ async function startServer() {
     } catch (err) {
       log.error(`Error loading LUA scripts to Redis: ${err.message}`)
     }
+
+    // Default auth user
+    AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
 
     let srv
     let redirHttp

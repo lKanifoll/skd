@@ -66,3 +66,5 @@
   $ref: './auth_users.yaml'
 /auth_users/{login}:
   $ref: './auth_users-login.yaml'
+/login:
+  $ref: './login.yaml'

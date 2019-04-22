@@ -7,6 +7,7 @@ const server = require(path.join(__dirname, '../server'))
 const intel = require('intel')
 const config = require('config')
 const redis = require('redis')
+const AuthUserModel = require(path.join(__dirname, '../nosql/auth-user'))
 
 const should = chai.should()
 chai.use(chaiHttp)
@@ -43,12 +44,25 @@ const updateUserRet = {
 
 describe('auth_users', () => {
   before(done => {
-    db.flushdb(() => done())
+    db.flushdb(() => AuthUserModel.createDefault().then(() => done()))
   })
 
   after(done => {
     db.flushdb(() => {
       db.quit()
+      done()
+    })
+  })
+
+  it('should return default authorization user on /api/v1/auth_users GET', done => {
+    chai.request(server).get('/api/v1/auth_users').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.deep.equal({ login: 'admin', user: '', role: 'admin' })
       done()
     })
   })
@@ -100,6 +114,19 @@ describe('auth_users', () => {
       res.should.json
       res.body.should.be.a('object')
       res.body.should.deep.equal(updateUserRet)
+      done()
+    })
+  })
+
+  it('should delete authorization user on /api/v1/auth_users/<login> DELETE', done => {
+    chai.request(server).delete(`/api/v1/auth_users/${testUser.login}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
       done()
     })
   })

@@ -71,6 +71,7 @@ export default class StaffForm {
 
       if (prop.type === 'directory_entry' && prop.required && value) {
         const dir = this.dirs_.find(dir => dir.name === prop.value_directory)
+        if (dir && dir.type === 'integer') { prop.type = 'integer' }
         if (dir && dir.values.find(item => item === value) === undefined) {
           ok = false
         }

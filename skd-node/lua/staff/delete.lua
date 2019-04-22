@@ -24,6 +24,14 @@ for i, v in ipairs(cards) do
   redis.call('hset', v, 'user_uuid', '')
 end
 
+-- Detach authorzation user
+for i, v in ipairs(redis.call('lrange', 'auth_users_all', 0, -1)) do
+  local auth = 'auth_user:'..v
+  if redis.call('hget', auth, 'user') == uuid then
+    redis.call('hset', auth, 'user', '')
+  end
+end
+
 redis.call('lrem', 'staff_all', 1, uuid)
 redis.call('del', staffKey, tokenKey, KEYS[2], 'image:'..uuid)
 
