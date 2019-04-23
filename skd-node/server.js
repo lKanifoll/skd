@@ -144,9 +144,7 @@ async function startServer() {
     app.use('/api/v1/access_points', checkAuth, access_points)
     app.use('/api/v1/access_profiles', checkAuth, access_profiles)
     app.use('/api/v1/audit_events', checkAuth, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
-    // app.use('/api/v1/audit_events', checkAuth, events)
     app.use('/api/v1/access_events', checkAuth, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
-    // app.use('/api/v1/access_events', checkAuth, events)
     app.use('/api/v1/schedules', checkAuth, schedules)
     app.use('/api/v1/info', checkAuth, info),
     app.use('/api/v1/directories', checkAuth, directories)

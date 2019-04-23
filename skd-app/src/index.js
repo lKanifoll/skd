@@ -2,6 +2,7 @@
 import m from 'mithril'
 import 'bootstrap'
 import '../scss/custom.scss'
+import LoginView from './views/login'
 import CardsView from './views/cards'
 import CardView from './views/card'
 import StaffView from './views/staff'
@@ -22,6 +23,7 @@ import AdminView from './views/admin'
 import DeviceSearchView from './views/devices-search'
 
 m.route(document.body, '/cards', {
+  '/login': LoginView,
   '/cards': CardsView,
   '/cards/:code': CardView,
   '/staff': StaffView,

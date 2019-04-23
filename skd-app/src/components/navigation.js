@@ -1,7 +1,8 @@
 'use strict'
 import m from 'mithril'
+import AuthService from '../services/auth'
 
-const menus = [
+const adminMenus = [
   { path: 'card', name: 'Карты' },
   { path: 'staff', name: 'Персонал', submenus: [
     { name: 'Поиск', href: '/staff' },
@@ -26,10 +27,21 @@ const menus = [
   { path: 'admin', name: 'Администрирование' }
 ]
 
+const userMenus = adminMenus
+
 export default class Navigation {
   view(vnode) {
+
+    let menus = [{ path: 'login', name: 'Авторизация' }]
+
+    if (AuthService.getAuthInfo().login) {
+      if (AuthService.getAuthInfo().role !== 'admin') {
+        menus = userMenus
+      } else { menus = adminMenus }
+    }
+
     return m('nav', { class: 'navbar navbar-expand-lg navbar-dark bg-dark' }, [
-      m(`a[href=/]`, { class: 'navbar-brand', oncreate: () => { m.route.link } }, 'SKD'),
+      m('span', { class: 'navbar-brand' }, 'SKD'),
       m('button', { class: 'navbar-toggler', type: 'button', 'data-toggle': 'collapse', 'data-target':'#navbarContent' }, [
         m('span', { class: 'navbar-toggler-icon' })
       ]),
@@ -57,7 +69,14 @@ export default class Navigation {
           } else {
             return m('li', { class: realClass }, m('a', { id: `path#${idx}`, class: 'nav-link', href: `#!/${menu.path}` }, menu.name))
           }
-        }))
+        })),
+
+        // Logout
+        AuthService.token ?
+          m('button.btn.btn-link.btn-sm.text-white', {
+            onclick: () => { AuthService.logout(); m.route.set('/login') }
+          }, 'Выйти')
+        : m('')
       )
     ])
   }

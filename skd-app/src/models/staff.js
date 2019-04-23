@@ -1,6 +1,7 @@
 'use strict'
 import m from 'mithril'
 import uuid from 'uuid/v1'
+import AuthService from '../services/auth'
 
 let loadedStaff = []
 
@@ -37,18 +38,14 @@ class StaffModel {
         method: 'GET',
         url: `/api/v1/staff/${uuid}`,
         timeout: 600000,
-        extract: xhr => { return { status: xhr.status, body: xhr.responseText } }
-      }).then(res => {
-        if (res.status === 200) {
-          const employee = new StaffModel(JSON.parse(res.body))
+        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+      })
+        .then(data => {
+          const employee = new StaffModel(data)
           StaffModel.addToLoaded(employee)
           resolve(employee)
-        } else {
-          reject(new Error(`Server responded with unexpected status ${res.status}`))
-        }
-      }).catch(err => {
-        reject(new Error(`${JSON.parse(err.message).message}`))
-      })
+        })
+        .catch(err => reject(err))
     })
   }
 
@@ -61,7 +58,8 @@ class StaffModel {
       m.request({
         method: 'GET',
         url: '/api/v1/staff',
-        timeout: 600000
+        timeout: 600000,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` }
       })
       .then(data => {
         loadedStaff = []
@@ -91,7 +89,8 @@ class StaffModel {
         url: '/api/v1/staff',
         timeout: 600000,
         data: options,
-        extract: xhr => { return { status: xhr.status, body: xhr.responseText } }
+        extract: xhr => { return { status: xhr.status, body: xhr.responseText } },
+        headers: { 'Authorization': `Bearer ${AuthService.token}` }
       })
       .then(res => {
         if (res.status === 200 ) {
@@ -229,7 +228,8 @@ class StaffModel {
         url: '/api/v1/staff',
         useBody: true,
         timeout: 600000,
-        data: this.data_
+        data: this.data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` }
       }).then(() => {
         StaffModel.addToLoaded(this)
         resolve()
@@ -249,7 +249,8 @@ class StaffModel {
         method: 'PUT',
         url: `/api/v1/staff/${this.uuid}`,
         timeout: 600000,
-        data: this.data_
+        data: this.data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` }
       }).then(() => resolve()).catch(err => reject(err))
     })
   }
@@ -264,7 +265,8 @@ class StaffModel {
       m.request({
         method: 'DELETE',
         url: `/api/v1/staff/${this.uuid}`,
-        timeout: 600000
+        timeout: 600000,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` }
       }).then(() => resolve()).catch(err => reject(err))
     })
   }

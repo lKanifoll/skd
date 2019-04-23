@@ -1,5 +1,6 @@
 'use strict'
 import m from 'mithril'
+import AuthService from '../services/auth'
 
 let loadedCards = []
 
@@ -24,7 +25,7 @@ class CardModel {
    */
   static loadAll() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'GET', url: '/api/v1/cards' })
+      m.request({ method: 'GET', url: '/api/v1/cards', headers: { 'Authorization': `Bearer ${AuthService.token}` } })
         .then(data => {
           loadedCards = []
           data.forEach(item => {
@@ -46,7 +47,8 @@ class CardModel {
       m.request({
         method: 'GET',
         url: `/api/v1/cards/${code}`,
-        extract: xhr => { return { status: xhr.status, body: JSON.parse(xhr.responseText) } }
+        extract: xhr => { return { status: xhr.status, body: JSON.parse(xhr.responseText) } },
+        headers: { 'Authorization': `Bearer ${AuthService.token}` }
       })
       .then(res => {
         if (res.status === 200) {
@@ -157,7 +159,12 @@ class CardModel {
    */
   create() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'POST', url: '/api/v1/cards', data: this.json() })
+      m.request({
+        method: 'POST',
+        url: '/api/v1/cards',
+        data: this.json(),
+        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+      })
         .then(() => {
           CardModel.addToLoaded(this)
           resolve(this)
@@ -172,7 +179,12 @@ class CardModel {
    */
   save() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'PUT', url: `/api/v1/cards/${this.code_}`, data: this.json() })
+      m.request({
+        method: 'PUT',
+        url: `/api/v1/cards/${this.code_}`,
+        data: this.json(),
+        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+      })
         .then(() => resolve())
         .catch(err => reject(err))
     })
@@ -184,7 +196,11 @@ class CardModel {
    */
   delete() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'DELETE', url: `/api/v1/cards/${this.code_}` })
+      m.request({
+        method: 'DELETE',
+        url: `/api/v1/cards/${this.code_}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+      })
       .then(() => {
         loadedCards = loadedCards.filter(card => { return card.code !== this.code })
         resolve()

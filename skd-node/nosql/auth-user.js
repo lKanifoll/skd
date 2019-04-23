@@ -112,10 +112,7 @@ class AuthUserModel {
     const user = await Util.readModel(db, `auth_user:${login}`, AuthUserModel, 'authorization user')
     if (!user) { return null }
 
-    const test = new AuthUserModel({ login, password })
-    await test.makeCredentials()
-
-    if (test.password !== user.password) {
+    if (makeHash(password, user.salt) !== user.password) {
       throw new RequestError(401, 'Authorization failed')
     }
 

@@ -7,6 +7,7 @@
 'use strict'
 import m from 'mithril'
 import genUuid from 'uuid/v1'
+import AuthService from '../services/auth'
 
 const valueTypes = ['string', 'integer', 'directory_entry']
 
@@ -44,7 +45,8 @@ class StaffPropertyModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: '/api/v1/staff_properties'
+        url: '/api/v1/staff_properties',
+        headers: { 'Authorization': `Bearer ${AuthService.token}` }
       })
         .then(data => {
           resolve(data.map(prop => {
@@ -69,7 +71,8 @@ class StaffPropertyModel {
       m.request({
         method: 'POST',
         url: '/api/v1/staff_properties',
-        data: props.map(prop => prop.data_)
+        data: props.map(prop => prop.data_),
+        headers: { 'Authorization': `Bearer ${AuthService.token}` }
       })
         .then(() => {
           props.forEach(prop => {
@@ -169,7 +172,11 @@ class StaffPropertyModel {
    */
   delete() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'DELETE', url: `/api/v1/staff_properties/${this.name}` })
+      m.request({
+        method: 'DELETE',
+        url: `/api/v1/staff_properties/${this.name}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+      })
         .then(() => { resolve() })
         .catch(err => { reject(err) })
     })
@@ -182,7 +189,12 @@ class StaffPropertyModel {
   save() {
     const name = this.serverName_ || this.name
     return new Promise((resolve, reject) => {
-      m.request({ method: 'PUT', url: `/api/v1/staff_properties/${name}`, data: this.data_ })
+      m.request({
+        method: 'PUT',
+        url: `/api/v1/staff_properties/${name}`,
+        data: this.data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+       })
         .then(() => { this.serverName_ = this.name; resolve() })
         .catch(err => { reject(err) })
     })
