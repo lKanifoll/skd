@@ -12,6 +12,9 @@ const fs = require('fs')
 const https = require('https')
 const http = require('http')
 const getopt = require('node-getopt')
+const passport = require('passport')
+const JwtStrategy = require('passport-jwt').Strategy
+const ExtractJwt = require('passport-jwt').ExtractJwt
 
 require('events').EventEmitter.defaultMaxListeners = 25
 
@@ -32,6 +35,7 @@ const network = require(path.join(__dirname, 'routes/api/network'))
 const date_time = require(path.join(__dirname, 'routes/api/date_time'))
 const device_search = require(path.join(__dirname, 'routes/api/device_search'))
 const auth_users = require(path.join(__dirname, 'routes/api/auth_users'))
+const login = require(path.join(__dirname, 'routes/api/login'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -60,6 +64,33 @@ const app = express()
 log.info(`Getting swagger definition from ${opt.options['swagger-path']}`)
 SwaggerGenerator.basePath = opt.options['swagger-path']
 
+// Configure passport
+passport.use(new JwtStrategy({
+  jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+  secretOrKey: 'chaosphere'
+}, (jwtPayload, done) => {
+  AuthUserModel.findById(jwtPayload.login)
+    .then(user => {
+      if (user) {
+        log.verbose(`Successfully authorized as ${jwtPayload.login}`)
+        return done(null, user)
+      }
+
+      const message = `Try to log in as non-existant user ${jwtPayload.login}!`
+      log.warning(message)
+      return done(new RequestError(401, message), false)
+    })
+    .catch(err => {
+      const message = `Error getting authorization user ${jwtPayload.login} from db: ${err.message}`
+      log.error(message)
+      return done(new Error(message), false)
+    })
+}))
+passport.serializeUser((user, done) => done(null, user.login))
+passport.deserializeUser((login, done) => {
+  AuthUserModel.findById(login).then(user => done(null, user)).catch(err => done(err, false))
+})
+
 async function startServer() {
   if (opt.options.configure) {
     await SwaggerGenerator.generateStaff()
@@ -86,34 +117,50 @@ async function startServer() {
       middleware.files({ apiPath: '/api-docs' })
     )
 
+    // Static files
     app.use(express.static(path.join(__dirname, 'public')))
 
+    // Passport authentication
+    app.use(passport.initialize())
+
+    // Check authorization middleware
+    let checkAuth = (req, res, next) => {
+      passport.authenticate('jwt', { session: false }, (err, user) => {
+        if (err) { res.status(err.status || 500).json({ success: false, messsage: err.message }) }
+
+        if (user) { return next() }
+        else { res.status(401).json({ success: false, message: 'Unauthorized' }) }
+      })(req, res, next)
+    }
+    if (process.env.NODE_ENV === 'test') {
+      checkAuth = (_req, _res, next) => { next() }
+    }
+
     // Routings
-    app.use('/api/v1/staff', staff)
-    app.use('/api/v1/cards', cards)
-    app.use('/api/v1/devices', devices)
-    app.use('/api/v1/access_points', access_points)
-    app.use('/api/v1/access_profiles', access_profiles)
-    app.use('/api/v1/audit_events', (req, _res, next) => { req.EventModel = AuditEventModel; next() })
-    app.use('/api/v1/audit_events', events)
-    app.use('/api/v1/access_events', (req, _res, next) => { req.EventModel = AccessEventModel; next() })
-    app.use('/api/v1/access_events', events)
-    app.use('/api/v1/schedules', schedules)
-    app.use('/api/v1/info', info),
-    app.use('/api/v1/directories', directories)
-    app.use('/api/v1/staff_properties', staff_properties)
-    app.use('/api/v1/commands', commands),
-    app.use('/api/v1/images', images),
-    app.use('/api/v1/network', network),
-    app.use('/api/v1/date_time', date_time)
-    app.use('/api/v1/device_search', device_search)
-    app.use('/api/v1/auth_users', auth_users)
+    app.use('/api/v1/login', login)
+    app.use('/api/v1/cards', checkAuth, cards)
+    app.use('/api/v1/staff', checkAuth, staff)
+    app.use('/api/v1/devices', checkAuth, devices)
+    app.use('/api/v1/access_points', checkAuth, access_points)
+    app.use('/api/v1/access_profiles', checkAuth, access_profiles)
+    app.use('/api/v1/audit_events', checkAuth, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
+    // app.use('/api/v1/audit_events', checkAuth, events)
+    app.use('/api/v1/access_events', checkAuth, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
+    // app.use('/api/v1/access_events', checkAuth, events)
+    app.use('/api/v1/schedules', checkAuth, schedules)
+    app.use('/api/v1/info', checkAuth, info),
+    app.use('/api/v1/directories', checkAuth, directories)
+    app.use('/api/v1/staff_properties', checkAuth, staff_properties)
+    app.use('/api/v1/commands', checkAuth, commands),
+    app.use('/api/v1/images', checkAuth, images),
+    app.use('/api/v1/network', checkAuth, network),
+    app.use('/api/v1/date_time', checkAuth, date_time)
+    app.use('/api/v1/device_search', checkAuth, device_search)
+    app.use('/api/v1/auth_users', checkAuth, auth_users)
 
     // Error handling
     app.use((err, _req, res, _next) => {
-      if (!err.status) {
-        err.status = 500
-      }
+      err.status = err.status || 500
       log.error(`Error with status ${err.status}: ${err.message}`)
       res.status(err.status).json({ success: false, message: err.message })
     })

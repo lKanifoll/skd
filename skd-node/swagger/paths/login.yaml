@@ -21,13 +21,22 @@ post:
       schema:
         type: object
         required:
-          - login
+          - user
           - token
         properties:
-          login:
-            type: string
-          token:
+          user:
             type: object
+            required:
+              - login
+              - role
+            properties:
+              login:
+                type: string
+              role:
+                type: string
+                enum: [admin, user]
+          token:
+            type: string
     401:
       description: Bad login/password pair
       schema:

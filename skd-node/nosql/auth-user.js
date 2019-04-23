@@ -59,7 +59,7 @@ class AuthUserModel {
    * @return {Promise} empty promise
    */
   static async createDefault() {
-    const user = new AuthUserModel({ login: 'admin', password: 'admin', user: '',  role: 'admin' })
+    const user = new AuthUserModel({ login: 'admin', password: 'abc12345', user: '',  role: 'admin' })
     await user.makeCredentials()
 
     return new Promise((resolve, reject) => {
@@ -100,6 +100,28 @@ class AuthUserModel {
     delete model.data_.password
 
     return model
+  }
+
+  /**
+   * Find user and authorize it if found
+   * @param  {string}  login    - user login
+   * @param  {string}  password - password
+   * @return {Promise<AuthUserModel>}          authorized user model instance
+   */
+  static async findAndAuth(login, password) {
+    const user = await Util.readModel(db, `auth_user:${login}`, AuthUserModel, 'authorization user')
+    if (!user) { return null }
+
+    const test = new AuthUserModel({ login, password })
+    await test.makeCredentials()
+
+    if (test.password !== user.password) {
+      throw new RequestError(401, 'Authorization failed')
+    }
+
+    delete user.data_.salt
+    delete user.data_.password
+    return user
   }
 
   /**
