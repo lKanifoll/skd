@@ -17,7 +17,7 @@ class CardList {
     this.status_.clear()
     CardModel.loadAll()
       .then(cards => {
-        const promises = cards.map(async (card) => {
+        const promises = cards.map(async card => {
           if (card.user_uuid) {
             try {
               const employee = await StaffModel.load(card.user_uuid)
@@ -31,6 +31,7 @@ class CardList {
       })
       .then(cards => {
         this.cards_ = cards
+        m.redraw()
       })
       .catch(err => {
         this.status_.error = err.message
