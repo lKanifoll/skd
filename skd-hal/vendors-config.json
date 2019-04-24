@@ -74,6 +74,14 @@
       "name": "RUBEZH",
       "devices": [
         {
+          "model": 0,
+          "version": 1,
+          "name": "Internal OSDP Proxy Controller",
+          "config": {
+            "subdevices": []
+          }
+        },
+        {
           "model": 1,
           "version": 1,
           "name": "OSDP-Wiegand Converter",
@@ -100,20 +108,6 @@
                 "name": "Lock 2"
               }
             ]
-          }
-        }
-      ]
-    },
-    {
-      "oui": "40:F4:13",
-      "name": "RUBEZH",
-      "devices": [
-        {
-          "model": 0,
-          "version": 1,
-          "name": "Internal OSDP Proxy Controller",
-          "config": {
-            "subdevices": []
           }
         }
       ]
