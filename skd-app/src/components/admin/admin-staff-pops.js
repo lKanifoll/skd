@@ -33,6 +33,7 @@ export default class AdminStaffProps {
         this.mountAllProps()
       })
       .catch(err => {
+        if (err.status == 401) { m.route.set('login'); return }
         this.status_.error = `Не удалось загрузить данные: ${err.message}`
       })
   }
@@ -130,6 +131,7 @@ export default class AdminStaffProps {
 
       this.status_.success = `Данные успешно сохранены`
     } catch (err) {
+      if (err.status == 401) { m.route.set('login'); return }
       this.status_.error = `Не удалось сохранить изменения: ${err.message}`
     }
     this.mountAllProps()
@@ -261,6 +263,7 @@ export default class AdminStaffProps {
         }, 100)
       })
       .catch(err => {
+        if (err.status == 401) { m.route.set('login'); return }
         this.status_.error = `Не удалось применить конфигурацию: ${err.message}`
       })
   }

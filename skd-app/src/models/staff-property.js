@@ -8,6 +8,7 @@
 import m from 'mithril'
 import genUuid from 'uuid/v1'
 import AuthService from '../services/auth'
+import Util from '../util'
 
 const valueTypes = ['string', 'integer', 'directory_entry']
 
@@ -46,7 +47,8 @@ class StaffPropertyModel {
       m.request({
         method: 'GET',
         url: '/api/v1/staff_properties',
-        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
         .then(data => {
           resolve(data.map(prop => {
@@ -72,7 +74,8 @@ class StaffPropertyModel {
         method: 'POST',
         url: '/api/v1/staff_properties',
         data: props.map(prop => prop.data_),
-        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
         .then(() => {
           props.forEach(prop => {
@@ -175,7 +178,8 @@ class StaffPropertyModel {
       m.request({
         method: 'DELETE',
         url: `/api/v1/staff_properties/${this.name}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
         .then(() => { resolve() })
         .catch(err => { reject(err) })
@@ -193,7 +197,8 @@ class StaffPropertyModel {
         method: 'PUT',
         url: `/api/v1/staff_properties/${name}`,
         data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
        })
         .then(() => { this.serverName_ = this.name; resolve() })
         .catch(err => { reject(err) })

@@ -9,12 +9,13 @@ export default {
     return m('cards_view', [
       m(Navigation, { path: 'card' }),
       m('br'),
-      m('div', { class: 'container' }, [
-        m('div', { class: 'row' }, [
-          m('div', { class: 'col' }, m(CardList)),
-          m('div', { class: 'col' }, m(CardForm))
+      m('.container', [
+        m('.row', [
+          m('.col.mb-4', m(CardList)),
+          m('.col', m(CardForm))
         ])
-      ])
+      ]),
+      m('br')
     ])
   }
 }

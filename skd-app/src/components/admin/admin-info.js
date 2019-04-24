@@ -80,6 +80,7 @@ export default class Admin {
         this.drawChart(info)
       })
       .catch(err => {
+        if (err.status === 401) { m.route.set('login'); return }
         this.status_.error = `Не удалось загрузить данные: ${err.message}`
       })
   }

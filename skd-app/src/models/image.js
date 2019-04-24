@@ -6,6 +6,8 @@
 
 'use strict'
 import m from 'mithril'
+import Util from '../util'
+import AuthService from '../services/auth'
 
 /**
  * @class ImageModel implements image model implementation
@@ -27,7 +29,12 @@ class ImageModel {
    */
   static load(uuid) {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'GET', url: `/api/v1/images/${uuid}` })
+      m.request({
+        method: 'GET',
+        url: `/api/v1/images/${uuid}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
         .then(image => {
           resolve(new ImageModel(image))
         })
@@ -57,7 +64,13 @@ class ImageModel {
    */
   create() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'POST', url: '/api/v1/images', data: this.data_ })
+      m.request({
+        method: 'POST',
+        url: '/api/v1/images',
+        data: this.data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
         .then(() => resolve())
         .catch(err => reject(err))
     })
@@ -69,7 +82,13 @@ class ImageModel {
    */
   save() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'PUT', url: `/api/v1/images/${this.uuid}`, data: this.data_ })
+      m.request({
+        method: 'PUT',
+        url: `/api/v1/images/${this.uuid}`,
+        data: this.data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
         .then(() => resolve())
         .catch(err => reject(err))
     })
@@ -81,7 +100,12 @@ class ImageModel {
    */
   delete() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'DELETE', url: `/api/v1/images/${this.uuid}` })
+      m.request({
+        method: 'DELETE',
+        url: `/api/v1/images/${this.uuid}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
         .then(() => resolve())
         .catch(err => reject(err))
     })

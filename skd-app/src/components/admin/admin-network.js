@@ -1,6 +1,8 @@
 'use strict'
 import m from 'mithril'
 import Status from '../status'
+import Util from '../../util'
+import AuthService from '../../services/auth'
 
 export default class AdminNetwork {
   constructor() {
@@ -14,11 +16,17 @@ export default class AdminNetwork {
   }
 
   loadConfig() {
-    m.request({ method: 'GET', url: '/api/v1/network' })
+    m.request({
+      method: 'GET',
+      url: '/api/v1/network',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
       .then(config => {
         this.config_ = config
       })
       .catch(err => {
+        if (err.status === 401) { m.route.set('login'); return }
         this.status_.error = `Не удалось получить сетевые настройки: ${err.message}`
       })
   }
@@ -44,9 +52,18 @@ export default class AdminNetwork {
 
     if (this.config_.dhcp) {
       this.setSpinner()
-      m.request({ method: 'POST', url: '/api/v1/network', data: { dhcp: true } })
+      m.request({
+        method: 'POST',
+        url: '/api/v1/network',
+        data: { dhcp: true },
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
         .then(() => { this.status_.success = `Настройки успешно установелны`; this.clearSpinner() })
-        .catch(err => { this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner() })
+        .catch(err => {
+          if (err.status == 401) { m.route.set('login'); return }
+          this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner()
+        })
       return
     }
 
@@ -81,9 +98,20 @@ export default class AdminNetwork {
 
     if (valid) {
       this.setSpinner()
-      m.request({ method: 'POST', url: '/api/v1/network', data: this.config_ })
-        .then(() => { this.status_.success = `Настройки успешно установелны`; this.clearSpinner() })
-        .catch(err => { this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner() })
+      m.request({
+        method: 'POST',
+        url: '/api/v1/network',
+        data: this.config_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(() => {
+          this.status_.success = `Настройки успешно установелны`; this.clearSpinner()
+        })
+        .catch(err => {
+          if (err.status == 401) { m.route.set('login'); return }
+          this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner()
+        })
     }
   }
 

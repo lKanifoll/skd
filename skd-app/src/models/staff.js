@@ -1,7 +1,8 @@
 'use strict'
 import m from 'mithril'
-import uuid from 'uuid/v1'
+import genUuid from 'uuid/v1'
 import AuthService from '../services/auth'
+import Util from '../util'
 
 let loadedStaff = []
 
@@ -38,7 +39,8 @@ class StaffModel {
         method: 'GET',
         url: `/api/v1/staff/${uuid}`,
         timeout: 600000,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
         .then(data => {
           const employee = new StaffModel(data)
@@ -59,7 +61,8 @@ class StaffModel {
         method: 'GET',
         url: '/api/v1/staff',
         timeout: 600000,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
       .then(data => {
         loadedStaff = []
@@ -89,29 +92,18 @@ class StaffModel {
         url: '/api/v1/staff',
         timeout: 600000,
         data: options,
-        extract: xhr => { return { status: xhr.status, body: xhr.responseText } },
-        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
       .then(res => {
-        if (res.status === 200 ) {
-          const data = JSON.parse(res.body)
-          loadedStaff = []
-          data.forEach(employee => {
-            loadedStaff.push(new StaffModel(employee))
-          })
-          resolve(loadedStaff)
-        } else {
-          alert(`${res.body}`)
-          let message = 'Unknown error'
-          if (res.body.message) {
-            message = res.body.message
-          }
-          reject(new Error(`Error searching for staff: ${message}`))
-        }
+        const data = JSON.parse(res.body)
+        loadedStaff = []
+        data.forEach(employee => {
+          loadedStaff.push(new StaffModel(employee))
+        })
+        resolve(loadedStaff)
       })
-      .catch(err => {
-        reject(new Error(`Error making search request: ${JSON.parse(err.message).message}`))
-      })
+      .catch(err => reject(err))
     })
   }
 
@@ -137,18 +129,14 @@ class StaffModel {
   constructor(data) {
     this.checked_ = false
 
-    if (!data) {
-      this.data_ = {
-        uuid: uuid(),
-        name: null,
-        second_name: null,
-        surname: null,
-        access_profile: '',
-        access_point: '',
-        cards: []
-      }
-    } else {
-      this.data_ = data
+    this.data_ = data || {
+      uuid: genUuid(),
+      name: null,
+      second_name: null,
+      surname: null,
+      access_profile: '',
+      access_point: '',
+      cards: []
     }
   }
 
@@ -229,13 +217,12 @@ class StaffModel {
         useBody: true,
         timeout: 600000,
         data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       }).then(() => {
         StaffModel.addToLoaded(this)
         resolve()
-      }).catch(err => {
-        reject(err)
-      })
+      }).catch(err => reject(err))
     })
   }
 
@@ -250,7 +237,8 @@ class StaffModel {
         url: `/api/v1/staff/${this.uuid}`,
         timeout: 600000,
         data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       }).then(() => resolve()).catch(err => reject(err))
     })
   }
@@ -266,7 +254,8 @@ class StaffModel {
         method: 'DELETE',
         url: `/api/v1/staff/${this.uuid}`,
         timeout: 600000,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` }
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       }).then(() => resolve()).catch(err => reject(err))
     })
   }

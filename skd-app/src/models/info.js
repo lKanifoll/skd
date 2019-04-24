@@ -6,6 +6,8 @@
 
 'use strict'
 import m from 'mithril'
+import Util from '../util'
+import AuthService from '../services/auth'
 
 /**
  * @class InfoModel represents server description model
@@ -31,7 +33,12 @@ class InfoModel {
    */
   static load() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'GET', url: '/api/v1/info' })
+      m.request({
+        method: 'GET',
+        url: '/api/v1/info',
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
         .then(info => resolve(new InfoModel(info)))
         .catch(err => reject(err))
     })

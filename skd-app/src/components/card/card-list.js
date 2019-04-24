@@ -13,6 +13,11 @@ class CardList {
     this.status_ = new Status()
   }
 
+  oncreate() {
+    m.mount(document.getElementById('card_list_status_container'), this.status_)
+    this.update()
+  }
+
   update() {
     this.status_.clear()
     CardModel.loadAll()
@@ -34,7 +39,8 @@ class CardList {
         m.redraw()
       })
       .catch(err => {
-        this.status_.error = err.message
+        if (err.status === 401) { m.route.set('/login') }
+        else { this.status_.error = err.message }
       })
   }
 
@@ -51,8 +57,9 @@ class CardList {
   }
 
   view() {
-    return m('CardList', [
+    return m('card_list', [
       m('#card_list_status_container'),
+      m('button.btn.btn-outline-dark.btn-block.mb-4', { onclick: () => { this.update() } }, m('i.fa.fa-refresh')),
       m('table.table.table-hover.table-sm', [
         m('thead', { class: 'thead-dark' }, m('tr', theads.map((thead, idx) => { return m('th', { key: `thead#${idx}`, scop: 'col' }, thead) }))),
         m('tbody', this.cards_.map((card, idx) => {
@@ -72,15 +79,8 @@ class CardList {
             }, m('i.fa.fa-trash')))
           ])
         }))
-      ]),
-      m('br'),
-      m('button.btn.btn-outline-dark', { onclick: () => { this.update() } }, 'Обновить')
+      ])
     ])
-  }
-
-  oncreate() {
-    m.mount(document.getElementById('card_list_status_container'), this.status_)
-    this.update()
   }
 }
 

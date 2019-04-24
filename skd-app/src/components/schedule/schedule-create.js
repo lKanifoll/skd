@@ -3,6 +3,7 @@ import m from 'mithril'
 import ScheduleModel from '../../models/schedule'
 import { DateTime } from 'luxon'
 import genUuid from 'uuid/v1'
+import Status from '../status'
 
 const templates = ['5/2', '2/2', '1/3', '']
 
@@ -36,6 +37,7 @@ export default class ScheduleCreate {
 
     this.selectFromTo_ = ''
     this.manualSelect_ = true
+    this.status_ = new Status()
   }
 
   init() {
@@ -46,6 +48,8 @@ export default class ScheduleCreate {
   }
 
   oncreate() {
+    m.mount(document.getElementById('schedule_status_container'), this.status_)
+
     if (this.editForm_) {
       ScheduleModel.loadById(m.route.param('uuid'))
         .then(schedule => {
@@ -53,21 +57,10 @@ export default class ScheduleCreate {
           this.init()
         })
         .catch(err => {
-          this.error = err.message
+          if (err.status === 401) { m.route.set('/login'); return }
+          this.status_.error = err.message
         })
     }
-  }
-
-  clearStatus() {
-    m.render(document.getElementById('schedule_status_container'), null)
-  }
-
-  set success(message) {
-    m.render(document.getElementById('schedule_status_container'), m('.alert.alert-success', { role: 'alert' }, message))
-  }
-
-  set error(message) {
-    m.render(document.getElementById('schedule_status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
   }
 
   createWeekRow(date, month) {
@@ -86,7 +79,6 @@ export default class ScheduleCreate {
           }
         }
 
-
         const savedDay = date.day
         const savedMonth = date.month
         const ret = m('td', {
@@ -95,13 +87,9 @@ export default class ScheduleCreate {
           class: cls,
           style: this.manualSelect_ || this.selectFromTo_ !== '' ? { cursor: 'pointer' } : {},
           'date-day': `${date.day}.${date.month}`,
-          onmouseenter: m.withAttr('id', id => {
-            document.getElementById(id).classList.add('bg-light')
-          }),
-          onmouseleave: m.withAttr('id', id => {
-            document.getElementById(id).classList.remove('bg-light')
-          }),
-          onclick: month !== date.month ? () => {} : m.withAttr('date-day', (day) => {
+          onmouseenter: event => event.target.classList.add('bg-light'),
+          onmouseleave: event => event.target.classList.remove('bg-light'),
+          onclick: month !== date.month ? () => {} : m.withAttr('date-day', day => {
             if (this.manualSelect_) {
               const calendar = this.schedule_.getCalendar(this.selectedYear_)
               if (calendar[day] === '0') {
@@ -288,36 +276,39 @@ export default class ScheduleCreate {
   }
 
   createSchedule() {
-    this.clearStatus()
+    this.status_.clear()
     this.schedule_.create()
       .then(() => {
-        this.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+        this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
         this.schedule_ = new ScheduleModel()
       })
       .catch(err => {
-        this.error = `Не удалось сохранить расписание: ${err.message}`
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Не удалось сохранить расписание: ${err.message}`
       })
   }
 
   saveSchedule() {
-    this.clearStatus()
+    this.status_.clear()
     this.schedule_.save()
       .then(() => {
-        this.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+        this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
       })
       .catch(err => {
-        this.error = `Не удалось сохранить расписание: ${err.message}`
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Не удалось сохранить расписание: ${err.message}`
       })
   }
 
   deleteSchedule() {
-    this.clearStatus()
+    this.status_.clear()
     this.schedule_.delete()
       .then(() => {
         m.route.set('/schedules')
       })
       .catch(err => {
-        this.error = err.message
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = err.message
       })
   }
 

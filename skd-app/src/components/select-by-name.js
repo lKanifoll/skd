@@ -5,8 +5,8 @@ import genUuid from 'uuid/v1'
 export default class SelectByName {
   constructor(vnode) {
     this.Model_ = vnode.attrs.Model
-    this.onSelectCb_ = vnode.attrs.on_select_cb
-    this.onErrorCb_ = vnode.attrs.on_error_cb
+    this.onSelectCb_ = vnode.attrs.on_select_cb || (() => {})
+    this.onErrorCb_ = vnode.attrs.on_error_cb || (() => {})
     this.selectedUuid_ = vnode.attrs.selected_uuid
     this.label_ = vnode.attrs.label
     this.selected_ = null
@@ -26,9 +26,7 @@ export default class SelectByName {
         })
       })
       .catch(err => {
-        if (onErrorCb_) {
-          this.onErrorCb_(new Error(`Не удалось загрузить данные: ${err}`))
-        }
+        this.onErrorCb_(err)
       })
   }
 

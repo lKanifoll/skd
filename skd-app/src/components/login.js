@@ -21,7 +21,6 @@ export default class Login {
       document.getElementById('login').classList.add('is-invalid')
       ok = false
     }
-
     if (this.password_.length < 8) {
       document.getElementById('password').classList.add('is-invalid')
       ok = false
@@ -48,7 +47,7 @@ export default class Login {
         } else {
           this.status_.error = `Ошибка авторизации: ${err.status} ${err.message}`
         }
-        btn.removeAttribute('disabled', false)
+        btn.removeAttribute('disabled')
         m.render(btn, 'Войти')
       })
   }
@@ -59,34 +58,37 @@ export default class Login {
         m('.card-header.bg-dark.text-white.shadow', m('h4.text-center', 'Авторизация')),
         m('.card-body', [
           m('#login_status'),
+          m('form#login_form', { onsubmit: event => { event.preventDefault(); this.login() } }, [
+            // Login
+            m('.form-group', [
+              m('label', { for: 'login' }, 'Имя пользователя'),
+              m('input.form-control#login', {
+                type: 'text',
+                name: 'username',
+                placeholder: 'Введите имя пользователя',
+                oninput: event => {
+                  this.login_ = event.target.value
+                  event.target.classList.remove('is-invalid')
+                }
+              })
+            ]),
 
-          // Login
-          m('.form-group', [
-            m('label', { for: 'login' }, 'Имя пользователя'),
-            m('input.form-control#login', {
-              type: 'text',
-              placeholder: 'Введите имя пользователя',
-              oninput: e => {
-                this.login_ = e.target.value
-                e.target.classList.remove('is-invalid')
-              }
-            })
-          ]),
+            // Password
+            m('.form-group', [
+              m('label', { for: 'passowrd' }, 'Пароль'),
+              m('input.form-control#password', {
+                type: 'password',
+                name: 'password',
+                placeholder: 'Введите пароль',
+                oninput: event => {
+                  this.password_ = event.target.value
+                  event.target.classList.remove('is-invalid')
+                }
+              })
+            ]),
 
-          // Password
-          m('.form-group', [
-            m('label', { for: 'passowrd' }, 'Папрль'),
-            m('input.form-control#password', {
-              type: 'password',
-              placeholder: 'Введите пароль',
-              oninput: e => {
-                this.password_ = e.target.value
-                e.target.classList.remove('is-invalid')
-              }
-            })
-          ]),
-
-          m('button.btn.btn-outline-dark.btn-block.btn-lg#login_btn', { onclick: () => { this.login() } }, 'Войти')
+            m('button.btn.btn-outline-dark.btn-block.btn-lg#login_btn', { type: 'submit' }, 'Войти')
+          ])
         ]) // card-body
       ])
     ])

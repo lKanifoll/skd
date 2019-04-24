@@ -99,6 +99,7 @@ export default class DeviceList {
         this.makeDeviceMap(this.devices_)
       })
       .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось загрузить данные: ${err.message}`
       })
   }
@@ -142,6 +143,7 @@ export default class DeviceList {
           this.status_.success = `Изменения успешно сохранены`
         })
         .catch(err => {
+          if (err.status === 401) { m.route.set('/login'); return }
           this.status_.error = `Не удалось сохранить изменения: ${err.message}`
           m.redraw()
         })
@@ -157,12 +159,16 @@ export default class DeviceList {
         this.mCtrlDevices_.set(device.controller, devices.filter(dev => dev.uuid !== device.uuid))
       })
       .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось удалить устройство "${device.name}": ${err.message}`
       })
   }
 
   onUpdateDevice(device) {
-    device.reload().catch(err => this.status_.error = `Не удалось получить данные устройства "${device.name}": ${err.message}`)
+    device.reload().catch(err => {
+      if (err.status === 401) { m.route.set('/login'); return }
+      this.status_.error = `Не удалось получить данные устройства "${device.name}": ${err.message}`
+    })
   }
 
   createDeviceInput(device) {

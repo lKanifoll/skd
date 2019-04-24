@@ -1,10 +1,34 @@
+/**
+ * Authorization service module
+ * @module services/auth
+ * @see AuthService
+ */
+
 'use strict'
 import m from 'mithril'
 import jwt from 'jsonwebtoken'
 
 let authData = {}
 
+/**
+ * @class AuthService represents authorization service
+ * @alias AuthService
+ */
 class AuthService {
+
+  /**
+   * @typedef AuthService.AuthInfo
+   * @type {object}
+   * @property {string} login   - authorized user login
+   * @property {string} role    - authorized user privileges role
+   * @property {string} expires - token expiration timestamp
+   * @property {string} token   - raw token
+   */
+
+  /**
+   * Authorization token
+   * @type {string|undefined}
+   */
   static get token() {
     if (!authData.token) {
       this.readLocalToken()
@@ -13,10 +37,17 @@ class AuthService {
     return authData.token
   }
 
-  static getAuthInfo() {
+  /**
+   * Authorization info: user and token
+   * @type {AuthService.AuthInfo}
+   */
+  static get authInfo() {
     return authData
   }
 
+  /**
+   * Read token from local storage if any
+   */
   static readLocalToken() {
     authData = {}
     const token = localStorage.getItem('token')
@@ -35,6 +66,12 @@ class AuthService {
     }
   }
 
+  /**
+   * Authenticate with credentials
+   * @param  {string} login    - auth user login
+   * @param  {string} password - auth user password
+   * @return {Promise<AuthService.AuthInfo>}          authorization info
+   */
   static authenticate(login, password) {
     return new Promise((resolve, reject) => {
       this.readLocalToken()
@@ -73,6 +110,9 @@ class AuthService {
     })
   }
 
+  /**
+   * Logout from server
+   */
   static logout() {
     authData = {}
     localStorage.removeItem('token')

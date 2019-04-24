@@ -1,18 +1,27 @@
 'use strict'
 import m from 'mithril'
+import Util from '../util'
+import AuthService from '../services/auth'
 
-export default class CommandModel {
+class CommandModel {
   static get APPLY_STAFF_PROPERTIES() { return 'APPLY STAFF PROPERTIES' }
 
   static sendCommand(command) {
     if (command === this.APPLY_STAFF_PROPERTIES) {
       return new Promise((resolve, reject) => {
-        m.request({ method: 'POST', url: `/api/v1/commands/${command}` })
+        m.request({
+          method: 'POST',
+          url: `/api/v1/commands/${command}`,
+          headers: { 'Authorization': `Bearer ${AuthService.token}` },
+          extract: Util.extractor
+        })
         .then(() => resolve())
-        .catch(err => reject(err))        
+        .catch(err => reject(err))
       })
     } else {
       return Promise.reject(new Error(`Unknown command "${command}"`))
     }
   }
 }
+
+export default CommandModel

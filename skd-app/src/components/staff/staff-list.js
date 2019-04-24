@@ -3,43 +3,33 @@ import m from 'mithril'
 import StaffModel from '../../models/staff'
 import AccessProfileModel from '../../models/access-profile'
 import StaffPropertiesModel from '../../models/staff-property'
+import Status from '../status'
 
 class StaffList {
   constructor() {
     this.staff_ = StaffModel.getLoaded()
     this.profiles_ = []
-    this.search_ = { surname: '', name: '', second_name: '', department: '' }
+    this.search_ = { surname: '', name: '', second_name: '' }
     this.staffTable_ = m('div', { id: 'staff-table' })
     this.allChecked_ = false
     this.tableProps_ = []
-  }
-
-  clearStatus() {
-    m.render(document.getElementById(`status_container`), null)
-  }
-
-  set error(message) {
-    m.render(document.getElementById(`status_container`), m('div', { class: 'alert alert-danger', role: 'alert' }, message))
-  }
-
-  set success(message) {
-    m.render(document.getElementById(`status_container`), m('div', { class: 'alert alert-success', role: 'alert' }, message))
+    this.status_ = new Status()
   }
 
   set searching(searching) {
+    const button = document.getElementById('search_button')
     if (searching) {
-      const button = document.getElementById('search_button')
       button.setAttribute('disabled', 'disabled')
       m.render(button, m('span.spinner-grow.spinner-grow-sm', { role: 'status' }))
     } else {
-      const button = document.getElementById('search_button')
       button.removeAttribute('disabled')
       m.render(button, m('i.fa.fa-search'))
     }
   }
 
   oncreate() {
-    if (this.staff_.length) { this.createStaffTable() }
+    m.mount(document.getElementById('staff_list_status'), this.status_)
+
     AccessProfileModel.loadAll()
       .then(profiles => {
         this.profiles_ = profiles
@@ -47,17 +37,17 @@ class StaffList {
       })
       .then(props => {
         this.tableProps_ = props.filter(prop => prop.show_in_search && !prop.default)
-        if (this.staff_.length) { this.createStaffTable() }
       })
       .catch(err => {
-        this.error = `Ошибка при загрузке данных: ${err.message}`
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
   }
 
-  search() {
-    this.clearStatus()
+  startSearch() {
+    this.status_.clear()
+
     this.staff_ = []
-    this.createStaffTable()
     this.searching = true
     let search = {}
     search = {
@@ -72,27 +62,26 @@ class StaffList {
         if (staff.length === 0) {
           this.success = "Ничего не найдено"
         }
-        this.createStaffTable()
         this.searching = false
       }).catch(err => {
-        this.error = `Ошибка поиска: ${err.message}`
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка поиска: ${err.message}`
         this.staff_ = []
-        this.createStaffTable()
         this.searching = false
       })
   }
 
   deleteEmployee(employee) {
-    this.clearStatus()
+    this.status_.clear()
     employee.delete()
       .then(() => {
         this.success = `Пользователь ${employee.full_name} успешно удалён`
       })
       .catch(err => {
-        this.error = `Ошибка во время удаления пользователя: ${err.message}`
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка во время удаления пользователя: ${err.message}`
       })
     this.staff_ = StaffModel.getLoaded()
-    this.createStaffTable()
   }
 
   getProfileName(profileUuid) {
@@ -106,7 +95,7 @@ class StaffList {
       StaffModel.clearLoaded()
     }
 
-    this.clearStatus()
+    this.status_.clear()
     Promise.all(this.staff_.map(employee => {
       if (employee.checked || this.allChecked_) {
         employee.delete()
@@ -116,11 +105,10 @@ class StaffList {
       this.success = `Все отмеченные пользователи успешно удалены`
     })
     this.staff_ = StaffModel.getLoaded()
-    this.createStaffTable()
   }
 
   createStaffTable() {
-    this.staffTable_ = m('staff_table', [
+    return m('staff_table', [
       m('.form-inline', [
         m('.form-group.mb-2', m('button.btn.btn-sm.btn-outline-danger', { onclick: () => { this.deleteSelected() } }, m('i.fa.fa-trash')))
       ]),
@@ -130,7 +118,7 @@ class StaffList {
             type: 'checkbox',
             class: 'form-check-input',
             checked: this.allChecked_,
-            onclick: () => { this.allChecked_ = !this.allChecked_; this.createStaffTable() }
+            onclick: () => { this.allChecked_ = !this.allChecked_ }
           }))),
           ['#', { display_name: 'ФИО' }, { display_name: 'Профиль доступа' }].concat(this.tableProps_).map((item, idx) => {
             if (idx === 0) { return m('th.text-right', { key: `thead_${idx}`, scope: 'col' }, item) }
@@ -138,10 +126,15 @@ class StaffList {
           })]
         )),
         m('tbody', this.staff_.map((employee, idx) => {
-          return m('tr', { key: `${employee.uuid}` , scope: 'row' }, [
-            m('td', { class: 'align-middle' }, m('div', { class: 'form-check form-check-inline' }, m('input', {
+          return m('tr', {
+            key: `${employee.uuid}`,
+            scope: 'row',
+            class: employee.checked || this.allChecked_ ? 'table-warning' : '',
+            onclick: () => { employee.checked = !employee.checked }
+          }, [
+            m('td', { class: 'align-middle' }, m('.form-check.form-check-inline', m('input.form-check-input', {
               type: 'checkbox',
-              class: 'form-check-input',
+              class: employee.checked || this.allChecked_ ? 'table-success' : '',
               checked: employee.checked || this.allChecked_,
               onclick: () => { employee.checked = !employee.checked }
             }))),
@@ -161,7 +154,7 @@ class StaffList {
     return m('button.btn.btn-outline-success.mb-2', {
       type: 'button',
       id: 'search_button',
-      onclick: () => { this.search() }
+      onclick: () => { this.startSearch() }
     }, m('i.fa.fa-search'))
   }
 
@@ -202,12 +195,13 @@ class StaffList {
 
   view() {
     return m('staff_list', [
-      m('div', { id: 'status_container' }),
+      m('div', { id: 'staff_list_status' }),
       // Staff search form
-      m('.form-row', this.createSnsSearch()),
-      m('br'),
+      m('.navbar.bg-light.mb-4', [
+        m('.form-row.mt-2', this.createSnsSearch()),
+      ]),
       // Found staff table
-      this.staffTable_,
+      this.createStaffTable()
     ])
   }
 }

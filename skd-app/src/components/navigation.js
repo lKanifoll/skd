@@ -34,8 +34,8 @@ export default class Navigation {
 
     let menus = [{ path: 'login', name: 'Авторизация' }]
 
-    if (AuthService.getAuthInfo().login) {
-      if (AuthService.getAuthInfo().role !== 'admin') {
+    if (AuthService.token) {
+      if (AuthService.authInfo.role !== 'admin') {
         menus = userMenus
       } else { menus = adminMenus }
     }
