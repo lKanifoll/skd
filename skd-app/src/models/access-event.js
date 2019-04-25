@@ -1,33 +1,77 @@
+/**
+ * Access event model module
+ * @module models/access-event
+ * @see AccessEventModel
+ */
+
 'use strict'
 import m from 'mithril'
+import Util from '../util'
+import AuthService from '../services/auth'
 
 const CACHE_APPEND_SIZE_LIMIT = 1000
 
 let cache = []
 let latestTime = new Date(0)
 
-export default class AccessEventModel {
+/**
+ * @class AccessEventModel represents access event model
+ * @alias AccessEventModel
+ */
+class AccessEventModel {
+
+  /**
+   * Load access events occured in time interval (clears cache)
+   * @param  {Date} from - time to get events from (inclusive)
+   * @param  {Date} [to] - time to get events to (inclusive)
+   * @return {Promise<AccessEventModel[]>}      promise with found events array
+   */
   static find(from, to) {
-    cache = []
-    latestTime = new Date(0)
-    return m.request({ method: 'GET', url: `/api/v1/access_events`, data: { from: from.getTime() } })
-      .then(events => {
-        cache = events.map(event => {
-          const model = new AccessEventModel(event)
-          if (latestTime < model.date_time) {
-            latestTime = model.date_time
-          }
-          return model
+    return new Promise((resolve, reject) => {
+      cache = []
+      latestTime = new Date(0)
+
+      const req = { from: from.getTime() }
+      if (to) { req.to = to.getTime() }
+      m.request({
+        method: 'GET',
+        url: `/api/v1/access_events`,
+        data: req,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(events => {
+          cache = events.map(event => {
+            const model = new AccessEventModel(event)
+            if (latestTime < model.date_time) {
+              latestTime = model.date_time
+            }
+            return model
+          })
+          resolve(cache)
         })
-        return Promise.resolve(cache)
-      })
-      .catch(err => {
-        return Promise.reject(new Error(`Error loading access events: ${err}`))
-      })
+        .catch(err => reject(err))
+    })
   }
 
+  /**
+   * Load events and add then to already cached
+   * @param  {Date} from - time to get events from (inclusive)
+   * @param  {Date} [to] - time to get events to (inclusive)
+   * @return {Promise<AuditEventModel[]>}      promise with newly found and cached events
+   */
   static findMore(from, to) {
-    return m.request({ method: 'GET', url: `/api/v1/access_events`, data: { from: from.getTime() } })
+    return new Promise((resolve, reject) => {
+      const req = { from: from.getTime() }
+      if (to) { req.to = to.getTime() }
+
+      m.request({
+        method: 'GET',
+        url: `/api/v1/access_events`,
+        data: req,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
       .then(events => {
         const models = events.map(event => new AccessEventModel(event))
         models.reverse().forEach(model => {
@@ -41,21 +85,31 @@ export default class AccessEventModel {
             }
           }
         })
-        return Promise.resolve(cache)
+        resolve(cache)
       })
-      .catch(err => {
-        return Promise.reject(new Error(`Error loading access events: ${err}`))
-      })
+      .catch(err => reject(err))
+    })
   }
 
+  /**
+   * Clear events cache
+   */
   static clearCache() {
     cache = []
   }
 
+  /**
+   * Get latest event time
+   * @return {Date} latest event time
+   */
   static getLatestCachedTime() {
     return new Date(latestTime)
   }
 
+  /**
+   * Get cached events
+   * @return {AuditEventModel[]} cached events array
+   */
   static getCached() {
     return cache
   }
@@ -102,30 +156,31 @@ export default class AccessEventModel {
     return direction
   }
 
+  /** @type {string} */
   get uuid() { return this.data_.uuid }
-
+  /** @type {number} */
   get timestamp() { return this.data_.timestamp }
-
+  /** @type {string} */
   get type() { return this.humanType_ }
-
+  /** @type {string} */
   get row_class() { return this.rowClass_ }
-
+  /** @type {string} */
   get time_string() { return this.timeString_ }
-
+  /** @type {string} */
   get date_time() { return this.dateTime_ }
-
+  /** @type {string} */
   get user_uuid() { return this.data_.user_uuid }
-
+  /** @type {string} */
   get user_name() { return this.data_.user_name }
-
+  /** @type {string} */
   get access_point_uuid() { return this.data_.access_point_uuid }
-
+  /** @type {string} */
   get access_point_name() { return this.data_.access_point_name + ` (${this.createMoveDirection()})` }
-
+  /** @type {string} */
   get user_link() { return `/staff/${this.data_.user_uuid}` }
-
+  /** @type {boolean} */
   get checked() { return this.checked_ }
-
+  /** @type {string} */
   get author_name() {
     if (this.user_name) {
       return m('span', [
@@ -141,22 +196,32 @@ export default class AccessEventModel {
       ])
     }
   }
-
+  /** @type {object} */
   get href() {
     return m(`a[href=/access_points]`, { oncreate: m.route.link }, this.access_point_name)
   }
-
+  /** @type {boolean} */
   set checked(value) { this.checked_ = value }
 
+  /**
+   * Delete event from server
+   * @return {Promise} empty promise
+   */
   delete() {
-    cache = cache.filter(event => event.uuid !== this.uuid)
-    return m.request({ method: 'DELETE', url: `/api/v1/access_events/${this.uuid}` })
-      .then(() => {
-        cache = cache.filter(event => event.uuid !== this.uuid)
-        return Promise.resolve()
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'DELETE',
+        url: `/api/v1/access_events/${this.uuid}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
-      .catch(err => {
-        return Promise.reject(new Error(`Error deleting event ${this.uuid}: ${err}`))
-      })
+        .then(() => {
+          cache = cache.filter(event => event.uuid !== this.uuid)
+          resolve()
+        })
+        .catch(err => reject(err))
+    })
   }
 }
+
+export default AccessEventModel

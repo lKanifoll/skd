@@ -3,6 +3,7 @@
  * @module models/subdevice
  * @see SubdeviceModel
  * @see DeviceModel
+ * @see AccessPointModel
  */
 
 'use strict'

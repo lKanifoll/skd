@@ -2,6 +2,7 @@
 import m from 'mithril'
 import AuditEventModel from '../models/audit-event'
 import AccessEventModel from '../models/access-event'
+import Status from './status'
 
 const headers = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
 const row = ['time_string', 'type', 'href', 'author_name']
@@ -26,10 +27,31 @@ export default class Journal {
     this.events_ = []
     this.auditEvents_ = []
     this.accessEvents_ = []
+    this.status_ = new Status()
   }
 
-  clearStatus() {
-    m.render(document.getElementById('journal_status_container'), null)
+  oninit() {
+    let flag = sessionStorage.getItem('journal_auto_update')
+    if (flag !== null) {
+      this.autoUpdate_ = !(flag === 'true')
+      this.toggleAutoUpdate()
+    }
+    flag = sessionStorage.getItem('journal_audit')
+    if (flag !== null) {
+      this.audit_ = (flag === 'true')
+    }
+    flag = sessionStorage.getItem('journal_access')
+    if (flag !== null) {
+      this.access_ = (flag === 'true')
+    }
+
+    if (this.audit_) { this.auditEvents_ = AuditEventModel.getCached() }
+    if (this.access_) { this.accessEvents_ = AccessEventModel.getCached() }
+    this.mergeEvents()
+  }
+
+  oncreate() {
+    m.mount(document.getElementById('journal_status_container'), this.status_)
   }
 
   onAuditToggle() {
@@ -52,10 +74,6 @@ export default class Journal {
       if (this.audit_) { this.mergeEvents() }
       else { this.events_ = this.accessEvents_ }
     }
-  }
-
-  error(message) {
-    m.render(document.getElementById('journal_status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
   }
 
   mergeEvents() {
@@ -82,26 +100,6 @@ export default class Journal {
     }
   }
 
-  oninit() {
-    let flag = sessionStorage.getItem('journal_auto_update')
-    if (flag !== null) {
-      this.autoUpdate_ = !(flag === 'true')
-      this.toggleAutoUpdate()
-    }
-    flag = sessionStorage.getItem('journal_audit')
-    if (flag !== null) {
-      this.audit_ = (flag === 'true')
-    }
-    flag = sessionStorage.getItem('journal_access')
-    if (flag !== null) {
-      this.access_ = (flag === 'true')
-    }
-
-    if (this.audit_) { this.auditEvents_ = AuditEventModel.getCached() }
-    if (this.access_) { this.accessEvents_ = AccessEventModel.getCached() }
-    this.mergeEvents()
-  }
-
   toggleAutoUpdate() {
     this.autoUpdate_ = !this.autoUpdate_
     sessionStorage.setItem('journal_auto_update', this.autoUpdate_.toString())
@@ -116,7 +114,7 @@ export default class Journal {
   }
 
   onUpdateTimer() {
-    this.clearStatus()
+    this.status_.clear()
     const promises = []
     if (this.audit_) {
       const from = AuditEventModel.getLatestCachedTime()
@@ -143,11 +141,14 @@ export default class Journal {
         }
         this.mergeEvents()
       })
-      .catch(err => { this.error = `Ошибка во время обновления событий: ${err.message}` })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка во время обновления событий: ${err.message}`
+      })
   }
 
   async searchForEvents() {
-    this.clearStatus()
+    this.status_.clear()
     this.events_ = []
     this.auditEvents_ = []
     this.accessEvents_ = []
@@ -158,7 +159,7 @@ export default class Journal {
       m.render(element, m('span.spinner-grow.spinner-grow-sm'))
 
       if (this.audit_) {
-        const events = await AuditEventModel.find(new Date(0), new Date())
+        const events = await AuditEventModel.find(new Date(0))
         this.auditEvents_ = events
       }
 
@@ -169,7 +170,8 @@ export default class Journal {
 
       this.mergeEvents()
     } catch (err) {
-      this.error = `Ошибка во время загрузки событий: ${err.message}`
+      if (err.status === 401) { m.route.set('/login'); return }
+      this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
     }
     m.render(element, m('i.fa.fa-search'))
     this.searchDisabled_ = false
@@ -177,7 +179,7 @@ export default class Journal {
   }
 
   async deleteEvents() {
-    this.clearStatus()
+    this.status_.clear()
     this.deleteDisabled_ = true
 
     const element = document.getElementById('delete_btn')
@@ -206,7 +208,8 @@ export default class Journal {
       })
       await Promise.all(promises)
     } catch (err) {
-      this.error = `Ошибка во время удаления событий: ${err.message}`
+      if (err.status === 401) { m.route.set('/login'); return }
+      this.status_.error = `Ошибка во время удаления событий: ${err.message}`
     }
 
     this.deleteDisabled_ = false
@@ -249,31 +252,32 @@ export default class Journal {
   view() {
     return m('journal', [
       m('#journal_status_container'),
-      m('.form-inline', [
-        this.flags_.map(flag => {
-          return m('.custom-control.custom-switch.my-1.mr-2', [
-            m('input', {
-              type: 'checkbox',
-              class: 'custom-control-input',
-              id: flag.id,
-              checked: this[flag.key],
-              onclick: flag.onclick
-            }),
-            m('label.custom-control-label', { for: flag.id }, flag.name),
-          ])
-        }),
-        m('button#search_btn.btn.btn-outline-primary.mr-2.mb-2', {
-          type: 'button',
-          disabled: this.buttonsDisabled_ || this.searchDisabled_,
-          onclick: () => { this.searchForEvents() }
-        }, m('i.fa.fa-search')),
-        m('button#delete_btn.btn.btn-outline-danger.mb-2', {
-          type: 'button',
-          disabled: this.buttonsDisabled_ || this.deleteDisabled_,
-          onclick: () => { this.deleteEvents() }
-        }, m('i.fa.fa-trash'))
+      m('.navbar.bg-light.mb-4.align-middle', [
+        m('.form-inline', [
+          this.flags_.map(flag => {
+            return m('.custom-control.custom-switch.my-1.mr-2', [
+              m('input', {
+                type: 'checkbox',
+                class: 'custom-control-input',
+                id: flag.id,
+                checked: this[flag.key],
+                onclick: flag.onclick
+              }),
+              m('label.custom-control-label', { for: flag.id }, flag.name),
+            ])
+          }),
+          m('button#search_btn.btn.btn-outline-primary.mr-2.my-2', {
+            type: 'button',
+            disabled: this.buttonsDisabled_ || this.searchDisabled_,
+            onclick: () => { this.searchForEvents() }
+          }, m('i.fa.fa-search')),
+          m('button#delete_btn.btn.btn-outline-danger.my-2', {
+            type: 'button',
+            disabled: this.buttonsDisabled_ || this.deleteDisabled_,
+            onclick: () => { this.deleteEvents() }
+          }, m('i.fa.fa-trash'))
+        ]),
       ]),
-      m('br'),
       this.createEventsTable()
     ])
   }

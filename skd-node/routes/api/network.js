@@ -5,6 +5,7 @@ const intel = require('intel')
 const genUuid = require('uuid/v1')
 const { exec } = require('child_process')
 const path = require('path')
+const config = require('config')
 const configurator = require(path.join(__dirname, '../../util/configurator'))
 
 const log = intel.getLogger('REST.API.NETWORK')
@@ -13,20 +14,36 @@ const log = intel.getLogger('REST.API.NETWORK')
  * Get network configuration
  */
 router.get('/', (_req, res) => {
-  network.get_active_interface((err, iface) => {
-    if (err) { res.status(500).json({ success: false, message: err.message }); return}
+  log.verbose(`Getting network configuration`)
+
+  network.get_interfaces_list((err, list) => {
+    if (err) {
+      const message = `Error getting interfaces list: ${err.message}`
+      log.error(message)
+      res.status(500).json({ success: false, message })
+      return
+    }
+
+    let eth0 = list.find(iface => iface.name === config.network_iface_name)
+    if (!eth0) {
+      const message = 'No active interfaces found'
+      log.error(message)
+      res.status(500).json({ success: false, message })
+      return
+    }
+
     const servers = dns.getServers()
     const ret = {
       dhcp: false,
-      address: iface.ip_address,
-      netmask: iface.netmask,
-      gateway: iface.gateway_ip,
-      mac_address: iface.mac_address,
+      address: eth0.ip_address,
+      netmask: eth0.netmask,
+      gateway: eth0.gateway_ip,
+      mac_address: eth0.mac_address,
       dns1: servers[0] || '0.0.0.0',
       dns2: servers[1] || '0.0.0.0',
     }
 
-    exec(`ip -4 address show dev ${iface.name} dynamic`, (err, stdout, stderr) => {
+    exec(`ip -4 address show dev ${eth0.name} dynamic`, (err, stdout, stderr) => {
       if (err) {
         log.error(`Error getting DHCP flag: ${err.message}, stderr: ${stderr}`)
         res.status(500).json({ success: false, message: `Error getting interface DHCP flag` })

@@ -16,6 +16,8 @@ export default class AdminNetwork {
   }
 
   loadConfig() {
+    this.status_.clear()
+
     m.request({
       method: 'GET',
       url: '/api/v1/network',
@@ -24,6 +26,10 @@ export default class AdminNetwork {
     })
       .then(config => {
         this.config_ = config
+        const fields = ['ip_input', 'netmask_input', 'gateway_input', 'dns1_input', 'dns2_input']
+        fields.forEach(id => {
+          document.getElementById(id).classList.remove('is-invalid')
+        })
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('login'); return }
@@ -47,6 +53,38 @@ export default class AdminNetwork {
     m.render(document.getElementById('set_btn'), 'Установить')
   }
 
+  validate() {
+    let valid = true
+    if (!this.validateIp(this.config_.address)) {
+      document.getElementById('ip_input').classList.add('is-invalid')
+      valid = false
+    }
+
+    if (!this.validateNetmask(this.config_.netmask)) {
+      document.getElementById('netmask_input').classList.add('is-invalid')
+      valid = false
+    }
+
+    if (!this.validateIp(this.config_.gateway)) {
+      document.getElementById('gateway_input').classList.add('is-invalid')
+      valid = false
+    }
+
+    if (!this.validateIp(this.config_.dns1)) {
+      if (!this.config_.dns1) { this.config_.dns1 = '0.0.0.0' }
+      else { document.getElementById('dns1_input').classList.add('is-invalid') }
+      valid = false
+    }
+
+    if (!this.validateIp(this.config_.dns2)) {
+      if (!this.config_.dns2) { this.config_.dns2 = '0.0.0.0' }
+      else { document.getElementById('dns2_input').classList.add('is-invalid') }
+      valid = false
+    }
+
+    return valid
+  }
+
   setConfig() {
     this.status_.clear()
 
@@ -67,36 +105,7 @@ export default class AdminNetwork {
       return
     }
 
-    // validate
-    let valid = true
-    if (!this.validateIp(this.config_.address)) {
-      document.getElementById('ip_input').classList.add('is-invalid')
-      valid = false
-    }
-
-    if (!this.validateNetmask(this.config_.netmask)) {
-      document.getElementById('netmask_input').classList.add('is-invalid')
-      valid = false
-    }
-
-    if (!this.validateIp(this.config_.gateway)) {
-      document.getElementById('gateway_input').classList.add('is-invalid')
-      valid = false
-    }
-
-    if (!this.validateIp(this.config_.dns1)) {
-      document.getElementById('dns1_input').classList.add('is-invalid')
-      if (!this.config_.dns2) { this.config_.dns2 = '0.0.0.0' }
-      valid = false
-    }
-
-    if (!this.validateIp(this.config_.dns2)) {
-      document.getElementById('dns1_input').classList.add('is-invalid')
-      if (!this.config_.dns2) { this.config_.dns2 = '0.0.0.0' }
-      valid = false
-    }
-
-    if (valid) {
+    if (this.validate()) {
       this.setSpinner()
       m.request({
         method: 'POST',
@@ -148,12 +157,12 @@ export default class AdminNetwork {
                 type: 'text',
                 disabled: this.config_.dhcp,
                 value: this.config_.address,
-                oninput: m.withAttr('value', value => {
-                  this.config_.address = value
-                  if (this.validateIp(value)) {
-                    document.getElementById('ip_input').classList.remove('is-invalid')
+                oninput: event => {
+                  this.config_.address = event.target.value
+                  if (this.validateIp(event.target.value)) {
+                    event.target.classList.remove('is-invalid')
                   }
-                })
+                }
               })
             ])
           ]),
@@ -166,12 +175,12 @@ export default class AdminNetwork {
                 type: 'text',
                 disabled: this.config_.dhcp,
                 value: this.config_.netmask,
-                oninput: m.withAttr('value', value => {
-                  this.config_.netmask = value
-                  if (this.validateNetmask(value)) {
-                    document.getElementById('netmask_input').classList.remove('is-invalid')
+                oninput: event => {
+                  this.config_.netmask = event.target.value
+                  if (this.validateNetmask(event.target.value)) {
+                    event.target.classList.remove('is-invalid')
                   }
-                })
+                }
               }),
             ])
           ]),
@@ -184,12 +193,12 @@ export default class AdminNetwork {
                 type: 'text',
                 disabled: this.config_.dhcp,
                 value: this.config_.gateway,
-                oninput: m.withAttr('value', value => {
-                  this.config_.gateway = value
-                  if (this.validateIp(value)) {
-                    document.getElementById('gateway_input').classList.remove('is-invalid')
+                oninput: event => {
+                  this.config_.gateway = event.target.value
+                  if (this.validateIp(event.target.value)) {
+                    event.target.classList.remove('is-invalid')
                   }
-                })
+                }
               })
             ])
           ]),
@@ -214,12 +223,12 @@ export default class AdminNetwork {
                 type: 'text',
                 disabled: this.config_.dhcp,
                 value: this.config_.dns1,
-                oninput: m.withAttr('value', value => {
-                  this.config_.dns1 = value
-                  if (this.validateIp(value)) {
-                    document.getElementById('dns1_input').classList.remove('is-invalid')
+                oninput: event => {
+                  this.config_.dns1 = event.target.value
+                  if (this.validateIp(event.target.value)) {
+                    event.target.classList.remove('is-invalid')
                   }
-                })
+                }
               })
             ])
           ]),
@@ -232,16 +241,17 @@ export default class AdminNetwork {
                 type: 'text',
                 disabled: this.config_.dhcp,
                 value: this.config_.dns2,
-                oninput: m.withAttr('value', value => {
-                  this.config_.dns2 = value
-                  if (this.validateIp(value)) {
-                    document.getElementById('dns2_input').classList.remove('is-invalid')
+                oninput: event => {
+                  this.config_.dns2 = event.target.value
+                  if (this.validateIp(event.target.value)) {
+                    event.target.classList.remove('is-invalid')
                   }
-                })
+                }
               })
             ])
           ]),
         ]),
+
         m('.card-footer', m('button.btn.btn-outline-dark#set_btn', { onclick: () => { this.setConfig() } }, 'Установить'))
       ])
     ])

@@ -26,5 +26,6 @@
   "config_set_topic": "/test/config/set",
   "config_reply_topic": "/test/config/reply",
   "device_search_cmd": "/test/device_search/commands",
-  "device_search_events": "/test/device_search/events"
+  "device_search_events": "/test/device_search/events",
+  "network_iface_name": "enp0s17"
 }

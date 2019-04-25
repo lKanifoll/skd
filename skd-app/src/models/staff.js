@@ -1,3 +1,13 @@
+/**
+ * Staff model module
+ * @module models/staff
+ * @see StaffModel
+ * @see StaffPropertyModel
+ * @see CardModel
+ * @see AccessPointModel
+ * @see AccessProfileModel
+ */
+
 'use strict'
 import m from 'mithril'
 import genUuid from 'uuid/v1'

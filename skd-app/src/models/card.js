@@ -1,3 +1,10 @@
+/**
+ * Access card model module
+ * @module models/card
+ * @see CardModel
+ * @see StaffModel
+ */
+
 'use strict'
 import m from 'mithril'
 import AuthService from '../services/auth'
