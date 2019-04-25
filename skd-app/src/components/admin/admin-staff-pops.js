@@ -289,7 +289,8 @@ export default class AdminStaffProps {
     return m('admin_staff_properties', [
       m('#staff_props_progress'),
       m('#admin_staff_properties_status'),
-      m('ul.list-group.mb-4#staff_props_list'),
+      m('ul.list-group.mb-4#staff_props_list', { style: 'display: inline-block' }),
+      m('br'),
       m('button.btn.btn-outline-primary.mb-4.mr-2', { onclick: () => { this.saveChanges() } }, 'Сохранить'),
       m('button.btn.btn-outline-success.mb-4', { onclick: () => { this.applyChanges() } }, 'Применить конфигурацию'),
     ])

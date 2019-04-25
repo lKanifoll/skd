@@ -10,6 +10,7 @@ properties:
     minLength: 1
   password:
     type: string
+    minLength: 8
   user:
     description: UUID of user, owninig this login
     type: string

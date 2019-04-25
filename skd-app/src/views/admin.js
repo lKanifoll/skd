@@ -4,10 +4,10 @@ import Navigation from '../components/navigation'
 import AdminInfo from '../components/admin/admin-info'
 import AdminMenu from '../components/admin/admin-menu'
 import AdminDirectories from '../components/admin/admin-directories'
-import AdminUsers from '../components/admin/admin-users'
 import AdminStaffProps from '../components/admin/admin-staff-pops'
 import AdminNetwork from '../components/admin/admin-network'
 import AdminDateTime from '../components/admin/admin-date-time'
+import AdminAuthUsers from '../components/admin/admin-auth-users'
 
 export default {
   view: () => {
@@ -18,10 +18,6 @@ export default {
         submenu = m(AdminDirectories)
         path = 'directories'
         break;
-      case 'users':
-        submenu = m(AdminUsers)
-        path = 'users'
-        break;
       case 'staff_properties':
         submenu = m(AdminStaffProps)
         path = 'staff_properties'
@@ -29,11 +25,15 @@ export default {
       case 'network':
         submenu = m(AdminNetwork)
         path = 'network'
-        break;
+        break
       case 'date_time':
         submenu = m(AdminDateTime)
         path = 'date_time'
-        break;
+        break
+      case 'auth_users':
+        submenu = m(AdminAuthUsers)
+        path = 'auth_users'
+        break
       default: submenu = m(AdminInfo); path = 'info'
     }
 

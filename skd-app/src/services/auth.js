@@ -37,6 +37,14 @@ class AuthService {
     return authData.token
   }
 
+  static get login() {
+    if (!authData.token) {
+      this.readLocalToken()
+    }
+
+    return authData.login
+  }
+
   /**
    * Authorization info: user and token
    * @type {AuthService.AuthInfo}

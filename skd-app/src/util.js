@@ -1,3 +1,5 @@
+'use strict'
+
 class Util {
   /**
    * Request extractor for mithril request method

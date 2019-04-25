@@ -11,6 +11,7 @@ export default class Login {
   }
 
   oncreate() {
+    AuthService.logout()
     m.mount(document.getElementById('login_status'), this.status_)
   }
 

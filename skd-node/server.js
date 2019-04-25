@@ -41,6 +41,7 @@ const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
 const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
 const SwaggerGenerator = require(path.join(__dirname, './util/swagger-generator'))
+const RequestError = require(path.join(__dirname, './util/request-error'))
 const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
 
 const opt = getopt.create([
@@ -126,7 +127,7 @@ async function startServer() {
     // Check authorization middleware
     let checkAuth = (req, res, next) => {
       passport.authenticate('jwt', { session: false }, (err, user) => {
-        if (err) { res.status(err.status || 500).json({ success: false, messsage: err.message }) }
+        if (err) { res.status(err.status || 500).json({ success: false, messsage: err.message }); return }
 
         if (user) { return next() }
         else { res.status(401).json({ success: false, message: 'Unauthorized' }) }
