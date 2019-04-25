@@ -23,5 +23,5 @@
   "config_reply_topic": "/config/reply",
   "device_search_cmd": "/device_search/commands",
   "device_search_events": "/device_search/events",
-  "network_iface_name": "enp0s17"
+  "network_iface_name": "eth0"
 }
