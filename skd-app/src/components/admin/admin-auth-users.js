@@ -1,9 +1,12 @@
 'use strict'
 import m from 'mithril'
+import validator from 'validator'
 import Status from '../status'
 import AuthUserModel from '../../models/auth-user'
 import StaffModel from '../../models/staff'
+import ImageModel from '../../models/image'
 import AuthService from '../../services/auth'
+import NoPhotoImage from '../../../images/no-photo.jpg'
 
 export default class AdminAuthUsers {
   constructor() {
@@ -12,7 +15,21 @@ export default class AdminAuthUsers {
     this.newUser_ = new AuthUserModel()
     this.toDelete_ = []
     this.addingUser_ = false
+    this.savingUser_ = false
     this.delUser_ = null
+  }
+
+  async loadStaff(staff) {
+    const ret = []
+    for (let uuid of staff) {
+      try {
+        ret.push(await StaffModel.load(uuid))
+      } catch (err) {
+        if (err.status !== 404) { throw err }
+      }
+    }
+
+    return ret
   }
 
   oncreate() {
@@ -25,15 +42,30 @@ export default class AdminAuthUsers {
         this.users_ = users
         const staff = []
         users.forEach(user => {
-          if (user.user && !staff.find(uuid => user.user === uuid)) { staff.push(user) }
+          if (user.user && !staff.find(uuid => user.user === uuid)) { staff.push(user.user) }
         })
 
-        return Promise.all(staff.map(uuid => StaffModel.load(uuid)))
+        return this.loadStaff(staff)
       })
+      // Load staff
       .then(staff => {
         this.users_.forEach(user => {
           const found = staff.find(employee => employee.uuid === user.user)
-          if (found) { user.full_name = employee.full_name }
+          if (found) {
+            user.full_name = found.full_name
+            m.render(document.getElementById(`${user.login}_staff_link`),
+              m('a.card-link', { href: '/staff/' + user.user, oncreate: m.route.link }, m('.card-link'), user.full_name)
+            )
+          }
+        })
+
+        // Load images
+        staff.forEach(employee => {
+          ImageModel.load(employee.uuid)
+          .then(image => this.mountPhoto(image))
+          .catch(err => {
+            if (err.status === 401) { m.route.set('/login'); return }
+          })
         })
       })
       .catch(err => {
@@ -42,13 +74,58 @@ export default class AdminAuthUsers {
       })
   }
 
+  mountPhoto(photo) {
+    const found = this.users_.find(user => user.user === photo.uuid)
+    if (!found) { return }
+
+    const canvas = document.getElementById(`${found.login}_canvas`)
+    const ctx = canvas.getContext('2d')
+    const image = new Image()
+    image.onload = () => {
+      ctx.drawImage(image, 0, 0, 320, 240)
+      const img = document.getElementById(`${found.login}_photo`)
+      img.setAttribute('src', canvas.toDataURL('image/jpeg', 0.7))
+      img.setAttribute('alt', found.full_name)
+      img.setAttribute('title', found.full_name)
+    }
+    image.src = photo.image_data
+  }
+
   validate(user) {
-    const prefix = `${user.login}`
+    const prefix = user === this.newUser_ ? `new_${user.login}` : user.login
+
+    let ok = true
+    if (user === this.newUser_ && this.newUser_.login === 'admin') {
+      document.getElementById(`new_${this.newUser_.login}_login_input`).classList.add('is-invalid')
+      ok = false
+    }
+    if (!user.login || !validator.isAlphanumeric(user.login)) {
+      document.getElementById(`${prefix}_login_input`).classList.add('is-invalid')
+      ok = false
+    }
+
+    if (user.password.length < 8 || !validator.isAlphanumeric(user.password)) {
+      document.getElementById(`${prefix}_password_input`).classList.add('is-invalid')
+      ok = false
+    }
+
+    if (user.confirm !== user.password) {
+      document.getElementById(`${prefix}_password_confirm`).classList.add('is-invalid')
+      ok = false
+    }
+
+    return ok
   }
 
   onAddUser() {
-    this.addingUser_ = true
+    if (!this.validate(this.newUser_)) { return }
 
+    if (this.users_.find(user => user.login === this.newUser_.login)) {
+      document.getElementById(`new_${this.newUser_.login}_login_input`).classList.add('is-invalid')
+      return
+    }
+
+    this.addingUser_ = true
     this.newUser_.create()
       .then(() => {
         this.addingUser_ = false
@@ -73,117 +150,156 @@ export default class AdminAuthUsers {
 
         this.delUser_ = null
         this.users_ = this.users_.filter(item => item.login !== user.login)
-        this.status_.success = `Пользователь "${user.login}" успешно удалён`
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.addingUser_ = false
+        this.delUser_ = null
         this.status_.error = `Не удалось удалить пользователя "${user.login}": ${err.message}`
       })
   }
 
   onSaveUser(user) {
+    if (!this.validate(user)) { return }
 
+    this.savingUser_ = true
+    user.save()
+      .then(() => {
+        user.modified = false
+        this.savingUser_ = false
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.savingUser_ = false
+        this.status_ = `Не удалось сохранить данные пользователя "${user.login}": ${err.message}`
+      })
   }
 
   createUserForm(user) {
+    // Control button
     let button
     if (user === this.newUser_) {
-      button = m('button.btn.btn-sm.btn-outline-success', {
+      button = m('button.btn.btn-block.btn-outline-success', {
         disabled: this.addingUser_,
         onclick: () => { this.onAddUser() }
       }, this.addingUser_ ? m('.spinner.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus'))
     } else if (user.modified) {
-      button = m('button.btn.btn-sm.btn-outline-dark', {
-        disabled: this.addingUser_,
+      button = m('button.btn.btn-block.btn-outline-dark', {
+        disabled: this.savingUser_,
         onclick: () => { this.onSaveUser(user) }
-      }, m('i.fa.fa-save'))
+      }, this.savingUser_ ? m('.spinner.spinner-grow.spinner-grow-sm') : m('i.fa.fa-save'))
     } else {
-      button = m('button.btn.btn-sm.btn-outline-danger', {
-        disabled: this.addingUser_,
+      button = m('button.btn.btn-block.btn-outline-danger', {
+        disabled: AuthService.login === user.login,
         onclick: () => { this.onDelUser(user) }
-      }, m('i.fa.fa-trash'))
+      }, this.delUser_ ? m('.spinner.spinner-grow.spinner-grow-sm') : m('i.fa.fa-trash'))
     }
 
-    return m('.form-inline', [
-      m('.form-group.mr-3', button),
-
+    const prefix = user === this.newUser_ ? `new_${user.login}` : user.login
+    return m('.form', [
       // Login
-      m('.form-group.mr-2', [
+      m('.form-group', [
+        m('label', { for: `${prefix}_login_input` }, 'Имя пользователя ', m('sup', m('i.fa.fa-asterisk.text-danger'))),
         m('input.form-control', {
+          id: `${prefix}_login_input`,
           type: 'text',
           value: user.login,
-          id: `${user.login}_login_input`,
+          autocomplete: 'off',
           readonly: this.newUser_ !== user,
-          placeholder: 'Имя пользователя',
+          placeholder: 'Введите имя пользователя',
           oninput: event => {
             user.login = event.target.value
             user.modified = true
+            event.target.classList.remove('is-invalid')
           }
-        })
+        }),
+        m('.invalid-feedback', 'должно быть уникальным'),
+        m('.invalid-feedback', 'допустимы только латинские буквы и цифры')
       ]),
 
       // Password
-      m('.form-group.mr-2', [
+      m('.form-group', [
+        m('label', { for: `${prefix}_password_input` }, 'Пароль ', m('sup', m('i.fa.fa-asterisk.text-danger'))),
         m('input.form-control', {
+          id: `${prefix}_password_input`,
           type: 'password',
           value: user.password,
+          autocomplete: 'off',
           placeholder: 'Введите пароль',
           oninput: event => {
             user.password = event.target.value
             user.modified = true
+            event.target.classList.remove('is-invalid')
           }
-        })
+        }),
+        m('.invalid-feedback', 'длина не менее 8 симсолов'),
+        m('.invalid-feedback', 'допустимы только латинские буквы и цифры')
       ]),
 
       // Confirm password
-      m('.form-group.mr-2', [
+      m('.form-group', [
+        m('label', { for: `${prefix}_password_confirm` }, 'Подтверждение пароля ', m('sup', m('i.fa.fa-asterisk.text-danger'))),
         m('input.form-control', {
+          id: `${prefix}_password_confirm`,
           type: 'password',
           value: user.confirm,
           placeholder: 'Подтвердите пароль',
           oninput: event => {
             user.confirm = event.target.value
             user.modified = true
+            event.target.classList.remove('is-invalid')
           }
-        })
+        }),
+        m('.invalid-feedback', 'подтверждение должно совпадать с паролем')
       ]),
 
       // Role select
-      m('.form-group.mr-2', [
+      m('.form-group', [
+        m('label', { for: `${prefix}_role_input` }, 'Права'),
         m('select.custom-select', {
+          id: `${prefix}_role_input`,
           value: 'admin',
           oninput: event => {
             user.role = event.target.value
             user.modified = true
           }
         }, [
-          m('option', { value: 'admin' }, 'Администратор'),
-          m('option', { value: 'user' }, 'Оператор')
+          m('option', { value: 'admin', selected: user.role === 'admin' }, 'Администратор'),
+          m('option', { value: 'user', selected: user.role === 'user' }, 'Оператор')
         ])
       ]),
 
-      // Attached employee
-      m('.form-group.mr-2', [
-        m('input.form-control', {
-          type: 'text',
-          value: user.full_name,
-          disabled: true,
-          placeholder: 'Не прикреплен'
-        })
-      ])
+      m('.form-group', button)
     ])
   }
 
   view() {
-    return m('.container', [
+    return m('admin_auth_users', [
       m('#admin_auth_users_status'),
-      m('ul.list-group', { style: 'display: inline-block' }, [
+      m('.row', [
         this.users_.map(user => {
-          return m('li.list-group-item', { key: `auth_user_${user.login}` }, this.createUserForm(user))
+          return m('.col-auto', [
+            m('.card.shadow.mb-2', [
+              m(`canvas#${user.login}_canvas`, { style: 'display: none', width: 320, height: 240 }),
+              m(`img.card-img-top#${user.login}_photo`, { src: NoPhotoImage }),
+              m('.card-body', [
+                m(`#${user.login}_staff_link.mb-4`, m('p.mb-4', 'Неизвестный сотрудник')),
+                this.createUserForm(user)
+              ]),
+            ])
+          ])
         }),
-        m('li.list-group-item', this.createUserForm(this.newUser_))
-      ])
+
+        // New user
+        m('.col-auto', [
+          m('.card.shadow', [
+            m('img.card-img-top', { src: NoPhotoImage }),
+            m('.card-body', [
+              m('p.mb-4', 'Новый пользователь'),
+              this.createUserForm(this.newUser_)
+            ])
+          ])
+        ])
+      ]) // row
     ])
   }
 }

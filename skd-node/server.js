@@ -43,6 +43,7 @@ const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
 const SwaggerGenerator = require(path.join(__dirname, './util/swagger-generator'))
 const RequestError = require(path.join(__dirname, './util/request-error'))
 const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
+const AuthCheck = require(path.join(__dirname, './util/auth-check'))
 
 const opt = getopt.create([
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -124,38 +125,25 @@ async function startServer() {
     // Passport authentication
     app.use(passport.initialize())
 
-    // Check authorization middleware
-    let checkAuth = (req, res, next) => {
-      passport.authenticate('jwt', { session: false }, (err, user) => {
-        if (err) { res.status(err.status || 500).json({ success: false, messsage: err.message }); return }
-
-        if (user) { return next() }
-        else { res.status(401).json({ success: false, message: 'Unauthorized' }) }
-      })(req, res, next)
-    }
-    if (process.env.NODE_ENV === 'test') {
-      checkAuth = (_req, _res, next) => { next() }
-    }
-
     // Routings
     app.use('/api/v1/login', login)
-    app.use('/api/v1/cards', checkAuth, cards)
-    app.use('/api/v1/staff', checkAuth, staff)
-    app.use('/api/v1/devices', checkAuth, devices)
-    app.use('/api/v1/access_points', checkAuth, access_points)
-    app.use('/api/v1/access_profiles', checkAuth, access_profiles)
-    app.use('/api/v1/audit_events', checkAuth, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
-    app.use('/api/v1/access_events', checkAuth, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
-    app.use('/api/v1/schedules', checkAuth, schedules)
-    app.use('/api/v1/info', checkAuth, info),
-    app.use('/api/v1/directories', checkAuth, directories)
-    app.use('/api/v1/staff_properties', checkAuth, staff_properties)
-    app.use('/api/v1/commands', checkAuth, commands),
-    app.use('/api/v1/images', checkAuth, images),
-    app.use('/api/v1/network', checkAuth, network),
-    app.use('/api/v1/date_time', checkAuth, date_time)
-    app.use('/api/v1/device_search', checkAuth, device_search)
-    app.use('/api/v1/auth_users', checkAuth, auth_users)
+    app.use('/api/v1/cards', AuthCheck.admin_check, cards)
+    app.use('/api/v1/staff', AuthCheck.manager_check, staff)
+    app.use('/api/v1/devices', AuthCheck.admin_check, devices)
+    app.use('/api/v1/access_points', AuthCheck.admin_check, access_points)
+    app.use('/api/v1/access_profiles', AuthCheck.manager_check, access_profiles)
+    app.use('/api/v1/audit_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
+    app.use('/api/v1/access_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
+    app.use('/api/v1/schedules', AuthCheck.admin_check, schedules)
+    app.use('/api/v1/info', AuthCheck.admin_check, info),
+    app.use('/api/v1/directories', AuthCheck.manager_check, directories)
+    app.use('/api/v1/staff_properties', AuthCheck.manager_check, staff_properties)
+    app.use('/api/v1/commands', AuthCheck.manager_check, commands),
+    app.use('/api/v1/images', AuthCheck.manager_check, images),
+    app.use('/api/v1/network', AuthCheck.admin_check, network),
+    app.use('/api/v1/date_time', AuthCheck.admin_check, date_time)
+    app.use('/api/v1/device_search', AuthCheck.admin_check, device_search)
+    app.use('/api/v1/auth_users', AuthCheck.admin_check, auth_users)
 
     // Error handling
     app.use((err, _req, res, _next) => {

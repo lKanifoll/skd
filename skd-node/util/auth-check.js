@@ -1,0 +1,53 @@
+const passport = require('passport')
+
+let adminCheck
+let managerCheck
+let userCheck
+
+function rank(role) {
+  switch (role) {
+    case 'admin' : return 2
+    case 'manager' : return 1
+    case 'user' : return 0
+    default: return 0
+  }
+}
+
+class AuthCheck {
+  static get admin_check() { return adminCheck }
+
+  static get manager_check() { return managerCheck }
+
+  static get user_check() { return userCheck }
+
+  static generateRoleCheck(role) {
+    return (req, res, next) => {
+      passport.authenticate('jwt', { session: false }, (err, user) => {
+        if (err) { res.status(err.status || 500).json({ success: false, messsage: err.message }); return }
+        if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }) }
+
+        if (rank(user.role) < rank(role)) {
+          res.status(403).json({ success: false, message: 'Forbidden' })
+          return
+        }
+
+        req.user = user
+        return next()
+      })(req, res, next)
+    }
+  }
+}
+
+if (process.env.NODE_ENV === 'test') {
+  const def = (req, _res, next) => { req.user = { login: 'test-user', role: 'admin' }; next() }
+  adminCheck = def
+  managerCheck = def
+  userCheck = def
+} else {
+  adminCheck = AuthCheck.generateRoleCheck('admin')
+  managerCheck = AuthCheck.generateRoleCheck('manager')
+  userCheck = AuthCheck.generateRoleCheck('user')
+}
+
+
+module.exports = AuthCheck

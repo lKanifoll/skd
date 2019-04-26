@@ -41,13 +41,14 @@ export default {
       m(Navigation, { path: 'admin' }),
       m('.container-fluid', [
         m('.row.flex-nowrap', [
-          m('.col-2-auto.mb-2.bg-light', m(AdminMenu, { path: path })),
+          m('.col-2-auto.mb-2.bg-light.shadow-sm', m(AdminMenu, { path: path })),
           m('.col-md-10', [
             m('br'),
             submenu
           ])
         ])
-      ])
+      ]),
+      m('br')
     ])
   }
 }

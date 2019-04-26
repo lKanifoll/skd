@@ -12,6 +12,7 @@ import DirectoryModel from '../../models/directory'
 import ImageModel from '../../models/image'
 import PhotoPicker from '../photo-picker'
 import Status from '../status'
+import AuthUserModel from '../../models/auth-user'
 
 export default class Employee {
   constructor() {
@@ -24,10 +25,9 @@ export default class Employee {
     this.props_ = []
     this.photo_ = null
     this.status_ = new Status()
-  }
-
-  clearStatus() {
-    m.render(document.getElementById('staff_edit_status_container'), null)
+    this.authUsers_ = []
+    this.authUser_ = null
+    this.clearAuthUser_ = null
   }
 
   oncreate() {
@@ -112,13 +112,28 @@ export default class Employee {
               this.createImage(image)
             })
             .catch(err => {
+              if (err.status === 401) { m.route.set('/login'); return }
+              if (err.status !== 404) { this.status_.error = `Ошибка при загрузке фото: ${err.message}`; return }
               this.createImage()
             })
+
+          return AuthUserModel.loadAll()
+        })
+        // Load authorization users
+        .then(users => {
+          this.authUsers_ = users
+          users.find(user => {
+            if (user.user === this.employee_.uuid) {
+              this.authUser_ = user
+              this.clearAuthUser_ = user
+              return true
+            }
+            return false
+          })
         })
         .catch(err => {
           if (err.status === 401) { m.route.set('/login'); return }
           this.status_.error = `Ошибка при загрузке данных: ${err.message}`
-          m.redraw()
         })
     }
   }
@@ -198,7 +213,21 @@ export default class Employee {
             .catch(_err => this.photo_.create())
         }
       })
+      // Save auth user attachment if any
       .then(() => {
+        if (this.authUser_) {
+          this.authUser_.user = this.employee_.uuid
+          return this.authUser_.save()
+        } else { return }
+      })
+      .then(() => {
+        if (this.clearAuthUser_) {
+          this.clearAuthUser_.user = ''
+          return this.clearAuthUser_.save()
+        } else { return }
+      })
+      .then(() => {
+        this.clearAuthUser_ = this.authUser_
         this.status_.success = `Данные сохранены`
       })
       .catch(err => {
@@ -241,7 +270,7 @@ export default class Employee {
       if (!dir) { dir = { values: [] } }
       return m('.input-group.mb-2', { key: prop.id }, [
         m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
-        m('select.form-control', {
+        m('select.custom-select', {
           id: prop.id,
           value: this.employee_.getProperty(prop.name),
           required: prop.required,
@@ -287,13 +316,42 @@ export default class Employee {
     }
   }
 
-  createPersonView() {
+  createEmployeeView() {
     return m('employee', [
       m('#staff_edit_status_container'),
       this.props_.map(prop => this.createPropInput(prop)),
       m('.input-group.mb-2#select_access_profile_container'),
-      m('.input-group.mb-4#select_access_point_container'),
+      m('.input-group.mb-2#select_access_point_container'),
+
+      // Authorization user
+      m('.input-group.mb-4', [
+        m('.input-group-prepend', m('.input-group-text', 'Пользователь для входа в систему')),
+        m('select.custom-select', {
+          value: this.authUser_ ? this.authUser_.login : '',
+          oninput: m.withAttr('value', value => {
+            const found = this.authUsers_.find(user => user.login === value)
+            if (found) { this.authUser_ = found } else { this.authUser_ = null }
+          })
+        }, [
+          m('option', { value: '', selected: !!this.authUser_ }),
+          this.authUsers_.map(user => {
+            return m('option', {
+              value: user.login,
+              selected: this.authUser_ && this.authUser_.login === user.login
+            }, user.login)
+          })
+        ])
+      ]),
+
+      // Control buttons
       m('button.btn.btn-outline-success.mr-2', { onclick: () => { this.saveEmployee() } }, 'Сохранить'),
+      m('button.btn.btn-outline-danger', { 'data-toggle': 'modal', 'data-target': '#deleteDialog', onclick: () => {
+        this.deleteDialog_ = m(ConfirmDialog, {
+          question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
+          on_confirm_cb: () => { this.confirmDelete() },
+          id: 'deleteDialog'
+        })
+      } }, 'Удалить сотрудника'),
     ])
   }
 
@@ -381,16 +439,7 @@ export default class Employee {
 
         m('.col-lg-9', { style: 'max-width: 1080px' }, [
           m('h4', 'Личные данные сотрудника'),
-          this.createPersonView(),
-
-          // Delete button
-          m('button.btn.btn-outline-danger', { 'data-toggle': 'modal', 'data-target': '#deleteDialog', onclick: () => {
-            this.deleteDialog_ = m(ConfirmDialog, {
-              question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
-              on_confirm_cb: () => { this.confirmDelete() },
-              id: 'deleteDialog'
-            })
-          } }, 'Удалить сотрудника'),
+          this.createEmployeeView(),
           this.deleteDialog_
         ])
 

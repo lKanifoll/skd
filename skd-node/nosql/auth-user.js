@@ -126,11 +126,16 @@ class AuthUserModel {
    * @param  {AuthUser.AuthParameters} data - update
    * @return {Promise}      empty promise
    */
-  static updateById(data) {
+  static async updateById(data) {
+    const update = new AuthUserModel(data)
+    if (update.password) {
+      await update.makeCredentials()
+    }
+
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('auth-user/update.lua')
       if (sha) {
-        replica.evalsha(sha, 1, data.login, JSON.stringify(data), (err, res) => {
+        replica.evalsha(sha, 1, data.login, JSON.stringify(update.json()), (err, res) => {
           if (err) { reject(new Error(`Error updating authorization user ${data.login}: ${err}`)); return }
           if (!res) { reject(new RequestError(404, `User ${data.login} does not exist`)) }
 
@@ -183,6 +188,8 @@ class AuthUserModel {
   get salt() { return this.data_.salt }
   /** @type {string} */
   get role() { return this.data_.role }
+  /** @type {string} */
+  get user() { return this.data_.user }
 
   /** @type {string} */
   set password(value) { this.data_.password = value }

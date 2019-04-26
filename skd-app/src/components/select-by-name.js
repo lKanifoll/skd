@@ -33,8 +33,7 @@ export default class SelectByName {
   view() {
     return [
       m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: this.id_ }, this.label_)),
-      m('select', {
-        class: 'form-control',
+      m('select.custom-select', {
         oninput: m.withAttr('value', value => {
           this.selected_ = this.items_.find(item => { return item.uuid === value })
           this.onSelectCb_(this.selected_)

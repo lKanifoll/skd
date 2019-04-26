@@ -1,7 +1,6 @@
 type: object
 required:
   - login
-  - password
   - user
   - role
 properties:
@@ -17,4 +16,4 @@ properties:
   role:
     description: login privileges
     type: string
-    enum: [admin, user]
+    enum: [admin, manager, user]

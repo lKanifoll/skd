@@ -19,6 +19,11 @@ if params.user ~= '' and redis.call('exists', 'staff:'..params.user) == 0 then
   return 'Employee with UUID '..params.user..' does not exist'
 end
 
+if params.password == nil then
+  params.password = redis.call('hget', key, 'password')
+  params.salt = redis.call('hget', key, 'salt' )
+end
+
 local args = {}
 for k, v in pairs(params) do
   table.insert(args, k)

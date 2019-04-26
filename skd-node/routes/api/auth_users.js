@@ -5,14 +5,14 @@ const validator = require('validator')
 const AuthUserModel = require(path.join(__dirname, '../../nosql/auth-user'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
-const sendAuditEvent = (reason, user) => {
+const sendAuditEvent = (reason, user, author) => {
   EventSender.sendEvent({
     reason: reason,
     object_type: AuthUserModel.TYPE,
     object_id: user.login,
     object_name: user.login,
-    author_id: 'admin',
-    author_name: 'admin'
+    author_id: author,
+    author_name: author
   })
 }
 
@@ -63,8 +63,14 @@ router.get('/:login', (req, res) => {
 router.post('/', (req, res) => {
   const log = intel.getLogger('REST.API.AUTH_USERS.POST')
 
-  if (!validator.isAlphanumeric(req.body.login)) {
-    const message = 'Login should only contain latin characters and numbers'
+  if (!req.body.password) {
+    log.error(`Error creating new user ${req.body.login} :User password was not specified`)
+    res.staus(400).json({ success: false, message: 'Password is required to create new authorization user' })
+    return
+  }
+
+  if (!validator.isAlphanumeric(req.body.login) || req.body.login === 'admin') {
+    const message = 'Login should only contain latin characters and numbers and can\'t be "admin"'
     log.error(`Error adding auth user ${req.body.login}: ${message}`)
     res.status(400).json({ success: false, message: message })
     return
@@ -75,7 +81,7 @@ router.post('/', (req, res) => {
 
   user.create()
     .then(() => {
-      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, user)
+      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, user, req.user.user)
       log.info(`Successfully added new authorization user ${user.login} as ${user.role}`)
       res.status(201).json({ success: true, message: 'OK' })
     })
@@ -108,7 +114,7 @@ router.put('/:login', (req, res) => {
 
   AuthUserModel.updateById(req.body)
     .then(() => {
-      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, req.body)
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, req.body, req.user.user)
       log.info(`Successfully updated authorization user ${req.body.login}`)
       res.status(200).json({ success: true, message: 'OK' })
     })
@@ -128,7 +134,7 @@ router.delete('/:login', (req, res) => {
   log.debug(`Deleting user ${req.params.login}`)
   AuthUserModel.deleteById(req.params.login)
     .then(() => {
-      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, { login: req.params.login })
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, { login: req.params.login }, req.user.user)
       log.info(`Successfully deleted auth user ${req.params.login}`)
       res.status(200).json({ success: true, message: 'OK' })
     })
