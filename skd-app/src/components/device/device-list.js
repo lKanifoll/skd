@@ -15,6 +15,13 @@ export default class DeviceList {
     this.status_ = new Status()
     this.selectedDevice_ = null
     this.info_ = {}
+
+    this.onClick_ = event => {
+      if (this.selectedDevice_ !== null && event.target.closest('[device_table]') === null) {
+        this.selectedDevice_ = null
+        m.redraw()
+      }
+    }
   }
 
   view() {
@@ -71,16 +78,15 @@ export default class DeviceList {
     ])
   }
 
+  onremove() {
+    document.body.removeEventListener('click', this.onClick_)
+  }
+
   oncreate() {
     m.mount(document.getElementById('device_list_status'), this.status_)
 
     // Close opened device card
-    document.getElementById('device_list_container').addEventListener('click', event => {
-      if (this.selectedDevice_ !== null && event.target.closest('[device_table]') === null) {
-        this.selectedDevice_ = null
-        m.redraw()
-      }
-    })
+    document.body.addEventListener('click', this.onClick_)
 
     InfoModel.load()
       .then(info => {

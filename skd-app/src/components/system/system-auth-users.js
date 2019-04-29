@@ -104,12 +104,12 @@ export default class AdminAuthUsers {
       ok = false
     }
 
-    if (user.password.length < 8 || !validator.isAlphanumeric(user.password)) {
+    if (user.password && (user.password.length < 8 || !validator.isAlphanumeric(user.password))) {
       document.getElementById(`${prefix}_password_input`).classList.add('is-invalid')
       ok = false
     }
 
-    if (user.confirm !== user.password) {
+    if (user.password && user.confirm !== user.password) {
       document.getElementById(`${prefix}_password_confirm`).classList.add('is-invalid')
       ok = false
     }
@@ -170,7 +170,7 @@ export default class AdminAuthUsers {
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.savingUser_ = false
-        this.status_ = `Не удалось сохранить данные пользователя "${user.login}": ${err.message}`
+        this.status_.error = `Не удалось сохранить данные пользователя "${user.login}": ${err.message}`
       })
   }
 
@@ -257,13 +257,14 @@ export default class AdminAuthUsers {
         m('label', { for: `${prefix}_role_input` }, 'Права'),
         m('select.custom-select', {
           id: `${prefix}_role_input`,
-          value: 'admin',
+          value: user.role,
           oninput: event => {
             user.role = event.target.value
             user.modified = true
           }
         }, [
           m('option', { value: 'admin', selected: user.role === 'admin' }, 'Администратор'),
+          m('option', { value: 'manager', selected: user.role === 'manager' }, 'Менеджер'),
           m('option', { value: 'user', selected: user.role === 'user' }, 'Оператор')
         ])
       ]),

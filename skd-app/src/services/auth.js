@@ -45,6 +45,14 @@ class AuthService {
     return authData.login
   }
 
+  static get role() {
+    if (!authData.token) {
+      this.readLocalToken()
+    }
+
+    return authData.role
+  }
+
   /**
    * Authorization info: user and token
    * @type {AuthService.AuthInfo}

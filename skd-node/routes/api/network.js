@@ -6,6 +6,7 @@ const genUuid = require('uuid/v1')
 const { exec } = require('child_process')
 const path = require('path')
 const config = require('config')
+const fs = require('fs')
 const configurator = require(path.join(__dirname, '../../util/configurator'))
 
 const log = intel.getLogger('REST.API.NETWORK')
@@ -32,27 +33,44 @@ router.get('/', (_req, res) => {
       return
     }
 
-    const servers = dns.getServers()
-    const ret = {
-      dhcp: false,
-      address: eth0.ip_address,
-      netmask: eth0.netmask,
-      gateway: eth0.gateway_ip,
-      mac_address: eth0.mac_address,
-      dns1: servers[0] || '0.0.0.0',
-      dns2: servers[1] || '0.0.0.0',
-    }
-
-    exec(`ip -4 address show dev ${eth0.name} dynamic`, (err, stdout, stderr) => {
+    fs.readFile('/etc/resolv.conf', (err, buff) => {
       if (err) {
-        log.error(`Error getting DHCP flag: ${err.message}, stderr: ${stderr}`)
-        res.status(500).json({ success: false, message: `Error getting interface DHCP flag` })
+        const message = `Error getting DNS servers: ${err.message}`
+        log.error(message)
+        res.status(500).json({ success: false, message: message})
         return
       }
 
-      if (stdout.length) { ret.dhcp = true }
-      res.status(200).json(ret)
-    })
+      const servers = []
+      buff.toString().split('\n').forEach(str => {
+         const idx = str.indexOf('nameserver')
+         if (idx !== -1) {
+           servers.push(str.substr(idx + 11).trim())
+         }
+      })
+
+      const ret = {
+        dhcp: false,
+        address: eth0.ip_address,
+        netmask: eth0.netmask,
+        gateway: eth0.gateway_ip,
+        mac_address: eth0.mac_address,
+        dns1: servers[0],
+        dns2: servers[1],
+      }
+
+      exec(`ip -4 address show dev ${eth0.name} dynamic`, (err, stdout, stderr) => {
+        if (err) {
+          log.error(`Error getting DHCP flag: ${err.message}, stderr: ${stderr}`)
+          res.status(500).json({ success: false, message: `Error getting interface DHCP flag` })
+          return
+        }
+
+        if (stdout.length) { ret.dhcp = true }
+        res.status(200).json(ret)
+      }) // exec
+    }) // readFile
+
   })
 })
 

@@ -13,6 +13,7 @@ import ImageModel from '../../models/image'
 import PhotoPicker from '../photo-picker'
 import Status from '../status'
 import AuthUserModel from '../../models/auth-user'
+import AuthService from '../../services/auth'
 
 export default class Employee {
   constructor() {
@@ -117,12 +118,12 @@ export default class Employee {
               this.createImage()
             })
 
-          return AuthUserModel.loadAll()
+          return AuthService.role === 'admin' ? AuthUserModel.loadAll() : []
         })
         // Load authorization users
         .then(users => {
-          this.authUsers_ = users
-          users.find(user => {
+          this.authUsers_ = users.filter(user => (user.user === '' || user.user === this.employee_.uuid))
+          this.authUsers_.find(user => {
             if (user.user === this.employee_.uuid) {
               this.authUser_ = user
               this.clearAuthUser_ = user
@@ -159,13 +160,13 @@ export default class Employee {
 
   updateCardsView() {
     const cards = CardModel.getLoadedCards()
-    this.freeCards_ = cards.filter(card => { return !validator.isUUID(card.user_uuid) })
+    this.freeCards_ = cards.filter(card => !validator.isUUID(card.user_uuid))
     if (this.freeCards_.length > 0) {
       this.selectedCard_ = this.freeCards_[0]
     } else {
       this.selectedCard_ = null
     }
-    this.myCards_ = cards.filter(card => { return this.employee_.hasCard(card.code) })
+    this.myCards_ = cards.filter(card => this.employee_.hasCard(card.code))
   }
 
   validate() {
@@ -221,7 +222,8 @@ export default class Employee {
         } else { return }
       })
       .then(() => {
-        if (this.clearAuthUser_) {
+        if (this.clearAuthUser_ && !this.authUser_ ||
+            this.clearAuthUser_ && this.authUser_.login !== this.clearAuthUser_.login) {
           this.clearAuthUser_.user = ''
           return this.clearAuthUser_.save()
         } else { return }
@@ -324,24 +326,27 @@ export default class Employee {
       m('.input-group.mb-2#select_access_point_container'),
 
       // Authorization user
-      m('.input-group.mb-4', [
-        m('.input-group-prepend', m('.input-group-text', 'Пользователь для входа в систему')),
-        m('select.custom-select', {
-          value: this.authUser_ ? this.authUser_.login : '',
-          oninput: m.withAttr('value', value => {
-            const found = this.authUsers_.find(user => user.login === value)
-            if (found) { this.authUser_ = found } else { this.authUser_ = null }
-          })
-        }, [
-          m('option', { value: '', selected: !!this.authUser_ }),
-          this.authUsers_.map(user => {
-            return m('option', {
-              value: user.login,
-              selected: this.authUser_ && this.authUser_.login === user.login
-            }, user.login)
-          })
+      AuthService.role === 'admin' ?
+        m('.input-group.mb-4', [
+          m('.input-group-prepend', m('.input-group-text', 'Пользователь для входа в систему')),
+          m('select.custom-select', {
+            value: this.authUser_ ? this.authUser_.login : '',
+            oninput: m.withAttr('value', value => {
+              const found = this.authUsers_.find(user => user.login === value)
+              if (found) { this.authUser_ = found } else { this.authUser_ = null }
+            })
+          }, [
+            m('option', { value: '', selected: !!this.authUser_ }),
+            this.authUsers_.map(user => {
+              return m('option', {
+                value: user.login,
+                selected: this.authUser_ && this.authUser_.login === user.login
+              }, user.login)
+            })
+          ])
         ])
-      ]),
+      :
+        m(''),
 
       // Control buttons
       m('button.btn.btn-outline-success.mr-2', { onclick: () => { this.saveEmployee() } }, 'Сохранить'),
@@ -357,7 +362,7 @@ export default class Employee {
 
   createProfileSelect() {
     return m('.input-group.mb-2', [
-      m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'access_profile' }, 'Профиль доступа')),
+      m('.input-group-prepend', m('span.input-group-text', 'Профиль доступа')),
       m('select.form-control', {
         oninput: m.withAttr('value', value => {
           this.employee_.access_profile = value
@@ -398,7 +403,7 @@ export default class Employee {
               if (this.selectedCard_) {
                 this.employee_.addCard(this.selectedCard_)
                 this.selectedCard_.user_uuid = this.employee_.uuid
-                this.freeCards_ = this.freeCards_.filter(card => { return !this.employee_.hasCard(card.code) })
+                this.freeCards_ = this.freeCards_.filter(card => !this.employee_.hasCard(card.code))
                 this.saveEmployee()
               }
             }
@@ -406,7 +411,7 @@ export default class Employee {
         ]),
         m('select', { class: 'form-control', oninput: m.withAttr('value', value => {
           value = parseInt(value)
-          this.selectedCard_ = this.freeCards_.find(card => { return card.code === value })
+          this.selectedCard_ = this.freeCards_.find(card => card.code === value)
         }) }, [
           this.freeCards_.map((card, idx) => {
             return m('option', { key: card.code, selected: idx === 0, value: card.code }, card.description)

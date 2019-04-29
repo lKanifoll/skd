@@ -31,6 +31,13 @@ export default class DeviceSearch {
     this.devices_ = []
 
     this.status_ = new Status()
+
+    this.onClick_ = event => {
+      if (this.selectedRow_ !== null && event.target.closest('[device_table]') === null) {
+        this.selectedRow_ = null
+        m.redraw()
+      }
+    }
   }
 
   view() {
@@ -70,7 +77,7 @@ export default class DeviceSearch {
           m('.card', { style: 'min-width: 720px' }, [
             m('.card-header', m('h4', 'Результаты последнего поиска')),
             m('.card-body', [
-              m('table.table.table-hover.text-center#search_results', [
+              m('table.table.table-hover.text-center#search_results', { device_table: true }, [
                 m('thead', [
                   m('tr', { onclick: () => { this.selectedRow_ = null } }, [
                     m('th', { scope: 'col' }, '#'),
@@ -162,8 +169,13 @@ export default class DeviceSearch {
       })
   }
 
+  onremove() {
+    document.body.removeEventListener('click', this.onClick_)
+  }
+
   oncreate() {
     m.mount(document.getElementById('device_search_status'), this.status_)
+    document.body.addEventListener('click', this.onClick_)
 
     this.startPolling()
 

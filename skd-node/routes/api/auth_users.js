@@ -11,8 +11,8 @@ const sendAuditEvent = (reason, user, author) => {
     object_type: AuthUserModel.TYPE,
     object_id: user.login,
     object_name: user.login,
-    author_id: author,
-    author_name: author
+    author_id: author.login || author.user,
+    author_name: author.login
   })
 }
 
@@ -81,7 +81,7 @@ router.post('/', (req, res) => {
 
   user.create()
     .then(() => {
-      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, user, req.user.user)
+      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, user, req.user)
       log.info(`Successfully added new authorization user ${user.login} as ${user.role}`)
       res.status(201).json({ success: true, message: 'OK' })
     })
@@ -114,7 +114,7 @@ router.put('/:login', (req, res) => {
 
   AuthUserModel.updateById(req.body)
     .then(() => {
-      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, req.body, req.user.user)
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, req.body, req.user)
       log.info(`Successfully updated authorization user ${req.body.login}`)
       res.status(200).json({ success: true, message: 'OK' })
     })
@@ -134,7 +134,7 @@ router.delete('/:login', (req, res) => {
   log.debug(`Deleting user ${req.params.login}`)
   AuthUserModel.deleteById(req.params.login)
     .then(() => {
-      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, { login: req.params.login }, req.user.user)
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, { login: req.params.login }, req.user)
       log.info(`Successfully deleted auth user ${req.params.login}`)
       res.status(200).json({ success: true, message: 'OK' })
     })

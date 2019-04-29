@@ -40,7 +40,7 @@ export default class Login {
 
     AuthService.authenticate(this.login_, this.password_)
       .then(() => {
-        m.route.set('/cards')
+        m.route.set('/journal')
       })
       .catch(err => {
         if (err.status === 401) {

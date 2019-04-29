@@ -1,6 +1,7 @@
 'use strict'
 import m from 'mithril'
 import ConfirmDialog from '../confirm-dialog'
+import Status from '../status'
 
 export default class AccessPointEdit {
   constructor(vnode) {
@@ -28,39 +29,33 @@ export default class AccessPointEdit {
       }
     })
     this.nonReaders_ = this.nonReaders_.filter(device => { return device.access_point !== this.point_.uuid })
+
+    this.status_ = new Status()
   }
 
-  clearStatus() {
-    m.render(document.getElementById(`${this.point_.uuid}_status_container`), null)
-  }
-
-  set success(message) {
-    m.render(document.getElementById(`${this.point_.uuid}_status_container`), m('.alert.alert-success', { role: 'alert' }, message))
-  }
-
-  set error(message) {
-    m.render(document.getElementById(`${this.point_.uuid}_status_container`), m('.alert.alert-danger', { role: 'alert' }, message))
+  oncreate() {
+    m.mount(document.getElementById(`${this.point_.uuid}_status_container`), this.status_)
   }
 
   saveAccessPoint() {
-    this.clearStatus()
+    this.status_.clear()
     this.point_.save()
       .then(() => {
-        this.success = `Данные успешно сохранены`
+        this.status_.success = `Данные успешно сохранены`
       })
       .catch(err => {
-        this.error = `Ошибка сохранения данных: ${err.message}`
+        this.status_.error = `Ошибка сохранения данных: ${err.message}`
       })
   }
 
   deleteAccessPoint() {
-    this.clearStatus()
+    this.status_.clear()
     this.point_.delete()
       .then(() => {
         this.delete_callback(this.point_)
       })
       .catch(err => {
-        this.error = `Ошибка при удалении ${this.point_.name}: ${err.message}`
+        this.status_.error = `Ошибка при удалении ${this.point_.name}: ${err.message}`
       })
   }
 
@@ -69,14 +64,12 @@ export default class AccessPointEdit {
       return null
     }
 
-    return m('.input-group', [
-      m('.input-group-prepend', m('span.input-group-text', 'Устройства')),
+    return m('.mb-4', [
       m('ul.list-group', [
         this.attachedSubdevs_.map(subdev => {
           return [
-            m('li.list-group-item', { key: `device_list_${subdev.id}` }, m('.input-group', [
-              m('.input-group-prepend', m('span.input-group-text', subdev.description)),
-              m('button.btn.btn-sm.btn-outline-danger', {
+            m('li.list-group-item.d-flex.align-items-center', { key: `device_list_${subdev.id}` }, [
+              m('button.btn.btn-sm.btn-outline-danger.mr-3', {
                 type: 'button',
                 onclick: () => {
                   this.point_.detachDevice(subdev.id)
@@ -84,8 +77,9 @@ export default class AccessPointEdit {
                   this.nonReaders_.push(subdev)
                   this.attachedSubdevs_ = this.attachedSubdevs_.filter(item => item.id !== subdev.id)
                 }
-              }, 'X')
-            ])),
+              }, m('i.fa.fa-trash')),
+              m('span.list-group-text', subdev.description),
+            ]),
           ]
         })
       ])
@@ -126,13 +120,13 @@ export default class AccessPointEdit {
   view() {
     return m('access_point_edit', { key: this.point_.uuid }, [
       m('.card', [
-        m('.card-header', [
+        m('.card-header.d-flex.align-items-center', [
           m('.container', m('.row', [
             m('.col', [
               m('h5', `Точка прохода "${this.point_.name}"`)
             ]),
-            m('.col.text-right', m('.btn-group', { role: 'group' }, [
-              m('button.btn.btn-outline-success', { type: 'button', onclick: () => { this.saveAccessPoint() } }, 'Сохранить'),
+            m('.col.text-right', [
+              m('button.btn.btn-outline-dark.mr-1', { type: 'button', onclick: () => { this.saveAccessPoint() } }, m('i.fa.fa-save')),
               m('button.btn.btn-outline-danger', {
                 type: 'button',
                 'data-toggle': 'modal',
@@ -148,15 +142,15 @@ export default class AccessPointEdit {
                     }
                   })
                 }
-              }, 'Удалить')
-            ])),
+              }, m('i.fa.fa-trash'))
+            ]),
           ]))
-        ]),
+        ]), // card-head
         m('.card-body', [
           m(`#${this.point_.uuid}_status_container`),
           m('.input-group.mb-2',
             this.fields_.map(field => {
-              return [
+              return m('.input-group.mb-1', [
                 m('.input-group-prepend', m('span.input-group-text', { key: field.prop }, field.prop_name)),
                 m('input.form-control', {
                   type: 'text',
@@ -165,15 +159,15 @@ export default class AccessPointEdit {
                   oninput: m.withAttr('value', field.oninput),
                   key: field.prop
                 })
-              ]
+              ])
             })
           ),
-          m('.input-group',
+          m('.input-group.mb-4',
             // Readres selects
             this.selects_.map(select => {
               return m('.input-group.mb-1', [
                 m('.input-group-prepend', { key: select.prop }, m('span.input-group-text', select.name)),
-                m('select.form-control', {
+                m('select.custom-select', {
                   id: `select_${select.prop}`,
                   key: select.prop,
                   value: this.point_[select.prop],
@@ -195,9 +189,10 @@ export default class AccessPointEdit {
             }),
           ),
 
+          this.point_.devices.length ? m('h6.card-title', 'Устройства') : m(''),
+
           // Non-reader devices
           this.createDevicesCard(),
-          m('br'),
 
           // Add non-reader device
           this.createDevicesSelect()

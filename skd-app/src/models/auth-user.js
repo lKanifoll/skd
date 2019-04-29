@@ -39,7 +39,7 @@ class AuthUserModel {
   /** type {string} */
   get login() { return this.data_.login }
   /** type {string} */
-  get password() { return this.data_.password }
+  get password() { return this.data_.password || '' }
   /** type {string} */
   get user() { return this.data_.user }
   /** type {string} */
@@ -48,7 +48,10 @@ class AuthUserModel {
   /** type {string} */
   set login(value) { this.data_.login = value }
   /** type {string} */
-  set password(value) { this.data_.password = value }
+  set password(value) {
+    if (!value) { delete this.data_.password }
+    else { this.data_.password = value }
+  }
   /** type {string} */
   set user(value) { this.data_.user = value }
   /** type {string} */

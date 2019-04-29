@@ -20,6 +20,7 @@ import SchedulesView from './views/schedules'
 import SchedulesCreateView from './views/schedules-create'
 import ScheduleView from './views/schedule'
 import AdminView from './views/admin'
+import SystemView from './views/system'
 import DeviceSearchView from './views/devices-search'
 
 m.route(document.body, '/cards', {
@@ -41,6 +42,8 @@ m.route(document.body, '/cards', {
   '/schedules': SchedulesView,
   '/schedules/create': SchedulesCreateView,
   '/schedules/:uuid': ScheduleView,
+  '/system': SystemView,
+  '/system/:submenu': SystemView,
   '/admin': AdminView,
   '/admin/:submenu': AdminView
 })

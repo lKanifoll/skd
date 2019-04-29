@@ -65,20 +65,18 @@ export default class AdminNetwork {
       valid = false
     }
 
-    if (!this.validateIp(this.config_.gateway)) {
+    if (this.config_.gateway && !this.validateIp(this.config_.gateway)) {
       document.getElementById('gateway_input').classList.add('is-invalid')
       valid = false
     }
 
-    if (!this.validateIp(this.config_.dns1)) {
-      if (!this.config_.dns1) { this.config_.dns1 = '0.0.0.0' }
-      else { document.getElementById('dns1_input').classList.add('is-invalid') }
+    if (this.config_.dns1 && !this.validateIp(this.config_.dns1)) {
+      document.getElementById('dns1_input').classList.add('is-invalid')
       valid = false
     }
 
-    if (!this.validateIp(this.config_.dns2)) {
-      if (!this.config_.dns2) { this.config_.dns2 = '0.0.0.0' }
-      else { document.getElementById('dns2_input').classList.add('is-invalid') }
+    if (this.config_.dns2 && !this.validateIp(this.config_.dns2)) {
+      document.getElementById('dns2_input').classList.add('is-invalid')
       valid = false
     }
 
@@ -195,8 +193,12 @@ export default class AdminNetwork {
                 value: this.config_.gateway,
                 oninput: event => {
                   this.config_.gateway = event.target.value
-                  if (this.validateIp(event.target.value)) {
-                    event.target.classList.remove('is-invalid')
+                  if (this.config_.gateway !== '') {
+                    if (this.validateIp(event.target.value)) {
+                      event.target.classList.remove('is-invalid')
+                    }
+                  } else {
+                    delete this.config_.gateway
                   }
                 }
               })
@@ -225,8 +227,12 @@ export default class AdminNetwork {
                 value: this.config_.dns1,
                 oninput: event => {
                   this.config_.dns1 = event.target.value
-                  if (this.validateIp(event.target.value)) {
-                    event.target.classList.remove('is-invalid')
+                  if (this.config_.dns1 !== '') {
+                    if (this.validateIp(event.target.value)) {
+                      event.target.classList.remove('is-invalid')
+                    }
+                  } else {
+                    delete this.config_.dns1
                   }
                 }
               })
@@ -243,8 +249,12 @@ export default class AdminNetwork {
                 value: this.config_.dns2,
                 oninput: event => {
                   this.config_.dns2 = event.target.value
-                  if (this.validateIp(event.target.value)) {
-                    event.target.classList.remove('is-invalid')
+                  if (this.config_.dns2 !== '') {
+                    if (this.validateIp(event.target.value)) {
+                      event.target.classList.remove('is-invalid')
+                    }
+                  } else {
+                    delete this.config_.dns2
                   }
                 }
               })

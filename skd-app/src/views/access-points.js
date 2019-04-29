@@ -8,7 +8,7 @@ export default {
     return m('access_point_view', [
       m(Navigation, { path: 'access_point' }),
       m('br'),
-      m('div', { class: 'container' }, m(AccessPointList))
+      m('.container-fluid', m(AccessPointList))
     ])
   }
 }

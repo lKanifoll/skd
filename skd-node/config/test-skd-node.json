@@ -22,6 +22,7 @@
   },
   "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
   "mqtt_server": "mqtt://localhost",
+  "logs_topic": "/test/log",
   "events_topic": "/test/events/audit",
   "config_set_topic": "/test/config/set",
   "config_reply_topic": "/test/config/reply",

@@ -24,9 +24,14 @@ class AuthCheck {
     return (req, res, next) => {
       passport.authenticate('jwt', { session: false }, (err, user) => {
         if (err) { res.status(err.status || 500).json({ success: false, messsage: err.message }); return }
-        if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }) }
+        if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return }
 
         if (rank(user.role) < rank(role)) {
+          res.status(403).json({ success: false, message: 'Forbidden' })
+          return
+        }
+
+        if (user.role === 'user' && req.method !== 'GET') {
           res.status(403).json({ success: false, message: 'Forbidden' })
           return
         }

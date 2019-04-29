@@ -44,6 +44,7 @@ const SwaggerGenerator = require(path.join(__dirname, './util/swagger-generator'
 const RequestError = require(path.join(__dirname, './util/request-error'))
 const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
 const AuthCheck = require(path.join(__dirname, './util/auth-check'))
+const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
 
 const opt = getopt.create([
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -52,14 +53,43 @@ const opt = getopt.create([
 ]).bindHelp().parseSystem()
 
 // Configure logging
-intel.basicConfig({
-  format: {
-    format: '%(date)s %(name)s %(levelname)s: %(message)s',
-    datefmt: '%d.%m.%Y %H:%M:%S-%L',
-    colorize: true
+intel.config({
+  formatters: {
+    console: {
+      format: '%(date)s %(name)s %(levelname)s: %(message)s',
+      datefmt: '%d.%m.%Y %H:%M:%S-%L',
+      colorize: true
+    },
+    mqtt: {
+      format: '%(date)s %(name)s %(levelname)s: %(message)s',
+      datefmt: '%d.%m.%Y %H:%M:%S-%L',
+    }
   },
-  level: intel.ALL
+  handlers: {
+    console: {
+      class: intel.handlers.Console,
+      formatter: 'console',
+      level: intel.ALL
+    },
+    mqtt_all: {
+      class: MqttIntelHandlerAll,
+      formatter: 'mqtt',
+      level: intel.ALL
+    },
+    mqtt_error: {
+      class: MqttIntelHandlerError,
+      formatter: 'mqtt',
+      level: intel.WARNING
+    }
+  },
+  loggers: {
+    'REST': {
+      handlers: ['console', 'mqtt_all', 'mqtt_error'],
+      level: intel.ALL
+    }
+  }
 })
+
 const log = intel.getLogger('REST')
 const app = express()
 
@@ -127,19 +157,19 @@ async function startServer() {
 
     // Routings
     app.use('/api/v1/login', login)
-    app.use('/api/v1/cards', AuthCheck.admin_check, cards)
+    app.use('/api/v1/cards', AuthCheck.manager_check, cards)
     app.use('/api/v1/staff', AuthCheck.manager_check, staff)
     app.use('/api/v1/devices', AuthCheck.admin_check, devices)
-    app.use('/api/v1/access_points', AuthCheck.admin_check, access_points)
+    app.use('/api/v1/access_points', AuthCheck.manager_check, access_points)
     app.use('/api/v1/access_profiles', AuthCheck.manager_check, access_profiles)
     app.use('/api/v1/audit_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
     app.use('/api/v1/access_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
-    app.use('/api/v1/schedules', AuthCheck.admin_check, schedules)
+    app.use('/api/v1/schedules', AuthCheck.manager_check, schedules)
     app.use('/api/v1/info', AuthCheck.admin_check, info),
     app.use('/api/v1/directories', AuthCheck.manager_check, directories)
     app.use('/api/v1/staff_properties', AuthCheck.manager_check, staff_properties)
     app.use('/api/v1/commands', AuthCheck.manager_check, commands),
-    app.use('/api/v1/images', AuthCheck.manager_check, images),
+    app.use('/api/v1/images', AuthCheck.user_check, images),
     app.use('/api/v1/network', AuthCheck.admin_check, network),
     app.use('/api/v1/date_time', AuthCheck.admin_check, date_time)
     app.use('/api/v1/device_search', AuthCheck.admin_check, device_search)

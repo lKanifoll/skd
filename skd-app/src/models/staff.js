@@ -82,7 +82,7 @@ class StaffModel {
         resolve(loadedStaff)
       })
       .catch(err => {
-        reject(new Error(`Error loading stuff: ${err.message}`))
+        reject(err)
       })
     })
   }
