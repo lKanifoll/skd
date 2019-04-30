@@ -13,6 +13,7 @@ export default class AccessPointList {
 
     this.filter_ = ''
     this.filteredPoints_ = []
+    this.newPoint_ = new AccessPointModel()
 
     this.status_ = new Status()
   }
@@ -21,6 +22,28 @@ export default class AccessPointList {
     this.points_ = this.points_.filter(value => value.uuid !== point.uuid)
     this.filteredPoints_ = this.filteredPoints_.filter(value => value.uuid !== point.uuid)
     this.status_.success = `Точка прохода ${point.name} успешно удалена`
+
+    this.loadDevices()
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
+      })
+  }
+
+  async loadDevices() {
+    const devices = await DeviceModel.loadAll()
+    this.readers_ = []
+    this.nonReaders_ = []
+    devices.forEach(device => {
+      device.subdevices.forEach(subdev => {
+        if (subdev.type === 'reader' || subdev.type === 'button') {
+          this.readers_.push(subdev)
+        } else {
+          this.nonReaders_.push(subdev)
+        }
+      })
+    })
+
     this.drawPoints()
   }
 
@@ -34,21 +57,7 @@ export default class AccessPointList {
           this.status_.success = 'Нет точек прохода'
         }
         this.filterPoints()
-        return DeviceModel.loadAll()
-      })
-      .then(devices => {
-        this.readers_ = []
-        this.nonReaders_ = []
-        devices.forEach(device => {
-          device.subdevices.forEach(subdev => {
-            if (subdev.type === 'reader') {
-              this.readers_.push(subdev)
-            } else {
-              this.nonReaders_.push(subdev)
-            }
-          })
-        })
-        this.drawPoints()
+        return this.loadDevices()
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -67,19 +76,33 @@ export default class AccessPointList {
     this.drawPoints()
   }
 
+  onAccessPointCreated() {
+    this.points_.push(this.newPoint_)
+    this.newPoint_ = new AccessPointModel()
+    this.drawPoints()
+  }
+
   drawPoints() {
     m.mount(document.getElementById('points_list'), {
       view: () => {
-        return this.filteredPoints_.map(point => {
-          return m('.mb-4.col-lg', [
-            m(AccessPointEdit, {
-              access_point: point,
-              readers: this.readers_,
-              non_readers: this.nonReaders_,
-              delete_callback: point => { this.onAccessPointDelete(point) },
-            })
-          ])
-        })
+        return [
+          this.filteredPoints_.map(point => {
+            return m('.mb-4.col-lg-6', [
+              m(AccessPointEdit, {
+                access_point: point,
+                readers: this.readers_,
+                non_readers: this.nonReaders_,
+                delete_callback: point => { this.onAccessPointDelete(point) },
+              })
+            ])
+          }),
+          m('.mb-4.col-lg-6', m(AccessPointEdit, {
+            on_created_cb: () => { this.onAccessPointCreated() },
+            access_point: this.newPoint_,
+            readers: this.readers_,
+            non_readers: this.nonReaders_
+          }))
+        ]
       }
     })
   }
@@ -92,7 +115,7 @@ export default class AccessPointList {
           m('.input-group-prepend', m('.input-group-text', m('i.fa.fa-search'))),
           m('input.form-control', {
             type: 'search',
-            placeholder: 'Фильтровать по имени',
+            placeholder: 'Поиск по имени',
             oninput: m.withAttr('value', value => { this.filter_ = value; this.filterPoints() })
           })
         ]),

@@ -27,7 +27,6 @@ export default class ScheduleList {
 
   view() {
     return m('schedule_list', [
-      m('h3.text-center.mb-4', 'Расписания'),
       m('#schedule_list_status.mb-2'),
       m('.list-group', [
         this.schedules_.map(schedule => {
@@ -36,7 +35,7 @@ export default class ScheduleList {
           return m('button.list-group-item.list-group-item-action', {
             type: 'button',
             class: years[2] === (new Date().getYear()) ? 'text-danger' : '',
-            onclick: () => { m.route.set(`/schedules/${schedule.uuid}`) }
+            onclick: () => { m.route.set(`/admin/schedules/${schedule.uuid}`) }
           }, description)
         })
       ])

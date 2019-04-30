@@ -7,21 +7,8 @@ const adminMenus = [
     { name: 'Поиск', href: '/staff' },
     { name: 'Добавить', href: '/staff/add' }
   ] },
-  { path: 'card', name: 'Карты' },
-  // { path: 'device', name: 'Устройства', submenus: [
-  //   { name: 'Редактировать', href: '/devices' },
-  //   { name: 'Поиск', href: '/devices/search' }
-  // ] },
-  { path: 'access_point', name: 'Точки прохода', submenus: [
-    { name: 'Редактировать', href: '/access_points' },
-    { name: 'Создать', href: '/access_points/add' }
-  ] },
-  { path: 'access_profile', name: 'Профили и расписания', submenus: [
-    { name: 'Профили', href: '/access_profiles' },
-    { name: 'Создать профиль', href: '/access_profiles/create' },
-    { name: 'Расписания', href: '/schedules' },
-    { name: 'Создать расписание', href: '/schedules/create' }
-  ] },
+  { path: 'cards', name: 'Карты' },
+  { path: 'access_points', name: 'Точки прохода' },
   { path: 'journal', name: 'Журнал событий' },
   { path: 'admin', name: 'Администрирование' },
   { path: 'system', name: 'Системные настройки' },
@@ -34,12 +21,6 @@ const managerMenus = [
     { name: 'Добавить', href: '/staff/add' }
   ] },
   { path: 'card', name: 'Карты' },
-  { path: 'access_profile', name: 'Профили и расписания', submenus: [
-    { name: 'Профили', href: '/access_profiles' },
-    { name: 'Создать профиль', href: '/access_profiles/create' },
-    { name: 'Расписания', href: '/schedules' },
-    { name: 'Создать расписание', href: '/schedules/create' }
-  ] },
   { path: 'journal', name: 'Журнал событий' },
   { path: 'admin', name: 'Администрирование' },
   { path: 'territories', name: 'Территории' }
@@ -63,10 +44,10 @@ export default class Navigation {
       }
     }
 
-    return m('nav', { class: 'navbar navbar-expand-lg navbar-dark bg-dark' }, [
-      m('span', { class: 'navbar-brand' }, 'SKD'),
-      m('button', { class: 'navbar-toggler', type: 'button', 'data-toggle': 'collapse', 'data-target':'#navbarContent' }, [
-        m('span', { class: 'navbar-toggler-icon' })
+    return m('nav.navbar.navbar-expand-lg.navbar-dark.bg-dark', [
+      m('span.navbar-brand', 'SKD'),
+      m('button.navbar-toggler', { type: 'button', 'data-toggle': 'collapse', 'data-target':'#navbarContent' }, [
+        m('span.navbar-toggler-icon')
       ]),
       m('div', { class: 'collapse navbar-collapse', id: 'navbarContent'},
         m('ul', { class: 'navbar-nav mr-auto' }, menus.map((menu, idx) => {
@@ -85,11 +66,15 @@ export default class Navigation {
                 'aria-expanded': 'false'
               }, menu.name),
               m('.dropdown-menu', { 'aria-labelledby': `${menu.path}_dropdown` }, menu.submenus.map(sub => {
-                return m(`a[href=${sub.href}]`, { class: 'dropdown-item', href: sub.href, oncreate: m.route.link, key: sub.name }, sub.name)
+                return m(`a.dropdown-item`, {
+                  key: sub.name,
+                  href: sub.href,
+                  oncreate: m.route.link
+                }, sub.name)
               }))
             ])
           } else {
-            return m('li', { class: realClass }, m('a', { id: `path#${idx}`, class: 'nav-link', href: `#!/${menu.path}` }, menu.name))
+            return m('li', { class: realClass }, m(`a.nav-link`, { href: '/' + menu.path, oncreate: m.route.link }, menu.name))
           }
         })),
 

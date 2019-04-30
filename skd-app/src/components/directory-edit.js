@@ -36,7 +36,7 @@ export default class DirectoryEdit {
         ]),
         m('.form-group', [
           m('label', { for: `${this.id_}_dir_value_type` }, 'Тип значений'),
-          m(`select.form-control#${this.id_}_dir_value_type`,
+          m(`select.custom-select#${this.id_}_dir_value_type`,
           {
             value: this.dir_.value_type,
             oninput: m.withAttr('value', value => this.dir_.value_type = value)

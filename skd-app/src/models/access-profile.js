@@ -123,7 +123,7 @@ class AccessProfileModel {
    * @param {string} scheduleUuid - schedule UUID
    */
   addAccessPoint(pointUuid, scheduleUuid) {
-    const found = this.data_.access_points.find(point => point.uuid === uuid)
+    const found = this.data_.access_points.find(point => point.uuid === pointUuid)
     if (found) {
       found.schedule_uuid = scheduleUuid
     } else {

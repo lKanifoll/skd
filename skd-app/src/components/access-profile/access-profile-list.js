@@ -5,20 +5,15 @@ import AccessProfileModel from '../../models/access-profile'
 import AccessPointModel from '../../models/access-point'
 import ScheduleModel from '../../models/schedule'
 import ConfirmDialog from '../confirm-dialog'
+import Status from '../status'
+import AccessProfileEdit from './access-profile-edit'
 
 export default class AccessProfileList {
   constructor() {
     this.profiles_ = []
     this.points_ = []
     this.schedules_ = []
-  }
-
-  set success(message) {
-    m.render(document.getElementById('profile_list_status_container'), m('.alert.alert-success', { role: 'alert' }, message))
-  }
-
-  set error(message) {
-    m.render(document.getElementById('profile_list_status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
+    this.status_ = new Status()
   }
 
   getPointById(uuid) {
@@ -30,6 +25,8 @@ export default class AccessProfileList {
   }
 
   oncreate() {
+    m.mount(document.getElementById('profile_list_status_container'), this.status_)
+
     AccessPointModel.loadAll()
       .then(points => {
         this.points_ = points
@@ -72,7 +69,8 @@ export default class AccessProfileList {
         })
       })
       .catch(err => {
-        this.error = `Ошибка при загрузке данных: ${err.message}`
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
   }
 
@@ -82,7 +80,8 @@ export default class AccessProfileList {
         this.profiles_ = this.profiles_.filter(item => { return item.uuid !== profile.uuid })
       })
       .catch(err => {
-        this.error = `Ошибка при удалении профиля: ${err.message}`
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status_.error = `Ошибка при удалении профиля: ${err.message}`
       })
   }
 
@@ -91,25 +90,28 @@ export default class AccessProfileList {
     const ret = []
     mTagPoints.forEach((points, tag) => {
       const id = getUuid()
-      ret.push(m('div', { key: `tag_${id}`, class: 'card' }, [
-        m('div.card-header', { id: `heading${id}` }, m('button', {
-          class: 'btn btn-link collapsed',
+      ret.push(m('.card', { key: `tag_${id}` }, [
+        m(`.card-header#heading_${id}`, m('button.btn.btn-link.collapsed', {
           'data-toggle': 'collapse',
-          'data-target': `#collapse${id}`,
+          'data-target': `#collapse_${id}`,
           'aria-expanded': 'false',
-          'aria-controls': `collapse${id}`
+          'aria-controls': `collapse_${id}`
         }, tag)),
-        m('div', { id: `collapse${id}`, class: 'collapse', 'aria-labelledby': `heading${id}` }, [
+        m(`.collapse#collapse_${id}`, { 'aria-labelledby': `heading_${id}` }, [
           m('ul.list-group', [
             points.map(point => {
               const schedule = this.getScheduleById(point.schedule_uuid)
-              return m('li', { key: point.point.uuid ,class: 'list-group-item' }, [
-                m('p', { class: 'font-weight-bold' }, `${point.point.name}:`),
+              return m('li.list-group-item', { key: point.point.uuid }, [
+                m('p.font-weight-bold', `${point.point.name}:`),
                 m('p', `${point.point.terraA} <-> ${point.point.terraB}`),
                 m('p', [
                    schedule ?
-                    [m('span.text', 'по расписанию '),
-                    m('a.badge.badge-success', { href: `/schedules/${schedule.uuid}`, oncreate: m.route.link }, `${schedule.name}`)]:
+                    [
+                      m('span.text', 'по расписанию '),
+                      m('a.badge.badge-success', {
+                        href: `/admin/schedules/${schedule.uuid}`, oncreate: m.route.link
+                      }, `${schedule.name}`)
+                    ] :
                     m('span.text.text-danger', 'расписание не назначено')
                 ])
               ])
@@ -122,44 +124,65 @@ export default class AccessProfileList {
     return ret
   }
 
+  saveProfile(profile) {
+    profile.save()
+      .then(() => {
+        profile.editing = false
+      })
+      .catch(err => {
+        if (err.status_ === 401) { return m.route.set('/login') }
+        profile.status.error = `Ошибка при сохранении данных: ${err.message}`
+      })
+  }
+
   createProfileCard(profile) {
-    return m('div', { key: profile.uuid, class: 'card' }, [
+    return m('.card.shadow.mb-4', { key: profile.uuid }, [
       m('.card-header', [
-        m('.container', m('div.row.align-middle', [
+        m('.row.align-items-center', [
           m('.col', m('h5', profile.name)),
-          m('.col.text-right', m('.btn-group', [
-            m('button.btn.btn-outline-dark.float-right', {
-              type: 'button',
-              onclick: () => { m.route.set(`/access_profiles/${profile.uuid}`) }
-            }, 'Редактировать'),
-            m('button.btn.btn-outline-danger.float-right', {
+
+          // Control buttons
+          m('.col.text-right', [
+            profile.editing ?
+              m('button.btn.btn-outline-dark.mr-1', {
+                type: 'button',
+                onclick: () => { this.saveProfile(profile) }
+              }, m('i.fa.fa-save')) :
+              m('button.btn.btn-outline-dark.mr-1', {
+                type: 'button',
+                onclick: () => { profile.editing = true }
+              }, m('i.fa.fa-edit')),
+            m('button.btn.btn-outline-danger', {
               type: 'button',
               'data-toggle': 'modal',
-              'data-target': '#deleteProfile',
+              'data-target': '#delete_profile_' + profile.uuid,
               onclick: () => {
                 m.mount(document.getElementById('confirm_delete_dialog'), {
                   view: () => {
                     return m(ConfirmDialog, {
                       question: `Вы действительно хотите удалить ${profile.name}?`,
                       on_confirm_cb: () => { this.deleteProfile(profile) },
-                      id: 'deleteProfile'
+                      id: 'delete_profile_' + profile.uuid
                     })
                   }
                 })
               }
-            }, 'Удалить')
-          ])),
+            }, m('i.fa.fa-trash'))
+          ]),
+
+        ])
+      ]), // card-header
+        m(`.card-body`, m(`#${profile.uuid}_card_body`, [
+          profile.editing ? m(AccessProfileEdit, { profile: profile }) : this.createTagsList(profile.mTagPoints)
         ]))
-      ]),
-      m('.card-body', this.createTagsList(profile.mTagPoints))
     ])
   }
 
   view() {
-    return m('access_profile_list', [
+    return m(`.container#access_profiles_list`, [
       m('#profile_list_status_container'),
-      this.profiles_.map(profile => { return [ this.createProfileCard(profile), m('br')] }),
-      m('div', { id: 'confirm_delete_dialog' })
+      this.profiles_.map(profile => this.createProfileCard(profile)),
+      m('#confirm_delete_dialog')
     ])
   }
 }

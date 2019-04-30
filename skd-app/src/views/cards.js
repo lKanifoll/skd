@@ -7,7 +7,7 @@ import Navigation from '../components/navigation'
 export default {
   view: () => {
     return m('cards_view', [
-      m(Navigation, { path: 'card' }),
+      m(Navigation, { path: 'cards' }),
       m('br'),
       m('.container', [
         m('.row', [

@@ -7,12 +7,11 @@ import Status from '../status'
 
 const templates = ['5/2', '2/2', '1/3', '']
 
-function validateTime(value, id) {
-  const e = document.getElementById(id)
+function validateTime(value, element) {
   if (DateTime.fromFormat(value, 'H:mm').isValid) {
-    e.classList.remove('border', 'border-danger')
+    element.classList.remove('is-invalid')
   } else {
-    e.classList.add('border', 'border-danger')
+    element.classList.add('is-invalid')
   }
 }
 
@@ -30,7 +29,7 @@ function validateDate(value, id) {
 
 export default class ScheduleCreate {
   constructor(vnode) {
-    this.editForm_ = vnode.attrs.edit_form
+    this.editForm_ = vnode.attrs.edit_form || false
     this.schedule_ = new ScheduleModel()
     this.init()
     this.template_ = templates[0]
@@ -60,6 +59,19 @@ export default class ScheduleCreate {
           if (err.status === 401) { m.route.set('/login'); return }
           this.status_.error = err.message
         })
+    }
+  }
+
+  onupdate(vnode) {
+    const edit = vnode.attrs.edit_form || false
+    if (this.editForm_ !== edit) {
+      this.editForm_ = edit
+      this.schedule_ = new ScheduleModel()
+      this.init()
+      this.template_ = templates[0]
+      this.selectFromTo_ = ''
+      this.manualSelect_ = true
+      m.redraw()
     }
   }
 
@@ -348,12 +360,12 @@ export default class ScheduleCreate {
   createYearsPagination() {
     return m('.d-flex.justify-content-center', [
       m('nav.mr-3', [
-        m('ul.pagination.pagination', [
+        m('ul.pagination', [
           this.schedule_.years.map(year => {
             if (year === this.selectedYear_) {
-              return m('li.page-item.active', { key: `year_${year}`, type: 'button' }, m('a.page-link', year))
+              return m('li.page-item.active', { key: `year_${year}` }, m('a.page-link', year))
             } else {
-              return m('li.page-item', { type: 'button', key: `year_${year}` }, m('a.page-link', {
+              return m('li.page-item', { key: `year_${year}` }, m('a.page-link', {
                 onclick: () => {
                   this.selectedYear_ = year
                   this.calendar_ = this.schedule_.getCalendar(year)
@@ -375,31 +387,31 @@ export default class ScheduleCreate {
           m('input#schedule_from_input.form-control', {
             type: 'text',
             value: interval.from,
-            oninput: m.withAttr('value', value => {
-              interval.from = value
-              validateTime(value, 'schedule_from_input')
-            })
+            oninput: event => {
+              interval.from = event.target.value
+              validateTime(event.target.value, event.target)
+            }
           }),
           m('.input-group-prepend', m('span.input-group-text', 'до')),
           m('input#schedule_to_input.form-control.mr-1', {
             type: 'text',
             value: interval.to,
-            oninput: m.withAttr('value', value => {
-              interval.to = value
-              validateTime(value, 'schedule_to_input')
-            })
+            oninput: event => {
+              interval.to = event.target.value
+              validateTime(event.target.value, event.target)
+            }
           }),
           this.schedule_.intervals.length > 1 ?
             m('button.btn.btn-outline-danger.btn', {
               type: 'button',
               onclick: () => { this.schedule_.removeInterval(idx) }
-            }, '-') : null
+            }, m('i.fa.fa-trash')) : null
         ])
       }),
-      m('button.btn.btn-outline-success.btn-lg.btn-block', {
+      m('button.btn.btn-outline-success.btn-block', {
         type: 'button',
         onclick: () => { this.schedule_.intervals.push({ from: '9:00', to: '17:00' }) }
-      }, '+')
+      }, m('i.fa.fa-plus'))
     ])
   }
 
@@ -407,7 +419,7 @@ export default class ScheduleCreate {
     return m('schedule_create', [
       m('#schedule_status_container'),
       m('.row', [
-        m('.col-md-5', [
+        m('.col-md-4', [
           m('.card.mb-4', [
             m('.card-header', 'Установка рабочих/выходных дней'),
             m('.card-body', this.createToolbox())
@@ -416,9 +428,9 @@ export default class ScheduleCreate {
             m('.card-header', 'Рабочие часы'),
             m('.card-body', this.createIntervals())
           ]),
-          m('.card', m('.card-body', this.createSubmitControls())),
+          m('.card.mb-4', m('.card-body', this.createSubmitControls())),
         ]),
-        m('.col-md-7', [
+        m('.col-md-8', [
           this.createYearsPagination(),
           this.createCalendar()
         ])
