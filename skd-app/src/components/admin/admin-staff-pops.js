@@ -33,6 +33,7 @@ export default class AdminStaffProps {
         this.mountAllProps()
       })
       .catch(err => {
+        if (err.status == 401) { m.route.set('login'); return }
         this.status_.error = `Не удалось загрузить данные: ${err.message}`
       })
   }
@@ -130,6 +131,7 @@ export default class AdminStaffProps {
 
       this.status_.success = `Данные успешно сохранены`
     } catch (err) {
+      if (err.status == 401) { m.route.set('login'); return }
       this.status_.error = `Не удалось сохранить изменения: ${err.message}`
     }
     this.mountAllProps()
@@ -166,7 +168,7 @@ export default class AdminStaffProps {
           value: prop.display_name,
           oninput: m.withAttr('value', value => { prop.display_name = value })
         })),
-        m('.form-group.mr-2', m('select.form-control', {
+        m('.form-group.mr-2', m('select.custom-select', {
           value: prop.type,
           oninput: m.withAttr('value', value => {
             prop.type = value
@@ -186,7 +188,7 @@ export default class AdminStaffProps {
 
         // Value type directory
         prop.type === 'directory_entry' ?
-          m('.form-group.mr-2', m('select.form-control', {
+          m('.form-group.mr-2', m('select.custom-select', {
             value: prop.value_directory,
             oninput: m.withAttr('value', value => { prop.value_directory = value })
           }, this.dirs_.map(dir => {
@@ -261,6 +263,7 @@ export default class AdminStaffProps {
         }, 100)
       })
       .catch(err => {
+        if (err.status == 401) { m.route.set('login'); return }
         this.status_.error = `Не удалось применить конфигурацию: ${err.message}`
       })
   }
@@ -286,7 +289,8 @@ export default class AdminStaffProps {
     return m('admin_staff_properties', [
       m('#staff_props_progress'),
       m('#admin_staff_properties_status'),
-      m('ul.list-group.mb-4#staff_props_list'),
+      m('ul.list-group.mb-4#staff_props_list', { style: 'display: inline-block' }),
+      m('br'),
       m('button.btn.btn-outline-primary.mb-4.mr-2', { onclick: () => { this.saveChanges() } }, 'Сохранить'),
       m('button.btn.btn-outline-success.mb-4', { onclick: () => { this.applyChanges() } }, 'Применить конфигурацию'),
     ])

@@ -1,17 +1,22 @@
 'use strict'
 import m from 'mithril'
 import ConfirmDialog from '../confirm-dialog'
+import Status from '../status'
 
 export default class AccessPointEdit {
   constructor(vnode) {
+    this.onCreated_ = vnode.attrs.on_created_cb
     this.point_ = vnode.attrs.access_point
     this.readers_ = vnode.attrs.readers.filter(reader => { return (reader.access_point === '' || reader.access_point === this.point_.uuid) })
     this.nonReaders_ = vnode.attrs.non_readers.filter(subdev => { return subdev.access_point === '' || subdev.access_point === this.point_.uuid })
     this.delete_callback = vnode.attrs.delete_callback
     this.fields_ = [
-      { prop: 'name', prop_name: 'Имя', placeholder: 'Введите имя', oninput: value => { this.point_.name = value } },
-      { prop: 'terraA', prop_name: 'Территория на стороне А', placeholder: 'Введите название территории А', oninput: value => { this.point_.terraA = value } },
-      { prop: 'terraB', prop_name: 'Территория на стороне B', placeholder: 'Введите название территории Б', oninput: value => { this.point_.terraB = value } },
+      { prop: 'name', prop_name: 'Имя', placeholder: 'Введите имя', oninput: event => {
+        this.point_.name = event.target.value
+        event.target.classList.remove('is-invalid')
+      } },
+      { prop: 'terraA', prop_name: 'Территория на стороне А', placeholder: 'Введите название территории А', oninput: event => { this.point_.terraA = event.target.value } },
+      { prop: 'terraB', prop_name: 'Территория на стороне B', placeholder: 'Введите название территории Б', oninput: event => { this.point_.terraB = event.target.value } },
     ]
     this.selects_ = [
       { prop: 'readerA', name: 'Считыватель на стороне А', options: this.readers_, oninput: value => { this.point_.readerA = value.uuid } },
@@ -28,39 +33,49 @@ export default class AccessPointEdit {
       }
     })
     this.nonReaders_ = this.nonReaders_.filter(device => { return device.access_point !== this.point_.uuid })
+
+    this.status_ = new Status()
   }
 
-  clearStatus() {
-    m.render(document.getElementById(`${this.point_.uuid}_status_container`), null)
-  }
-
-  set success(message) {
-    m.render(document.getElementById(`${this.point_.uuid}_status_container`), m('.alert.alert-success', { role: 'alert' }, message))
-  }
-
-  set error(message) {
-    m.render(document.getElementById(`${this.point_.uuid}_status_container`), m('.alert.alert-danger', { role: 'alert' }, message))
+  oncreate() {
+    m.mount(document.getElementById(`${this.point_.uuid}_status_container`), this.status_)
   }
 
   saveAccessPoint() {
-    this.clearStatus()
+    if (!this.validate()) { return }
+
+    this.status_.clear()
     this.point_.save()
       .then(() => {
-        this.success = `Данные успешно сохранены`
+        this.status_.success = `Данные успешно сохранены`
       })
       .catch(err => {
-        this.error = `Ошибка сохранения данных: ${err.message}`
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка сохранения данных: ${err.message}`
       })
   }
 
   deleteAccessPoint() {
-    this.clearStatus()
+    this.status_.clear()
     this.point_.delete()
       .then(() => {
         this.delete_callback(this.point_)
       })
       .catch(err => {
-        this.error = `Ошибка при удалении ${this.point_.name}: ${err.message}`
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка при удалении ${this.point_.name}: ${err.message}`
+      })
+  }
+
+  createAccessPoint() {
+    if (!this.validate()) { return }
+
+    this.status_.clear()
+    this.point_.create()
+      .then(() => { this.onCreated_() })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Не удалось создать точку прохода: ${err.message}`
       })
   }
 
@@ -69,14 +84,12 @@ export default class AccessPointEdit {
       return null
     }
 
-    return m('.input-group', [
-      m('.input-group-prepend', m('span.input-group-text', 'Устройства')),
+    return m('.mb-4', [
       m('ul.list-group', [
         this.attachedSubdevs_.map(subdev => {
           return [
-            m('li.list-group-item', { key: `device_list_${subdev.id}` }, m('.input-group', [
-              m('.input-group-prepend', m('span.input-group-text', subdev.description)),
-              m('button.btn.btn-sm.btn-outline-danger', {
+            m('li.list-group-item.d-flex.align-items-center', { key: `device_list_${subdev.id}` }, [
+              m('button.btn.btn-sm.btn-outline-danger.mr-3', {
                 type: 'button',
                 onclick: () => {
                   this.point_.detachDevice(subdev.id)
@@ -84,8 +97,9 @@ export default class AccessPointEdit {
                   this.nonReaders_.push(subdev)
                   this.attachedSubdevs_ = this.attachedSubdevs_.filter(item => item.id !== subdev.id)
                 }
-              }, 'X')
-            ])),
+              }, m('i.fa.fa-trash')),
+              m('span.list-group-text', subdev.description),
+            ]),
           ]
         })
       ])
@@ -98,14 +112,7 @@ export default class AccessPointEdit {
     }
 
     return m('.input-group', [
-      m('select.form-control', { oninput: m.withAttr('value', value => {
-          this.selectedSubdev_ = this.nonReaders_.find(subdev => subdev.id === value)
-        }) },
-        this.nonReaders_.map(subdev => {
-          return m('option', { key: `non-reader-${subdev.id}`, selected: this.selectedSubdev_.id === subdev.id, value: subdev.id }, subdev.description)
-        })
-      ),
-      m('.input-group-append', m('button.btn.btn-outline-dark', {
+      m('.input-group-prepend', m('button.btn.btn-outline-success', {
         type: 'button',
         onclick: () => {
           if (this.selectedSubdev_) {
@@ -119,62 +126,91 @@ export default class AccessPointEdit {
             }
           }
         }
-      }, 'Прикрепить'))
+      }, m('i.fa.fa-plus'))),
+      m('select.custom-select', { oninput: m.withAttr('value', value => {
+          this.selectedSubdev_ = this.nonReaders_.find(subdev => subdev.id === value)
+        }) },
+        this.nonReaders_.map(subdev => {
+          return m('option', { key: `non-reader-${subdev.id}`, selected: this.selectedSubdev_.id === subdev.id, value: subdev.id }, subdev.description)
+        })
+      ),
     ])
+  }
+
+  validate() {
+    if (!this.point_.name) {
+      document.getElementById(`${this.point_.uuid}_name_input`).classList.add('is-invalid')
+      return false
+    }
+
+    return true
+  }
+
+  createControlButtons() {
+    if (this.onCreated_) {
+      return m('button.btn.btn-outline-success', {
+        onclick: () => { this.createAccessPoint() }
+      }, m('i.fa.fa-plus'))
+    } else {
+      return [
+        m('button.btn.btn-outline-dark.mr-1', { type: 'button', onclick: () => { this.saveAccessPoint() } }, m('i.fa.fa-save')),
+        m('button.btn.btn-outline-danger', {
+          type: 'button',
+          'data-toggle': 'modal',
+          'data-target': `#delete_${this.point_.uuid}`,
+          onclick: () => {
+            m.mount(document.getElementById('confirm_delete_dialog'), {
+              view: () => {
+                return m(ConfirmDialog, {
+                  id: `delete_${this.point_.uuid}`,
+                  question: `Вы действительно хотите удалить точку прохода "${this.point_.name}"`,
+                  on_confirm_cb: () => { this.deleteAccessPoint() }
+                })
+              }
+            })
+          }
+        }, m('i.fa.fa-trash'))
+      ]
+    }
   }
 
   view() {
     return m('access_point_edit', { key: this.point_.uuid }, [
-      m('.card', [
+      m('.card.shadow', [
         m('.card-header', [
-          m('.container', m('.row', [
-            m('.col', [
-              m('h5', `Точка прохода "${this.point_.name}"`)
-            ]),
-            m('.col.text-right', m('.btn-group', { role: 'group' }, [
-              m('button.btn.btn-outline-success', { type: 'button', onclick: () => { this.saveAccessPoint() } }, 'Сохранить'),
-              m('button.btn.btn-outline-danger', {
-                type: 'button',
-                'data-toggle': 'modal',
-                'data-target': `#delete_${this.point_.uuid}`,
-                onclick: () => {
-                  m.mount(document.getElementById('confirm_delete_dialog'), {
-                    view: () => {
-                      return m(ConfirmDialog, {
-                        id: `delete_${this.point_.uuid}`,
-                        question: `Вы действительно хотите удалить "${this.point_.name}"`,
-                        on_confirm_cb: () => { this.deleteAccessPoint() }
-                      })
-                    }
-                  })
-                }
-              }, 'Удалить')
-            ])),
-          ]))
-        ]),
+          m('.row', [
+            m('.col.d-flex.align-items-center',
+              this.onCreated_ ?
+                m('h5', `Новая точка прохода "${this.point_.name}"`) :
+                m('h5', `Точка прохода "${this.point_.name}"`)
+            ),
+            m('.col.text-right', this.createControlButtons()),
+          ])
+        ]), // card-head
         m('.card-body', [
           m(`#${this.point_.uuid}_status_container`),
           m('.input-group.mb-2',
             this.fields_.map(field => {
-              return [
+              return m('.input-group.mb-1', [
                 m('.input-group-prepend', m('span.input-group-text', { key: field.prop }, field.prop_name)),
                 m('input.form-control', {
                   type: 'text',
+                  id: `${this.point_.uuid}_${field.prop}_input`,
                   value: this.point_[field.prop],
                   placeholder: field.placeholder,
-                  oninput: m.withAttr('value', field.oninput),
+                  oninput: field.oninput,
                   key: field.prop
                 })
-              ]
+              ])
             })
           ),
-          m('.input-group',
+          m('.input-group.mb-4',
             // Readres selects
             this.selects_.map(select => {
               return m('.input-group.mb-1', [
                 m('.input-group-prepend', { key: select.prop }, m('span.input-group-text', select.name)),
-                m('select.form-control', {
-                  id: `select_${select.prop}`,
+                m('select.custom-select', {
+                  // id: `select_${select.prop}`,
                   key: select.prop,
                   value: this.point_[select.prop],
                   oninput: m.withAttr('value', value => {
@@ -195,9 +231,10 @@ export default class AccessPointEdit {
             }),
           ),
 
+          this.point_.devices.length ? m('h6.card-title', 'Устройства') : m(''),
+
           // Non-reader devices
           this.createDevicesCard(),
-          m('br'),
 
           // Add non-reader device
           this.createDevicesSelect()

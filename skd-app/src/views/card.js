@@ -8,7 +8,8 @@ export default class CardView {
     return m('card_view', [
       m(Navigation),
       m('br'),
-      m('div', { class: 'container' }, m(CardEdit))
+      m('.container', m(CardEdit)),
+      m('br')
     ])
   }
 }

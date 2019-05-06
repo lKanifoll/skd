@@ -12,6 +12,9 @@ const fs = require('fs')
 const https = require('https')
 const http = require('http')
 const getopt = require('node-getopt')
+const passport = require('passport')
+const JwtStrategy = require('passport-jwt').Strategy
+const ExtractJwt = require('passport-jwt').ExtractJwt
 
 require('events').EventEmitter.defaultMaxListeners = 25
 
@@ -31,11 +34,17 @@ const images = require(path.join(__dirname, 'routes/api/images'))
 const network = require(path.join(__dirname, 'routes/api/network'))
 const date_time = require(path.join(__dirname, 'routes/api/date_time'))
 const device_search = require(path.join(__dirname, 'routes/api/device_search'))
+const auth_users = require(path.join(__dirname, 'routes/api/auth_users'))
+const login = require(path.join(__dirname, 'routes/api/login'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
 const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
 const SwaggerGenerator = require(path.join(__dirname, './util/swagger-generator'))
+const RequestError = require(path.join(__dirname, './util/request-error'))
+const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
+const AuthCheck = require(path.join(__dirname, './util/auth-check'))
+const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
 
 const opt = getopt.create([
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -44,19 +53,75 @@ const opt = getopt.create([
 ]).bindHelp().parseSystem()
 
 // Configure logging
-intel.basicConfig({
-  format: {
-    format: '%(date)s %(name)s %(levelname)s: %(message)s',
-    datefmt: '%d.%m.%Y %H:%M:%S-%L',
-    colorize: true
+intel.config({
+  formatters: {
+    console: {
+      format: '%(date)s %(name)s %(levelname)s: %(message)s',
+      datefmt: '%d.%m.%Y %H:%M:%S-%L',
+      colorize: true
+    },
+    mqtt: {
+      format: '%(date)s %(name)s %(levelname)s: %(message)s',
+      datefmt: '%d.%m.%Y %H:%M:%S-%L',
+    }
   },
-  level: intel.ALL
+  handlers: {
+    console: {
+      class: intel.handlers.Console,
+      formatter: 'console',
+      level: intel.ALL
+    },
+    mqtt_all: {
+      class: MqttIntelHandlerAll,
+      formatter: 'mqtt',
+      level: intel.ALL
+    },
+    mqtt_error: {
+      class: MqttIntelHandlerError,
+      formatter: 'mqtt',
+      level: intel.WARNING
+    }
+  },
+  loggers: {
+    'REST': {
+      handlers: ['console', 'mqtt_all', 'mqtt_error'],
+      level: intel.ALL
+    }
+  }
 })
+
 const log = intel.getLogger('REST')
 const app = express()
 
 log.info(`Getting swagger definition from ${opt.options['swagger-path']}`)
 SwaggerGenerator.basePath = opt.options['swagger-path']
+
+// Configure passport
+passport.use(new JwtStrategy({
+  jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+  secretOrKey: 'chaosphere'
+}, (jwtPayload, done) => {
+  AuthUserModel.findById(jwtPayload.login)
+    .then(user => {
+      if (user) {
+        log.verbose(`Successfully authorized as ${jwtPayload.login}`)
+        return done(null, user)
+      }
+
+      const message = `Try to log in as non-existant user ${jwtPayload.login}!`
+      log.warning(message)
+      return done(new RequestError(401, message), false)
+    })
+    .catch(err => {
+      const message = `Error getting authorization user ${jwtPayload.login} from db: ${err.message}`
+      log.error(message)
+      return done(new Error(message), false)
+    })
+}))
+passport.serializeUser((user, done) => done(null, user.login))
+passport.deserializeUser((login, done) => {
+  AuthUserModel.findById(login).then(user => done(null, user)).catch(err => done(err, false))
+})
 
 async function startServer() {
   if (opt.options.configure) {
@@ -84,33 +149,35 @@ async function startServer() {
       middleware.files({ apiPath: '/api-docs' })
     )
 
+    // Static files
     app.use(express.static(path.join(__dirname, 'public')))
 
+    // Passport authentication
+    app.use(passport.initialize())
+
     // Routings
-    app.use('/api/v1/staff', staff)
-    app.use('/api/v1/cards', cards)
-    app.use('/api/v1/devices', devices)
-    app.use('/api/v1/access_points', access_points)
-    app.use('/api/v1/access_profiles', access_profiles)
-    app.use('/api/v1/audit_events', (req, _res, next) => { req.EventModel = AuditEventModel; next() })
-    app.use('/api/v1/audit_events', events)
-    app.use('/api/v1/access_events', (req, _res, next) => { req.EventModel = AccessEventModel; next() })
-    app.use('/api/v1/access_events', events)
-    app.use('/api/v1/schedules', schedules)
-    app.use('/api/v1/info', info),
-    app.use('/api/v1/directories', directories)
-    app.use('/api/v1/staff_properties', staff_properties)
-    app.use('/api/v1/commands', commands),
-    app.use('/api/v1/images', images),
-    app.use('/api/v1/network', network),
-    app.use('/api/v1/date_time', date_time)
-    app.use('/api/v1/device_search', device_search)
+    app.use('/api/v1/login', login)
+    app.use('/api/v1/cards', AuthCheck.manager_check, cards)
+    app.use('/api/v1/staff', AuthCheck.manager_check, staff)
+    app.use('/api/v1/devices', AuthCheck.admin_check, devices)
+    app.use('/api/v1/access_points', AuthCheck.manager_check, access_points)
+    app.use('/api/v1/access_profiles', AuthCheck.manager_check, access_profiles)
+    app.use('/api/v1/audit_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
+    app.use('/api/v1/access_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
+    app.use('/api/v1/schedules', AuthCheck.manager_check, schedules)
+    app.use('/api/v1/info', AuthCheck.admin_check, info),
+    app.use('/api/v1/directories', AuthCheck.manager_check, directories)
+    app.use('/api/v1/staff_properties', AuthCheck.manager_check, staff_properties)
+    app.use('/api/v1/commands', AuthCheck.manager_check, commands),
+    app.use('/api/v1/images', AuthCheck.user_check, images),
+    app.use('/api/v1/network', AuthCheck.admin_check, network),
+    app.use('/api/v1/date_time', AuthCheck.admin_check, date_time)
+    app.use('/api/v1/device_search', AuthCheck.admin_check, device_search)
+    app.use('/api/v1/auth_users', AuthCheck.admin_check, auth_users)
 
     // Error handling
     app.use((err, _req, res, _next) => {
-      if (!err.status) {
-        err.status = 500
-      }
+      err.status = err.status || 500
       log.error(`Error with status ${err.status}: ${err.message}`)
       res.status(err.status).json({ success: false, message: err.message })
     })
@@ -124,6 +191,9 @@ async function startServer() {
     } catch (err) {
       log.error(`Error loading LUA scripts to Redis: ${err.message}`)
     }
+
+    // Default auth user
+    AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
 
     let srv
     let redirHttp

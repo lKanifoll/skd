@@ -29,10 +29,18 @@ export default class PhotoPicker {
   createWebcamView() {
     return [
       m('.d-flex.justify-content-center', [
-        m('video#webcam.mb-1.ml-1.mr-1', { autoplay: true, width: '320px', height: '240px', style: 'display: block' }, 'Видео недоступно'),
+        m('video#webcam.mb-1.ml-1.mr-1', {
+          autoplay: true,
+          width: '320px',
+          height: '240px',
+          style: 'display: block'
+        }, 'Видео недоступно'),
       ]),
       m('#photo_btn.d-flex.justify-content-center.mb-2', [
-        m('button.btn.btn-outline-dark.btn-block', { onclick: () => { this.takePhoto(document.getElementById('webcam')) }, style: 'width: 320px' }, m('i.fa.fa-camera'))
+        m('button.btn.btn-outline-dark.btn-block', {
+          onclick: () => { this.takePhoto(document.getElementById('webcam')) },
+          style: 'width: 320px'
+        }, m('i.fa.fa-camera'))
       ])
     ]
   }
@@ -93,13 +101,13 @@ export default class PhotoPicker {
     if (files.length) {
       this.clearStatus()
       const reader = new FileReader()
-      reader.onload = e => {
+      reader.onload = event => {
         const image = new Image
         image.onload = () => this.takePhoto(image)
-        image.src = e.target.result
+        image.src = event.target.result
       }
-      reader.onerror = e => {
-        this.error = e.type
+      reader.onerror = err => {
+        this.error = err.type
         reader.abort()
       }
       reader.readAsDataURL(files[0])

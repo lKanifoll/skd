@@ -3,37 +3,32 @@ import m from 'mithril'
 import validator from 'validator'
 import CardModel from '../../models/card'
 import StaffModel from '../../models/staff'
+import Status from '../status'
 
 const theads = ['Код', 'Уровень', 'Пользователь', 'Описание', '']
 
 class CardList {
   constructor() {
     this.cards_ = []
+    this.status_ = new Status()
   }
 
-  clearStatus() {
-    m.render(document.getElementById('card_list_status_container'), null)
-  }
-
-  set success(message) {
-    m.render(document.getElementById('card_list_status_container'), m('.alert.alert-success', { role: 'alert' }, message))
-  }
-
-  set error(message) {
-    m.render(document.getElementById('card_list_status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
+  oncreate() {
+    m.mount(document.getElementById('card_list_status_container'), this.status_)
+    this.update()
   }
 
   update() {
-    this.clearStatus()
+    this.status_.clear()
     CardModel.loadAll()
       .then(cards => {
-        const promises = cards.map(async (card) => {
+        const promises = cards.map(async card => {
           if (card.user_uuid) {
             try {
               const employee = await StaffModel.load(card.user_uuid)
               card.user_name = employee.full_name
             } catch(err) {
-              ;;
+              this.status_.error = `Не удалось загрузить данные сотрудника: ${err.message}`
             }
           }
         })
@@ -41,27 +36,30 @@ class CardList {
       })
       .then(cards => {
         this.cards_ = cards
+        m.redraw()
       })
       .catch(err => {
-        this.error = err.message
+        if (err.status === 401) { m.route.set('/login') }
+        else { this.status_.error = err.message }
       })
   }
 
   deleteCard(card) {
-    this.clearStatus()
+    this.status_.clear()
     card.delete()
       .then(() => {
-        this.success = `Карта ${card.code} успешно удалена`
+        this.status_.success = `Карта ${card.code} успешно удалена`
         this.cards_ = CardModel.getLoadedCards()
       })
       .catch(err => {
-        this.error = `Ошибка при удалении карты: ${err.message}`
+        this.status_.error = `Ошибка при удалении карты: ${err.message}`
       })
   }
 
   view() {
-    return m('CardList', [
+    return m('card_list', [
       m('#card_list_status_container'),
+      m('button.btn.btn-outline-dark.btn-block.mb-4', { onclick: () => { this.update() } }, m('i.fa.fa-refresh')),
       m('table.table.table-hover.table-sm', [
         m('thead', { class: 'thead-dark' }, m('tr', theads.map((thead, idx) => { return m('th', { key: `thead#${idx}`, scop: 'col' }, thead) }))),
         m('tbody', this.cards_.map((card, idx) => {
@@ -81,14 +79,8 @@ class CardList {
             }, m('i.fa.fa-trash')))
           ])
         }))
-      ]),
-      m('br'),
-      m('button.btn.btn-outline-dark', { onclick: () => { this.update() } }, 'Обновить')
+      ])
     ])
-  }
-
-  oncreate() {
-    this.update()
   }
 }
 

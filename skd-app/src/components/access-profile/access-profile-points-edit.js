@@ -33,6 +33,7 @@ export default class AccessProfilePointsEdit {
         }
       })
       .catch(err => {
+        if (err.status_ === 401) { return m.route.set('/login') }
         this.onErrorCallback_(`Ошибка при загрузке точек прохода: ${err.message}`)
       })
   }
@@ -71,29 +72,13 @@ export default class AccessProfilePointsEdit {
 
   view() {
     return m('access_profile_points_edit', [
-      m('.input-group.mb-2', [
-        m('.input-group-prepend', [
-          m('button', { type: 'button', class: 'btn btn-outline-success', onclick: () => { this.addAccessPoint() } }, 'Добавить')
-        ]),
-        m('select', {
-          id: 'profile_points',
-          class: 'form-control',
-          oninput: m.withAttr('value', value => { this.selectedPointUuid_ = value })
-        }, [
-          this.points_.map(point => {
-            return m('option', {
-              key: point.uuid,
-              selcted: this.selectedPointUuid_ ? point.uuid === this.selectedPointUuid_ : false,
-              value: point.uuid
-            }, point.name)
-          })
-        ])
-      ]),
       m('.list-group', [
         this.addedPoints_.map(point => {
           return m('.list-group-item', { key: point.uuid }, [
-            m('h6.mb-3', `${point.name}: ${point.terraA} -> ${point.terraB}`),
-            m('.input-group.mb-2', [
+            m('.input-group', [
+              m('button.btn.btn-outline-danger.mr-3', {
+                onclick: () => { this.removeAccessPoint(point) }
+              }, m('i.fa.fa-trash')),
               m(SelectByName, {
                 Model: ScheduleModel,
                 on_select_cb: schedule => {
@@ -106,13 +91,35 @@ export default class AccessProfilePointsEdit {
                 },
                 on_error_cb: err => { this.error = err.message },
                 selected_uuid: point.schedule_uuid ? point.schedule_uuid : '',
-                label: 'по раписанию'
-              }),
-            ]),
-            m('button.btn.btn-outline-danger.btn-sm', { onclick: () => { this.removeAccessPoint(point) } }, 'Удалить')
+                label: `${point.name}: ${point.terraA} -> ${point.terraB}`
+              })
+            ]), // input-group
           ])
-        })
-      ])
+        }),
+
+        // Add access point
+        this.points_.length ?
+          m('.list-group-item', [
+            m('.input-group.my-2', [
+              m('.input-group-prepend', [
+                m('button.btn.btn-outline-success', { type: 'button',onclick: () => { this.addAccessPoint() } }, m('i.fa.fa-plus'))
+              ]),
+              m('select.custom-select', {
+                id: 'profile_points',
+                oninput: m.withAttr('value', value => { this.selectedPointUuid_ = value })
+              }, [
+                this.points_.map(point => {
+                  return m('option', {
+                    key: point.uuid,
+                    selcted: this.selectedPointUuid_ ? point.uuid === this.selectedPointUuid_ : false,
+                    value: point.uuid
+                  }, point.name)
+                })
+              ])
+            ]),
+          ]) : m('')
+
+      ]) // list-group
     ])
   }
 }

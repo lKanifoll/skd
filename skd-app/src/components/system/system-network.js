@@ -1,6 +1,8 @@
 'use strict'
 import m from 'mithril'
 import Status from '../status'
+import Util from '../../util'
+import AuthService from '../../services/auth'
 
 export default class AdminNetwork {
   constructor() {
@@ -14,11 +16,23 @@ export default class AdminNetwork {
   }
 
   loadConfig() {
-    m.request({ method: 'GET', url: '/api/v1/network' })
+    this.status_.clear()
+
+    m.request({
+      method: 'GET',
+      url: '/api/v1/network',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
       .then(config => {
         this.config_ = config
+        const fields = ['ip_input', 'netmask_input', 'gateway_input', 'dns1_input', 'dns2_input']
+        fields.forEach(id => {
+          document.getElementById(id).classList.remove('is-invalid')
+        })
       })
       .catch(err => {
+        if (err.status === 401) { m.route.set('login'); return }
         this.status_.error = `Не удалось получить сетевые настройки: ${err.message}`
       })
   }
@@ -39,18 +53,7 @@ export default class AdminNetwork {
     m.render(document.getElementById('set_btn'), 'Установить')
   }
 
-  setConfig() {
-    this.status_.clear()
-
-    if (this.config_.dhcp) {
-      this.setSpinner()
-      m.request({ method: 'POST', url: '/api/v1/network', data: { dhcp: true } })
-        .then(() => { this.status_.success = `Настройки успешно установелны`; this.clearSpinner() })
-        .catch(err => { this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner() })
-      return
-    }
-
-    // validate
+  validate() {
     let valid = true
     if (!this.validateIp(this.config_.address)) {
       document.getElementById('ip_input').classList.add('is-invalid')
@@ -62,28 +65,60 @@ export default class AdminNetwork {
       valid = false
     }
 
-    if (!this.validateIp(this.config_.gateway)) {
+    if (this.config_.gateway && !this.validateIp(this.config_.gateway)) {
       document.getElementById('gateway_input').classList.add('is-invalid')
       valid = false
     }
 
-    if (!this.validateIp(this.config_.dns1)) {
+    if (this.config_.dns1 && !this.validateIp(this.config_.dns1)) {
       document.getElementById('dns1_input').classList.add('is-invalid')
-      if (!this.config_.dns2) { this.config_.dns2 = '0.0.0.0' }
       valid = false
     }
 
-    if (!this.validateIp(this.config_.dns2)) {
-      document.getElementById('dns1_input').classList.add('is-invalid')
-      if (!this.config_.dns2) { this.config_.dns2 = '0.0.0.0' }
+    if (this.config_.dns2 && !this.validateIp(this.config_.dns2)) {
+      document.getElementById('dns2_input').classList.add('is-invalid')
       valid = false
     }
 
-    if (valid) {
+    return valid
+  }
+
+  setConfig() {
+    this.status_.clear()
+
+    if (this.config_.dhcp) {
       this.setSpinner()
-      m.request({ method: 'POST', url: '/api/v1/network', data: this.config_ })
+      m.request({
+        method: 'POST',
+        url: '/api/v1/network',
+        data: { dhcp: true },
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
         .then(() => { this.status_.success = `Настройки успешно установелны`; this.clearSpinner() })
-        .catch(err => { this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner() })
+        .catch(err => {
+          if (err.status == 401) { m.route.set('login'); return }
+          this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner()
+        })
+      return
+    }
+
+    if (this.validate()) {
+      this.setSpinner()
+      m.request({
+        method: 'POST',
+        url: '/api/v1/network',
+        data: this.config_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(() => {
+          this.status_.success = `Настройки успешно установелны`; this.clearSpinner()
+        })
+        .catch(err => {
+          if (err.status == 401) { m.route.set('login'); return }
+          this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner()
+        })
     }
   }
 
@@ -120,12 +155,12 @@ export default class AdminNetwork {
                 type: 'text',
                 disabled: this.config_.dhcp,
                 value: this.config_.address,
-                oninput: m.withAttr('value', value => {
-                  this.config_.address = value
-                  if (this.validateIp(value)) {
-                    document.getElementById('ip_input').classList.remove('is-invalid')
+                oninput: event => {
+                  this.config_.address = event.target.value
+                  if (this.validateIp(event.target.value)) {
+                    event.target.classList.remove('is-invalid')
                   }
-                })
+                }
               })
             ])
           ]),
@@ -138,12 +173,12 @@ export default class AdminNetwork {
                 type: 'text',
                 disabled: this.config_.dhcp,
                 value: this.config_.netmask,
-                oninput: m.withAttr('value', value => {
-                  this.config_.netmask = value
-                  if (this.validateNetmask(value)) {
-                    document.getElementById('netmask_input').classList.remove('is-invalid')
+                oninput: event => {
+                  this.config_.netmask = event.target.value
+                  if (this.validateNetmask(event.target.value)) {
+                    event.target.classList.remove('is-invalid')
                   }
-                })
+                }
               }),
             ])
           ]),
@@ -156,12 +191,16 @@ export default class AdminNetwork {
                 type: 'text',
                 disabled: this.config_.dhcp,
                 value: this.config_.gateway,
-                oninput: m.withAttr('value', value => {
-                  this.config_.gateway = value
-                  if (this.validateIp(value)) {
-                    document.getElementById('gateway_input').classList.remove('is-invalid')
+                oninput: event => {
+                  this.config_.gateway = event.target.value
+                  if (this.config_.gateway !== '') {
+                    if (this.validateIp(event.target.value)) {
+                      event.target.classList.remove('is-invalid')
+                    }
+                  } else {
+                    delete this.config_.gateway
                   }
-                })
+                }
               })
             ])
           ]),
@@ -186,12 +225,16 @@ export default class AdminNetwork {
                 type: 'text',
                 disabled: this.config_.dhcp,
                 value: this.config_.dns1,
-                oninput: m.withAttr('value', value => {
-                  this.config_.dns1 = value
-                  if (this.validateIp(value)) {
-                    document.getElementById('dns1_input').classList.remove('is-invalid')
+                oninput: event => {
+                  this.config_.dns1 = event.target.value
+                  if (this.config_.dns1 !== '') {
+                    if (this.validateIp(event.target.value)) {
+                      event.target.classList.remove('is-invalid')
+                    }
+                  } else {
+                    delete this.config_.dns1
                   }
-                })
+                }
               })
             ])
           ]),
@@ -204,16 +247,21 @@ export default class AdminNetwork {
                 type: 'text',
                 disabled: this.config_.dhcp,
                 value: this.config_.dns2,
-                oninput: m.withAttr('value', value => {
-                  this.config_.dns2 = value
-                  if (this.validateIp(value)) {
-                    document.getElementById('dns2_input').classList.remove('is-invalid')
+                oninput: event => {
+                  this.config_.dns2 = event.target.value
+                  if (this.config_.dns2 !== '') {
+                    if (this.validateIp(event.target.value)) {
+                      event.target.classList.remove('is-invalid')
+                    }
+                  } else {
+                    delete this.config_.dns2
                   }
-                })
+                }
               })
             ])
           ]),
         ]),
+
         m('.card-footer', m('button.btn.btn-outline-dark#set_btn', { onclick: () => { this.setConfig() } }, 'Установить'))
       ])
     ])

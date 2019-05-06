@@ -1,0 +1,19 @@
+type: object
+required:
+  - login
+  - user
+  - role
+properties:
+  login:
+    type: string
+    minLength: 1
+  password:
+    type: string
+    minLength: 8
+  user:
+    description: UUID of user, owninig this login
+    type: string
+  role:
+    description: login privileges
+    type: string
+    enum: [admin, manager, user]

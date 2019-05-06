@@ -11,6 +11,9 @@ import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import ImageModel from '../../models/image'
 import PhotoPicker from '../photo-picker'
+import Status from '../status'
+import AuthUserModel from '../../models/auth-user'
+import AuthService from '../../services/auth'
 
 export default class Employee {
   constructor() {
@@ -22,31 +25,15 @@ export default class Employee {
     this.profiles_ = []
     this.props_ = []
     this.photo_ = null
-  }
-
-  clearStatus() {
-    m.render(document.getElementById('status_container'), null)
-  }
-
-  set error(message) {
-    const e = document.getElementById('status_container')
-    m.render(e, null)
-    m.render(e, m('.alert.alert-danger.alert-dismissable.fade.show', { role: 'alert' }, [
-      message,
-      m('button.close', { type: 'button', 'data-dismiss': 'alert' }, m('i.fa.fa-times'))
-    ]))
-  }
-
-  set success(message) {
-    const e = document.getElementById('status_container')
-    m.render(e, null)
-    m.render(e, m('.alert.alert-success.alert-dismissable.fade.show', { role: 'alert' }, [
-      message,
-      m('button.close', { type: 'button', 'data-dismiss': 'alert' }, m('i.fa.fa-times'))
-    ]))
+    this.status_ = new Status()
+    this.authUsers_ = []
+    this.authUser_ = null
+    this.clearAuthUser_ = null
   }
 
   oncreate() {
+    m.mount(document.getElementById('staff_edit_status_container'), this.status_)
+
     // Load employee
     const uuid = m.route.param('uuid')
     if (uuid) {
@@ -68,7 +55,10 @@ export default class Employee {
                   if (profile) { this.employee_.access_profile = profile.uuid }
                   else { this.employee_.access_profile = '' }
                 },
-                on_error_cb: err => { this.error = `Ошибка при загрузке данных: ${err}` },
+                on_error_cb: err => {
+                  if (err.status === 401) { m.route.set('/login'); return }
+                  this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+                },
                 selected_uuid: this.employee_.access_profile,
                 label: 'Профиль доступа'
               })
@@ -86,7 +76,10 @@ export default class Employee {
                   this.employee_.access_point = ''
                 }
               },
-              on_error_cb: err => { this.error = `Ошибка при загрузке данных: ${err}` },
+              on_error_cb: err => {
+                if (err.status === 401) { m.route.set('/login'); return }
+                this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+              },
               selected_uuid: this.employee_.access_point,
               label: 'Личная точка прохода'
             })}
@@ -120,12 +113,28 @@ export default class Employee {
               this.createImage(image)
             })
             .catch(err => {
+              if (err.status === 401) { m.route.set('/login'); return }
+              if (err.status !== 404) { this.status_.error = `Ошибка при загрузке фото: ${err.message}`; return }
               this.createImage()
             })
+
+          return AuthService.role === 'admin' ? AuthUserModel.loadAll() : []
+        })
+        // Load authorization users
+        .then(users => {
+          this.authUsers_ = users.filter(user => (user.user === '' || user.user === this.employee_.uuid))
+          this.authUsers_.find(user => {
+            if (user.user === this.employee_.uuid) {
+              this.authUser_ = user
+              this.clearAuthUser_ = user
+              return true
+            }
+            return false
+          })
         })
         .catch(err => {
-          this.error = `Ошибка при загрузке данных: ${err.message}`
-          m.redraw()
+          if (err.status === 401) { m.route.set('/login'); return }
+          this.status_.error = `Ошибка при загрузке данных: ${err.message}`
         })
     }
   }
@@ -151,13 +160,13 @@ export default class Employee {
 
   updateCardsView() {
     const cards = CardModel.getLoadedCards()
-    this.freeCards_ = cards.filter(card => { return !validator.isUUID(card.user_uuid) })
+    this.freeCards_ = cards.filter(card => !validator.isUUID(card.user_uuid))
     if (this.freeCards_.length > 0) {
       this.selectedCard_ = this.freeCards_[0]
     } else {
       this.selectedCard_ = null
     }
-    this.myCards_ = cards.filter(card => { return this.employee_.hasCard(card.code) })
+    this.myCards_ = cards.filter(card => this.employee_.hasCard(card.code))
   }
 
   validate() {
@@ -195,7 +204,7 @@ export default class Employee {
   }
 
   saveEmployee() {
-    this.clearStatus()
+    this.status_.clear()
     if (!this.validate()) { return }
     this.employee_.save()
       .then(() => {
@@ -205,37 +214,55 @@ export default class Employee {
             .catch(_err => this.photo_.create())
         }
       })
+      // Save auth user attachment if any
       .then(() => {
-        this.success = `Данные сохранены`
+        if (this.authUser_) {
+          this.authUser_.user = this.employee_.uuid
+          return this.authUser_.save()
+        } else { return }
+      })
+      .then(() => {
+        if (this.clearAuthUser_ && !this.authUser_ ||
+            this.clearAuthUser_ && this.authUser_.login !== this.clearAuthUser_.login) {
+          this.clearAuthUser_.user = ''
+          return this.clearAuthUser_.save()
+        } else { return }
+      })
+      .then(() => {
+        this.clearAuthUser_ = this.authUser_
+        this.status_.success = `Данные сохранены`
       })
       .catch(err => {
-        this.error = `Ошибка при сохранинии данных: ${err.message}`
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка при сохранинии данных: ${err.message}`
         this.updateCardsView()
       })
   }
 
   detachCard(card) {
-    this.clearStatus()
+    this.status_.clear()
     this.employee_.removeCard(card)
     this.employee_.save()
       .then(() => {
         card.user_uuid = ''
         this.updateCardsView()
-        this.success = `Карта ${card.code}:${card.comment} отвязана`
+        this.status_.success = `Карта ${card.code}:${card.comment} отвязана`
       })
       .catch(err => {
-        this.error = `Ошибка при отвязывании карты ${card.code}: ${err.message}`
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка при отвязывании карты ${card.code}: ${err.message}`
       })
   }
 
   deleteEmployee() {
-    this.clearStatus()
+    this.status_.clear()
     this.employee_.delete()
       .then(() => {
         m.route.set('/staff')
       })
       .catch(err => {
-        this.error = `Не удалось удалить: ${err.message}`
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Не удалось удалить: ${err.message}`
       })
   }
 
@@ -245,7 +272,7 @@ export default class Employee {
       if (!dir) { dir = { values: [] } }
       return m('.input-group.mb-2', { key: prop.id }, [
         m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
-        m('select.form-control', {
+        m('select.custom-select', {
           id: prop.id,
           value: this.employee_.getProperty(prop.name),
           required: prop.required,
@@ -291,19 +318,51 @@ export default class Employee {
     }
   }
 
-  createPersonView() {
+  createEmployeeView() {
     return m('employee', [
-      m('#status_container'),
+      m('#staff_edit_status_container'),
       this.props_.map(prop => this.createPropInput(prop)),
       m('.input-group.mb-2#select_access_profile_container'),
-      m('.input-group.mb-4#select_access_point_container'),
+      m('.input-group.mb-2#select_access_point_container'),
+
+      // Authorization user
+      AuthService.role === 'admin' ?
+        m('.input-group.mb-4', [
+          m('.input-group-prepend', m('.input-group-text', 'Пользователь для входа в систему')),
+          m('select.custom-select', {
+            value: this.authUser_ ? this.authUser_.login : '',
+            oninput: m.withAttr('value', value => {
+              const found = this.authUsers_.find(user => user.login === value)
+              if (found) { this.authUser_ = found } else { this.authUser_ = null }
+            })
+          }, [
+            m('option', { value: '', selected: !!this.authUser_ }),
+            this.authUsers_.map(user => {
+              return m('option', {
+                value: user.login,
+                selected: this.authUser_ && this.authUser_.login === user.login
+              }, user.login)
+            })
+          ])
+        ])
+      :
+        m(''),
+
+      // Control buttons
       m('button.btn.btn-outline-success.mr-2', { onclick: () => { this.saveEmployee() } }, 'Сохранить'),
+      m('button.btn.btn-outline-danger', { 'data-toggle': 'modal', 'data-target': '#deleteDialog', onclick: () => {
+        this.deleteDialog_ = m(ConfirmDialog, {
+          question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
+          on_confirm_cb: () => { this.confirmDelete() },
+          id: 'deleteDialog'
+        })
+      } }, 'Удалить сотрудника'),
     ])
   }
 
   createProfileSelect() {
     return m('.input-group.mb-2', [
-      m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'access_profile' }, 'Профиль доступа')),
+      m('.input-group-prepend', m('span.input-group-text', 'Профиль доступа')),
       m('select.form-control', {
         oninput: m.withAttr('value', value => {
           this.employee_.access_profile = value
@@ -344,7 +403,7 @@ export default class Employee {
               if (this.selectedCard_) {
                 this.employee_.addCard(this.selectedCard_)
                 this.selectedCard_.user_uuid = this.employee_.uuid
-                this.freeCards_ = this.freeCards_.filter(card => { return !this.employee_.hasCard(card.code) })
+                this.freeCards_ = this.freeCards_.filter(card => !this.employee_.hasCard(card.code))
                 this.saveEmployee()
               }
             }
@@ -352,7 +411,7 @@ export default class Employee {
         ]),
         m('select', { class: 'form-control', oninput: m.withAttr('value', value => {
           value = parseInt(value)
-          this.selectedCard_ = this.freeCards_.find(card => { return card.code === value })
+          this.selectedCard_ = this.freeCards_.find(card => card.code === value)
         }) }, [
           this.freeCards_.map((card, idx) => {
             return m('option', { key: card.code, selected: idx === 0, value: card.code }, card.description)
@@ -368,7 +427,8 @@ export default class Employee {
         m.route.set('/staff')
       })
       .catch(err => {
-        this.error = `Ошибка при удалении сотрудника: ${err.message}`
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка при удалении сотрудника: ${err.message}`
       })
   }
 
@@ -384,16 +444,7 @@ export default class Employee {
 
         m('.col-lg-9', { style: 'max-width: 1080px' }, [
           m('h4', 'Личные данные сотрудника'),
-          this.createPersonView(),
-
-          // Delete button
-          m('button.btn.btn-outline-danger', { 'data-toggle': 'modal', 'data-target': '#deleteDialog', onclick: () => {
-            this.deleteDialog_ = m(ConfirmDialog, {
-              question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
-              on_confirm_cb: () => { this.confirmDelete() },
-              id: 'deleteDialog'
-            })
-          } }, 'Удалить сотрудника'),
+          this.createEmployeeView(),
           this.deleteDialog_
         ])
 

@@ -8,6 +8,8 @@
 'use strict'
 import m from 'mithril'
 import SubdeviceModel from './subdevice'
+import Util from '../util'
+import AuthService from '../services/auth'
 
 /**
  * @class DeviceModel represents device
@@ -34,14 +36,13 @@ class DeviceModel {
       m.request({
         method: 'GET',
         url: '/api/v1/devices',
-        extract: xhr => { return { status: xhr.status, body: JSON.parse(xhr.responseText) } }
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
-        .then(res => {
-          resolve(res.body.map(device => { return new DeviceModel(device) }))
+        .then(devices => {
+          resolve(devices.map(device => new DeviceModel(device)))
         })
-        .catch(err => {
-          reject(new Error(`Error loading devices: ${err}`))
-        })
+        .catch(err => reject(err))
     })
   }
 
@@ -54,9 +55,11 @@ class DeviceModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: `/api/v1/devices/${uuid}`
+        url: `/api/v1/devices/${uuid}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
-        .then(data => { resolve(new DeviceModel(data)) })
+        .then(data => resolve(new DeviceModel(data)))
         .catch(err => reject(err))
     })
   }
@@ -110,15 +113,21 @@ class DeviceModel {
     this.data_.subdevices = this.subdevices_.map(subdev => subdev.data)
 
     return new Promise((resolve, reject) => {
-      m.request({ method: 'PUT', url: `/api/v1/devices/${this.uuid}`, data: this.data_ })
-      .then(() => {
-        delete this.data_.subdevices
-        resolve()
+      m.request({
+        method: 'PUT',
+        url: `/api/v1/devices/${this.uuid}`,
+        data: this.data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
-      .catch(err => {
-        delete this.data_.subdevices
-        reject(err)
-      })
+        .then(() => {
+          delete this.data_.subdevices
+          resolve()
+        })
+        .catch(err => {
+          delete this.data_.subdevices
+          reject(err)
+        })
     })
   }
 
@@ -128,7 +137,12 @@ class DeviceModel {
    */
   delete() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'DELETE', url: `/api/v1/devices/${this.uuid}` })
+      m.request({
+        method: 'DELETE',
+        url: `/api/v1/devices/${this.uuid}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
         .then(() => resolve())
         .catch(err => reject(err))
     })
@@ -145,6 +159,11 @@ class DeviceModel {
     this.modifyed_ = false
   }
 
+  /**
+   * Compare with another device
+   * @param  {DeviceModel}  other - device to compare with
+   * @return {Boolean}       equal or not
+   */
   isEqual(other) {
     if (this.address !== other.address) { return false }
     if (this.subdevices.length !== other.subdevices.length) { return false }

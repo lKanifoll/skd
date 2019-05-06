@@ -1,0 +1,133 @@
+process.env.NODE_ENV = 'test'
+
+const chai = require('chai')
+const chaiHttp = require('chai-http')
+const path = require('path')
+const server = require(path.join(__dirname, '../server'))
+const intel = require('intel')
+const config = require('config')
+const redis = require('redis')
+const AuthUserModel = require(path.join(__dirname, '../nosql/auth-user'))
+
+const should = chai.should()
+chai.use(chaiHttp)
+
+const log = intel.getLogger('TEST.AUTH_USERS')
+const db = redis.createClient(config.redis_main)
+db.on('error', err => log.error(`Redis error: ${err}`))
+
+const testUser = {
+  login: 'testUser',
+  password: 'password',
+  user: '',
+  role: 'admin'
+}
+
+const testUserRet = {
+  login: 'testUser',
+  user: '',
+  role: 'admin'
+}
+
+const updateUser = {
+  login: testUser.login,
+  password: 'new_password',
+  user: '',
+  role: 'user'
+}
+
+const updateUserRet = {
+  login: testUser.login,
+  user: '',
+  role: 'user'
+}
+
+describe('auth_users', () => {
+  before(done => {
+    db.flushdb(() => AuthUserModel.createDefault().then(() => done()))
+  })
+
+  after(done => {
+    db.flushdb(() => {
+      db.quit()
+      done()
+    })
+  })
+
+  it('should return default authorization user on /api/v1/auth_users GET', done => {
+    chai.request(server).get('/api/v1/auth_users').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.deep.equal({ login: 'admin', user: '', role: 'admin' })
+      done()
+    })
+  })
+
+  it('should add new authorization user on /api/v1/auth_users POST', done => {
+    chai.request(server).post('/api/v1/auth_users').send(testUser).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(201)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get all authorization users on /api/v1/auth_users GET', done => {
+    chai.request(server).get('/api/v1/auth_users').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.deep.equal(testUserRet)
+      done()
+    })
+  })
+
+  it('should update authorization user data on /api/v1/auth_users/<login> PUT', done => {
+    chai.request(server).put(`/api/v1/auth_users/${testUser.login}`).send(updateUser).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get updated authorization user on /api/v1/auth_users/<login> GET', done => {
+    chai.request(server).get(`/api/v1/auth_users/${updateUser.login}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.deep.equal(updateUserRet)
+      done()
+    })
+  })
+
+  it('should delete authorization user on /api/v1/auth_users/<login> DELETE', done => {
+    chai.request(server).delete(`/api/v1/auth_users/${testUser.login}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+})

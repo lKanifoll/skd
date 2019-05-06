@@ -6,7 +6,9 @@
 
 'use strict'
 import m from 'mithril'
-import uuid from 'uuid/v1'
+import genUuid from 'uuid/v1'
+import Util from '../util'
+import AuthService from '../services/auth'
 
 /**
  * Calss AccessPointModel represents access point
@@ -29,15 +31,18 @@ class AccessPointModel {
    * @return {Promise<AccessPointModel[]>} promise with array of access points or error
    */
   static loadAll() {
-    return m.request({ method: 'GET', url: '/api/v1/access_points' })
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/access_points',
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
       .then(data => {
-        return Promise.resolve(data.map(point => {
-          return new AccessPointModel(point)
-        }))
+        resolve(data.map(point => new AccessPointModel(point)))
       })
-      .catch(err => {
-        return Promise.reject(new Error(`${err}`))
-      })
+      .catch(err => reject(err))
+    })
   }
 
   /**
@@ -46,13 +51,16 @@ class AccessPointModel {
    * @return {Promise<AccessPointModel>}      promise with access point model or error
    */
   static loadById(uuid) {
-    return m.request({ method: 'GET', url: `/api/v1/access_points/${uuid}` })
-      .then(data => {
-        return Promise.resolve(new AccessPointModel(data))
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/access_points/${uuid}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
-      .catch(err => {
-        return Promise.reject(new Error(`${err}`))
-      })
+      .then(data => resolve(new AccessPointModel(data)))
+      .catch(err => reject(err))
+    })
   }
 
   /**
@@ -60,18 +68,14 @@ class AccessPointModel {
    * @param {AccessPointModel.AccessPointParams} data - access point internal data
    */
   constructor(data) {
-    if (data) {
-      this.data_ = data
-    } else {
-      this.data_ = {
-        uuid: uuid(),
-        name: '',
-        side_a_reader: '',
-        side_b_reader: '',
-        side_a_terra: '',
-        side_b_terra: '',
-        devices: []
-      }
+    this.data_ = data || {
+      uuid: genUuid(),
+      name: '',
+      side_a_reader: '',
+      side_b_reader: '',
+      side_a_terra: '',
+      side_b_terra: '',
+      devices: []
     }
   }
 
@@ -142,9 +146,17 @@ class AccessPointModel {
    * @return {Promise} empty promise or error
    */
   save() {
-    return m.request({ method: 'PUT', url: `/api/v1/access_points/${this.uuid}`, data: this.data_ })
-      .then(() => { return Promise.resolve() })
-      .catch(err => { return Promise.reject(new Error(`${err}`)) })
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'PUT',
+        url: `/api/v1/access_points/${this.uuid}`,
+        data: this.data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+      .then(() => resolve())
+      .catch(err => reject(err))
+    })
   }
 
   /**
@@ -152,9 +164,17 @@ class AccessPointModel {
    * @return {Promise} empty promise or error
    */
   create() {
-    return m.request({ method: 'POST', url: `/api/v1/access_points`, data: this.data_ })
-      .then(() => { return Promise.resolve() })
-      .catch(err => { return Promise.reject(new Error(`${err}`)) })
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'POST',
+        url: `/api/v1/access_points`,
+        data: this.data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(() => resolve())
+        .catch(err => reject(err))
+    })
   }
 
   /**
@@ -162,9 +182,16 @@ class AccessPointModel {
    * @return {Promise} empty promise or error
    */
   delete() {
-    return m.request({ method: 'DELETE', url: `/api/v1/access_points/${this.uuid}` })
-      .then(() => { return Promise.resolve() })
-      .catch(err => { return Promise.reject(new Error(`${err}`)) })
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'DELETE',
+        url: `/api/v1/access_points/${this.uuid}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(() => resolve())
+        .catch(err => reject(err))
+    })
   }
 
   /**

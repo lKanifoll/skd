@@ -1,0 +1,21 @@
+--------------------------------------------------------------------------------
+-- CREATE DEFAULT AUTHORIZATION USER LUA REDIS EXTENSION                      --
+--------------------------------------------------------------------------------
+-- Creates default authorization user if there are no users exist
+-- Expects all KEYS and ARGS as strings
+-- KEYS[1] - default user login
+-- KEYS[2] - default user password
+-- KEYS[3] - default user salt
+-- Returns nil if users list not empty, 'ok' if operation succeeded
+--------------------------------------------------------------------------------
+
+local login = KEYS[1]
+local key = 'auth_user:'..login
+local password = KEYS[2]
+
+if redis.call('llen', 'auth_users_all') ~= 0 then return nil end
+
+redis.call('rpush', 'auth_users_all', login)
+redis.call('hmset', key, 'login', login, 'password', password, 'user', '', 'role', 'admin', 'salt', KEYS[3])
+
+return 'ok'

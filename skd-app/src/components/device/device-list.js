@@ -15,6 +15,13 @@ export default class DeviceList {
     this.status_ = new Status()
     this.selectedDevice_ = null
     this.info_ = {}
+
+    this.onClick_ = event => {
+      if (this.selectedDevice_ !== null && event.target.closest('[device_table]') === null) {
+        this.selectedDevice_ = null
+        m.redraw()
+      }
+    }
   }
 
   view() {
@@ -71,16 +78,15 @@ export default class DeviceList {
     ])
   }
 
+  onremove() {
+    document.body.removeEventListener('click', this.onClick_)
+  }
+
   oncreate() {
     m.mount(document.getElementById('device_list_status'), this.status_)
 
     // Close opened device card
-    document.getElementById('device_list_container').addEventListener('click', event => {
-      if (this.selectedDevice_ !== null && event.target.closest('[device_table]') === null) {
-        this.selectedDevice_ = null
-        m.redraw()
-      }
-    })
+    document.body.addEventListener('click', this.onClick_)
 
     InfoModel.load()
       .then(info => {
@@ -99,6 +105,7 @@ export default class DeviceList {
         this.makeDeviceMap(this.devices_)
       })
       .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось загрузить данные: ${err.message}`
       })
   }
@@ -142,6 +149,7 @@ export default class DeviceList {
           this.status_.success = `Изменения успешно сохранены`
         })
         .catch(err => {
+          if (err.status === 401) { m.route.set('/login'); return }
           this.status_.error = `Не удалось сохранить изменения: ${err.message}`
           m.redraw()
         })
@@ -157,12 +165,16 @@ export default class DeviceList {
         this.mCtrlDevices_.set(device.controller, devices.filter(dev => dev.uuid !== device.uuid))
       })
       .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось удалить устройство "${device.name}": ${err.message}`
       })
   }
 
   onUpdateDevice(device) {
-    device.reload().catch(err => this.status_.error = `Не удалось получить данные устройства "${device.name}": ${err.message}`)
+    device.reload().catch(err => {
+      if (err.status === 401) { m.route.set('/login'); return }
+      this.status_.error = `Не удалось получить данные устройства "${device.name}": ${err.message}`
+    })
   }
 
   createDeviceInput(device) {
@@ -239,7 +251,7 @@ export default class DeviceList {
           m('th', { scope: 'col' }, 'Имя'),
           m('th', { scope: 'col' }, 'Описание'),
           m('th', { scope: 'col' }, 'Периферия'),
-          m('th', { scope: 'col' }, 'Удалить'),
+          m('th', { scope: 'col' }, ''),
         ])
       ]),
       m('tbody', [

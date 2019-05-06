@@ -3,12 +3,14 @@ import m from 'mithril'
 import DirectoryModel from '../../models/directory'
 import DirectoryEdit from '../directory-edit'
 import LongList from '../long-list'
+import Status from '../status'
 
 export default class AdminDirectories {
   constructor() {
     this.loadedDirs_ = []
     this.dirs_ = []
     this.newDir_ = new DirectoryModel()
+    this.status_ = new Status()
   }
 
   view() {
@@ -49,15 +51,9 @@ export default class AdminDirectories {
     ])
   }
 
-  clearStatus() {
-    m.render(document.getElementById('admin_directories_status'), null)
-  }
-
-  set error(message) {
-    m.render(document.getElementById('admin_directories_status'), m('.alert.alert-danger', { role: 'alert' }, message))
-  }
-
   oncreate() {
+    m.mount(document.getElementById('admin_directories_status'), this.status_)
+
     m.render(document.getElementById('directory_edit_form'), m(DirectoryEdit, {
       dir: this.newDir_,
       on_save_cb: () => { this.createNewDir() }
@@ -69,12 +65,13 @@ export default class AdminDirectories {
         this.dirs_ = this.loadedDirs_
       })
       .catch(err => {
-        this.error = `Не удалось загрузить справочники: ${err.message}`
+        if (err.status === 401) { m.route.set('login'); return }
+        this.status_.error = `Не удалось загрузить справочники: ${err.message}`
       })
   }
 
   createNewDir() {
-    this.clearStatus()
+    this.status_.clear
     this.newDir_.values = this.newDir_.values.filter(value => value.length)
     this.newDir_.create()
       .then(() => {
@@ -88,7 +85,9 @@ export default class AdminDirectories {
         }))
       })
       .catch(err => {
-        this.error = `Не удалось создать справочник: ${err.message}`
+        if (err.status === 401) { m.route.set('login'); return }
+
+        this.status_.error = `Не удалось создать справочник: ${err.message}`
         this.newDir_ = new DirectoryModel(this.newDir_.data_)
         m.render(document.getElementById('directory_edit_form'), m(DirectoryEdit, {
           dir: this.newDir_,
@@ -98,10 +97,13 @@ export default class AdminDirectories {
   }
 
   deleteDir(dir) {
-    this.clearStatus()
+    this.status_.clear
     dir.delete()
       .then(() => this.dirs_ = this.dirs_.filter(item => dir.name !== item.name))
-      .catch(err => this.error = err.message)
+      .catch(err => {
+        if (err.status === 401) { m.route.set('login'); return }
+        this.status_.error = err.message
+      })
   }
 
   setDirEdit(idx) {
@@ -115,11 +117,14 @@ export default class AdminDirectories {
           edit_form: true,
           on_cancel_cb: () => { this.setDirView(idx) },
           on_save_cb: () => {
-            this.clearStatus()
+            this.status_.clear
             dir.values = dir.values.filter(value => value.length)
             dir.save()
               .then(() => { this.setDirView(idx) })
-              .catch(err => { this.error = `Не удалось сохранить справочник "${dir.name}": ${err.message}` })
+              .catch(err => {
+                if (err.status === 401) { m.route.set('login'); return }
+                this.status_.error = `Не удалось сохранить справочник "${dir.name}": ${err.message}`
+              })
           }
         })
       }

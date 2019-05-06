@@ -1,0 +1,63 @@
+'use strict'
+import m from 'mithril'
+import Navigation from '../components/navigation'
+import SystemInfo from '../components/system/system-info'
+import SideMenu from '../components/side-menu'
+import SystemNetwork from '../components/system/system-network'
+import SystemDateTime from '../components/system/system-date-time'
+import SystemAuthUsers from '../components/system/system-auth-users'
+import DeviceList from '../components/device/device-list'
+import DeviceSearch from '../components/device/device-search'
+
+const menus = [
+  { path: 'info', name: 'О системе' },
+  { path: 'network', name: 'Сеть' },
+  { path: 'date_time', name: 'Дата/Время' },
+  { path: 'auth_users', name: 'Пользователи' },
+  { path: 'device_list', name: 'Устройства' },
+  { path: 'device_search', name: 'Поиск устройств' }
+]
+
+export default {
+  view: () => {
+    let submenu
+    let path
+    switch (m.route.param('submenu')) {
+      case 'network':
+        submenu = m(SystemNetwork)
+        path = 'network'
+        break
+      case 'date_time':
+        submenu = m(SystemDateTime)
+        path = 'date_time'
+        break
+      case 'auth_users':
+        submenu = m(SystemAuthUsers)
+        path = 'auth_users'
+        break
+      case 'device_list':
+        submenu = m('#device_list_container', m(DeviceList))
+        path = 'device_list'
+        break
+      case 'device_search':
+        submenu = m(DeviceSearch)
+        path = 'device_search'
+        break
+      default: submenu = m(SystemInfo); path = 'info'
+    }
+
+    return m('admin_view', [
+      m(Navigation, { path: 'system' }),
+      m('.container-fluid', [
+        m('.row', [
+          m('.col-md-2.mb-2', m(SideMenu, { path: path, base_path: '/system', menus })),
+          m('.col-md-10', [
+            m('br'),
+            submenu
+          ])
+        ])
+      ]),
+      m('br')
+    ])
+  }
+}

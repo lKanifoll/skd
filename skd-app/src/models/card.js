@@ -1,5 +1,14 @@
+/**
+ * Access card model module
+ * @module models/card
+ * @see CardModel
+ * @see StaffModel
+ */
+
 'use strict'
 import m from 'mithril'
+import AuthService from '../services/auth'
+import Util from '../util'
 
 let loadedCards = []
 
@@ -24,7 +33,12 @@ class CardModel {
    */
   static loadAll() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'GET', url: '/api/v1/cards' })
+      m.request({
+        method: 'GET',
+        url: '/api/v1/cards',
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
         .then(data => {
           loadedCards = []
           data.forEach(item => {
@@ -32,7 +46,7 @@ class CardModel {
           })
           resolve(loadedCards)
         })
-        .catch(err => reject(err))
+        .catch(err => { reject(err) })
     })
   }
 
@@ -46,16 +60,13 @@ class CardModel {
       m.request({
         method: 'GET',
         url: `/api/v1/cards/${code}`,
-        extract: xhr => { return { status: xhr.status, body: JSON.parse(xhr.responseText) } }
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
-      .then(res => {
-        if (res.status === 200) {
-          const loaded = new CardModel(res.body)
-          CardModel.addToLoaded(loaded)
-          resolve(loaded)
-        } else {
-          reject(new Error(`Server responded with status: ${res.status}`))
-        }
+      .then(data => {
+        const loaded = new CardModel(data)
+        CardModel.addToLoaded(loaded)
+        resolve(loaded)
       })
       .catch(err => reject(err))
     })
@@ -92,7 +103,7 @@ class CardModel {
    */
   constructor(data) {
     if (data) {
-      this.code_ = data.code
+      this.code_ = parseInt(data.code, 10)
       this.privilege_ = data.privilege
       this.comment_ = data.comment
       this.userUuid_ = data.user_uuid
@@ -122,16 +133,17 @@ class CardModel {
     }
   }
 
+  /** @type {string} */
   set user_uuid(value) { this.userUuid_ = value }
   /** @type {number} */
   set code(value) {
-    const code = parseInt(value)
+    const code = parseInt(value, 10)
     if (isNaN(code)) { this.code_ = null }
     else { this.code_ = code }
   }
   /** @type {number} */
   set privilege(value) {
-    const privilege = parseInt(value)
+    const privilege = parseInt(value, 10)
     if (isNaN(privilege)) { this.privilege_ = null }
     else { this.privilege_ = privilege }
   }
@@ -157,7 +169,13 @@ class CardModel {
    */
   create() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'POST', url: '/api/v1/cards', data: this.json() })
+      m.request({
+        method: 'POST',
+        url: '/api/v1/cards',
+        data: this.json(),
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
         .then(() => {
           CardModel.addToLoaded(this)
           resolve(this)
@@ -172,7 +190,13 @@ class CardModel {
    */
   save() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'PUT', url: `/api/v1/cards/${this.code_}`, data: this.json() })
+      m.request({
+        method: 'PUT',
+        url: `/api/v1/cards/${this.code_}`,
+        data: this.json(),
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
         .then(() => resolve())
         .catch(err => reject(err))
     })
@@ -184,7 +208,12 @@ class CardModel {
    */
   delete() {
     return new Promise((resolve, reject) => {
-      m.request({ method: 'DELETE', url: `/api/v1/cards/${this.code_}` })
+      m.request({
+        method: 'DELETE',
+        url: `/api/v1/cards/${this.code_}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
       .then(() => {
         loadedCards = loadedCards.filter(card => { return card.code !== this.code })
         resolve()

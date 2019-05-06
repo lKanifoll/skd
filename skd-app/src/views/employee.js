@@ -9,6 +9,7 @@ export default class EmployeeView {
       m(Navigation, { path: 'staff' }),
       m('br'),
       m('div', { class: 'container-fluid' }, m(StaffEdit)),
+      m('br')
     ])
   }
 }

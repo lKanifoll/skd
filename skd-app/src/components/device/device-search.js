@@ -3,6 +3,8 @@ import m from 'mithril'
 import DeviceModel from '../../models/device'
 import Status from '../status'
 import genUuid from 'uuid/v1'
+import Util from '../../util'
+import AuthService from '../../services/auth'
 
 const addrs = []
 for (let i = 1; i < 127; ++i) { addrs.push(i) }
@@ -29,6 +31,13 @@ export default class DeviceSearch {
     this.devices_ = []
 
     this.status_ = new Status()
+
+    this.onClick_ = event => {
+      if (this.selectedRow_ !== null && event.target.closest('[device_table]') === null) {
+        this.selectedRow_ = null
+        m.redraw()
+      }
+    }
   }
 
   view() {
@@ -68,7 +77,7 @@ export default class DeviceSearch {
           m('.card', { style: 'min-width: 720px' }, [
             m('.card-header', m('h4', 'Результаты последнего поиска')),
             m('.card-body', [
-              m('table.table.table-hover.text-center#search_results', [
+              m('table.table.table-hover.text-center#search_results', { device_table: true }, [
                 m('thead', [
                   m('tr', { onclick: () => { this.selectedRow_ = null } }, [
                     m('th', { scope: 'col' }, '#'),
@@ -136,7 +145,12 @@ export default class DeviceSearch {
   }
 
   requestSearchStatus() {
-    m.request({ method: 'GET', url: '/api/v1/device_search/status' })
+    m.request({
+      method: 'GET',
+      url: '/api/v1/device_search/status',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
       .then(res => {
         this.search_ = res.status === 'STARTED'
         if (this.search_) {
@@ -149,19 +163,30 @@ export default class DeviceSearch {
         }
       })
       .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка при зпаросе статуса: ${err.message}`
         this.onSearchStopped()
       })
   }
 
+  onremove() {
+    document.body.removeEventListener('click', this.onClick_)
+  }
+
   oncreate() {
     m.mount(document.getElementById('device_search_status'), this.status_)
+    document.body.addEventListener('click', this.onClick_)
 
     this.startPolling()
 
     // Get controller info
     let controller
-    m.request({ method: 'GET', url: '/api/v1/info' })
+    m.request({
+      method: 'GET',
+      url: '/api/v1/info',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
       .then(info => {
         controller = info.serial
         return DeviceModel.loadAll()
@@ -170,6 +195,7 @@ export default class DeviceSearch {
         this.devices_ = devices.filter(device => device.controller === controller)
       })
       .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось получить список добавленных устройств: ${err.message}`
       })
   }
@@ -209,11 +235,18 @@ export default class DeviceSearch {
       command.if2 = this.if2_
     }
 
-    m.request({ method: 'POST', url: '/api/v1/device_search', data: command })
+    m.request({
+      method: 'POST',
+      url: '/api/v1/device_search',
+      data: command,
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
       .then(() => {
         this.startPolling()
       })
       .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось выполнить команду начала поиска: ${err.message}`
         this.onSearchStopped()
       })
@@ -231,7 +264,12 @@ export default class DeviceSearch {
   }
 
   getSearchResults() {
-    m.request({ method: 'GET', url: '/api/v1/device_search' })
+    m.request({
+      method: 'GET',
+      url: '/api/v1/device_search',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
       .then(devices => {
         this.found_ = devices.map(device => {
           const model = new DeviceModel(device)
@@ -240,13 +278,20 @@ export default class DeviceSearch {
           return model
         })
       })
-      .catch(() => {
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось получить результаты поиска: ${err.message}`
       })
   }
 
   stopSearch() {
-    m.request({ method: 'POST', url: '/api/v1/device_search', data: { command: 'STOP' } })
+    m.request({
+      method: 'POST',
+      url: '/api/v1/device_search',
+      data: { command: 'STOP' },
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
       .then(() => {
         m.render(document.getElementById('stop_btn'), m('div', [
           m('i.fa.fa-times.mr-2'),
@@ -254,6 +299,7 @@ export default class DeviceSearch {
         ]))
       })
       .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось отправить остановить поиск: ${err.message}`
         this.onSearchStopped()
       })
@@ -285,6 +331,8 @@ export default class DeviceSearch {
       method: 'POST',
       url: `/api/v1/device_search/save`,
       data: { address: device.address, uuid: uuid, name: device.name, subdevices: subs },
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
     })
       .then(() => {
         return DeviceModel.load(uuid)
@@ -293,6 +341,7 @@ export default class DeviceSearch {
         this.devices_.push(dev)
       })
       .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось добавить устройство "${device.name}": ${err.message}`
       })
   }
@@ -303,6 +352,7 @@ export default class DeviceSearch {
         this.devices_ = this.devices_.filter(item => item.uuid !== device.uuid)
       })
       .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось удалить устройство "${device.address}": ${err.message}`
       })
   }

@@ -3,15 +3,15 @@ import m from 'mithril'
 import ScheduleModel from '../../models/schedule'
 import { DateTime } from 'luxon'
 import genUuid from 'uuid/v1'
+import Status from '../status'
 
 const templates = ['5/2', '2/2', '1/3', '']
 
-function validateTime(value, id) {
-  const e = document.getElementById(id)
+function validateTime(value, element) {
   if (DateTime.fromFormat(value, 'H:mm').isValid) {
-    e.classList.remove('border', 'border-danger')
+    element.classList.remove('is-invalid')
   } else {
-    e.classList.add('border', 'border-danger')
+    element.classList.add('is-invalid')
   }
 }
 
@@ -29,13 +29,14 @@ function validateDate(value, id) {
 
 export default class ScheduleCreate {
   constructor(vnode) {
-    this.editForm_ = vnode.attrs.edit_form
+    this.editForm_ = vnode.attrs.edit_form || false
     this.schedule_ = new ScheduleModel()
     this.init()
     this.template_ = templates[0]
 
     this.selectFromTo_ = ''
     this.manualSelect_ = true
+    this.status_ = new Status()
   }
 
   init() {
@@ -46,6 +47,8 @@ export default class ScheduleCreate {
   }
 
   oncreate() {
+    m.mount(document.getElementById('schedule_status_container'), this.status_)
+
     if (this.editForm_) {
       ScheduleModel.loadById(m.route.param('uuid'))
         .then(schedule => {
@@ -53,21 +56,23 @@ export default class ScheduleCreate {
           this.init()
         })
         .catch(err => {
-          this.error = err.message
+          if (err.status === 401) { m.route.set('/login'); return }
+          this.status_.error = err.message
         })
     }
   }
 
-  clearStatus() {
-    m.render(document.getElementById('schedule_status_container'), null)
-  }
-
-  set success(message) {
-    m.render(document.getElementById('schedule_status_container'), m('.alert.alert-success', { role: 'alert' }, message))
-  }
-
-  set error(message) {
-    m.render(document.getElementById('schedule_status_container'), m('.alert.alert-danger', { role: 'alert' }, message))
+  onupdate(vnode) {
+    const edit = vnode.attrs.edit_form || false
+    if (this.editForm_ !== edit) {
+      this.editForm_ = edit
+      this.schedule_ = new ScheduleModel()
+      this.init()
+      this.template_ = templates[0]
+      this.selectFromTo_ = ''
+      this.manualSelect_ = true
+      m.redraw()
+    }
   }
 
   createWeekRow(date, month) {
@@ -86,7 +91,6 @@ export default class ScheduleCreate {
           }
         }
 
-
         const savedDay = date.day
         const savedMonth = date.month
         const ret = m('td', {
@@ -95,13 +99,9 @@ export default class ScheduleCreate {
           class: cls,
           style: this.manualSelect_ || this.selectFromTo_ !== '' ? { cursor: 'pointer' } : {},
           'date-day': `${date.day}.${date.month}`,
-          onmouseenter: m.withAttr('id', id => {
-            document.getElementById(id).classList.add('bg-light')
-          }),
-          onmouseleave: m.withAttr('id', id => {
-            document.getElementById(id).classList.remove('bg-light')
-          }),
-          onclick: month !== date.month ? () => {} : m.withAttr('date-day', (day) => {
+          onmouseenter: event => event.target.classList.add('bg-light'),
+          onmouseleave: event => event.target.classList.remove('bg-light'),
+          onclick: month !== date.month ? () => {} : m.withAttr('date-day', day => {
             if (this.manualSelect_) {
               const calendar = this.schedule_.getCalendar(this.selectedYear_)
               if (calendar[day] === '0') {
@@ -288,36 +288,39 @@ export default class ScheduleCreate {
   }
 
   createSchedule() {
-    this.clearStatus()
+    this.status_.clear()
     this.schedule_.create()
       .then(() => {
-        this.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+        this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
         this.schedule_ = new ScheduleModel()
       })
       .catch(err => {
-        this.error = `Не удалось сохранить расписание: ${err.message}`
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Не удалось сохранить расписание: ${err.message}`
       })
   }
 
   saveSchedule() {
-    this.clearStatus()
+    this.status_.clear()
     this.schedule_.save()
       .then(() => {
-        this.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+        this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
       })
       .catch(err => {
-        this.error = `Не удалось сохранить расписание: ${err.message}`
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Не удалось сохранить расписание: ${err.message}`
       })
   }
 
   deleteSchedule() {
-    this.clearStatus()
+    this.status_.clear()
     this.schedule_.delete()
       .then(() => {
         m.route.set('/schedules')
       })
       .catch(err => {
-        this.error = err.message
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = err.message
       })
   }
 
@@ -357,12 +360,12 @@ export default class ScheduleCreate {
   createYearsPagination() {
     return m('.d-flex.justify-content-center', [
       m('nav.mr-3', [
-        m('ul.pagination.pagination', [
+        m('ul.pagination', [
           this.schedule_.years.map(year => {
             if (year === this.selectedYear_) {
-              return m('li.page-item.active', { key: `year_${year}`, type: 'button' }, m('a.page-link', year))
+              return m('li.page-item.active', { key: `year_${year}` }, m('a.page-link', year))
             } else {
-              return m('li.page-item', { type: 'button', key: `year_${year}` }, m('a.page-link', {
+              return m('li.page-item', { key: `year_${year}` }, m('a.page-link', {
                 onclick: () => {
                   this.selectedYear_ = year
                   this.calendar_ = this.schedule_.getCalendar(year)
@@ -384,31 +387,31 @@ export default class ScheduleCreate {
           m('input#schedule_from_input.form-control', {
             type: 'text',
             value: interval.from,
-            oninput: m.withAttr('value', value => {
-              interval.from = value
-              validateTime(value, 'schedule_from_input')
-            })
+            oninput: event => {
+              interval.from = event.target.value
+              validateTime(event.target.value, event.target)
+            }
           }),
           m('.input-group-prepend', m('span.input-group-text', 'до')),
           m('input#schedule_to_input.form-control.mr-1', {
             type: 'text',
             value: interval.to,
-            oninput: m.withAttr('value', value => {
-              interval.to = value
-              validateTime(value, 'schedule_to_input')
-            })
+            oninput: event => {
+              interval.to = event.target.value
+              validateTime(event.target.value, event.target)
+            }
           }),
           this.schedule_.intervals.length > 1 ?
             m('button.btn.btn-outline-danger.btn', {
               type: 'button',
               onclick: () => { this.schedule_.removeInterval(idx) }
-            }, '-') : null
+            }, m('i.fa.fa-trash')) : null
         ])
       }),
-      m('button.btn.btn-outline-success.btn-lg.btn-block', {
+      m('button.btn.btn-outline-success.btn-block', {
         type: 'button',
         onclick: () => { this.schedule_.intervals.push({ from: '9:00', to: '17:00' }) }
-      }, '+')
+      }, m('i.fa.fa-plus'))
     ])
   }
 
@@ -416,7 +419,7 @@ export default class ScheduleCreate {
     return m('schedule_create', [
       m('#schedule_status_container'),
       m('.row', [
-        m('.col-md-5', [
+        m('.col-md-4', [
           m('.card.mb-4', [
             m('.card-header', 'Установка рабочих/выходных дней'),
             m('.card-body', this.createToolbox())
@@ -425,9 +428,9 @@ export default class ScheduleCreate {
             m('.card-header', 'Рабочие часы'),
             m('.card-body', this.createIntervals())
           ]),
-          m('.card', m('.card-body', this.createSubmitControls())),
+          m('.card.mb-4', m('.card-body', this.createSubmitControls())),
         ]),
-        m('.col-md-7', [
+        m('.col-md-8', [
           this.createYearsPagination(),
           this.createCalendar()
         ])

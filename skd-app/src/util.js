@@ -1,25 +1,22 @@
-export default class Util {
-  static setBorder(elementId, type) {
-    const e = document.getElementById(elementId)
-    if (e) {
-      e.classList.add('border', `border-${type}`)
-    }
-  }
+'use strict'
 
-  static removeBorder(elementId, type) {
-    const e = document.getElementById(elementId)
-    if (e) {
-      e.classList.remove('border', `border-${type}`)
+class Util {
+  /**
+   * Request extractor for mithril request method
+   * @type {function} - requrest extractor that adds request status code to error
+   */
+  static get extractor() {
+    return function(xhr) {
+      const res = JSON.parse(xhr.responseText)
+      if (xhr.status < 200 || xhr.status >= 300) {
+        if (xhr.status === 403) { res.message = 'Недостаточно прав доступа' }
+        const err = new Error(res.message)
+        err.status = xhr.status
+        throw err
+      }
+      return res
     }
-  }
-
-  static validateInt(value, elementId) {
-    if (isNaN(parseInt(value))) {
-      this.setBorder(elementId, 'danger')
-      return false
-    }
-
-    this.removeBorder(elementId, 'danger')
-    return true
   }
 }
+
+export default Util

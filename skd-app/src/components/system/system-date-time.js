@@ -1,6 +1,9 @@
 'use strict'
 import m from 'mithril'
 import { DateTime } from 'luxon'
+import Util from '../../util'
+import AuthService from '../../services/auth'
+import Status from '../status'
 
 export default class AdminDateTime {
   constructor() {
@@ -16,17 +19,11 @@ export default class AdminDateTime {
     this.ntpStyle_ = 'display: none'
 
     this.timeDiff_ = 0
-  }
-
-  clearStatus() {
-    m.render(document.getElementById('admin_date_time_status'), null)
-  }
-
-  set error(message) {
-    m.render(document.getElementById('admin_date_time_status'), m('.alert.alert-danger', { role: 'alert' }, message))
+    this.status_ = new Status()
   }
 
   oncreate() {
+    m.mount(document.getElementById('admin_date_time_status'), this.status_)
     this.setupClock()
     this.loadConfig()
   }
@@ -41,8 +38,13 @@ export default class AdminDateTime {
   }
 
   loadConfig() {
-    this.clearStatus()
-    m.request({ method: 'GET', url: '/api/v1/date_time' })
+    this.status_.clear()
+    m.request({
+      method: 'GET',
+      url: '/api/v1/date_time',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
       .then(config => {
         this.config_ = config
 
@@ -60,7 +62,12 @@ export default class AdminDateTime {
           this.ntpStyle_ = 'display: none'
         }
 
-        return m.request({ method: 'GET', url: '/api/v1/date_time/timezones' })
+        return m.request({
+          method: 'GET',
+          url: '/api/v1/date_time/timezones',
+          headers: { 'Authorization': `Bearer ${AuthService.token}` },
+          extract: Util.extractor
+        })
       })
       .then(zones => {
         this.zones_ = zones.sort((zone1, zone2) => {
@@ -70,7 +77,8 @@ export default class AdminDateTime {
         })
       })
       .catch(err => {
-        this.error = `Не удалось загрузить данные: ${err.message}`
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Не удалось загрузить данные: ${err.message}`
       })
   }
 
@@ -110,16 +118,23 @@ export default class AdminDateTime {
     this.config_.ntp = !this.manual_ && !dt
     dt = dt || DateTime.local()
     this.config_.timestamp = dt.toMillis()
-    this.clearStatus()
+    this.status_.clear()
 
     this.setSpinner(btnId)
-    m.request({ method: 'POST', url: '/api/v1/date_time', data: this.config_ })
+    m.request({
+      method: 'POST',
+      url: '/api/v1/date_time',
+      data: this.config_,
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
       .then(() => {
-        this.success = 'Настройки даты/времени успешно установелны'
+        this.status_.success = 'Настройки даты/времени успешно установелны'
         this.clearSpinner(btnId)
       })
       .catch(err => {
-        this.error = `Не удалось установить настройки даты/времени: ${err.message}`
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Не удалось установить настройки даты/времени: ${err.message}`
         this.clearSpinner(btnId)
       })
   }

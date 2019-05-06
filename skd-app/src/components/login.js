@@ -1,0 +1,97 @@
+'use strict'
+import m from 'mithril'
+import AuthService from '../services/auth'
+import Status from './status'
+
+export default class Login {
+  constructor() {
+    this.login_ = ''
+    this.password_ = ''
+    this.status_ = new Status()
+  }
+
+  oncreate() {
+    AuthService.logout()
+    m.mount(document.getElementById('login_status'), this.status_)
+  }
+
+  validate() {
+    let ok = true
+
+    if (!this.login_) {
+      document.getElementById('login').classList.add('is-invalid')
+      ok = false
+    }
+    if (this.password_.length < 8) {
+      document.getElementById('password').classList.add('is-invalid')
+      ok = false
+    }
+
+    return ok
+  }
+
+  login() {
+    if (!this.validate()) { return }
+
+    this.status_.clear()
+    const btn = document.getElementById('login_btn')
+    btn.setAttribute('disabled', true)
+    m.render(btn, m('.spinner-grow'))
+
+    AuthService.authenticate(this.login_, this.password_)
+      .then(() => {
+        m.route.set('/journal')
+      })
+      .catch(err => {
+        if (err.status === 401) {
+          this.status_.error = `Неверное имя пользователя или пароль`
+        } else {
+          this.status_.error = `Ошибка авторизации: ${err.status} ${err.message}`
+        }
+        btn.removeAttribute('disabled')
+        m.render(btn, 'Войти')
+      })
+  }
+
+  view() {
+    return m('.d-flex.justify-content-center', [
+      m('.card.shadow.rounded', { style: 'width: 500px' }, [
+        m('.card-header.bg-dark.text-white.shadow', m('h4.text-center', 'Авторизация')),
+        m('.card-body', [
+          m('#login_status'),
+          m('form#login_form', { onsubmit: event => { event.preventDefault(); this.login() } }, [
+            // Login
+            m('.form-group', [
+              m('label', { for: 'login' }, 'Имя пользователя'),
+              m('input.form-control#login', {
+                type: 'text',
+                name: 'username',
+                placeholder: 'Введите имя пользователя',
+                oninput: event => {
+                  this.login_ = event.target.value
+                  event.target.classList.remove('is-invalid')
+                }
+              })
+            ]),
+
+            // Password
+            m('.form-group', [
+              m('label', { for: 'passowrd' }, 'Пароль'),
+              m('input.form-control#password', {
+                type: 'password',
+                name: 'password',
+                placeholder: 'Введите пароль',
+                oninput: event => {
+                  this.password_ = event.target.value
+                  event.target.classList.remove('is-invalid')
+                }
+              })
+            ]),
+
+            m('button.btn.btn-outline-dark.btn-block.btn-lg#login_btn', { type: 'submit' }, 'Войти')
+          ])
+        ]) // card-body
+      ])
+    ])
+  }
+}

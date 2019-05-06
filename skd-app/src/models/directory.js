@@ -6,17 +6,26 @@
 
 'use strict'
 import m from 'mithril'
+import Util from '../util'
+import AuthService from '../services/auth'
 
 /**
  * @class DirectoryModel represents directory model implementation
  * @alias DirectoryModel
  */
 class DirectoryModel {
+
+  /**
+   * Load all directories from server
+   * @return {Promise<DirectoryModel[]>} array of loaded directories
+   */
   static loadAll() {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: '/api/v1/directories'
+        url: '/api/v1/directories',
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
         .then(dirs => {
           resolve(dirs.map(dir => {
@@ -34,7 +43,9 @@ class DirectoryModel {
   static load(name) {
     m.request({
       method: 'GET',
-      url: `/api/v1/directories/${name}`
+      url: `/api/v1/directories/${name}`,
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
     })
       .then(dir => {
         const model = new DirectoryModel(dir)
@@ -84,7 +95,9 @@ class DirectoryModel {
       m.request({
         method: 'POST',
         url: '/api/v1/directories',
-        data: this.data_
+        data: this.data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
       .then(() => {
         this.origin_ = `/api/v1/directories/${this.name}`
@@ -99,7 +112,9 @@ class DirectoryModel {
       m.request({
         method: 'PUT',
         url: this.origin_ ? this.origin_ : `/api/v1/directories/${this.name}`,
-        data: this.data_
+        data: this.data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
         .then(() => {
           this.origin_ = `/api/v1/directories/${this.name}`
@@ -113,7 +128,9 @@ class DirectoryModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'DELETE',
-        url: `/api/v1/directories/${this.name}`
+        url: `/api/v1/directories/${this.name}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
         .then(() => resolve())
         .catch(err => reject(err))

@@ -6,9 +6,10 @@ import AccessPointList from '../components/access-point/access-point-list'
 export default {
   view: () => {
     return m('access_point_view', [
-      m(Navigation, { path: 'access_point' }),
+      m(Navigation, { path: 'access_points' }),
       m('br'),
-      m('div', { class: 'container' }, m(AccessPointList))
+      m('.container-fluid', m(AccessPointList)),
+      m('br')
     ])
   }
 }
