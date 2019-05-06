@@ -71,10 +71,13 @@ class AccessPointModel {
     this.data_ = data || {
       uuid: genUuid(),
       name: '',
+      privilege: 1,
       side_a_reader: '',
       side_b_reader: '',
       side_a_terra: '',
       side_b_terra: '',
+      side_a_apb: false,
+      side_b_apb: false,
       devices: []
     }
   }
@@ -88,6 +91,9 @@ class AccessPointModel {
   /** @type {string} */
   get name() { return this.data_.name }
 
+  /** @type {integer} */
+  get privilege() { return this.data_.privilege }
+
   /** @type {string} */
   get readerA() { return this.data_.side_a_reader }
 
@@ -99,6 +105,12 @@ class AccessPointModel {
 
   /** @type {string} */
   get terraB() { return this.data_.side_b_terra }
+
+  /** @type {boolean} */
+  get apbA() { return this.data_.side_a_apb }
+
+  /** @type {boolean} */
+  get apbB() { return this.data_.side_b_apb }
 
   /** @type {string[]} */
   get tags() {
@@ -118,6 +130,8 @@ class AccessPointModel {
 
   /** @type {string} */
   set name(value)  { this.data_.name = value }
+
+  set privilege(value) { this.data_.privilege = value }
 
   /** @type {string} */
   set readerA(id) {
@@ -140,6 +154,12 @@ class AccessPointModel {
 
   /** @type {string} */
   set terraB(name) { this.data_.side_b_terra = name }
+
+  /** @type {boolean} */
+  set apbA(value) { this.data_.side_a_apb = value }
+
+  /** @type {boolean} */
+  set apbB(value) { this.data_.side_b_apb = value }
 
   /**
    * Save access point data on server

@@ -15,12 +15,27 @@ export default class AccessPointEdit {
         this.point_.name = event.target.value
         event.target.classList.remove('is-invalid')
       } },
+      {
+        prop: 'privilege',
+        prop_name: 'Уровень привилегий',
+        placeholder: 'Введите минимальный уровень привилегий',
+        oninput: event => {
+          const priv = parseInt(event.target.value, 10)
+          if (isNaN(priv)) {
+            this.point_.privilege = ''
+            event.target.classList.add('is-invalid')
+          } else {
+            this.point_.privilege = priv
+            event.target.classList.remove('is-invalid')
+          }
+        }
+      },
       { prop: 'terraA', prop_name: 'Территория на стороне А', placeholder: 'Введите название территории А', oninput: event => { this.point_.terraA = event.target.value } },
       { prop: 'terraB', prop_name: 'Территория на стороне B', placeholder: 'Введите название территории Б', oninput: event => { this.point_.terraB = event.target.value } },
     ]
     this.selects_ = [
       { prop: 'readerA', name: 'Считыватель на стороне А', options: this.readers_, oninput: value => { this.point_.readerA = value.uuid } },
-      { prop: 'readerB', name: 'Считыватель на стороне B', options: this.readers_, oninput: value => { this.point_.readerB = value.uuid } }
+      { prop: 'readerB', name: 'Считыватель на стороне B', options: this.readers_, oninput: value => { this.point_.readerB = value.uuid } },
     ]
 
     this.selectedSubdev_ = null
@@ -138,12 +153,18 @@ export default class AccessPointEdit {
   }
 
   validate() {
+    let ok = true
     if (!this.point_.name) {
       document.getElementById(`${this.point_.uuid}_name_input`).classList.add('is-invalid')
-      return false
+      ok = false
     }
 
-    return true
+    if (isNaN(this.point_.privilege)) {
+      document.getElementById(`${this.point_.uuid}_privilege_input`).classList.add('is-invalid')
+      ok = false
+    }
+
+    return ok
   }
 
   createControlButtons() {
@@ -189,7 +210,7 @@ export default class AccessPointEdit {
         ]), // card-head
         m('.card-body', [
           m(`#${this.point_.uuid}_status_container`),
-          m('.input-group.mb-2',
+          m('.mb-3',
             this.fields_.map(field => {
               return m('.input-group.mb-1', [
                 m('.input-group-prepend', m('span.input-group-text', { key: field.prop }, field.prop_name)),
@@ -204,17 +225,15 @@ export default class AccessPointEdit {
               ])
             })
           ),
-          m('.input-group.mb-4',
+          m('.mb-3',
             // Readres selects
             this.selects_.map(select => {
-              return m('.input-group.mb-1', [
-                m('.input-group-prepend', { key: select.prop }, m('span.input-group-text', select.name)),
+              return m('.input-group.mb-1', { key: select.prop }, [
+                m('.input-group-prepend', m('span.input-group-text', select.name)),
                 m('select.custom-select', {
-                  // id: `select_${select.prop}`,
-                  key: select.prop,
                   value: this.point_[select.prop],
                   oninput: m.withAttr('value', value => {
-                    const reader = this.readers_.find(reader => { return reader.id === value })
+                    const reader = this.readers_.find(reader => reader.id === value)
                     if (reader) {
                       this.point_[select.prop] = reader.id
                     } else {
@@ -222,7 +241,7 @@ export default class AccessPointEdit {
                     }
                   })
                 }, [
-                  m('option', { key: `${select.prop}_option`, value: '' }, ''),
+                  m('option', { value: '' }, ''),
                   select.options.map(option => {
                     return m('option', { key: option.prop, value: option.id }, option.description)
                   })
@@ -230,6 +249,33 @@ export default class AccessPointEdit {
               ])
             }),
           ),
+
+          // APB
+          m('.input-group.mb-1', [
+            m('.input-group-prepend', m('.input-group-text', 'АПБ на стороне А')),
+            m('select.custom-select', {
+              value: this.point_.apbA,
+              oninput: m.withAttr('value', value => {
+                  this.point_.apbA = value === 'true'
+                })
+              }, [
+                m('option', { value: 'false', selected: !this.point_.apbA }, 'Выключент'),
+                m('option', { value: 'true', selected: this.point_.apbA }, 'Включен')
+              ])
+          ]),
+
+          m('.input-group.mb-4', [
+            m('.input-group-prepend', m('.input-group-text', 'АПБ на стороне B')),
+            m('select.custom-select', {
+              value: this.point_.abpB,
+              oninput: m.withAttr('value', value => {
+                  this.point_.apbB = value === 'true'
+                })
+              }, [
+                m('option', { value: 'false', selected: !this.point_.apbB }, 'Выключен'),
+                m('option', { value: 'true', selected: this.point_.apbB }, 'Включен')
+              ])
+          ]),
 
           this.point_.devices.length ? m('h6.card-title', 'Устройства') : m(''),
 

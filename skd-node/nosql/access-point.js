@@ -88,6 +88,10 @@ class AccessPointModel {
         }
       })
     }
+
+    this.data_.side_a_apb = !!this.data_.side_a_apb
+    this.data_.side_b_apb = !!this.data_.side_b_apb
+    this.data_.privilege = parseInt(this.data_.privilege, 10)
   }
 
   /** @type {string} */

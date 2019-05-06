@@ -56,20 +56,26 @@ const testDevice2 = {
 const testPoint = {
   uuid: uuid(),
   name: 'Дверь в туалет',
+  privilege: 1,
   side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
   side_b_reader: `${testDevice2.uuid}:${testDevice2.subdevices[0].address}`,
   side_a_terra: 'Офис',
   side_b_terra: 'Туалет',
+  side_a_apb: true,
+  side_b_apb: false,
   devices: [`${testDevice2.uuid}:${testDevice2.subdevices[1].address}`]
 }
 
 const update = {
   uuid: testPoint.uuid,
   name: 'Дверь из проходной в офис',
+  privilege: 2,
   side_a_reader: testPoint.side_b_reader,
   side_b_reader: testPoint.side_a_reader,
   side_a_terra: 'Офис',
   side_b_terra: 'Проходная',
+  side_a_apb: false,
+  side_b_apb: true,
   devices: []
 }
 

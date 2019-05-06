@@ -31,10 +31,11 @@ describe('network', () => {
         address: iface.ip_address,
         netmask: iface.netmask,
         gateway: iface.gateway_ip,
-        mac_address: iface.mac_address,
-        dns1: servers[0] || '0.0.0.0',
-        dns2: servers[1] || '0.0.0.0',
+        mac_address: iface.mac_address
       }
+
+      if (servers[0]) { networkConf.dns1 = servers[0] }
+      if (servers[1]) { networkConf.dns2 = servers[1] }
 
       exec(`ip -4 address show dev ${iface.name} dynamic`, (err, stdout, stderr) => {
         if (err) {

@@ -88,6 +88,16 @@ redis.call('select', 0)
 redis.call('del', key)
 params.devices = nil
 local args = {}
+
+-- Handle boolean values
+table.insert(args, 'side_a_apb')
+if params.side_a_apb == true then table.insert(args, 1) else table.insert(args, '') end
+table.insert(args, 'side_b_apb')
+if params.side_b_apb == true then table.insert(args, 1) else table.insert(args, '') end
+params.side_a_apb = nil
+params.side_b_apb = nil
+
+-- Form params array
 for k, v in pairs(params) do
   table.insert(args, k)
   table.insert(args, v)
