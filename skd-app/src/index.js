@@ -9,9 +9,6 @@ import StaffView from './views/staff'
 import EmployeeView from './views/employee'
 import StaffAddView from './views/staff-add'
 import AccessPointsView from './views/access-points'
-import AccessProfilesView from './views/access-profiles'
-import AccessProfilesCreateView from './views/access-profiles-create'
-import AccessProfileEditView from './views/access-profile-edit'
 import TerritoriesView from './views/territories'
 import JournalView from './views/journal'
 import SchedulesView from './views/schedules'
@@ -28,9 +25,6 @@ m.route(document.body, '/journal', {
   '/staff/add': StaffAddView,
   '/staff/:uuid': EmployeeView,
   '/access_points': AccessPointsView,
-  '/access_profiles/create': AccessProfilesCreateView,
-  '/access_profiles/:uuid': AccessProfileEditView,
-  '/access_profiles': AccessProfilesView,
   '/territories': TerritoriesView,
   '/journal': JournalView,
   '/schedules': SchedulesView,

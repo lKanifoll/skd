@@ -22,7 +22,7 @@ for k, v in pairs(points) do
   if redis.call('exists', 'access_point:'..k) == 0 then
     return { 'error', 'Access point '..k..' does not exist' }
   end
-  if redis.call('exists', 'schedule:data:'..v) == 0 then
+  if v ~= '' and redis.call('exists', 'schedule:data:'..v) == 0 then
     return { 'error', 'Schedule '..v..' does not exist' }
   end
 

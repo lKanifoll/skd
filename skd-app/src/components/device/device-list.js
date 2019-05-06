@@ -251,7 +251,7 @@ export default class DeviceList {
           m('th', { scope: 'col' }, 'Имя'),
           m('th', { scope: 'col' }, 'Описание'),
           m('th', { scope: 'col' }, 'Периферия'),
-          m('th', { scope: 'col' }, 'Удалить'),
+          m('th', { scope: 'col' }, ''),
         ])
       ]),
       m('tbody', [

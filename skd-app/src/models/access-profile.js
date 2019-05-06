@@ -81,7 +81,7 @@ class AccessProfileModel {
   constructor(data) {
     this.data_ = data || {
       uuid: genUuid(),
-      name: null,
+      name: '',
       access_points: []
     }
   }
