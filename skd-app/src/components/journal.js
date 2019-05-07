@@ -2,7 +2,10 @@
 import m from 'mithril'
 import AuditEventModel from '../models/audit-event'
 import AccessEventModel from '../models/access-event'
+import DatePicker from './date-picker'
 import Status from './status'
+import AuthService from '../services/auth'
+import jquery from 'jquery'
 
 const headers = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
 const row = ['time_string', 'type', 'href', 'author_link']
@@ -51,6 +54,7 @@ export default class Journal {
   }
 
   oncreate() {
+    if (!AuthService.token) { return m.route.set('/login') }
     m.mount(document.getElementById('journal_status_container'), this.status_)
   }
 
@@ -271,11 +275,26 @@ export default class Journal {
             disabled: this.buttonsDisabled_ || this.searchDisabled_,
             onclick: () => { this.searchForEvents() }
           }, m('i.fa.fa-search')),
-          m('button#delete_btn.btn.btn-outline-danger.my-2', {
+          m('button#delete_btn.btn.btn-outline-danger.my-2.mr-4', {
             type: 'button',
             disabled: this.buttonsDisabled_ || this.deleteDisabled_,
             onclick: () => { this.deleteEvents() }
-          }, m('i.fa.fa-trash'))
+          }, m('i.fa.fa-trash')),
+
+          // Date
+          m('.dropdown', [
+            m('button.btn.btn-dark.dropdown-toggle', {
+              type: 'button',
+              id: 'from_date',
+              'data-toggle': 'dropdown'
+              // onclick: event => {
+              //   jquery('#from_date').dropdown('show')
+              // }
+            }, 'Дата с'),
+            m('.dropdown-menu', {
+              onclick: event => event.stopPropagation()
+            }, m(DatePicker))
+          ])
         ]),
       ]),
       this.createEventsTable()

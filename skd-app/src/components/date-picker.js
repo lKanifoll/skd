@@ -1,0 +1,58 @@
+'use strict'
+import m from 'mithril'
+import { DateTime } from 'luxon'
+
+const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+
+export default class DateTimePicker {
+  constructor() {
+    this.dt_ = DateTime.local()
+  }
+
+  oncreate() {
+    this.dt_ = DateTime.local()
+  }
+
+  view() {
+    let cursor = DateTime.local(this.dt_.year, this.dt_.month).startOf('week')
+    const stop = this.dt_.endOf('month').endOf('week')
+    const rows = []
+    while (cursor <= stop) {
+      const week = []
+      for (let i = 1; i <= 7; ++i) {
+        week.push(m('td.text-center', {
+          timestamp: cursor.toMillis(),
+          style: 'cursor: pointer',
+          key: `${cursor.toMillis()}`,
+          scope: 'row',
+          class: (cursor.month === this.dt_.month ? 'font-weight-bold' : '') +
+                 (cursor.weekday === 6 || cursor.weekday === 7 ? ' text-danger' : '') +
+                 (cursor.day === this.dt_.day && cursor.month === this.dt_.month && cursor.year === this.dt_.year ? ' bg-dark rounded-circle text-white' : ''),
+          onclick: event => {
+            this.dt_ = DateTime.fromMillis(parseInt(event.target.getAttribute('timestamp'), 10))
+          }
+        }, cursor.day))
+        cursor = cursor.plus({ days: 1 })
+      }
+      rows.push(week)
+    }
+
+    return m('date_time_picker', [
+      m('.card', { style: 'max-width: 400px' }, [
+        m('.card-header.text-center.bg-dark.text-white.d-flex.justify-content-between.align-items-center', [
+          m('button.btn.btn-dark', { onclick: () => {
+            this.dt_ = this.dt_.minus({ months: 1 })
+          } }, m('i.fa.fa-caret-left')),
+          m('h5', this.dt_.toLocaleString({ month: 'long' }), ` ${this.dt_.year}`),
+          m('button.btn.btn-dark', { onclick: () => { this.dt_ = this.dt_.plus({ months: 1 }) } }, m('i.fa.fa-caret-right')),
+        ]),
+        m('.card-body', [
+          m('table.table.table-borderless', [
+            m('thead', m('tr', days.map(day => m('th', { scope: 'col' }, day)))),
+            m('tbody', rows.map(row => m('tr', row)))
+          ])
+        ]) // card-body
+      ]) // card
+    ])
+  }
+}
