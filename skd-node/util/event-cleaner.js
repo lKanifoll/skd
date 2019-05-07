@@ -48,7 +48,7 @@ class EventCleaner {
     log.info('Cleaning old events')
     const to = new Date()
     to.setMonth(to.getMonth() - 2)
-    AuditEvent.deleteByTimeInterval(new Date(0).getTime(), to.getTime())
+    AuditEvent.deleteByTimeInterval(0, to.getTime())
       .then(count => {
         log.info(`Successfully deleted ${count} events older than ${to.toLocaleString()}`)
       })

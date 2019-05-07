@@ -166,6 +166,8 @@ class AuditEventModel {
   get object_name() { return this.data_.object_name }
   /** @type {string} */
   get author_name() { return this.data_.author_name }
+  /** @type {object} */
+  get author_link() { return m('a', { href: '/system/auth_users', oncreate: m.route.link }, this.author_name) }
   /** @type {string} */
   get object_link() { return `/${this.data_.object_type}/${this.data_.object_id}` }
   /** @type {boolean} */
@@ -175,10 +177,17 @@ class AuditEventModel {
     if (this.data_.type === 'DELETE') {
       return this.object_name
     }
-    if (this.data_.object_type === 'devices' || this.data_.object_type === 'access_points') {
-      return m(`a[href=/${this.data_.object_type}]`, { oncreate: m.route.link }, this.object_name)
+
+    switch(this.data_.object_type) {
+      case 'devices':
+        return m('a', { href: '/system/devices', oncreate: m.route.link }, this.object_name)
+      case 'access_points':
+        return m('a', { href: '/access_points', oncreate: m.route.link }, this.object_name)
+      case 'access_profiles':
+        return m('a', { href: '/admin/access_profiles', oncreate: m.route.link }, this.object_name)
+      default:
+        return m(`a[href=${this.object_link}]`, { oncreate: m.route.link }, this.object_name)
     }
-    return m(`a[href=${this.object_link}]`, { oncreate: m.route.link }, this.object_name)
   }
 
   /** @type {boolean} */

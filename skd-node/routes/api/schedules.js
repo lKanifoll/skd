@@ -6,14 +6,14 @@ const ScheduleModel = require(path.join(__dirname, '../../nosql/schedule'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 
-const sendAuditEvent = (reason, schedule) => {
+const sendAuditEvent = (reason, schedule, user) => {
   EventSender.sendEvent({
     reason: reason,
     object_type: ScheduleModel.TYPE,
     object_id: schedule.uuid,
     object_name: `расписание "${schedule.name}"`,
-    author_id: 'admin',
-    author_name: 'admin'
+    author_id: user.login,
+    author_name: user.login
   })
 }
 
@@ -73,7 +73,7 @@ router.post('/', (req, res) => {
   schedule.create()
     .then(() => {
       log.info(`Successfully created new schedule: ${schedule.name}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, schedule)
+      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, schedule, req.user)
       res.status(201).json({ success: true, message: 'OK' })
     })
     .catch(err => {
@@ -114,7 +114,7 @@ router.put('/:uuid', (req, res) => {
     })
     .then(schedule => {
       log.info(`Successfully updated schedule ${req.params.uuid}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, schedule)
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, schedule, req.user)
       res.status(200).json({ success: true, message: 'OK' })
     })
     .catch(err => {
@@ -148,7 +148,7 @@ router.delete('/:uuid', (req, res) => {
     })
     .then(schedule => {
       log.info(`Successfully deleted schedule ${req.params.uuid}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, schedule)
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, schedule, req.user)
       res.status(200).json({ success: true, message: 'OK' })
     })
     .catch(err => {

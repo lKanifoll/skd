@@ -8,7 +8,7 @@ const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
 const router = express.Router()
 
-const sendAuditEvent = (reason, card) => {
+const sendAuditEvent = (reason, card, user) => {
   let name = `карта #${card.code}`
   if (card.comment) { name = `${name} "${card.comment}"` }
   EventSender.sendEvent({
@@ -16,8 +16,8 @@ const sendAuditEvent = (reason, card) => {
     object_type: CardModel.TYPE,
     object_id: card.code,
     object_name: name,
-    author_id: 'admin',
-    author_name: 'admin'
+    author_id: user.login,
+    author_name: user.login
   })
 }
 
@@ -75,7 +75,7 @@ router.post('/', (req, res) => {
     card.create()
     .then(affectedUser => {
       log.info(`Successfully added new card ${card.code}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, card)
+      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, card, req.user)
       if (affectedUser) {
         log.info(`Card creation affected user ${res.affectedUser.uuid}`)
         EventSender.sendEvent({
@@ -83,8 +83,8 @@ router.post('/', (req, res) => {
           object_type: StaffModel.TYPE,
           object_id: affectedUser.uuid,
           object_name: affectedUser.full_name,
-          author_id: 'admin',
-          author_name: 'admin'
+          author_id: req.user.login,
+          author_name: req.user.login
         })
       }
       res.status(201).json({ success: true })
@@ -125,9 +125,9 @@ router.put('/:code', (req, res) => {
     .then(card => {
       log.info(`Successfully updated card with code ${req.params.code}`)
       if (card.privilege_modified) {
-        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, card)
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, card, req.user)
       } else {
-        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, card)
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, card, req.user)
       }
       res.status(200).json({ success: true })
     })
@@ -158,15 +158,15 @@ router.delete('/:code', (req, res) => {
           object_type: StaffModel.TYPE,
           object_id: res.affected_user.uuid,
           object_name: res.affected_user.full_name,
-          author_id: 'admin',
-          author_name: 'admin'
+          author_id: req.user.login,
+          author_name: req.user.login
         })
       }
       return res.card
     })
     .then(card => {
       log.info(`Successfully deleted card ${req.params.code}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, card)
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, card, req.user)
       res.status(200).json({ success: true })
     })
     .catch(err => {

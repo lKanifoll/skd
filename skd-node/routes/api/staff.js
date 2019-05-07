@@ -8,14 +8,14 @@ const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
 const router = express.Router()
 
-const sendAuditEvent = (reason, employee) => {
+const sendAuditEvent = (reason, employee, user) => {
   EventSender.sendEvent({
     reason: reason,
     object_type: StaffModel.TYPE,
     object_id: employee.uuid,
     object_name: employee.full_name,
-    author_id: 'admin',
-    author_name: 'admin'
+    author_id: user.login,
+    author_name: user.login
   })
 }
 
@@ -94,7 +94,7 @@ router.post('/', (req, res) => {
 
   employee.create().then(() => {
     log.info(`Successfully added new employee ${employee.uuid} to staff`)
-    sendAuditEvent(EventSender.EVENT_TYPE_CREATE, employee)
+    sendAuditEvent(EventSender.EVENT_TYPE_CREATE, employee, req.user)
     res.status(201).json({ success: true })
   }).catch(err => {
     if (!err.status) { err.status = 500 }
@@ -127,10 +127,10 @@ router.put('/:uuid', (req, res) => {
     })
     .then(employee => {
       if (employee.token_modified) {
-        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, employee)
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, employee, req.user)
       }
       if (employee.data_modified) {
-        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, employee)
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, employee, req.user)
       }
 
       res.status(200).json({ success: true })
@@ -174,8 +174,8 @@ router.delete('/:uuid', (req, res) => {
         object_type: StaffModel.TYPE,
         object_id: employee.uuid,
         object_name: employee.full_name,
-        author_id: 'admin',
-        author_name: 'admin'
+        author_id: req.user.login,
+        author_name: req.user.login
       })
       res.status(200).json({ success: true })
     }).catch(err => {

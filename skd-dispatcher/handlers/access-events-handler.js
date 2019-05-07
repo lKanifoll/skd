@@ -65,7 +65,7 @@ class AccessEventsHandler extends AbstractHandler {
     })
   }
 
-  async checkHasAccess(userUuid, cardCode, apUuid, timestamp, from, to) {
+  async checkHasAccess(userUuid, cardCode, cardPriv, apUuid, timestamp, from, to) {
     // Deny access if event is too late
     if (new Date().getTime() - timestamp > 3000) {
       return { access: false, reason: 'REQUEST TIMEOUT' }
@@ -88,14 +88,14 @@ class AccessEventsHandler extends AbstractHandler {
     }
 
     this.log_.verbose(`Getting user ${userUuid} access permissions`)
-    const [profileUuid, userTerra, accessPoint] = await new Promise((resolve, reject) => {
+    const [profileUuid, userTerra, personalAccessPoint] = await new Promise((resolve, reject) => {
       this.mainDb_.hmget(`token:${userUuid}`, 'access_profile', 'terra', 'access_point', (err, res) => {
         if (err) { reject(new Error(`Error getting user ${userUuid} profile: ${err}`)) }
         else { resolve(res) }
       })
     })
 
-    if (accessPoint && accessPoint === apUuid) {
+    if (personalAccessPoint && hostAccessPoint === apUuid) {
       this.log_.info(`Access by private access point ${apUuid}`)
       return { access: true, reason: 'ACCESS POINT' }
     }
@@ -105,11 +105,33 @@ class AccessEventsHandler extends AbstractHandler {
       return { access: false, reason: 'NO PROFILE' }
     }
 
+    const accessPoint = await new Promise((resolve, reject) => {
+      this.mainDb_.hgetall(`access_point:${apUuid}`, (err, res) => {
+        if (err) { reject(new Error(`Error getting access point data: ${err}`)) }
+        else { resolve(res) }
+      })
+    })
+
+    // Checking card has privilege to pass this access point
+    if (cardPriv < accessPoint.privilege) {
+      this.log_.warn(`Card ${cardCode} privilege (${cardPriv}) lower than access point ${apUuid} privilege (${accessPoint.privilege})`)
+      return { access: false, reason: 'LOW CARD PRIVILEGE' }
+    }
+
     this.log_.verbose(`Checking user terra ${userTerra} for APB`)
-    if (userTerra) {
-      if (userTerra !== from || (to && userTerra === to && from !== to)) {
-        this.log_.warn(`Anti passback rule activated for user ${userUuid} through ${apUuid} to ${to}!`)
-        return { access: false, reason: 'APB' }
+    if (userTerra && (accessPoint.side_a_apb || accessPoint.side_b_apb)) {
+      // APB on side A
+      if (from == accessPoint.side_a_terra && accessPoint.side_a_apb) {
+        if (userTerra !== from || (to && userTerra === to && from !== to)) {
+          this.log_.warn(`Anti passback rule activated for user ${userUuid} through ${apUuid} to ${to}!`)
+          return { access: false, reason: 'APB' }
+        }
+      // APB on side B
+      } else if (from === accessPoint.side_b_terra && accessPoint.side_b_apb) {
+        if (userTerra !== from || (to && userTerra === to && from !== to)) {
+          this.log_.warn(`Anti passback rule activated for user ${userUuid} through ${apUuid} to ${to}!`)
+          return { access: false, reason: 'APB' }
+        }
       }
     }
 
@@ -162,15 +184,23 @@ class AccessEventsHandler extends AbstractHandler {
       user_uuid: event.user_uuid,
       user_name: event.user_name,
       card_code: event.card_code,
+      card_privilege: event.card_privilege,
       from: event.from,
       to: event.to,
       access_point_uuid: event.access_point_uuid,
       access_point_name: event.access_point_name,
+      access_point_privilege: event.access_point_privilege
     }
 
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
     try {
-      const ret = await this.checkHasAccess(event.user_uuid, event.card_code, event.access_point_uuid, event.timestamp, event.from, event.to)
+      const ret = await this.checkHasAccess(event.user_uuid,
+                                            event.card_code,
+                                            event.card_privilege,
+                                            event.access_point_uuid,
+                                            event.timestamp,
+                                            event.from,
+                                            event.to)
       if (ret.access) {
         reply.type = 'ALLOWED'
         reply.reason = ret.reason

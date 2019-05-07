@@ -11,7 +11,7 @@ const sendAuditEvent = (reason, user, author) => {
     object_type: AuthUserModel.TYPE,
     object_id: user.login,
     object_name: user.login,
-    author_id: author.login || author.user,
+    author_id: author.login,
     author_name: author.login
   })
 }

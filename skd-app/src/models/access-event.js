@@ -123,7 +123,7 @@ class AccessEventModel {
     this.rowClass_ = ''
 
     switch (this.data_.type) {
-      case 'REQUEST': this.rowClass_ = 'table-light'; break
+      case 'REQUEST': this.rowClass_ = 'table-primary'; break
       case 'ALLOWED': this.rowClass_ = 'table-success'; break
       case 'FORBIDDEN': this.rowClass_ = 'table-danger'; break
       default: this.rowClass_ = 'table-light'
@@ -141,6 +141,7 @@ class AccessEventModel {
       case 'NOT IN SCHEDULE': this.humanType_ = 'доступ запрещён: вне расписания'; break
       case 'NO CARD USER': this.humanType_ = 'доступ запрещён: карта не привязана к пользователю'; break
       case 'UNKNOWN CARD': this.humanType_ = 'доступ запрещён: неизвестная карта'; break
+      case 'LOW CARD PRIVILEGE': this.humanType_ = 'доступ запрещён: низкий уровень привилегий карты'; break
       default: this.humanType_ = this.data_.reason
     }
   }
@@ -181,7 +182,7 @@ class AccessEventModel {
   /** @type {boolean} */
   get checked() { return this.checked_ }
   /** @type {string} */
-  get author_name() {
+  get author_link() {
     if (this.user_name) {
       return m('span', [
         m(`a[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name),
@@ -197,9 +198,7 @@ class AccessEventModel {
     }
   }
   /** @type {object} */
-  get href() {
-    return m(`a[href=/access_points]`, { oncreate: m.route.link }, this.access_point_name)
-  }
+  get href() { return m(`a[href=/access_points]`, { oncreate: m.route.link }, this.access_point_name) }
   /** @type {boolean} */
   set checked(value) { this.checked_ = value }
 

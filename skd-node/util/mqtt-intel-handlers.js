@@ -4,8 +4,8 @@ const config = require('config')
 const util = require('util')
 
 const log = intel.getLogger('REST.MQTT_HANDLER')
-const logAllTopic = '/' + config.serial + config.log_all_topic
-const logErrorTopic = '/' + config.serial + config.log_error_topic
+const logAllTopic = '/' + config.serial + config.log_all_topic + '/REST'
+const logErrorTopic = '/' + config.serial + config.log_error_topic + '/REST'
 
 const client = mqtt.connect(config.mqtt_server)
 client.on('connect', () => {

@@ -22,7 +22,8 @@ class AccessEventModel extends EventModel
       { reason: 'NO SCHEDULE', type: 'FORBIDDEN', description: 'Проход запрещён из-за отсутствия расписания' },
       { reason: 'NOT IN SCHEDULE', type: 'FORBIDDEN', description: 'Проход запрещён из-за попытки доступа вне расписания' },
       { reason: 'NO CARD USER', type: 'FORBIDDEN', description: 'Проход запрещён для карты не привязанной к пользователю' },
-      { reason: 'UNKNOWN CARD', type: 'FORBIDDEN', description: 'Проход запрещён для неизвестной карты' }
+      { reason: 'UNKNOWN CARD', type: 'FORBIDDEN', description: 'Проход запрещён для неизвестной карты' },
+      { reason: 'LOW CARD PRIVILEGE', type: 'FORBIDDEN', description: 'Проход запрещён из-за низких привилегий карты' }
     ]
   }
 

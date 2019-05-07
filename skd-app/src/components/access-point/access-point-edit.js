@@ -21,7 +21,7 @@ export default class AccessPointEdit {
         placeholder: 'Введите минимальный уровень привилегий',
         oninput: event => {
           const priv = parseInt(event.target.value, 10)
-          if (isNaN(priv)) {
+          if (isNaN(priv) || priv < 0) {
             this.point_.privilege = ''
             event.target.classList.add('is-invalid')
           } else {
@@ -159,7 +159,7 @@ export default class AccessPointEdit {
       ok = false
     }
 
-    if (isNaN(this.point_.privilege)) {
+    if (isNaN(this.point_.privilege) || this.point_.privilege < 0) {
       document.getElementById(`${this.point_.uuid}_privilege_input`).classList.add('is-invalid')
       ok = false
     }
@@ -259,7 +259,7 @@ export default class AccessPointEdit {
                   this.point_.apbA = value === 'true'
                 })
               }, [
-                m('option', { value: 'false', selected: !this.point_.apbA }, 'Выключент'),
+                m('option', { value: 'false', selected: !this.point_.apbA }, 'Выключен'),
                 m('option', { value: 'true', selected: this.point_.apbA }, 'Включен')
               ])
           ]),

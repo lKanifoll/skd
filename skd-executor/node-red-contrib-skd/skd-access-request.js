@@ -51,11 +51,13 @@ class AccessRequestCreator {
         user_uuid: user.uuid,
         user_name: user.name,
         card_code: event.data,
+        card_privilege: user.privilege,
         device_uuid: deviceUuid,
         from: from,
         to: to,
         access_point_uuid: point.uuid,
-        access_point_name: `ТП "${point.name}"`
+        access_point_name: `ТП "${point.name}"`,
+        access_point_privilege: point.privilege
       }
       return accessRequest
     }
@@ -89,16 +91,18 @@ class AccessRequestCreator {
     if (!uuid) { return null }
 
     const ap = await new Promise((resolve, reject) => {
-      this.mainDb_.hmget(`access_point:${uuid}`, 'uuid', 'name', 'side_a_reader', 'side_b_reader', 'side_a_terra', 'side_b_terra', (err, res) => {
+      this.mainDb_.hmget(`access_point:${uuid}`, 'uuid', 'name', 'privilege', 'side_a_reader',
+                         'side_b_reader', 'side_a_terra', 'side_b_terra', (err, res) => {
         if (err) { reject(new Error(`Error getting access point ${uuid} name: ${err}`)); return }
         if (res === null) { reject(new Error(`Access point ${uuid} does not exist`)); return }
         const ret = {
           uuid: res[0],
           name: res[1],
-          side_a_reader: res[2],
-          side_b_reader: res[3],
-          side_a_terra: res[4],
-          side_b_terra: res[5]
+          privilege: res[2],
+          side_a_reader: res[3],
+          side_b_reader: res[4],
+          side_a_terra: res[5],
+          side_b_terra: res[6]
         }
         resolve(ret)
       })
@@ -116,41 +120,27 @@ class AccessRequestCreator {
   }
 
   async getCardUser(code) {
-    const ret = { uuid: '', name: '' }
-    ret.uuid = await new Promise((resolve, reject) => {
-      this.mainDb_.hget(`card:${code}`, 'user_uuid', (err, res) => {
-        if (err) { reject(new Error(`Error getting user_uuid from redis: ${err}`)) }
+    // Get card data
+    const ret = { uuid: '', name: '', privilege: 0 }
+    await new Promise((resolve, reject) => {
+      this.mainDb_.hmget(`card:${code}`, 'user_uuid', 'privilege', (err, res) => {
+        if (err) { reject(new Error(`Error getting card data from redis: ${err}`)) }
         else {
-          resolve(res)
+          ret.uuid = res[0]
+          ret.privilege = res[1]
+          resolve()
         }
       })
     })
 
-    if (!ret.uuid) { return { uuid: '', name: '' } }
+    if (!ret.uuid) { return { uuid: '', name: '', privilege: 0 } }
 
     // Get user full name
     this.log_.verbose(`Getting user ${ret.uuid} full name`)
     ret.name = await new Promise(resolve => {
-      const multi = this.mainDb_.multi()
-      const key = `staff:${ret.uuid}`
-      const array = ['surname', 'name', 'second_name']
-      array.forEach(tag => {
-        multi.hget(key, tag, err => {
-          if (err) { this.log_.error(`Error getting user ${ret.uuid} ${tag}: ${err}`) }
-        })
-      })
-
-      multi.exec((err, results) => {
-        if (err) { reject(new Error(`Error getting user ${ret.uuid} full name: ${err}`)); return }
-
-        for (let res of results) {
-          if (res instanceof redis.RedisError) {
-            reject(Error(`Error getting user ${ret.uuid} full name: ${res}`))
-            return
-          }
-        }
-
-        resolve(`${results[0]} ${results[1]} ${results[2]}`)
+      this.mainDb_.hmget(`staff:${ret.uuid}`, 'surname', 'name', 'second_name', (err, res) => {
+        if (err) { reject(new Error(`Error getting user ${ret.uuid} full name: ${err}`)) }
+        else { resolve(`${res[0]} ${res[1]} ${res[2]}`) }
       })
     })
 

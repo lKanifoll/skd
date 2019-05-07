@@ -1,6 +1,7 @@
 /**
  * Configurator module
  * @module util/configurator
+ * @see Configurator
  */
 
 const mqtt = require('mqtt')
@@ -29,6 +30,10 @@ process.on('SkdClose', () => {
   client.end()
 })
 
+/**
+ * @class Configurator represents system configurator
+ * @alias Configurator
+ */
 class Configurator {
   constructor() {
     this.handlers_ = {}
@@ -54,6 +59,10 @@ class Configurator {
   }
 }
 
+/**
+ * Configurator singleton
+ * @type {Configurator}
+ */
 const configurator = new Configurator()
 client.on('message', (topic, message) => {
   if (topic === replyTopic) {

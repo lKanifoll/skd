@@ -5,6 +5,8 @@
   "access_events_topic": "/events/access",
   "hardware_events_topic": "/events/hardware",
   "access_commands_topic": "/commands/access",
+  "log_all_topic": "/log/all",
+  "log_error_topic": "/log/error",
   "redis_replica": {
     "port": 6380
   },

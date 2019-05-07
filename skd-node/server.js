@@ -165,12 +165,12 @@ async function startServer() {
     app.use('/api/v1/audit_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
     app.use('/api/v1/access_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
     app.use('/api/v1/schedules', AuthCheck.manager_check, schedules)
-    app.use('/api/v1/info', AuthCheck.admin_check, info),
+    app.use('/api/v1/info', AuthCheck.admin_check, info)
     app.use('/api/v1/directories', AuthCheck.manager_check, directories)
     app.use('/api/v1/staff_properties', AuthCheck.manager_check, staff_properties)
-    app.use('/api/v1/commands', AuthCheck.manager_check, commands),
-    app.use('/api/v1/images', AuthCheck.user_check, images),
-    app.use('/api/v1/network', AuthCheck.admin_check, network),
+    app.use('/api/v1/commands', AuthCheck.manager_check, commands)
+    app.use('/api/v1/images', AuthCheck.user_check, images)
+    app.use('/api/v1/network', AuthCheck.admin_check, network)
     app.use('/api/v1/date_time', AuthCheck.admin_check, date_time)
     app.use('/api/v1/device_search', AuthCheck.admin_check, device_search)
     app.use('/api/v1/auth_users', AuthCheck.admin_check, auth_users)

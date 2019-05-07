@@ -1,3 +1,10 @@
+/**
+ * AuthCheck module
+ * @module util/auth-check
+ * @see AuthCheck
+ * @see AuthUserModel
+ */
+
 const passport = require('passport')
 
 let adminCheck
@@ -13,13 +20,25 @@ function rank(role) {
   }
 }
 
+/**
+ * @class AuthCheck represents authorization user privilege checker
+ * @alias AuthCheck
+ */
 class AuthCheck {
+  /** @type {function} */
   static get admin_check() { return adminCheck }
 
+  /** @type {function} */
   static get manager_check() { return managerCheck }
 
+  /** @type {function} */
   static get user_check() { return userCheck }
 
+  /**
+   * Generate role checking function
+   * @param  {string} role - authorization user role
+   * @return {function}      role checker function
+   */
   static generateRoleCheck(role) {
     return (req, res, next) => {
       passport.authenticate('jwt', { session: false }, (err, user) => {

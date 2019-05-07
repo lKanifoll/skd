@@ -6,15 +6,15 @@ const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 const AccessPointModel = require(path.join(__dirname, '../../nosql/access-point'))
 
-const sendAuditEvent = (reason, point) => {
+const sendAuditEvent = (reason, point, user) => {
   // Send audit event
   EventSender.sendEvent({
     reason: reason,
     object_type: AccessPointModel.TYPE,
     object_id: point.uuid,
     object_name: `ТП "${point.name}"`,
-    author_id: 'admin',
-    author_name: 'admin'
+    author_id: user.login,
+    author_name: user.login
   })
 }
 
@@ -71,7 +71,7 @@ router.post('/', (req, res) => {
   point.create()
     .then(() => {
       log.info(`Successfully added new access point ${JSON.stringify(point.json())}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, point)
+      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, point, req.user)
       res.status(201).json({ success: true })
     })
     .catch(err => {
@@ -113,7 +113,7 @@ router.put('/:uuid', (req, res) => {
     })
     .then(point => {
       log.info(`Successfully updated access point ${req.params.uuid}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, point)
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, point, req.user)
       res.status(200).json({ success: true })
 
     })
@@ -150,7 +150,7 @@ router.delete('/:uuid', (req, res) => {
     })
     .then(point => {
       log.info(`Successfully deleted access point ${point.uuid}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, point)
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, point, req.user)
       res.status(200).json({ success: true })
     })
     .catch(err => {

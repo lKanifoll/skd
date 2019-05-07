@@ -5,7 +5,7 @@ import AccessEventModel from '../models/access-event'
 import Status from './status'
 
 const headers = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
-const row = ['time_string', 'type', 'href', 'author_name']
+const row = ['time_string', 'type', 'href', 'author_link']
 
 export default class Journal {
   constructor() {

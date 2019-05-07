@@ -8,15 +8,44 @@ const path = require('path')
 const AuditEventsHandler = require(path.join(__dirname, './handlers/audit-events-handler'))
 const AccessEventsHandler = require(path.join(__dirname, './handlers/access-events-handler'))
 const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
+const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
 
 // Configure logging
-intel.basicConfig({
-  format: {
-    format: '%(date)s %(name)s %(levelname)s: %(message)s',
-    datefmt: '%d.%m.%Y %H:%M:%S-%L',
-    colorize: true
+intel.config({
+  formatters: {
+    console: {
+      format: '%(date)s %(name)s %(levelname)s: %(message)s',
+      datefmt: '%d.%m.%Y %H:%M:%S-%L',
+      colorize: true
+    },
+    mqtt: {
+      format: '%(date)s %(name)s %(levelname)s: %(message)s',
+      datefmt: '%d.%m.%Y %H:%M:%S-%L',
+    }
   },
-  level: intel.ALL
+  handlers: {
+    console: {
+      class: intel.handlers.Console,
+      formatter: 'console',
+      level: intel.ALL
+    },
+    mqtt_all: {
+      class: MqttIntelHandlerAll,
+      formatter: 'mqtt',
+      level: intel.ALL
+    },
+    mqtt_error: {
+      class: MqttIntelHandlerError,
+      formatter: 'mqtt',
+      level: intel.WARNING
+    }
+  },
+  loggers: {
+    'DISPATCHER': {
+      handlers: ['console', 'mqtt_all', 'mqtt_error'],
+      level: intel.ALL
+    }
+  }
 })
 
 const log = intel.getLogger('DISPATCHER')

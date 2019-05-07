@@ -5,6 +5,8 @@
   "hardware_commands_topic": "/commands/hardware",
   "access_events_topic": "/events/access",
   "access_commands_topic": "/commands/access",
+  "log_all_topic": "/log/all",
+  "log_error_topic": "/log/error",
   "redis_main": {
     "db": 0
   },
