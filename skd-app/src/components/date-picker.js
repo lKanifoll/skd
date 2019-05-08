@@ -5,12 +5,18 @@ import { DateTime } from 'luxon'
 const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 
 export default class DateTimePicker {
-  constructor() {
-    this.dt_ = DateTime.local()
+  constructor(vnode) {
+    this.dt_ = vnode.attrs.date_time || DateTime.local()
+    this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
   }
 
-  oncreate() {
-    this.dt_ = DateTime.local()
+  oncreate(vnode) {
+    this.dt_ = vnode.attrs.date_time || DateTime.local()
+    this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
+  }
+
+  set date_time(dt) {
+    this.dt_ = dt
   }
 
   view() {
@@ -30,6 +36,7 @@ export default class DateTimePicker {
                  (cursor.day === this.dt_.day && cursor.month === this.dt_.month && cursor.year === this.dt_.year ? ' bg-dark rounded-circle text-white' : ''),
           onclick: event => {
             this.dt_ = DateTime.fromMillis(parseInt(event.target.getAttribute('timestamp'), 10))
+            this.onSelected_(this.dt_)
           }
         }, cursor.day))
         cursor = cursor.plus({ days: 1 })
@@ -37,9 +44,9 @@ export default class DateTimePicker {
       rows.push(week)
     }
 
-    return m('date_time_picker', [
-      m('.card', { style: 'max-width: 400px' }, [
-        m('.card-header.text-center.bg-dark.text-white.d-flex.justify-content-between.align-items-center', [
+    return m('date_picker', [
+      m('.card.border-0.rounded-0', [
+        m('.card-header.rounded-0.border-0.text-center.bg-dark.text-white.d-flex.justify-content-between.align-items-center', [
           m('button.btn.btn-dark', { onclick: () => {
             this.dt_ = this.dt_.minus({ months: 1 })
           } }, m('i.fa.fa-caret-left')),
