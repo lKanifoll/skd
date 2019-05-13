@@ -10,6 +10,7 @@ const log = intel.getLogger('REST.MODEL.DEVICE_SEARCH')
 const db = redis.createClient(config.redis_search)
 const replica = redis.createClient(config.redis_replica)
 db.on('error', err => { log.error(`Redis search db error: ${err}`) })
+replica.on('error', err => { log.error(`Redis replica db error: ${err}`) })
 
 // Sanely close redis connection
 process.on('SkdClose', () => {

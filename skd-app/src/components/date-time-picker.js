@@ -18,6 +18,7 @@ export default class DateTimePicker {
 
   set date_time(dt) {
     this.dt_ = dt
+    this.mode_ = 'date'
   }
 
   onDateSelected(dt) {
@@ -25,7 +26,7 @@ export default class DateTimePicker {
   }
 
   onTimeSelected(dt) {
-    this.dt_ = this.dt_.set({ hour: dt.hour, minute: dt.minute })
+    this.dt_ = this.dt_.set({ hour: dt.hour, minute: dt.minute, second: dt.second, millisecond: dt.millisecond })
   }
 
   view() {

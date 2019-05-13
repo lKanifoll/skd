@@ -26,7 +26,7 @@ module.exports = {
             loader: 'sass-loader'
         }]
       }, {
-        test: /\.(ttf|eot|svg|jpg)(\?\s\S]+)?$/,
+        test: /\.(png|ttf|eot|svg|jpg)(\?\s\S]+)?$/,
         use: {
           loader: 'file-loader',
           options: { outputPath: 'assets/' }

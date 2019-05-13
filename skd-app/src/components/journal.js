@@ -43,13 +43,14 @@ export default class Journal {
       this.toggleAutoUpdate()
     }
     flag = sessionStorage.getItem('journal_audit')
-    if (flag !== null) {
-      this.audit_ = (flag === 'true')
-    }
+    if (flag !== null) { this.audit_ = (flag === 'true') }
     flag = sessionStorage.getItem('journal_access')
-    if (flag !== null) {
-      this.access_ = (flag === 'true')
-    }
+    if (flag !== null) { this.access_ = (flag === 'true') }
+
+    const from = sessionStorage.getItem('journal_from')
+    if (from !== null) { this.from_ = DateTime.fromMillis(parseInt(from, 10)) }
+    const to = sessionStorage.getItem('journal_to')
+    if (to !== null) { this.to_ = DateTime.fromMillis(parseInt(to, 10)) }
 
     if (this.audit_) { this.auditEvents_ = AuditEventModel.getCached() }
     if (this.access_) { this.accessEvents_ = AccessEventModel.getCached() }
@@ -59,6 +60,14 @@ export default class Journal {
   oncreate() {
     if (!AuthService.token) { return m.route.set('/login') }
     m.mount(document.getElementById('journal_status_container'), this.status_)
+    jquery('#from_date').on('shown.bs.dropdown', () => { m.redraw() })
+    jquery('#to_date').on('shown.bs.dropdown', () => { m.redraw() })
+  }
+
+  onremove() {
+    if (this.timerId_) {
+      clearInterval(this.timerId_)
+    }
   }
 
   onAuditToggle() {
@@ -250,12 +259,6 @@ export default class Journal {
     ])
   }
 
-  onremove() {
-    if (this.timerId_) {
-      clearInterval(this.timerId_)
-    }
-  }
-
   view() {
     return m('journal', [
       m('#journal_status_container'),
@@ -277,9 +280,8 @@ export default class Journal {
           // Date from
           m('.input-group', [
             m('.input-group-prepend', m('span.input-group-text', 'с')),
-            m('.dropdown', [
+            m('.dropdown#from_date', [
               m('input.form-control', {
-                id: 'from_date',
                 type: 'text',
                 disabled: this.buttonsDisabled_ || this.searchDisabled_,
                 value: this.from_.toLocaleString({ hour: 'numeric', minute: 'numeric', day: 'numeric', month: 'long', year: 'numeric' }),
@@ -288,10 +290,14 @@ export default class Journal {
                 'aria-expanded': false,
               }),
               m('.dropdown-menu.py-0', {
-                onclick: event => event.stopPropagation()
+                onclick: event => event.stopPropagation(),
               }, m(DateTimePicker, {
                 date_time: this.from_,
-                on_selected_cb: dt => { this.from_ = dt; jquery('#from_date').dropdown('hide') }
+                on_selected_cb: dt => {
+                  this.from_ = dt
+                  sessionStorage.setItem('journal_from', this.from_.toMillis())
+                  jquery('#from_date').dropdown('hide')
+                }
               }))
             ])
           ]),
@@ -299,9 +305,8 @@ export default class Journal {
           // Date to
           m('.input-group.mr-2', [
             m('.input-group-prepend', m('span.input-group-text', 'по')),
-            m('.dropdown', [
+            m('.dropdown#to_date', [
               m('input.form-control', {
-                id: 'to_date',
                 type: 'text',
                 disabled: this.buttonsDisabled_ || this.searchDisabled_,
                 value: this.to_.toLocaleString({ hour: 'numeric', minute: 'numeric', day: 'numeric', month: 'long', year: 'numeric' }),
@@ -314,7 +319,11 @@ export default class Journal {
               }, [
                 m(DateTimePicker, {
                   date_time: this.to_,
-                  on_selected_cb: dt => { this.to_ = dt; jquery('#to_date').dropdown('hide') }
+                  on_selected_cb: dt => {
+                    this.to_ = dt
+                    sessionStorage.setItem('journal_to', this.to_.toMillis())
+                    jquery('#to_date').dropdown('hide')
+                  }
                 })
               ])
             ])
