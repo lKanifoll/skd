@@ -1,0 +1,159 @@
+'use strict'
+import m from 'mithril'
+import { DateTime } from 'luxon'
+import genUuid from 'uuid/v1'
+
+export default class TimePicker {
+  constructor(vnode) {
+    this.dt_ = (vnode.attrs.date_time || DateTime.local()).set({ second: 0, millisecond: 0 })
+    this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
+    this.id_ = genUuid()
+    this.mode_ = 'hours'
+  }
+
+  set date_time(dt) {
+    this.dt_ = dt
+  }
+
+  oncreate(vnode) {
+    this.dt_ = (vnode.attrs.date_time || DateTime.local()).set({ second: 0, millisecond: 0 })
+    this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
+    this.setHoursMode()
+  }
+
+  setMinutesMode() {
+    this.mode_ = 'minutes'
+    const clock = document.getElementById(`clock_${this.id_}`)
+    m.mount(clock, null)
+    m.mount(clock, {
+      oncreate: () => { this.drawMinutePointer() },
+      onupdate: () => { this.drawMinutePointer() },
+      view: () => {
+        const minutes = []
+        const offset = clock.offsetWidth/2 - 20
+        const arch = 360/12
+        const radius = 140
+        for (let i = 0; i < 12; ++i) {
+          const minute = i * 5
+          const x = Math.cos(arch*i*Math.PI/180 - Math.PI/2)*radius + offset
+          const y = Math.sin(arch*i*Math.PI/180 - Math.PI/2)*radius + offset
+          minutes.push(m('.clock-hour.d-flex.align-items-center.justify-content-center.font-weight-bold', {
+            style: `left: ${x}px; top: ${y}px`,
+            class: this.dt_.minute == minute ? 'bg-dark text-light' : 'bg-light text-dark',
+            onclick: () => {
+              this.dt_ = this.dt_.set({ minute })
+              this.onSelected_(this.dt_)
+              this.setHoursMode()
+            }
+          }, minute))
+        }
+
+        return [ m(`canvas#canvas_minute_${this.id_}`, { width: 320, height: 320 }), minutes]
+      }
+    })
+  }
+
+  drawHourPointer() {
+    const arch = 360/12
+    let radius = 90
+    if (this.dt_.hour > 12) { radius = 140 }
+    const hour = this.dt_.hour
+    const x = Math.cos(arch*hour*Math.PI/180 - Math.PI/2)*radius + 320/2
+    const y = Math.sin(arch*hour*Math.PI/180 - Math.PI/2)*radius + 320/2
+    this.drawLine(`canvas_hour_${this.id_}`, x, y)
+  }
+
+  drawMinutePointer() {
+    const arch = 360/12
+    const radius = 140
+    const minute = this.dt_.minute/5
+    const x = Math.cos(arch*minute*Math.PI/180 - Math.PI/2)*radius + 320/2
+    const y = Math.sin(arch*minute*Math.PI/180 - Math.PI/2)*radius + 320/2
+    this.drawLine(`canvas_minute_${this.id_}`, x, y)
+  }
+
+  drawLine(id, x, y) {
+    const canvas = document.getElementById(id)
+    if (!canvas) { return }
+    const ctx = canvas.getContext('2d')
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.lineWidth = 3
+    ctx.beginPath()
+    ctx.moveTo(320/2, 320/2),
+    ctx.lineTo(x, y),
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(x, y, 10, 0, 2*Math.PI)
+    ctx.fill()
+  }
+
+  setHoursMode() {
+    this.mode_ = 'hours'
+    const clock = document.getElementById(`clock_${this.id_}`)
+    m.mount(clock, null)
+    m.mount(clock, {
+      oncreate: () => { this.drawHourPointer() },
+      onupdate: () => { this.drawHourPointer() },
+      view: () => {
+        const hours = []
+        const offset = clock.offsetWidth/2 - 20
+        const arch = 360/12
+        let radius = 90
+        for (let i = 0; i < 12; ++i) {
+          const hour = i + 1
+          const x = Math.cos(arch*i*Math.PI/180 - Math.PI/3)*radius + offset
+          const y = Math.sin(arch*i*Math.PI/180 - Math.PI/3)*radius + offset
+          hours.push(m('.clock-hour.d-flex.align-items-center.justify-content-center.font-weight-bold', {
+            style: `left: ${x}px; top: ${y}px`,
+            class: this.dt_.hour == hour ? 'bg-dark text-light' : 'bg-light text-dark',
+            onclick: () => {
+              this.dt_ = this.dt_.set({ hour: hour })
+              this.onSelected_(this.dt_)
+              this.setMinutesMode()
+            }
+          }, hour))
+        }
+
+        radius = 140
+        for (let i = 0; i < 12; ++i) {
+          const hour = i !== 11 ? i + 13 : '00'
+          const x = Math.cos(arch*i*Math.PI/180 - Math.PI/3)*radius + offset
+          const y = Math.sin(arch*i*Math.PI/180 - Math.PI/3)*radius + offset
+          hours.push(m('.clock-hour.d-flex.align-items-center.justify-content-center.font-weight-bold', {
+            style: `left: ${x}px; top: ${y}px`,
+            class: this.dt_.hour == hour ? 'bg-dark text-light' : 'bg-light text-dark',
+            onclick: () => {
+              this.dt_ = this.dt_.set({ hour: hour })
+              this.onSelected_(this.dt_)
+              this.setMinutesMode()
+            }
+          }, hour))
+        }
+
+        return [ m(`canvas#canvas_hour_${this.id_}`, { width: 320, height: 320 }), hours]
+      }
+    })
+  }
+
+  view() {
+    return m('time_picker', [
+      m('.card.text-white.border-0', [
+        m('.card-header.rounded-0.border-0.bg-dark.text-center.d-flex.justify-content-between.align-items-center', [
+          m('button.btn.btn-dark', { onclick: () => {
+            this.dt_ = this.dt_.minus({ minutes: 1 })
+            this.onSelected_(this.dt_)
+          } }, m('i.fa.fa-caret-left')),
+          m('h5', { style: 'cursor: pointer', onclick: () => {
+            if (this.mode_ == 'hours') { this.setMinutesMode() } else { this.setHoursMode() }
+          } }, this.dt_.toLocaleString({ hour: 'numeric', minute: 'numeric' })),
+          m('button.btn.btn-dark', { onclick: () => {
+            this.dt_ = this.dt_.plus({ minutes: 1 })
+            this.onSelected_(this.dt_)
+          } }, m('i.fa.fa-caret-right')),
+        ]),
+        m('.card-body', m(`.clock#clock_${this.id_}`)),
+        // m('.card-footer', m('svg', m('line', { x1: 0, y1: 0, x2: 640, y2: 640, style: 'stroke:rgb(255, 0, 0); stroke-width: 2' })))
+      ])
+    ])
+  }
+}

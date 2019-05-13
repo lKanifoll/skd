@@ -138,9 +138,7 @@ export default class ScheduleCreate {
     }
     return m('table.table.table-sm.table-borderless.w-25', [
       m('thead', m('tr', m('th', { colspan: '7' }, monthString))),
-      m('tbody', [
-        weeks
-      ])
+      m('tbody', weeks)
     ])
   }
 

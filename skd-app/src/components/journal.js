@@ -2,7 +2,11 @@
 import m from 'mithril'
 import AuditEventModel from '../models/audit-event'
 import AccessEventModel from '../models/access-event'
+import DateTimePicker from './date-time-picker'
 import Status from './status'
+import AuthService from '../services/auth'
+import jquery from 'jquery'
+import { DateTime } from 'luxon'
 
 const headers = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
 const row = ['time_string', 'type', 'href', 'author_link']
@@ -28,6 +32,8 @@ export default class Journal {
     this.auditEvents_ = []
     this.accessEvents_ = []
     this.status_ = new Status()
+    this.from_ = DateTime.local().startOf('day')
+    this.to_ = DateTime.local().endOf('day')
   }
 
   oninit() {
@@ -37,13 +43,14 @@ export default class Journal {
       this.toggleAutoUpdate()
     }
     flag = sessionStorage.getItem('journal_audit')
-    if (flag !== null) {
-      this.audit_ = (flag === 'true')
-    }
+    if (flag !== null) { this.audit_ = (flag === 'true') }
     flag = sessionStorage.getItem('journal_access')
-    if (flag !== null) {
-      this.access_ = (flag === 'true')
-    }
+    if (flag !== null) { this.access_ = (flag === 'true') }
+
+    const from = sessionStorage.getItem('journal_from')
+    if (from !== null) { this.from_ = DateTime.fromMillis(parseInt(from, 10)) }
+    const to = sessionStorage.getItem('journal_to')
+    if (to !== null) { this.to_ = DateTime.fromMillis(parseInt(to, 10)) }
 
     if (this.audit_) { this.auditEvents_ = AuditEventModel.getCached() }
     if (this.access_) { this.accessEvents_ = AccessEventModel.getCached() }
@@ -51,7 +58,16 @@ export default class Journal {
   }
 
   oncreate() {
+    if (!AuthService.token) { return m.route.set('/login') }
     m.mount(document.getElementById('journal_status_container'), this.status_)
+    jquery('#from_date').on('shown.bs.dropdown', () => { m.redraw() })
+    jquery('#to_date').on('shown.bs.dropdown', () => { m.redraw() })
+  }
+
+  onremove() {
+    if (this.timerId_) {
+      clearInterval(this.timerId_)
+    }
   }
 
   onAuditToggle() {
@@ -159,12 +175,12 @@ export default class Journal {
       m.render(element, m('span.spinner-grow.spinner-grow-sm'))
 
       if (this.audit_) {
-        const events = await AuditEventModel.find(new Date(0))
+        const events = await AuditEventModel.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()))
         this.auditEvents_ = events
       }
 
       if (this.access_) {
-        const events = await AccessEventModel.find(new Date(0), new Date())
+        const events = await AccessEventModel.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()))
         this.accessEvents_ = events
       }
 
@@ -243,19 +259,13 @@ export default class Journal {
     ])
   }
 
-  onremove() {
-    if (this.timerId_) {
-      clearInterval(this.timerId_)
-    }
-  }
-
   view() {
     return m('journal', [
       m('#journal_status_container'),
       m('.navbar.bg-light.mb-4.align-middle', [
         m('.form-inline', [
           this.flags_.map(flag => {
-            return m('.custom-control.custom-switch.my-1.mr-2', [
+            return m('.custom-control.custom-switch.my-1.mr-4', [
               m('input', {
                 type: 'checkbox',
                 class: 'custom-control-input',
@@ -266,17 +276,72 @@ export default class Journal {
               m('label.custom-control-label', { for: flag.id }, flag.name),
             ])
           }),
+
+          // Date from
+          m('.input-group', [
+            m('.input-group-prepend', m('span.input-group-text', 'с')),
+            m('.dropdown#from_date', [
+              m('input.form-control', {
+                type: 'text',
+                disabled: this.buttonsDisabled_ || this.searchDisabled_,
+                value: this.from_.toLocaleString({ hour: 'numeric', minute: 'numeric', day: 'numeric', month: 'long', year: 'numeric' }),
+                oninput: event => { event.stopPropagation() },
+                'data-toggle': 'dropdown',
+                'aria-expanded': false,
+              }),
+              m('.dropdown-menu.py-0', {
+                onclick: event => event.stopPropagation(),
+              }, m(DateTimePicker, {
+                date_time: this.from_,
+                on_selected_cb: dt => {
+                  this.from_ = dt
+                  sessionStorage.setItem('journal_from', this.from_.toMillis())
+                  jquery('#from_date').dropdown('hide')
+                }
+              }))
+            ])
+          ]),
+
+          // Date to
+          m('.input-group.mr-2', [
+            m('.input-group-prepend', m('span.input-group-text', 'по')),
+            m('.dropdown#to_date', [
+              m('input.form-control', {
+                type: 'text',
+                disabled: this.buttonsDisabled_ || this.searchDisabled_,
+                value: this.to_.toLocaleString({ hour: 'numeric', minute: 'numeric', day: 'numeric', month: 'long', year: 'numeric' }),
+                oninput: event => { event.stopPropagation() },
+                'data-toggle': 'dropdown',
+                'aria-expanded': false,
+              }),
+              m('.dropdown-menu.py-0', {
+                onclick: event => event.stopPropagation()
+              }, [
+                m(DateTimePicker, {
+                  date_time: this.to_,
+                  on_selected_cb: dt => {
+                    this.to_ = dt
+                    sessionStorage.setItem('journal_to', this.to_.toMillis())
+                    jquery('#to_date').dropdown('hide')
+                  }
+                })
+              ])
+            ])
+          ]),
+
+          // Control buttons
           m('button#search_btn.btn.btn-outline-primary.mr-2.my-2', {
             type: 'button',
             disabled: this.buttonsDisabled_ || this.searchDisabled_,
             onclick: () => { this.searchForEvents() }
           }, m('i.fa.fa-search')),
-          m('button#delete_btn.btn.btn-outline-danger.my-2', {
+          m('button#delete_btn.btn.btn-outline-danger.my-2.mr-4', {
             type: 'button',
             disabled: this.buttonsDisabled_ || this.deleteDisabled_,
             onclick: () => { this.deleteEvents() }
-          }, m('i.fa.fa-trash'))
-        ]),
+          }, m('i.fa.fa-trash')),
+
+        ]), // form
       ]),
       this.createEventsTable()
     ])

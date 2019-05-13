@@ -106,9 +106,8 @@ class StaffModel {
         extract: Util.extractor
       })
       .then(res => {
-        const data = JSON.parse(res.body)
         loadedStaff = []
-        data.forEach(employee => {
+        res.forEach(employee => {
           loadedStaff.push(new StaffModel(employee))
         })
         resolve(loadedStaff)

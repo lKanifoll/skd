@@ -7,6 +7,8 @@ class Util {
    */
   static get extractor() {
     return function(xhr) {
+      if (!xhr.responseText) { return { message: 'Ошибка сети' } }
+
       const res = JSON.parse(xhr.responseText)
       if (xhr.status < 200 || xhr.status >= 300) {
         if (xhr.status === 403) { res.message = 'Недостаточно прав доступа' }

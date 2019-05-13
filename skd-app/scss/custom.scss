@@ -1,1 +1,26 @@
 @import '../node_modules/bootstrap/scss/bootstrap';
+
+.clock {
+  width: 320px;
+  height: 320px;
+  border-radius: 320px;
+  position: relative;
+  display: block;
+}
+
+.clock-center {
+  width: 20px;
+  height: 20px;
+  border-radius: 20px;
+  position: absolute;
+  cursor: pointer;
+}
+
+.clock-hour {
+  width: 40px;
+  height: 40px;
+  border-radius: 40px;
+  position: absolute;
+  display: block;
+  cursor: pointer;
+}
