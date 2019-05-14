@@ -68,3 +68,5 @@
   $ref: './auth_users-login.yaml'
 /login:
   $ref: './login.yaml'
+/firmware_update:
+  $ref: './firmware_update.yaml'

@@ -203,8 +203,8 @@ router.post('/save', (req, res) => {
         object_type: DeviceModel.TYPE,
         object_id: req.body.uuid,
         object_name: `устройство #${config.serial}:${address}`,
-        author_id: 'admin',
-        author_name: 'admin'
+        author_id: req.user.login,
+        author_name: req.user.login
       })
       res.status(200).json({ success: true, message: 'OK' })
     })

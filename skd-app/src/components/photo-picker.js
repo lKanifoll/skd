@@ -151,7 +151,10 @@ export default class PhotoPicker {
 
       // Load photo from file
       m('.custom-file.text-left', [
-        m('input#photo_from_file.custom-file-input', { type: 'file', onchange: m.withAttr('files', files => { this.loadFromFile(files) }) }),
+        m('input#photo_from_file.custom-file-input', {
+          type: 'file',
+          onchange: m.withAttr('files', files => { this.loadFromFile(files) })
+        }),
         m('label.custom-file-label', { for: 'photo_from_file' }, 'Загрузить из файла')
       ]),
       m("canvas", { width: 320, height: 240, style: 'display: none' }),

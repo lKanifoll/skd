@@ -137,7 +137,18 @@ export default class TimePicker {
 
   view() {
     return m('time_picker', [
-      m('.card.text-white.border-0', [
+      m('.card.text-white.border-0', { onwheel: event => {
+        if (event.deltaY > 0) {
+          if (this.mode_ === 'hours') { this.dt_ = this.dt_.plus({ hours: 1 }) }
+          else { this.dt_ = this.dt_.plus({ minutes: 1 }) }
+        } else {
+          if (this.mode_ === 'hours') { this.dt_ = this.dt_.minus({ hours: 1 }) }
+          else { this.dt_ = this.dt_.minus({ minutes: 1 }) }
+        }
+        event.preventDefault()
+        event.stopPropagation()
+        this.onSelected_(this.dt_)
+      }}, [
         m('.card-header.rounded-0.border-0.bg-dark.text-center.d-flex.justify-content-between.align-items-center', [
           m('button.btn.btn-dark', { onclick: () => {
             this.dt_ = this.dt_.minus({ minutes: 1 })
