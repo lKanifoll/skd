@@ -8,6 +8,7 @@ import SystemDateTime from '../components/system/system-date-time'
 import SystemAuthUsers from '../components/system/system-auth-users'
 import DeviceList from '../components/device/device-list'
 import DeviceSearch from '../components/device/device-search'
+import SystemFirmwareUpdate from '../components/system/system-firmware-update'
 
 const menus = [
   { path: 'info', name: 'О системе' },
@@ -15,7 +16,8 @@ const menus = [
   { path: 'date_time', name: 'Дата/Время' },
   { path: 'auth_users', name: 'Пользователи' },
   { path: 'device_list', name: 'Устройства' },
-  { path: 'device_search', name: 'Поиск устройств' }
+  { path: 'device_search', name: 'Поиск устройств' },
+  { path: 'firmware_update', name: 'Обновление' }
 ]
 
 export default {
@@ -42,6 +44,10 @@ export default {
       case 'device_search':
         submenu = m(DeviceSearch)
         path = 'device_search'
+        break
+      case 'firmware_update':
+        submenu = m(SystemFirmwareUpdate)
+        path = 'firmware_update'
         break
       default: submenu = m(SystemInfo); path = 'info'
     }

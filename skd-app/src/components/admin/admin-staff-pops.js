@@ -4,6 +4,7 @@ import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import CommandModel from '../../models/command'
 import Status from '../status'
+import jquery from 'jquery'
 
 export default class AdminStaffProps {
   constructor() {
@@ -141,17 +142,17 @@ export default class AdminStaffProps {
     return m('fieldset', { disabled: prop.default }, [
       m('.form-inline', [
         // Add/del button
-        m('.form-group.mr-3', [
+        m('.form-group.mr-3.my-1', [
             isNew ?
               m('button.btn.btn-outline-success.btn-sm', {
-                onclick: () => { this.onAddProp() }
+                onclick: () => { this.onAddProp(); jquery('#save_btn').tooltip('dispose') }
               }, m('i.fa.fa-plus'))
             : m('button.btn.btn-outline-danger.btn-sm', {
               onclick: () => { this.onDeleteProp(prop) }
             }, m('i.fa.fa-trash')),
         ]),
         // Params
-        m('.form-group.mr-2', m('input.form-control', {
+        m('.form-group.mr-2.my-1', m('input.form-control', {
           type: 'text',
           placeholder: 'Имя',
           id: `${prop.id}_name`,
@@ -161,14 +162,14 @@ export default class AdminStaffProps {
             prop.name = value
           })
         })),
-        m('.form-group.mr-2', m('input.form-control', {
+        m('.form-group.mr-2.my-1', m('input.form-control', {
           type: 'text',
           placeholder: 'Имя для отображения',
           class: (isNew && this.invalidAdd_ && !prop.display_name_valid) || (!isNew && !prop.display_name_valid) ? 'is-invalid' : '',
           value: prop.display_name,
           oninput: m.withAttr('value', value => { prop.display_name = value })
         })),
-        m('.form-group.mr-2', m('select.custom-select', {
+        m('.form-group.mr-2.my-1', m('select.custom-select', {
           value: prop.type,
           oninput: m.withAttr('value', value => {
             prop.type = value
@@ -188,7 +189,7 @@ export default class AdminStaffProps {
 
         // Value type directory
         prop.type === 'directory_entry' ?
-          m('.form-group.mr-2', m('select.custom-select', {
+          m('.form-group.mr-2.my-1', m('select.custom-select', {
             value: prop.value_directory,
             oninput: m.withAttr('value', value => { prop.value_directory = value })
           }, this.dirs_.map(dir => {
@@ -200,27 +201,27 @@ export default class AdminStaffProps {
           })))
           : m(''),
 
-          m('.custom-control.custom-checkbox.mr-2', [
+          m('.custom-control.custom-checkbox.mr-2.my-1', [
             m('input.custom-control-input#required_check', {
               type: 'checkbox',
               checked: prop.required,
             }),
-            m('label.custom-control-label', {
+            m('label.custom-control-label.my-1', {
               for: 'required_check',
               onclick: () => { if (!prop.default) { prop.required = !prop.required }  }
             }, 'Обязательное поле')
           ]),
-          m('.custom-control.custom-checkbox', [
+          m('.custom-control.custom-checkbox.my-1', [
             m('input.custom-control-input#show_in_search_check', {
               type: 'checkbox',
               checked: prop.show_in_search,
             }),
-            m('label.custom-control-label', {
+            m('label.custom-control-label.my-1', {
               for: 'show_in_search_check',
               onclick: () => { if (!prop.default) { prop.show_in_search = !prop.show_in_search }  }
             }, 'Показывать в рузультатах поиска')
           ])
-      ])
+      ]) // .form-inline
     ])
   }
 
@@ -232,7 +233,7 @@ export default class AdminStaffProps {
         return [
           this.props_.map(prop => m('li.list-group-item', { key: prop.id }, m(`#${prop.id}`))),
           this.newProps_.map(prop => m('li.list-group-item', { key: prop.id }, m(`#${prop.id}`))),
-          m('li.list-group-item', this.createPropForm(this.newProp_, true))
+          m('li.list-group-item#new_prop_item', this.createPropForm(this.newProp_, true))
         ]
       },
 
@@ -291,7 +292,18 @@ export default class AdminStaffProps {
       m('#admin_staff_properties_status'),
       m('ul.list-group.mb-4#staff_props_list', { style: 'display: inline-block' }),
       m('br'),
-      m('button.btn.btn-outline-primary.mb-4.mr-2', { onclick: () => { this.saveChanges() } }, 'Сохранить'),
+      m('button.btn.btn-outline-primary.mb-4.mr-2#save_btn', {
+        'data-placement': 'top',
+        title: 'Нажмите на плюс для создания нового поля',
+        onclick: () => {
+          if (this.newProp_.name || this.newProp_.display_name) {
+            document.getElementById('new_prop_item').classList.add('border-danger')
+            jquery('#save_btn').tooltip('show')
+            return
+          }
+          this.saveChanges()
+        }
+      }, 'Сохранить'),
       m('button.btn.btn-outline-success.mb-4', { onclick: () => { this.applyChanges() } }, 'Применить конфигурацию'),
     ])
   }

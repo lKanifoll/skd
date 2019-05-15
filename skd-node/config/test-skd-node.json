@@ -28,5 +28,7 @@
   "config_reply_topic": "/test/config/reply",
   "device_search_cmd": "/test/device_search/commands",
   "device_search_events": "/test/device_search/events",
+  "firmware_update_cmd": "/firmware_update/commands",
+  "firmware_update_events": "/firmware_update/events",
   "network_iface_name": "enp0s17"
 }

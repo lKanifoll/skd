@@ -7,7 +7,7 @@ module.exports = {
     instances: 1,
     autorestart: true,
     watch: true,
-    ignore_watch: ['swagger/*'],
+    ignore_watch: ['swagger/*', 'firmware.update'],
      // ['lua', 'nosql', 'public', 'routes', 'util', 'server.js'],
     env: {
       NODE_ENV: 'development'

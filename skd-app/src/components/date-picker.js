@@ -45,7 +45,18 @@ export default class DateTimePicker {
     }
 
     return m('date_picker', [
-      m('.card.border-0.rounded-0', [
+      m('.card.border-0.rounded-0', {
+        onwheel: event => {
+          if (event.deltaY > 0 ) {
+            this.dt_ = this.dt_.plus({ days: 1 })
+          } else {
+            this.dt_ = this.dt_.minus({ days: 1 })
+          }
+          event.preventDefault()
+          event.stopPropagation()
+          this.onSelected_(this.dt_)
+        }
+      }, [
         m('.card-header.rounded-0.border-0.text-center.bg-dark.text-white.d-flex.justify-content-between.align-items-center', [
           m('button.btn.btn-dark', { onclick: () => {
             this.dt_ = this.dt_.minus({ months: 1 })

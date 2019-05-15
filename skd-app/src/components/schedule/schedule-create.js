@@ -326,14 +326,14 @@ export default class ScheduleCreate {
     let buttons
     if (this.editForm_) {
       buttons = [
-        m('button.btn.btn-outline-success.mr-2', {
+        m('button.btn.btn-outline-dark.mr-2.mt-2', {
           type: 'button',
           onclick: () => { this.saveSchedule() }
-        }, 'Сохранить'),
-        m('button.btn.btn-outline-danger', {
+        }, m('i.fa.fa-save')),
+        m('button.btn.btn-outline-danger.mt-2', {
           type: 'button',
           onclick: () => { this.deleteSchedule() }
-        }, 'Удалить')
+        }, m('i.fa.fa-trash'))
       ]
     } else {
       buttons = m('button.btn.btn-outline-success', {

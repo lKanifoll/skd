@@ -36,6 +36,7 @@ const date_time = require(path.join(__dirname, 'routes/api/date_time'))
 const device_search = require(path.join(__dirname, 'routes/api/device_search'))
 const auth_users = require(path.join(__dirname, 'routes/api/auth_users'))
 const login = require(path.join(__dirname, 'routes/api/login'))
+const firmware_update = require(path.join(__dirname, 'routes/api/firmware_update'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -104,7 +105,7 @@ passport.use(new JwtStrategy({
   AuthUserModel.findById(jwtPayload.login)
     .then(user => {
       if (user) {
-        log.verbose(`Successfully authorized as ${jwtPayload.login}`)
+        // log.verbose(`Successfully authorized as ${jwtPayload.login}`)
         return done(null, user)
       }
 
@@ -174,6 +175,7 @@ async function startServer() {
     app.use('/api/v1/date_time', AuthCheck.admin_check, date_time)
     app.use('/api/v1/device_search', AuthCheck.admin_check, device_search)
     app.use('/api/v1/auth_users', AuthCheck.admin_check, auth_users)
+    app.use('/api/v1/firmware_update', AuthCheck.admin_check, firmware_update)
 
     // Error handling
     app.use((err, _req, res, _next) => {

@@ -105,6 +105,7 @@ export default class PhotoPicker {
         const image = new Image
         image.onload = () => this.takePhoto(image)
         image.src = event.target.result
+        m.render(document.getElementById('photo_input_label'), files[0].name)
       }
       reader.onerror = err => {
         this.error = err.type
@@ -146,13 +147,19 @@ export default class PhotoPicker {
       ]),
       m('img#photo.mb-1'),
       m('#retake_btn.mb-2', { style: 'display: none' }, [
-        m('button.btn.btn-outline-dark.btn-block.mx-auto', { onclick: () => { this.clearPhoto() }, style: 'width: 320px' }, m('i.fa.fa-repeat'))
+        m('button.btn.btn-outline-dark.btn-block.mx-auto', {
+          onclick: () => { this.clearPhoto() },
+          style: 'width: 320px'
+        }, m('i.fa.fa-repeat'))
       ]),
 
       // Load photo from file
       m('.custom-file.text-left', [
-        m('input#photo_from_file.custom-file-input', { type: 'file', onchange: m.withAttr('files', files => { this.loadFromFile(files) }) }),
-        m('label.custom-file-label', { for: 'photo_from_file' }, 'Загрузить из файла')
+        m('input#photo_from_file.custom-file-input', {
+          type: 'file',
+          onchange: m.withAttr('files', files => { this.loadFromFile(files) })
+        }),
+        m('label.custom-file-label#photo_input_label', { for: 'photo_from_file' }, 'Загрузить из файла')
       ]),
       m("canvas", { width: 320, height: 240, style: 'display: none' }),
     ])

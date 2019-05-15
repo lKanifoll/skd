@@ -1,0 +1,47 @@
+get:
+  description: Get firmware update status
+  responses:
+    200:
+      description: Returned firmware update status
+      schema:
+        type: object
+        required:
+          - status
+        properties:
+          status:
+            type: string
+            enum: [STARTED, STOPPED, 'NEED RESTART']
+          progress:
+            definitions: Firmware update progress
+            type: integer
+            min: 0
+            max: 100
+          stage:
+            definitions: Firmware update stage
+            type: string
+post:
+  parameters:
+    - name: firmware_update
+      in: body
+      required: true
+      schema:
+        type: object
+        required:
+          - update_file
+        properties:
+          update_file:
+            type: string
+  description: Start firmware update
+  responses:
+    200:
+      description: Firmware update started
+      schema:
+        $ref: '../definitions/status.yaml'
+    409:
+      description: Firmware update already in progress
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
