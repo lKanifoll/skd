@@ -64,6 +64,10 @@ export default class Journal {
     jquery('#to_date').on('shown.bs.dropdown', () => { m.redraw() })
   }
 
+  onupdate() {
+    if (!AuthService.token) { return m.route.set('/login') }
+  }
+
   onremove() {
     if (this.timerId_) {
       clearInterval(this.timerId_)

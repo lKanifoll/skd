@@ -105,7 +105,7 @@ passport.use(new JwtStrategy({
   AuthUserModel.findById(jwtPayload.login)
     .then(user => {
       if (user) {
-        log.verbose(`Successfully authorized as ${jwtPayload.login}`)
+        // log.verbose(`Successfully authorized as ${jwtPayload.login}`)
         return done(null, user)
       }
 

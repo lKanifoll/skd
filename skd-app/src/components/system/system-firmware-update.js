@@ -10,11 +10,13 @@ export default class SystemFirmwareUpdate {
     this.updateStatus_ = 'STARTED'
     this.updateData_ = null
     this.timer_ = null
+    this.progress_ = null
   }
 
   oncreate() {
     m.mount(document.getElementById('firmware_update_satus'), this.status_)
 
+    this.checkStatus()
     this.timer_ = setInterval(() => { this.checkStatus() }, 2000)
   }
 
@@ -23,6 +25,7 @@ export default class SystemFirmwareUpdate {
   }
 
   checkStatus() {
+    this.status_.clear()
     m.request({
       method: 'GET',
       url: '/api/v1/firmware_update',
@@ -31,6 +34,9 @@ export default class SystemFirmwareUpdate {
     })
       .then(res => {
         this.updateStatus_ = res.status
+        if (res.progress) { this.progress_ = res.progress } else { this.progress_ = null }
+        if (res.status !== 'STARTED') { this.progress_ = null }
+        m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
@@ -61,6 +67,7 @@ export default class SystemFirmwareUpdate {
     .then(() => {
       this.updateStatus_ = 'STARTED'
       this.status_.success = 'Обновление началось'
+      this.progress_ = 0
     })
     .catch(err => {
       if (err.status === 401) { return m.route.set('/login') }
@@ -72,6 +79,11 @@ export default class SystemFirmwareUpdate {
     return m('.container', [
       m('#firmware_update_satus'),
       m('div', [
+        this.progress_ ?
+          m('.progress.mb-4', m(`.progress-bar.progress-bar-striped.progress-bar-animated`,
+            { style: `width: ${this.progress_}%` },
+            `${this.progress_}%`)):
+          m(''),
         m('.input-group.mb-2', [
           m('.input-group-prepend', m('.input-group-text', 'Файл обновления')),
           m('.custom-file', [
@@ -87,8 +99,11 @@ export default class SystemFirmwareUpdate {
           onclick: () => { this.sendUpdate() }
         }, [
             this.updateStatus_ !== 'STOPPED' ?
-              m('.spinner-grow') :
-              'Установить обновления'
+              m('.d-flex.align-items-center', [
+                m('.spinner-grow'),
+                ' Обновление запущено'
+              ]) :
+              'Установить обновление'
         ])
       ])
     ])

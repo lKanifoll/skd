@@ -2,15 +2,59 @@ const router = require('express').Router()
 const intel = require('intel')
 const fs = require('fs')
 const path = require('path')
+const mqtt = require('mqtt')
+const config = require('config')
 
 const log = intel.getLogger('REST.API.FIRMWARE_UPDATE')
-const updateFilePath = path.join(__dirname, '../../firmware.update')
+const updateFilePath = path.join(process.cwd(), '../../firmware.update')
+const cmdTopic = '/' + config.serial + config.firmware_update_cmd
+const eventsTopic = '/' + config.serial + config.firmware_update_events
 let status = 'STOPPED'
+const info = { propgress: 0, stage: '' }
 
-router.get('/', (_req, res) => {
-  res.status(200).json({ status: status })
+// Configure MQTT client
+const client = mqtt.connect(config.mqtt_server)
+client.on('error', err => log.error(`MQTT error: ${err}`))
+client.on('connect', () => {
+  log.info(`Successfully connected to mqtt server ${config.mqtt_server}`)
+  client.subscribe(eventsTopic, err => {
+    if (err) { log.error(`Error subscribe to cmd topic ${cmdTopic}: ${err}`) }
+  })
 })
 
+client.on('message', (_topic, message) => {
+  try {
+    const event = JSON.parse(message)
+    if (event.type === 'STATUS') {
+      status = event.status
+      if (status === 'STARTED') {
+        info.progress = event.progress
+        info.stage = event.stage
+      }
+    }
+  } catch (err) {
+    log.error(`Error parsing firmware event "${message}": ${err.message}`)
+  }
+})
+
+process.on('SkdClose', () => clent.end())
+
+/**
+ * Get firmware update status
+ */
+router.get('/', (_req, res) => {
+  client.publish(cmdTopic, JSON.stringify({ type: 'STATUS' }), { qos: 2 })
+  const ret = { status }
+  if (status === 'STARTED') {
+    ret.progress = info.progress
+    ret.stage = info.stage
+  }
+  res.status(200).json(ret)
+})
+
+/**
+ * Start firmware update
+ */
 router.post('/', (req, res) => {
   log.info(`Received request for firmware udpate, update file size = ${req.body.update_file.length}`)
   if (status === 'STARTED') {
@@ -19,7 +63,8 @@ router.post('/', (req, res) => {
     return
   } else {
     status = 'STARTED'
-    log.debug(`Writing update file`)
+    info.progress = 0; info.stage = 'Downloading update'
+    log.debug(`Writing update file to ${updateFilePath}`)
     fs.writeFile(updateFilePath, Buffer.from(req.body.update_file, 'base64'), err => {
       if (err) {
         status = 'STOPPED'
@@ -29,10 +74,7 @@ router.post('/', (req, res) => {
         return
       }
 
-      setTimeout(() => {
-        log.debug('Firmware update stopped')
-        status = 'STOPPED'
-      }, 10000)
+      client.publish(cmdTopic, JSON.stringify({ type: 'START' }), { qos: 2 } )
 
       log.info(`Firmware update successfully started`)
       res.status(200).json({ success: true, message: 'OK' })
