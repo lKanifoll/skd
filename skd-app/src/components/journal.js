@@ -5,6 +5,7 @@ import AccessEventModel from '../models/access-event'
 import DateTimePicker from './date-time-picker'
 import Status from './status'
 import AuthService from '../services/auth'
+import EventListener from '../services/event-listener'
 import jquery from 'jquery'
 import { DateTime } from 'luxon'
 
@@ -28,6 +29,7 @@ export default class Journal {
       { id: 'show_auto_update', name: 'Авто обновление', key: 'autoUpdate_', onclick: () => { this.toggleAutoUpdate() } }
     ]
 
+    this.eventListener_ = new EventListener(() => {}, () => { this.onNewEvent() })
     this.events_ = []
     this.auditEvents_ = []
     this.accessEvents_ = []
@@ -118,6 +120,12 @@ export default class Journal {
     for (; j < this.accessEvents_.length; ++j) {
       this.events_.push(this.accessEvents_[j])
     }
+  }
+
+  onNewEvent(event, err) {
+    if (err) { return this.status_.error = `Ошибка при обработке события: ${err.message}` }
+
+    this.events_.unshift(event)
   }
 
   toggleAutoUpdate() {
@@ -240,23 +248,34 @@ export default class Journal {
   createEventsTable() {
     return m('table.table.table-sm.table-hover', [
       m('thead', m('tr', [
-        m('th', { scope: 'col' }, m('.form-check.form-check-inline', m('input', {
-          type: 'checkbox',
-          class: 'form-check-input',
-          checked: this.allChecked_,
-          onclick: () => { this.allChecked_ = !this.allChecked_ }
-        }))),
+        m('th', { scope: 'col' }, m('.custom-control.custom-checkbox', [
+          m('input.custom-control-input', {
+            id: 'custom_check_all',
+            type: 'checkbox',
+            checked: this.allChecked_,
+            onclick: () => { this.allChecked_ = !this.allChecked_ }
+          }),
+          m('label.custom-control-label', { for: 'custom_check_all' })
+        ])),
         headers.map(header => m('th', { key: `header_${header}`, scope: 'col' }, header))
       ])),
       m('tbody', this.events_.map((event, idx) => {
-        return m('tr', { key: event.uuid, class: event.row_class }, [
-          m('td', m('.form-check', m('input', {
-            type: 'checkbox',
-            class: 'form-check-input',
-            checked: event.checked || this.allChecked_,
-            onclick: () => { event.checked = !event.checked }
-          }))),
-          m('th', { scope: 'row' }, idx + 1),
+        return m('tr', {
+          key: event.uuid,
+          class: event.row_class
+        }, [
+          m('td', {
+            onclick: clEvent => { event.checked = !event.checked; clEvent.stopPropagation() }
+          }, m('.custom-control.custom-checkbox', [
+            m('input.custom-control-input', {
+              id: `custom_check_${event.uuid}`,
+              type: 'checkbox',
+              checked: event.checked || this.allChecked_,
+              onclick: () => { event.checked = !event.checked }
+            }),
+            m('label.custom-control-label', { for: `custom_check_${event.uuid}` })
+          ])),
+          m('th.text-center', { scope: 'row' }, idx + 1),
           row.map(col => m('td', event[col]))
         ])
       }))

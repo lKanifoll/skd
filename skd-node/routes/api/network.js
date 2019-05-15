@@ -1,6 +1,5 @@
 const router = require('express').Router()
 const network = require('network')
-const dns = require('dns')
 const intel = require('intel')
 const genUuid = require('uuid/v1')
 const { exec } = require('child_process')
