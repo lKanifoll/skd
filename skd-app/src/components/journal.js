@@ -29,7 +29,7 @@ export default class Journal {
       { id: 'show_auto_update', name: 'Авто обновление', key: 'autoUpdate_', onclick: () => { this.toggleAutoUpdate() } }
     ]
 
-    this.eventListener_ = new EventListener(() => {}, () => { this.onNewEvent() })
+    this.eventListener_ = new EventListener(() => {}, event => { this.onNewEvent(event) })
     this.events_ = []
     this.auditEvents_ = []
     this.accessEvents_ = []
@@ -74,6 +74,8 @@ export default class Journal {
     if (this.timerId_) {
       clearInterval(this.timerId_)
     }
+
+    this.eventListener_.stop()
   }
 
   onAuditToggle() {
@@ -126,17 +128,20 @@ export default class Journal {
     if (err) { return this.status_.error = `Ошибка при обработке события: ${err.message}` }
 
     this.events_.unshift(event)
+    m.redraw()
   }
 
   toggleAutoUpdate() {
     this.autoUpdate_ = !this.autoUpdate_
     sessionStorage.setItem('journal_auto_update', this.autoUpdate_.toString())
     if (this.autoUpdate_) {
+      this.eventListener_.start().catch(err => this.status_.error = `Ошибка авто обновления событий: ${err.message}`)
       this.buttonsDisabled_ = true
-      this.timerId_ = setInterval(() => { this.onUpdateTimer() }, 1000)
+      // this.timerId_ = setInterval(() => { this.onUpdateTimer() }, 1000)
     } else {
-      clearInterval(this.timerId_)
-      this.timerId_ = null
+      this.eventListener_.stop()
+      // clearInterval(this.timerId_)
+      // this.timerId_ = null
       this.buttonsDisabled_ = false
     }
   }

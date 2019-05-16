@@ -130,8 +130,8 @@ async function startServer() {
   }
 
   // Configure HTTPS
-  const privateKey = fs.readFileSync(path.join(__dirname, 'cert/key.pem')).toString()
-  const certificate = fs.readFileSync(path.join(__dirname, 'cert/cert.pem')).toString()
+  const privateKey = fs.readFileSync(path.join(__dirname, 'cert/server.key')).toString()
+  const certificate = fs.readFileSync(path.join(__dirname, 'cert/server.crt')).toString()
 
   const middleware = new swagger.Middleware(app)
 
