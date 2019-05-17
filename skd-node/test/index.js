@@ -27,6 +27,7 @@ describe('all', () => {
   require(path.join(__dirname, './date_time'))
   require(path.join(__dirname, './device_search'))
   require(path.join(__dirname, './auth_users'))
+  require(path.join(__dirname, './certificate'))
 
   after(done => {
     server.close(() => { done() })

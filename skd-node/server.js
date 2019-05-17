@@ -37,6 +37,7 @@ const device_search = require(path.join(__dirname, 'routes/api/device_search'))
 const auth_users = require(path.join(__dirname, 'routes/api/auth_users'))
 const login = require(path.join(__dirname, 'routes/api/login'))
 const firmware_update = require(path.join(__dirname, 'routes/api/firmware_update'))
+const certificate_api = require(path.join(__dirname, 'routes/api/certificate'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -166,7 +167,7 @@ async function startServer() {
     app.use('/api/v1/audit_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
     app.use('/api/v1/access_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
     app.use('/api/v1/schedules', AuthCheck.manager_check, schedules)
-    app.use('/api/v1/info', AuthCheck.admin_check, info)
+    app.use('/api/v1/info', AuthCheck.user_check, info)
     app.use('/api/v1/directories', AuthCheck.manager_check, directories)
     app.use('/api/v1/staff_properties', AuthCheck.manager_check, staff_properties)
     app.use('/api/v1/commands', AuthCheck.manager_check, commands)
@@ -176,6 +177,7 @@ async function startServer() {
     app.use('/api/v1/device_search', AuthCheck.admin_check, device_search)
     app.use('/api/v1/auth_users', AuthCheck.admin_check, auth_users)
     app.use('/api/v1/firmware_update', AuthCheck.admin_check, firmware_update)
+    app.use('/api/v1/certificate', AuthCheck.user_check, certificate_api)
 
     // Error handling
     app.use((err, _req, res, _next) => {

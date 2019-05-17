@@ -9,6 +9,7 @@ import SystemAuthUsers from '../components/system/system-auth-users'
 import DeviceList from '../components/device/device-list'
 import DeviceSearch from '../components/device/device-search'
 import SystemFirmwareUpdate from '../components/system/system-firmware-update'
+import SystemCertificate from '../components/system/system-certificate'
 
 const menus = [
   { path: 'info', name: 'О системе' },
@@ -17,7 +18,8 @@ const menus = [
   { path: 'auth_users', name: 'Пользователи' },
   { path: 'device_list', name: 'Устройства' },
   { path: 'device_search', name: 'Поиск устройств' },
-  { path: 'firmware_update', name: 'Обновление' }
+  { path: 'firmware_update', name: 'Обновление' },
+  { path: 'certificate', name: 'SSL сертификат' }
 ]
 
 export default {
@@ -48,6 +50,10 @@ export default {
       case 'firmware_update':
         submenu = m(SystemFirmwareUpdate)
         path = 'firmware_update'
+        break
+      case 'certificate':
+        submenu = m(SystemCertificate)
+        path = 'certificate'
         break
       default: submenu = m(SystemInfo); path = 'info'
     }

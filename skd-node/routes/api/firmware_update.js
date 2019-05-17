@@ -37,7 +37,7 @@ client.on('message', (_topic, message) => {
   }
 })
 
-process.on('SkdClose', () => clent.end())
+process.on('SkdClose', () => client.end())
 
 /**
  * Get firmware update status

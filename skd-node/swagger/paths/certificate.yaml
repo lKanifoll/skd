@@ -1,0 +1,25 @@
+get:
+  description: Get CA root or server certificate
+  parameters:
+    - name: type
+      in: query
+      type: string
+      enum: [root, server]
+  responses:
+    200:
+      description: Returned CA root or server certificate
+      schema:
+        type: object
+        required:
+          - certificate_file
+          - type
+        properties:
+          certificate_file:
+            type: string
+          type:
+            type: string
+            enum: [root, server]
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'

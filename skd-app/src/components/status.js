@@ -9,7 +9,10 @@ export default class Status {
   }
 
   update() {
-    m.mount(document.getElementById(this.id_), {
+    const e = document.getElementById(this.id_)
+    if (!e) { return }
+
+    m.mount(e, {
       view: () => {
         const cls = this.success_ ? 'alert-success' : 'alert-danger'
         return m(`.alert.alert-dismissable.fade.show`, { role: 'alert', class: cls }, [
@@ -37,7 +40,7 @@ export default class Status {
   clear() {
     if (this.message_) {
       this.message_ = ''
-      m.mount(document.getElementById(this.id_), null)      
+      m.mount(document.getElementById(this.id_), null)
     }
   }
 

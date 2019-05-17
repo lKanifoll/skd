@@ -60,8 +60,9 @@ export default class Journal {
   }
 
   oncreate() {
+    const e = document.getElementById('journal_status_container')
+    if (e) { m.mount(e, this.status_) }
     if (!AuthService.token) { return m.route.set('/login') }
-    m.mount(document.getElementById('journal_status_container'), this.status_)
     jquery('#from_date').on('shown.bs.dropdown', () => { m.redraw() })
     jquery('#to_date').on('shown.bs.dropdown', () => { m.redraw() })
   }
@@ -128,6 +129,11 @@ export default class Journal {
     if (err) { return this.status_.error = `Ошибка при обработке события: ${err.message}` }
 
     this.events_.unshift(event)
+    if (event instanceof AccessEventModel) {
+      AccessEventModel.addToCache(event)
+    } else {
+      AuditEventModel.addToCache(event)
+    }
     m.redraw()
   }
 
@@ -135,7 +141,12 @@ export default class Journal {
     this.autoUpdate_ = !this.autoUpdate_
     sessionStorage.setItem('journal_auto_update', this.autoUpdate_.toString())
     if (this.autoUpdate_) {
-      this.eventListener_.start().catch(err => this.status_.error = `Ошибка авто обновления событий: ${err.message}`)
+      this.status_.clear()
+      this.eventListener_.start()
+        .catch(err => {
+          if (err.status === 401) { return m.route.set('/login') }
+          this.status_.error = `Ошибка авто обновления событий: ${err.message}`
+        })
       this.buttonsDisabled_ = true
       // this.timerId_ = setInterval(() => { this.onUpdateTimer() }, 1000)
     } else {

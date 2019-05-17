@@ -98,6 +98,10 @@ class AccessEventModel {
     cache = []
   }
 
+  static addToCache(event) {
+    cache.unshift(event)
+  }
+
   /**
    * Get latest event time
    * @return {Date} latest event time
