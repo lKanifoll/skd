@@ -39,7 +39,7 @@ export default class SystemCertificate {
         this.loading_ = false
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('login') }
+        if (err.status === 401) { return m.route.set('/login') }
         this.status_.error = `Не удалось загрузить сертификат: ${err.message}`
         this.loading_ = false
       })

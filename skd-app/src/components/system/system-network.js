@@ -32,7 +32,7 @@ export default class AdminNetwork {
         })
       })
       .catch(err => {
-        if (err.status === 401) { m.route.set('login'); return }
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось получить сетевые настройки: ${err.message}`
       })
   }
@@ -97,7 +97,7 @@ export default class AdminNetwork {
       })
         .then(() => { this.status_.success = `Настройки успешно установелны`; this.clearSpinner() })
         .catch(err => {
-          if (err.status == 401) { m.route.set('login'); return }
+          if (err.status == 401) { m.route.set('/login'); return }
           this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner()
         })
       return
@@ -116,7 +116,7 @@ export default class AdminNetwork {
           this.status_.success = `Настройки успешно установелны`; this.clearSpinner()
         })
         .catch(err => {
-          if (err.status == 401) { m.route.set('login'); return }
+          if (err.status == 401) { m.route.set('/login'); return }
           this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner()
         })
     }

@@ -3,6 +3,7 @@ import m from 'mithril'
 import AuditEventModel from '../models/audit-event'
 import AccessEventModel from '../models/access-event'
 import DateTimePicker from './date-time-picker'
+import EventCard from './event-card'
 import Status from './status'
 import AuthService from '../services/auth'
 import EventListener from '../services/event-listener'
@@ -36,6 +37,8 @@ export default class Journal {
     this.status_ = new Status()
     this.from_ = DateTime.local().startOf('day')
     this.to_ = DateTime.local().endOf('day')
+
+    this.selectedRow_ = null
   }
 
   oninit() {
@@ -276,9 +279,11 @@ export default class Journal {
         headers.map(header => m('th', { key: `header_${header}`, scope: 'col' }, header))
       ])),
       m('tbody', this.events_.map((event, idx) => {
+        if (this.selectedRow_ === idx) { return m('td', { colspan: 6, class: event.row_class }, m(EventCard, { event })) }
         return m('tr', {
           key: event.uuid,
-          class: event.row_class
+          class: event.row_class,
+          onclick: () => this.selectedRow_ = idx
         }, [
           m('td', {
             onclick: clEvent => { event.checked = !event.checked; clEvent.stopPropagation() }

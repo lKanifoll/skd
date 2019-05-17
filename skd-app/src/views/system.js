@@ -19,7 +19,7 @@ const menus = [
   { path: 'device_list', name: 'Устройства' },
   { path: 'device_search', name: 'Поиск устройств' },
   { path: 'firmware_update', name: 'Обновление' },
-  { path: 'certificate', name: 'SSL сертификат' }
+  { path: 'certificate', name: 'SSL сертификаты' }
 ]
 
 export default {
