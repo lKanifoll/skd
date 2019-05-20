@@ -46,7 +46,7 @@ export default class AdminDirectories {
       // ]),
       m('.card-columns', [
         this.dirs_.map((_dir, idx) => {
-          return this.createDirView(idx)
+          return m(`#id_dir_${idx}`, { key: `dir_${idx}`}, this.createDirView(idx))
         }),
       ]),
 

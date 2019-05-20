@@ -74,7 +74,7 @@ router.post('/', (req, res) => {
         return
       }
 
-      client.publish(cmdTopic, JSON.stringify({ type: 'START' }), { qos: 2 } )
+      client.publish(cmdTopic, JSON.stringify({ type: 'START', update_file_path: updateFilePath }), { qos: 2 })
 
       log.info(`Firmware update successfully started`)
       res.status(200).json({ success: true, message: 'OK' })
