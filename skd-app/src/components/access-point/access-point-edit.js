@@ -252,7 +252,7 @@ export default class AccessPointEdit {
 
           // APB
           m('.input-group.mb-1', [
-            m('.input-group-prepend', m('.input-group-text', 'АПБ на стороне А')),
+            m('.input-group-prepend', m('.input-group-text', ['АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.terraA} -> ${this.point_.terraB}`)])),
             m('select.custom-select', {
               value: this.point_.apbA,
               oninput: m.withAttr('value', value => {
@@ -265,7 +265,7 @@ export default class AccessPointEdit {
           ]),
 
           m('.input-group.mb-4', [
-            m('.input-group-prepend', m('.input-group-text', 'АПБ на стороне B')),
+            m('.input-group-prepend', m('.input-group-text', ['АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.terraB} -> ${this.point_.terraA}`)])),
             m('select.custom-select', {
               value: this.point_.abpB,
               oninput: m.withAttr('value', value => {

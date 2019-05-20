@@ -23,7 +23,7 @@ export default class SystemCertificate {
       url: '/api/v1/certificate',
       headers: { 'Authorization': `Bearer ${AuthService.token}` },
       extract: Util.extractor,
-      query: { type }
+      data: { type }
     })
       .then(info => {
         cert = new Blob([info.certificate_file], { type: 'text/plain' })

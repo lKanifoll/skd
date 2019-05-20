@@ -1,6 +1,7 @@
 process.env.NODE_APP_INSTANCE = 'skd-node'
 
 const express = require('express')
+const bodyParser = require('body-parser')
 const intel = require('intel')
 const path = require('path')
 const swagger = require('swagger-express-middleware')
@@ -94,6 +95,7 @@ intel.config({
 
 const log = intel.getLogger('REST')
 const app = express()
+app.use(bodyParser.json({ limit: '50mb' }))
 
 log.info(`Getting swagger definition from ${opt.options['swagger-path']}`)
 SwaggerGenerator.basePath = opt.options['swagger-path']

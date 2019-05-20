@@ -6,7 +6,7 @@ const mqtt = require('mqtt')
 const config = require('config')
 
 const log = intel.getLogger('REST.API.FIRMWARE_UPDATE')
-const updateFilePath = path.join(process.cwd(), '../../firmware.update')
+const updateFilePath = path.join(process.cwd(), './firmware.update')
 const cmdTopic = '/' + config.serial + config.firmware_update_cmd
 const eventsTopic = '/' + config.serial + config.firmware_update_events
 let status = 'STOPPED'
