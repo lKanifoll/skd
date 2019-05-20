@@ -37,11 +37,16 @@ export default class AdminDirectories {
       m('#admin_directories_status'),
 
       // Existing directories cards
-      m('.row', [
+      // m('.row', [
+      //   this.dirs_.map((_dir, idx) => {
+      //     return m(`.col-sm-auto#id_dir_${idx}`, { key: `dir_${idx}`}, [
+      //       this.createDirView(idx)
+      //     ])
+      //   }),
+      // ]),
+      m('.card-columns', [
         this.dirs_.map((_dir, idx) => {
-          return m(`.col-sm-auto#id_dir_${idx}`, { key: `dir_${idx}`}, [
-            this.createDirView(idx)
-          ])
+          return this.createDirView(idx)
         }),
       ]),
 
@@ -65,7 +70,7 @@ export default class AdminDirectories {
         this.dirs_ = this.loadedDirs_
       })
       .catch(err => {
-        if (err.status === 401) { m.route.set('login'); return }
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось загрузить справочники: ${err.message}`
       })
   }
@@ -85,7 +90,7 @@ export default class AdminDirectories {
         }))
       })
       .catch(err => {
-        if (err.status === 401) { m.route.set('login'); return }
+        if (err.status === 401) { m.route.set('/login'); return }
 
         this.status_.error = `Не удалось создать справочник: ${err.message}`
         this.newDir_ = new DirectoryModel(this.newDir_.data_)
@@ -101,7 +106,7 @@ export default class AdminDirectories {
     dir.delete()
       .then(() => this.dirs_ = this.dirs_.filter(item => dir.name !== item.name))
       .catch(err => {
-        if (err.status === 401) { m.route.set('login'); return }
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = err.message
       })
   }
@@ -122,7 +127,7 @@ export default class AdminDirectories {
             dir.save()
               .then(() => { this.setDirView(idx) })
               .catch(err => {
-                if (err.status === 401) { m.route.set('login'); return }
+                if (err.status === 401) { m.route.set('/login'); return }
                 this.status_.error = `Не удалось сохранить справочник "${dir.name}": ${err.message}`
               })
           }
@@ -136,8 +141,8 @@ export default class AdminDirectories {
     if (!dir) { return }
     return m('.card.mb-4.shadow', [
       m('.card-header.d-flex.align-items-center', [
-        m('span.h5.mr-4', dir.name),
-        m('.text-right', [
+        m('span.h5.mr-4.flex-grow-1', dir.name),
+        m('.', [
           m('i.fa.fa-edit.btn', { onclick: () => { this.setDirEdit(idx) } }),
           m('i.fa.fa-trash.btn.text-danger', { onclick: () => { this.deleteDir(dir) } })
         ])

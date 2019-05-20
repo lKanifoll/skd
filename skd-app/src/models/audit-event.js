@@ -8,6 +8,7 @@
 import m from 'mithril'
 import Util from '../util'
 import AuthService from '../services/auth'
+import { DateTime } from 'luxon'
 
 const CACHE_APPEND_SIZE_LIMIT = 1000
 
@@ -112,6 +113,9 @@ class AuditEventModel {
   }
 
   static addToCache(event) {
+    if (cache.length > CACHE_APPEND_SIZE_LIMIT - 1) {
+      cache.pop()
+    }
     cache.unshift(event)
   }
 
@@ -138,16 +142,35 @@ class AuditEventModel {
   constructor(data) {
     this.data_ = data
     this.dateTime_ = new Date(parseInt(this.data_.timestamp, 10))
-    this.timeString_ = this.dateTime_.toLocaleString() + '-' + this.dateTime_.getMilliseconds()
+    this.dateTimeString_ = this.dateTime_.toLocaleString() + '-' + this.dateTime_.getMilliseconds()
+    const dt = DateTime.fromMillis(this.dateTime_.getTime())
+    this.dateString_ = dt.toFormat('dd.MM.yyyy')
+    this.timeString_ = dt.toFormat('HH:mm:ss-SSS')
     this.checked_ = false
     this.humanType_ = this.data_.type
     this.rowClass_ = ''
+    this.textClass_ = ''
 
     switch (this.data_.reason) {
-      case 'CREATE': this.humanType_ = 'создание'; this.rowClass_ = 'table-success'; break
-      case 'MODIFY_DATA': this.humanType_ = 'редактирование данных'; this.rowClass_ = 'table-light'; break
-      case 'MODIFY_TOKEN': this.humanType_ = 'редактирование прав доступа'; this.rowClass_ = 'table-warning'; break
-      case 'DELETE': this.humanType_ = 'удаление'; this.rowClass_ = 'table-danger'; break
+      case 'CREATE':
+        this.humanType_ = 'создание'
+        this.rowClass_ = 'table-success'
+        this.textClass_ = 'text-success'
+        break
+      case 'MODIFY_DATA':
+        this.humanType_ = 'редактирование данных'
+        this.rowClass_ = 'table-light'
+        break
+      case 'MODIFY_TOKEN':
+        this.humanType_ = 'редактирование прав доступа'
+        this.rowClass_ = 'table-warning'
+        this.textClass_ = 'text-warning'
+        break
+      case 'DELETE':
+        this.humanType_ = 'удаление'
+        this.rowClass_ = 'table-danger'
+        this.textClass_ = 'text-danger'
+        break
       default: this.rowClass_ = 'table-light'
     }
   }
@@ -161,7 +184,13 @@ class AuditEventModel {
   /** @type {string} */
   get row_class() { return this.rowClass_ }
   /** @type {string} */
+  get text_class() { return this.textClass_ }
+  /** @type {string} */
+  get date_time_string() { return this.dateTimeString_ }
+  /** @type {string} */
   get time_string() { return this.timeString_ }
+  /** @type {string} */
+  get date_string() { return this.dateString_ }
   /** @type {Date} */
   get date_time() { return this.dateTime_ }
   /** @type {string} */
@@ -189,9 +218,24 @@ class AuditEventModel {
         return m('a', { href: '/access_points', oncreate: m.route.link }, this.object_name)
       case 'access_profiles':
         return m('a', { href: '/admin/access_profiles', oncreate: m.route.link }, this.object_name)
+      case 'auth_users':
+        return m('a', { href: '/system/auth_users', oncreate: m.route.link }, this.object_name)
       default:
         return m(`a[href=${this.object_link}]`, { oncreate: m.route.link }, this.object_name)
     }
+  }
+  /** @type {object} */
+  get description_map() {
+    const ret = {
+      'Время': 'time_string',
+      'Дата': 'date_string',
+      'Кто изменил': 'author_link'
+    }
+    this.data_.object_type === 'staff' ?
+      ret['Кого изменил'] = 'href' :
+      ret['Что изменил'] = 'href'
+
+    return ret
   }
 
   /** @type {boolean} */

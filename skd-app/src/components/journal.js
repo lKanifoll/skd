@@ -3,6 +3,7 @@ import m from 'mithril'
 import AuditEventModel from '../models/audit-event'
 import AccessEventModel from '../models/access-event'
 import DateTimePicker from './date-time-picker'
+import EventCard from './event-card'
 import Status from './status'
 import AuthService from '../services/auth'
 import EventListener from '../services/event-listener'
@@ -10,7 +11,7 @@ import jquery from 'jquery'
 import { DateTime } from 'luxon'
 
 const headers = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
-const row = ['time_string', 'type', 'href', 'author_link']
+const row = ['date_time_string', 'type', 'href', 'author_link']
 
 export default class Journal {
   constructor() {
@@ -36,6 +37,14 @@ export default class Journal {
     this.status_ = new Status()
     this.from_ = DateTime.local().startOf('day')
     this.to_ = DateTime.local().endOf('day')
+
+    this.selectedRow_ = null
+    this.onClick_ = event => {
+      if (this.selectedRow_ !== null && event.target.closest('[events_table]') === null) {
+        this.selectedRow_ = null
+        m.redraw()
+      }
+    }
   }
 
   oninit() {
@@ -60,6 +69,7 @@ export default class Journal {
   }
 
   oncreate() {
+    document.body.addEventListener('click', this.onClick_)
     const e = document.getElementById('journal_status_container')
     if (e) { m.mount(e, this.status_) }
     if (!AuthService.token) { return m.route.set('/login') }
@@ -72,10 +82,10 @@ export default class Journal {
   }
 
   onremove() {
+    document.body.removeEventListener('click', this.onClick_)
     if (this.timerId_) {
       clearInterval(this.timerId_)
     }
-
     this.eventListener_.stop()
   }
 
@@ -128,12 +138,21 @@ export default class Journal {
   onNewEvent(event, err) {
     if (err) { return this.status_.error = `Ошибка при обработке события: ${err.message}` }
 
+    if (this.events_.size >= 1000) { this.events_.pop() }
+
     this.events_.unshift(event)
     if (event instanceof AccessEventModel) {
       AccessEventModel.addToCache(event)
     } else {
       AuditEventModel.addToCache(event)
     }
+
+    if (this.selectedRow_ === null) {
+      this.selectedRow_ = 0
+    } else {
+      if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 }
+    }
+
     m.redraw()
   }
 
@@ -197,6 +216,7 @@ export default class Journal {
     this.auditEvents_ = []
     this.accessEvents_ = []
     this.searchDisabled_ = true
+    this.selectedRow_ = null
 
     const element = document.getElementById('search_btn')
     try {
@@ -225,6 +245,7 @@ export default class Journal {
   async deleteEvents() {
     this.status_.clear()
     this.deleteDisabled_ = true
+    this.selectedRow_ = null
 
     const element = document.getElementById('delete_btn')
     try {
@@ -262,8 +283,8 @@ export default class Journal {
   }
 
   createEventsTable() {
-    return m('table.table.table-sm.table-hover', [
-      m('thead', m('tr', [
+    return m('table.table.table-sm.table-hover', { events_table: true, style: 'cursor: pointer;' }, [
+      m('thead', { onclick: () => this.selectedRow_ = null }, m('tr', [
         m('th', { scope: 'col' }, m('.custom-control.custom-checkbox', [
           m('input.custom-control-input', {
             id: 'custom_check_all',
@@ -276,9 +297,11 @@ export default class Journal {
         headers.map(header => m('th', { key: `header_${header}`, scope: 'col' }, header))
       ])),
       m('tbody', this.events_.map((event, idx) => {
+        if (this.selectedRow_ === idx) { return m('td', { colspan: 6, class: event.row_class }, m(EventCard, { event })) }
         return m('tr', {
           key: event.uuid,
-          class: event.row_class
+          class: event.row_class,
+          onclick: event => { this.selectedRow_ = idx; event.stopPropagation() }
         }, [
           m('td', {
             onclick: clEvent => { event.checked = !event.checked; clEvent.stopPropagation() }
@@ -348,7 +371,13 @@ export default class Journal {
               m('input.form-control', {
                 type: 'text',
                 disabled: this.buttonsDisabled_ || this.searchDisabled_,
-                value: this.to_.toLocaleString({ hour: 'numeric', minute: 'numeric', day: 'numeric', month: 'long', year: 'numeric' }),
+                value: this.to_.toLocaleString({
+                  hour: 'numeric',
+                  minute: 'numeric',
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric'
+                }),
                 oninput: event => { event.stopPropagation() },
                 'data-toggle': 'dropdown',
                 'aria-expanded': false,
