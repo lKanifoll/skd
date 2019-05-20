@@ -160,7 +160,7 @@ export default class ScheduleCreate {
           type: 'checkbox',
           id: 'manual_select',
           checked: this.manualSelect_,
-          oninput: m.withAttr('checked', checked => { this.manualSelect_ = checked })
+          onclick: () => { this.manualSelect_ = !this.manualSelect_ }
         }),
         m('label.custom-control-label', { for: 'manual_select' }, 'Установить вручную')
       ]),

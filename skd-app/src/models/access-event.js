@@ -8,6 +8,7 @@
 import m from 'mithril'
 import Util from '../util'
 import AuthService from '../services/auth'
+import { DateTime } from 'luxon'
 
 const CACHE_APPEND_SIZE_LIMIT = 1000
 
@@ -99,6 +100,9 @@ class AccessEventModel {
   }
 
   static addToCache(event) {
+    if (cache.length > CACHE_APPEND_SIZE_LIMIT - 1) {
+      cache.pop()
+    }
     cache.unshift(event)
   }
 
@@ -121,15 +125,19 @@ class AccessEventModel {
   constructor(data) {
     this.data_ = data
     this.dateTime_ = new Date(parseInt(this.data_.timestamp))
-    this.timeString_ = this.dateTime_.toLocaleString() + '-' + this.dateTime_.getMilliseconds().toString()
+    this.dateTimeString_ = this.dateTime_.toLocaleString() + '-' + this.dateTime_.getMilliseconds().toString()
+    const dt = DateTime.fromMillis(this.dateTime_.getTime())
+    this.dateString_ = dt.toFormat('dd.MM.yyyy')
+    this.timeString_ = dt.toFormat('HH:mm:ss-SSS')
     this.checked_ = false
     this.humanType_ = this.data_.type
     this.rowClass_ = ''
+    this.textClass_ = ''
 
     switch (this.data_.type) {
-      case 'REQUEST': this.rowClass_ = 'table-primary'; break
-      case 'ALLOWED': this.rowClass_ = 'table-success'; break
-      case 'FORBIDDEN': this.rowClass_ = 'table-danger'; break
+      case 'REQUEST': this.rowClass_ = 'table-primary'; this.textClass_ = 'text-primary'; break
+      case 'ALLOWED': this.rowClass_ = 'table-success'; this.textClass_ = 'text-success'; break
+      case 'FORBIDDEN': this.rowClass_ = 'table-danger'; this.textClass_ = 'text-danger'; break
       default: this.rowClass_ = 'table-light'
     }
 
@@ -170,7 +178,13 @@ class AccessEventModel {
   /** @type {string} */
   get row_class() { return this.rowClass_ }
   /** @type {string} */
+  get text_class() { return this.textClass_ }
+  /** @type {string} */
+  get date_time_string() { return this.dateTimeString_ }
+  /** @type {string} */
   get time_string() { return this.timeString_ }
+  /** @type {string} */
+  get date_string() { return this.dateString_ }
   /** @type {string} */
   get date_time() { return this.dateTime_ }
   /** @type {string} */
@@ -203,6 +217,26 @@ class AccessEventModel {
   }
   /** @type {object} */
   get href() { return m(`a[href=/access_points]`, { oncreate: m.route.link }, this.access_point_name) }
+  /** @type {object} */
+  get staff_link() {
+    return m(`a[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name)
+  }
+  get card_link() {
+    return this.data_.reason === 'UNKNOWN CARD' ?
+      m('span', this.data_.card_code) :
+      m(`a[href=/cards/${this.data_.card_code}]`, { oncreate: m.route.link }, this.data_.card_code)
+  }
+  /** @type {object} */
+  get description_map() {
+    return {
+      'Время': 'time_string',
+      'Дата': 'date_string',
+      'Куда': 'href',
+      'Сотрудник': 'staff_link',
+      'По карте': 'card_link'
+    }
+  }
+
   /** @type {boolean} */
   set checked(value) { this.checked_ = value }
 
