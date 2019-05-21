@@ -95,16 +95,7 @@ intel.config({
 
 const log = intel.getLogger('REST')
 const app = express()
-const jsonParser = bodyParser.json()
-app.use((req, res, next) => {
-  // log.warning(req.is('multipart/form-data'))
-  if (req.is('multipart/form-data'))  {
-    log.warning(`Skipping multipart`)
-    return next()
-  }
-  jsonParser(req, res, next)
-})
-// app.use(bodyParser.json({ limit: '20mb' }))
+app.use(bodyParser.json({ limit: '20mb' }))
 
 log.info(`Getting swagger definition from ${opt.options['swagger-path']}`)
 SwaggerGenerator.basePath = opt.options['swagger-path']

@@ -64,41 +64,79 @@ router.post('/', (req, res) => {
     return
   } else {
     status = 'STARTED'
-    let ok = true
-    log.warning(`Headers: ${JSON.stringify(req.headers)}`)
+    info.process = 0; info.stage = 0;
+
     const busboy = new Busboy({ headers: req.headers, limits: { fileSize: 1*1024*1024*1024 } })
-    busboy.on('field', (fieldname, value) => {
-      if (fieldname === 'update_file_size') { log.debug(`Update file size: ${value}`)}
+    let foundUpdateFile = false
+    let ok = true
+    let fileSize = 0
+    let loaded = 0
+
+    busboy.on('error', err => {
+      ok = false
+      const message = `Error loading update file: ${err.message}`
+      log.error(message)
+      res.status(500).json({ success: false, message: err.message })
+      status = 'STOPPED'
     })
+
+    busboy.on('field', (fieldname, value) => {
+      if (fieldname === 'update_file_size') {
+        log.debug(`Update file size: ${value}`)
+        fileSize = parseInt(value, 10)
+        if (isNaN(fileSize)) { fileSize = 0 }
+      }
+    })
+
     busboy.on('file', (fieldname, file) => {
-      log.debug(`Loading update file ${fieldname}`)
+      foundUpdateFile = true
+      log.debug(`Loading update file "${fieldname}"`)
+      info.progress = 1
+      info.stage = 'Загружено 0% файла обновления'
+
+      // Disk file stream
       const diskStream = fs.createWriteStream(updateFilePath)
       diskStream.on('error', err => {
+        ok = false
         const message = `Error writing update file on disk: ${err.message}`
         log.error(message)
         res.status(500).json({ success: false, message: err.message })
         status = 'STOPPED'
       })
+
+      file.on('data', data => {
+        loaded += data.length
+        if (fileSize) {
+          info.stage = `Загружено ${Math.floor(100*loaded/fileSize)}% файла обновления`
+        }
+      })
+
       file.on('end', () => {
         log.debug(`Finished downloading update file`)
       })
+
       file.on('error', err => {
+        ok = false
         const message = `Error loading update file: ${err.message}`
         log.error(message)
         res.status(500).json({ success: false, message: err.message })
         status = 'STOPPED'
       })
 
-      busboy.on('error', err => {
-        const message = `Error loading update file: ${err.message}`
-        log.error(message)
-        res.status(500).json({ success: false, message: err.message })
-        status = 'STOPPED'
+      busboy.on('finish', () => {
+        if (!foundUpdateFile) {
+          ok = false
+          const message = `No update file specified`
+          log.error(message)
+          res.status(400).json({ success: false, message: err.message })
+          status = 'STOPPED'
+        }
       })
 
       diskStream.on('finish', () => {
         log.debug('Finished saving update file')
         if (ok) {
+          info.progress = 2
           client.publish(cmdTopic, JSON.stringify({ type: 'START', update_file_path: updateFilePath }), { qos: 2 })
           log.info(`Firmware update successfully started`)
           res.status(200).json({ success: true, message: 'OK' })

@@ -11,6 +11,7 @@ export default class SystemFirmwareUpdate {
     this.updateFile_ = null
     this.timer_ = null
     this.progress_ = null
+    this.stage_ = ''
   }
 
   oncreate() {
@@ -33,8 +34,14 @@ export default class SystemFirmwareUpdate {
     })
       .then(res => {
         this.updateStatus_ = res.status
+        this.stage_ = res.stage || ''
         if (res.progress) { this.progress_ = res.progress } else { this.progress_ = null }
         if (res.status !== 'STARTED') { this.progress_ = null }
+
+        const e = document.getElementById('update_spinner')
+        if (e) {
+          this.stage_ ? m.render(e, '  ' + this.stage_) : m.render(e, '  Обновление запущено')
+        }
         m.redraw()
       })
       .catch(err => {
@@ -46,16 +53,6 @@ export default class SystemFirmwareUpdate {
   loadFromFile(file) {
     this.updateFile_ = file
     m.render(document.getElementById('firmware_file_label'), file.name)
-
-    // this.status_.clear()
-    // const reader = new FileReader()
-    // reader.readAsDataURL(file)
-    // reader.onload = event => {
-    //   this.updateFile_ = event.target.result.split(',', 2)[1]
-    //   m.redraw()
-    //
-    // }
-    // reader.onerror = event => this.status_.error = `Не удалось открыть файл: ${event.type}`
   }
 
   sendUpdate() {
@@ -84,7 +81,7 @@ export default class SystemFirmwareUpdate {
     return m('.container', [
       m('#firmware_update_satus'),
       m('div', [
-        this.progress_ ?
+        this.progress_ !== null ?
           m('.progress.mb-4', m(`.progress-bar.progress-bar-striped.progress-bar-animated`,
             { style: `width: ${this.progress_}%` },
             `${this.progress_}%`)):
@@ -106,7 +103,7 @@ export default class SystemFirmwareUpdate {
             this.updateStatus_ !== 'STOPPED' ?
               m('.d-flex.align-items-center', [
                 m('.spinner-grow'),
-                ' Обновление запущено'
+                m('span.ml-2#update_spinner', 'Обновление запущено')
               ]) :
               'Установить обновление'
         ])

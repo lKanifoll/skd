@@ -37,13 +37,6 @@ export default class AdminDirectories {
       m('#admin_directories_status'),
 
       // Existing directories cards
-      // m('.row', [
-      //   this.dirs_.map((_dir, idx) => {
-      //     return m(`.col-sm-auto#id_dir_${idx}`, { key: `dir_${idx}`}, [
-      //       this.createDirView(idx)
-      //     ])
-      //   }),
-      // ]),
       m('.card-columns', [
         this.dirs_.map((_dir, idx) => {
           return m(`#id_dir_${idx}`, { key: `dir_${idx}`}, this.createDirView(idx))
