@@ -4,6 +4,7 @@ const fs = require('fs')
 const path = require('path')
 const mqtt = require('mqtt')
 const config = require('config')
+const Busboy = require('busboy')
 
 const log = intel.getLogger('REST.API.FIRMWARE_UPDATE')
 const updateFilePath = path.join(process.cwd(), './firmware.update')
@@ -56,29 +57,58 @@ router.get('/', (_req, res) => {
  * Start firmware update
  */
 router.post('/', (req, res) => {
-  log.info(`Received request for firmware udpate, update file size = ${req.body.update_file.length}`)
+  log.info(`Received request for firmware udpate`)
   if (status === 'STARTED') {
     log.warning(`Firmware update is already in progress, skipping new request`)
     res.status(409).json({ success: false, message: 'Firmware update already started' })
     return
   } else {
     status = 'STARTED'
-    info.progress = 0; info.stage = 'Downloading update'
-    log.debug(`Writing update file to ${updateFilePath}`)
-    fs.writeFile(updateFilePath, Buffer.from(req.body.update_file, 'base64'), err => {
-      if (err) {
-        status = 'STOPPED'
+    let ok = true
+    log.warning(`Headers: ${JSON.stringify(req.headers)}`)
+    const busboy = new Busboy({ headers: req.headers, limits: { fileSize: 1*1024*1024*1024 } })
+    busboy.on('field', (fieldname, value) => {
+      if (fieldname === 'update_file_size') { log.debug(`Update file size: ${value}`)}
+    })
+    busboy.on('file', (fieldname, file) => {
+      log.debug(`Loading update file ${fieldname}`)
+      const diskStream = fs.createWriteStream(updateFilePath)
+      diskStream.on('error', err => {
         const message = `Error writing update file on disk: ${err.message}`
         log.error(message)
-        res.status(500).json({ success: false, message })
-        return
-      }
+        res.status(500).json({ success: false, message: err.message })
+        status = 'STOPPED'
+      })
+      file.on('end', () => {
+        log.debug(`Finished downloading update file`)
+      })
+      file.on('error', err => {
+        const message = `Error loading update file: ${err.message}`
+        log.error(message)
+        res.status(500).json({ success: false, message: err.message })
+        status = 'STOPPED'
+      })
 
-      client.publish(cmdTopic, JSON.stringify({ type: 'START', update_file_path: updateFilePath }), { qos: 2 })
+      busboy.on('error', err => {
+        const message = `Error loading update file: ${err.message}`
+        log.error(message)
+        res.status(500).json({ success: false, message: err.message })
+        status = 'STOPPED'
+      })
 
-      log.info(`Firmware update successfully started`)
-      res.status(200).json({ success: true, message: 'OK' })
+      diskStream.on('finish', () => {
+        log.debug('Finished saving update file')
+        if (ok) {
+          client.publish(cmdTopic, JSON.stringify({ type: 'START', update_file_path: updateFilePath }), { qos: 2 })
+          log.info(`Firmware update successfully started`)
+          res.status(200).json({ success: true, message: 'OK' })
+          status = 'STOPPED'
+        }
+      })
+
+      file.pipe(diskStream)
     })
+    req.pipe(busboy)
   }
 })
 

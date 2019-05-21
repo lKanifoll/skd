@@ -95,7 +95,16 @@ intel.config({
 
 const log = intel.getLogger('REST')
 const app = express()
-app.use(bodyParser.json({ limit: '50mb' }))
+const jsonParser = bodyParser.json()
+app.use((req, res, next) => {
+  // log.warning(req.is('multipart/form-data'))
+  if (req.is('multipart/form-data'))  {
+    log.warning(`Skipping multipart`)
+    return next()
+  }
+  jsonParser(req, res, next)
+})
+// app.use(bodyParser.json({ limit: '20mb' }))
 
 log.info(`Getting swagger definition from ${opt.options['swagger-path']}`)
 SwaggerGenerator.basePath = opt.options['swagger-path']
@@ -142,6 +151,8 @@ async function startServer() {
   const eventCleaner = require(path.join(__dirname, 'util/event-cleaner'))
   eventCleaner.armCleanupTimer()
 
+  app.use('/api/v1/firmware_update', AuthCheck.admin_check, firmware_update)
+
   // Init swagger
   middleware.init(path.join(opt.options['swagger-path'], 'swagger.yaml'), async () => {
     app.use(
@@ -178,7 +189,6 @@ async function startServer() {
     app.use('/api/v1/date_time', AuthCheck.admin_check, date_time)
     app.use('/api/v1/device_search', AuthCheck.admin_check, device_search)
     app.use('/api/v1/auth_users', AuthCheck.admin_check, auth_users)
-    app.use('/api/v1/firmware_update', AuthCheck.admin_check, firmware_update)
     app.use('/api/v1/certificate', AuthCheck.user_check, certificate_api)
 
     // Error handling

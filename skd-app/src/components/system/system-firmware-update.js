@@ -8,7 +8,7 @@ export default class SystemFirmwareUpdate {
   constructor() {
     this.status_ = new Status()
     this.updateStatus_ = 'STARTED'
-    this.updateData_ = null
+    this.updateFile_ = null
     this.timer_ = null
     this.progress_ = null
   }
@@ -25,7 +25,6 @@ export default class SystemFirmwareUpdate {
   }
 
   checkStatus() {
-    this.status_.clear()
     m.request({
       method: 'GET',
       url: '/api/v1/firmware_update',
@@ -45,22 +44,28 @@ export default class SystemFirmwareUpdate {
   }
 
   loadFromFile(file) {
-    this.status_.clear()
-    const reader = new FileReader()
-    reader.readAsDataURL(file)
-    reader.onload = event => {
-      this.updateData_ = event.target.result.split(',', 2)[1]
-      m.redraw()
-      m.render(document.getElementById('firmware_file_label'), file.name)
-    }
-    reader.onerror = event => this.status_.error = `Не удалось открыть файл: ${event.type}`
+    this.updateFile_ = file
+    m.render(document.getElementById('firmware_file_label'), file.name)
+
+    // this.status_.clear()
+    // const reader = new FileReader()
+    // reader.readAsDataURL(file)
+    // reader.onload = event => {
+    //   this.updateFile_ = event.target.result.split(',', 2)[1]
+    //   m.redraw()
+    //
+    // }
+    // reader.onerror = event => this.status_.error = `Не удалось открыть файл: ${event.type}`
   }
 
   sendUpdate() {
+    const data = new FormData()
+    data.append('update_file_size', this.updateFile_.size.toString())
+    data.append('update_file', this.updateFile_, 'update_file')
     m.request({
       method: 'POST',
       url: '/api/v1/firmware_update',
-      data: { update_file: this.updateData_ },
+      data: data,
       headers: { 'Authorization': `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
@@ -95,7 +100,7 @@ export default class SystemFirmwareUpdate {
           ])
         ]),
         m('button.btn.btn-outline-dark', {
-          disabled: this.updateData_ === null || this.updateStatus_ !== 'STOPPED',
+          disabled: this.updateFile_ === null || this.updateStatus_ !== 'STOPPED',
           onclick: () => { this.sendUpdate() }
         }, [
             this.updateStatus_ !== 'STOPPED' ?

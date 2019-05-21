@@ -20,17 +20,13 @@ get:
             definitions: Firmware update stage
             type: string
 post:
+  consumes:
+    - multipart/form-data
   parameters:
-    - name: firmware_update
-      in: body
+    - name: update_file
+      in: formData
       required: true
-      schema:
-        type: object
-        required:
-          - update_file
-        properties:
-          update_file:
-            type: string
+      type: file
   description: Start firmware update
   responses:
     200:

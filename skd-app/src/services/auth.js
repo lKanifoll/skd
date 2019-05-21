@@ -69,15 +69,11 @@ class AuthService {
     const token = localStorage.getItem('token')
     if (token && token !== 'null') {
       const decoded = jwt.decode(token)
-
-      // Check if token not expired yet
-      if (new Date(decoded.exp*1000) > Date.now()) {
-        authData = {
-          login: decoded.login,
-          role: decoded.role,
-          expires: decoded.exp,
-          token: token
-        }
+      authData = {
+        login: decoded.login,
+        role: decoded.role,
+        expires: decoded.exp,
+        token: token
       }
     }
   }
