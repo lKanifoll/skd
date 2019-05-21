@@ -23,6 +23,11 @@ post:
   consumes:
     - multipart/form-data
   parameters:
+    - name: upload_file_size
+      in: formData
+      required: false
+      type: integer
+      min: 1
     - name: update_file
       in: formData
       required: true
