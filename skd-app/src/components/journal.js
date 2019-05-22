@@ -73,8 +73,8 @@ export default class Journal {
     const e = document.getElementById('journal_status_container')
     if (e) { m.mount(e, this.status_) }
     if (!AuthService.token) { return m.route.set('/login') }
-    jquery('#from_date').on('shown.bs.dropdown', () => { m.redraw() })
-    jquery('#to_date').on('shown.bs.dropdown', () => { m.redraw() })
+    jquery('#from_date').on('shown.bs.dropdown', () => m.redraw())
+    jquery('#to_date').on('shown.bs.dropdown', () => m.redraw())
   }
 
   onupdate() {

@@ -12,6 +12,7 @@ const cmdTopic = '/' + config.serial + config.firmware_update_cmd
 const eventsTopic = '/' + config.serial + config.firmware_update_events
 let status = 'STOPPED'
 const info = { propgress: 0, stage: '' }
+let downloadingFile = false
 
 // Configure MQTT client
 const client = mqtt.connect(config.mqtt_server)
@@ -44,7 +45,8 @@ process.on('SkdClose', () => client.end())
  * Get firmware update status
  */
 router.get('/', (_req, res) => {
-  client.publish(cmdTopic, JSON.stringify({ type: 'STATUS' }), { qos: 2 })
+  if (!downloadingFile) { client.publish(cmdTopic, JSON.stringify({ type: 'STATUS' }), { qos: 2 }) }
+
   const ret = { status }
   if (status === 'STARTED') {
     ret.progress = info.progress
@@ -65,6 +67,7 @@ router.post('/', (req, res) => {
   } else {
     status = 'STARTED'
     info.process = 0; info.stage = 0;
+    downloadingFile = true
 
     const busboy = new Busboy({ headers: req.headers, limits: { fileSize: 1*1024*1024*1024 } })
     let foundUpdateFile = false
@@ -78,6 +81,7 @@ router.post('/', (req, res) => {
       log.error(message)
       res.status(500).json({ success: false, message: err.message })
       status = 'STOPPED'
+      downloadingFile = false
     })
 
     busboy.on('field', (fieldname, value) => {
@@ -102,6 +106,7 @@ router.post('/', (req, res) => {
         log.error(message)
         res.status(500).json({ success: false, message: err.message })
         status = 'STOPPED'
+        downloadingFile = false
       })
 
       file.on('data', data => {
@@ -121,6 +126,7 @@ router.post('/', (req, res) => {
         log.error(message)
         res.status(500).json({ success: false, message: err.message })
         status = 'STOPPED'
+        downloadingFile = false
       })
 
       busboy.on('finish', () => {
@@ -130,6 +136,7 @@ router.post('/', (req, res) => {
           log.error(message)
           res.status(400).json({ success: false, message: err.message })
           status = 'STOPPED'
+          downloadingFile = false
         }
       })
 
@@ -141,6 +148,7 @@ router.post('/', (req, res) => {
           log.info(`Firmware update successfully started`)
           res.status(200).json({ success: true, message: 'OK' })
           status = 'STOPPED'
+          downloadingFile = false
         }
       })
 
