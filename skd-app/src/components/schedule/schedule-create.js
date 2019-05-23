@@ -9,14 +9,6 @@ import jquery from 'jquery'
 
 const templates = ['5/2', '5/2 + сокращённая пятница', '2/2', '1/3', '']
 
-function validateTime(value, element) {
-  if (DateTime.fromFormat(value, 'H:mm').isValid) {
-    element.classList.remove('is-invalid')
-  } else {
-    element.classList.add('is-invalid')
-  }
-}
-
 export default class ScheduleCreate {
   constructor(vnode) {
     this.editForm_ = vnode.attrs.edit_form || false
@@ -72,8 +64,13 @@ export default class ScheduleCreate {
         })
     }
 
-    jquery('#schedule_from_input').on('shown.bs.dropdown', () => m.redraw() )
-    jquery('#schedule_to_input').on('shown.bs.dropdown', () => m.redraw() )
+    jquery('[id^=schedule_from_input_]').on('shown.bs.dropdown', () => m.redraw() )
+    jquery('[id^=schedule_to_input_]').on('shown.bs.dropdown', () => m.redraw() )
+  }
+
+  onupdate() {
+    jquery('[id^=schedule_from_input_]').on('shown.bs.dropdown', () => m.redraw() )
+    jquery('[id^=schedule_to_input_]').on('shown.bs.dropdown', () => m.redraw() )
   }
 
   onremove() {
@@ -312,7 +309,7 @@ export default class ScheduleCreate {
     this.status_.clear()
     this.schedule_.delete()
       .then(() => {
-        m.route.set('/schedules')
+        m.route.set('/admin/schedules')
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -375,53 +372,56 @@ export default class ScheduleCreate {
     ])
   }
 
-  createIntervals(color) {
-    return m('intervals_control', [
-      this.schedule_.intervals.map((interval, idx) => {
-        return m('.input-group.mb-2.d-flex.justify-content-center', { key: `interval_${idx}` }, [
+  createIntervals(dayType, color) {
+    return m('div', [
+      this.schedule_.access_intervals[dayType].map((interval, idx) => {
+        return m('.mb-2.d-flex.flex-nowrap', { key: `interval_${dayType}_${idx}` }, [
           // From time
-          m('.input-group-prepend', m('span.input-group-text', 'c')),
-          m('.dropdown#schedule_from_input', { style: 'width: 30%'}, [
-            m('input.form-control', {
-              type: 'text',
-              value: interval.from,
-              'data-toggle': 'dropdown',
-              oninput: event => event.target.value = interval.from
-            }),
-            m('.dropdown-menu.py-0', {
-              onclick: event => event.stopPropagation()
-            }, m(TimePicker, {
-              date_time: DateTime.fromFormat(interval.from, 'H:mm'),
-              on_selected_cb: dt => interval.from = dt.toFormat('H:mm')
-            }))
+          m('.input-group.d-flex.flex-nowrap', [
+            m(`.dropdown#schedule_from_input_${dayType}_${idx}.flex-grow-1.flex-shrink-1`, { style: { 'flex-basis': 'auto' } }, [
+              m('input.form-control.flex-grow-1.flex-shrink-1', {
+                type: 'text',
+                value: interval.from,
+                'data-toggle': 'dropdown',
+                oninput: event => event.target.value = interval.from
+              }),
+              m('.dropdown-menu.py-0', {
+                onclick: event => event.stopPropagation()
+              }, m(TimePicker, {
+                date_time: DateTime.fromFormat(interval.from, 'H:mm'),
+                on_selected_cb: dt => interval.from = dt.toFormat('H:mm')
+              }))
+            ]),
           ]),
+          m('span.input-group-text.rounded-0', '-'),
           // To time
-          m('.input-group-prepend', m('span.input-group-text', 'до')),
-          m('.dropdown#schedule_to_input', { style: 'width: 30%'}, [
-            m('input.form-control', {
-              type: 'text',
-              value: interval.to,
-              'data-toggle': 'dropdown',
-              oninput: event => event.target.value = interval.to
-            }),
-            m('.dropdown-menu.py-0', {
-              onclick: event => event.stopPropagation()
-            }, m(TimePicker, {
-              date_time: DateTime.fromFormat(interval.to, 'H:mm'),
-              on_selected_cb: dt => interval.to = dt.toFormat('H:mm')
-            }))
+          m('.input-group', [
+            m(`.dropdown#schedule_to_input_${dayType}_${idx}.flex-grow-1.flex-shrink-1`, { style: { 'flex-basis': 'auto' } }, [
+              m('input.form-control.flex-grow-1.flex-shrink-1.rounded-left-0', {
+                type: 'text',
+                value: interval.to,
+                'data-toggle': 'dropdown',
+                oninput: event => event.target.value = interval.to
+              }),
+              m('.dropdown-menu.py-0', {
+                onclick: event => event.stopPropagation()
+              }, m(TimePicker, {
+                date_time: DateTime.fromFormat(interval.to, 'H:mm'),
+                on_selected_cb: dt => interval.to = dt.toFormat('H:mm')
+              }))
+            ]),
           ]),
-          this.schedule_.intervals.length > 1 ?
-            m('button.btn.btn-outline-danger.btn.ml-1', {
-              type: 'button',
-              onclick: () => { this.schedule_.removeInterval(idx) }
-            }, m('i.fa.fa-trash')) : null,
-
+          m('button.btn.btn-outline-danger.btn.ml-1', {
+            type: 'button',
+            onclick: () => {
+              this.schedule_.removeInterval(dayType, idx)
+            }
+          }, m('i.fa.fa-trash'))
         ]) // input-group
       }),
       m(`button.btn.btn-outline-${color}.btn-block`, {
         type: 'button',
-        onclick: () => { this.schedule_.intervals.push({ from: '9:00', to: '17:00' }) }
+        onclick: () => { this.schedule_.access_intervals[dayType].push({ from: '9:00', to: '17:00' }) }
       }, m('i.fa.fa-plus'))
     ])
   }
@@ -439,22 +439,22 @@ export default class ScheduleCreate {
           // Work days
           m('.card.border-dark.mb-2', { schedule_calendar: true }, [
             m('.card-header', 'Доступ в полный рабочий день'),
-            m('.card-body', this.createIntervals('dark'))
+            m('.card-body', this.createIntervals('1', 'dark'))
           ]),
           // Short days
           m('.card.border-success.mb-2.text-success', { schedule_calendar: true }, [
             m('.card-header', 'Доступ в сокращённый работчий день'),
-            m('.card-body', this.createIntervals('success'))
+            m('.card-body', this.createIntervals('2', 'success'))
           ]),
           // Holydays
           m('.card.border-danger.mb-2.text-danger', { schedule_calendar: true }, [
             m('.card-header', 'Доступ в выходной день'),
-            m('.card-body', this.createIntervals('danger'))
+            m('.card-body', this.createIntervals('0', 'danger'))
           ]),
           // Custom
           m('.card.border-primary.mb-2.text-primary', { schedule_calendar: true }, [
             m('.card-header', 'Доступ в специальный день'),
-            m('.card-body', this.createIntervals('primary'))
+            m('.card-body', this.createIntervals('3', 'primary'))
           ])
         ]),
         m('.col-md-8', [

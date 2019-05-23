@@ -30,16 +30,22 @@ if startYear ~= nil then
     redis.call('del', 'schedule:calendar:'..i..':'..uuid)
   end
 end
-redis.call('del', dataKey, 'schedule:int:'..uuid)
+redis.call('del', dataKey, 'schedule:int:0:'..uuid)
+redis.call('del', dataKey, 'schedule:int:1:'..uuid)
+redis.call('del', dataKey, 'schedule:int:2:'..uuid)
+redis.call('del', dataKey, 'schedule:int:3:'..uuid)
 
 -- Write new data
 local params = cjson.decode(ARGV[1])
 
--- Write intervals
-for i, v in ipairs(params.intervals) do
-  redis.call('rpush', 'schedule:int:'..uuid, v)
+-- Write access intervals
+for k, v in pairs(params.access_intervals) do
+  for i, int in ipairs(v) do
+    redis.call('rpush', 'schedule:int:'..k..':'..uuid, int['from'])
+    redis.call('rpush', 'schedule:int:'..k..':'..uuid, int['to'])
+  end
 end
-params.intervals = nil
+params.access_intervals = nil
 
 -- Write calendars
 params.start_year = params.calendars[1].year

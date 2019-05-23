@@ -74,7 +74,12 @@ class ScheduleModel {
         this.data_.calendars.push({ year: year, calendar: calendar })
       })
 
-      this.data_.intervals = [{ from: '9:00', to: '17:00' }]
+      this.data_.access_intervals = {
+        '0': [],
+        '1': [{ from: '9:00', to: '17:00' }],
+        '2': [{ from: '9:00', to: '16:00' }],
+        '3': []
+      }
     }
   }
 
@@ -84,14 +89,16 @@ class ScheduleModel {
   get name() { return this.data_.name }
   /** @type {ScheduleModel.Calendar[]} */
   get years() { return this.data_.calendars.map(calendar => calendar.year) }
-  get intervals() { return this.data_.intervals }
+  get access_intervals() { return this.data_.access_intervals }
 
   /** @type {string} */
   set name(value) { return this.data_.name = value }
 
   getCalendar(year) { return this.data_.calendars.find(calendar => calendar.year === year).calendar }
 
-  removeInterval(index) { this.data_.intervals = this.data_.intervals.filter((_inteval, idx) => idx !== index) }
+  removeInterval(dayType, index) {
+    this.data_.access_intervals[dayType.toString()] = this.data_.access_intervals[dayType.toString()].filter((_inteval, idx) => idx !== index)
+  }
 
   /**
    * Create new schedule on server
