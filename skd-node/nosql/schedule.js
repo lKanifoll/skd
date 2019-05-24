@@ -80,7 +80,7 @@ class ScheduleModel {
       name: '',
       start_year: 2019,
       calendars: [],
-      intervals: []
+      access_intervals: {}
     }
 
     multi.hmget(`schedule:data:${uuid}`, 'name', 'start_year', (err, res) => {
@@ -90,12 +90,19 @@ class ScheduleModel {
         data.start_year = parseInt(res[1])
       }
     })
-    multi.lrange(`schedule:int:${uuid}`, 0, -1, (err, res) => {
-      if (err) { log.error(`Error getting schedule ${uuid} time intervals: ${err}`) }
-      else {
-        data.intervals = res
-      }
-    })
+
+    for (let i = 0; i < 4; ++i) {
+      multi.lrange(`schedule:int:${i}:${uuid}`, 0, -1, (err, res) => {
+        if (err) { log.error(`Error getting schedule ${uuid} time intervals: ${err}`) }
+        else {
+          const tmp = []
+          for (let j = 0; j < res.length; j += 2) {
+            tmp.push({ from: res[j], to: res[j+1] })
+          }
+          data.access_intervals[i.toString()] = tmp
+        }
+      })
+    }
 
     const schedule = await new Promise((resolve, reject) => {
       multi.exec((err, results) => {
@@ -153,15 +160,6 @@ class ScheduleModel {
      * @type {object}
      */
     this.data_ = data
-
-    if (data.intervals.length && typeof data.intervals[0] === 'object') {
-      const newIntervals = []
-      data.intervals.forEach(interval => {
-        newIntervals.push(interval.from)
-        newIntervals.push(interval.to)
-      })
-      this.data_.intervals = newIntervals
-    }
   }
 
   /**
@@ -177,7 +175,7 @@ class ScheduleModel {
   get calendars() { return this.data_.calendars }
 
   /** @type {obejct[]} */
-  get intervals() { return this.data_.intervals }
+  get access_intervals() { return this.data_.access_intervals }
 
   /** @type {string} */
   set name(value) { this.data_.name = value }
@@ -186,7 +184,7 @@ class ScheduleModel {
   set calendars(value) { this.data_.calendars = value }
 
   /** @type {obejct[]} */
-  set intervals(value) { this.data_.intervals = value }
+  set access_intervals(value) { this.data_.access_intervals = value }
 
   /** @type {number} */
   set start_year(value) { this.data_.start_year = value }
@@ -240,17 +238,14 @@ class ScheduleModel {
    */
   update(data) {
     this.name = data.name
-    this.intervals = []
-    data.intervals.forEach(interval => {
-      this.intervals.push(interval.from, interval.to)
-    })
+    this.access_intervals = data.access_intervals
     this.start_year = data.calendars[0].year
     this.calendars = data.calendars
 
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('schedule/update.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), JSON.stringify(this.access_points_), (err, res) => {
+        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error updating schedule ${this.uuid}: ${err}`)); return }
           if (!res) { reject(new RequestError(404, `Schdeule ${this.uuid} does not exist`)); return }
 
@@ -271,14 +266,7 @@ class ScheduleModel {
       uuid: this.data_.uuid,
       name: this.data_.name,
       calendars: this.data_.calendars,
-      intervals: []
-    }
-
-    for (let i = 0; i < this.data_.intervals.length; i += 2) {
-      ret.intervals.push({
-        from: this.data_.intervals[i],
-        to: this.data_.intervals[i+1]
-      })
+      access_intervals: this.data_.access_intervals
     }
 
     return ret

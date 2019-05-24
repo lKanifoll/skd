@@ -38,14 +38,24 @@ const testSchedule = {
   uuid: genUuid(),
   name: 'test_schedule',
   calendars: [],
-  intervals: [{ from: '9:00', to: '17.00' }]
+  access_intervals: {
+    '0': [{ from: '9:00', to: '17.00' }],
+    '1': [{ from: '9:00', to: '17.00' }],
+    '2': [{ from: '9:00', to: '17.00' }],
+    '3': [{ from: '9:00', to: '17.00' }]
+  }
 }
 
 const updateSchedule = {
   uuid: testSchedule.uuid,
   name: 'test_schedule_update',
   calendars: [],
-  intervals: [{ from: '9:00', to: '21.00' }]
+  access_intervals: {
+    '0': [],
+    '1': [{ from: '8:00', to: '17.00' }],
+    '2': [{ from: '9:00', to: '17.00' }],
+    '3': [{ from: '9:00', to: '17.00' }]
+  }
 }
 
 genCalendars(luxon.DateTime.local().year - 2, testSchedule)

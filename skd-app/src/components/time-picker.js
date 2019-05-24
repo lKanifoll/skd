@@ -163,7 +163,6 @@ export default class TimePicker {
           } }, m('i.fa.fa-caret-right')),
         ]),
         m('.card-body', m(`.clock#clock_${this.id_}`)),
-        // m('.card-footer', m('svg', m('line', { x1: 0, y1: 0, x2: 640, y2: 640, style: 'stroke:rgb(255, 0, 0); stroke-width: 2' })))
       ])
     ])
   }

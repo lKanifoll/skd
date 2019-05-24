@@ -23,11 +23,14 @@ if redis.call('exists', dataKey) == 1 then return nil end
 
 local params = cjson.decode(ARGV[1])
 
--- Write intervals
-for i, v in ipairs(params.intervals) do
-  redis.call('rpush', 'schedule:int:'..uuid, v)
+-- Write access intervals
+for k, v in pairs(params.access_intervals) do
+  for i, int in ipairs(v) do
+    redis.call('rpush', 'schedule:int:'..k..':'..uuid, int['from'])
+    redis.call('rpush', 'schedule:int:'..k..':'..uuid, int['to'])
+  end
 end
-params.intervals = nil
+params.access_intervals = nil
 
 -- Write calendars
 params.start_year = params.calendars[1].year
