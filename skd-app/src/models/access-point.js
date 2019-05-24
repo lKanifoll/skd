@@ -26,6 +26,14 @@ class AccessPointModel {
    * @property {string} side_b_terra - territory on side B
    */
 
+   static get TYPES_NAMES() {
+     return [
+       { type: 'DOUBLE', name: 'Двухпроходная' },
+       { type: 'SINGLE', name: 'Однопроходная' },
+       { type: 'TURNSTILE', name: 'Турникет' }
+     ]
+   }
+
   /**
    * Get all access points
    * @return {Promise<AccessPointModel[]>} promise with array of access points or error
@@ -70,6 +78,7 @@ class AccessPointModel {
   constructor(data) {
     this.data_ = data || {
       uuid: genUuid(),
+      type: 'DOUBLE',
       name: '',
       privilege: 1,
       side_a_reader: '',
@@ -87,6 +96,9 @@ class AccessPointModel {
    * @readonly
    */
   get uuid() { return this.data_.uuid }
+
+  /** @type {string} */
+  get type() { return this.data_.type }
 
   /** @type {string} */
   get name() { return this.data_.name }
@@ -129,8 +141,12 @@ class AccessPointModel {
   get devices() { return this.data_.devices }
 
   /** @type {string} */
+  set type(value) { return this.data_.type = value }
+
+  /** @type {string} */
   set name(value)  { this.data_.name = value }
 
+  /** @type {nubmer} */
   set privilege(value) { this.data_.privilege = value }
 
   /** @type {string} */

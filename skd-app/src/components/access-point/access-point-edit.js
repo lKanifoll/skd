@@ -2,6 +2,7 @@
 import m from 'mithril'
 import ConfirmDialog from '../confirm-dialog'
 import Status from '../status'
+import AccessPointModel from '../../models/access-point'
 
 export default class AccessPointEdit {
   constructor(vnode) {
@@ -196,8 +197,7 @@ export default class AccessPointEdit {
   }
 
   view() {
-    return m('access_point_edit', { key: this.point_.uuid }, [
-      m('.card.shadow', [
+      return m('.card.shadow', { key: this.point_.uuid }, [
         m('.card-header', [
           m('.row', [
             m('.col.d-flex.align-items-center',
@@ -210,7 +210,19 @@ export default class AccessPointEdit {
         ]), // card-head
         m('.card-body', [
           m(`#${this.point_.uuid}_status_container`),
-          m('.mb-3',
+          m('.mb-3', [
+            // Access point type
+            m('.input-group.mb-1', [
+              m('.input-group-prepend', m('span.input-group-text', 'Тип')),
+              m('select.custom-select', {
+                value: this.point_.type,
+                oninput: m.withAttr('value', value => this.point_.type = value)
+              }, [
+                AccessPointModel.TYPES_NAMES.map(dsc => {
+                  return m('option', { value: dsc.type, selected: this.point_.type === dsc.type }, dsc.name)
+                })
+              ])
+            ]),
             this.fields_.map(field => {
               return m('.input-group.mb-1', [
                 m('.input-group-prepend', m('span.input-group-text', { key: field.prop }, field.prop_name)),
@@ -224,7 +236,7 @@ export default class AccessPointEdit {
                 })
               ])
             })
-          ),
+          ]),
           m('.mb-3',
             // Readres selects
             this.selects_.map(select => {
@@ -284,10 +296,8 @@ export default class AccessPointEdit {
 
           // Add non-reader device
           this.createDevicesSelect()
-        ]) // card-body
-      ]), // card
-
-      m('#confirm_delete_dialog')
-    ])
+        ]), // card-body
+        m('#confirm_delete_dialog')
+      ]) // card
   }
 }
