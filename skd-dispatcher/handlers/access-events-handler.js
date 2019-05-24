@@ -21,12 +21,26 @@ class AccessEventsHandler extends AbstractHandler {
   checkInSchedule(uuid) {
     const multi = this.mainDb_.multi()
     const now = DateTime.local()
-    multi.hget(`schedule:calendar:${now.year}:${uuid}`, `${now.day}.${now.month}`, err => {
-      if (err) { this.log_.error(`Error getting schedule ${uuid} calendar: ${err}`) }
+    let dayType = '0'
+    const intervals = {
+      '0': [],
+      '1': [],
+      '2': [],
+      '3': []
+    }
+    multi.hget(`schedule:calendar:${now.year}:${uuid}`, `${now.day}.${now.month}`, (err, res) => {
+      if (err) { this.log_.error(`Error getting schedule ${uuid} calendar: ${err}`); return }
+      dayType = res
     })
-    multi.lrange(`schedule:int:${uuid}`, 0, -1, err => {
-      if (err) { this.log_.error(`Error getting schedule ${uuid} intervals ${err}`) }
-    })
+    for (let i = 0; i < 4; ++i) {
+      multi.lrange(`schedule:int:${i}:${uuid}`, 0, -1, (err, res) => {
+        if (err) { this.log_.error(`Error getting schedule ${uuid} intervals for daytype ${i}: ${err}`); return }
+        const type = i.toString()
+        for (let j = 0; j < res.length; j += 2) {
+          intervals[type].push({ from: res[j], to: res[j+1] })
+        }
+      })
+    }
     return new Promise((resolve, reject) => {
       multi.exec((err, results) => {
         if (err) {
@@ -40,23 +54,18 @@ class AccessEventsHandler extends AbstractHandler {
           }
         }
 
-        // if today is a working day - check time intervals
         let hasAccess = false
-        if (results[0] === '1' && results[1]) {
-          // no intervals means all day long
-          const intervals = results[1]
-          if (intervals.length === 0) { hasAccess = true }
+        const ints = intervals[dayType]
 
-          // Check now is in permitted interval
-          for (let idx = 0; idx < intervals.length; idx += 2) {
-            const from = DateTime.fromFormat(intervals[idx], 'h:ss')
-            const to = DateTime.fromFormat(intervals[idx+1], 'h:ss')
-            if (!to.isValid || !from.isValid) { continue }
+        // Check now is in permitted interval
+        for (let int of ints) {
+          const from = DateTime.fromFormat(int.from, 'h:ss')
+          const to = DateTime.fromFormat(int.to, 'h:ss')
+          if (!to.isValid || !from.isValid) { continue }
 
-            if (from <= now && now <= to) {
-              hasAccess = true
-              break
-            }
+          if (from <= now && now <= to) {
+            hasAccess = true
+            break
           }
         }
 

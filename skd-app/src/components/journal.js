@@ -350,6 +350,7 @@ export default class Journal {
                 oninput: event => { event.stopPropagation() },
                 'data-toggle': 'dropdown',
                 'aria-expanded': false,
+                readonly: true
               }),
               m('.dropdown-menu.py-0', {
                 onclick: event => event.stopPropagation(),
@@ -381,6 +382,7 @@ export default class Journal {
                 oninput: event => { event.stopPropagation() },
                 'data-toggle': 'dropdown',
                 'aria-expanded': false,
+                readonly: true
               }),
               m('.dropdown-menu.py-0', {
                 onclick: event => event.stopPropagation()

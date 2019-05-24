@@ -96,6 +96,30 @@ class ScheduleModel {
 
   getCalendar(year) { return this.data_.calendars.find(calendar => calendar.year === year).calendar }
 
+  shiftYearsLater() {
+    this.data_.calendars.shift()
+    const cal = { year: this.data_.calendars[1].year + 1 }
+    cal.calendar = {}
+    let date = DateTime.local(cal.year)
+    while (date.year === cal.year) {
+      cal[`${date.day}.${date.month}`] = '1'
+      date = date.plus({ days: 1 })
+    }
+    this.data_.calendars.push(cal)
+  }
+
+  shiftYearsEarlier() {
+    this.data_.calendars.pop()
+    const cal = { year: this.data_.calendars[0].year - 1 }
+    cal.calendar = {}
+    let date = DateTime.local(cal.year)
+    while (date.year === cal.year) {
+      cal[`${date.day}.${date.month}`] = '1'
+      date = date.plus({ days: 1 })
+    }
+    this.data_.calendars.unshift(cal)
+  }
+
   removeInterval(dayType, index) {
     this.data_.access_intervals[dayType.toString()] = this.data_.access_intervals[dayType.toString()].filter((_inteval, idx) => idx !== index)
   }
