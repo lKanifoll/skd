@@ -109,8 +109,9 @@ class StaffList {
 
   createStaffTable() {
     return m('staff_table', [
-      m('.form-inline', [
-        m('.form-group.mb-2', m('button.btn.btn-sm.btn-outline-danger', { onclick: () => { this.deleteSelected() } }, m('i.fa.fa-trash')))
+      m('.form-inline.mb-2', [
+        m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-success', { onclick: () => m.route.set('/staff/add') }, m('i.fa.fa-plus'))),
+        m('.form-group', m('button.btn.btn-sm.btn-outline-danger', { onclick: () => { this.deleteSelected() } }, m('i.fa.fa-trash')))
       ]),
       m('table.table.table-hover.table-sm', [
         m('thead.thead-dark', m('tr', [
@@ -146,7 +147,7 @@ class StaffList {
             })
           ])
         }))
-      ])
+      ]) // table
     ])
   }
 
@@ -195,10 +196,10 @@ class StaffList {
 
   view() {
     return m('staff_list', [
-      m('div', { id: 'staff_list_status' }),
+      m('#staff_list_status'),
       // Staff search form
       m('.navbar.bg-light.mb-4', [
-        m('.form-row.mt-2', this.createSnsSearch()),
+        m('.form-row.mt-2', this.createSnsSearch())
       ]),
       // Found staff table
       this.createStaffTable()

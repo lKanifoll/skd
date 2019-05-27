@@ -9,6 +9,8 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 import Util from '../util'
 import AuthService from '../services/auth'
+import SingleAccessPoint from '../components/access-point/single-access-point'
+import DoubleAccessPoint from '../components/access-point/double-access-point'
 
 /**
  * Calss AccessPointModel represents access point
@@ -88,6 +90,15 @@ class AccessPointModel {
       side_a_apb: false,
       side_b_apb: false,
       devices: []
+    }
+  }
+
+  get VIEW_CLASS() {
+    switch (this.type) {
+      case 'SINGLE': return SingleAccessPoint
+      case 'DOUBLE': return DoubleAccessPoint
+      // case 'TURNSTILE': return
+      default: return DoubleAccessPoint
     }
   }
 

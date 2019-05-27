@@ -160,7 +160,8 @@ export default class AccessPointEdit {
       ok = false
     }
 
-    if (isNaN(this.point_.privilege) || this.point_.privilege < 0) {
+    const privilege = this.point_.privilege
+    if (privilege === '' || isNaN(privilege) || privilege < 0) {
       document.getElementById(`${this.point_.uuid}_privilege_input`).classList.add('is-invalid')
       ok = false
     }
@@ -207,7 +208,7 @@ export default class AccessPointEdit {
             ),
             m('.col.text-right', this.createControlButtons()),
           ])
-        ]), // card-head
+        ]), // card-header
         m('.card-body', [
           m(`#${this.point_.uuid}_status_container`),
           m('.mb-3', [

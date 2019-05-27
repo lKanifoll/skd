@@ -55,8 +55,10 @@ export default class DirectoryEdit {
   createButtons() {
     if (this.editForm_) {
       return [
-        m('button.btn.btn-outline-success.mr-2', { type: 'button', onclick: () => { if (this.validate()) { this.onSave_() } } }, 'Сохранить'),
-        m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { this.onCancel_() } }, 'Отмена')
+        m('.float-right.mb-2', [          
+          m('button.btn.btn-outline-success.mr-2', { type: 'button', onclick: () => { if (this.validate()) { this.onSave_() } } }, m('i.fa.fa-save')),
+          m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { this.onCancel_() } }, m('i.fa.fa-times'))
+        ])
       ]
     } else {
       return m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { if (this.validate()) { this.onSave_() } } }, 'Создать')

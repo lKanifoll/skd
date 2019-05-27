@@ -88,7 +88,7 @@ export default class AccessPointList {
         return [
           this.filteredPoints_.map(point => {
             return m('.mb-4.col-lg-6', [
-              m(AccessPointEdit, {
+              m(point.VIEW_CLASS, {
                 access_point: point,
                 readers: this.readers_,
                 non_readers: this.nonReaders_,
@@ -96,7 +96,7 @@ export default class AccessPointList {
               })
             ])
           }),
-          m('.mb-4.col-lg-6', m(AccessPointEdit, {
+          m('.mb-4.col-lg-6', m(this.newPoint_.VIEW_CLASS, {
             on_created_cb: () => { this.onAccessPointCreated() },
             access_point: this.newPoint_,
             readers: this.readers_,
