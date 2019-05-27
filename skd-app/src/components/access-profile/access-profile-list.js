@@ -16,6 +16,7 @@ export default class AccessProfileList {
   }
 
   createNewProfileCard() {
+    m.mount(document.getElementById('new_access_profile'), null)
     m.mount(document.getElementById('new_access_profile'), {
       view: () => {
         return m(AccessProfileEdit, {
@@ -69,18 +70,19 @@ export default class AccessProfileList {
       })
       .then(profiles => {
         this.profiles_ = profiles
-        if (profiles.length === 0) {
-          this.success = 'Нет профилей'
-          return
+        if (profiles.length) {
+          // Create access ponts territories tags to profiles map
+          this.profiles_.forEach(profile => this.createProfileTagList(profile))
+        } else {
+          this.status_.success = 'Нет профилей'
         }
 
-        // Create access ponts territories tags to profiles map
-        this.profiles_.forEach(profile => this.createProfileTagList(profile))
         this.createNewProfileCard()
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        this.createNewProfileCard()
       })
   }
 
@@ -91,7 +93,7 @@ export default class AccessProfileList {
         profile: profile,
         schedules: this.schedules_,
         on_saved_cb: () => { this.createProfileTagList(profile) },
-        on_deleted_cb: () => { this.profiles_ = this.profiles_.filter(item => item.uuid === profile.uuid) }
+        on_deleted_cb: () => { this.profiles_ = this.profiles_.filter(item => item.uuid === profile.uuid); m.redraw() }
       })),
       m('#new_access_profile'),
       m('#confirm_delete_dialog')
