@@ -12,6 +12,7 @@
 #include "osdp_application.hpp"
 #include "osdp_command.hpp"
 #include "osdp_link.hpp"
+#include "osdp_service.hpp"
 #include "osdp_transport.hpp"
 #include "serial_port.hpp"
 
@@ -72,28 +73,37 @@ int main(int argc, char** argv)
 
   /* Init OSDP protocol layers
    */
-    Osdp::Link::Reader<trInputBuffer> OsdpLinkReader;
-    Osdp::Link::Writer OsdpLinkWriter;
-    Osdp::BindInput(SerialPortInst, OsdpLinkReader);
-    Osdp::BindOutput(OsdpLinkWriter, SerialPortInst);
+  Osdp::Link::Reader<trInputBuffer> OsdpLinkReader;
+  Osdp::Link::Writer OsdpLinkWriter;
+  Osdp::BindInput(SerialPortInst, OsdpLinkReader);
+  Osdp::BindOutput(OsdpLinkWriter, SerialPortInst);
 
-    Osdp::Transport::Common OsdpTransportCommon;
-    Osdp::Transport::Reader& OsdpTransportReader = OsdpTransportCommon;
-    Osdp::Transport::Writer& OsdpTransportWriter = OsdpTransportCommon;
-    Osdp::BindInput(OsdpLinkReader, OsdpTransportReader);
-    Osdp::BindOutput(OsdpTransportWriter, OsdpLinkWriter);
+  Osdp::Transport::Common OsdpTransportCommon;
+  Osdp::Transport::Reader& OsdpTransportReader = OsdpTransportCommon;
+  Osdp::Transport::Writer& OsdpTransportWriter = OsdpTransportCommon;
+  Osdp::BindInput(OsdpLinkReader, OsdpTransportReader);
+  Osdp::BindOutput(OsdpTransportWriter, OsdpLinkWriter);
 
-    Osdp::Command::Common OsdpCommandCommon;
-    Osdp::Command::Reader& OsdpCommandReader = OsdpCommandCommon;
-    Osdp::Command::Writer& OsdpCommandWriter = OsdpCommandCommon;
-    Osdp::BindInput(OsdpTransportReader, OsdpCommandReader);
-    Osdp::BindOutput(OsdpCommandWriter, OsdpTransportWriter);
+  Osdp::Command::Common OsdpCommandCommon;
+  Osdp::Command::Reader& OsdpCommandReader = OsdpCommandCommon;
+  Osdp::Command::Writer& OsdpCommandWriter = OsdpCommandCommon;
+  Osdp::BindInput(OsdpTransportReader, OsdpCommandReader);
+  Osdp::BindOutput(OsdpCommandWriter, OsdpTransportWriter);
 
-    Osdp::Application::Common OsdpApplicationCommon;
-    Osdp::Application::Reader& OsdpApplicationReader = OsdpApplicationCommon;
-    Osdp::Application::Writer& OsdpApplicationWriter = OsdpApplicationCommon;
-    Osdp::BindInput(OsdpCommandReader, OsdpApplicationReader);
-    Osdp::BindOutput(OsdpApplicationWriter, OsdpCommandWriter);
+  Osdp::Application::Common OsdpApplicationCommon;
+  Osdp::Application::Reader& OsdpApplicationReader = OsdpApplicationCommon;
+  Osdp::Application::Writer& OsdpApplicationWriter = OsdpApplicationCommon;
+  Osdp::BindInput(OsdpCommandReader, OsdpApplicationReader);
+  Osdp::BindOutput(OsdpApplicationWriter, OsdpCommandWriter);
+
+  Osdp::Service::Common OsdpServiceCommon;
+  Osdp::Service::Reader& OsdpServiceReader = OsdpServiceCommon;
+  Osdp::Service::Writer& OsdpServiceWriter = OsdpServiceCommon;
+  Osdp::BindInput(OsdpApplicationReader, OsdpServiceReader);
+  Osdp::BindOutput(OsdpServiceWriter, OsdpApplicationWriter);
+
+  auto& OsdpTopLayerReader = OsdpServiceReader;
+  auto& OsdpTopLayerWriter = OsdpServiceWriter;
 
   DeviceSearchEnumerator DeviceSearchEnum;
 
@@ -101,19 +111,19 @@ int main(int argc, char** argv)
   const int MODE_SEARCH = 1;
   int MODE = MODE_POLL;
 
-    /* This function parses incoming OSDP packets and
-     * sends a POLL packet to the next OSDP device
-     */
-    OsdpApplicationReader.BindExternalParser([&](Osdp::Packet&& packet) {
-      if (!RootEntry::Instance()->TaskOn())
-        return;
+  /* This function parses incoming OSDP packets and
+   * sends a POLL packet to the next OSDP device
+   */
+  OsdpTopLayerReader.BindExternalParser([&](Osdp::Packet&& packet) {
+    if (!RootEntry::Instance()->TaskOn())
+      return;
 
-        if (packet.CtrlPrms().OutOfFlow)
-        {
-          packet.print();
-          fprintf(stderr, "An out-of-flow packed received\n");
-          return;
-        }
+    if (packet.CtrlPrms().OutOfFlow)
+    {
+      packet.print();
+      fprintf(stderr, "An out-of-flow packed received\n");
+      return;
+    }
 
     // Parse received packet
     switch (MODE)
@@ -130,7 +140,7 @@ int main(int argc, char** argv)
     }
     case MODE_POLL:
     default:
-        {
+    {
       UpdateStatistics(packet);
 
       size_t delay = DevicePollEnum.GetCurrDevice().delay + RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
@@ -141,8 +151,8 @@ int main(int argc, char** argv)
         MODE = MODE_SEARCH;
 
       break;
-        }
-      }
+    }
+    }
 
     // Send new packet
     switch (MODE)
@@ -156,7 +166,7 @@ int main(int argc, char** argv)
       if (OutputPacket)
       {
         printf("Search send %u\n", OutputPacket.Header().ADDR);
-        OsdpApplicationWriter.WriteData(OutputPacket);
+        OsdpTopLayerWriter.WriteData(OutputPacket);
         break;
       }
 
@@ -169,27 +179,27 @@ int main(int argc, char** argv)
       /* Send a POLL packet to the next OSDP device in the hardware configuration
        */
       Osdp::Packet OutputPacket = DevicePollEnum.GetNextPollPacket();
-      OsdpApplicationWriter.WriteData(OutputPacket);
+      OsdpTopLayerWriter.WriteData(OutputPacket);
 
       break;
     }
     }
-    });
+  });
 
-    /* Send a POLL packet to the first OSDP device in the hardware configuration
-     */
+  /* Send a POLL packet to the first OSDP device in the hardware configuration
+   */
   Osdp::Packet OutputPacket = DevicePollEnum.GetNextPollPacket();
-    OsdpApplicationWriter.WriteData(OutputPacket);
+  OsdpTopLayerWriter.WriteData(OutputPacket);
 
-    while (RootEntry::Instance()->TaskOn())
-    {
-      std::this_thread::sleep_for(std::chrono::seconds(1));
-    }
+  while (RootEntry::Instance()->TaskOn())
+  {
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+  }
 
-    SerialPortInst.Stop();
+  SerialPortInst.Stop();
 
   return 0;
-  }
+}
 
 //-------------------------------------------------------------------------------------------------
 void UpdateStatistics(const Osdp::Packet& packet)
@@ -200,7 +210,7 @@ void UpdateStatistics(const Osdp::Packet& packet)
   if (RootEntry::Instance()->Settings().Stats)
   {
     if (0 != packet.Header().ADDR)
-  {
+    {
       size_t size = packet.size();
       static long int bCtr, pCtr;
       static float gtc = Osdp::GetTickCountMs() - 1;

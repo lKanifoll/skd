@@ -18,6 +18,9 @@
 #include <cstdio>
 
 //-------------------------------------------------------------------------------------------------
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+//-------------------------------------------------------------------------------------------------
 class MqttClient : public mosqpp::mosquittopp
 {
 public:

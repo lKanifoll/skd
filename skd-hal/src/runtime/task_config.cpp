@@ -67,6 +67,7 @@ const char* TaskConfig::Usage() const
           HELP_STR("-C, --ch CHANNEL_ID           set logical channel id [def: 1]")
           HELP_STR("-r, --retries NUM             set max number of command retries [def: 5]")
           HELP_STR("-t, --bus-timeout MS          set OSDP bus timeout, ms [def: 0]")
+          HELP_STR("-b, --bus-baudrate BAUDRATE   set OSDP bus baudrate")
           HELP_STR("-z, --disable-zero-device     disable polling for on-board STM32")
           HELP_STR("    --stats                   print statistics")
           "\n"
@@ -318,6 +319,10 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     else if ("-t" == argvs[i] || "--bus-timeout" == argvs[i])
     {
       this->UserConfig.OsdpBusTimeoutMs = nonull_int(argvs[i + 1]);
+    }
+    else if ("-b" == argvs[i] || "--bus-baudrate" == argvs[i])
+    {
+      this->UserConfig.OsdpBusBaudrate = nonull_int(argvs[i + 1]);
     }
     else if ("--stat" == argvs[i])
     {

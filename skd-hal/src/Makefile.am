@@ -15,6 +15,7 @@ skd_hal_SOURCES = \
   osdp_transport.hpp \
   osdp_command.hpp \
   osdp_application.hpp \
+  osdp_service.hpp \
   osdp_common.cpp osdp_common.h \
   osdp_packet.hpp \
   mqtt_client.hpp \
@@ -31,6 +32,7 @@ skd_test1_SOURCES = \
   osdp_transport.hpp \
   osdp_command.hpp \
   osdp_application.hpp \
+  osdp_service.hpp \
   osdp_common.cpp osdp_common.h \
   osdp_packet.hpp \
   mqtt_client.hpp \

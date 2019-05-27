@@ -77,6 +77,7 @@ private:
     size_t Stats = 0;
     size_t PollZeroDevice = 1;
     size_t OsdpBusTimeoutMs = 0;
+    size_t OsdpBusBaudrate = 0;
   } UserConfig;
 
   friend class EntryPoint<TaskConfig>;
