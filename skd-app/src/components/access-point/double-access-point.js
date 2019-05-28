@@ -6,8 +6,8 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
   constructor(vnode) {
     super(vnode)
     this.fields_.push(
-      { prop: 'terraA', prop_name: 'Территория на стороне А', placeholder: 'Введите название территории', oninput: event => { this.point_.terraA = event.target.value } },
-      { prop: 'terraB', prop_name: 'Территория на стороне B', placeholder: 'Введите название территории Б', oninput: event => { this.point_.terraB = event.target.value } },
+      { prop: 'terraA', prop_name: 'Территория на стороне А', placeholder: 'Введите название территории A', oninput: event => { this.point_.terraA = event.target.value } },
+      { prop: 'terraB', prop_name: 'Территория на стороне B', placeholder: 'Введите название территории B', oninput: event => { this.point_.terraB = event.target.value } },
     )
   }
 

@@ -11,6 +11,7 @@ import Util from '../util'
 import AuthService from '../services/auth'
 import SingleAccessPoint from '../components/access-point/single-access-point'
 import DoubleAccessPoint from '../components/access-point/double-access-point'
+import TurnstileAccessPoint from '../components/access-point/turnstile-access-point'
 
 /**
  * Calss AccessPointModel represents access point
@@ -97,7 +98,7 @@ class AccessPointModel {
     switch (this.type) {
       case 'SINGLE': return SingleAccessPoint
       case 'DOUBLE': return DoubleAccessPoint
-      // case 'TURNSTILE': return
+      case 'TURNSTILE': return TurnstileAccessPoint
       default: return DoubleAccessPoint
     }
   }
@@ -187,6 +188,8 @@ class AccessPointModel {
 
   /** @type {boolean} */
   set apbB(value) { this.data_.side_b_apb = value }
+
+  set devices(value) { this.data_.devices = value }
 
   /**
    * Save access point data on server

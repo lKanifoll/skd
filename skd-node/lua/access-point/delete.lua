@@ -25,7 +25,7 @@ redis.call('select', 1)
 for i, v in ipairs(devices) do
   local id = 'device_subdev:'..v
   if redis.call('exists', id) == 1 and redis.call('hget', id, 'access_point') == uuid then
-    redis.call('hset', id, 'access_point', uuid)
+    redis.call('hset', id, 'access_point', '')
   end
 end
 redis.call('select', 0)
