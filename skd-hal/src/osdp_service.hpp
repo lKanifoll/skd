@@ -10,6 +10,7 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
+#include "commands/mkd_firmware_upgrade.hpp"
 #include "mqtt_client.hpp"
 #include "osdp_common.h"
 #include "runtime/task_config.h"
@@ -18,6 +19,7 @@
 
 #include <jsoncpp/json/json.h>
 
+#include <functional>
 #include <list>
 #include <mutex>
 #include <string>
@@ -34,6 +36,106 @@ namespace Osdp
 namespace Service
 {
 //-------------------------------------------------------------------------------------------------
+class AccessCtrlFwUpdater
+{
+public:
+  AccessCtrlFwUpdater(int addr)
+    : Address(addr){};
+  ~AccessCtrlFwUpdater() = default;
+
+  bool Init()
+  {
+    if (IsActive())
+      return false;
+
+    if (0) // Switch to bootloader
+    {
+      Packet newPacket;
+      newPacket.Header().ADDR = Address;
+      newPacket.Header().CTRL.CRC = 1;
+      newPacket += {char(0xEE)};
+      newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+      std::lock_guard<std::mutex> lk(Mutex);
+      CommandList.push_back(newPacket);
+    }
+    if (1) // Erase memory
+    {
+      Packet newPacket;
+      newPacket.Header().ADDR = Address;
+      newPacket.Header().CTRL.CRC = 1;
+      newPacket += {char(0x06)};
+      newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+      std::lock_guard<std::mutex> lk(Mutex);
+      CommandList.push_back(newPacket);
+    }
+    if (0) // program reset
+    {
+      Packet newPacket;
+      newPacket.Header().ADDR = Address;
+      newPacket.Header().CTRL.CRC = 1;
+      newPacket += {char(0x03)};
+      newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+      std::lock_guard<std::mutex> lk(Mutex);
+      CommandList.push_back(newPacket);
+    }
+
+    return IsActive();
+  }
+
+  bool IsActive()
+  {
+    std::lock_guard<std::mutex> lk(Mutex);
+    return !CommandList.empty();
+  }
+
+  Packet& GetNextCommand()
+  {
+    std::lock_guard<std::mutex> lk(Mutex);
+    return CommandList.front();
+  }
+
+  void ParseAnswer(const Packet& packet)
+  {
+    std::lock_guard<std::mutex> lk(Mutex);
+
+    if (!packet)
+    {
+      PDEBUG("No answer. Stop the firmware update\n");
+      CommandList.clear();
+    }
+    else
+    {
+      auto REPLY = packet.REPLY();
+      auto DATA = packet.DATA();
+
+      if (RepType::ACK == static_cast<RepType>(REPLY))
+      {
+        CommandList.pop_front();
+
+        if (IsActive())
+        {
+          PDEBUG("Valid Answer. Prepare the Next command\n");
+        }
+        else
+        {
+          PDEBUG("The firmware update is complete succesfully\n");
+        }
+      }
+      else
+      {
+        PDEBUG("Invalid Answer. Stop the firmware update\n");
+        CommandList.clear();
+      }
+    }
+  }
+
+private:
+  const int Address;
+  std::list<Packet> CommandList;
+  std::mutex Mutex;
+};
+
+//-------------------------------------------------------------------------------------------------
 class Base
 {
 public:
@@ -46,12 +148,27 @@ protected:
   std::string CommandsTopic =
       std::string("/") + RootEntry::Instance()->Settings().MachineId + "/commands/hardware/service";
 
+  struct Action
+  {
+    using ParserType = std::function<void(const Packet&)>;
+    Packet packet;
+    ParserType parser;
+
+    Action(Packet __packet, ParserType __parser = nullptr)
+      : packet(__packet)
+      , parser(__parser)
+    {
+    }
+  };
+
   struct
   {
-    std::list<Packet> List;
+    std::list<Action> List;
     std::mutex Mutex;
-    size_t LastSendCommandRetriesCnt;
-  } OutputPackets = {};
+    size_t LastActionCounter;
+
+    AccessCtrlFwUpdater FwUpdater5{5};
+  } Actions = {};
 
 private:
   Base(Base&&) = delete;
@@ -71,25 +188,31 @@ public:
   {
     if (1)
     {
-      std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-      if (OutputPackets.LastSendCommandRetriesCnt)
+      std::lock_guard<std::mutex> lk(Actions.Mutex);
+      if (Actions.LastActionCounter)
       {
         if (!packet)
         {
           PDEBUG("Last command execution failed\n");
-          const Packet& LastSendPacket = OutputPackets.List.front();
-          if (OutputPackets.LastSendCommandRetriesCnt > LastSendPacket.CtrlPrms().RetryCounter)
+          const Packet& LastSendPacket = Actions.List.front().packet;
+          if (Actions.LastActionCounter > LastSendPacket.CtrlPrms().RetryCounter)
           {
+            if (Actions.List.front().parser)
+              Actions.List.front().parser(packet);
+
             PDEBUG("Too many retries. Delete the command\n");
-            OutputPackets.LastSendCommandRetriesCnt = 0;
-            OutputPackets.List.pop_front();
+            Actions.LastActionCounter = 0;
+            Actions.List.pop_front();
           }
         }
         else
         {
+          if (Actions.List.front().parser)
+            Actions.List.front().parser(packet);
+
           PDEBUG("Last command execution complete\n");
-          OutputPackets.LastSendCommandRetriesCnt = 0;
-          OutputPackets.List.pop_front();
+          Actions.LastActionCounter = 0;
+          Actions.List.pop_front();
         }
       }
     }
@@ -105,16 +228,6 @@ public:
 
     switch (static_cast<RepType>(REPLY))
     {
-    case RepType::RAW:
-    {
-      std::string NewMqttEvent;
-
-      const uint8_t readerNumber = DATA[0];
-      const uint8_t formatCode = DATA[1];
-      const uint16_t bitCount = DATA[2] | (DATA[3] << 8);
-      const uint8_t* cardData = &DATA[4];
-    }
-    break;
     case RepType::ACK:
     {
     }
@@ -157,6 +270,11 @@ public:
     Mqtt.OnConnectCallback = std::bind(&Writer::MqttOnConnectCallback, this);
 
     SetOsdpProxyBaudrate();
+    if (Actions.FwUpdater5.Init())
+    {
+      std::lock_guard<std::mutex> lk(Actions.Mutex);
+      Actions.List.push_back(Action(Actions.FwUpdater5.GetNextCommand(), 0));
+    }
   };
   virtual ~Writer()
   {
@@ -172,17 +290,17 @@ public:
 
     if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL))
     {
-      std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-      if (!OutputPackets.List.empty())
+      std::lock_guard<std::mutex> lk(Actions.Mutex);
+      if (!Actions.List.empty())
       {
         if (ExternalWriterCallback)
         {
-          Packet& outPacket = OutputPackets.List.front();
+          Packet& outPacket = Actions.List.front().packet;
 #ifdef PDEBUG
-          PDEBUG(OutputPackets.LastSendCommandRetriesCnt ? "Resend last command: " : "Send new command: ");
+          PDEBUG(Actions.LastActionCounter ? "Resend last command: " : "Send new command: ");
           outPacket.print();
 #endif
-          OutputPackets.LastSendCommandRetriesCnt++;
+          Actions.LastActionCounter++;
           ExternalWriterCallback(outPacket);
         }
         return;
@@ -235,8 +353,8 @@ protected:
     newPacket += {br[0], br[1], br[2], br[3]};
     newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
-    std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-    OutputPackets.List.push_back(newPacket);
+    std::lock_guard<std::mutex> lk(Actions.Mutex);
+    Actions.List.push_back(Action(newPacket));
   }
 
 private:

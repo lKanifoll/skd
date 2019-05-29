@@ -19,7 +19,7 @@
 #include <cstring>
 
 //-------------------------------------------------------------------------------------------------
-#define PDEBUG // printf
+#define PDEBUG printf
 
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
@@ -152,9 +152,14 @@ protected:
       {
         return 0;
       }
+      PDEBUG("The accordance is not found [%02X <-> %02X]\n", static_cast<int>(cCode), static_cast<int>(rCode));
     }
-
-    PDEBUG("The accordance is not found [%02X <-> %02X]\n", static_cast<int>(cCode), static_cast<int>(rCode));
+    else
+    {
+      PDEBUG("The accordance is not found [%02X <-> %02X] because output command's type is not registered\n",
+             static_cast<int>(cCode), static_cast<int>(rCode));
+      return 0;
+    }
     return 1;
   }
 
