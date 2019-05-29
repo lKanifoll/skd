@@ -49,16 +49,16 @@ end
 local args = {}
 
 -- Handle boolean values
-if (params.side_b_apb ~= nil) {
+if params.side_b_apb ~= nil then
   table.insert(args, 'side_a_apb')
   if params.side_a_apb == true then table.insert(args, 1) else table.insert(args, '') end
   params.side_a_apb = nil
-}
-if (params.side_b_apb ~= nil) {
+end
+if params.side_b_apb ~= nil then
   table.insert(args, 'side_b_apb')
   if params.side_b_apb == true then table.insert(args, 1) else table.insert(args, '') end
   params.side_b_apb = nil
-}
+end
 
 -- Form params array
 for k, v in pairs(params) do
