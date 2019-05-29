@@ -1,0 +1,39 @@
+type: object
+required:
+  - uuid
+  - type
+  - name
+  - privilege
+  - reader
+  - button
+  - terra
+  - lock
+  - open_sensor
+properties:
+  uuid:
+    type: string
+    minLength: 36
+    maxLength: 36
+  type:
+    type: string
+    enum: [single]
+  name:
+    type: string
+    minLength: 1
+  privilege:
+    type: integer
+    min: 0
+  reader:
+    $ref: '#/subdevice'
+  button:
+    $ref: '#/subdevice'
+  terra:
+    type: string
+  lock:
+    $ref: '#/subdevice'
+  open_sensor:
+    $ref: '#/subdevice'
+
+subdevice:
+  type: string
+  description: "Subdevice description in form: \\\x3cdevice UUID\\\x3e:\\\x3csubdevice address\\\x3e"

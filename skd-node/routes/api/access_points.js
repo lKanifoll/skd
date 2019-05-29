@@ -63,10 +63,9 @@ router.get('/:uuid', (req, res) => {
 /**
  * Add new access point
  */
-router.post('/', (req, res) => {
-  const log = intel.getLogger('REST.API.ACCESS_POINT.POST')
+router.post('/:type', (req, res) => {
+  const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.POST`)
 
-  log.debug(`Creating new access point: ${JSON.stringify(req.body)}`)
   const point = new AccessPointModel(req.body)
   point.create()
     .then(() => {
@@ -85,8 +84,8 @@ router.post('/', (req, res) => {
 /**
  * Modify access point
  */
-router.put('/:uuid', (req, res) => {
-  const log = intel.getLogger('REST.API.ACCESS_POINT.PUT')
+router.put('/:type/:uuid', (req, res) => {
+  const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.PUT`)
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `${req.params.uuid} is not valid UUID`

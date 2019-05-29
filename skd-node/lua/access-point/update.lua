@@ -30,6 +30,7 @@ local function checkDevice(device)
 end
 
 local params = cjson.decode(ARGV[1])
+local devices = cjson.decode(ARGV[2])
 local readers = redis.call('hmget', key, 'side_a_reader', 'side_b_reader')
 
 -- Check subpplied new devices haven't been already attached to another access point

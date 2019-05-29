@@ -4,6 +4,7 @@
 -- Checks access point for existance and if it does not exist - creates new
 -- KEYS[1] - access point UUID
 -- ARGV[1] - access point data as JSON string
+-- ARGV[2] - access point devices list as JSON array
 -- Returns nil if access point already exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
@@ -30,42 +31,34 @@ local function checkDevice(device)
   return 'ok'
 end
 
+local devices = cjson.decode(ARGV[2])
+
 -- Check subpplied devices haven't been already attached to another access point
 redis.call('select', 1)
-for i, v in ipairs(params.devices) do
+for i, v in ipairs(devices) do
   local ret = checkDevice(v)
   if ret ~= 'ok' then return ret end
   params['subdevice:'..v] = v
 end
 
--- Readers are devices too
-if params.side_a_reader ~= '' then
-  local ret = checkDevice(params.side_a_reader)
-  if ret ~= 'ok' then return ret end
-  redis.call('hset', 'device_subdev:'..params.side_a_reader, 'access_point', uuid)
-end
-
-if params.side_b_reader ~= '' then
-  local ret = checkDevice(params.side_b_reader)
-  if ret ~= 'ok' then return ret end
-  redis.call('hset', 'device_subdev:'..params.side_b_reader, 'access_point', uuid)
-end
-
 -- Attach devices
-for i, v in ipairs(params.devices) do
+for i, v in ipairs(devices) do
   redis.call('hset', 'device_subdev:'..v, 'access_point', uuid)
 end
 
-params.devices = nil
 local args = {}
 
 -- Handle boolean values
-table.insert(args, 'side_a_apb')
-if params.side_a_apb == true then table.insert(args, 1) else table.insert(args, '') end
-table.insert(args, 'side_b_apb')
-if params.side_b_apb == true then table.insert(args, 1) else table.insert(args, '') end
-params.side_a_apb = nil
-params.side_b_apb = nil
+if (params.side_b_apb ~= nil) {
+  table.insert(args, 'side_a_apb')
+  if params.side_a_apb == true then table.insert(args, 1) else table.insert(args, '') end
+  params.side_a_apb = nil
+}
+if (params.side_b_apb ~= nil) {
+  table.insert(args, 'side_b_apb')
+  if params.side_b_apb == true then table.insert(args, 1) else table.insert(args, '') end
+  params.side_b_apb = nil
+}
 
 -- Form params array
 for k, v in pairs(params) do

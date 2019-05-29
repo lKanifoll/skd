@@ -12,6 +12,14 @@
   $ref: './devices-uuid.yaml'
 /access_points:
   $ref: './access_points.yaml'
+/access_points/single:
+  $ref: './access_points-single.yaml'
+/access_points/single/{uuid}:
+  $ref: './access_points-single-uuid.yaml'
+/access_points/double:
+  $ref: './access_points-double.yaml'
+/access_points/double/{uuid}:
+  $ref: './access_points-double-uuid.yaml'
 /access_points/{uuid}:
   $ref: './access_points-uuid.yaml'
 /access_profiles/:
