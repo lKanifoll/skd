@@ -28,24 +28,29 @@ class Manager
 {
 public:
   Manager() = default;
-  ~Manager() = default;
+  virtual ~Manager() = default;
 
   bool Init()
   {
     return true;
   }
 
-  void Reset()
+  virtual void Reset()
   {
   }
 
-  Packet GetCommand()
+  virtual Packet GetCommand()
   {
     return Packet();
   }
 
-  void PutAnswer(const Packet& packet)
+  virtual void PutAnswer(const Packet& packet)
   {
+  }
+
+  virtual bool IsActive()
+  {
+    return false;
   }
 };
 

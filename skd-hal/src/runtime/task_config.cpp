@@ -149,6 +149,9 @@ void TaskConfig::SignalHandler(int sig)
   case SIGINT:
     printf("SIGINT signal\n");
     RootEntry::Instance()->TaskOnFlag = 0;
+    static int intCnt;
+    if (++intCnt > 2)
+      exit(0);
     break;
   case SIGHUP:
     printf("SIGNUP signal\n");

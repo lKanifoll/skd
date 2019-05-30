@@ -22,6 +22,7 @@ skd_hal_SOURCES = \
   wiegand.cpp wiegand.h \
   hw_enumerator.hpp \
   vendors.cpp vendors.h \
+  commands/template.hpp \
   commands/mkd_firmware_upgrade.hpp
 
 skd_test1_SOURCES = \
@@ -40,4 +41,5 @@ skd_test1_SOURCES = \
   wiegand.cpp wiegand.h \
   hw_enumerator.hpp \
   vendors.cpp vendors.h \
+  commands/template.hpp \
   commands/mkd_firmware_upgrade.hpp

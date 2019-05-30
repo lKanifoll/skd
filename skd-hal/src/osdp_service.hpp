@@ -36,106 +36,6 @@ namespace Osdp
 namespace Service
 {
 //-------------------------------------------------------------------------------------------------
-class AccessCtrlFwUpdater
-{
-public:
-  AccessCtrlFwUpdater(int addr)
-    : Address(addr){};
-  ~AccessCtrlFwUpdater() = default;
-
-  bool Init()
-  {
-    if (IsActive())
-      return false;
-
-    if (0) // Switch to bootloader
-    {
-      Packet newPacket;
-      newPacket.Header().ADDR = Address;
-      newPacket.Header().CTRL.CRC = 1;
-      newPacket += {char(0xEE)};
-      newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
-      std::lock_guard<std::mutex> lk(Mutex);
-      CommandList.push_back(newPacket);
-    }
-    if (1) // Erase memory
-    {
-      Packet newPacket;
-      newPacket.Header().ADDR = Address;
-      newPacket.Header().CTRL.CRC = 1;
-      newPacket += {char(0x06)};
-      newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
-      std::lock_guard<std::mutex> lk(Mutex);
-      CommandList.push_back(newPacket);
-    }
-    if (0) // program reset
-    {
-      Packet newPacket;
-      newPacket.Header().ADDR = Address;
-      newPacket.Header().CTRL.CRC = 1;
-      newPacket += {char(0x03)};
-      newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
-      std::lock_guard<std::mutex> lk(Mutex);
-      CommandList.push_back(newPacket);
-    }
-
-    return IsActive();
-  }
-
-  bool IsActive()
-  {
-    std::lock_guard<std::mutex> lk(Mutex);
-    return !CommandList.empty();
-  }
-
-  Packet& GetNextCommand()
-  {
-    std::lock_guard<std::mutex> lk(Mutex);
-    return CommandList.front();
-  }
-
-  void ParseAnswer(const Packet& packet)
-  {
-    std::lock_guard<std::mutex> lk(Mutex);
-
-    if (!packet)
-    {
-      PDEBUG("No answer. Stop the firmware update\n");
-      CommandList.clear();
-    }
-    else
-    {
-      auto REPLY = packet.REPLY();
-      auto DATA = packet.DATA();
-
-      if (RepType::ACK == static_cast<RepType>(REPLY))
-      {
-        CommandList.pop_front();
-
-        if (IsActive())
-        {
-          PDEBUG("Valid Answer. Prepare the Next command\n");
-        }
-        else
-        {
-          PDEBUG("The firmware update is complete succesfully\n");
-        }
-      }
-      else
-      {
-        PDEBUG("Invalid Answer. Stop the firmware update\n");
-        CommandList.clear();
-      }
-    }
-  }
-
-private:
-  const int Address;
-  std::list<Packet> CommandList;
-  std::mutex Mutex;
-};
-
-//-------------------------------------------------------------------------------------------------
 class Base
 {
 public:
@@ -167,8 +67,21 @@ protected:
     std::mutex Mutex;
     size_t LastActionCounter;
 
-    AccessCtrlFwUpdater FwUpdater5{5};
+    Commands::MkdFirmwareUpgrade::Manager FwUpdater5;
   } Actions = {};
+
+  std::function<void(const Packet&)> SSS = std::bind(&Base::FFF, this, std::placeholders::_1);
+
+  void FFF(const Packet& packet)
+  {
+    PDEBUG("%s:\n", __FUNCTION__);
+    Actions.FwUpdater5.PutAnswer(packet);
+    if (Actions.FwUpdater5.IsActive())
+    {
+      std::lock_guard<std::mutex> lk(Actions.Mutex);
+      Actions.List.push_back(Action(Actions.FwUpdater5.GetCommand(), SSS));
+    }
+  }
 
 private:
   Base(Base&&) = delete;
@@ -270,10 +183,11 @@ public:
     Mqtt.OnConnectCallback = std::bind(&Writer::MqttOnConnectCallback, this);
 
     SetOsdpProxyBaudrate();
-    if (Actions.FwUpdater5.Init())
+    if (Actions.FwUpdater5.Init(5))
     {
       std::lock_guard<std::mutex> lk(Actions.Mutex);
-      Actions.List.push_back(Action(Actions.FwUpdater5.GetNextCommand(), 0));
+      Packet command = Actions.FwUpdater5.GetCommand();
+      Actions.List.push_back(Action(command, SSS));
     }
   };
   virtual ~Writer()
