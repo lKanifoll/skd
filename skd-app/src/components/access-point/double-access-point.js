@@ -71,9 +71,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
                 m('option', { value: 'true', selected: this.point_.apbB }, 'Включен')
               ])
           ])
-        ]),
-
-        this.createDevicesControls()
+        ])
       ]), // card-body
       m('#confirm_delete_dialog')
     ]) // card

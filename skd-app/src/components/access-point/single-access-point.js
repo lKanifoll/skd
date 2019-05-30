@@ -79,8 +79,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
               })
             ]),
           ])
-        ),
-        this.createDevicesControls()
+        )
       ]), // card-body
       m('#confirm_delete_dialog')
     ]) // card

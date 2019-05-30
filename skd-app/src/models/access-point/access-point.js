@@ -31,9 +31,9 @@ class AccessPointModel {
 
    static get TYPES_NAMES() {
      return [
-       { type: 'DOUBLE', name: 'Двухпроходная' },
-       { type: 'SINGLE', name: 'Однопроходная' },
-       { type: 'TURNSTILE', name: 'Турникет' }
+       { type: 'double', name: 'Двухпроходная' },
+       { type: 'single', name: 'Однопроходная' },
+       { type: 'turnstile', name: 'Турникет' }
      ]
    }
 
@@ -81,7 +81,7 @@ class AccessPointModel {
   constructor(data) {
     this.data_ = data || {
       uuid: genUuid(),
-      type: 'DOUBLE',
+      type: 'double',
       name: '',
       privilege: 1,
       side_a_reader: '',
@@ -96,9 +96,9 @@ class AccessPointModel {
 
   get VIEW_CLASS() {
     switch (this.type) {
-      case 'SINGLE': return SingleAccessPoint
-      case 'DOUBLE': return DoubleAccessPoint
-      case 'TURNSTILE': return TurnstileAccessPoint
+      case 'single': return SingleAccessPoint
+      case 'double': return DoubleAccessPoint
+      case 'turnstile': return TurnstileAccessPoint
       default: return DoubleAccessPoint
     }
   }
@@ -139,11 +139,12 @@ class AccessPointModel {
   /** @type {string[]} */
   get tags() {
     let tags = []
-    if (!this.data_.side_a_terra && !this.data_.side_b_terra) {
+    if (!this.data_.side_a_terra && !this.data_.side_b_terra && !this.data_.terra) {
       tags = ['без тэга']
     } else {
       if (this.data_.side_a_terra) { tags.push(this.data_.side_a_terra) }
       if (this.data_.side_b_terra) { tags.push(this.data_.side_b_terra) }
+      if (this.data_.terra) { tags.push(this.data_.terra) }
     }
 
     return tags

@@ -38,7 +38,6 @@ redis.call('select', 1)
 for i, v in ipairs(devices) do
   local ret = checkDevice(v)
   if ret ~= 'ok' then return ret end
-  params['subdevice:'..v] = v
 end
 
 -- Attach devices

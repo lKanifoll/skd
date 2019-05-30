@@ -153,7 +153,7 @@ class AccessPointModel {
       if (sha) {
         const update = new AccessPointModel(data)
         replica.evalsha(sha, 1, this.uuid, JSON.stringify(data), JSON.stringify(update.getDevicesList()), (err, res) => {
-          if (err) { reject(new Error(`Error creating access point ${this.uuid}: ${err}`)); return }
+          if (err) { reject(new Error(`Error updating access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
               this.data_ = data
@@ -181,8 +181,8 @@ class AccessPointModel {
       if (sha) {
         const devices = this.getDevicesList()
         log.info(`Clearing devices: ${JSON.stringify(devices)}`)
-        replica.evalsha(sha, 1, this.uuid, JSON.stringify(devices), (err, res) => {
-          if (err) { reject(new Error(`Error creating access point ${this.uuid}: ${err}`)); return }
+        replica.evalsha(sha, 1, this.uuid, (err, res) => {
+          if (err) { reject(new Error(`Error deleting access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
               resolve()

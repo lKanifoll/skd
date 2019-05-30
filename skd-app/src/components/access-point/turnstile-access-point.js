@@ -128,8 +128,6 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
             })
           ])
         ])
-
-        // this.createDevicesControls()
       ]), // card-body
       m('#confirm_delete_dialog')
     ]) // card

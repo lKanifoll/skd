@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import Status from '../status'
-import AccessPointModel from '../../models/access-point'
+import AbstractAccessPointModel from '../../models/access-point/abstract-access-point'
 import ConfirmDialog from '../confirm-dialog'
 
 class AbstractAccessPoint {
@@ -46,13 +46,6 @@ class AbstractAccessPoint {
 
     this.selectedSubdev_ = null
     this.attachedSubdevs_ = []
-    this.point_.devices.forEach(id => {
-      const found = this.nonReaders_.find(subdev => subdev.id === id)
-      if (found) {
-        found.access_point = this.point_.uuid
-        this.attachedSubdevs_.push(found)
-      }
-    })
     this.nonReaders_ = this.nonReaders_.filter(device => { return device.access_point !== this.point_.uuid })
     this.buttons_ = this.readers_.filter(reader => reader.type === 'button')
     this.readers_ = this.readers_.filter(reader => reader.type === 'reader')
@@ -132,7 +125,7 @@ class AbstractAccessPoint {
         value: this.point_.type,
         oninput: m.withAttr('value', value => this.point_.type = value)
       }, [
-        AccessPointModel.TYPES_NAMES.map(dsc => {
+        AbstractAccessPointModel.TYPES_NAMES.map(dsc => {
           return m('option', { value: dsc.type, selected: this.point_.type === dsc.type }, dsc.name)
         })
       ])
@@ -196,75 +189,75 @@ class AbstractAccessPoint {
     ])
   }
 
-  createDevicesCard() {
-    if (!this.point_.devices.length) {
-      return null
-    }
+  // createDevicesCard() {
+  //   if (!this.point_.devices.length) {
+  //     return null
+  //   }
+  //
+  //   return m('.mb-4', [
+  //     m('ul.list-group', [
+  //       this.attachedSubdevs_.map(subdev => {
+  //         return [
+  //           m('li.list-group-item.d-flex.align-items-center', { key: `device_list_${subdev.id}` }, [
+  //             m('button.btn.btn-sm.btn-outline-danger.mr-3', {
+  //               type: 'button',
+  //               onclick: () => {
+  //                 this.point_.detachDevice(subdev.id)
+  //                 subdev.access_point = ''
+  //                 this.nonReaders_.push(subdev)
+  //                 this.attachedSubdevs_ = this.attachedSubdevs_.filter(item => item.id !== subdev.id)
+  //               }
+  //             }, m('i.fa.fa-trash')),
+  //             m('span.list-group-text', subdev.description),
+  //           ]),
+  //         ]
+  //       })
+  //     ])
+  //   ])
+  // }
 
-    return m('.mb-4', [
-      m('ul.list-group', [
-        this.attachedSubdevs_.map(subdev => {
-          return [
-            m('li.list-group-item.d-flex.align-items-center', { key: `device_list_${subdev.id}` }, [
-              m('button.btn.btn-sm.btn-outline-danger.mr-3', {
-                type: 'button',
-                onclick: () => {
-                  this.point_.detachDevice(subdev.id)
-                  subdev.access_point = ''
-                  this.nonReaders_.push(subdev)
-                  this.attachedSubdevs_ = this.attachedSubdevs_.filter(item => item.id !== subdev.id)
-                }
-              }, m('i.fa.fa-trash')),
-              m('span.list-group-text', subdev.description),
-            ]),
-          ]
-        })
-      ])
-    ])
-  }
+  // createDevicesSelect() {
+  //   if (!this.selectedSubdev_ && this.nonReaders_.length) {
+  //     this.selectedSubdev_ = this.nonReaders_[0]
+  //   }
+  //
+  //   return m('.input-group', [
+  //     m('.input-group-prepend', m('button.btn.btn-outline-success', {
+  //       type: 'button',
+  //       onclick: () => {
+  //         if (this.selectedSubdev_) {
+  //           this.point_.attachDevice(this.selectedSubdev_.id)
+  //           this.selectedSubdev_.access_point = this.point_.uuid
+  //           this.nonReaders_ = this.nonReaders_.filter(subdev => subdev.id !== this.selectedSubdev_.id)
+  //           this.attachedSubdevs_.push(this.selectedSubdev_)
+  //           this.selectedSubdev_ = null
+  //           if (this.nonReaders_.length) {
+  //             this.selectedSubdev_ = this.nonReaders_[0]
+  //           }
+  //         }
+  //       }
+  //     }, m('i.fa.fa-plus'))),
+  //     m('select.custom-select', { oninput: m.withAttr('value', value => {
+  //         this.selectedSubdev_ = this.nonReaders_.find(subdev => subdev.id === value)
+  //       }) },
+  //       this.nonReaders_.map(subdev => {
+  //         return m('option', { key: `non-reader-${subdev.id}`, selected: this.selectedSubdev_.id === subdev.id, value: subdev.id }, subdev.description)
+  //       })
+  //     ),
+  //   ])
+  // }
 
-  createDevicesSelect() {
-    if (!this.selectedSubdev_ && this.nonReaders_.length) {
-      this.selectedSubdev_ = this.nonReaders_[0]
-    }
-
-    return m('.input-group', [
-      m('.input-group-prepend', m('button.btn.btn-outline-success', {
-        type: 'button',
-        onclick: () => {
-          if (this.selectedSubdev_) {
-            this.point_.attachDevice(this.selectedSubdev_.id)
-            this.selectedSubdev_.access_point = this.point_.uuid
-            this.nonReaders_ = this.nonReaders_.filter(subdev => subdev.id !== this.selectedSubdev_.id)
-            this.attachedSubdevs_.push(this.selectedSubdev_)
-            this.selectedSubdev_ = null
-            if (this.nonReaders_.length) {
-              this.selectedSubdev_ = this.nonReaders_[0]
-            }
-          }
-        }
-      }, m('i.fa.fa-plus'))),
-      m('select.custom-select', { oninput: m.withAttr('value', value => {
-          this.selectedSubdev_ = this.nonReaders_.find(subdev => subdev.id === value)
-        }) },
-        this.nonReaders_.map(subdev => {
-          return m('option', { key: `non-reader-${subdev.id}`, selected: this.selectedSubdev_.id === subdev.id, value: subdev.id }, subdev.description)
-        })
-      ),
-    ])
-  }
-
-  createDevicesControls() {
-    return m('div', [
-      this.point_.devices.length ? m('h6.card-title', 'Устройства') : m(''),
-
-      // Non-reader devices
-      this.createDevicesCard(),
-
-      // Add non-reader device
-      this.createDevicesSelect()
-    ])
-  }
+  // createDevicesControls() {
+  //   return m('div', [
+  //     this.point_.devices.length ? m('h6.card-title', 'Устройства') : m(''),
+  //
+  //     // Non-reader devices
+  //     this.createDevicesCard(),
+  //
+  //     // Add non-reader device
+  //     this.createDevicesSelect()
+  //   ])
+  // }
 
   view() {
     return m('div')

@@ -1,6 +1,6 @@
 'use strict'
 import m from 'mithril'
-import AccessPointModel from '../models/access-point'
+import AccessPointsLoader from '../models/access-point/access-points-loader'
 import uuid from 'uuid/v1'
 
 export default class TerritoryList {
@@ -14,7 +14,7 @@ export default class TerritoryList {
   }
 
   oncreate() {
-    AccessPointModel.loadAll()
+    AccessPointsLoader.loadAll()
       .then(points => {
         points.forEach(point => {
           point.tags.forEach(tag => {

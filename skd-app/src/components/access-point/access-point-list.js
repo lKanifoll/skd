@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
-import AccessPointModel from '../../models/access-point'
-import AccessPointEdit from './access-point-edit'
+import AccessPointsLoader from '../../models/access-point/access-points-loader'
+import SingleAccessPointModel from '../../models/access-point/single-access-point'
 import DeviceModel from '../../models/device'
 import Status from '../status'
 
@@ -13,7 +13,7 @@ export default class AccessPointList {
 
     this.filter_ = ''
     this.filteredPoints_ = []
-    this.newPoint_ = new AccessPointModel()
+    this.newPoint_ = new SingleAccessPointModel()
 
     this.status_ = new Status()
   }
@@ -50,7 +50,7 @@ export default class AccessPointList {
   oncreate() {
     m.mount(document.getElementById('ap_list_status_container'), this.status_)
 
-    AccessPointModel.loadAll()
+    AccessPointsLoader.loadAll()
       .then(points => {
         this.points_ = points
         if (!points.length) {
@@ -78,7 +78,7 @@ export default class AccessPointList {
 
   onAccessPointCreated() {
     this.points_.push(this.newPoint_)
-    this.newPoint_ = new AccessPointModel()
+    this.newPoint_ = new SingleAccessPointModel()
     this.drawPoints()
   }
 

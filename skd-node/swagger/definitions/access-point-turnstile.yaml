@@ -21,7 +21,7 @@ properties:
     maxLength: 36
   type:
     type: string
-    enum: [double]
+    enum: [turnstile]
   name:
     type: string
     minLength: 1

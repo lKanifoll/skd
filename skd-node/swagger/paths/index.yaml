@@ -20,6 +20,10 @@
   $ref: './access_points-double.yaml'
 /access_points/double/{uuid}:
   $ref: './access_points-double-uuid.yaml'
+/access_points/turnstile:
+  $ref: './access_points-turnstile.yaml'
+/access_points/turnstile/{uuid}:
+  $ref: './access_points-turnstile-uuid.yaml'
 /access_points/{uuid}:
   $ref: './access_points-uuid.yaml'
 /access_profiles/:

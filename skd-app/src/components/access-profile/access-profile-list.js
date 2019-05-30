@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import AccessProfileModel from '../../models/access-profile'
-import AccessPointModel from '../../models/access-point'
+import AccessPointsLoader from '../../models/access-point/access-points-loader'
 import ScheduleModel from '../../models/schedule'
 import Status from '../status'
 import AccessProfileEdit from './access-profile-edit'
@@ -59,7 +59,7 @@ export default class AccessProfileList {
   oncreate() {
     m.mount(document.getElementById('profile_list_status_container'), this.status_)
 
-    AccessPointModel.loadAll()
+    AccessPointsLoader.loadAll()
       .then(points => {
         this.points_ = points
         return ScheduleModel.loadAll()

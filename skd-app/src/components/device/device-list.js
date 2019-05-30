@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import DeviceModel from '../../models/device'
-import AccessPointModel from '../../models/access-point'
+import AccessPointsLoader from '../../models/access-point/access-points-loader'
 import InfoModel from '../../models/info'
 import Status from '../status'
 
@@ -91,7 +91,7 @@ export default class DeviceList {
     InfoModel.load()
       .then(info => {
         this.info_ = info
-        return AccessPointModel.loadAll()
+        return AccessPointsLoader.loadAll()
       })
       .then(points => {
         points.forEach(point => { this.points_.set(point.uuid, point.name) })

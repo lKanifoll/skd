@@ -8,7 +8,7 @@ const should = chai.should()
 const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
-const uuid = require('uuid/v1')
+const genUuid = require('uuid/v1')
 const fs = require('fs')
 
 chai.use(chaiHttp)
@@ -21,19 +21,30 @@ replica.on('error', err => { log.error(`Redis replica error: ${err}`) })
 
 const testDevice1 = {
   name: 'test device 1',
-  uuid: uuid(),
+  uuid: genUuid(),
   controller: config.serial,
   address: '0x12',
   subdevices: [{
     name: 'reader 0x1',
     address: '0x1',
     type: 'reader',
+    access_point: '',
+
+  }, {
+    name: 'button 0x2',
+    address: '0x2',
+    type: 'reader',
+    access_point: ''
+  }, {
+    name: 'lock 0x3',
+    address: '0x3',
+    type: 'lock',
     access_point: ''
   }]
 }
 
 const testDevice2 = {
-  uuid: uuid(),
+  uuid: genUuid(),
   name: 'test device 2',
   controller: config.serial,
   address: '0x21',
@@ -53,32 +64,92 @@ const testDevice2 = {
  ]
 }
 
-const testPoint = {
-  uuid: uuid(),
+const testDoublePoint = {
+  uuid: genUuid(),
   name: 'Дверь в туалет',
-  type: 'SINGLE',
+  type: 'double',
   privilege: 1,
   side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
   side_b_reader: `${testDevice2.uuid}:${testDevice2.subdevices[0].address}`,
-  side_a_terra: 'Офис',
+  side_a_terra: '1 этаж',
   side_b_terra: 'Туалет',
   side_a_apb: true,
   side_b_apb: false,
-  devices: [`${testDevice2.uuid}:${testDevice2.subdevices[1].address}`]
+  lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
+  open_sensor: ''
 }
 
-const update = {
-  uuid: testPoint.uuid,
+const updateDoublePoint = {
+  uuid: testDoublePoint.uuid,
   name: 'Дверь из проходной в офис',
-  type: 'DOUBLE',
+  type: 'double',
   privilege: 2,
-  side_a_reader: testPoint.side_b_reader,
-  side_b_reader: testPoint.side_a_reader,
+  side_a_reader: testDoublePoint.side_b_reader,
+  side_b_reader: testDoublePoint.side_a_reader,
   side_a_terra: 'Офис',
   side_b_terra: 'Проходная',
   side_a_apb: false,
   side_b_apb: true,
-  devices: []
+  lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
+  open_sensor: ''
+}
+
+const testSinglePoint = {
+  uuid: genUuid(),
+  name: 'Кабинет 1',
+  type: 'single',
+  privilege: 1,
+  terra: '1 этаж',
+  reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
+  button: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
+  lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
+  open_sensor: ''
+}
+
+const updateSinglePoint = {
+  uuid: testSinglePoint.uuid,
+  name: 'Кабинет 2',
+  type: 'single',
+  privilege: 2,
+  terra: '1 этаж',
+  reader: `${testDevice2.uuid}:${testDevice1.subdevices[0].address}`,
+  button: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
+  lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
+  open_sensor: ''
+}
+
+const testTurnstilePoint = {
+  uuid: genUuid(),
+  name: 'Проходная',
+  type: 'turnstile',
+  privilege: 1,
+  side_a_terra: 'Улица',
+  side_b_terra: '1 этаж',
+  side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
+  side_b_reader: `${testDevice2.uuid}:${testDevice2.subdevices[0].address}`,
+  side_a_apb: true,
+  side_b_apb: false,
+  side_a_lock: `${testDevice1.uuid}:${testDevice1.subdevices[2].address}`,
+  side_b_lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
+  side_a_open_sensor: '',
+  side_b_open_sensor: ''
+}
+
+const updateTurnstilePoint = {
+  uuid: testTurnstilePoint.uuid,
+  name: 'Проходная',
+  type: 'turnstile',
+  privilege: 2,
+  side_a_terra: 'Улица',
+  side_b_terra: '1 этаж',
+  side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
+  side_b_reader: `${testDevice2.uuid}:${testDevice2.subdevices[0].address}`,
+  side_a_apb: true,
+  side_b_apb: true,
+  side_a_lock: `${testDevice1.uuid}:${testDevice1.subdevices[2].address}`,
+  side_b_lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
+  side_a_open_sensor: '',
+  side_b_open_sensor: ''
 }
 
 function writeDevice(device) {
@@ -126,8 +197,10 @@ describe('access_points', () => {
     })
   })
 
-  it('sould add new access point on /api/v1/access_points POST', done => {
-    chai.request(server).post('/api/v1/access_points').send(testPoint).end((err, res) => {
+  // --------------------------- DOUBLE ACCESS POINT ---------------------------
+
+  it('sould add new double access point on /api/v1/access_points/double POST', done => {
+    chai.request(server).post('/api/v1/access_points/double').send(testDoublePoint).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(201)
@@ -147,13 +220,13 @@ describe('access_points', () => {
       res.should.json
       res.body.should.be.a('array')
       res.body.length.should.equal(1)
-      res.body[0].should.deep.equal(testPoint)
+      res.body[0].should.deep.equal(testDoublePoint)
       done()
     })
   })
 
-  it('should modify access point on /api/v1/access_points/<UUID> PUT', done => {
-    chai.request(server).put(`/api/v1/access_points/${testPoint.uuid}`).send(update).end((err, res) => {
+  it('should modify double access point on /api/v1/access_points/double/<UUID> PUT', done => {
+    chai.request(server).put(`/api/v1/access_points/double/${testDoublePoint.uuid}`).send(updateDoublePoint).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -166,19 +239,153 @@ describe('access_points', () => {
   })
 
   it('should get access point on /api/v1/access_points/<UUID> GET', done => {
-    chai.request(server).get(`/api/v1/access_points/${testPoint.uuid}`).end((err, res) => {
+    chai.request(server).get(`/api/v1/access_points/${updateDoublePoint.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
       res.should.json
       res.body.should.be.a('object')
-      res.body.should.deep.equal(update)
+      res.body.should.deep.equal(updateDoublePoint)
       done()
     })
   })
 
-  it('should delete access point on /api/v1/access_points/<UUID> DELETE', done => {
-    chai.request(server).delete(`/api/v1/access_points/${testPoint.uuid}`).end((err, res) => {
+  it('should delete double access point on /api/v1/access_points/<UUID> DELETE', done => {
+    chai.request(server).delete(`/api/v1/access_points/${testDoublePoint.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+
+  // --------------------------- SINGLE ACCESS POINT ---------------------------
+
+  it('sould add new single access point on /api/v1/access_points/single POST', done => {
+    chai.request(server).post('/api/v1/access_points/single').send(testSinglePoint).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(201)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('sould get all access points on /api/v1/access_points GET', done => {
+    chai.request(server).get('/api/v1/access_points').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.deep.equal(testSinglePoint)
+      done()
+    })
+  })
+
+  it('should modify single access point on /api/v1/access_points/single/<UUID> PUT', done => {
+    chai.request(server).put(`/api/v1/access_points/single/${testSinglePoint.uuid}`).send(updateSinglePoint).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get access point on /api/v1/access_points/<UUID> GET', done => {
+    chai.request(server).get(`/api/v1/access_points/${updateSinglePoint.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.deep.equal(updateSinglePoint)
+      done()
+    })
+  })
+
+  it('should delete single access point on /api/v1/access_points/<UUID> DELETE', done => {
+    chai.request(server).delete(`/api/v1/access_points/${testSinglePoint.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+
+  // --------------------------- TURNSTILE ACCESS POINT ---------------------------
+
+  it('sould add new turnstile access point on /api/v1/access_points/turnstile POST', done => {
+    chai.request(server).post('/api/v1/access_points/turnstile').send(testTurnstilePoint).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(201)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('sould get all access points on /api/v1/access_points GET', done => {
+    chai.request(server).get('/api/v1/access_points').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.deep.equal(testTurnstilePoint)
+      done()
+    })
+  })
+
+  it('should modify turnstile access point on /api/v1/access_points/turnstile/<UUID> PUT', done => {
+    chai.request(server).put(`/api/v1/access_points/turnstile/${testTurnstilePoint.uuid}`).send(updateTurnstilePoint).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get access point on /api/v1/access_points/<UUID> GET', done => {
+    chai.request(server).get(`/api/v1/access_points/${updateTurnstilePoint.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.deep.equal(updateTurnstilePoint)
+      done()
+    })
+  })
+
+  it('should delete turnstile access point on /api/v1/access_points/<UUID> DELETE', done => {
+    chai.request(server).delete(`/api/v1/access_points/${testTurnstilePoint.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
