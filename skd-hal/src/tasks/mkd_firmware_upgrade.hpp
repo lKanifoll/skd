@@ -10,10 +10,11 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
-#include "commands/template.hpp"
+#include "tasks/template.hpp"
 #include "osdp_common.h"
 #include "runtime/task_config.h"
 
+#include <functional>
 #include <list>
 #include <mutex>
 
@@ -23,13 +24,20 @@
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
-namespace Commands
+namespace Task
 {
 namespace MkdFirmwareUpgrade
 {
 //-------------------------------------------------------------------------------------------------
 class Manager : public Template::Manager
 {
+public:
+  struct ListEntry
+  {
+    Packet Command;
+    size_t DelayMs = 0;
+  };
+
 public:
   Manager() = default;
   virtual ~Manager() = default;
@@ -148,7 +156,7 @@ private:
 
 //-------------------------------------------------------------------------------------------------
 } // namespace MkdFirmwareUpgrade
-} // namespace Commands
+} // namespace Task
 } // namespace Osdp
 
 //-------------------------------------------------------------------------------------------------

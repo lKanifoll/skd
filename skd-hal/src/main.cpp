@@ -49,7 +49,6 @@ int main(int argc, char** argv)
   /* Create the list of OSDP devices
    */
   DevicePollEnumerator DevicePollEnum;
-  // DevicePollEnum.Init(jsonChannelConfig.get("deviceList", Json::Value()));
   DevicePollEnum.Init();
   if (DevicePollEnum.Empty())
   {
@@ -73,37 +72,29 @@ int main(int argc, char** argv)
 
   /* Init OSDP protocol layers
    */
-  Osdp::Link::Reader<trInputBuffer> OsdpLinkReader;
-  Osdp::Link::Writer OsdpLinkWriter;
-  Osdp::BindInput(SerialPortInst, OsdpLinkReader);
-  Osdp::BindOutput(OsdpLinkWriter, SerialPortInst);
+  Osdp::Link::Reader<trInputBuffer> OsdpLinkLayerReader;
+  Osdp::Link::Writer OsdpLinkLayerWriter;
+  Osdp::BindInput(SerialPortInst, OsdpLinkLayerReader);
+  Osdp::BindOutput(OsdpLinkLayerWriter, SerialPortInst);
 
-  Osdp::Transport::Common OsdpTransportCommon;
-  Osdp::Transport::Reader& OsdpTransportReader = OsdpTransportCommon;
-  Osdp::Transport::Writer& OsdpTransportWriter = OsdpTransportCommon;
-  Osdp::BindInput(OsdpLinkReader, OsdpTransportReader);
-  Osdp::BindOutput(OsdpTransportWriter, OsdpLinkWriter);
+  Osdp::Transport::Common OsdpTransportLayer;
+  Osdp::BindInput(OsdpLinkLayerReader, OsdpTransportLayer);
+  Osdp::BindOutput(OsdpTransportLayer, OsdpLinkLayerWriter);
 
-  Osdp::Command::Common OsdpCommandCommon;
-  Osdp::Command::Reader& OsdpCommandReader = OsdpCommandCommon;
-  Osdp::Command::Writer& OsdpCommandWriter = OsdpCommandCommon;
-  Osdp::BindInput(OsdpTransportReader, OsdpCommandReader);
-  Osdp::BindOutput(OsdpCommandWriter, OsdpTransportWriter);
+  Osdp::Command::Common OsdpCommandLayer;
+  Osdp::BindInput(OsdpTransportLayer, OsdpCommandLayer);
+  Osdp::BindOutput(OsdpCommandLayer, OsdpTransportLayer);
 
-  Osdp::Application::Common OsdpApplicationCommon;
-  Osdp::Application::Reader& OsdpApplicationReader = OsdpApplicationCommon;
-  Osdp::Application::Writer& OsdpApplicationWriter = OsdpApplicationCommon;
-  Osdp::BindInput(OsdpCommandReader, OsdpApplicationReader);
-  Osdp::BindOutput(OsdpApplicationWriter, OsdpCommandWriter);
+  Osdp::Application::Common OsdpApplicationLayer;
+  Osdp::BindInput(OsdpCommandLayer, OsdpApplicationLayer);
+  Osdp::BindOutput(OsdpApplicationLayer, OsdpCommandLayer);
 
-  Osdp::Service::Common OsdpServiceCommon;
-  Osdp::Service::Reader& OsdpServiceReader = OsdpServiceCommon;
-  Osdp::Service::Writer& OsdpServiceWriter = OsdpServiceCommon;
-  Osdp::BindInput(OsdpApplicationReader, OsdpServiceReader);
-  Osdp::BindOutput(OsdpServiceWriter, OsdpApplicationWriter);
+  Osdp::Service::Common OsdpServiceLayer;
+  Osdp::BindInput(OsdpApplicationLayer, OsdpServiceLayer);
+  Osdp::BindOutput(OsdpServiceLayer, OsdpApplicationLayer);
 
-  auto& OsdpTopLayerReader = OsdpServiceReader;
-  auto& OsdpTopLayerWriter = OsdpServiceWriter;
+  auto& OsdpTopLayerReader = OsdpServiceLayer;
+  auto& OsdpTopLayerWriter = OsdpServiceLayer;
 
   DeviceSearchEnumerator DeviceSearchEnum;
 

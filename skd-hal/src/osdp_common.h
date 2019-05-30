@@ -12,8 +12,8 @@
 #include "osdp_packet.hpp"
 
 #include <functional>
-#include <type_traits>
 #include <string>
+#include <type_traits>
 
 #include <cstdint>
 

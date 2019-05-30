@@ -10,10 +10,10 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
-#include "commands/mkd_firmware_upgrade.hpp"
 #include "mqtt_client.hpp"
 #include "osdp_common.h"
 #include "runtime/task_config.h"
+#include "tasks/mkd_firmware_upgrade.hpp"
 #include "vendors.h"
 #include "wiegand.h"
 
@@ -23,6 +23,7 @@
 #include <list>
 #include <mutex>
 #include <string>
+#include <thread>
 
 #include <cinttypes>
 #include <cstring>
@@ -64,22 +65,32 @@ protected:
   struct
   {
     std::list<Action> List;
-    std::mutex Mutex;
+    std::recursive_mutex Mutex;
     size_t LastActionCounter;
 
-    Commands::MkdFirmwareUpgrade::Manager FwUpdater5;
+    Task::MkdFirmwareUpgrade::Manager FwUpdater5;
   } Actions = {};
 
-  std::function<void(const Packet&)> SSS = std::bind(&Base::FFF, this, std::placeholders::_1);
-
-  void FFF(const Packet& packet)
+  std::function<void(const Packet&)> ParseAnswerHandler =
+      std::bind(&Base::__ParseAnswerHandler, this, std::placeholders::_1);
+  void __ParseAnswerHandler(const Packet& packet)
   {
     PDEBUG("%s:\n", __FUNCTION__);
     Actions.FwUpdater5.PutAnswer(packet);
     if (Actions.FwUpdater5.IsActive())
     {
-      std::lock_guard<std::mutex> lk(Actions.Mutex);
-      Actions.List.push_back(Action(Actions.FwUpdater5.GetCommand(), SSS));
+      auto run = [&]() {
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+        Packet command = Actions.FwUpdater5.GetCommand();
+        if (command)
+        {
+          std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+          Actions.List.push_back(Action(command, ParseAnswerHandler));
+        }
+      };
+
+      std::thread thrd(run);
+      thrd.detach();
     }
   }
 
@@ -101,7 +112,7 @@ public:
   {
     if (1)
     {
-      std::lock_guard<std::mutex> lk(Actions.Mutex);
+      std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       if (Actions.LastActionCounter)
       {
         if (!packet)
@@ -183,12 +194,6 @@ public:
     Mqtt.OnConnectCallback = std::bind(&Writer::MqttOnConnectCallback, this);
 
     SetOsdpProxyBaudrate();
-    if (Actions.FwUpdater5.Init(5))
-    {
-      std::lock_guard<std::mutex> lk(Actions.Mutex);
-      Packet command = Actions.FwUpdater5.GetCommand();
-      Actions.List.push_back(Action(command, SSS));
-    }
   };
   virtual ~Writer()
   {
@@ -202,9 +207,19 @@ public:
     if (!packet)
       return;
 
+    /*if (Actions.FwUpdater5.Init(5))
+    {
+      Packet command = Actions.FwUpdater5.GetCommand();
+      if (command)
+      {
+        std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+        Actions.List.push_back(Action(command, ParseAnswerHandler));
+      }
+    }*/
+
     if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL))
     {
-      std::lock_guard<std::mutex> lk(Actions.Mutex);
+      std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       if (!Actions.List.empty())
       {
         if (ExternalWriterCallback)
@@ -267,7 +282,7 @@ protected:
     newPacket += {br[0], br[1], br[2], br[3]};
     newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
-    std::lock_guard<std::mutex> lk(Actions.Mutex);
+    std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
     Actions.List.push_back(Action(newPacket));
   }
 
