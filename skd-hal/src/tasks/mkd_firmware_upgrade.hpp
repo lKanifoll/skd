@@ -75,65 +75,82 @@ protected:
     {
       if (IsActive())
       {
-        if (0) // Switch to bootloader
-        {
-          Packet newPacket;
-          newPacket.Header().ADDR = Address;
-          newPacket.Header().CTRL.CRC = 1;
-          newPacket += {char(0xEE)};
-          newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
-        }
-        if (0) // Erase memory
-        {
-          Packet newPacket;
-          newPacket.Header().ADDR = Address;
-          newPacket.Header().CTRL.CRC = 1;
-          newPacket += {char(0x06)};
-          newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
-        }
-        if (1) // program reset
-        {
-          Packet packet;
-          packet.Header().ADDR = Address;
-          packet.Header().CTRL.CRC = 1;
-          packet += {char(0x03)};
-          packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
-
-          SendCommand(packet);
-          packet = ReceiveAnswer(1000);
-
-          if (CheckAck(packet))
-          {
-            PDEBUG("---------------------------------\n");
-          }
-        }
-
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-
-        if (1) // program reset
-        {
-          Packet packet;
-          packet.Header().ADDR = Address;
-          packet.Header().CTRL.CRC = 1;
-          packet += {char(0x03)};
-          packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
-
-          SendCommand(packet);
-          packet = ReceiveAnswer(1000);
-
-          if (CheckAck(packet))
-          {
-            PDEBUG("---------------------------------\n");
-          }
-        }
-
         ActiveFlag = false;
+
+        auto f = [&]() {
+          /*if (CmdSwitchToBootloader())
+          {
+            PDEBUG("CmdSwitchToBootloader complete\n");
+            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+          }
+          else
+          {
+            PDEBUG("CmdSwitchToBootloader failed\n");
+          }*/
+
+          /*if (CmdEraseMemory())
+          {
+            PDEBUG("CmdEraseMemory complete\n");
+            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+          }
+          else
+          {
+            PDEBUG("CmdEraseMemory failed\n");
+            return;
+          }*/
+
+          if (!CmdProgramReset())
+          {
+            PDEBUG("CmdProgramReset failed\n");
+            return;
+          }
+
+          PDEBUG("Firmware upgrade was completed\n");
+        };
+
+        f();
       }
       std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
   }
 
 private:
+  bool CmdSwitchToBootloader()
+  {
+    Packet packet;
+    packet.Header().ADDR = Address;
+    packet.Header().CTRL.CRC = 1;
+    packet += {char(0xEE)};
+    packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+    SendCommand(packet);
+    return CheckAck(ReceiveAnswer(1000));
+  }
+
+  bool CmdEraseMemory()
+  {
+    Packet packet;
+    packet.Header().ADDR = Address;
+    packet.Header().CTRL.CRC = 1;
+    packet += {char(0x06)};
+    packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+    SendCommand(packet);
+    return CheckAck(ReceiveAnswer(1000));
+  }
+
+  bool CmdProgramReset()
+  {
+    Packet packet;
+    packet.Header().ADDR = Address;
+    packet.Header().CTRL.CRC = 1;
+    packet += {char(0x03)};
+    packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+    SendCommand(packet);
+    return CheckAck(ReceiveAnswer(1000));
+  }
+
   bool CheckAck(const Packet& packet)
   {
     return packet ? RepType::ACK == static_cast<RepType>(packet.REPLY()) : false;

@@ -19,7 +19,7 @@
 #include <cstring>
 
 //-------------------------------------------------------------------------------------------------
-#define PDEBUG printf
+#define PDEBUG // printf
 
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
@@ -90,7 +90,7 @@ public:
     {
     case RepType::NAK:
     case RepType::BUSY:
-      printf("Bad reply:\n");
+      PDEBUG("Bad reply:\n");
       packet.print();
       return RunExternalParser(Packet());
     default:
