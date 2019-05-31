@@ -37,7 +37,7 @@ public:
     return true;
   }
 
-  virtual void Reset()
+  void Reset()
   {
   }
 
@@ -52,14 +52,40 @@ public:
 
   virtual bool IsActive()
   {
+    return true;
+  }
+
+  operator bool()
+  {
+    return IsActive();
+  }
+
+public:
+  bool __GetCommand(Packet& packet)
+  {
+    PDEBUG("%s:\n", __FUNCTION__);
+    if (IoData.Sended.ok)
+    {
+      IoData.Sended.ok = 0;
+      packet = IoData.Sended.packet;
+      return true;
+    }
     return false;
+  }
+
+  void __PutAnswer(const Packet& packet)
+  {
+    PDEBUG("%s:\n", __FUNCTION__);
+    IoData.Received.packet = packet;
+    IoData.Received.ok = 1;
   }
 
 protected:
   void SendCommand(Packet& packet)
   {
-    Base.Sended.packet = packet;
-    Base.Sended.ok = 1;
+    IoData.Sended.packet = packet;
+    IoData.Sended.ok = 1;
+    IoData.Received.ok = 0;
   }
 
   Packet ReceiveAnswer(int timeoutMs)
@@ -67,8 +93,12 @@ protected:
     const int deltaMs = 2;
     do
     {
-      if (Base.Received.ok)
-        return Base.Received.packet;
+#pragma message "Change the code to use conditional variable"
+      if (IoData.Received.ok)
+      {
+        IoData.Received.ok = 0;
+        return IoData.Received.packet;
+      }
 
       timeoutMs -= deltaMs;
       std::this_thread::sleep_for(std::chrono::milliseconds(deltaMs));
@@ -78,21 +108,34 @@ protected:
   }
 
 protected:
-  bool __GetCommand(Packet& packet)
+  void StartBackgroundThread()
   {
-    if (Base.Sended.ok)
-    {
-      Base.Sended.ok = 0;
-      packet = Base.Sended.packet;
-      return true;
-    }
-    return false;
+    StopBackgroundThread();
+
+    BackgroundThread.Run = 1;
+    BackgroundThread.Handler = std::thread(std::bind(&Manager::BackgroundProcess, this));
   }
 
-  void __PutAnswer(Packet& packet)
+  void StopBackgroundThread()
   {
-    Base.Received.packet = packet;
-    Base.Received.ok = 1;
+    if (BackgroundThread.Handler.joinable())
+    {
+      BackgroundThread.Run = 0;
+      BackgroundThread.Handler.join();
+    }
+  }
+
+  virtual void BackgroundProcess()
+  {
+    while (BackgroundProcessOn())
+    {
+      std::this_thread::sleep_for(std::chrono::seconds(1));
+    }
+  }
+
+  int BackgroundProcessOn()
+  {
+    return BackgroundThread.Run;
   }
 
 private:
@@ -108,8 +151,14 @@ private:
       int ok;
       Packet packet;
     } Received;
-  } Base = {};
-};
+  } IoData = {};
+
+  struct
+  {
+    std::thread Handler;
+    int Run = 0;
+  } BackgroundThread;
+}; // namespace Template
 
 //-------------------------------------------------------------------------------------------------
 } // namespace Template

@@ -76,22 +76,7 @@ protected:
   void __ParseAnswerHandler(const Packet& packet)
   {
     PDEBUG("%s:\n", __FUNCTION__);
-    Actions.FwUpdater5.PutAnswer(packet);
-    if (Actions.FwUpdater5.IsActive())
-    {
-      auto run = [&]() {
-        std::this_thread::sleep_for(std::chrono::seconds(1));
-        Packet command = Actions.FwUpdater5.GetCommand();
-        if (command)
-        {
-          std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
-          Actions.List.push_back(Action(command, ParseAnswerHandler));
-        }
-      };
-
-      std::thread thrd(run);
-      thrd.detach();
-    }
+    Actions.FwUpdater5.__PutAnswer(packet);
   }
 
 private:
@@ -194,6 +179,7 @@ public:
     Mqtt.OnConnectCallback = std::bind(&Writer::MqttOnConnectCallback, this);
 
     SetOsdpProxyBaudrate();
+    Actions.FwUpdater5.Init(5);
   };
   virtual ~Writer()
   {
@@ -207,15 +193,14 @@ public:
     if (!packet)
       return;
 
-    /*if (Actions.FwUpdater5.Init(5))
     {
-      Packet command = Actions.FwUpdater5.GetCommand();
-      if (command)
+      Packet command;
+      if (Actions.FwUpdater5.__GetCommand(command))
       {
         std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
         Actions.List.push_back(Action(command, ParseAnswerHandler));
       }
-    }*/
+    }
 
     if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL))
     {

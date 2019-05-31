@@ -312,7 +312,7 @@ private:
     }
 
     const char prefix = 0xFF;
-    ExternalWriterCallback(&prefix, 1);
+    //ExternalWriterCallback(&prefix, 1);
     ExternalWriterCallback(data, size);
     ExternalWriterCallback(trailer.data, trailer.size);
   }

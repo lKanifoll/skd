@@ -10,13 +10,12 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
-#include "tasks/template.hpp"
 #include "osdp_common.h"
 #include "runtime/task_config.h"
+#include "tasks/template.hpp"
 
 #include <functional>
-#include <list>
-#include <mutex>
+#include <thread>
 
 //-------------------------------------------------------------------------------------------------
 #define PDEBUG printf
@@ -39,119 +38,110 @@ public:
   };
 
 public:
-  Manager() = default;
-  virtual ~Manager() = default;
+  Manager()
+  {
+    StartBackgroundThread();
+  };
+  ~Manager() override
+  {
+    StopBackgroundThread();
+  };
 
-  bool Init(int Address)
+  bool Init(int addr)
   {
     PDEBUG("%s:\n", __FUNCTION__);
+
     if (IsActive())
       return false;
 
-    if (0) // Switch to bootloader
-    {
-      Packet newPacket;
-      newPacket.Header().ADDR = Address;
-      newPacket.Header().CTRL.CRC = 1;
-      newPacket += {char(0xEE)};
-      newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
-      std::lock_guard<std::mutex> lk(Commands.Mutex);
-      Commands.List.push_back(newPacket);
-    }
-    if (0) // Erase memory
-    {
-      Packet newPacket;
-      newPacket.Header().ADDR = Address;
-      newPacket.Header().CTRL.CRC = 1;
-      newPacket += {char(0x06)};
-      newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
-      std::lock_guard<std::mutex> lk(Commands.Mutex);
-      Commands.List.push_back(newPacket);
-    }
-    if (1) // program reset
-    {
-      Packet newPacket;
-      newPacket.Header().ADDR = Address;
-      newPacket.Header().CTRL.CRC = 1;
-      newPacket += {char(0x03)};
-      newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
-      std::lock_guard<std::mutex> lk(Commands.Mutex);
-      Commands.List.push_back(newPacket);
-    }
-
-    Commands.AllowGetCmd = IsActive();
-    return Commands.AllowGetCmd;
+    ActiveFlag = true;
+    Address = addr;
   }
 
-  void Reset() override
+  void Reset()
   {
     PDEBUG("%s:\n", __FUNCTION__);
-    std::lock_guard<std::mutex> lk(Commands.Mutex);
-    Commands.List.clear();
   }
 
-  Packet GetCommand() override
+  bool IsActive() override
   {
-    PDEBUG("%s:\n", __FUNCTION__);
-    Packet packet;
-
-    std::lock_guard<std::mutex> lk(Commands.Mutex);
-    if (Commands.AllowGetCmd && !Commands.List.empty())
-    {
-      std::swap(packet, Commands.List.front());
-      Commands.List.pop_front();
-      Commands.AllowGetCmd = false;
-    }
-
-    return packet;
+    return ActiveFlag;
   }
 
-  void PutAnswer(const Packet& packet) override
+protected:
+  virtual void BackgroundProcess() override
   {
-    PDEBUG("%s:\n", __FUNCTION__);
-    if (!packet)
+    while (BackgroundProcessOn())
     {
-      PDEBUG("No answer. Stop the firmware update\n");
-      Reset();
-    }
-    else
-    {
-      auto REPLY = packet.REPLY();
-      auto DATA = packet.DATA();
-
-      if (RepType::ACK == static_cast<RepType>(REPLY))
+      if (IsActive())
       {
-        Commands.AllowGetCmd = IsActive();
-        if (Commands.AllowGetCmd)
+        if (0) // Switch to bootloader
         {
-          PDEBUG("Valid Answer. Prepare the Next command\n");
+          Packet newPacket;
+          newPacket.Header().ADDR = Address;
+          newPacket.Header().CTRL.CRC = 1;
+          newPacket += {char(0xEE)};
+          newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
         }
-        else
+        if (0) // Erase memory
         {
-          PDEBUG("The firmware update is complete succesfully\n");
+          Packet newPacket;
+          newPacket.Header().ADDR = Address;
+          newPacket.Header().CTRL.CRC = 1;
+          newPacket += {char(0x06)};
+          newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
         }
-      }
-      else
-      {
-        PDEBUG("Invalid Answer. Stop the firmware update\n");
-        Reset();
-      }
-    }
-  }
+        if (1) // program reset
+        {
+          Packet packet;
+          packet.Header().ADDR = Address;
+          packet.Header().CTRL.CRC = 1;
+          packet += {char(0x03)};
+          packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
-  bool IsActive()
-  {
-    std::lock_guard<std::mutex> lk(Commands.Mutex);
-    return !Commands.List.empty();
+          SendCommand(packet);
+          packet = ReceiveAnswer(1000);
+
+          if (CheckAck(packet))
+          {
+            PDEBUG("---------------------------------\n");
+          }
+        }
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+
+        if (1) // program reset
+        {
+          Packet packet;
+          packet.Header().ADDR = Address;
+          packet.Header().CTRL.CRC = 1;
+          packet += {char(0x03)};
+          packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+          SendCommand(packet);
+          packet = ReceiveAnswer(1000);
+
+          if (CheckAck(packet))
+          {
+            PDEBUG("---------------------------------\n");
+          }
+        }
+
+        ActiveFlag = false;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
   }
 
 private:
-  struct
+  bool CheckAck(const Packet& packet)
   {
-    std::list<Packet> List;
-    std::mutex Mutex;
-    bool AllowGetCmd;
-  } Commands = {};
+    return packet ? RepType::ACK == static_cast<RepType>(packet.REPLY()) : false;
+  }
+
+private:
+  bool ActiveFlag = false;
+  int Address = -1;
 };
 
 //-------------------------------------------------------------------------------------------------

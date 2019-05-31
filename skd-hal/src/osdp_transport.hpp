@@ -85,7 +85,7 @@ public:
 
     if (packet.Header().ADDR == State.LastWriteHeader.ADDR)
     {
-      if (packet.Header().CTRL.SQN == State.LastWriteHeader.CTRL.SQN)
+      if (1 || packet.Header().CTRL.SQN == State.LastWriteHeader.CTRL.SQN)
       {
         State.LastWriteHeader = {};
         PDEBUG("Last write packet reply is received\n");
