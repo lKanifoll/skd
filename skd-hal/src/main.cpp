@@ -52,7 +52,7 @@ int main(int argc, char** argv)
   DevicePollEnum.Init();
   if (DevicePollEnum.Empty())
   {
-    fprintf(stderr, "Not found any device in the configuration\n");
+    Message(ml::error, "Not found any device in the configuration\n");
     exit(1);
   }
 
@@ -66,7 +66,7 @@ int main(int argc, char** argv)
   SerialPort<spInputBuffer> SerialPortInst;
   if (0 != SerialPortInst.Start(jsonSerialPortConfig))
   {
-    fprintf(stderr, "Serial port configuration failed\n");
+    Message(ml::error, "Serial port configuration failed\n");
     exit(1);
   }
 
@@ -112,7 +112,7 @@ int main(int argc, char** argv)
     if (packet.CtrlPrms().OutOfFlow)
     {
       packet.print();
-      fprintf(stderr, "An out-of-flow packed received\n");
+      Message(ml::trace, "An out-of-flow packed received\n");
       return;
     }
 

@@ -22,9 +22,6 @@
 #include <thread>
 
 //-------------------------------------------------------------------------------------------------
-#define PDEBUG // printf
-
-//-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
 namespace Transport
@@ -77,7 +74,7 @@ public:
   {
     if (!(0x80 & packet.Header().ADDR))
     {
-      PDEBUG("Invalid most significant bit in an incoming packet address [%02X]\n", packet.Header().ADDR);
+      Message(ml::error, "Invalid most significant bit in an incoming packet address [%02X]\n", packet.Header().ADDR);
       return;
     }
 
@@ -88,7 +85,7 @@ public:
       if (packet.Header().CTRL.SQN == State.LastWriteHeader.CTRL.SQN)
       {
         State.LastWriteHeader = {};
-        PDEBUG("Last write packet reply is received\n");
+        Message(ml::trace, "Last write packet reply is received\n");
         IncomingReplyNotification();
       }
       else
@@ -214,7 +211,7 @@ public:
 protected:
   virtual void IncomingReplyNotification() override
   {
-    PDEBUG("IncomingReplyNotification()\n ");
+    Message(ml::trace, "IncomingReplyNotification()\n ");
     {
       std::lock_guard<std::mutex> lk(SyncData.CtrMutex);
       SyncData.RecvCounter++;
@@ -286,7 +283,7 @@ protected:
           {
             SyncData.SendCounter = 0;
             SyncData.RecvCounter = 0;
-            PDEBUG("Send data timeout\n");
+            Message(ml::debug, "Send data timeout\n");
             WriteDataFailure();
           }
         }
@@ -342,7 +339,7 @@ public:
 protected:
   virtual void IncomingReplyNotification() override
   {
-    PDEBUG("IncomingReplyNotification()\n ");
+    Message(ml::trace, "IncomingReplyNotification()\n ");
     {
       std::lock_guard<std::mutex> lk(SyncData.CondMutex);
       SyncData.WriteComplete = true;

@@ -19,9 +19,6 @@
 #include <cstring>
 
 //-------------------------------------------------------------------------------------------------
-#define PDEBUG // printf
-
-//-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
 namespace Command
@@ -65,13 +62,13 @@ public:
   {
     if (!packet)
     {
-      PDEBUG("PD Reply timeout\n");
+      Message(ml::trace, "PD Reply timeout\n");
       return RunExternalParser(std::move(packet));
     }
 
     if (packet.CtrlPrms().OutOfFlow)
     {
-      PDEBUG("Out-of-flow packet\n");
+      Message(ml::trace, "Out-of-flow packet\n");
       return RunExternalParser(std::move(packet));
     }
 
@@ -90,8 +87,11 @@ public:
     {
     case RepType::NAK:
     case RepType::BUSY:
-      PDEBUG("Bad reply:\n");
-      packet.print();
+      if (Message(ml::debug))
+      {
+        Message(ml::debug, "Bad reply:\n");
+        packet.print();
+      }
       return RunExternalParser(Packet());
     default:
       return RunExternalParser(std::move(packet));
@@ -152,12 +152,14 @@ protected:
       {
         return 0;
       }
-      PDEBUG("The accordance is not found [%02X <-> %02X]\n", static_cast<int>(cCode), static_cast<int>(rCode));
+      Message(ml::warning, "The accordance is not found [%02X <-> %02X]\n", static_cast<int>(cCode),
+              static_cast<int>(rCode));
     }
     else
     {
-      PDEBUG("The accordance is not found [%02X <-> %02X] because output command's type is not registered\n",
-             static_cast<int>(cCode), static_cast<int>(rCode));
+      Message(ml::warning,
+              "The accordance is not found [%02X <-> %02X] because output command's type is not registered\n",
+              static_cast<int>(cCode), static_cast<int>(rCode));
       return 0;
     }
     return 1;

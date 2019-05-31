@@ -18,9 +18,6 @@
 #include <thread>
 
 //-------------------------------------------------------------------------------------------------
-#define PDEBUG printf
-
-//-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
 namespace Task
@@ -49,7 +46,7 @@ public:
 
   bool Init(int addr)
   {
-    PDEBUG("%s:\n", __FUNCTION__);
+    Message(ml::trace, "%s:\n", __FUNCTION__);
 
     if (IsActive())
       return false;
@@ -60,7 +57,7 @@ public:
 
   void Reset()
   {
-    PDEBUG("%s:\n", __FUNCTION__);
+    Message(ml::trace, "%s:\n", __FUNCTION__);
   }
 
   bool IsActive() override
@@ -80,32 +77,32 @@ protected:
         auto f = [&]() {
           /*if (CmdSwitchToBootloader())
           {
-            PDEBUG("CmdSwitchToBootloader complete\n");
+            Message(ml::debug, "CmdSwitchToBootloader complete\n");
             std::this_thread::sleep_for(std::chrono::milliseconds(1000));
           }
           else
           {
-            PDEBUG("CmdSwitchToBootloader failed\n");
+            Message(ml::warning, "CmdSwitchToBootloader failed\n");
           }*/
 
           /*if (CmdEraseMemory())
           {
-            PDEBUG("CmdEraseMemory complete\n");
+            Message(ml::debug, "CmdEraseMemory complete\n");
             std::this_thread::sleep_for(std::chrono::milliseconds(1000));
           }
           else
           {
-            PDEBUG("CmdEraseMemory failed\n");
+            Message(ml::warning, "CmdEraseMemory failed\n");
             return;
           }*/
 
           if (!CmdProgramReset())
           {
-            PDEBUG("CmdProgramReset failed\n");
+            Message(ml::debug, "CmdProgramReset failed\n");
             return;
           }
 
-          PDEBUG("Firmware upgrade was completed\n");
+          Message(ml::warning, "Firmware upgrade was completed\n");
         };
 
         f();

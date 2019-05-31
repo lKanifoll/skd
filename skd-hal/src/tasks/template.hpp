@@ -16,9 +16,6 @@
 #include <thread>
 
 //-------------------------------------------------------------------------------------------------
-#define PDEBUG // printf
-
-//-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
 namespace Task
@@ -63,7 +60,7 @@ public:
 public:
   bool __GetCommand(Packet& packet)
   {
-    PDEBUG("%s:\n", __FUNCTION__);
+    Message(ml::trace, "%s:\n", __FUNCTION__);
     if (IoData.Sended.ok)
     {
       IoData.Sended.ok = 0;
@@ -75,7 +72,7 @@ public:
 
   void __PutAnswer(const Packet& packet)
   {
-    PDEBUG("%s:\n", __FUNCTION__);
+    Message(ml::trace, "%s:\n", __FUNCTION__);
     IoData.Received.packet = packet;
     IoData.Received.ok = 1;
   }

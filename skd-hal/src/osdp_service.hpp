@@ -29,9 +29,6 @@
 #include <cstring>
 
 //-------------------------------------------------------------------------------------------------
-#define PDEBUG printf
-
-//-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
 namespace Service
@@ -75,7 +72,7 @@ protected:
       std::bind(&Base::__ParseAnswerHandler, this, std::placeholders::_1);
   void __ParseAnswerHandler(const Packet& packet)
   {
-    PDEBUG("%s:\n", __FUNCTION__);
+    Message(ml::trace, "%s:\n", __FUNCTION__);
     Actions.FwUpdater5.__PutAnswer(packet);
   }
 
@@ -102,14 +99,14 @@ public:
       {
         if (!packet)
         {
-          PDEBUG("Last command execution failed\n");
+          Message(ml::debug, "Last command execution failed\n");
           const Packet& LastSendPacket = Actions.List.front().packet;
           if (Actions.LastActionCounter > LastSendPacket.CtrlPrms().RetryCounter)
           {
             if (Actions.List.front().parser)
               Actions.List.front().parser(packet);
 
-            PDEBUG("Too many retries. Delete the command\n");
+            Message(ml::debug, "Too many retries. Delete the command\n");
             Actions.LastActionCounter = 0;
             Actions.List.pop_front();
           }
@@ -119,7 +116,7 @@ public:
           if (Actions.List.front().parser)
             Actions.List.front().parser(packet);
 
-          PDEBUG("Last command execution complete\n");
+          Message(ml::trace, "Last command execution complete\n");
           Actions.LastActionCounter = 0;
           Actions.List.pop_front();
         }
@@ -143,7 +140,7 @@ public:
     break;
     default:
     {
-      PDEBUG("Temporary unsupported packet type [%02X]\n", REPLY);
+      Message(ml::debug, "Temporary unsupported packet type [%02X]\n", REPLY);
     }
     break;
     }
@@ -210,10 +207,11 @@ public:
         if (ExternalWriterCallback)
         {
           Packet& outPacket = Actions.List.front().packet;
-#ifdef PDEBUG
-          PDEBUG(Actions.LastActionCounter ? "Resend last command: " : "Send new command: ");
-          outPacket.print();
-#endif
+          if (Message(ml::debug))
+          {
+            Message(ml::debug, Actions.LastActionCounter ? "Resend last command: " : "Send new command: ");
+            outPacket.print();
+          }
           Actions.LastActionCounter++;
           ExternalWriterCallback(outPacket);
         }
@@ -233,7 +231,7 @@ public:
 protected:
   void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
   {
-    PDEBUG(">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
+    Message(ml::trace, ">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
     if (topic == CommandsTopic)
     {
       try
@@ -242,7 +240,7 @@ protected:
       }
       catch (std::exception& e)
       {
-        PDEBUG("Error: %s\n", e.what());
+        Message(ml::error, "Error: %s\n", e.what());
       }
     }
   }

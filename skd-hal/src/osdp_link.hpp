@@ -19,9 +19,6 @@
 #include <cstring>
 
 //-------------------------------------------------------------------------------------------------
-#define PDEBUG // printf
-
-//-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
 namespace Link
@@ -84,8 +81,8 @@ private:
         return {1, shiftInBuffer};
 
       shiftInBuffer += 1;
-      PDEBUG("[%s] Invalid packet header [shiftInBuffer = %zu, size = %zu]\n", __PRETTY_FUNCTION__,
-             shiftInBuffer, size);
+      Message(ml::debug, "[%s] Invalid packet header [shiftInBuffer = %zu, size = %zu]\n", __PRETTY_FUNCTION__,
+              shiftInBuffer, size);
       continue;
     }
 
@@ -97,11 +94,11 @@ private:
   LookupResult ValidPacketLookup(const char* data, size_t size, int recurseCtr = 0)
   {
     if (recurseCtr > 0)
-      PDEBUG("[ValidPacketLookup] Recursion depth = %u\n", recurseCtr);
+      Message(ml::trace, "[ValidPacketLookup] Recursion depth = %u\n", recurseCtr);
 
     if (recurseCtr > 10)
     {
-      PDEBUG("[ValidPacketLookup] Error. Too large recursion depth (%u)\n", recurseCtr);
+      Message(ml::debug, "[ValidPacketLookup] Error. Too large recursion depth (%u)\n", recurseCtr);
       return {0, size};
     }
 
@@ -130,8 +127,8 @@ private:
           return {1, shiftInBuffer};
 
         shiftInBuffer += 1;
-        PDEBUG("[%s] Invalid packet [shiftInBuffer = %zu, size = %zu]\n", __PRETTY_FUNCTION__,
-               shiftInBuffer, size);
+        Message(ml::debug, "[%s] Invalid packet [shiftInBuffer = %zu, size = %zu]\n", __PRETTY_FUNCTION__,
+                shiftInBuffer, size);
         continue;
       }
       else
@@ -154,12 +151,12 @@ private:
     {
       memcpy(&Buffer.Array[Buffer.Size], data, size);
       Buffer.Size += size;
-      PDEBUG("[%s] [Buffer.Size = %zu]\n", __PRETTY_FUNCTION__, Buffer.Size);
+      Message(ml::trace, "[%s] [Buffer.Size = %zu]\n", __PRETTY_FUNCTION__, Buffer.Size);
     }
     else
     {
-      PDEBUG("[%s] Error. Input data stream is too large [Buffer.Size = %zu]\n", __PRETTY_FUNCTION__,
-             Buffer.Size);
+      Message(ml::debug, "[%s] Error. Input data stream is too large [Buffer.Size = %zu]\n", __PRETTY_FUNCTION__,
+              Buffer.Size);
     }
 
     size_t shiftInBuffer = 0;
@@ -186,12 +183,12 @@ private:
 
     if (shiftInBuffer > Buffer.Size)
     {
-      PDEBUG("Logic error: shiftInBuffer > Buffer.Size (%zu > %zu)\n", shiftInBuffer, Buffer.Size);
+      Message(ml::error, "Logic error: shiftInBuffer > Buffer.Size (%zu > %zu)\n", shiftInBuffer, Buffer.Size);
       Buffer.Size = 0;
       return;
     }
 
-    PDEBUG("Shift elements %zu [new_size = %zu]\n", shiftInBuffer, Buffer.Size - shiftInBuffer);
+    Message(ml::trace, "Shift elements %zu [new_size = %zu]\n", shiftInBuffer, Buffer.Size - shiftInBuffer);
     memcpy(&Buffer.Array[0], &Buffer.Array[shiftInBuffer], Buffer.Size - shiftInBuffer);
     Buffer.Size -= shiftInBuffer;
   }
@@ -216,7 +213,7 @@ private:
     }
     catch (std::exception& e)
     {
-      PDEBUG("[%s] Parse data exception: %s\n", __PRETTY_FUNCTION__, e.what());
+      Message(ml::error, "[%s] Parse data exception: %s\n", __PRETTY_FUNCTION__, e.what());
     }
   }
 
@@ -224,12 +221,12 @@ private:
   {
     if (read_bytes && !(read_bytes == 1 && data[0] == 0xff))
     {
-      fprintf(stderr, "%s", prefix);
+      Message(ml::trace, "%s", prefix);
       for (int i = 0; i < read_bytes; i++)
       {
-        fprintf(stderr, "%02X ", static_cast<unsigned char>(data[i]));
+        Message(ml::trace, "%02X ", static_cast<unsigned char>(data[i]));
       }
-      fprintf(stderr, "  [%zu]\n", read_bytes);
+      Message(ml::trace, "  [%zu]\n", read_bytes);
     }
   }
 
