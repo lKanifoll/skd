@@ -5,131 +5,200 @@ import AbstractAccessPoint from './abstract-access-point'
 export default class TurnstileAccessPoint extends AbstractAccessPoint {
   constructor(vnode) {
     super(vnode)
-
-    this.fields_.push(
-      { prop: 'terraA', prop_name: 'Территория на стороне А', placeholder: 'Введите название территории A', oninput: event => { this.point_.terraA = event.target.value } },
-      { prop: 'terraB', prop_name: 'Территория на стороне B', placeholder: 'Введите название территории B', oninput: event => { this.point_.terraB = event.target.value } },
-    )
   }
 
-  view() {
-    return m('.card.shadow', { key: this.point_.uuid }, [
-      this.createCardHeader(),
-      m('.card-body', [
-        m(`#${this.point_.uuid}_status_container`),
+  createInputs() {
+    return m('div', [
+      this.createTypeInput(),
+      this.createTextFieldsInputs(),
 
-        this.createTypeInput(),
-        this.createTextFieldsInputs(),
-        m('.my-3',
-          // Readres selects
-          this.selects_.map(select => {
-            return m('.input-group.mb-1', { key: select.prop }, [
-              m('.input-group-prepend', m('span.input-group-text', select.name)),
-              m('select.custom-select', {
-                value: this.point_[select.prop],
-                oninput: m.withAttr('value', value => {
-                  const reader = this.readers_.find(reader => reader.id === value)
-                  if (reader) {
-                    this.point_[select.prop] = reader.id
-                  } else {
-                    this.point_[select.prop] = ''
-                  }
-                })
-              }, [
-                m('option', { value: '' }, ''),
-                select.options.map(option => {
-                  return m('option', { key: option.prop, value: option.id }, option.description)
-                })
-              ]),
-            ])
-          }),
-        ),
+      m('h6.card-title.mt-3', 'Сторона А'),
 
-        // APB
-        m('.mb-3', [
-          m('.input-group.mb-1', [
-            m('.input-group-prepend', m('.input-group-text', ['АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.terraA} -> ${this.point_.terraB}`)])),
-            m('select.custom-select', {
-              value: this.point_.apbA,
-              oninput: m.withAttr('value', value => {
-                  this.point_.apbA = value === 'true'
-                })
-              }, [
-                m('option', { value: 'false', selected: !this.point_.apbA }, 'Выключен'),
-                m('option', { value: 'true', selected: this.point_.apbA }, 'Включен')
-              ])
-          ]),
+      // Terra
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Территория')),
+        m('input.form-control', {
+          type: 'text',
+          value: this.point_.side_a_terra,
+          oninput: m.withAttr('value', value => this.point_.side_a_terra = value)
+        })
+      ]),
 
-          m('.input-group', [
-            m('.input-group-prepend', m('.input-group-text', ['АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.terraB} -> ${this.point_.terraA}`)])),
-            m('select.custom-select', {
-              value: this.point_.abpB,
-              oninput: m.withAttr('value', value => {
-                  this.point_.apbB = value === 'true'
-                })
-              }, [
-                m('option', { value: 'false', selected: !this.point_.apbB }, 'Выключен'),
-                m('option', { value: 'true', selected: this.point_.apbB }, 'Включен')
-              ])
-          ])
-        ]),
-
-        // Locks
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('.input-group-text', 'Реле на стороне A')),
-          m('select.custom-select', {
-            value: this.point_.devices[0] || '',
-            oninput: m.withAttr('value', value => {
-              if (!value) { this.point_.devices = []; return }
-
-              if (this.point_.devices.length) {
-                this.point_.devices[0] = value
-              } else {
-                this.point_.devices.push(value)
-              }
-            })
-          }, [
-            m('option', { selected: this.point_.devices.length > 0, value: '' }, ''),
-            this.nonReaders_.map(dev => {
-              if (dev.id === this.point_.devices[1]) { return }
-              return m('option', {
-                selected: this.point_.devices.length && this.point_.devices[0] === dev.id,
-                value: dev.id
-              }, dev.description)
-            })
-          ])
-        ]),
-        m('.input-group.mb-3', [
-          m('.input-group-prepend', m('.input-group-text', 'Реле на стороне B')),
-          m('select.custom-select', {
-            disabled: this.point_.devices.length < 1,
-            value: this.point_.devices[1] || '',
-            oninput: m.withAttr('value', value => {
-              if (!value) {
-                const tmp = []
-                tmp.push(this.point_.devices[0])
-                this.point_.devices = tmp
-                return
-              }
-              if (this.point_.devices.length > 1) {
-                this.point_.devices[1] = value
-              } else {
-                this.point_.devices.push(value)
-              }
-            })
-          }, [
-            m('option', { selected: this.point_.devices.length, value: '' }, ''),
-            this.nonReaders_.map(dev => {
-              if (dev.id === this.point_.devices[0]) { return }
-              return m('option', {
-                selected: this.point_.devices.length && this.point_.devices[1] === dev.id,
-                value: dev.id
-              }, dev.description)
-            })
-          ])
+      // APB
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('.input-group-text', ['АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.side_a_terra} -> ${this.point_.side_b_terra}`)])),
+        m('select.custom-select', {
+          value: this.point_.side_a_apb,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_a_apb = value === 'true'
+          })
+        }, [
+          m('option', { value: 'false', selected: !this.point_.side_a_apb }, 'Выключен'),
+          m('option', { value: 'true', selected: this.point_.side_a_apb }, 'Включен')
         ])
-      ]), // card-body
-      m('#confirm_delete_dialog')
-    ]) // card
+      ]),
+
+      // Reader
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
+        m('select.custom-select', {
+          value: this.point_.side_a_reader,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_a_reader = value
+            if (value && this.point_.side_b_reader === value) {
+              this.point_.side_b_reader = ''
+            }
+          })
+        }, [
+          m('option', { selected: this.point_.side_a_reader === '',  value: '' }, ''),
+          this.readers_.map(reader => {
+            return m('option', {
+              selected: this.point_.side_a_reader === reader.id,
+              value: reader.id
+            }, reader.description)
+          })
+        ])
+      ]),
+
+      // Lock
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Реле замка')),
+        m('select.custom-select', {
+          value: this.point_.side_a_lock,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_a_lock = value
+            if (value && this.point_.side_b_lock === value) {
+              this.point_.side_b_lock = ''
+            }
+          })
+        }, [
+          m('option', { value: '', selected: this.point_.side_a_lock === '' }, ''),
+          this.locks_.map(lock => {
+            return m('option', {
+              key: lock.id,
+              value: lock.id,
+              selected: this.point_.side_a_lock === lock.id
+            }, lock.description)
+          })
+        ])
+      ]),
+
+      // Open sensor
+      m('.input-group', [
+        m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
+        m('select.custom-select', {
+          value: this.point_.side_a_open_sensor,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_a_open_sensor = value
+            if (value && this.point_.side_b_open_sensor === value) {
+              this.point.side_b_open_sensor = ''
+            }
+          })
+        }, [
+          m('option', { value: '', selected: this.point_.side_a_open_sensor === '' }, ''),
+          this.openSensors_.map(sensor => {
+            return m('option', {
+              key: sensor.id,
+              value: sensor.id,
+              selected: this.point_.side_a_open_sensor === sensor.id
+            }, sensor.description)
+          })
+        ])
+      ]),
+
+      m('h6.card-title.mt-3', 'Сторона B'),
+
+      // Terra
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Территория')),
+        m('input.form-control', {
+          type: 'text',
+          value: this.point_.side_b_terra,
+          oninput: m.withAttr('value', value => this.point_.side_b_terra = value)
+        })
+      ]),
+
+      // APB
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('.input-group-text', ['АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.side_b_terra} -> ${this.point_.side_a_terra}`)])),
+        m('select.custom-select', {
+          value: this.point_.side_b_apb,
+          oninput: m.withAttr('value', value => {
+              this.point_.side_b_apb = value === 'true'
+            })
+          }, [
+            m('option', { value: 'false', selected: !this.point_.side_b_apb }, 'Выключен'),
+            m('option', { value: 'true', selected: this.point_.side_b_apb }, 'Включен')
+          ])
+      ]),
+
+      // Reader
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
+        m('select.custom-select', {
+          value: this.point_.side_b_reader,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_b_reader = value
+            if (value && this.point_.side_b_reader === this.point_.side_a_reader) {
+              this.point_.side_a_reader = ''
+            }
+          })
+        }, [
+          m('option', { selected: this.point_.side_b_reader === '',  value: '' }, ''),
+          this.readers_.map(reader => {
+            return m('option', {
+              selected: this.point_.side_b_reader === reader.id,
+              value: reader.id
+            }, reader.description)
+          })
+        ])
+      ]),
+
+      // Lock
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Реле замка')),
+        m('select.custom-select', {
+          value: this.point_.side_b_lock,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_b_lock = value
+            if (value && this.point_.side_a_lock === value) {
+              this.point_.side_a_lock = ''
+            }
+          })
+        }, [
+          m('option', { value: '', selected: this.point_.side_b_lock === '' }, ''),
+          this.locks_.map(lock => {
+            return m('option', {
+              key: lock.id,
+              value: lock.id,
+              selected: this.point_.side_b_lock === lock.id
+            }, lock.description)
+          })
+        ])
+      ]),
+
+      // Open sensor
+      m('.input-group', [
+        m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
+        m('select.custom-select', {
+          value: this.point_.side_b_open_sensor,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_b_open_sensor = value
+            if (value && this.point_.side_a_open_sensor === value) {
+              this.point.side_a_open_sensor = ''
+            }
+          })
+        }, [
+          m('option', { value: '', selected: this.point_.side_b_open_sensor === '' }, ''),
+          this.openSensors_.map(sensor => {
+            return m('option', {
+              key: sensor.id,
+              value: sensor.id,
+              selected: this.point_.side_b_open_sensor === sensor.id
+            }, sensor.description)
+          })
+        ])
+      ])
+    ])
   }
 }

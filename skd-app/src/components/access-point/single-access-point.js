@@ -5,83 +5,72 @@ import AbstractAccessPoint from './abstract-access-point'
 export default class SingleAccessPoint extends AbstractAccessPoint {
   constructor(vnode) {
     super(vnode)
+    this.fields_.push({
+      prop: 'terra',
+      prop_name: 'Территория',
+      placeholder: 'Укажите территорию',
+      oninput: m.withAttr('value', value => this.point_.terra = value)
+    })
   }
 
-  saveAccessPoint() {
-    this.point_.terraB = this.point_.terraA
-    this.point_.apbA = false
-    this.point_.apbB = false
-    super.saveAccessPoint()
-  }
+  createInputs() {
+    return m('div', [
+      this.createTypeInput(),
+      this.createTextFieldsInputs(),
 
-  view() {
-    return m('.card.shadow', { key: this.point_.uuid }, [
-      this.createCardHeader(),
-      m('.card-body', [
-        m(`#${this.point_.uuid}_status_container`),
+      m('h6.card-title.mt-3', 'Устройства:'),
 
-        this.createTypeInput(),
-        this.createTextFieldsInputs(),
-
-        m('.mb-3', [
-          m('.input-group.mb-1', [
-            m('.input-group-prepend', m('span.input-group-text', 'Территория')),
-            m('input.form-control', {
-              type: 'text',
-              id: `${this.point_.uuid}_terra_input`,
-              value: this.point_.terraA,
-              placeholder: 'Укажите территорию',
-              oninput: m.withAttr('value', value => {
-                this.point_.terraA = value
-                this.point_.terraB = value
-              })
-            })
-          ])
+      // Reader select
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
+        m('select.custom-select', {
+          value: this.point_.reader,
+          oninput: m.withAttr('value', value => {
+            const reader = this.readers_.find(reader => reader.id === value)
+            if (reader) {
+              this.point_.reader = reader.id
+            } else {
+              this.point_.reader = ''
+            }
+          })
+        }, [
+          m('option', { value: '' }, ''),
+          this.readers_.map(reader => {
+            return m('option', {
+              key: reader.id,
+              value: reader.id,
+              selected: this.point_.reader === reader.id
+            }, reader.description)
+          })
         ]),
-        m('.mb-3',
-          // Reader select
-          m('.input-group.mb-1', [
-            m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
-            m('select.custom-select', {
-              value: this.point_.readerA,
-              oninput: m.withAttr('value', value => {
-                const reader = this.readers_.find(reader => reader.id === value)
-                if (reader) {
-                  this.point_.readerA = reader.id
-                } else {
-                  this.point_.readerA = ''
-                }
-              })
-            }, [
-              m('option', { value: '' }, ''),
-              this.readers_.map(option => {
-                return m('option', { key: option.prop, value: option.id }, option.description)
-              })
-            ]),
-          ]),
-          // Button select
-          m('.input-group.mb-1', [
-            m('.input-group-prepend', m('span.input-group-text', 'Кнопка')),
-            m('select.custom-select', {
-              value: this.point_.readerB,
-              oninput: m.withAttr('value', value => {
-                const button = this.buttons_.find(button => button.id === value)
-                if (button) {
-                  this.point_.readerB = button.id
-                } else {
-                  this.point_.readerB = ''
-                }
-              })
-            }, [
-              m('option', { value: '' }, ''),
-              this.buttons_.map(option => {
-                return m('option', { key: option.prop, value: option.id }, option.description)
-              })
-            ]),
-          ])
-        )
-      ]), // card-body
-      m('#confirm_delete_dialog')
-    ]) // card
+      ]),
+
+      // Button select
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Кнопка')),
+        m('select.custom-select', {
+          value: this.point_.button,
+          oninput: m.withAttr('value', value => {
+            const button = this.buttons_.find(button => button.id === value)
+            if (button) {
+              this.point_.button = button.id
+            } else {
+              this.point_.button = ''
+            }
+          })
+        }, [
+          m('option', { value: '', selected: this.point_.button === '' }, ''),
+          this.buttons_.map(button => {
+            return m('option', {
+              key: button.id,
+              value: button.id,
+              selected: this.point_.button === button.id
+             }, button.description)
+          })
+        ]),
+      ]),
+
+      this.createLockAndSensorInputs()
+    ]) // div
   }
 }

@@ -29,26 +29,21 @@ class AbstractAccessPoint {
       }
     ]
 
-    this.selects_ = [
-      { prop: 'readerA', name: 'Считыватель на стороне А', options: this.readers_, oninput: value => { this.point_.readerA = value.uuid } },
-      { prop: 'readerB', name: 'Считыватель на стороне B', options: this.readers_, oninput: value => { this.point_.readerB = value.uuid } },
-    ]
-
     this.status_ = new Status()
   }
 
   init(vnode) {
+    this.onTypeChanged_ = vnode.attrs.on_type_changed
     this.point_ = vnode.attrs.access_point
     this.onCreated_ = vnode.attrs.on_created_cb
     this.onDeleted_ = vnode.attrs.delete_callback
-    this.readers_ = vnode.attrs.readers.filter(reader => { return (reader.access_point === '' || reader.access_point === this.point_.uuid) })
-    this.nonReaders_ = vnode.attrs.non_readers.filter(subdev => { return subdev.access_point === '' || subdev.access_point === this.point_.uuid })
 
-    this.selectedSubdev_ = null
-    this.attachedSubdevs_ = []
-    this.nonReaders_ = this.nonReaders_.filter(device => { return device.access_point !== this.point_.uuid })
-    this.buttons_ = this.readers_.filter(reader => reader.type === 'button')
-    this.readers_ = this.readers_.filter(reader => reader.type === 'reader')
+    const checkDevice = dev => dev.access_point === '' || dev.access_point === this.point_.uuid
+
+    this.readers_ = vnode.attrs.readers.filter(checkDevice)
+    this.buttons_ = vnode.attrs.buttons.filter(checkDevice)
+    this.locks_ = vnode.attrs.locks.filter(checkDevice)
+    this.openSensors_ = vnode.attrs.open_sensors.filter(checkDevice)
   }
 
   oncreate() {
@@ -59,7 +54,10 @@ class AbstractAccessPoint {
     if (this.point_ !== vnode.attrs.access_point) {
       m.mount(document.getElementById(`${this.point_.uuid}_status_container`), null)
       this.init(vnode)
-      m.mount(document.getElementById(`${this.point_.uuid}_status_container`), this.status_)
+      const element = document.getElementById(`${this.point_.uuid}_status_container`)
+      if (element) {
+        m.mount(element, this.status_)
+      }
     }
   }
 
@@ -121,14 +119,11 @@ class AbstractAccessPoint {
     // Access point type
     return m('.input-group.mb-1', [
       m('.input-group-prepend', m('span.input-group-text', 'Тип')),
-      m('select.custom-select', {
-        value: this.point_.type,
-        oninput: m.withAttr('value', value => this.point_.type = value)
-      }, [
-        AbstractAccessPointModel.TYPES_NAMES.map(dsc => {
-          return m('option', { value: dsc.type, selected: this.point_.type === dsc.type }, dsc.name)
-        })
-      ])
+      m('input.form-control.text-info', {
+        type: 'text',
+        value: AbstractAccessPointModel.TYPES_NAMES.find(dsc => dsc.type === this.point_.type).name,
+        disabled: true
+      })
     ])
   }
 
@@ -146,6 +141,46 @@ class AbstractAccessPoint {
         })
       ])
     })
+  }
+
+  createLockAndSensorInputs() {
+    return m('div', [
+      // Lock
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Реле замка')),
+        m('select.custom-select', {
+          value: this.point_.lock,
+          oninput: m.withAttr('value', value => this.point_.lock = value)
+        }, [
+          m('option', { value: '', selected: this.point_.lock === '' }, ''),
+          this.locks_.map(lock => {
+            return m('option', {
+              key: lock.id,
+              value: lock.id,
+              selected: this.point_.lock === lock.id
+            }, lock.description)
+          })
+        ])
+      ]),
+
+      // Open sensor
+      m('.input-group', [
+        m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
+        m('select.custom-select', {
+          value: this.point_.open_sensor,
+          oninput: m.withAttr('value', value => this.point_.open_sensor = value)
+        }, [
+          m('option', { value: '', selected: this.point_.open_sensor === '' }, ''),
+          this.openSensors_.map(sensor => {
+            return m('option', {
+              key: sensor.id,
+              value: sensor.id,
+              selected: this.point_.open_sensor === sensor.id
+            }, sensor.description)
+          })
+        ])
+      ])
+    ])
   }
 
   createControlButtons() {
@@ -189,78 +224,41 @@ class AbstractAccessPoint {
     ])
   }
 
-  // createDevicesCard() {
-  //   if (!this.point_.devices.length) {
-  //     return null
-  //   }
-  //
-  //   return m('.mb-4', [
-  //     m('ul.list-group', [
-  //       this.attachedSubdevs_.map(subdev => {
-  //         return [
-  //           m('li.list-group-item.d-flex.align-items-center', { key: `device_list_${subdev.id}` }, [
-  //             m('button.btn.btn-sm.btn-outline-danger.mr-3', {
-  //               type: 'button',
-  //               onclick: () => {
-  //                 this.point_.detachDevice(subdev.id)
-  //                 subdev.access_point = ''
-  //                 this.nonReaders_.push(subdev)
-  //                 this.attachedSubdevs_ = this.attachedSubdevs_.filter(item => item.id !== subdev.id)
-  //               }
-  //             }, m('i.fa.fa-trash')),
-  //             m('span.list-group-text', subdev.description),
-  //           ]),
-  //         ]
-  //       })
-  //     ])
-  //   ])
-  // }
-
-  // createDevicesSelect() {
-  //   if (!this.selectedSubdev_ && this.nonReaders_.length) {
-  //     this.selectedSubdev_ = this.nonReaders_[0]
-  //   }
-  //
-  //   return m('.input-group', [
-  //     m('.input-group-prepend', m('button.btn.btn-outline-success', {
-  //       type: 'button',
-  //       onclick: () => {
-  //         if (this.selectedSubdev_) {
-  //           this.point_.attachDevice(this.selectedSubdev_.id)
-  //           this.selectedSubdev_.access_point = this.point_.uuid
-  //           this.nonReaders_ = this.nonReaders_.filter(subdev => subdev.id !== this.selectedSubdev_.id)
-  //           this.attachedSubdevs_.push(this.selectedSubdev_)
-  //           this.selectedSubdev_ = null
-  //           if (this.nonReaders_.length) {
-  //             this.selectedSubdev_ = this.nonReaders_[0]
-  //           }
-  //         }
-  //       }
-  //     }, m('i.fa.fa-plus'))),
-  //     m('select.custom-select', { oninput: m.withAttr('value', value => {
-  //         this.selectedSubdev_ = this.nonReaders_.find(subdev => subdev.id === value)
-  //       }) },
-  //       this.nonReaders_.map(subdev => {
-  //         return m('option', { key: `non-reader-${subdev.id}`, selected: this.selectedSubdev_.id === subdev.id, value: subdev.id }, subdev.description)
-  //       })
-  //     ),
-  //   ])
-  // }
-
-  // createDevicesControls() {
-  //   return m('div', [
-  //     this.point_.devices.length ? m('h6.card-title', 'Устройства') : m(''),
-  //
-  //     // Non-reader devices
-  //     this.createDevicesCard(),
-  //
-  //     // Add non-reader device
-  //     this.createDevicesSelect()
-  //   ])
-  // }
-
   view() {
-    return m('div')
+    return m('.card.shadow', { key: this.point_.uuid }, [
+      this.createCardHeader(),
+      m('.card-body', [
+        m(`#${this.point_.uuid}_status_container`),
+
+        this.onTypeChanged_ ?
+          m('.row', [
+            m('.col-auto.d-flex.align-items-stretch.pl-0.pr-1', m('button.btn.btn-light', {
+              onclick: () => {
+                switch (this.point_.type) {
+                  case 'single': return this.onTypeChanged_('turnstile')
+                  case 'double': return this.onTypeChanged_('single')
+                  case 'turnstile': return this.onTypeChanged_('double')
+                  default: return this.onTypeChanged_('single')
+                }
+              }
+            }, m('i.fa.fa-chevron-left'))),
+            m('.col.px-0', this.createInputs()),
+            m('.col-auto.d-flex.align-items-stretch.pl-1.pr-0', m('button.btn.btn-light', {
+              onclick: () => {
+                switch (this.point_.type) {
+                  case 'single': return this.onTypeChanged_('double')
+                  case 'double': return this.onTypeChanged_('turnstile')
+                  case 'turnstile': return this.onTypeChanged_('single')
+                  default: return this.onTypeChanged_('single')
+                }
+              }
+            }, m('i.fa.fa-chevron-right')))
+          ]) :
+          this.createInputs()
+
+      ]), // card-body
+      m('#confirm_delete_dialog')
+    ]) // card
   }
 }
 

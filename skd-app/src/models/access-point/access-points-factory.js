@@ -16,7 +16,7 @@ function createNew(point) {
   }
 }
 
-class AccessPointsLoader {
+class AccessPointsFactory {
   /**
    * Get all access points
    * @return {Promise<AbstractAccessPointModel[]>} promise with array of access points or error
@@ -53,6 +53,15 @@ class AccessPointsLoader {
       .catch(err => reject(err))
     })
   }
+
+  static createNew(type) {
+    switch (type) {
+      case 'single': return new SingleAccessPointModel()
+      case 'double': return new DoubleAccessPointModel()
+      case 'turnstile': return new TurnstileAccessPointModel()
+      default: return new SingleAccessPointModel()
+    }
+  }
 }
 
-export default AccessPointsLoader
+export default AccessPointsFactory
