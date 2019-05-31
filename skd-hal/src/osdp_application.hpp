@@ -252,10 +252,9 @@ public:
         if (ExternalWriterCallback)
         {
           Packet& outPacket = OutputPackets.List.front();
-          if (Message(ml::debug))
+          if (Message(ml::debug,
+                      OutputPackets.LastSendCommandRetriesCnt ? "Resend last command: " : "Send new command: "))
           {
-            Message(ml::debug,
-                    OutputPackets.LastSendCommandRetriesCnt ? "Resend last command: " : "Send new command: ");
             outPacket.print();
           }
           OutputPackets.LastSendCommandRetriesCnt++;

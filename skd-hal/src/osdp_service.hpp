@@ -207,9 +207,8 @@ public:
         if (ExternalWriterCallback)
         {
           Packet& outPacket = Actions.List.front().packet;
-          if (Message(ml::debug))
+          if (Message(ml::debug, Actions.LastActionCounter ? "Resend last command: " : "Send new command: "))
           {
-            Message(ml::debug, Actions.LastActionCounter ? "Resend last command: " : "Send new command: ");
             outPacket.print();
           }
           Actions.LastActionCounter++;

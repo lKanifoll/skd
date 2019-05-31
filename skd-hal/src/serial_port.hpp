@@ -168,9 +168,8 @@ private:
       {
         try
         {
-          if (Message(ml::trace))
+          if (Message(ml::trace, "->: "))
           {
-            Message(ml::trace, "->: ");
             for (int i = 0; i < read_bytes; i++)
             {
               Message(ml::trace, "%02X ", (unsigned char)InputArray.data()[i]);

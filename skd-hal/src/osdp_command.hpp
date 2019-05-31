@@ -87,9 +87,8 @@ public:
     {
     case RepType::NAK:
     case RepType::BUSY:
-      if (Message(ml::debug))
+      if (Message(ml::debug, "Bad reply:\n"))
       {
-        Message(ml::debug, "Bad reply:\n");
         packet.print();
       }
       return RunExternalParser(Packet());
@@ -173,7 +172,7 @@ private:
 
 private:
   std::function<void(Packet&& dref)> ExternalParserCallback = nullptr;
-};
+}; // namespace Command
 
 //-------------------------------------------------------------------------------------------------
 class Writer : protected virtual Base

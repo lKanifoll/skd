@@ -14,7 +14,9 @@
 #include "runtime/task_config.h"
 #include "tasks/template.hpp"
 
+#include <fstream>
 #include <functional>
+#include <string>
 #include <thread>
 
 //-------------------------------------------------------------------------------------------------
@@ -96,9 +98,24 @@ protected:
             return;
           }*/
 
-          if (!CmdProgramReset())
+          Message(ml::debug, "Checking the bootloader version\n");
+          if (!CmdReadBootloaderVersion())
           {
-            Message(ml::debug, "CmdProgramReset failed\n");
+            Message(ml::debug, "CmdReadBootloaderVersion failed\n");
+            return;
+          }
+
+          Message(ml::debug, "Updating the device firmware\n");
+          if (!CmdUpdateFirmware())
+          {
+            Message(ml::debug, "CmdUpdateFirmware failed\n");
+            return;
+          }
+
+          Message(ml::debug, "Switching to the new application\n");
+          if (!CmdGoToApp())
+          {
+            Message(ml::debug, "CmdGoToApp failed\n");
             return;
           }
 
@@ -117,7 +134,7 @@ private:
     Packet packet;
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
-    packet += {char(0xEE)};
+    packet += {'\xEE'};
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
@@ -129,7 +146,7 @@ private:
     Packet packet;
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
-    packet += {char(0x06)};
+    packet += {0x06};
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
@@ -141,11 +158,151 @@ private:
     Packet packet;
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
-    packet += {char(0x03)};
+    packet += {0x03};
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
     return CheckAck(ReceiveAnswer(1000));
+  }
+
+  bool CmdGoToApp()
+  {
+    Packet packet;
+    packet.Header().ADDR = Address;
+    packet.Header().CTRL.CRC = 1;
+    packet += {0x02};
+    packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+    SendCommand(packet);
+    return CheckAck(ReceiveAnswer(1000));
+  }
+
+  bool CmdReadBootloaderVersion()
+  {
+    Packet packet;
+    packet.Header().ADDR = Address;
+    packet.Header().CTRL.CRC = 1;
+    packet += {0x01};
+    packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+    SendCommand(packet);
+    packet = ReceiveAnswer(1000);
+
+    if (0x01 != packet.REPLY())
+      return false;
+
+    auto data = packet.DATA();
+    Message(ml::debug, "bootloader version: %hhu %hhu %hhu %hhu\n", data[0], data[1], data[2], data[3]);
+    return true;
+  }
+
+  bool CmdUpdateFirmwareStart(uint16_t baseAddr)
+  {
+    Packet packet;
+    packet.Header().ADDR = Address;
+    packet.Header().CTRL.CRC = 1;
+    packet += {0x09};
+    packet += {static_cast<char>(baseAddr), static_cast<char>(baseAddr >> 8)};
+
+    if (Message(ml::debug, "fw:"))
+    {
+      packet.print();
+    }
+    packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+    SendCommand(packet);
+    return CheckAck(ReceiveAnswer(1000));
+  }
+
+  bool CmdUpdateFirmwareNext(uint16_t addr, const char* data, uint16_t size)
+  {
+    Packet packet;
+    packet.Header().ADDR = Address;
+    packet.Header().CTRL.CRC = 1;
+    packet += {0x09};
+    packet += {static_cast<char>(addr), static_cast<char>(addr >> 8)};
+    packet += {static_cast<char>(size), static_cast<char>(size >> 8)};
+    packet.append(data, size);
+
+    if (Message(ml::debug, "fw:"))
+    {
+      packet.print();
+    }
+    packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+    SendCommand(packet);
+    return CheckAck(ReceiveAnswer(1000));
+  }
+
+  bool CmdUpdateFirmware()
+  {
+    const std::string filename = "OSDPConverter_stm32F030RC_HAL.hex";
+    try
+    {
+      std::ifstream infile(filename);
+      std::string line;
+      while (std::getline(infile, line))
+      {
+        auto index = [](int value) { return 1 + value * 2; };
+        auto len = [](int value) { return value * 2; };
+
+        uint8_t RecLen = std::stoi(line.substr(index(0), len(1)), nullptr, 16);
+        uint8_t RecTyp = std::stoi(line.substr(index(3), len(1)), nullptr, 16);
+        switch (RecTyp)
+        {
+        case 0x04:
+        { //:[02]0000[04][0800]F2
+          if (2 != RecLen)
+          {
+            Message(ml::error, "Unsupported record length %hhu\n", RecLen);
+            return false;
+          }
+
+          uint16_t baseAddr;
+          reinterpret_cast<char*>(&baseAddr)[1] = std::stoi(line.substr(index(4), len(1)), nullptr, 16);
+          reinterpret_cast<char*>(&baseAddr)[0] = std::stoi(line.substr(index(5), len(1)), nullptr, 16);
+
+          if (!CmdUpdateFirmwareStart(baseAddr))
+          {
+            Message(ml::error, "CmdUpdateFirmwareStart failed\n");
+            return false;
+          }
+        }
+        break;
+        case 0x00:
+        {
+          uint16_t loadOffset;
+          reinterpret_cast<char*>(&loadOffset)[1] = std::stoi(line.substr(index(1), len(1)), nullptr, 16);
+          reinterpret_cast<char*>(&loadOffset)[0] = std::stoi(line.substr(index(2), len(1)), nullptr, 16);
+
+          char data[256];
+          for (int i = 0; i < RecLen; i++)
+            data[i] = std::stoi(line.substr(index(4 + i), len(1)), nullptr, 16);
+
+          if (!CmdUpdateFirmwareNext(loadOffset, data, RecLen))
+          {
+            Message(ml::error, "CmdUpdateFirmwareNext failed\n");
+            return false;
+          }
+        }
+        break;
+        case 0x01:
+        {
+          Message(ml::warning, "CmdUpdateFirmware complete\n");
+          return true;
+        }
+        break;
+        default:
+          Message(ml::warning, "Unsupported record type %hhu\n", RecTyp);
+          break;
+        }
+      }
+    }
+    catch (std::exception& e)
+    {
+      Message(ml::error, "error: %s\n", e.what());
+    }
+    return false;
   }
 
   bool CheckAck(const Packet& packet)
