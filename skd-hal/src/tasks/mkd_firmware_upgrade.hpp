@@ -90,7 +90,7 @@ protected:
           /*if (CmdEraseMemory())
           {
             Message(ml::debug, "CmdEraseMemory complete\n");
-            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+            std::this_thread::sleep_for(std::chrono::milliseconds(2000));
           }
           else
           {
@@ -219,7 +219,7 @@ private:
     Packet packet;
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
-    packet += {0x09};
+    packet += {0x0A};
     packet += {static_cast<char>(addr), static_cast<char>(addr >> 8)};
     packet += {static_cast<char>(size), static_cast<char>(size >> 8)};
     packet.append(data, size);

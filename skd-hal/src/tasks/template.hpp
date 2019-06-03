@@ -13,6 +13,8 @@
 #include "osdp_common.h"
 #include "runtime/task_config.h"
 
+#include <condition_variable>
+#include <mutex>
 #include <thread>
 
 //-------------------------------------------------------------------------------------------------
@@ -75,6 +77,7 @@ public:
     Message(ml::trace, "%s:\n", __FUNCTION__);
     IoData.Received.packet = packet;
     IoData.Received.ok = 1;
+    IoData.Received.Cond.Var.notify_one();
   }
 
 protected:
@@ -87,19 +90,13 @@ protected:
 
   Packet ReceiveAnswer(int timeoutMs)
   {
-    const int deltaMs = 2;
-    do
-    {
-#pragma message "Change the code to use conditional variable"
-      if (IoData.Received.ok)
-      {
-        IoData.Received.ok = 0;
-        return IoData.Received.packet;
-      }
+    IoData.Received.Cond.Wait([&] { return !BackgroundThread.Run || IoData.Received.ok; }, timeoutMs);
 
-      timeoutMs -= deltaMs;
-      std::this_thread::sleep_for(std::chrono::milliseconds(deltaMs));
-    } while (timeoutMs > 0);
+    if (IoData.Received.ok)
+    {
+      IoData.Received.ok = 0;
+      return IoData.Received.packet;
+    }
 
     return Packet();
   }
@@ -147,6 +144,17 @@ private:
     {
       int ok;
       Packet packet;
+
+      struct
+      {
+        std::mutex Mutex;
+        std::condition_variable Var;
+        template <typename _Tboolexpression> void Wait(_Tboolexpression exp, size_t ms)
+        {
+          std::unique_lock<std::mutex> lk(Mutex);
+          Var.wait_for(lk, std::chrono::milliseconds(ms), exp);
+        }
+      } Cond;
     } Received;
   } IoData = {};
 

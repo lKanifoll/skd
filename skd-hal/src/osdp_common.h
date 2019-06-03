@@ -94,6 +94,32 @@ enum class RepType : unsigned char
 };
 
 //-------------------------------------------------------------------------------------------------
+/* @brief Watching POLL requests and allow replace their by other requests
+ */
+class PollWatcher
+{
+public:
+  bool Check(int addr, int period)
+  {
+    if (addr < MaxAddrValue && ++PollCtr[addr] > period)
+    {
+      PollCtr[addr] = 0;
+      return true;
+    }
+    return false;
+  }
+
+  void Reset(int addr)
+  {
+    PollCtr[addr] = 0;
+  }
+
+private:
+  const size_t MaxAddrValue = 0x7F;
+  int PollCtr[0x7F /*MaxAddrValue*/] = {};
+};
+
+//-------------------------------------------------------------------------------------------------
 // clang-format off
 
 template <typename _T_To, typename _T_Who>

@@ -199,7 +199,7 @@ public:
       }
     }
 
-    if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL))
+    if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 2))
     {
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       if (!Actions.List.empty())
@@ -211,6 +211,7 @@ public:
           {
             outPacket.print();
           }
+          PollReqWatcher.Reset(packet.Header().ADDR);
           Actions.LastActionCounter++;
           ExternalWriterCallback(outPacket);
         }
@@ -276,6 +277,7 @@ private:
 
 private:
   std::function<void(Packet& ref)> ExternalWriterCallback = nullptr;
+  PollWatcher PollReqWatcher;
 };
 
 //-------------------------------------------------------------------------------------------------

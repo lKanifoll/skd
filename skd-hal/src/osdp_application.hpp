@@ -117,7 +117,7 @@ public:
       if (formatCode == 0x01)
       {
         auto CardReadEvt = [&](uint64_t cardCode) {
-          Message(ml::trace, "cardCode: %" PRIu64 " [%" PRIX64 "]\n", cardCode, cardCode);
+          Message(ml::debug, "cardCode: %" PRIu64 " [%" PRIX64 "]\n", cardCode, cardCode);
 
           Json::Value newEvent;
           newEvent["timestamp"] = std::to_string(GetTimestampMs());
@@ -157,7 +157,7 @@ public:
 
       if (NewMqttEvent.size())
       {
-        Message(ml::trace, "Send event: %s\n", NewMqttEvent.c_str());
+        Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
         Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
       }
     }
@@ -180,7 +180,7 @@ public:
 
       if (NewMqttEvent.size())
       {
-        Message(ml::trace, "Send event: %s\n", NewMqttEvent.c_str());
+        Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
         Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
       }
     }
@@ -244,7 +244,7 @@ public:
     if (!packet)
       return;
 
-    if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL))
+    if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 1))
     {
       std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
       if (!OutputPackets.List.empty())
@@ -257,6 +257,7 @@ public:
           {
             outPacket.print();
           }
+          PollReqWatcher.Reset(packet.Header().ADDR);
           OutputPackets.LastSendCommandRetriesCnt++;
           ExternalWriterCallback(outPacket);
         }
@@ -413,6 +414,7 @@ private:
 
 private:
   std::function<void(Packet& ref)> ExternalWriterCallback = nullptr;
+  PollWatcher PollReqWatcher;
 };
 
 //-------------------------------------------------------------------------------------------------
