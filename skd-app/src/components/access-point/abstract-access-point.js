@@ -1,0 +1,265 @@
+'use strict'
+import m from 'mithril'
+import Status from '../status'
+import AbstractAccessPointModel from '../../models/access-point/abstract-access-point'
+import ConfirmDialog from '../confirm-dialog'
+
+class AbstractAccessPoint {
+  constructor(vnode) {
+    this.init(vnode)
+    this.fields_ = [
+      { prop: 'name', prop_name: 'Имя', placeholder: 'Введите имя', oninput: event => {
+        this.point_.name = event.target.value
+        event.target.classList.remove('is-invalid')
+      } },
+      {
+        prop: 'privilege',
+        prop_name: 'Уровень привилегий',
+        placeholder: 'Введите минимальный уровень привилегий',
+        oninput: event => {
+          const priv = parseInt(event.target.value, 10)
+          if (isNaN(priv) || priv < 0) {
+            this.point_.privilege = ''
+            event.target.classList.add('is-invalid')
+          } else {
+            this.point_.privilege = priv
+            event.target.classList.remove('is-invalid')
+          }
+        }
+      }
+    ]
+
+    this.status_ = new Status()
+  }
+
+  init(vnode) {
+    this.onTypeChanged_ = vnode.attrs.on_type_changed
+    this.point_ = vnode.attrs.access_point
+    this.onCreated_ = vnode.attrs.on_created_cb
+    this.onDeleted_ = vnode.attrs.delete_callback
+
+    const checkDevice = dev => dev.access_point === '' || dev.access_point === this.point_.uuid
+
+    this.readers_ = vnode.attrs.readers.filter(checkDevice)
+    this.buttons_ = vnode.attrs.buttons.filter(checkDevice)
+    this.locks_ = vnode.attrs.locks.filter(checkDevice)
+    this.openSensors_ = vnode.attrs.open_sensors.filter(checkDevice)
+  }
+
+  oncreate() {
+    m.mount(document.getElementById(`${this.point_.uuid}_status_container`), this.status_)
+  }
+
+  onupdate(vnode) {
+    if (this.point_ !== vnode.attrs.access_point) {
+      m.mount(document.getElementById(`${this.point_.uuid}_status_container`), null)
+      this.init(vnode)
+      const element = document.getElementById(`${this.point_.uuid}_status_container`)
+      if (element) {
+        m.mount(element, this.status_)
+      }
+    }
+  }
+
+  validate() {
+    let ok = true
+    if (!this.point_.name) {
+      document.getElementById(`${this.point_.uuid}_name_input`).classList.add('is-invalid')
+      ok = false
+    }
+
+    const privilege = this.point_.privilege
+    if (privilege === '' || isNaN(privilege) || privilege < 0) {
+      document.getElementById(`${this.point_.uuid}_privilege_input`).classList.add('is-invalid')
+      ok = false
+    }
+
+    return ok
+  }
+
+  createAccessPoint() {
+    if (!this.validate()) { return }
+
+    this.status_.clear()
+    this.point_.create()
+      .then(() => { this.onCreated_() })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Не удалось создать точку прохода: ${err.message}`
+      })
+  }
+
+  saveAccessPoint() {
+    if (!this.validate()) { return }
+
+    this.status_.clear()
+    this.point_.save()
+      .then(() => {
+        this.status_.success = `Данные успешно сохранены`
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка сохранения данных: ${err.message}`
+      })
+  }
+
+  deleteAccessPoint() {
+    this.status_.clear()
+    this.point_.delete()
+      .then(() => {
+        this.onDeleted_(this.point_)
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка при удалении ${this.point_.name}: ${err.message}`
+      })
+  }
+
+  createTypeInput() {
+    // Access point type
+    return m('.input-group.mb-1', [
+      m('.input-group-prepend', m('span.input-group-text', 'Тип')),
+      m('input.form-control.text-info', {
+        type: 'text',
+        value: AbstractAccessPointModel.TYPES_NAMES.find(dsc => dsc.type === this.point_.type).name,
+        disabled: true
+      })
+    ])
+  }
+
+  createTextFieldsInputs() {
+    return this.fields_.map(field => {
+      return m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', { key: field.prop }, field.prop_name)),
+        m('input.form-control', {
+          type: 'text',
+          id: `${this.point_.uuid}_${field.prop}_input`,
+          value: this.point_[field.prop],
+          placeholder: field.placeholder,
+          oninput: field.oninput,
+          key: field.prop
+        })
+      ])
+    })
+  }
+
+  createLockAndSensorInputs() {
+    return m('div', [
+      // Lock
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Реле замка')),
+        m('select.custom-select', {
+          value: this.point_.lock,
+          oninput: m.withAttr('value', value => this.point_.lock = value)
+        }, [
+          m('option', { value: '', selected: this.point_.lock === '' }, ''),
+          this.locks_.map(lock => {
+            return m('option', {
+              key: lock.id,
+              value: lock.id,
+              selected: this.point_.lock === lock.id
+            }, lock.description)
+          })
+        ])
+      ]),
+
+      // Open sensor
+      m('.input-group', [
+        m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
+        m('select.custom-select', {
+          value: this.point_.open_sensor,
+          oninput: m.withAttr('value', value => this.point_.open_sensor = value)
+        }, [
+          m('option', { value: '', selected: this.point_.open_sensor === '' }, ''),
+          this.openSensors_.map(sensor => {
+            return m('option', {
+              key: sensor.id,
+              value: sensor.id,
+              selected: this.point_.open_sensor === sensor.id
+            }, sensor.description)
+          })
+        ])
+      ])
+    ])
+  }
+
+  createControlButtons() {
+    if (this.onCreated_) {
+      return m('button.btn.btn-outline-success', {
+        onclick: () => { this.createAccessPoint() }
+      }, m('i.fa.fa-plus'))
+    } else {
+      return [
+        m('button.btn.btn-outline-dark.mr-1', { type: 'button', onclick: () => { this.saveAccessPoint() } }, m('i.fa.fa-save')),
+        m('button.btn.btn-outline-danger', {
+          type: 'button',
+          'data-toggle': 'modal',
+          'data-target': `#delete_${this.point_.uuid}`,
+          onclick: () => {
+            m.mount(document.getElementById('confirm_delete_dialog'), {
+              view: () => {
+                return m(ConfirmDialog, {
+                  id: `delete_${this.point_.uuid}`,
+                  question: `Вы действительно хотите удалить точку прохода "${this.point_.name}"`,
+                  on_confirm_cb: () => { this.deleteAccessPoint() }
+                })
+              }
+            })
+          }
+        }, m('i.fa.fa-trash'))
+      ]
+    }
+  }
+
+  createCardHeader() {
+    return m('.card-header', [
+      m('.row', [
+        m('.col.d-flex.align-items-center',
+          this.onCreated_ ?
+            m('h5', `Новая точка прохода "${this.point_.name}"`) :
+            m('h5', `Точка прохода "${this.point_.name}"`)
+        ),
+        m('.col.text-right', this.createControlButtons()),
+      ])
+    ])
+  }
+
+  view() {
+    return m('.card.shadow', { key: this.point_.uuid }, [
+      this.createCardHeader(),
+      m('.card-body', [
+        m(`#${this.point_.uuid}_status_container`),
+
+        this.onTypeChanged_ ?
+          m('.row', [
+            m('.col-auto.d-flex.align-items-stretch.pl-0.pr-1', m('button.btn.btn-light', {
+              onclick: () => {
+                switch (this.point_.type) {
+                  case 'single': return this.onTypeChanged_('turnstile')
+                  case 'double': return this.onTypeChanged_('single')
+                  case 'turnstile': return this.onTypeChanged_('double')
+                  default: return this.onTypeChanged_('single')
+                }
+              }
+            }, m('i.fa.fa-chevron-left'))),
+            m('.col.px-0', this.createInputs()),
+            m('.col-auto.d-flex.align-items-stretch.pl-1.pr-0', m('button.btn.btn-light', {
+              onclick: () => {
+                switch (this.point_.type) {
+                  case 'single': return this.onTypeChanged_('double')
+                  case 'double': return this.onTypeChanged_('turnstile')
+                  case 'turnstile': return this.onTypeChanged_('single')
+                  default: return this.onTypeChanged_('single')
+                }
+              }
+            }, m('i.fa.fa-chevron-right')))
+          ]) :
+          this.createInputs()
+
+      ]), // card-body
+      m('#confirm_delete_dialog')
+    ]) // card
+  }
+}
+
+export default AbstractAccessPoint

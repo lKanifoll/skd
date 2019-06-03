@@ -2,7 +2,6 @@
 import m from 'mithril'
 import ScheduleModel from '../../models/schedule'
 import { DateTime } from 'luxon'
-import genUuid from 'uuid/v1'
 import Status from '../status'
 import TimePicker from '../time-picker'
 import DatePicker from '../date-picker'
@@ -42,6 +41,23 @@ export default class ScheduleCreate {
         }
       }
     }
+
+    this.onClick_ = () => {
+      if (this.dayDropdown_) {
+        jquery('#dt_' + this.dayDropdown_).dropdown('hide')
+        const element = document.getElementById('td_' + this.dayDropdown_)
+        m.mount(element, null)
+        const day = this.dayDropdownDate_.day
+        m.mount(element, { view() { return day } })
+        this.dayDropdown_ = null
+        this.dayDropdownDate_ = null
+        m.redraw()
+      }
+    }
+
+    this.dayDropdown_ = null
+    this.dayDropdownDate_ = null
+    this.skipNextRedraw_ = false
   }
 
   init() {
@@ -51,9 +67,19 @@ export default class ScheduleCreate {
     this.stop_ = DateTime.local(this.selectedYear_).endOf('year')
   }
 
+  onbeforeupdate() {
+    if (this.skipNextRedraw_) {
+      this.skipNextRedraw_ = false
+      return false
+    }
+
+    return true
+  }
+
   oncreate() {
     m.mount(document.getElementById('schedule_status_container'), this.status_)
     document.addEventListener('mouseup', this.onMouseUp_)
+    document.addEventListener('click', this.onClick_)
 
     if (this.editForm_) {
       ScheduleModel.loadById(m.route.param('uuid'))
@@ -80,6 +106,7 @@ export default class ScheduleCreate {
 
   onremove() {
     document.removeEventListener('mouseup', this.onMouseUp_)
+    document.removeEventListener('click', this.onClick_)
   }
 
   onupdate(vnode) {
@@ -125,14 +152,15 @@ export default class ScheduleCreate {
         }
 
         const savedDate = date
-        const id = genUuid()
+        const id = savedDate.month === month ? `${date.day}_${date.month}` : `${date.day}_${date.month}_${month}`
 
-        const ret = m('td', {
+        const ret = m(`td#td_${id}`, {
           scope: 'col',
           class: cls,
           style: { cursor: 'pointer' },
           onmouseenter: () => {
             if (this.selecting_ && !this.stop_.equals(savedDate)) { this.stop_ = savedDate }
+            else { this.skipNextRedraw_ = true }
           },
           onmousedown: event => {
             if (event.button === 0) {
@@ -140,32 +168,49 @@ export default class ScheduleCreate {
               this.selecting_ = true
               this.start_ = savedDate; this.stop_ = savedDate
             }
-          }
-        },[
-          m(`.dropdown#${id}`, [
-            m('.span', { 'data-toggle': 'dropdown' }, date.day),
-            m('.dropdown-menu.shadow-sm', [
-              [
-                { type: '1', name: 'рабочий' },
-                { type: '2', name: 'сокращённый' },
-                { type: '0', name: 'выходной' },
-                { type: '3', name: 'специальный' }
-              ].map(item => {
-                return m('.custom-control.custom-radio.mx-2', [
-                  m('input.custom-control-input', {
-                    type: 'radio',
-                    checked: dayType == item.type,
-                    id: id + '_' + item.type
-                   }),
-                  m('lablel.custom-control-label', {
-                    for: id + '_radio' + item.type,
-                    onclick: () => { this.calendar_[`${savedDate.day}.${savedDate.month}`] = item.type }
-                  }, item.name)
-                ])
-              })
-            ])
-          ]) // dropdown
-        ])
+          },
+          onclick: event => {
+            if (savedDate.month !== month) { return }
+
+            event.stopPropagation()
+            this.onClick_()
+            const element = document.getElementById(`td_${id}`)
+            this.dayDropdown_ = id
+            this.dayDropdownDate_ = savedDate
+            m.mount(element, null)
+            m.mount(element, {
+              oncreate() { jquery('#dt_' + id).dropdown('show'); jquery('#dt_' + id).dropdown() },
+              view: () => {
+                const currentType = this.calendar_[`${savedDate.day}.${savedDate.month}`]
+                return m(`.dropdown#dd_${id}`, [
+                  m(`a#dt_${id}`, { 'data-toggle': 'dropdown', 'aria-expanded': 'false' }, savedDate.day),
+                  m('.dropdown-menu.shadow-sm', [
+                    [
+                      { type: '1', name: 'рабочий' },
+                      { type: '2', name: 'сокращённый' },
+                      { type: '0', name: 'выходной' },
+                      { type: '3', name: 'специальный' }
+                    ].map(item => {
+                      return m('.custom-control.custom-radio.mx-2', [
+                        m('input.custom-control-input', {
+                          type: 'radio',
+                          checked: currentType == item.type,
+                          id: id + '_radio_' + item.type
+                        }),
+                        m('lablel.custom-control-label', {
+                          for: id + '_radio_' + item.type,
+                          onclick: () => {
+                            this.calendar_[`${savedDate.day}.${savedDate.month}`] = item.type
+                          }
+                        }, item.name)
+                      ])
+                    })
+                  ])
+                ]) // dropdown
+              }
+            })
+          } // onclick
+        }, date.day) // td
 
         date = date.plus({ days: 1 })
         return ret
@@ -196,7 +241,9 @@ export default class ScheduleCreate {
       months.push(this.createMonth(i))
     }
 
-    return m('.container', { style: 'user-select: none' } , m('.row', [
+    return m('.container', {
+      style: { 'user-select': 'none', '-moz-user-select': 'none', '-ms-user-select': 'none' }
+    } , m('.row', [
       months.map((month, idx) => m('.col-sm', { key: `month_${idx}`}, month))
     ]))
   }

@@ -1,7 +1,6 @@
 'use strict'
 import m from 'mithril'
-import AccessPointModel from '../../models/access-point'
-import AccessPointEdit from './access-point-edit'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import DeviceModel from '../../models/device'
 import Status from '../status'
 
@@ -9,11 +8,14 @@ export default class AccessPointList {
   constructor() {
     this.points_ = []
     this.readers_ = []
+    this.buttons_ = []
+    this.locks_ = []
+    this.openSensors_ = []
     this.nonReaders_ = []
 
     this.filter_ = ''
     this.filteredPoints_ = []
-    this.newPoint_ = new AccessPointModel()
+    this.newPoint_ = AccessPointsFactory.createNew()
 
     this.status_ = new Status()
   }
@@ -33,13 +35,16 @@ export default class AccessPointList {
   async loadDevices() {
     const devices = await DeviceModel.loadAll()
     this.readers_ = []
-    this.nonReaders_ = []
+    this.buttons_ = []
+    this.locks_ = []
+    this.open_sensors_ = []
     devices.forEach(device => {
       device.subdevices.forEach(subdev => {
-        if (subdev.type === 'reader' || subdev.type === 'button') {
-          this.readers_.push(subdev)
-        } else {
-          this.nonReaders_.push(subdev)
+        switch (subdev.type) {
+          case 'reader': this.readers_.push(subdev); break
+          case 'button': this.buttons_.push(subdev); break
+          case 'lock': this.locks_.push(subdev); break
+          case 'open_sensor': this.openSensors_.push(subdev); break
         }
       })
     })
@@ -50,7 +55,7 @@ export default class AccessPointList {
   oncreate() {
     m.mount(document.getElementById('ap_list_status_container'), this.status_)
 
-    AccessPointModel.loadAll()
+    AccessPointsFactory.loadAll()
       .then(points => {
         this.points_ = points
         if (!points.length) {
@@ -78,8 +83,12 @@ export default class AccessPointList {
 
   onAccessPointCreated() {
     this.points_.push(this.newPoint_)
-    this.newPoint_ = new AccessPointModel()
-    this.drawPoints()
+    this.newPoint_ = AccessPointsFactory.createNew()
+    this.loadDevices()
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
+      })
   }
 
   drawPoints() {
@@ -88,19 +97,24 @@ export default class AccessPointList {
         return [
           this.filteredPoints_.map(point => {
             return m('.mb-4.col-lg-6', [
-              m(AccessPointEdit, {
+              m(point.VIEW_CLASS, {
                 access_point: point,
                 readers: this.readers_,
-                non_readers: this.nonReaders_,
+                buttons: this.buttons_,
+                locks: this.locks_,
+                open_sensors: this.openSensors_,
                 delete_callback: point => { this.onAccessPointDelete(point) },
               })
             ])
           }),
-          m('.mb-4.col-lg-6', m(AccessPointEdit, {
+          m('.mb-4.col-lg-6', m(this.newPoint_.VIEW_CLASS, {
+            on_type_changed: type => { this.newPoint_ = AccessPointsFactory.createNew(type) },
             on_created_cb: () => { this.onAccessPointCreated() },
             access_point: this.newPoint_,
             readers: this.readers_,
-            non_readers: this.nonReaders_
+            buttons: this.buttons_,
+            locks: this.locks_,
+            open_sensors: this.openSensors_,
           }))
         ]
       }

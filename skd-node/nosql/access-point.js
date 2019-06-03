@@ -9,7 +9,6 @@
 const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
-const uuid = require('uuid/v1')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
@@ -76,21 +75,14 @@ class AccessPointModel {
    * @param {AccessPointModel.AccessPointParameters} data - access point parameters
    */
   constructor(data) {
-    this.data_ = { uuid: uuid() }
+    this.data_ = data
 
-    Object.keys(data).forEach(key => { this.data_[key] = data[key] })
-    if (!data.devices) {
-      this.data_.devices = []
-      Object.keys(this.data_).forEach(key => {
-        if(key.includes('subdevice:')) {
-          this.data_.devices.push(this.data_[key])
-          delete this.data_[key]
-        }
-      })
+    if ('side_a_apb' in this.data_) {
+      this.data_.side_a_apb = !!this.data_.side_a_apb
     }
-
-    this.data_.side_a_apb = !!this.data_.side_a_apb
-    this.data_.side_b_apb = !!this.data_.side_b_apb
+    if ('side_b_apb' in this.data_) {
+      this.data_.side_b_apb = !!this.data_.side_b_apb
+    }
     this.data_.privilege = parseInt(this.data_.privilege, 10)
   }
 
@@ -105,6 +97,25 @@ class AccessPointModel {
    */
   get devices() { return this.data_.devices }
 
+  getDevicesList() {
+    const devices = []
+    const data = this.data_
+    switch (this.data_.type) {
+      case 'single':
+        devices.push(data.reader, data.button, data.lock, data.open_sensor)
+        break
+      case 'double':
+        devices.push(data.side_a_reader, data.side_b_reader, data.lock, data.open_sensor)
+        break
+      case 'turnstile':
+        devices.push(data.side_a_reader,data.side_b_reader, data.side_a_lock, data.side_b_lock,
+                     data.side_a_open_sensor, data.side_b_open_sensor)
+        break
+    }
+
+    return devices.filter(dev => dev !== '')
+  }
+
   /**
    * Create access point in db. Rejects error if access point already exists
    * @return {Promise}  empty promise or error
@@ -113,7 +124,7 @@ class AccessPointModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/create.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), (err, res) => {
+        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), JSON.stringify(this.getDevicesList()), (err, res) => {
           if (err) { reject(new Error(`Error creating access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
@@ -140,8 +151,9 @@ class AccessPointModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/update.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.uuid, JSON.stringify(data), JSON.stringify(this.devices), (err, res) => {
-          if (err) { reject(new Error(`Error creating access point ${this.uuid}: ${err}`)); return }
+        const update = new AccessPointModel(data)
+        replica.evalsha(sha, 1, this.uuid, JSON.stringify(data), JSON.stringify(update.getDevicesList()), (err, res) => {
+          if (err) { reject(new Error(`Error updating access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
               this.data_ = data
@@ -167,8 +179,10 @@ class AccessPointModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), (err, res) => {
-          if (err) { reject(new Error(`Error creating access point ${this.uuid}: ${err}`)); return }
+        const devices = this.getDevicesList()
+        log.info(`Clearing devices: ${JSON.stringify(devices)}`)
+        replica.evalsha(sha, 1, this.uuid, (err, res) => {
+          if (err) { reject(new Error(`Error deleting access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
               resolve()

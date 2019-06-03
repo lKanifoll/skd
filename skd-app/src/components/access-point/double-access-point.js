@@ -1,0 +1,117 @@
+'use strict'
+import m from 'mithril'
+import AbstractAccessPoint from './abstract-access-point'
+
+export default class DoubleAccessPoint extends AbstractAccessPoint {
+  constructor(vnode) {
+    super(vnode)
+  }
+
+  createInputs() {
+    return m('div', [
+      this.createTypeInput(),
+      this.createTextFieldsInputs(),
+      this.createLockAndSensorInputs(),
+
+      m('h6.card-title.mt-3', 'Сторона А'),
+
+      // Terra
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Территория')),
+        m('input.form-control', {
+          type: 'text',
+          value: this.point_.side_a_terra,
+          oninput: m.withAttr('value', value => this.point_.side_a_terra = value)
+        })
+      ]),
+
+      // Reader
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
+        m('select.custom-select', {
+          value: this.point_.side_a_reader,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_a_reader = value
+            if (value && this.point_.side_b_reader === value) {
+              this.point_.side_b_reader = ''
+            }
+          })
+        }, [
+          m('option', { selected: this.point_.side_a_reader === '',  value: '' }, ''),
+          this.readers_.map(reader => {
+            return m('option', {
+              key: reader.id,
+              value: reader.id,
+              selected: this.point_.side_a_reader === reader.id
+            }, reader.description)
+          })
+        ])
+      ]),
+
+      // APB
+      m('.mb-3', [
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('.input-group-text', ['АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.side_a_terra} -> ${this.point_.side_b_terra}`)])),
+          m('select.custom-select', {
+            value: this.point_.side_a_apb,
+            oninput: m.withAttr('value', value => {
+                this.point_.side_a_apb = value === 'true'
+              })
+            }, [
+              m('option', { value: 'false', selected: !this.point_.side_a_apb }, 'Выключен'),
+              m('option', { value: 'true', selected: this.point_.side_a_apb }, 'Включен')
+            ])
+        ]),
+      ]),
+
+      m('h6.card-title.mt-3', 'Сторона B'),
+
+      // Terra
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Территория')),
+        m('input.form-control', {
+          type: 'text',
+          value: this.point_.side_b_terra,
+          oninput: m.withAttr('value', value => this.point_.side_b_terra = value)
+        })
+      ]),
+
+      // Reader
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
+        m('select.custom-select', {
+          value: this.point_.side_b_reader,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_b_reader = value
+            if (value && this.point_.side_b_reader === this.point_.side_a_reader) {
+              this.point_.side_a_reader = ''
+            }
+          })
+        }, [
+          m('option', { selected: this.point_.side_b_reader === '',  value: '' }, ''),
+          this.readers_.map(reader => {
+            return m('option', {
+              selected: this.point_.side_b_reader === reader.id,
+              value: reader.id,
+              key: reader.id,
+            }, reader.description)
+          })
+        ])
+      ]),
+
+      // APB
+      m('.input-group', [
+        m('.input-group-prepend', m('.input-group-text', ['АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.side_b_terra} -> ${this.point_.side_a_terra}`)])),
+        m('select.custom-select', {
+          value: this.point_.side_b_apb,
+          oninput: m.withAttr('value', value => {
+              this.point_.side_b_apb = value === 'true'
+            })
+          }, [
+            m('option', { value: 'false', selected: !this.point_.side_b_apb }, 'Выключен'),
+            m('option', { value: 'true', selected: this.point_.side_b_apb }, 'Включен')
+          ])
+      ])
+    ]) // div
+  }
+}

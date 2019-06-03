@@ -3,10 +3,7 @@ import m from 'mithril'
 import AuthService from '../services/auth'
 
 const adminMenus = [
-  { path: 'staff', name: 'Персонал', submenus: [
-    { name: 'Поиск', href: '/staff' },
-    { name: 'Добавить', href: '/staff/add' }
-  ] },
+  { path: 'staff', name: 'Персонал' },
   { path: 'cards', name: 'Карты' },
   { path: 'access_points', name: 'Точки прохода' },
   { path: 'journal', name: 'Журнал событий' },
@@ -16,10 +13,7 @@ const adminMenus = [
 ]
 
 const managerMenus = [
-  { path: 'staff', name: 'Персонал', submenus: [
-    { name: 'Поиск', href: '/staff' },
-    { name: 'Добавить', href: '/staff/add' }
-  ] },
+  { path: 'staff', name: 'Персонал' },
   { path: 'card', name: 'Карты' },
   { path: 'journal', name: 'Журнал событий' },
   { path: 'admin', name: 'Администрирование' },

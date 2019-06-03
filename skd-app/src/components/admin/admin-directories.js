@@ -135,9 +135,9 @@ export default class AdminDirectories {
     return m('.card.mb-4.shadow', [
       m('.card-header.d-flex.align-items-center', [
         m('span.h5.mr-4.flex-grow-1', dir.name),
-        m('.', [
-          m('i.fa.fa-edit.btn', { onclick: () => { this.setDirEdit(idx) } }),
-          m('i.fa.fa-trash.btn.text-danger', { onclick: () => { this.deleteDir(dir) } })
+        m('div', [
+          m('i.fa.fa-edit.btn', { onclick: () => { this.setDirEdit(idx) }, style: 'cursor: pointer' }),
+          m('i.fa.fa-trash.btn.text-danger', { onclick: () => { this.deleteDir(dir) }, style: 'cursor: pointer' })
         ])
       ]),
       m(LongList, { values: dir.values })

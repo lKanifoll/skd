@@ -1,6 +1,6 @@
 'use strict'
 import m from 'mithril'
-import AccessPointModel from '../../models/access-point'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import SelectByName from '../select-by-name'
 import ScheduleModel from '../../models/schedule'
 
@@ -15,7 +15,7 @@ export default class AccessProfilePointsEdit {
   }
 
   oncreate() {
-    AccessPointModel.loadAll()
+    AccessPointsFactory.loadAll()
       .then(points => {
         this.points_ = points
         this.points_ = this.points_.filter(point => {

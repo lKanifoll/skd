@@ -1,0 +1,204 @@
+'use strict'
+import m from 'mithril'
+import AbstractAccessPoint from './abstract-access-point'
+
+export default class TurnstileAccessPoint extends AbstractAccessPoint {
+  constructor(vnode) {
+    super(vnode)
+  }
+
+  createInputs() {
+    return m('div', [
+      this.createTypeInput(),
+      this.createTextFieldsInputs(),
+
+      m('h6.card-title.mt-3', 'Сторона А'),
+
+      // Terra
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Территория')),
+        m('input.form-control', {
+          type: 'text',
+          value: this.point_.side_a_terra,
+          oninput: m.withAttr('value', value => this.point_.side_a_terra = value)
+        })
+      ]),
+
+      // APB
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('.input-group-text', ['АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.side_a_terra} -> ${this.point_.side_b_terra}`)])),
+        m('select.custom-select', {
+          value: this.point_.side_a_apb,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_a_apb = value === 'true'
+          })
+        }, [
+          m('option', { value: 'false', selected: !this.point_.side_a_apb }, 'Выключен'),
+          m('option', { value: 'true', selected: this.point_.side_a_apb }, 'Включен')
+        ])
+      ]),
+
+      // Reader
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
+        m('select.custom-select', {
+          value: this.point_.side_a_reader,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_a_reader = value
+            if (value && this.point_.side_b_reader === value) {
+              this.point_.side_b_reader = ''
+            }
+          })
+        }, [
+          m('option', { selected: this.point_.side_a_reader === '',  value: '' }, ''),
+          this.readers_.map(reader => {
+            return m('option', {
+              selected: this.point_.side_a_reader === reader.id,
+              value: reader.id
+            }, reader.description)
+          })
+        ])
+      ]),
+
+      // Lock
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Реле замка')),
+        m('select.custom-select', {
+          value: this.point_.side_a_lock,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_a_lock = value
+            if (value && this.point_.side_b_lock === value) {
+              this.point_.side_b_lock = ''
+            }
+          })
+        }, [
+          m('option', { value: '', selected: this.point_.side_a_lock === '' }, ''),
+          this.locks_.map(lock => {
+            return m('option', {
+              key: lock.id,
+              value: lock.id,
+              selected: this.point_.side_a_lock === lock.id
+            }, lock.description)
+          })
+        ])
+      ]),
+
+      // Open sensor
+      m('.input-group', [
+        m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
+        m('select.custom-select', {
+          value: this.point_.side_a_open_sensor,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_a_open_sensor = value
+            if (value && this.point_.side_b_open_sensor === value) {
+              this.point.side_b_open_sensor = ''
+            }
+          })
+        }, [
+          m('option', { value: '', selected: this.point_.side_a_open_sensor === '' }, ''),
+          this.openSensors_.map(sensor => {
+            return m('option', {
+              key: sensor.id,
+              value: sensor.id,
+              selected: this.point_.side_a_open_sensor === sensor.id
+            }, sensor.description)
+          })
+        ])
+      ]),
+
+      m('h6.card-title.mt-3', 'Сторона B'),
+
+      // Terra
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Территория')),
+        m('input.form-control', {
+          type: 'text',
+          value: this.point_.side_b_terra,
+          oninput: m.withAttr('value', value => this.point_.side_b_terra = value)
+        })
+      ]),
+
+      // APB
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('.input-group-text', ['АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.side_b_terra} -> ${this.point_.side_a_terra}`)])),
+        m('select.custom-select', {
+          value: this.point_.side_b_apb,
+          oninput: m.withAttr('value', value => {
+              this.point_.side_b_apb = value === 'true'
+            })
+          }, [
+            m('option', { value: 'false', selected: !this.point_.side_b_apb }, 'Выключен'),
+            m('option', { value: 'true', selected: this.point_.side_b_apb }, 'Включен')
+          ])
+      ]),
+
+      // Reader
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
+        m('select.custom-select', {
+          value: this.point_.side_b_reader,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_b_reader = value
+            if (value && this.point_.side_b_reader === this.point_.side_a_reader) {
+              this.point_.side_a_reader = ''
+            }
+          })
+        }, [
+          m('option', { selected: this.point_.side_b_reader === '',  value: '' }, ''),
+          this.readers_.map(reader => {
+            return m('option', {
+              selected: this.point_.side_b_reader === reader.id,
+              value: reader.id
+            }, reader.description)
+          })
+        ])
+      ]),
+
+      // Lock
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Реле замка')),
+        m('select.custom-select', {
+          value: this.point_.side_b_lock,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_b_lock = value
+            if (value && this.point_.side_a_lock === value) {
+              this.point_.side_a_lock = ''
+            }
+          })
+        }, [
+          m('option', { value: '', selected: this.point_.side_b_lock === '' }, ''),
+          this.locks_.map(lock => {
+            return m('option', {
+              key: lock.id,
+              value: lock.id,
+              selected: this.point_.side_b_lock === lock.id
+            }, lock.description)
+          })
+        ])
+      ]),
+
+      // Open sensor
+      m('.input-group', [
+        m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
+        m('select.custom-select', {
+          value: this.point_.side_b_open_sensor,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_b_open_sensor = value
+            if (value && this.point_.side_a_open_sensor === value) {
+              this.point.side_a_open_sensor = ''
+            }
+          })
+        }, [
+          m('option', { value: '', selected: this.point_.side_b_open_sensor === '' }, ''),
+          this.openSensors_.map(sensor => {
+            return m('option', {
+              key: sensor.id,
+              value: sensor.id,
+              selected: this.point_.side_b_open_sensor === sensor.id
+            }, sensor.description)
+          })
+        ])
+      ])
+    ])
+  }
+}

@@ -104,7 +104,7 @@ class AccessEventsHandler extends AbstractHandler {
       })
     })
 
-    if (personalAccessPoint && hostAccessPoint === apUuid) {
+    if (personalAccessPoint && personalAccessPoint === apUuid) {
       this.log_.info(`Access by private access point ${apUuid}`)
       return { access: true, reason: 'ACCESS POINT' }
     }

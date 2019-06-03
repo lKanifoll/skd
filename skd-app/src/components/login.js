@@ -89,7 +89,7 @@ export default class Login {
               })
             ]),
 
-            m('button.btn.btn-outline-dark.btn-block.btn-lg#login_btn', { type: 'submit' }, 'Войти')
+            m('button.btn.btn-outline-dark.btn-block#login_btn', { type: 'submit' }, 'Войти')
           ])
         ]) // card-body
       ])

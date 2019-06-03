@@ -1,0 +1,65 @@
+'use strict'
+import AbstractAccessPoint from './abstract-access-point'
+
+class TurnstileAccessPoint extends AbstractAccessPoint {
+  constructor(data) {
+    super(data)
+    if (!data) {
+      this.data_.type = 'turnstile'
+      this.side_a_reader = ''
+      this.side_b_reader = ''
+      this.side_a_terra = ''
+      this.side_b_terra = ''
+      this.side_a_apb = false
+      this.side_b_apb = false
+      this.side_a_lock = ''
+      this.side_b_lock = ''
+      this.side_a_open_sensor = ''
+      this.side_b_open_sensor = ''
+    }
+  }
+
+  /** @type {string} */
+  get side_a_reader() { return this.data_.side_a_reader }
+  /** @type {string} */
+  get side_b_reader() { return this.data_.side_b_reader }
+  /** @type {string} */
+  get side_a_terra() { return this.data_.side_a_terra }
+  /** @type {string} */
+  get side_b_terra() { return this.data_.side_b_terra }
+  /** @type {boolean} */
+  get side_a_apb() { return this.data_.side_a_apb }
+  /** @type {boolean} */
+  get side_b_apb() { return this.data_.side_b_apb }
+  /** @type {string} */
+  get side_a_lock() { return this.data_.side_a_lock }
+  /** @type {string} */
+  get side_b_lock() { return this.data_.side_b_lock }
+  /** @type {string} */
+  get side_a_open_sensor() { return this.data_.side_a_open_sensor }
+  /** @type {string} */
+  get side_b_open_sensor() { return this.data_.side_b_open_sensor }
+
+  /** @type {string} */
+  set side_a_reader(value) { this.data_.side_a_reader = value }
+  /** @type {string} */
+  set side_b_reader(value) { this.data_.side_b_reader = value }
+  /** @type {string} */
+  set side_a_terra(value) { this.data_.side_a_terra = value }
+  /** @type {string} */
+  set side_b_terra(value) { this.data_.side_b_terra = value }
+  /** @type {boolean} */
+  set side_a_apb(value) { this.data_.side_a_apb = value }
+  /** @type {boolean} */
+  set side_b_apb(value) { this.data_.side_b_apb = value }
+  /** @type {string} */
+  set side_a_lock(value) { this.data_.side_a_lock = value }
+  /** @type {string} */
+  set side_b_lock(value) { this.data_.side_b_lock = value }
+  /** @type {string} */
+  set side_a_open_sensor(value) { this.data_.side_a_open_sensor = value }
+  /** @type {string} */
+  set side_b_open_sensor(value) { this.data_.side_b_open_sensor = value }
+}
+
+export default TurnstileAccessPoint

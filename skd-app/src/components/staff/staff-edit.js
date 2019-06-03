@@ -4,7 +4,7 @@ import validator from 'validator'
 import StaffModel from '../../models/staff'
 import CardModel from '../../models/card'
 import AccessProfileModel from '../../models/access-profile'
-import AccessPointModel from '../../models/access-point'
+import AbstractAccessPoint from '../../models/access-point/abstract-access-point'
 import ConfirmDialog from '../confirm-dialog'
 import SelectByName from '../select-by-name'
 import StaffPropertyModel from '../../models/staff-property'
@@ -68,7 +68,7 @@ export default class Employee {
           // Access points select
           m.mount(document.getElementById('select_access_point_container'), {
             view: () => { return m(SelectByName, {
-              Model: AccessPointModel,
+              Model: AbstractAccessPoint,
               on_select_cb: point => {
                 if (point) {
                   this.employee_.access_point = point.uuid
