@@ -33,14 +33,26 @@ class AccessRequestCreator {
       this.log_.debug(`Got access creds: ${point.uuid} (${point.name}), ${user.uuid} (${user.name})`)
       let from = '', to = ''
       const active = `${deviceUuid}:${event.subdev_addr}`
-      if (point.side_a_reader === active) {
-        from = point.side_a_terra
-        to = point.side_b_terra
-      } else if (point.side_b_reader === active) {
-        from = point.side_b_terra
-        to = point.side_a_terra
-      } else {
-        throw new Error(`Reader and terra mismatch for access point: ${JSON.stringify(point)}`)
+      switch (point.type) {
+        case 'single':
+          from = point.terra
+          to = point.terra
+          if (active !== point.reader) {
+            throw new Error(`Reader and terra mismatch for access point: ${JSON.stringify(point)}`)
+          }
+          break
+        case 'double':
+        case 'turnstile':
+          if (point.side_a_reader === active) {
+            from = point.side_a_terra
+            to = point.side_b_terra
+          } else if (point.side_b_reader === active) {
+            from = point.side_b_terra
+            to = point.side_a_terra
+          } else {
+            throw new Error(`Reader and terra mismatch for access point: ${JSON.stringify(point)}`)
+          }
+          break
       }
 
       const accessRequest = {
@@ -91,20 +103,10 @@ class AccessRequestCreator {
     if (!uuid) { return null }
 
     const ap = await new Promise((resolve, reject) => {
-      this.mainDb_.hmget(`access_point:${uuid}`, 'uuid', 'name', 'privilege', 'side_a_reader',
-                         'side_b_reader', 'side_a_terra', 'side_b_terra', (err, res) => {
+      this.mainDb_.hgetall(`access_point:${uuid}`, (err, res) => {
         if (err) { reject(new Error(`Error getting access point ${uuid} name: ${err}`)); return }
         if (res === null) { reject(new Error(`Access point ${uuid} does not exist`)); return }
-        const ret = {
-          uuid: res[0],
-          name: res[1],
-          privilege: res[2],
-          side_a_reader: res[3],
-          side_b_reader: res[4],
-          side_a_terra: res[5],
-          side_b_terra: res[6]
-        }
-        resolve(ret)
+        resolve(res)
       })
     })
 

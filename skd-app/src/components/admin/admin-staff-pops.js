@@ -5,6 +5,7 @@ import DirectoryModel from '../../models/directory'
 import CommandModel from '../../models/command'
 import Status from '../status'
 import jquery from 'jquery'
+import cyrillicToTranslit from 'cyrillic-to-translit-js'
 
 export default class AdminStaffProps {
   constructor() {
@@ -151,24 +152,30 @@ export default class AdminStaffProps {
               onclick: () => { this.onDeleteProp(prop) }
             }, m('i.fa.fa-trash')),
         ]),
+
         // Params
-        m('.form-group.mr-2.my-1', m('input.form-control', {
-          type: 'text',
-          placeholder: 'Имя',
-          id: `${prop.id}_name`,
-          class: (isNew && this.invalidAdd_ && !prop.name_valid) || (!isNew && !prop.name_valid) ? 'is-invalid' : '',
-          value: prop.name,
-          oninput: m.withAttr('value', value => {
-            prop.name = value
-          })
-        })),
         m('.form-group.mr-2.my-1', m('input.form-control', {
           type: 'text',
           placeholder: 'Имя для отображения',
           class: (isNew && this.invalidAdd_ && !prop.display_name_valid) || (!isNew && !prop.display_name_valid) ? 'is-invalid' : '',
           value: prop.display_name,
-          oninput: m.withAttr('value', value => { prop.display_name = value })
+          oninput: m.withAttr('value', value => {
+            prop.display_name = value
+            prop.name = cyrillicToTranslit().transform(value, '_')
+          })
         })),
+        prop.show_api_name || prop.default ?
+          m('.form-group.mr-2.my-1', m('input.form-control', {
+            type: 'text',
+            placeholder: 'Имя для REST API',
+            id: `${prop.id}_name`,
+            class: (isNew && this.invalidAdd_ && !prop.name_valid) || (!isNew && !prop.name_valid) ? 'is-invalid' : '',
+            value: prop.name,
+            oninput: m.withAttr('value', value => {
+              prop.name = value
+            })
+          })):
+          m('.from-group.mr-2.my-1', m('button.btn.btn-outline-secondary.btn-sm', { onclick: () => prop.show_api_name = true }, m('i.fa.fa-ellipsis-h'))),
         m('.form-group.mr-2.my-1', m('select.custom-select', {
           value: prop.type,
           oninput: m.withAttr('value', value => {
