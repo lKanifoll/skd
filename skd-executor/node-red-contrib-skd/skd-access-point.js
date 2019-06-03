@@ -18,60 +18,57 @@ class AccessPointReader {
       this.mainDb_.hgetall(`access_point:${uuid}`, (err, res) => {
         if (err) { reject(new Error(`Error reading access point ${uuid} data: ${err}`)); return }
 
-        res.subdevices = []
-        Object.keys(res).forEach(key => {
-          if (key.includes('subdevice:')) {
-            const [device, address] = res[key].split(':', 2)
-            res.subdevices.push({ device: device, address: address })
-            delete res[key]
-          }
-        })
+        // res.subdevices = []
+        // Object.keys(res).forEach(key => {
+        //   if (key.includes('subdevice:')) {
+        //     const [device, address] = res[key].split(':', 2)
+        //     res.subdevices.push({ device: device, address: address })
+        //     delete res[key]
+        //   }
+        // })
         resolve(res)
       })
     })
 
-    point.subdevices = await this.readSubdevicesData(point.subdevices)
+    let subdevices = []
+    switch(res.type) {
+      case 'single': subdevices = ['reader', 'lock', 'open_sensor']; break
+      case 'double': subdevices = ['side_a_reader', 'side_b_reader', 'lock', 'open_sensor']; break
+      case 'turnstile': subdevices = ['side_a_reader', 'side_b_reader', 'side_a_lock', 'side_b_lock',
+                                      'side_a_open_sensor', 'side_a_open_sensor']; break
+    }
+
+    await this.readSubdevicesData(point, subdevices)
     return point
   }
 
-  readSubdevicesData(subdevices) {
+  readSubdevicesData(point, subdevices) {
     const multi = this.configDb_.multi()
-    subdevices.forEach(subdevice => {
-      multi.hmget(`device_subdev:${subdevice.device}:${subdevice.address}`, 'address', 'type', err => {
-        if (err) { this.log_.error(`Error getting device ${subdevice.device} subdevice ${subdevice.address} data: ${err}`) }
+    subdevices.forEach(id => {
+      const subdevice = point[id]
+      const [devUuid, subdevAddr] = subdevice.split(':', 2)
+      point[id] = { device_uuid: devUuid, subdev_address: subdevAddr }
+      multi.hmget(`device_subdev:${subdevice}`, 'address', 'type', (err, res) => {
+        if (err) { return this.log_.error(`Error getting device ${devUuid} subdevice ${subdevAddr} data: ${err}`) }
+        point[id].type = res
       })
-      multi.hmget(`device:${subdevice.device}`, 'uuid', 'address', err => {
-        if (err) { this.log_.error(`Error getting device ${subdevice.device} address: ${err}`) }
+      multi.hmget(`device:${devUuid}`, 'address', (err, res) => {
+        if (err) { return this.log_.error(`Error getting device ${devUuid} address: ${err}`) }
+        point[id].device_address = res
       })
     })
 
     return new Promise((resolve, reject) => {
-      const ret = []
       multi.exec((err, results) => {
-        if (err) { reject(new Error(`Error getting subdevices data: ${err}`)); return }
+        if (err) { return reject(new Error(`Error getting subdevices data: ${err}`)) }
 
-        if (!results.length) { resolve(ret); return }
-
-        for (let i = 0; i < results.length; i += 2) {
+        for (let i = 0; i < results.length; ++i) {
           if (results[i] instanceof redis.RedisError) {
-            reject(new Error(`Error getting subdevice data: ${results[i]}`))
-            return
+            return reject(new Error(`Error getting subdevice data: ${results[i]}`))
           }
-          if (results[i+1] instanceof redis.RedisError) {
-            reject(new Error(`Error getting device address: ${results[i+1]}`))
-            return
-          }
-
-          const subdevice = {
-            address: results[i][0],
-            type: results[i][1],
-            device_uuid: results[i+1][0],
-            device_address: results[i+1][1]
-          }
-          ret.push(subdevice)
         }
 
-        resolve(ret)
+        resolve()
       })
     })
   }
