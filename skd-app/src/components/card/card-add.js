@@ -105,7 +105,7 @@ class CardForm {
               })
             ]),
 
-            m('button.btn.btn-outline-dark.btn-block.btn-lg#add_card_btn', { type: 'submit' }, 'Добавить')
+            m('button.btn.btn-outline-dark.btn-block#add_card_btn', { type: 'submit' }, 'Добавить')
           ]) // form
 
         ]) // card-body

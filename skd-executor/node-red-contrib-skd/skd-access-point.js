@@ -17,21 +17,12 @@ class AccessPointReader {
     const point = await new Promise((resolve, reject) => {
       this.mainDb_.hgetall(`access_point:${uuid}`, (err, res) => {
         if (err) { reject(new Error(`Error reading access point ${uuid} data: ${err}`)); return }
-
-        // res.subdevices = []
-        // Object.keys(res).forEach(key => {
-        //   if (key.includes('subdevice:')) {
-        //     const [device, address] = res[key].split(':', 2)
-        //     res.subdevices.push({ device: device, address: address })
-        //     delete res[key]
-        //   }
-        // })
         resolve(res)
       })
     })
 
     let subdevices = []
-    switch(res.type) {
+    switch(point.type) {
       case 'single': subdevices = ['reader', 'lock', 'open_sensor']; break
       case 'double': subdevices = ['side_a_reader', 'side_b_reader', 'lock', 'open_sensor']; break
       case 'turnstile': subdevices = ['side_a_reader', 'side_b_reader', 'side_a_lock', 'side_b_lock',

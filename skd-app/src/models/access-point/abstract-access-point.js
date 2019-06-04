@@ -87,6 +87,8 @@ class AbstractAccessPointModel {
       name: '',
       privilege: 1,
     }
+
+    this.tags_ = []
   }
 
   get VIEW_CLASS() {
@@ -118,6 +120,11 @@ class AbstractAccessPointModel {
 
   /** @type {nubmer} */
   set privilege(value) { this.data_.privilege = value }
+
+  /** @type{string[]} */
+  get tags() {
+    return this.tags_
+  }
 
   /**
    * Save access point data on server

@@ -1,8 +1,9 @@
 const redis = require('redis')
+const mqtt = require('mqtt')
 
 function findDeviceByAddr(db, controller, devAddr, log) {
   return new Promise((resolve, reject) => {
-    db.get(`device_search:${this.config_.serial}:${devAddr}`, (err, res) => {
+    db.get(`device_search:${controller}:${devAddr}`, (err, res) => {
       if (err) { reject(new Error(`Error getting device ${controller}:${devAddr}: ${err}`)); return }
 
       if (res) {
@@ -37,9 +38,11 @@ module.exports = function(RED) {
   function devicesStatus(nodeConfig) {
     RED.nodes.createNode(this, nodeConfig)
 
+    // Initialize node
     const node = this
     const log = node.context().global.getLogger('EXECUTOR.DEVICES_STATUS')
     const config = node.context().global.skdConfig
+
     const db = redis.createClient(config.redis_config)
     db.on('error', err => {
       log.error(`Redis error: ${err}`)
@@ -48,17 +51,34 @@ module.exports = function(RED) {
     node.on('input', msg => {
       log.debug(`New device status: ${JSON.stringify(msg.payload)}`)
 
-      findDeviceByAddr(db, config.controller, msg.payload.device_addr, log)
+      findDeviceByAddr(db, config.serial, msg.payload.device_addr, log)
         .then(uuid => {
-          return setSubdeviceStatus(db, uuid, msg.payload.subdev_addr, msg.payload.status)
+          if (uuid) {
+            return setSubdeviceStatus(db, uuid, msg.payload.subdev_addr, msg.payload.description)
+          }
         })
         .catch(err => {
-          log.error(`Error setting subdevice ${msg.device_addr}:${msg.subdevice_addr} status: ${err.message}`)
+          log.error(`Error setting subdevice ${msg.payload.device_addr}:${msg.payload.subdev_addr} status: ${err.message}`)
         })
+
+      node.send(msg)
     })
 
     node.on('close', () => {
       db.quit()
+    })
+
+    // Send devices status request command at startup
+    const client = mqtt.connect(config.mqtt_server)
+    client.on('connect', () => {
+      client.publish('/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'STATUS' }), { qos: 2 }, err => {
+        if (err) { return log.error(`Error sending devices status request: ${err.message}`) }
+        log.debug(`Successfully sent devices status request`)
+        client.end()
+      })
+    })
+    client.on('error', err => {
+      log.error(`MQTT error: ${err.message}`)
     })
   }
 

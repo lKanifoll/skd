@@ -12,6 +12,8 @@ class SingleAccessPointModel extends AbstractAccessPointModel {
       this.open_sensor = ''
       this.terra = ''
     }
+
+    this.tags_ = this.terra ? [this.terra] : []
   }
 
   /** @type {string} */
@@ -24,6 +26,8 @@ class SingleAccessPointModel extends AbstractAccessPointModel {
   get lock() { return this.data_.lock }
   /** @type {string} */
   get open_sensor() { return this.data_.open_sensor }
+  /** @type {string} */
+  get migration_path() { return `${this.terra} -> ${this.terra}` }
 
   /** @type {string} */
   set terra(value) { this.data_.terra = value }

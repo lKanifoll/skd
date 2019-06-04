@@ -2,18 +2,17 @@
 import m from 'mithril'
 import AccessPointsFactory from '../models/access-point/access-points-factory'
 import uuid from 'uuid/v1'
+import Status from './status'
 
 export default class TerritoryList {
   constructor() {
     this.mTerras_ = new Map()
-    this.status_ = m('')
-  }
-
-  set error(message) {
-    this.status_ = m('div', { class: 'alert alert-danger', role: 'alert' }, message)
+    this.status_ = new Status()
   }
 
   oncreate() {
+    m.mount(document.getElementById('territories_list_status'), this.status_)
+
     AccessPointsFactory.loadAll()
       .then(points => {
         points.forEach(point => {
@@ -31,7 +30,7 @@ export default class TerritoryList {
         this.mTerras_.set('Все точки прохода', points)
       })
       .catch(err => {
-        this.error = err.message
+        this.status_.error = err.message
       })
   }
 
@@ -52,7 +51,7 @@ export default class TerritoryList {
             points.map(point => {
               return m('li', { key: point.uuid ,class: 'list-group-item' }, [
                 m('p', { class: 'font-weight-bold' }, `${point.name}:`),
-                m('p', `${point.terraA} <-> ${point.terraB}`)
+                m('p', point.migration_path)
               ])
             })
           ])
@@ -65,7 +64,7 @@ export default class TerritoryList {
 
   view() {
     return m('territory_list', [
-      this.status_,
+      m('#territories_list_status'),
       m('h3', { class: 'text-center' }, 'Территории'),
       m('br'),
       this.createTerritories(),

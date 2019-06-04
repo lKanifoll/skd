@@ -17,6 +17,9 @@ class TurnstileAccessPoint extends AbstractAccessPoint {
       this.side_a_open_sensor = ''
       this.side_b_open_sensor = ''
     }
+
+    if (this.side_a_terra) { this.tags_.push(this.side_a_terra) }
+    if (this.side_b_terra) { this.tags_.push(this.side_b_terra) }
   }
 
   /** @type {string} */
@@ -39,6 +42,8 @@ class TurnstileAccessPoint extends AbstractAccessPoint {
   get side_a_open_sensor() { return this.data_.side_a_open_sensor }
   /** @type {string} */
   get side_b_open_sensor() { return this.data_.side_b_open_sensor }
+  /** @type {string} */
+  get migration_path() { return `${this.side_a_terra} -> ${this.side_b_terra}` }
 
   /** @type {string} */
   set side_a_reader(value) { this.data_.side_a_reader = value }
