@@ -65,7 +65,7 @@ protected:
     std::recursive_mutex Mutex;
     size_t LastActionCounter;
 
-//    Task::MkdFirmwareUpgrade::Manager FwUpdater5;
+    //    Task::MkdFirmwareUpgrade::Manager FwUpdater5;
   } Actions = {};
 
   std::function<void(const Packet&)> ParseAnswerHandler =
@@ -73,7 +73,7 @@ protected:
   void __ParseAnswerHandler(const Packet& packet)
   {
     Message(ml::trace, "%s:\n", __FUNCTION__);
-//    Actions.FwUpdater5.__PutAnswer(packet);
+    //    Actions.FwUpdater5.__PutAnswer(packet);
   }
 
 private:
@@ -135,6 +135,10 @@ public:
     switch (static_cast<RepType>(REPLY))
     {
     case RepType::ACK:
+    case RepType::RAW:
+    case RepType::PDID:
+    case RepType::LSTATR:
+    case RepType::ISTATR:
     {
     }
     break;
@@ -176,7 +180,7 @@ public:
     Mqtt.OnConnectCallback = std::bind(&Writer::MqttOnConnectCallback, this);
 
     SetOsdpProxyBaudrate();
-//    Actions.FwUpdater5.Init(5);
+    //    Actions.FwUpdater5.Init(5);
   };
   virtual ~Writer()
   {
@@ -189,6 +193,11 @@ public:
   {
     if (!packet)
       return;
+
+    if (0 == packet.Header().ADDR)
+      CheckOsdpProxyStatus();
+    else
+      CheckOsdpDeviceStatus(packet.Header().ADDR);
 
     {
       Packet command;
@@ -268,6 +277,53 @@ protected:
     std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
     Actions.List.push_back(Action(newPacket));
   }
+
+  /* @brief OSDP devices status checker
+   */
+  bool CheckOsdpDeviceStatus(int addr)
+  {
+    if (addr >= OsdpDeviceStatus.MaxAddr || OsdpDeviceStatus.PollStatus[addr])
+      return false;
+
+    auto SendReportRequest = [&](CmdType cmd) {
+      Packet newPacket;
+      newPacket.Header().ADDR = addr;
+      newPacket.Header().CTRL.CRC = 1;
+      newPacket += {static_cast<char>(cmd)};
+      std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+      Actions.List.push_back(Action(newPacket));
+    };
+
+    SendReportRequest(CmdType::LSTAT);
+    SendReportRequest(CmdType::ISTAT);
+    SendReportRequest(CmdType::OSTAT);
+    SendReportRequest(CmdType::RSTAT);
+    return OsdpDeviceStatus.PollStatus[addr] = true;
+  }
+  bool CheckOsdpProxyStatus()
+  {
+    int addr = 0;
+    if (OsdpDeviceStatus.PollStatus[addr])
+      return false;
+
+    auto SendReportRequest = [&](CmdType cmd) {
+      Packet newPacket;
+      newPacket.Header().ADDR = addr;
+      newPacket.Header().CTRL.CRC = 1;
+      newPacket += {static_cast<char>(cmd)};
+      std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+      Actions.List.push_back(Action(newPacket));
+    };
+
+    SendReportRequest(CmdType::LSTAT);
+    SendReportRequest(CmdType::ISTAT);
+    return OsdpDeviceStatus.PollStatus[addr] = true;
+  }
+  struct
+  {
+    const int MaxAddr = 0x7F;
+    bool PollStatus[0x7F /*MaxAddr*/] = {};
+  } OsdpDeviceStatus;
 
 private:
   Writer(Writer&&) = delete;

@@ -14,17 +14,17 @@ AC_CHECK_PROGS(INSTALL, install)
 
 AC_LANG_PUSH([C++])
   AC_CHECK_HEADERS([mosquittopp.h], , [AC_MSG_ERROR([unable to find libmosquittopp headers])])
-  AC_CHECK_LIB(mosquittopp, _ZN6mosqpp11mosquittopp6socketEv, , [AC_MSG_ERROR([*** libmosquittopp is missing ***])])
+  AC_CHECK_LIB(mosquittopp, __bss_start, , [AC_MSG_ERROR([*** libmosquittopp is missing ***])])
 AC_LANG_POP([C++])
 
 AC_LANG_PUSH([C++])
   AC_CHECK_HEADERS([json/json.h], , [AC_CHECK_HEADERS([jsoncpp/json/json.h], , [AC_MSG_ERROR([unable to find libjsoncpp headers])])])
-  AC_CHECK_LIB(jsoncpp, _ZN4Json6ReaderC1Ev, , [AC_MSG_ERROR([*** libjsoncpp is missing ***])])
+  AC_CHECK_LIB(jsoncpp, __bss_start, , [AC_MSG_ERROR([*** libjsoncpp is missing ***])])
 AC_LANG_POP([C++])
 
 AC_LANG_PUSH([C++])
   AC_CHECK_HEADERS([boost/asio.hpp], , [AC_MSG_ERROR([unable to find libboost-system headers])])
-  AC_CHECK_LIB(boost_system, _ZN5boost6system6throwsE, , [AC_MSG_ERROR([*** libboost_system is missing ***])])
+  AC_CHECK_LIB(boost_system, __bss_start, , [AC_MSG_ERROR([*** libboost_system is missing ***])])
 AC_LANG_POP([C++])
 
 AC_LANG_PUSH([C])

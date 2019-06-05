@@ -105,8 +105,15 @@ public:
 
     switch (static_cast<RepType>(REPLY))
     {
+    case RepType::ACK:
+    {
+    }
+    break;
     case RepType::RAW:
     {
+      if (Message(ml::info, "[%hhu] Card Data Report, Raw Bit Array: ", packet.Header().ADDR))
+        packet.print();
+
       std::string NewMqttEvent;
 
       const uint8_t readerNumber = DATA[0];
@@ -164,20 +171,18 @@ public:
     break;
     case RepType::PDID:
     {
-      packet.print();
-      std::string NewMqttEvent;
+      if (Message(ml::info, "[%hhu] Device Identification Report: ", packet.Header().ADDR))
+        packet.print();
 
       Json::Value devDesc = OsdpIdParser.MakeDeviceDescription(&DATA[0]);
       Json::Value newEvent;
-
       newEvent["timestamp"] = std::to_string(GetTimestampMs());
       newEvent["type"] = "FOUND";
       newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
       newEvent["device"]["vendor"] = devDesc["vendor"];
       newEvent["device"]["subdevices"] = devDesc["subdevices"];
 
-      NewMqttEvent = newEvent.toStyledString();
-
+      const std::string NewMqttEvent = newEvent.toStyledString();
       if (NewMqttEvent.size())
       {
         Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
@@ -185,8 +190,81 @@ public:
       }
     }
     break;
-    case RepType::ACK:
+    case RepType::LSTATR:
     {
+      if (Message(ml::info, "[%hhu] Local Status Report: ", packet.Header().ADDR))
+        packet.print();
+
+      auto SendStatusEvent = [&](const std::string& subdev, const std::string& status,
+                                 const std::string& description = "") {
+        Json::Value newEvent;
+        newEvent["type"] = "STATUS";
+        newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
+        newEvent["subdev_addr"] = subdev;
+        newEvent["status"] = status;
+        newEvent["description"] = description;
+
+        const std::string NewMqttEvent = newEvent.toStyledString();
+        if (NewMqttEvent.size())
+        {
+          Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+          Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
+        }
+      };
+
+      { /*Tamper status*/
+        const std::string subdev = "/OSDP/LSTATR/Tamper";
+        if (0 == DATA[0])
+          SendStatusEvent(subdev, "OK");
+        else if (1 == DATA[0])
+          SendStatusEvent(subdev, "ERROR", "Tamper is detected");
+        else
+          SendStatusEvent(subdev, "ERROR", "Invalid status");
+      }
+
+      { /*Power status*/
+        const std::string subdev = "/OSDP/LSTATR/Power";
+        if (0 == DATA[1])
+          SendStatusEvent(subdev, "OK");
+        else if (1 == DATA[1])
+          SendStatusEvent(subdev, "ERROR", "Power failure is detected");
+        else
+          SendStatusEvent(subdev, "ERROR", "Invalid status");
+      }
+    }
+    break;
+    case RepType::ISTATR:
+    {
+      if (Message(ml::info, "[%hhu] Input Status Report: ", packet.Header().ADDR))
+        packet.print();
+
+      auto SendStatusEvent = [&](const std::string& subdev, const std::string& status,
+                                 const std::string& description = "") {
+        Json::Value newEvent;
+        newEvent["type"] = "STATUS";
+        newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
+        newEvent["subdev_addr"] = subdev;
+        newEvent["status"] = status;
+        newEvent["description"] = description;
+
+        const std::string NewMqttEvent = newEvent.toStyledString();
+        if (NewMqttEvent.size())
+        {
+          Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+          Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
+        }
+      };
+
+      for (size_t i = 0; i < packet.SizeofDATA(); i++)
+      {
+        const std::string subdev = std::string("/OSDP/ISTATR/") + std::to_string(i);
+        if (0 == DATA[i])
+          SendStatusEvent(subdev, "OK", "Input is inactive");
+        else if (1 == DATA[i])
+          SendStatusEvent(subdev, "OK", "Input is active");
+        else
+          SendStatusEvent(subdev, "ERROR", "Invalid status");
+      }
     }
     break;
     default:

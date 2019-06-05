@@ -88,9 +88,7 @@ public:
     case RepType::NAK:
     case RepType::BUSY:
       if (Message(ml::debug, "Bad reply:\n"))
-      {
         packet.print();
-      }
       return RunExternalParser(Packet());
     default:
       return RunExternalParser(std::move(packet));

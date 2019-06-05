@@ -43,8 +43,9 @@ public:
 
   enum class MessageLevel
   {
-    trace = 3,
-    debug = 2,
+    trace = 4,
+    debug = 3,
+    info = 2,
     warning = 1,
     error = 0
   };
