@@ -24,9 +24,6 @@
 #include <cstring>
 
 //-------------------------------------------------------------------------------------------------
-#define PDEBUG // printf
-
-//-------------------------------------------------------------------------------------------------
 class DevicePollEnumerator
 {
 public:
@@ -82,7 +79,7 @@ public:
         }
         catch (std::exception& e)
         {
-          fprintf(stderr, "Parse data error: %s\n", e.what());
+          Message(ml::error, "Parse data error: %s\n", e.what());
         }
       }
     }
@@ -142,7 +139,7 @@ public:
             if (res < 0)
               continue;
 
-            PDEBUG("divice id = %s\n", element.substr(prefix.size()).c_str());
+            Message(ml::trace, "divice id = %s\n", element.substr(prefix.size()).c_str());
 
             Device newDevice;
             newDevice.addr = res;
@@ -213,7 +210,7 @@ public:
 protected:
   void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
   {
-    PDEBUG(">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
+    Message(ml::trace, ">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
     if (topic == CommandsTopic)
     {
       try
@@ -226,7 +223,7 @@ protected:
       }
       catch (std::exception& e)
       {
-        PDEBUG("Error: %s\n", e.what());
+        Message(ml::error, "Error: %s\n", e.what());
       }
     }
   }
@@ -370,7 +367,7 @@ public:
 protected:
   void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
   {
-    PDEBUG(">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
+    Message(ml::trace, ">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
     if (topic == CommandsTopic)
     {
       try
@@ -396,7 +393,7 @@ protected:
           std::string NewMqttEvent = newEvent.toStyledString();
           if (NewMqttEvent.size())
           {
-            PDEBUG("Send event: %s\n", NewMqttEvent.c_str());
+            Message(ml::trace, "Send event: %s\n", NewMqttEvent.c_str());
             Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
           }
         };
@@ -423,12 +420,12 @@ protected:
         }
         else
         {
-          PDEBUG("Temporary unsupported command type [%s]\n", type.c_str());
+          Message(ml::debug, "Temporary unsupported command type [%s]\n", type.c_str());
         }
       }
       catch (std::exception& e)
       {
-        PDEBUG("Error: %s\n", e.what());
+        Message(ml::error, "Error: %s\n", e.what());
       }
     }
   }

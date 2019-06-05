@@ -13,20 +13,20 @@
 #include "mqtt_client.hpp"
 #include "osdp_common.h"
 #include "runtime/task_config.h"
+#include "tasks/mkd_firmware_upgrade.hpp"
 #include "vendors.h"
 #include "wiegand.h"
 
 #include <jsoncpp/json/json.h>
 
+#include <functional>
 #include <list>
 #include <mutex>
 #include <string>
+#include <thread>
 
 #include <cinttypes>
 #include <cstring>
-
-//-------------------------------------------------------------------------------------------------
-#define PDEBUG printf
 
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
@@ -46,12 +46,35 @@ protected:
   std::string CommandsTopic =
       std::string("/") + RootEntry::Instance()->Settings().MachineId + "/commands/hardware/service";
 
+  struct Action
+  {
+    using ParserType = std::function<void(const Packet&)>;
+    Packet packet;
+    ParserType parser;
+
+    Action(Packet __packet, ParserType __parser = nullptr)
+      : packet(__packet)
+      , parser(__parser)
+    {
+    }
+  };
+
   struct
   {
-    std::list<Packet> List;
-    std::mutex Mutex;
-    size_t LastSendCommandRetriesCnt;
-  } OutputPackets = {};
+    std::list<Action> List;
+    std::recursive_mutex Mutex;
+    size_t LastActionCounter;
+
+//    Task::MkdFirmwareUpgrade::Manager FwUpdater5;
+  } Actions = {};
+
+  std::function<void(const Packet&)> ParseAnswerHandler =
+      std::bind(&Base::__ParseAnswerHandler, this, std::placeholders::_1);
+  void __ParseAnswerHandler(const Packet& packet)
+  {
+    Message(ml::trace, "%s:\n", __FUNCTION__);
+//    Actions.FwUpdater5.__PutAnswer(packet);
+  }
 
 private:
   Base(Base&&) = delete;
@@ -71,25 +94,31 @@ public:
   {
     if (1)
     {
-      std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-      if (OutputPackets.LastSendCommandRetriesCnt)
+      std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+      if (Actions.LastActionCounter)
       {
         if (!packet)
         {
-          PDEBUG("Last command execution failed\n");
-          const Packet& LastSendPacket = OutputPackets.List.front();
-          if (OutputPackets.LastSendCommandRetriesCnt > LastSendPacket.CtrlPrms().RetryCounter)
+          Message(ml::debug, "Last command execution failed\n");
+          const Packet& LastSendPacket = Actions.List.front().packet;
+          if (Actions.LastActionCounter > LastSendPacket.CtrlPrms().RetryCounter)
           {
-            PDEBUG("Too many retries. Delete the command\n");
-            OutputPackets.LastSendCommandRetriesCnt = 0;
-            OutputPackets.List.pop_front();
+            if (Actions.List.front().parser)
+              Actions.List.front().parser(packet);
+
+            Message(ml::debug, "Too many retries. Delete the command\n");
+            Actions.LastActionCounter = 0;
+            Actions.List.pop_front();
           }
         }
         else
         {
-          PDEBUG("Last command execution complete\n");
-          OutputPackets.LastSendCommandRetriesCnt = 0;
-          OutputPackets.List.pop_front();
+          if (Actions.List.front().parser)
+            Actions.List.front().parser(packet);
+
+          Message(ml::trace, "Last command execution complete\n");
+          Actions.LastActionCounter = 0;
+          Actions.List.pop_front();
         }
       }
     }
@@ -105,23 +134,13 @@ public:
 
     switch (static_cast<RepType>(REPLY))
     {
-    case RepType::RAW:
-    {
-      std::string NewMqttEvent;
-
-      const uint8_t readerNumber = DATA[0];
-      const uint8_t formatCode = DATA[1];
-      const uint16_t bitCount = DATA[2] | (DATA[3] << 8);
-      const uint8_t* cardData = &DATA[4];
-    }
-    break;
     case RepType::ACK:
     {
     }
     break;
     default:
     {
-      PDEBUG("Temporary unsupported packet type [%02X]\n", REPLY);
+      Message(ml::debug, "Temporary unsupported packet type [%02X]\n", REPLY);
     }
     break;
     }
@@ -157,6 +176,7 @@ public:
     Mqtt.OnConnectCallback = std::bind(&Writer::MqttOnConnectCallback, this);
 
     SetOsdpProxyBaudrate();
+//    Actions.FwUpdater5.Init(5);
   };
   virtual ~Writer()
   {
@@ -170,19 +190,29 @@ public:
     if (!packet)
       return;
 
-    if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL))
     {
-      std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-      if (!OutputPackets.List.empty())
+      Packet command;
+      /*if (Actions.FwUpdater5.__GetCommand(command))
+      {
+        std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+        Actions.List.push_back(Action(command, ParseAnswerHandler));
+      }*/
+    }
+
+    if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 2))
+    {
+      std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+      if (!Actions.List.empty())
       {
         if (ExternalWriterCallback)
         {
-          Packet& outPacket = OutputPackets.List.front();
-#ifdef PDEBUG
-          PDEBUG(OutputPackets.LastSendCommandRetriesCnt ? "Resend last command: " : "Send new command: ");
-          outPacket.print();
-#endif
-          OutputPackets.LastSendCommandRetriesCnt++;
+          Packet& outPacket = Actions.List.front().packet;
+          if (Message(ml::debug, Actions.LastActionCounter ? "Resend last command: " : "Send new command: "))
+          {
+            outPacket.print();
+          }
+          PollReqWatcher.Reset(packet.Header().ADDR);
+          Actions.LastActionCounter++;
           ExternalWriterCallback(outPacket);
         }
         return;
@@ -201,7 +231,7 @@ public:
 protected:
   void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
   {
-    PDEBUG(">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
+    Message(ml::trace, ">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
     if (topic == CommandsTopic)
     {
       try
@@ -210,7 +240,7 @@ protected:
       }
       catch (std::exception& e)
       {
-        PDEBUG("Error: %s\n", e.what());
+        Message(ml::error, "Error: %s\n", e.what());
       }
     }
   }
@@ -235,8 +265,8 @@ protected:
     newPacket += {br[0], br[1], br[2], br[3]};
     newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
-    std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-    OutputPackets.List.push_back(newPacket);
+    std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+    Actions.List.push_back(Action(newPacket));
   }
 
 private:
@@ -247,6 +277,7 @@ private:
 
 private:
   std::function<void(Packet& ref)> ExternalWriterCallback = nullptr;
+  PollWatcher PollReqWatcher;
 };
 
 //-------------------------------------------------------------------------------------------------

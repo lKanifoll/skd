@@ -12,8 +12,8 @@
 #include "osdp_packet.hpp"
 
 #include <functional>
-#include <type_traits>
 #include <string>
+#include <type_traits>
 
 #include <cstdint>
 
@@ -91,6 +91,32 @@ enum class RepType : unsigned char
   BUSY = 0x79,      /// @brief PD is Busy reply
   MFGREP = 0x90,    /// @brief Manufacturer Specific Reply
   XRD = 0xB1,       /// @brief Application Specific Message
+};
+
+//-------------------------------------------------------------------------------------------------
+/* @brief Watching POLL requests and allow replace their by other requests
+ */
+class PollWatcher
+{
+public:
+  bool Check(int addr, int period)
+  {
+    if (addr < MaxAddrValue && ++PollCtr[addr] > period)
+    {
+      PollCtr[addr] = 0;
+      return true;
+    }
+    return false;
+  }
+
+  void Reset(int addr)
+  {
+    PollCtr[addr] = 0;
+  }
+
+private:
+  const size_t MaxAddrValue = 0x7F;
+  int PollCtr[0x7F /*MaxAddrValue*/] = {};
 };
 
 //-------------------------------------------------------------------------------------------------

@@ -14,6 +14,7 @@
 #include <unistd.h>
 
 #include <csignal>
+#include <cstdarg>
 #include <cstring>
 
 #include <algorithm>
@@ -65,7 +66,7 @@ const char* TaskConfig::Usage() const
           HELP_STR("-V, --vendors-config FILENAME set vendors configuration file name [def: vendors-config.json]")
           HELP_STR("-I, --id MACHINE_ID           set machine id [def: 221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1]")
           HELP_STR("-C, --ch CHANNEL_ID           set logical channel id [def: 1]")
-          HELP_STR("-r, --retries NUM             set max number of command retries [def: 5]")
+          HELP_STR("-r, --retries NUM             set max number of command retries [def: 2]")
           HELP_STR("-t, --bus-timeout MS          set OSDP bus timeout, ms [def: 0]")
           HELP_STR("-b, --bus-baudrate BAUDRATE   set OSDP bus baudrate")
           HELP_STR("-z, --disable-zero-device     disable polling for on-board STM32")
@@ -76,6 +77,7 @@ const char* TaskConfig::Usage() const
           HELP_STR("-s, --stack-size SIZE         set size of stack in bytes") 
           HELP_STR("-m, --mem-limit SIZE          set virtual memory limit in bytes") 
           HELP_STR("-n, --num-files NUM           set maximum number of open files") 
+          HELP_STR("    --verbose LVL             set verbosity level [def: 0]") 
           HELP_STR("-h, --help                    print this help") 
           HELP_STR("-i, --info                    about the program") 
           HELP_STR("-v                            print version")
@@ -149,6 +151,9 @@ void TaskConfig::SignalHandler(int sig)
   case SIGINT:
     printf("SIGINT signal\n");
     RootEntry::Instance()->TaskOnFlag = 0;
+    static int intCnt;
+    if (++intCnt > 2)
+      exit(0);
     break;
   case SIGHUP:
     printf("SIGNUP signal\n");
@@ -292,6 +297,10 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     {
       this->NumberOfFilesLimit = nonull_int(argvs[i + 1]);
     }
+    else if ("--verbose" == argvs[i])
+    {
+      this->VerboseLevel = nonull_int(argvs[i + 1]);
+    }
     else if ("-c" == argvs[i] || "--config" == argvs[i])
     {
       this->UserConfig.MainConfigFile = argvs[i + 1];
@@ -393,6 +402,23 @@ int TaskConfig::PrintAboutInfo() const
 int TaskConfig::SetThreadName(const std::string& name) const
 {
   return pthread_setname_np(pthread_self(), name.c_str());
+}
+
+//-------------------------------------------------------------------------------------------------
+bool TaskConfig::Message(MessageLevel level, const char* fmt, ...) const
+{
+  if (static_cast<size_t>(level) > VerboseLevel)
+    return false;
+
+  if (fmt)
+  {
+    va_list args;
+    va_start(args, fmt);
+    vfprintf(stdout, fmt, args);
+    va_end(args);
+  }
+
+  return true;
 }
 
 //-------------------------------------------------------------------------------------------------

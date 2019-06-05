@@ -41,6 +41,16 @@ public:
     return (-1 == DaemonMode) ? 1 : 0;
   }
 
+  enum class MessageLevel
+  {
+    trace = 3,
+    debug = 2,
+    warning = 1,
+    error = 0
+  };
+
+  bool Message(MessageLevel level, const char* fmt = nullptr, ...) const;
+
   struct UserConfigValues;
   const struct UserConfigValues& Settings() const
   {
@@ -63,6 +73,7 @@ private:
   size_t StackSizeLimit = 0;
   size_t VirtualMemoryLimit = 0;
   size_t NumberOfFilesLimit = 0;
+  size_t VerboseLevel = 0;
 
   int DaemonMode = 0;
   int TaskOnFlag = 1;
@@ -73,7 +84,7 @@ private:
     std::string VendorsConfigFile = "vendors-config.json";
     std::string MachineId = "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1";
     size_t ChannelId = 1;
-    size_t NumberOfCommandRetries = 5;
+    size_t NumberOfCommandRetries = 2;
     size_t Stats = 0;
     size_t PollZeroDevice = 1;
     size_t OsdpBusTimeoutMs = 0;
@@ -85,5 +96,12 @@ private:
 
 //-------------------------------------------------------------------------------------------------
 using RootEntry = EntryPoint<TaskConfig>;
+using ml = TaskConfig::MessageLevel;
+
+//-------------------------------------------------------------------------------------------------
+template <typename... Args> bool Message(ml level, Args&&... args)
+{
+  return RootEntry::Instance()->Message(level, std::forward<Args>(args)...);
+}
 
 //-------------------------------------------------------------------------------------------------

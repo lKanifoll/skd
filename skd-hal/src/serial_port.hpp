@@ -23,9 +23,6 @@
 #include <vector>
 
 //-------------------------------------------------------------------------------------------------
-#define PDEBUG // printf
-
-//-------------------------------------------------------------------------------------------------
 template <size_t InternalBufferSize = 1024> class SerialPort
 {
 public:
@@ -87,13 +84,13 @@ private:
     }
     catch (std::exception& e)
     {
-      PDEBUG("SerialPort read config exception: %s\n", e.what());
+      Message(ml::error, "SerialPort read config exception: %s\n", e.what());
       return 1;
     }
 
-    PDEBUG("SerialPort hardware settings: %s, %s, %s, %s, %s, %s\n", HwSettings.device.c_str(),
-           HwSettings.baudrate.c_str(), HwSettings.byteWidth.c_str(), HwSettings.parity.c_str(),
-           HwSettings.stopbits.c_str(), HwSettings.flowControl.c_str());
+    Message(ml::debug, "SerialPort hardware settings: %s, %s, %s, %s, %s, %s\n", HwSettings.device.c_str(),
+            HwSettings.baudrate.c_str(), HwSettings.byteWidth.c_str(), HwSettings.parity.c_str(),
+            HwSettings.stopbits.c_str(), HwSettings.flowControl.c_str());
     return 0;
   }
 
@@ -127,11 +124,11 @@ private:
     }
     catch (std::exception& e)
     {
-      PDEBUG("SerialPort set config exception: %s\n", e.what());
+      Message(ml::error, "SerialPort set config exception: %s\n", e.what());
       return 1;
     }
 
-    PDEBUG("SerialPort configuration is complete\n");
+    Message(ml::debug, "SerialPort configuration is complete\n");
     return 0;
   }
 
@@ -162,28 +159,28 @@ private:
 
     if (ec)
     {
-      PDEBUG("[%s] Error %s\n", __PRETTY_FUNCTION__, ec.message().c_str());
+      Message(ml::error, "[%s] Error %s\n", __PRETTY_FUNCTION__, ec.message().c_str());
     }
     else
     {
-      PDEBUG("[%s] Read %zu bytes\n", __PRETTY_FUNCTION__, read_bytes);
+      Message(ml::trace, "[%s] Read %zu bytes\n", __PRETTY_FUNCTION__, read_bytes);
       if (ExternalParserCallback)
       {
         try
         {
-#ifdef PDEBUG
-          PDEBUG("->: ");
-          for (int i = 0; i < read_bytes; i++)
+          if (Message(ml::trace, "->: "))
           {
-            PDEBUG("%02X ", (unsigned char)InputArray.data()[i]);
+            for (int i = 0; i < read_bytes; i++)
+            {
+              Message(ml::trace, "%02X ", (unsigned char)InputArray.data()[i]);
+            }
+            Message(ml::trace, "\n");
           }
-          PDEBUG("\n");
-#endif
           ExternalParserCallback(InputArray.data(), read_bytes);
         }
         catch (std::exception& e)
         {
-          PDEBUG("[%s] Parse data exception: %s\n", __PRETTY_FUNCTION__, e.what());
+          Message(ml::error, "[%s] Parse data exception: %s\n", __PRETTY_FUNCTION__, e.what());
         }
       }
       StartAsyncRead();
@@ -196,7 +193,7 @@ private:
 
     if (ec)
     {
-      PDEBUG("[%s] Error %s\n", __PRETTY_FUNCTION__, ec.message().c_str());
+      Message(ml::error, "[%s] Error %s\n", __PRETTY_FUNCTION__, ec.message().c_str());
     }
     else
     {

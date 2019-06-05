@@ -26,9 +26,6 @@
 #include <cstring>
 
 //-------------------------------------------------------------------------------------------------
-#define PDEBUG // printf
-
-//-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
 namespace Application
@@ -79,18 +76,18 @@ public:
       {
         if (!packet)
         {
-          PDEBUG("Last command execution failed\n");
+          Message(ml::warning, "Last command execution failed\n");
           const Packet& LastSendPacket = OutputPackets.List.front();
           if (OutputPackets.LastSendCommandRetriesCnt > LastSendPacket.CtrlPrms().RetryCounter)
           {
-            PDEBUG("Too many retries. Delete the command\n");
+            Message(ml::warning, "Too many retries. Delete the command\n");
             OutputPackets.LastSendCommandRetriesCnt = 0;
             OutputPackets.List.pop_front();
           }
         }
         else
         {
-          PDEBUG("Last command execution complete\n");
+          Message(ml::debug, "Last command execution complete\n");
           OutputPackets.LastSendCommandRetriesCnt = 0;
           OutputPackets.List.pop_front();
         }
@@ -120,7 +117,7 @@ public:
       if (formatCode == 0x01)
       {
         auto CardReadEvt = [&](uint64_t cardCode) {
-          PDEBUG("cardCode: %" PRIu64 " [%" PRIX64 "]\n", cardCode, cardCode);
+          Message(ml::debug, "cardCode: %" PRIu64 " [%" PRIX64 "]\n", cardCode, cardCode);
 
           Json::Value newEvent;
           newEvent["timestamp"] = std::to_string(GetTimestampMs());
@@ -150,17 +147,17 @@ public:
           NewMqttEvent = CardReadEvt(Wiegand::_37bit::GetFullCode(cardData));
           break;
         default:
-          PDEBUG("Temporary unsupported bitCount [%hu]\n", bitCount);
+          Message(ml::debug, "Temporary unsupported bitCount [%hu]\n", bitCount);
         }
       }
       else
       {
-        PDEBUG("Temporary unsupported formatCode [%02X]\n", formatCode);
+        Message(ml::debug, "Temporary unsupported formatCode [%02X]\n", formatCode);
       }
 
       if (NewMqttEvent.size())
       {
-        PDEBUG("Send event: %s\n", NewMqttEvent.c_str());
+        Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
         Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
       }
     }
@@ -183,7 +180,7 @@ public:
 
       if (NewMqttEvent.size())
       {
-        PDEBUG("Send event: %s\n", NewMqttEvent.c_str());
+        Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
         Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
       }
     }
@@ -194,7 +191,7 @@ public:
     break;
     default:
     {
-      PDEBUG("Temporary unsupported packet type [%02X]\n", REPLY);
+      Message(ml::debug, "Temporary unsupported packet type [%02X]\n", REPLY);
     }
     break;
     }
@@ -247,7 +244,7 @@ public:
     if (!packet)
       return;
 
-    if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL))
+    if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 1))
     {
       std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
       if (!OutputPackets.List.empty())
@@ -255,10 +252,12 @@ public:
         if (ExternalWriterCallback)
         {
           Packet& outPacket = OutputPackets.List.front();
-#ifdef PDEBUG
-          PDEBUG(OutputPackets.LastSendCommandRetriesCnt ? "Resend last command: " : "Send new command: ");
-          outPacket.print();
-#endif
+          if (Message(ml::debug,
+                      OutputPackets.LastSendCommandRetriesCnt ? "Resend last command: " : "Send new command: "))
+          {
+            outPacket.print();
+          }
+          PollReqWatcher.Reset(packet.Header().ADDR);
           OutputPackets.LastSendCommandRetriesCnt++;
           ExternalWriterCallback(outPacket);
         }
@@ -278,7 +277,7 @@ public:
 protected:
   void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
   {
-    PDEBUG(">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
+    Message(ml::trace, ">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
     if (topic == CommandsTopic)
     {
       try
@@ -296,7 +295,7 @@ protected:
         unsigned int iAddr = res;
         if (iAddr > 0x7E)
         {
-          PDEBUG("Invalid device address [%u]", iAddr);
+          Message(ml::warning, "Invalid device address [%u]", iAddr);
           return;
         }
 
@@ -336,7 +335,7 @@ protected:
           }
           else
           {
-            PDEBUG("Temporary unsupported command type [%s]\n", type.c_str());
+            Message(ml::debug, "Temporary unsupported command type [%s]\n", type.c_str());
           }
         }
         else if (0 == subAddr.find("/lock/"))
@@ -369,17 +368,17 @@ protected:
           }
           else
           {
-            PDEBUG("Temporary unsupported command type [%s]\n", type.c_str());
+            Message(ml::debug, "Temporary unsupported command type [%s]\n", type.c_str());
           }
         }
         else
         {
-          PDEBUG("Temporary unsupported subAddr [%s]\n", subAddr.c_str());
+          Message(ml::debug, "Temporary unsupported subAddr [%s]\n", subAddr.c_str());
         }
       }
       catch (std::exception& e)
       {
-        PDEBUG("Error: %s\n", e.what());
+        Message(ml::error, "Error: %s\n", e.what());
       }
     }
   }
@@ -415,6 +414,7 @@ private:
 
 private:
   std::function<void(Packet& ref)> ExternalWriterCallback = nullptr;
+  PollWatcher PollReqWatcher;
 };
 
 //-------------------------------------------------------------------------------------------------

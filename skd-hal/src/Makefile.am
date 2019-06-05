@@ -21,7 +21,9 @@ skd_hal_SOURCES = \
   mqtt_client.hpp \
   wiegand.cpp wiegand.h \
   hw_enumerator.hpp \
-  vendors.cpp vendors.h
+  vendors.cpp vendors.h \
+  tasks/template.hpp \
+  tasks/mkd_firmware_upgrade.hpp
 
 skd_test1_SOURCES = \
   test1.cpp \
@@ -38,4 +40,6 @@ skd_test1_SOURCES = \
   mqtt_client.hpp \
   wiegand.cpp wiegand.h \
   hw_enumerator.hpp \
-  vendors.cpp vendors.h
+  vendors.cpp vendors.h \
+  tasks/template.hpp \
+  tasks/mkd_firmware_upgrade.hpp
