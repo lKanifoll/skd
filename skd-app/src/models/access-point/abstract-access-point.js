@@ -14,6 +14,7 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 import Util from '../../util'
 import AuthService from '../../services/auth'
+import AbstractAccessPoint from '../../components/access-point/abstract-access-point'
 import SingleAccessPoint from '../../components/access-point/single-access-point'
 import DoubleAccessPoint from '../../components/access-point/double-access-point'
 import TurnstileAccessPoint from '../../components/access-point/turnstile-access-point'
@@ -53,7 +54,7 @@ class AbstractAccessPointModel {
          extract: Util.extractor
        })
        .then(data => {
-         resolve(data.map(point => new AbstractAccessPoint(point)))
+         resolve(data.map(point => new AbstractAccessPointModel(point)))
        })
        .catch(err => reject(err))
      })
@@ -72,7 +73,7 @@ class AbstractAccessPointModel {
          headers: { 'Authorization': `Bearer ${AuthService.token}` },
          extract: Util.extractor
        })
-       .then(data => resolve(new AbstractAccessPoint(data)))
+       .then(data => resolve(new AbstractAccessPointModel(data)))
        .catch(err => reject(err))
      })
    }
@@ -96,7 +97,7 @@ class AbstractAccessPointModel {
       case 'single': return SingleAccessPoint
       case 'double': return DoubleAccessPoint
       case 'turnstile': return TurnstileAccessPoint
-      default: return DoubleAccessPoint
+      default: return AbstractAccessPoint
     }
   }
 

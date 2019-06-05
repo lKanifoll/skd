@@ -3,7 +3,6 @@ required:
   - login
   - user
   - role
-  - password
 properties:
   login:
     type: string

@@ -48,6 +48,8 @@ class SubdeviceModel {
   get access_point() { return this.data_.access_point }
   /** @type {string} */
   get description() { return `${this.device_.name} -> ${this.data_.name} (адрес ${this.data_.address})` }
+  /** @type {string|undefined} */
+  get error_status() { return this.data_.error_status }
 
   /** @type {string} */
   set name(value) { this.data_.name = value }
