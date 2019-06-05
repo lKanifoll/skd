@@ -91,7 +91,7 @@ export default class AccessProfilePointsEdit {
                 },
                 on_error_cb: err => { this.error = err.message },
                 selected_uuid: point.schedule_uuid ? point.schedule_uuid : '',
-                label: `${point.name}: ${point.terraA} -> ${point.terraB}`
+                label: `${point.name}: ${point.migration_path}`
               })
             ]), // input-group
           ])

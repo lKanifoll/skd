@@ -207,6 +207,7 @@ export default class DeviceList {
         m('.card-title.my-2.font-weight-bold', 'Периферия'),
         device.subdevices.map(subdev => {
           return m('.form-row.align-items-center', [
+            m('.col-auto.mb-1', m('i.fa.fa-circle', { class: subdev.error_status ? 'text-danger' : 'text-success' })),
             m('.col-lg.mb-1', [
               m('input.form-control', {
                 type: 'text',
@@ -235,7 +236,14 @@ export default class DeviceList {
               id: `${subdev.id}_access_point`,
               readonly: true,
               value: this.points_.get(subdev.access_point) ? this.points_.get(subdev.access_point) : 'Не привязано'
-            }))
+            })),
+            m('.col-md.mb-1', m('input.form-control', {
+              type: 'text',
+              id: `${subdev.id}_error_status`,
+              readonly: true,
+              class: subdev.error_status ? 'text-danger' : 'text-success',
+              value: subdev.error_status || 'Работает'
+            })),
           ])
         }), // subdevices
         m('button.btn.btn-outline-dark.float-right.my-2', { onclick: () => { this.selectedDevice_ = null} }, m('i.fa.fa-compress'))
@@ -243,7 +251,7 @@ export default class DeviceList {
   }
 
   createDevicesTable(devices) {
-    return m('table.table.table-hover', { device_table: true }, [
+    return m('table.table.table-hover.text-center', { device_table: true }, [
       m('thead', [
         m('tr', { onclick: () => { this.selectedDevice_ = null} }, [
           m('th', { scope: 'col' }, '#'),
@@ -251,14 +259,15 @@ export default class DeviceList {
           m('th', { scope: 'col' }, 'Имя'),
           m('th', { scope: 'col' }, 'Описание'),
           m('th', { scope: 'col' }, 'Периферия'),
+          m('th', { scope: 'col' }, 'Состояние'),
           m('th', { scope: 'col' }, ''),
         ])
       ]),
       m('tbody', [
         devices.map((device, idx) => {
           if (this.selectedDevice_ === device.uuid) {
-            return m('td', {
-              colspan: 6,
+            return m('td.text-left', {
+              colspan: 7,
               key: 'td' + device.uuid,
               class: device.modifyed ? 'table-warning' : '',
             }, m('.card.shadow', m('.card-body', this.createDeviceInput(device))))
@@ -274,6 +283,9 @@ export default class DeviceList {
               m('td.align-middle', device.name),
               m('td.align-middle', device.vendor),
               m('td.align-middle', device.subdevices.length),
+              device.subdevices.find(sub => sub.error_status) === undefined ?
+                m('td.align-middle', m('i.fa.fa-circle.text-success')):
+                m('td.align-middle', m('.spinner-grow.spinner-grow-sm.text-danger')),
               m('td.align-middle', [
                 m('button.btn.btn-outline-dark.btn-sm.mr-2.my-1', {
                   onclick: event => {

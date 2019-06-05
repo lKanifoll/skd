@@ -15,6 +15,9 @@ class DoubleAccessPointModel extends AbstractAccessPointModel {
       this.lock = ''
       this.open_sensor = ''
     }
+
+    if (this.side_a_terra) { this.tags_.push(this.side_a_terra) }
+    if (this.side_b_terra) { this.tags_.push(this.side_b_terra) }
   }
 
   /** @type {string} */
@@ -33,6 +36,8 @@ class DoubleAccessPointModel extends AbstractAccessPointModel {
   get lock() { return this.data_.lock }
   /** @type {string} */
   get open_sensor() { return this.data_.open_sensor }
+  /** @type {string} */
+  get migration_path() { return `${this.side_a_terra} -> ${this.side_b_terra}` }
 
   /** @type {string} */
   set side_a_reader(value) { this.data_.side_a_reader = value }

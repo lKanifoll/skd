@@ -18,7 +18,7 @@ export default class AccessProfileList {
   createNewProfileCard() {
     m.mount(document.getElementById('new_access_profile'), null)
     m.mount(document.getElementById('new_access_profile'), {
-      view: () => {
+      view() {
         return m(AccessProfileEdit, {
           profile: this.newProfile_,
           on_created_cb: () => {
@@ -53,7 +53,7 @@ export default class AccessProfileList {
       })
     })
 
-    profile.mTagPoints.set('Все точки прохода', allProfilePoints)
+    profile.mTagPoints.set('Все точки прохода профиля', allProfilePoints)
   }
 
   oncreate() {

@@ -96,7 +96,7 @@ export default class AccessProfileEdit {
               const schedule = this.schedules_.find(schedule => schedule.uuid === point.schedule_uuid)
               return m('li.list-group-item', { key: point.point.uuid }, [
                 m('p.font-weight-bold', `${point.point.name}:`),
-                m('p', `${point.point.terraA} <-> ${point.point.terraB}`),
+                m('p', point.point.migration_path),
                 m('p', [
                    schedule ?
                     [
