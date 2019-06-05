@@ -1,0 +1,9 @@
+type: object
+required:
+  - close_timeout
+properties:
+  close_timeout:
+    type: integer
+    min: 3
+    max: 30
+    description: Access point locks close timeout
