@@ -138,7 +138,7 @@ private:
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
-    return CheckAck(ReceiveAnswer(1000));
+    return CheckAck(ReceiveAnswer(10000));
   }
 
   bool CmdEraseMemory()
@@ -150,7 +150,7 @@ private:
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
-    return CheckAck(ReceiveAnswer(1000));
+    return CheckAck(ReceiveAnswer(10000));
   }
 
   bool CmdProgramReset()
@@ -162,7 +162,7 @@ private:
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
-    return CheckAck(ReceiveAnswer(1000));
+    return CheckAck(ReceiveAnswer(10000));
   }
 
   bool CmdGoToApp()
@@ -174,7 +174,7 @@ private:
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
-    return CheckAck(ReceiveAnswer(1000));
+    return CheckAck(ReceiveAnswer(10000));
   }
 
   bool CmdReadBootloaderVersion()
@@ -186,7 +186,7 @@ private:
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
-    packet = ReceiveAnswer(1000);
+    packet = ReceiveAnswer(10000);
 
     if (0x01 != packet.REPLY())
       return false;
@@ -211,7 +211,7 @@ private:
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
-    return CheckAck(ReceiveAnswer(1000));
+    return CheckAck(ReceiveAnswer(10000));
   }
 
   bool CmdUpdateFirmwareNext(uint16_t addr, const char* data, uint16_t size)
@@ -231,7 +231,7 @@ private:
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
-    return CheckAck(ReceiveAnswer(1000));
+    return CheckAck(ReceiveAnswer(10000));
   }
 
   bool CmdUpdateFirmware()

@@ -65,7 +65,7 @@ protected:
     std::recursive_mutex Mutex;
     size_t LastActionCounter;
 
-    Task::MkdFirmwareUpgrade::Manager FwUpdater5;
+//    Task::MkdFirmwareUpgrade::Manager FwUpdater5;
   } Actions = {};
 
   std::function<void(const Packet&)> ParseAnswerHandler =
@@ -73,7 +73,7 @@ protected:
   void __ParseAnswerHandler(const Packet& packet)
   {
     Message(ml::trace, "%s:\n", __FUNCTION__);
-    Actions.FwUpdater5.__PutAnswer(packet);
+//    Actions.FwUpdater5.__PutAnswer(packet);
   }
 
 private:
@@ -176,7 +176,7 @@ public:
     Mqtt.OnConnectCallback = std::bind(&Writer::MqttOnConnectCallback, this);
 
     SetOsdpProxyBaudrate();
-    Actions.FwUpdater5.Init(5);
+//    Actions.FwUpdater5.Init(5);
   };
   virtual ~Writer()
   {
@@ -192,11 +192,11 @@ public:
 
     {
       Packet command;
-      if (Actions.FwUpdater5.__GetCommand(command))
+      /*if (Actions.FwUpdater5.__GetCommand(command))
       {
         std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
         Actions.List.push_back(Action(command, ParseAnswerHandler));
-      }
+      }*/
     }
 
     if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 2))
