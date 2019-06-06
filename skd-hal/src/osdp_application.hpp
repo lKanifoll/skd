@@ -267,6 +267,76 @@ public:
       }
     }
     break;
+    case RepType::OSTATR:
+    {
+      if (Message(ml::info, "[%hhu] Output Status Report: ", packet.Header().ADDR))
+        packet.print();
+
+      auto SendStatusEvent = [&](const std::string& subdev, const std::string& status,
+                                 const std::string& description = "") {
+        Json::Value newEvent;
+        newEvent["type"] = "STATUS";
+        newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
+        newEvent["subdev_addr"] = subdev;
+        newEvent["status"] = status;
+        newEvent["description"] = description;
+
+        const std::string NewMqttEvent = newEvent.toStyledString();
+        if (NewMqttEvent.size())
+        {
+          Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+          Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
+        }
+      };
+
+      for (size_t i = 0; i < packet.SizeofDATA(); i++)
+      {
+        const std::string subdev = std::string("/OSDP/OSTATR/") + std::to_string(i);
+        if (0 == DATA[i])
+          SendStatusEvent(subdev, "OK", "Output is inactive");
+        else if (1 == DATA[i])
+          SendStatusEvent(subdev, "OK", "Output is active");
+        else
+          SendStatusEvent(subdev, "ERROR", "Invalid status");
+      }
+    }
+    break;
+    case RepType::RSTATR:
+    {
+      if (Message(ml::info, "[%hhu] Reader Status Report: ", packet.Header().ADDR))
+        packet.print();
+
+      auto SendStatusEvent = [&](const std::string& subdev, const std::string& status,
+                                 const std::string& description = "") {
+        Json::Value newEvent;
+        newEvent["type"] = "STATUS";
+        newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
+        newEvent["subdev_addr"] = subdev;
+        newEvent["status"] = status;
+        newEvent["description"] = description;
+
+        const std::string NewMqttEvent = newEvent.toStyledString();
+        if (NewMqttEvent.size())
+        {
+          Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+          Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
+        }
+      };
+
+      for (size_t i = 0; i < packet.SizeofDATA(); i++)
+      {
+        const std::string subdev = std::string("/OSDP/RSTATR/") + std::to_string(i);
+        if (0 == DATA[i])
+          SendStatusEvent(subdev, "OK");
+        else if (1 == DATA[i])
+          SendStatusEvent(subdev, "OK", "Not connected");
+        else if (2 == DATA[i])
+          SendStatusEvent(subdev, "ERROR", "Tamper is detected");
+        else
+          SendStatusEvent(subdev, "ERROR", "Invalid status");
+      }
+    }
+    break;
     default:
     {
       Message(ml::debug, "Temporary unsupported packet type [%02X]\n", REPLY);

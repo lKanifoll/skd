@@ -139,6 +139,8 @@ public:
     case RepType::PDID:
     case RepType::LSTATR:
     case RepType::ISTATR:
+    case RepType::OSTATR:
+    case RepType::RSTATR:
     {
     }
     break;
