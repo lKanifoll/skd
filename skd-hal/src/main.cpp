@@ -156,13 +156,13 @@ int main(int argc, char** argv)
 
       if (OutputPacket)
       {
-        printf("Search send %u\n", OutputPacket.Header().ADDR);
+        Message(ml::debug, "Search send %u\n", OutputPacket.Header().ADDR);
         OsdpTopLayerWriter.WriteData(OutputPacket);
         break;
       }
 
       MODE = MODE_POLL;
-      printf("Switch to POLL mode\n");
+      Message(ml::debug, "Switch to POLL mode\n");
     }
     case MODE_POLL:
     default:

@@ -78,18 +78,26 @@ public:
 
     if (0 != CheckIfValidReplyCode(static_cast<CmdType>(CMND), static_cast<RepType>(REPLY)))
     {
-      printf("Invalid reply code [%02X -> %02X]:\n", CMND, REPLY);
-      packet.print();
-      return RunExternalParser(Packet());
+      if (Message(ml::warning, "Invalid reply code [%02X -> %02X]:\n", CMND, REPLY))
+        packet.print();
+
+      Packet empty;
+      empty.Header().ADDR = packet.Header().ADDR;
+      return RunExternalParser(std::move(empty));
     }
 
     switch (static_cast<RepType>(REPLY))
     {
     case RepType::NAK:
     case RepType::BUSY:
+    {
       if (Message(ml::debug, "Bad reply:\n"))
         packet.print();
-      return RunExternalParser(Packet());
+
+      Packet empty;
+      empty.Header().ADDR = packet.Header().ADDR;
+      return RunExternalParser(std::move(empty));
+    }
     default:
       return RunExternalParser(std::move(packet));
     }

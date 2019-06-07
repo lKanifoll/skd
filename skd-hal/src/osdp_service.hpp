@@ -42,9 +42,8 @@ public:
 
 protected:
   MqttClient Mqtt{GetUuid(), true};
-  std::string EventsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/events/hardware/service";
-  std::string CommandsTopic =
-      std::string("/") + RootEntry::Instance()->Settings().MachineId + "/commands/hardware/service";
+  std::string EventsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
+  std::string CommandsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
 
   struct Action
   {
@@ -247,7 +246,13 @@ protected:
     {
       try
       {
-        ;
+        std::string type = message["type"].asString();
+        if (type == "STATUS")
+        {
+          Message(ml::info, "Get STATUS command\n");
+          for (int i = 0; i < OsdpDeviceStatus.MaxAddr; i++)
+            OsdpDeviceStatus.PollStatus[i] = false;
+        }
       }
       catch (std::exception& e)
       {
@@ -287,15 +292,18 @@ protected:
     if (addr >= OsdpDeviceStatus.MaxAddr || OsdpDeviceStatus.PollStatus[addr])
       return false;
 
-    auto SendReportRequest = [&](CmdType cmd) {
+    auto SendReportRequest = [&](CmdType cmd, const std::string& data = "") {
       Packet newPacket;
       newPacket.Header().ADDR = addr;
       newPacket.Header().CTRL.CRC = 1;
       newPacket += {static_cast<char>(cmd)};
+      newPacket += data;
+      newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       Actions.List.push_back(Action(newPacket));
     };
 
+    SendReportRequest(CmdType::ID, {0x00});
     SendReportRequest(CmdType::LSTAT);
     SendReportRequest(CmdType::ISTAT);
     SendReportRequest(CmdType::OSTAT);

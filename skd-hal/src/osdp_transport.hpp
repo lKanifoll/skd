@@ -229,6 +229,7 @@ protected:
     {
       std::lock_guard<std::mutex> lk(SyncData.CtrMutex);
       SyncData.SendCounter++;
+      SyncData.OutputAddress = packet.Header().ADDR;
     }
     Writer::WriteDataEx(packet);
   }
@@ -293,7 +294,12 @@ protected:
 
   void WriteDataFailure()
   {
-    std::thread([&] { return Reader::RunExternalParser(Packet()); }).detach();
+    std::thread thread([&] {
+      Packet empty;
+      empty.Header().ADDR = SyncData.OutputAddress;
+      return Reader::RunExternalParser(std::move(empty));
+    });
+    thread.detach();
   }
 
 private:
@@ -314,6 +320,8 @@ private:
 
     int RwDelayTimeoutMs = 200;
     const int IncomingExceptionDelayMs = 50;
+
+    int OutputAddress;
   } SyncData;
 };
 } // namespace LiteSync
@@ -360,6 +368,7 @@ protected:
       std::lock_guard<std::mutex> lk(SyncData.CondMutex);
       SyncData.StartWrite = true;
       SyncData.WriteComplete = false;
+      SyncData.OutputAddress = packet.Header().ADDR;
     }
     SyncData.Cond.notify_all();
     Writer::WriteDataEx(packet);
@@ -414,7 +423,12 @@ protected:
 
   void WriteDataFailure()
   {
-    std::thread([&] { return Reader::RunExternalParser(Packet()); }).detach();
+    std::thread thread([&] {
+      Packet empty;
+      empty.Header().ADDR = SyncData.OutputAddress;
+      return Reader::RunExternalParser(std::move(empty));
+    });
+    thread.detach();
   }
 
 private:
@@ -436,6 +450,8 @@ private:
 
     int RwDelayTimeoutMs = 200;
     const int IncomingExceptionDelayMs = 20;
+
+    int OutputAddress;
   } SyncData;
 };
 } // namespace HardSync
