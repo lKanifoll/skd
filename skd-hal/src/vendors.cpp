@@ -133,16 +133,58 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
       const Json::Value& devices = (*res).second["devices"];
       for (int i = 0; i < devices.size(); i++)
       {
-        if ((devices[i]["model"].asInt() == modelNumber) && (devices[i]["version"].asInt() == modelVersion))
-        {
-          deviceDesc = devices[i]["name"].asString();
-          desc["subdevices"] = devices[i]["config"]["subdevices"];
+        { // Checking a device model number
+          bool checkModel = false;
+
+          if (devices[i]["model"].isInt())
+          {
+            checkModel = (devices[i]["model"].asInt() == modelNumber);
+          }
+          else
+          {
+            const Json::Value& array = devices[i]["model"];
+            for (int j = 0; !checkModel && j < array.size(); j++)
+            {
+              checkModel = (array[i].asInt() == modelNumber);
+            }
+          }
+
+          if (!checkModel)
+          {
+            continue;
+          }
         }
+
+        { // Checking a device version number
+          bool checkVersion = false;
+
+          if (devices[i]["version"].isInt())
+          {
+            checkVersion = (devices[i]["version"].asInt() == modelVersion);
+          }
+          else
+          {
+            const Json::Value& array = devices[i]["version"];
+            for (int j = 0; !checkVersion && j < array.size(); j++)
+            {
+              checkVersion = (array[i].asInt() == modelVersion);
+            }
+          }
+
+          if (!checkVersion)
+          {
+            continue;
+          }
+        }
+
+        deviceDesc = devices[i]["name"].asString();
+        desc["subdevices"] = devices[i]["config"]["subdevices"];
+        break;
       }
     }
     catch (std::exception& e)
     {
-      printf("Vendor description problem %s\n", e.what());
+      Message(ml::error, "Vendor description problem %s\n", e.what());
     }
   }
 

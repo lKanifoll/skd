@@ -195,10 +195,17 @@ public:
     if (!packet)
       return;
 
-    if (0 == packet.Header().ADDR)
-      CheckOsdpProxyStatus();
-    else
-      CheckOsdpDeviceStatus(packet.Header().ADDR);
+    if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL))
+    {
+      if (0 == packet.Header().ADDR)
+      {
+        CheckOsdpProxyStatus();
+      }
+      else
+      {
+        CheckOsdpDeviceStatus(packet.Header().ADDR);
+      }
+    }
 
     {
       Packet command;
