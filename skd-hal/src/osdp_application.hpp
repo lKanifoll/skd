@@ -74,7 +74,7 @@ public:
       std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
       if (OutputPackets.LastSendCommandRetriesCnt)
       {
-        if (!packet)
+        if (!IsValidAnswer(packet))
         {
           Message(ml::warning, "Last command execution failed\n");
           const Packet& LastSendPacket = OutputPackets.List.front();

@@ -77,7 +77,7 @@ private:
       if (actualBufferSize < sizeof(PacketHeader))
         return {0, shiftInBuffer};
 
-      if (0 == IsValidPacketHeader(newHeader))
+      if (IsValidPacketHeader(newHeader))
         return {1, shiftInBuffer};
 
       shiftInBuffer += 1;

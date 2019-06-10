@@ -93,18 +93,31 @@ int CheckPacketIntegrity(const void* data, size_t size)
 }
 
 //-------------------------------------------------------------------------------------------------
-int IsValidPacketHeader(const void* data)
+bool IsValidPacketHeader(const void* data)
 {
   const PacketHeader* head = reinterpret_cast<const PacketHeader*>(data);
 
   if (head->LEN > MaxPacketSize)
-    return 1;
+    return false;
   if (head->LEN < MinPacketSize)
-    return 1;
+    return false;
   if (head->SOM != PacketMarker)
-    return 1;
+    return false;
 
-  return 0;
+  return true;
+}
+
+//-------------------------------------------------------------------------------------------------
+bool IsValidAnswer(const Packet& packet)
+{
+  if (!packet)
+    return false;
+  if (RepType::NAK == static_cast<RepType>(packet.REPLY()))
+    return false;
+  if (RepType::BUSY == static_cast<RepType>(packet.REPLY()))
+    return false;
+
+  return true;
 }
 
 //-------------------------------------------------------------------------------------------------

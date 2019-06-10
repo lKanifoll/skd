@@ -86,21 +86,7 @@ public:
       return RunExternalParser(std::move(empty));
     }
 
-    switch (static_cast<RepType>(REPLY))
-    {
-    case RepType::NAK:
-    case RepType::BUSY:
-    {
-      if (Message(ml::debug, "Bad reply:\n"))
-        packet.print();
-
-      Packet empty;
-      empty.Header().ADDR = packet.Header().ADDR;
-      return RunExternalParser(std::move(empty));
-    }
-    default:
-      return RunExternalParser(std::move(packet));
-    }
+    return RunExternalParser(std::move(packet));
   }
 
   void BindExternalParser(const std::function<void(Packet&& dref)>& callback)
