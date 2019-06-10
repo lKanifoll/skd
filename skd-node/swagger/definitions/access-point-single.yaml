@@ -4,6 +4,7 @@ required:
   - type
   - name
   - privilege
+  - remote_button
   - reader
   - button
   - terra
@@ -23,6 +24,8 @@ properties:
   privilege:
     type: integer
     min: 0
+  remote_button:
+    $ref: '#/subdevice'
   reader:
     $ref: '#/subdevice'
   button:
@@ -33,6 +36,44 @@ properties:
     $ref: '#/subdevice'
   open_sensor:
     $ref: '#/subdevice'
+  close_timeout:
+    type: integer
+    min: 3
+    max: 30
+    description: Access point locks close timeout in seconds
+  remote_close_timeout:
+    type: integer
+    min: 3
+    max: 30
+    description: Access point locks close timeout after been opened programmatically in seconds
+  unclosed_sound_indication_timeout:
+    type: integer
+    min: 3
+    max: 1800
+    description: Timout for sound indication of unclosed door
+  pass_throug_min_time:
+    type: integer
+    min: 3
+    max: 30
+    description: Access point locks close timeout after been opened programmatically in seconds
+  extended_open_sensor:
+    type: boolean
+    description: Indicates if open sensor with state control is used
+  reader_activation_sound:
+    type: boolean
+    description: Reader activation sound on or off
+  reader_activation_light:
+    type: boolean
+    description: Reader activation light on or off
+  minimal_privilage_to_skip_apb:
+    type: integer
+    description: Minimum card prevelege level to cancel APB check
+  out_of_schedule_access_terra:
+    type: string
+    description: Territory to which out of schedule access allowed
+  host_mode:
+    type: boolean
+    description: Turn on/off host mode
 
 subdevice:
   type: string

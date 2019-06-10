@@ -87,6 +87,7 @@ class AbstractAccessPointModel {
       uuid: genUuid(),
       name: '',
       privilege: 1,
+      remote_button: ''
     }
 
     this.tags_ = []
@@ -117,15 +118,38 @@ class AbstractAccessPointModel {
   get privilege() { return this.data_.privilege }
 
   /** @type {string} */
+  get remote_button() { return this.data_.remote_button }
+
+  /** @type{string[]} */
+  get tags() { return this.tags_ }
+
+  /** @type {string} */
   set name(value)  { this.data_.name = value }
 
   /** @type {nubmer} */
   set privilege(value) { this.data_.privilege = value }
 
-  /** @type{string[]} */
-  get tags() {
-    return this.tags_
+  /** @type {string} */
+  set remote_button(value) { this.data_.remote_button = value }
+
+  getUsedExtParams(extParams) {
+    const used = []
+    Object.keys(this.data_).forEach(key => {
+      const param = extParams.descriptions.find(dsc => dsc.name === key)
+      if (param) {
+        param.value = this.data_[key]
+        used.push(param)
+      }
+    })
+
+    return used
   }
+
+  setExtParam(key, value) { this.data_[key] = value }
+
+  removeExtParam(key) { delete this.data_[key] }
+
+  getExtParam(key) { return this.data_[key] }
 
   /**
    * Save access point data on server

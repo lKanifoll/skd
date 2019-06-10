@@ -35,6 +35,13 @@ router.get('/', (_req, res) => {
 })
 
 /**
+ * Get extended parameters description
+ */
+router.get('/ext_parameters', (_req, res) => {
+  res.status(200).json(AccessPointModel.getExtParamsDsc())
+})
+
+/**
  * Get specified access point
  */
 router.get('/:uuid', (req, res) => {

@@ -3,6 +3,7 @@ import m from 'mithril'
 import Status from '../status'
 import AbstractAccessPointModel from '../../models/access-point/abstract-access-point'
 import ConfirmDialog from '../confirm-dialog'
+import jquery from 'jquery'
 
 class AbstractAccessPoint {
   constructor(vnode) {
@@ -30,6 +31,7 @@ class AbstractAccessPoint {
     ]
 
     this.status_ = new Status()
+    this.selectedExtParam_ = ''
   }
 
   init(vnode) {
@@ -44,6 +46,15 @@ class AbstractAccessPoint {
     this.buttons_ = vnode.attrs.buttons.filter(checkDevice)
     this.locks_ = vnode.attrs.locks.filter(checkDevice)
     this.openSensors_ = vnode.attrs.open_sensors.filter(checkDevice)
+
+    this.extParams_ = vnode.attrs.ext_params
+    this.usedExtParams_ = this.point_.getUsedExtParams(this.extParams_)
+    this.unusedExtParams_ = []
+    this.extParams_.descriptions.forEach(dsc => {
+      if (this.usedExtParams_.find(used => used.name === dsc.name) === undefined) {
+        this.unusedExtParams_.push(dsc)
+      }
+    })
   }
 
   oncreate() {
@@ -143,6 +154,27 @@ class AbstractAccessPoint {
     })
   }
 
+  createRemoteButtonSelect() {
+    return m('.input-group', [
+      m('.input-group-prepend', m('span.input-group-text', 'Кнопка удалённого открытия')),
+      m('select.custom-select', {
+        value: this.point_.remote_button,
+        oninput: m.withAttr('value', value => {
+          this.point_.remote_button = this.buttons_.find(button => button.id === value).id
+        })
+      }, [
+        m('option', { value: '', selected: this.point_.remote_button === '' }, ''),
+        this.buttons_.map(button => {
+          return m('option', {
+            key: button.id,
+            value: button.id,
+            selected: button.id === this.point_.remote_button.id
+          }, button.description)
+        })
+      ])
+    ])
+  }
+
   createLockAndSensorInputs() {
     return m('div', [
       // Lock
@@ -224,6 +256,97 @@ class AbstractAccessPoint {
     ])
   }
 
+  createExtParamsInputs() {
+    jquery(`#${this.point_.uuid}_ext_collapse`).on('show.bs.collapse', () => {
+      m.render(document.getElementById(`#${this.point_.uuid}_ext_collapse_ctl`), [
+        m('i.fa.fa-angle-double-up'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-up')
+      ])
+    })
+    jquery(`#${this.point_.uuid}_ext_collapse`).on('hide.bs.collapse', () => {
+      m.render(document.getElementById(`#${this.point_.uuid}_ext_collapse_ctl`), [
+        m('i.fa.fa-angle-double-down'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-down')
+      ])
+    })
+
+    if (this.unusedExtParams_.length && !this.selectedExtParam_) {
+      this.selectedExtParam_ = this.unusedExtParams_[0].name
+    }
+
+    return m('.mt-2', [
+      m('button.btn.btn-link.btn-block.text-dark', {
+        id: `#${this.point_.uuid}_ext_collapse_ctl`,
+        'data-toggle': 'collapse',
+        'data-target': `#${this.point_.uuid}_ext_collapse`,
+        'aria-controls': `${this.point_.uuid}_ext_collapse`,
+        'aria-expanded': 'false',
+        onclick: () => { jquery(`#${this.point_.uuid}_ext_collapse`).collapse('toggle') }
+      }, m('i.fa.fa-angle-double-down'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-down')),
+      m(`.collapse#${this.point_.uuid}_ext_collapse`, [
+        // Used ext parameters
+        this.usedExtParams_.map(dsc => {
+          const paramValue = this.point_.getExtParam(dsc.name)
+          return m('.input-group.mt-1', [
+            m('.input-group-prepend', m('button.btn.btn-outline-danger', {
+              onclick: () => {
+                this.point_.removeExtParam(dsc.name)
+                this.unusedExtParams_.push(dsc)
+                this.usedExtParams_ = this.usedExtParams_.filter(item => item.name !== dsc.name)
+              }
+            }, m('i.fa.fa-trash'))),
+            m('.input-group-prepend', m('span.input-group-text', dsc.description)),
+            dsc.type === 'boolean' ?
+              // Select
+              m('select.custom-select', {
+                value: paramValue,
+                oninput: m.withAttr('value', value => { this.point_.setExtParam(dsc.name, value === 'true'); m.redraw() })
+              }, [
+                m('option', { value: 'true', selected: paramValue }, 'Да'),
+                m('option', { value: 'false', selected: paramValue }, 'Нет')
+              ]):
+              // Or input
+              m('input.form-control', {
+                value: paramValue,
+                type: 'text',
+                oninput: m.withAttr('value', value => {
+                  switch (dsc.type) {
+                    case 'integer': value = parseInt(value, 10); break
+                    case 'boolean': value = !!value; break
+                  }
+                  this.point_.setExtParam(dsc.name, value)
+                })
+              }, paramValue)
+          ])
+        }),
+        // Unused ext parameters select
+        m('.input-group.mt-2', [
+          m('.input-group-prepend', m('button.btn.btn-outline-success', {
+            onclick: () => {
+              if (this.selectedExtParam_) {
+                const param = this.unusedExtParams_.find(item => item.name === this.selectedExtParam_)
+                this.point_.setExtParam(this.selectedExtParam_, param.default_value)
+                this.unusedExtParams_ = this.unusedExtParams_.filter(item => item.name !== this.selectedExtParam_)
+                this.usedExtParams_.push(param)
+                this.selectedExtParam_ = ''
+              }
+            }
+          }, m('i.fa.fa-plus'))),
+          m('select.custom-select', {
+            value: this.selectedExtParam_,
+            oninput: m.withAttr('value', value => this.selectedExtParam_ = value)
+          }, [
+            m('option', { value: '', selected: !this.selectedExtParam_ }, ''),
+            this.unusedExtParams_.map(param => {
+              let value = param.default_value
+              if (typeof param.default_value === 'boolean') { value = value ? 'Да' : 'Нет' }
+              if (typeof param.default_value === 'string') { value = `"${value}"` }
+              return m('option', { value: param.name, selected: this.selectedExtParam_ === param.name }, `${param.description} (по умолчанию: ${value})`)
+            })
+          ])
+        ])
+      ])
+    ])
+  }
+
   view() {
     return m('.card.shadow', { key: this.point_.uuid }, [
       this.createCardHeader(),
@@ -254,8 +377,9 @@ class AbstractAccessPoint {
               }
             }, m('i.fa.fa-chevron-right')))
           ]) :
-          this.createInputs()
+          this.createInputs(),
 
+          this.createExtParamsInputs()
       ]), // card-body
       m('#confirm_delete_dialog')
     ]) // card
