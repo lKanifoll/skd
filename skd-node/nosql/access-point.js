@@ -134,7 +134,7 @@ class AccessPointModel {
       if (value !== undefined) {
         switch (param.type) {
           case 'integer': this.data_[param.name] = parseInt(value, 10); break
-          case 'boolean': this.data_[param.name] = value === '1'; break
+          case 'boolean': if (typeof value === 'string') { this.data_[param.name] = value === '1'}; break
         }
       }
     })
@@ -177,6 +177,13 @@ class AccessPointModel {
   create() {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/create.lua')
+      // Handle ext params
+      extParams.forEach(param => {
+        const value = this.data_[param.name]
+        if (value !== undefined && param.type === 'boolean') {
+          this.data_[param.name] = value ? '1' : '0'
+        }
+      })
       if (sha) {
         replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), JSON.stringify(this.getDevicesList()), (err, res) => {
           if (err) { reject(new Error(`Error creating access point ${this.uuid}: ${err}`)); return }
