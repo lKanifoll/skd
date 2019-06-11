@@ -1,6 +1,19 @@
 const redis = require('redis')
 const validator = require('validator')
 
+const extParams = {
+  'close_timeout': 5,
+  'remote_close_timeout': 5,
+  'unclosed_sound_indication_timeout': 0,
+  'pass_throug_min_time': 3,
+  'extended_open_sensor': false,
+  'reader_activation_sound': true,
+  'reader_activation_light': true,
+  'minimal_privilage_to_cancel_apb': 100,
+  'out_of_schedule_access_terra': '',
+  'host_mode:': false,
+}
+
 class AccessPointReader {
   constructor(config, log) {
     this.log_ = log
@@ -37,6 +50,8 @@ class AccessPointReader {
     const multi = this.configDb_.multi()
     subdevices.forEach(id => {
       const subdevice = point[id]
+      if (!subdevice) { return }
+
       const [devUuid, subdevAddr] = subdevice.split(':', 2)
       point[id] = { device_uuid: devUuid, subdev_address: subdevAddr }
       multi.hmget(`device_subdev:${subdevice}`, 'address', 'type', (err, res) => {
@@ -84,6 +99,7 @@ module.exports = function(RED) {
       apReader.read(msg.payload.access_response.access_point_uuid)
         .then(point => {
           msg.payload.access_point = point
+          msg.delay = parseInt(point.close_timeout, 10)*1000 || extParams.close_timeout
           log.debug(`Successfully read access point ${point.uuid}`)
           node.send(msg)
         })
