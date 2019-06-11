@@ -1,0 +1,71 @@
+type: object
+required:
+  - close_timeout
+  - remote_close_timeout
+  - unclosed_sound_indication_timeout
+  - pass_throug_min_time
+  - extended_open_sensor
+  - reader_activation_sound
+  - reader_activation_light
+  - minimal_privilage_to_cancel_apb
+  - out_of_schedule_access_terra
+  - host_mode
+properties:
+  close_timeout:
+    type: integer
+    min: 3
+    max: 30
+    description: Access point locks close timeout in seconds
+  remote_close_timeout:
+    type: integer
+    min: 3
+    max: 30
+    description: Access point locks close timeout after been opened programmatically in seconds
+  unclosed_sound_indication_timeout:
+    type: integer
+    min: 3
+    max: 1800
+    description: Timout for sound indication of unclosed door
+  pass_throug_min_time:
+    type: integer
+    min: 3
+    max: 30
+    description: Access point locks close timeout after been opened programmatically in seconds
+  extended_open_sensor:
+    type: boolean
+    description: Indicates if open sensor with state control is used
+  reader_activation_sound:
+    type: boolean
+    description: Reader activation sound on or off
+  reader_activation_light:
+    type: boolean
+    description: Reader activation light on or off
+  minimal_privilage_to_cancel_apb:
+    type: integer
+    description: Minimum card prevelege level to cancel APB check
+  out_of_schedule_access_terra:
+    type: string
+    description: Territory to which out of schedule access allowed
+  host_mode:
+    type: boolean
+    description: Turn on/off host mode
+  descriptions:
+    type: array
+    items:
+      $ref: '#/parameter'
+
+parameter:
+  type: object
+  required:
+    - name
+    - type
+    - value
+    - description
+  properties:
+    name:
+      type: string
+    type:
+      type: string
+      enum: [string, integer, boolean]
+    description:
+      type: string

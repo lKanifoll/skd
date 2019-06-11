@@ -1,12 +1,17 @@
 /**
- * AuditEvent model implementation
+ * AccessEvent model implementation
  * @module nosql/event
- * @see AuditEventModel
+ * @see AccessEventModel
  */
 
 const path = require('path')
 const EventModel = require(path.join(__dirname, './event.js'))
 
+/**
+ * @class AccessEventModel represents access event model
+ * @extends EventModel
+ * @alias AccessEventModel
+ */
 class AccessEventModel extends EventModel
 {
 

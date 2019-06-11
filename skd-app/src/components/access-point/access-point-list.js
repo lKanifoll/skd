@@ -1,6 +1,7 @@
 'use strict'
 import m from 'mithril'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import ApExtParams from '../../models/access-point/access-points-ext-params'
 import DeviceModel from '../../models/device'
 import Status from '../status'
 
@@ -11,7 +12,7 @@ export default class AccessPointList {
     this.buttons_ = []
     this.locks_ = []
     this.openSensors_ = []
-    this.nonReaders_ = []
+    this.apExtParams_ = new ApExtParams()
 
     this.filter_ = ''
     this.filteredPoints_ = []
@@ -55,7 +56,11 @@ export default class AccessPointList {
   oncreate() {
     m.mount(document.getElementById('ap_list_status_container'), this.status_)
 
-    AccessPointsFactory.loadAll()
+    ApExtParams.load()
+      .then(params => {
+        this.apExtParams_ = params
+        return AccessPointsFactory.loadAll()
+      })
       .then(points => {
         this.points_ = points
         if (!points.length) {
@@ -103,6 +108,7 @@ export default class AccessPointList {
                 buttons: this.buttons_,
                 locks: this.locks_,
                 open_sensors: this.openSensors_,
+                ext_params: this.apExtParams_,
                 delete_callback: point => { this.onAccessPointDelete(point) },
               })
             ])
@@ -114,6 +120,7 @@ export default class AccessPointList {
             readers: this.readers_,
             buttons: this.buttons_,
             locks: this.locks_,
+            ext_params: this.apExtParams_,
             open_sensors: this.openSensors_,
           }))
         ]

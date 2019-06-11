@@ -27,6 +27,40 @@ process.on('SkdClose', () => {
   replica.quit()
 })
 
+// Set extended parameters defaults and description
+const extParams = [
+  { name: 'close_timeout', type: 'integer', default_value: 5, description: 'Время закрытия замка двери после локального открытия, сек.' },
+  { name: 'remote_close_timeout', type: 'integer', default_value: 5, description: 'Время закрытия замка двери после удалённого открытия, сек.' },
+  { name: 'unclosed_sound_indication_timeout', type: 'integer', default_value: 0, description: 'Время оповещения о не закрытой двери, сек.' },
+  { name: 'pass_throug_min_time', type: 'integer', default_value: 3, description: 'Минимальное время прохода, сек.' },
+  { name: 'extended_open_sensor', type: 'boolean', default_value: false, description: 'Датчик открытия с контролем состояния' },
+  { name: 'reader_activation_sound', type: 'boolean', default_value: true, description: 'Звуковая индикация срабатывания считывателя' },
+  { name: 'reader_activation_light', type: 'boolean', default_value: true, description: 'Световая индикация срабатывания считывателя' },
+  { name: 'minimal_privilage_to_cancel_apb', type: 'integer', default_value: 100, description: 'Минимальный уровень привилегий для отмены АПБ' },
+  { name: 'out_of_schedule_access_terra', type: 'string', default_value: '', description: 'Территория на которую разрешён проход вне расписания' },
+  { name: 'host_mode:', type: 'boolean', default_value: false, description: 'Режим хозяина' },
+]
+
+{
+  const multi = db.multi()
+  multi.del('access_point_ext_parameters')
+  extParams.forEach(param => {
+    let value = param.default_value
+    if (typeof param.default_value === 'boolean') {
+      value = param.default_value ? '1' : '0'
+    }
+    multi.hset('access_point_ext_parameters', param.name, value )
+  })
+  multi.exec((err, results) => {
+    if (err) { log.error(`Error setting extended access point parameters: ${err}`) }
+    for (let res of results) {
+      if (res instanceof redis.RedisError) {
+        log.error(`Error setting extended access point parameters: ${res}`)
+      }
+    }
+  })
+}
+
 /**
  * Class AccessPointModel represents access point
  * @alias AccessPointModel
@@ -68,6 +102,15 @@ class AccessPointModel {
     return Util.readModel(db, `access_point:${uuid}`, AccessPointModel, 'access point')
   }
 
+  static getExtParamsDsc() {
+    const ret = {}
+    extParams.forEach(param => {
+      ret[param.name] = param.default_value
+    })
+    ret.descriptions = extParams
+    return ret
+  }
+
   /**
    * Constructs new access point from AccessPointParameters. Parameters can have
    * devices array or multiple device:<UUID> fields. In second case device fields
@@ -84,6 +127,17 @@ class AccessPointModel {
       this.data_.side_b_apb = !!this.data_.side_b_apb
     }
     this.data_.privilege = parseInt(this.data_.privilege, 10)
+
+    // Handle extended parameters
+    extParams.forEach(param => {
+      const value = this.data_[param.name]
+      if (value !== undefined) {
+        switch (param.type) {
+          case 'integer': this.data_[param.name] = parseInt(value, 10); break
+          case 'boolean': if (typeof value === 'string') { this.data_[param.name] = value === '1'}; break
+        }
+      }
+    })
   }
 
   /** @type {string} */
@@ -123,6 +177,13 @@ class AccessPointModel {
   create() {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/create.lua')
+      // Handle ext params
+      extParams.forEach(param => {
+        const value = this.data_[param.name]
+        if (value !== undefined && param.type === 'boolean') {
+          this.data_[param.name] = value ? '1' : '0'
+        }
+      })
       if (sha) {
         replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), JSON.stringify(this.getDevicesList()), (err, res) => {
           if (err) { reject(new Error(`Error creating access point ${this.uuid}: ${err}`)); return }
@@ -152,6 +213,13 @@ class AccessPointModel {
       const sha = LuaLoader.getScriptSha('access-point/update.lua')
       if (sha) {
         const update = new AccessPointModel(data)
+        // Handle ext params
+        extParams.forEach(param => {
+          const value = data[param.name]
+          if (value !== undefined && param.type === 'boolean') {
+            data[param.name] = value ? '1' : '0'
+          }
+        })
         replica.evalsha(sha, 1, this.uuid, JSON.stringify(data), JSON.stringify(update.getDevicesList()), (err, res) => {
           if (err) { reject(new Error(`Error updating access point ${this.uuid}: ${err}`)); return }
           if (res) {

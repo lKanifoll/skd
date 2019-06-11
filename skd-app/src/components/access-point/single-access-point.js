@@ -27,11 +27,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           value: this.point_.reader,
           oninput: m.withAttr('value', value => {
             const reader = this.readers_.find(reader => reader.id === value)
-            if (reader) {
-              this.point_.reader = reader.id
-            } else {
-              this.point_.reader = ''
-            }
+            if (reader) { this.point_.reader = reader.id } else { this.point_.reader = '' }
           })
         }, [
           m('option', { value: '' }, ''),
@@ -57,6 +53,9 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
             } else {
               this.point_.button = ''
             }
+            if (this.point_.button && this.point_.remote_button === this.point_.button) {
+              this.point_.remote_button = ''
+            }
           })
         }, [
           m('option', { value: '', selected: this.point_.button === '' }, ''),
@@ -70,7 +69,30 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
         ]),
       ]),
 
-      this.createLockAndSensorInputs()
+      this.createLockAndSensorInputs(),
+
+      // Remote button select
+      m('.input-group.mt-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Кнопка удалённого открытия')),
+        m('select.custom-select', {
+          value: this.point_.remote_button,
+          oninput: m.withAttr('value', value => {
+            this.point_.remote_button = this.buttons_.find(button => button.id === value).id
+            if (this.point_.button && this.point_.remote_button === this.point_.button) {
+              this.point_.button = ''
+            }
+          })
+        }, [
+          m('option', { value: '', selected: this.point_.remote_button === '' }, ''),
+          this.buttons_.map(button => {
+            return m('option', {
+              key: button.id,
+              value: button.id,
+              selected: button.id === this.point_.remote_button.id
+            }, button.description)
+          })
+        ])
+      ])
     ]) // div
   }
 }

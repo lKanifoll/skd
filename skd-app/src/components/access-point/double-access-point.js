@@ -12,6 +12,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
       this.createTypeInput(),
       this.createTextFieldsInputs(),
       this.createLockAndSensorInputs(),
+      m('.mt-1', this.createRemoteButtonSelect()),
 
       m('h6.card-title.mt-3', 'Сторона А'),
 
