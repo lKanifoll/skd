@@ -38,6 +38,7 @@ const device_search = require(path.join(__dirname, 'routes/api/device_search'))
 const auth_users = require(path.join(__dirname, 'routes/api/auth_users'))
 const login = require(path.join(__dirname, 'routes/api/login'))
 const firmware_update = require(path.join(__dirname, 'routes/api/firmware_update'))
+const osdp_update = require(path.join(__dirname, 'routes/api/osdp_update'))
 const certificate_api = require(path.join(__dirname, 'routes/api/certificate'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
@@ -143,6 +144,7 @@ async function startServer() {
   eventCleaner.armCleanupTimer()
 
   app.use('/api/v1/firmware_update', AuthCheck.admin_check, firmware_update)
+  app.use('/api/v1/osdp_update', AuthCheck.admin_check, osdp_update)
 
   // Init swagger
   middleware.init(path.join(opt.options['swagger-path'], 'swagger.yaml'), async () => {

@@ -30,5 +30,7 @@
   "device_search_events": "/test/device_search/events",
   "firmware_update_cmd": "/firmware_update/commands",
   "firmware_update_events": "/firmware_update/events",
+  "osdp_update_cmd" : "/osdp_update/commands",
+  "osdp_update_events" : "/osdp_update/events",
   "network_iface_name": "enp0s17"
 }

@@ -66,7 +66,7 @@ router.post('/', (req, res) => {
     return
   } else {
     status = 'STARTED'
-    info.process = 0; info.stage = 0;
+    info.progress = 0; info.stage = 0;
     downloadingFile = true
 
     const busboy = new Busboy({ headers: req.headers, limits: { fileSize: 1*1024*1024*1024 } })

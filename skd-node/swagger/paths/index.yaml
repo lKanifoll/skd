@@ -84,5 +84,7 @@
   $ref: './login.yaml'
 /firmware_update:
   $ref: './firmware_update.yaml'
+/osdp_update:
+  $ref: './osdp_update.yaml'
 /certificate:
   $ref: './certificate.yaml'

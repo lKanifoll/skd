@@ -68,7 +68,6 @@ export default class SystemFirmwareUpdate {
     })
     .then(() => {
       this.updateStatus_ = 'STARTED'
-      this.status_.success = 'Обновление началось'
       this.progress_ = 0
     })
     .catch(err => {
@@ -79,6 +78,7 @@ export default class SystemFirmwareUpdate {
 
   view() {
     return m('.container', [
+      m('h3.text-center', 'Обновление прошивки контроллера'),
       m('#firmware_update_satus'),
       m('div', [
         this.progress_ !== null ?
@@ -87,13 +87,15 @@ export default class SystemFirmwareUpdate {
             `${this.progress_}%`)):
           m(''),
         m('.input-group.mb-2', [
-          m('.input-group-prepend', m('.input-group-text', 'Файл обновления')),
           m('.custom-file', [
             m('input.custom-file-input#firmware_file', {
               type: 'file',
               onchange: m.withAttr('files', files => { if (files.length) { this.loadFromFile(files[0]) } })
             }),
-            m('label.custom-file-label#firmware_file_label', { for: 'firmware_file' }, 'Выберите файл')
+            m('label.custom-file-label#firmware_file_label', {
+              for: 'firmware_file',
+              'data-browse': 'Выбрать файл обновления'
+            }, 'Файл обновления не выбран')
           ])
         ]),
         m('button.btn.btn-outline-dark', {
