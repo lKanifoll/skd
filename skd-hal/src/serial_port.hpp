@@ -211,6 +211,15 @@ private:
     if (!data || !size)
       return;
 
+    if (Message(ml::trace, "<-: "))
+    {
+      for (int i = 0; i < size; i++)
+      {
+        Message(ml::trace, "%02X ", (unsigned char)data[i]);
+      }
+      Message(ml::trace, "\n");
+    }
+
     std::lock_guard<std::mutex> lock(OutputList_mutex);
     OutputList.emplace_back(std::vector<char>(data, data + size));
     StartAsyncWrite();

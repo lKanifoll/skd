@@ -50,7 +50,7 @@ protected:
   {
     std::list<Packet> List;
     std::mutex Mutex;
-    size_t LastSendCommandRetriesCnt;
+    size_t LastActionCounter;
   } OutputPackets = {};
 
 private:
@@ -69,26 +69,26 @@ public:
 
   void ParseData(Packet&& packet)
   {
-    if (1)
+    if (!packet.CtrlPrms().OutOfFlow)
     {
       std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-      if (OutputPackets.LastSendCommandRetriesCnt)
+      if (OutputPackets.LastActionCounter)
       {
         if (!IsValidAnswer(packet))
         {
           Message(ml::warning, "Last command execution failed\n");
           const Packet& LastSendPacket = OutputPackets.List.front();
-          if (OutputPackets.LastSendCommandRetriesCnt > LastSendPacket.CtrlPrms().RetryCounter)
+          if (OutputPackets.LastActionCounter > LastSendPacket.CtrlPrms().RetryCounter)
           {
             Message(ml::warning, "Too many retries. Delete the command\n");
-            OutputPackets.LastSendCommandRetriesCnt = 0;
+            OutputPackets.LastActionCounter = 0;
             OutputPackets.List.pop_front();
           }
         }
         else
         {
           Message(ml::debug, "Last command execution complete\n");
-          OutputPackets.LastSendCommandRetriesCnt = 0;
+          OutputPackets.LastActionCounter = 0;
           OutputPackets.List.pop_front();
         }
       }
@@ -392,7 +392,8 @@ public:
     if (!packet)
       return;
 
-    if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 1))
+    if (OutputPackets.LastActionCounter ||
+        packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 1))
     {
       std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
       if (!OutputPackets.List.empty())
@@ -400,13 +401,12 @@ public:
         if (ExternalWriterCallback)
         {
           Packet& outPacket = OutputPackets.List.front();
-          if (Message(ml::debug,
-                      OutputPackets.LastSendCommandRetriesCnt ? "Resend last command: " : "Send new command: "))
+          if (Message(ml::debug, OutputPackets.LastActionCounter ? "Resend last command: " : "Send new command: "))
           {
             outPacket.print();
           }
           PollReqWatcher.Reset(packet.Header().ADDR);
-          OutputPackets.LastSendCommandRetriesCnt++;
+          OutputPackets.LastActionCounter++;
           ExternalWriterCallback(outPacket);
         }
         return;

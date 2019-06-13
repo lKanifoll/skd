@@ -77,7 +77,7 @@ protected:
         ActiveFlag = false;
 
         auto f = [&]() {
-          /*if (CmdSwitchToBootloader())
+          if (CmdSwitchToBootloader())
           {
             Message(ml::debug, "CmdSwitchToBootloader complete\n");
             std::this_thread::sleep_for(std::chrono::milliseconds(1000));
@@ -85,9 +85,16 @@ protected:
           else
           {
             Message(ml::warning, "CmdSwitchToBootloader failed\n");
-          }*/
+          }
 
-          /*if (CmdEraseMemory())
+          Message(ml::debug, "Checking the bootloader version\n");
+          if (!CmdReadBootloaderVersion())
+          {
+            Message(ml::debug, "CmdReadBootloaderVersion failed\n");
+            return;
+          }
+
+          if (CmdEraseMemory())
           {
             Message(ml::debug, "CmdEraseMemory complete\n");
             std::this_thread::sleep_for(std::chrono::milliseconds(2000));
@@ -95,13 +102,6 @@ protected:
           else
           {
             Message(ml::warning, "CmdEraseMemory failed\n");
-            return;
-          }*/
-
-          Message(ml::debug, "Checking the bootloader version\n");
-          if (!CmdReadBootloaderVersion())
-          {
-            Message(ml::debug, "CmdReadBootloaderVersion failed\n");
             return;
           }
 
@@ -138,7 +138,7 @@ private:
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
-    return CheckAck(ReceiveAnswer(10000));
+    return CheckAck(ReceiveAnswer(5000));
   }
 
   bool CmdEraseMemory()
@@ -150,7 +150,7 @@ private:
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
-    return CheckAck(ReceiveAnswer(10000));
+    return CheckAck(ReceiveAnswer(5000));
   }
 
   bool CmdProgramReset()
@@ -162,7 +162,7 @@ private:
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
-    return CheckAck(ReceiveAnswer(10000));
+    return CheckAck(ReceiveAnswer(5000));
   }
 
   bool CmdGoToApp()
@@ -174,7 +174,7 @@ private:
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
-    return CheckAck(ReceiveAnswer(10000));
+    return CheckAck(ReceiveAnswer(5000));
   }
 
   bool CmdReadBootloaderVersion()
@@ -186,7 +186,7 @@ private:
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
-    packet = ReceiveAnswer(10000);
+    packet = ReceiveAnswer(5000);
 
     if (0x01 != packet.REPLY())
       return false;
@@ -211,7 +211,7 @@ private:
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
-    return CheckAck(ReceiveAnswer(10000));
+    return CheckAck(ReceiveAnswer(5000));
   }
 
   bool CmdUpdateFirmwareNext(uint16_t addr, const char* data, uint16_t size)
@@ -231,7 +231,7 @@ private:
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
-    return CheckAck(ReceiveAnswer(10000));
+    return CheckAck(ReceiveAnswer(5000));
   }
 
   bool CmdUpdateFirmware()
@@ -307,7 +307,7 @@ private:
 
   bool CheckAck(const Packet& packet)
   {
-    return packet ? RepType::ACK == static_cast<RepType>(packet.REPLY()) : false;
+    return IsValidAnswer(packet) ? RepType::ACK == static_cast<RepType>(packet.REPLY()) : false;
   }
 
 private:

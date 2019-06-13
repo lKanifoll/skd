@@ -64,7 +64,7 @@ protected:
     std::recursive_mutex Mutex;
     size_t LastActionCounter;
 
-    //    Task::MkdFirmwareUpgrade::Manager FwUpdater5;
+    //Task::MkdFirmwareUpgrade::Manager FwUpdater5;
   } Actions = {};
 
   std::function<void(const Packet&)> ParseAnswerHandler =
@@ -72,7 +72,7 @@ protected:
   void __ParseAnswerHandler(const Packet& packet)
   {
     Message(ml::trace, "%s:\n", __FUNCTION__);
-    //    Actions.FwUpdater5.__PutAnswer(packet);
+    //Actions.FwUpdater5.__PutAnswer(packet);
   }
 
 protected:
@@ -151,28 +151,27 @@ protected:
    */
   void CheckLinkStatus(const Packet& packet)
   {
+    auto IsLinkOk = [&](int addr) { return LinkStatus.ErrCnt[addr] < LinkStatus.MaxErr; };
+
     int addr = packet.Header().ADDR;
 
     if (0 == addr || addr >= OsdpDeviceStatus.MaxAddr)
       return;
 
-    if (LinkStatus.ErrCnt[addr] < LinkStatus.MaxErr)
+    if (!packet && IsLinkOk(addr))
     {
-      if (!packet && ++LinkStatus.ErrCnt[addr] == LinkStatus.MaxErr)
+      LinkStatus.ErrCnt[addr]++;
+      if (!IsLinkOk(addr))
       {
         Message(ml::info, "Device %d is offline\n", addr);
-        return;
       }
     }
-    else
-    {
-      if (packet)
-      {
-        LinkStatus.ErrCnt[addr] = 0;
-        Message(ml::info, "Device %d is online\n", addr);
-        return;
-      }
-    }
+
+    if (packet && !IsLinkOk(addr))
+      Message(ml::info, "Device %d is online\n", addr);
+
+    if (packet)
+      LinkStatus.ErrCnt[addr] = 0;
   }
   struct
   {
@@ -197,7 +196,7 @@ public:
 
   void ParseData(Packet&& packet)
   {
-    if (1)
+    if (!packet.CtrlPrms().OutOfFlow)
     {
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       if (Actions.LastActionCounter)
@@ -289,7 +288,7 @@ public:
     Mqtt.OnConnectCallback = std::bind(&Writer::MqttOnConnectCallback, this);
 
     SetOsdpProxyBaudrate();
-    //    Actions.FwUpdater5.Init(5);
+    //Actions.FwUpdater5.Init(5);
   };
   virtual ~Writer()
   {
@@ -315,16 +314,17 @@ public:
       }
     }
 
-    {
-      Packet command;
-      /*if (Actions.FwUpdater5.__GetCommand(command))
-      {
-        std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
-        Actions.List.push_back(Action(command, ParseAnswerHandler));
-      }*/
-    }
+    //{
+    //  Packet command;
+    //  if (Actions.FwUpdater5.__GetCommand(command))
+    //  {
+    //    std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+    //    Actions.List.push_back(Action(command, ParseAnswerHandler));
+    //  }
+    //}
 
-    if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 2))
+    if (Actions.LastActionCounter ||
+        packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 2))
     {
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       if (!Actions.List.empty())
