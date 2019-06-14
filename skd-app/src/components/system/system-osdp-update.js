@@ -11,10 +11,11 @@ export default class SystemOsdpUpdate {
     this.status_ = new Status()
     this.info_ = null
     this.devices_ = []
-    this.selectedDevice_ = ''
+    this.selectedDevices_ = {}
     this.updateFile_ = null,
     this.updateStatus_ = 'STARTED'
     this.timer_ = null
+    this.devicesStats_ = {}
   }
 
   oncreate() {
@@ -50,6 +51,11 @@ export default class SystemOsdpUpdate {
     })
       .then(res => {
         this.updateStatus_ = res.status
+        if (res.status === 'STARTED') {
+          res.devices.forEach(dev => this.devicesStats_[dev.device_addr] = { progress: dev.progress, stage: dev.stage })
+        } else {
+          this.devicesStats_ = {}
+        }
         m.redraw()
       })
       .catch(err => {
@@ -65,7 +71,7 @@ export default class SystemOsdpUpdate {
 
   startUpdate() {
     const data = new FormData()
-    data.append('device_addr', this.selectedDevice_)
+    data.append('devices', JSON.stringify(Object.keys(this.selectedDevices_)))
     data.append('update_file', this.updateFile_, 'update_file')
     m.request({
       method: 'POST',
@@ -76,6 +82,9 @@ export default class SystemOsdpUpdate {
     })
       .then(() => {
         this.updateStatus_ = 'STARTED'
+        Object.keys(this.selectedDevices_).forEach(address => {
+          this.devicesStats_[address] = { progress: 0, stage: 'Обновление загружено' }
+        })
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
@@ -85,42 +94,102 @@ export default class SystemOsdpUpdate {
   }
 
   view() {
-    if (!this.selectedDevice_ && this.devices_.length) {
-      this.selectedDevice_ = this.devices_[0].address
-    }
-
     return m('.container', [
-      m('h3.text-center', 'Обновление OSDP устройства'),
+      m('h3.text-center', 'Обновление OSDP устройств'),
       m('#osdp_update_status'),
-      m('.form-inline', [
-        m('select.custom-select.mr-2', {
-          value: this.selectedDevice_,
-          disabled: this.updateStatus_ !== 'STOPPED',
-          oninput: m.withAttr('value', value => {
-            this.selectedDevice_ = value
-          })
-        }, [
-          this.devices_.map(device => {
-            return m('option', { value: device.address, selected: device.address === this.selectedDevice_ }, device.name)
-          })
-        ]),
-        m('.input-group.flex-grow-1', [
-          m('.custom-file', [
-            m('input.custom-file-input#osdp_update_file', {
-              type: 'file',
-              onchange: m.withAttr('files', files => { if (files.length) { this.setUpdateFile(files[0]) } })
-            }),
-            m('label.custom-file-label#osdp_update_file_label', {
-              for: 'osdp_update_file',
-              style: 'justify-content: left',
-              'data-browse': 'Выбрать файл обновления'
-            }, 'Файл обновления не выбран')
+
+      // Devices selection table
+      m('table.table.table-striped', [
+        m('thead', [
+          m('tr', [
+            m('th', { scope: 'col' }, [
+              m('.custom-control.custom-checkbox', [
+                m(`input.custom-control-input#all_check`, {
+                  type: 'checkbox',
+                  checked: this.devices_.length && Object.keys(this.selectedDevices_).length === this.devices_.length,
+                  onclick: () => {
+                    if (this.updateStatus_ !== 'STOPPED') { return }
+                    if (Object.keys(this.selectedDevices_).length < this.devices_.length ) {
+                      this.devices_.forEach(dev => this.selectedDevices_[dev.address] = 'table-success')
+                    } else {
+                      this.selectedDevices_ = {}
+                    }
+                  }
+                }),
+                m('label.custom-control-label', { for: `all_check` })
+              ])
+            ]),
+            m('th', { scope: 'col' }, 'Адрес'),
+            m('th', { scope: 'col' }, 'Имя'),
+            m('th', { scope: 'col' }, 'Описание'),
+            m('th', { scope: 'col' })
           ])
+        ]),
+        m('tbody', [
+          this.devices_.map(device => {
+            const value = this.selectedDevices_[device.address]
+            const stat = this.devicesStats_[device.address]
+            return m('tr', {
+              style: 'cursor: pointer',
+              onclick: event => {
+                if (this.updateStatus_ !== 'STOPPED') { return }
+
+                if (value) {
+                  delete this.selectedDevices_[device.address]
+                } else {
+                  this.selectedDevices_[device.address] = 'table-success'
+                }
+                event.stopPropagation()
+              },
+              class: value
+            }, [
+              m('td', { scope: 'col' }, [
+                m('.custom-control.custom-checkbox', [
+                  m(`input.custom-control-input#${device.address}_check`, {
+                    type: 'checkbox',
+                    checked: device.address in this.selectedDevices_,
+                    onclick: event => event.stopPropagation()
+                  }),
+                  m('label.custom-control-label', { for: `${device.address}_check` })
+                ])
+              ]),
+              m('td', { scope: 'col' }, device.address),
+              m('td', { scope: 'col' }, device.name),
+              m('td', { scope: 'col' }, device.vendor),
+              stat ?
+                m('td', { scope: 'col' }, [
+                  m('.progress', [
+                    m('.progress-bar.progress-bar-striped', {
+                      role: 'progressbar',
+                      style: `width: ${stat.progress}%`,
+                      class: stat.progress === 100 ? 'bg-success' : ''
+                    }, stat.stage)
+                  ])
+                ]):
+                m('td', { scope: 'col' })
+            ])
+          })
         ])
-      ]), // form-inline
+      ]),
+
+      // Update file input
+      m('.input-group', [
+        m('.custom-file', [
+          m('input.custom-file-input#osdp_update_file', {
+            type: 'file',
+            onchange: m.withAttr('files', files => { if (files.length) { this.setUpdateFile(files[0]) } })
+          }),
+          m('label.custom-file-label#osdp_update_file_label', {
+            for: 'osdp_update_file',
+            'data-browse': 'Выбрать файл обновления'
+          }, 'Файл обновления не выбран')
+        ])
+      ]),
+
+      // Start button
       m('button.btn.btn-outline-dark.mt-2', {
         type: 'button',
-        disabled: !this.updateFile_ || this.updateStatus_ !== 'STOPPED' || !this.selectedDevice_,
+        disabled: !this.updateFile_ || this.updateStatus_ !== 'STOPPED' || !Object.keys(this.selectedDevices_).length,
         onclick: () => this.startUpdate()
       }, [
         this.updateStatus_ !== 'STOPPED' ?

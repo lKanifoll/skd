@@ -3,20 +3,23 @@ const intel = require('intel')
 const mqtt = require('mqtt')
 const config = require('config')
 const multer = require('multer')
+const path = require('path')
 
 const log = intel.getLogger('REST.API.OSDP_UPDATE')
 const client = mqtt.connect(config.mqtt_server)
 const cmdTopic = '/' + config.serial + config.osdp_update_cmd
 const eventsTopic = '/' + config.serial + config.osdp_update_events
+
 let status = 'STOPPED'
+let devicesStats = {}
 
 // Configure multer
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
-    cb(null, process.cwd())
+    cb(null, path.join(process.cwd(), '../'))
   },
   filename: (_req, _file, cb) => {
-    cb(null, `osdp_firmware.update`)
+    cb(null, 'osdp_firmware.update')
   }
 })
 const upload = multer({ storage })
@@ -35,6 +38,10 @@ client.on('message', (_topic, message) => {
   try {
     const event = JSON.parse(message)
     status = event.status || status
+    if ('device_addr' in event) {
+      devicesStats[event.device_addr] = { progress: event.progress, stage: event.stage }
+    }
+    if (status === 'STOPPED') { devicesStats = {} }
   } catch (err) {
     log.error(`Error handling MQTT message: ${err.message}`)
   }
@@ -47,7 +54,14 @@ process.on('SkdClose', () => client.end())
  */
 router.get('/', (_req, res) => {
   client.publish(cmdTopic, JSON.stringify({ type: 'STATUS' }), { qos: 2 })
-  res.status(200).json({ status })
+  res.status(200).json({ status, devices: Object.keys(devicesStats).map(addr => {
+    const stat = devicesStats[addr]
+    return {
+      device_addr: addr,
+      progress: stat.progress,
+      stage: stat.stage
+    } })
+  })
 })
 
 /**
@@ -60,13 +74,29 @@ router.post('/', upload.single('update_file'), (req, res) => {
     return
   }
 
-  log.info(`Starging OSDP device "${req.body.device_addr}" update`)
+  if (!req.body.devices) {
+    log.error(`Error starting update: no devices specified`)
+    return res.status(400).json({ success: false, message: '"devices" parameter not set' })
+  }
+
+  let devices
+  try {
+    devices = JSON.parse(req.body.devices)
+    if (!Array.isArray(devices) || devices.length === 0) {
+      return res.status(400).json({ success: false, message: '"devices" array is not valid or empty' })
+    }
+  } catch (err) {
+    return res.status(400).json({ success: false, message: '"devices" parameters is not a valid JSON array' })
+  }
+
+  log.info(`Starting OSDP devices "${req.body.devices}" update`)
   status = 'STARTED'
 
   try {
     const message = {
       type: 'START',
-      update_path: req.file.path
+      update_path: req.file.path,
+      devices
     }
     client.publish(cmdTopic, JSON.stringify(message), { qos: 2 })
   } catch (err) {
