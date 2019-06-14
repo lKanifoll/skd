@@ -12,6 +12,7 @@
 #include "advanced/entry_point.hpp"
 
 #include <string>
+#include <thread>
 #include <vector>
 
 //-------------------------------------------------------------------------------------------------
@@ -31,6 +32,7 @@ public:
   int PrintAboutInfo() const;
 
   int SetThreadName(const std::string& name) const;
+  int SetThreadName(std::thread& t, const std::string& name) const;
 
   int TaskOn() const
   {

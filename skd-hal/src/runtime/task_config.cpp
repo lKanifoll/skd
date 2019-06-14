@@ -405,6 +405,12 @@ int TaskConfig::SetThreadName(const std::string& name) const
 }
 
 //-------------------------------------------------------------------------------------------------
+int TaskConfig::SetThreadName(std::thread& t, const std::string& name) const
+{
+  return pthread_setname_np(t.native_handle(), name.c_str());
+}
+
+//-------------------------------------------------------------------------------------------------
 bool TaskConfig::Message(MessageLevel level, const char* fmt, ...) const
 {
   if (static_cast<size_t>(level) > VerboseLevel)

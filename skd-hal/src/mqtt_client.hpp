@@ -9,6 +9,8 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
+#include "runtime/task_config.h"
+
 #include <jsoncpp/json/json.h>
 #include <mosquittopp.h>
 
@@ -47,6 +49,7 @@ public:
 
   void on_connect(int rc) override
   {
+    RootEntry::Instance()->SetThreadName("MQTT");
     printf("mqtt on_connect\n");
     if (rc == 0)
     {

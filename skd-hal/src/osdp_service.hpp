@@ -21,6 +21,7 @@
 
 #include <functional>
 #include <list>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -64,15 +65,18 @@ protected:
     std::recursive_mutex Mutex;
     size_t LastActionCounter;
 
-    //Task::MkdFirmwareUpgrade::Manager FwUpdater5;
+    std::vector<std::shared_ptr<Task::Template::Manager>> TaskList;
   } Actions = {};
 
-  std::function<void(const Packet&)> ParseAnswerHandler =
-      std::bind(&Base::__ParseAnswerHandler, this, std::placeholders::_1);
-  void __ParseAnswerHandler(const Packet& packet)
+  std::function<void(const Packet&)> ParseAnswerHandler(std::shared_ptr<Task::Template::Manager> task)
+  {
+    return std::bind(&Base::__ParseAnswerHandler, this, std::placeholders::_1, task);
+  }
+
+  void __ParseAnswerHandler(const Packet& packet, std::shared_ptr<Task::Template::Manager>& task)
   {
     Message(ml::trace, "%s:\n", __FUNCTION__);
-    //Actions.FwUpdater5.__PutAnswer(packet);
+    task->__PutAnswer(packet);
   }
 
 protected:
@@ -288,7 +292,6 @@ public:
     Mqtt.OnConnectCallback = std::bind(&Writer::MqttOnConnectCallback, this);
 
     SetOsdpProxyBaudrate();
-    //Actions.FwUpdater5.Init(5);
   };
   virtual ~Writer()
   {
@@ -301,7 +304,11 @@ public:
   {
     if (!packet)
       return;
+    if (!ExternalWriterCallback)
+      return;
 
+    /* Check the incoming packet and update the OSDP device status
+     */
     if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL))
     {
       if (0 == packet.Header().ADDR)
@@ -314,38 +321,57 @@ public:
       }
     }
 
-    //{
-    //  Packet command;
-    //  if (Actions.FwUpdater5.__GetCommand(command))
-    //  {
-    //    std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
-    //    Actions.List.push_back(Action(command, ParseAnswerHandler));
-    //  }
-    //}
+    /* Parse all exist tasks
+     */
+    {
+      std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+      auto itr = Actions.TaskList.begin();
+      while (itr != Actions.TaskList.end())
+      {
+        auto& task = *itr;
+        if (task->IsActive())
+        {
+          Packet command;
+          if (task->__GetCommand(command))
+          {
+            Actions.List.push_back(Action(command, ParseAnswerHandler(task)));
+          }
+          itr++;
+        }
+        else
+        {
+          Actions.TaskList.erase(itr);
+        }
+      }
+    }
 
+    /*if (Actions.TaskList.empty())
+    {
+      auto fwu = std::make_shared<Task::MkdFirmwareUpgrade::Manager>();
+      fwu->Init(5);
+      Actions.TaskList.push_back(fwu);
+    }*/
+
+    /* Send the own command or the incoming packet
+     */
     if (Actions.LastActionCounter ||
         packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 2))
     {
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       if (!Actions.List.empty())
       {
-        if (ExternalWriterCallback)
+        Packet& outPacket = Actions.List.front().packet;
+        if (Message(ml::debug, Actions.LastActionCounter ? "Resend last command: " : "Send new command: "))
         {
-          Packet& outPacket = Actions.List.front().packet;
-          if (Message(ml::debug, Actions.LastActionCounter ? "Resend last command: " : "Send new command: "))
-          {
-            outPacket.print();
-          }
-          PollReqWatcher.Reset(packet.Header().ADDR);
-          Actions.LastActionCounter++;
-          ExternalWriterCallback(outPacket);
+          outPacket.print();
         }
-        return;
+        PollReqWatcher.Reset(packet.Header().ADDR);
+        Actions.LastActionCounter++;
+        return ExternalWriterCallback(outPacket);
       }
     }
 
-    if (ExternalWriterCallback)
-      ExternalWriterCallback(packet);
+    return ExternalWriterCallback(packet);
   }
 
   void BindExternalWriter(const std::function<void(Packet& ref)>& callback)

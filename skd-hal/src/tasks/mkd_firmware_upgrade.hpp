@@ -70,12 +70,11 @@ public:
 protected:
   virtual void BackgroundProcess() override
   {
+    RootEntry::Instance()->SetThreadName("MKD:Upgrade");
     while (BackgroundProcessOn())
     {
       if (IsActive())
       {
-        ActiveFlag = false;
-
         auto f = [&]() {
           if (CmdSwitchToBootloader())
           {
@@ -123,6 +122,8 @@ protected:
         };
 
         f();
+
+        ActiveFlag = false;
       }
       std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }

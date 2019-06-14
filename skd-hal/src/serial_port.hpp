@@ -48,6 +48,7 @@ public:
 
     StartAsyncRead();
     BackgroundThread = std::thread(boost::bind(&boost::asio::io_service::run, &BoostIoContext));
+    RootEntry::Instance()->SetThreadName(BackgroundThread, "IoContext");
     return 0;
   }
 

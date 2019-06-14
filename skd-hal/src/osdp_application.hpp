@@ -391,30 +391,29 @@ public:
   {
     if (!packet)
       return;
+    if (!ExternalWriterCallback)
+      return;
 
+    /* Send the own command or the incoming packet
+     */
     if (OutputPackets.LastActionCounter ||
         packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 1))
     {
       std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
       if (!OutputPackets.List.empty())
       {
-        if (ExternalWriterCallback)
+        Packet& outPacket = OutputPackets.List.front();
+        if (Message(ml::debug, OutputPackets.LastActionCounter ? "Resend last command: " : "Send new command: "))
         {
-          Packet& outPacket = OutputPackets.List.front();
-          if (Message(ml::debug, OutputPackets.LastActionCounter ? "Resend last command: " : "Send new command: "))
-          {
-            outPacket.print();
-          }
-          PollReqWatcher.Reset(packet.Header().ADDR);
-          OutputPackets.LastActionCounter++;
-          ExternalWriterCallback(outPacket);
+          outPacket.print();
         }
-        return;
+        PollReqWatcher.Reset(packet.Header().ADDR);
+        OutputPackets.LastActionCounter++;
+        return ExternalWriterCallback(outPacket);
       }
     }
 
-    if (ExternalWriterCallback)
-      ExternalWriterCallback(packet);
+    return ExternalWriterCallback(packet);
   }
 
   void BindExternalWriter(const std::function<void(Packet& ref)>& callback)

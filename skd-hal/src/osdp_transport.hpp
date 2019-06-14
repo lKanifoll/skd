@@ -254,6 +254,7 @@ protected:
 
   void BackgroundProcess()
   {
+    RootEntry::Instance()->SetThreadName("Transport:Sync");
     while (BackgroundThreadRun)
     {
       std::this_thread::sleep_for(std::chrono::milliseconds(SyncData.IncomingExceptionDelayMs));
@@ -395,6 +396,7 @@ protected:
 
   void BackgroundProcess()
   {
+    RootEntry::Instance()->SetThreadName("Transport:Sync");
     while (BackgroundThreadRun)
     {
       ConditionalWait([&] { return !BackgroundThreadRun || SyncData.StartWrite; });
