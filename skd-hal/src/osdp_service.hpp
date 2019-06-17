@@ -45,12 +45,12 @@ public:
         std::bind(&Base::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
     Mqtt.OnConnectCallback = std::bind(&Base::MqttOnConnectCallback, this);
 
-    if (Actions.TaskList.empty())
+    /*if (Actions.TaskList.empty())
     {
       auto fwu = std::make_shared<Task::MkdFirmwareUpgrade::Manager>();
-      fwu->Init(5, "OSDPConverter_stm32F030RC_HAL.hex");
+      fwu->Init(5, "/tmp/mkd-update.hex");
       Actions.TaskList.push_back(fwu);
-    }
+    }*/
   };
   virtual ~Base()
   {
