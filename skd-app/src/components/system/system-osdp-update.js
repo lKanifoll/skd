@@ -28,14 +28,13 @@ export default class SystemOsdpUpdate {
       })
       .then(devices => {
         this.devices_ = devices.filter(device => device.controller === this.info_.serial)
+        this.checkStatus()
+        this.timer_ = setInterval(() => { this.checkStatus() }, 2000)
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
         this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
       })
-
-    this.checkStatus()
-    this.timer_ = setInterval(() => { this.checkStatus() }, 2000)
   }
 
   onremove() {
@@ -51,10 +50,19 @@ export default class SystemOsdpUpdate {
     })
       .then(res => {
         this.updateStatus_ = res.status
-        if (res.status === 'STARTED') {
-          res.devices.forEach(dev => this.devicesStats_[dev.device_addr] = { progress: dev.progress, stage: dev.stage })
-        } else {
-          this.devicesStats_ = {}
+        res.devices.forEach(dev => this.devicesStats_[dev.device_addr] = {
+          progress: dev.progress,
+          stage: dev.stage,
+          error_status: dev.error_status
+        })
+        if (res.status !== 'STARTED') {
+          Object.keys(this.devicesStats_).forEach(address => {
+            const stat = this.devicesStats_[address]
+            if (!stat.error_status) {
+              stat.progress = 100
+              stat.stage = 'Обновление завершено'
+            }
+          })
         }
         m.redraw()
       })
@@ -70,6 +78,8 @@ export default class SystemOsdpUpdate {
   }
 
   startUpdate() {
+    Object.keys(this.selectedDevices_).forEach(address => this.devicesStats_[address] = { progress: 0, stage: '' })
+
     const data = new FormData()
     data.append('devices', JSON.stringify(Object.keys(this.selectedDevices_)))
     data.append('update_file', this.updateFile_, 'update_file')
@@ -129,6 +139,11 @@ export default class SystemOsdpUpdate {
           this.devices_.map(device => {
             const value = this.selectedDevices_[device.address]
             const stat = this.devicesStats_[device.address]
+            // Progress background color
+            let color = ''
+            if (stat && stat.progress === 100) { color = 'bg-success' }
+            if (stat && stat.error_status) { color = 'bg-danger' }
+
             return m('tr', {
               style: 'cursor: pointer',
               onclick: event => {
@@ -162,8 +177,8 @@ export default class SystemOsdpUpdate {
                     m('.progress-bar.progress-bar-striped', {
                       role: 'progressbar',
                       style: `width: ${stat.progress}%`,
-                      class: stat.progress === 100 ? 'bg-success' : ''
-                    }, stat.stage)
+                      class: color
+                    }, stat.error_status ? stat.error_status : stat.stage)
                   ])
                 ]):
                 m('td', { scope: 'col' })

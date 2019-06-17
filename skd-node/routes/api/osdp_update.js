@@ -37,11 +37,29 @@ client.on('connect', () => {
 client.on('message', (_topic, message) => {
   try {
     const event = JSON.parse(message)
-    status = event.status || status
+    if (!event.status) { return }
+
     if ('device_addr' in event) {
-      devicesStats[event.device_addr] = { progress: event.progress, stage: event.stage }
+      if (status !== 'STOPPED') {
+        devicesStats[event.device_addr] = {
+          status: event.status,
+          progress: event.progress,
+          stage: event.stage,
+          error_status: event.error_status
+        }
+
+        if (event.status === 'STOPPED') {
+          if (!Object.keys(devicesStats).some(address => devicesStats[address].status === 'STARTED')) {
+            log.debug(`OSDP update stopped`)
+            status = 'STOPPED'
+          }
+        }
+      }
+    } else {
+      if (event.status === 'STOPPED') {
+        status = 'STOPPED'
+      }
     }
-    if (status === 'STOPPED') { devicesStats = {} }
   } catch (err) {
     log.error(`Error handling MQTT message: ${err.message}`)
   }
@@ -56,12 +74,16 @@ router.get('/', (_req, res) => {
   client.publish(cmdTopic, JSON.stringify({ type: 'STATUS' }), { qos: 2 })
   res.status(200).json({ status, devices: Object.keys(devicesStats).map(addr => {
     const stat = devicesStats[addr]
-    return {
+    const ret = {
       device_addr: addr,
       progress: stat.progress,
-      stage: stat.stage
-    } })
-  })
+      stage: stat.stage,
+      status: stat.status
+    }
+    if (stat.error_status) { ret.error_status = stat.error_status }
+
+    return ret
+  }) })
 })
 
 /**
