@@ -46,7 +46,7 @@ public:
     StopBackgroundThread();
   };
 
-  bool Init(int addr)
+  bool Init(int addr, const std::string& filename)
   {
     Message(ml::trace, "%s:\n", __FUNCTION__);
 
@@ -55,6 +55,7 @@ public:
 
     ActiveFlag = true;
     Address = addr;
+    UpdateFilename = filename;
   }
 
   void Reset()
@@ -105,7 +106,7 @@ protected:
           }
 
           Message(ml::debug, "Updating the device firmware\n");
-          if (!CmdUpdateFirmware())
+          if (!CmdUpdateFirmware(UpdateFilename))
           {
             Message(ml::debug, "CmdUpdateFirmware failed\n");
             return;
@@ -135,7 +136,7 @@ private:
     Packet packet;
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
-    packet += {'\xEE'};
+    packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_APP_TO_BOOT)};
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
@@ -147,7 +148,7 @@ private:
     Packet packet;
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
-    packet += {0x06};
+    packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_BOOT_ERASE)};
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
@@ -159,7 +160,7 @@ private:
     Packet packet;
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
-    packet += {0x03};
+    packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_BOOT_RESET)};
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
@@ -171,7 +172,7 @@ private:
     Packet packet;
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
-    packet += {0x02};
+    packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_BOOT_TO_APP)};
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
@@ -183,13 +184,13 @@ private:
     Packet packet;
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
-    packet += {0x01};
+    packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_BOOT_VER)};
     packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
     packet = ReceiveAnswer(5000);
 
-    if (0x01 != packet.REPLY())
+    if (static_cast<unsigned char>(Osdp::RepType::KIRILLOV_BOOT_VER) != packet.REPLY())
       return false;
 
     auto data = packet.DATA();
@@ -202,7 +203,7 @@ private:
     Packet packet;
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
-    packet += {0x09};
+    packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_BOOT_FW_START)};
     packet += {static_cast<char>(baseAddr), static_cast<char>(baseAddr >> 8)};
 
     if (Message(ml::debug, "fw:"))
@@ -220,7 +221,7 @@ private:
     Packet packet;
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
-    packet += {0x0A};
+    packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_BOOT_FW_NEXT)};
     packet += {static_cast<char>(addr), static_cast<char>(addr >> 8)};
     packet += {static_cast<char>(size), static_cast<char>(size >> 8)};
     packet.append(data, size);
@@ -235,9 +236,8 @@ private:
     return CheckAck(ReceiveAnswer(5000));
   }
 
-  bool CmdUpdateFirmware()
+  bool CmdUpdateFirmware(const std::string& filename)
   {
-    const std::string filename = "OSDPConverter_stm32F030RC_HAL.hex";
     try
     {
       std::ifstream infile(filename);
@@ -314,6 +314,7 @@ private:
 private:
   bool ActiveFlag = false;
   int Address = -1;
+  std::string UpdateFilename;
 };
 
 //-------------------------------------------------------------------------------------------------

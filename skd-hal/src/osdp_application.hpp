@@ -69,6 +69,8 @@ public:
 
   void ParseData(Packet&& packet)
   {
+    /* Check the last command's response
+     */
     if (!packet.CtrlPrms().OutOfFlow)
     {
       std::lock_guard<std::mutex> lk(OutputPackets.Mutex);

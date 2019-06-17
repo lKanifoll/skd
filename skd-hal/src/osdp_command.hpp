@@ -129,6 +129,15 @@ protected:
     {CmdType::ABORT,    {RepType::NAK, RepType::BUSY, RepType::ACK}},
     {CmdType::MAXREPLY, {RepType::NAK, RepType::BUSY, RepType::ACK}},
     {CmdType::MFG,      {RepType::NAK, RepType::BUSY, RepType::ACK, RepType::MFGREP}},
+
+    // Unspecified commands
+    {CmdType::KIRILLOV_APP_TO_BOOT,  {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::KIRILLOV_BOOT_VER,     {RepType::NAK, RepType::BUSY, RepType::KIRILLOV_BOOT_VER}},
+    {CmdType::KIRILLOV_BOOT_TO_APP,  {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::KIRILLOV_BOOT_RESET,   {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::KIRILLOV_BOOT_ERASE,   {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::KIRILLOV_BOOT_FW_START,{RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::KIRILLOV_BOOT_FW_NEXT, {RepType::NAK, RepType::BUSY, RepType::ACK}},
   };
   // clang-format on
 
@@ -148,10 +157,10 @@ protected:
     }
     else
     {
-      Message(ml::warning,
+      Message(ml::error,
               "The accordance is not found [%02X <-> %02X] because output command's type is not registered\n",
               static_cast<int>(cCode), static_cast<int>(rCode));
-      return 0;
+      return 1;
     }
     return 1;
   }

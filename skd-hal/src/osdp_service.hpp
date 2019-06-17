@@ -38,8 +38,26 @@ namespace Service
 class Base
 {
 public:
-  Base() = default;
-  virtual ~Base() = default;
+  Base()
+  {
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+    Mqtt.OnMessageCallback =
+        std::bind(&Base::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
+    Mqtt.OnConnectCallback = std::bind(&Base::MqttOnConnectCallback, this);
+
+    if (Actions.TaskList.empty())
+    {
+      auto fwu = std::make_shared<Task::MkdFirmwareUpgrade::Manager>();
+      fwu->Init(5, "OSDPConverter_stm32F030RC_HAL.hex");
+      Actions.TaskList.push_back(fwu);
+    }
+  };
+  virtual ~Base()
+  {
+    Mqtt.unsubscribe(nullptr, CommandsTopic.c_str());
+    Mqtt.OnMessageCallback = 0;
+    Mqtt.OnConnectCallback = 0;
+  };
 
 protected:
   MqttClient Mqtt{GetUuid(), true};
@@ -184,6 +202,34 @@ protected:
     int ErrCnt[0x7F /*MaxAddr*/] = {};
   } LinkStatus;
 
+protected:
+  void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
+  {
+    Message(ml::trace, ">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
+    if (topic == CommandsTopic)
+    {
+      try
+      {
+        std::string type = message["type"].asString();
+        if (type == "STATUS")
+        {
+          Message(ml::info, "Get STATUS command\n");
+          for (int i = 0; i < OsdpDeviceStatus.MaxAddr; i++)
+            OsdpDeviceStatus.PollStatus[i] = false;
+        }
+      }
+      catch (std::exception& e)
+      {
+        Message(ml::error, "Error: %s\n", e.what());
+      }
+    }
+  }
+
+  void MqttOnConnectCallback()
+  {
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+  }
+
 private:
   Base(Base&&) = delete;
   Base(const Base&) = delete;
@@ -200,6 +246,8 @@ public:
 
   void ParseData(Packet&& packet)
   {
+    /* Check the last command's response
+     */
     if (!packet.CtrlPrms().OutOfFlow)
     {
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
@@ -286,19 +334,9 @@ class Writer : protected virtual Base
 public:
   Writer()
   {
-    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
-    Mqtt.OnMessageCallback =
-        std::bind(&Writer::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
-    Mqtt.OnConnectCallback = std::bind(&Writer::MqttOnConnectCallback, this);
-
     SetOsdpProxyBaudrate();
   };
-  virtual ~Writer()
-  {
-    Mqtt.unsubscribe(nullptr, CommandsTopic.c_str());
-    Mqtt.OnMessageCallback = 0;
-    Mqtt.OnConnectCallback = 0;
-  };
+  virtual ~Writer() = default;
 
   void WriteData(Packet& packet)
   {
@@ -340,17 +378,10 @@ public:
         }
         else
         {
-          Actions.TaskList.erase(itr);
+          itr = Actions.TaskList.erase(itr);
         }
       }
     }
-
-    /*if (Actions.TaskList.empty())
-    {
-      auto fwu = std::make_shared<Task::MkdFirmwareUpgrade::Manager>();
-      fwu->Init(5);
-      Actions.TaskList.push_back(fwu);
-    }*/
 
     /* Send the own command or the incoming packet
      */
@@ -377,34 +408,6 @@ public:
   void BindExternalWriter(const std::function<void(Packet& ref)>& callback)
   {
     ExternalWriterCallback = callback;
-  }
-
-protected:
-  void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
-  {
-    Message(ml::trace, ">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
-    if (topic == CommandsTopic)
-    {
-      try
-      {
-        std::string type = message["type"].asString();
-        if (type == "STATUS")
-        {
-          Message(ml::info, "Get STATUS command\n");
-          for (int i = 0; i < OsdpDeviceStatus.MaxAddr; i++)
-            OsdpDeviceStatus.PollStatus[i] = false;
-        }
-      }
-      catch (std::exception& e)
-      {
-        Message(ml::error, "Error: %s\n", e.what());
-      }
-    }
-  }
-
-  void MqttOnConnectCallback()
-  {
-    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
   }
 
 private:
