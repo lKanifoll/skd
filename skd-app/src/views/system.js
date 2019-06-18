@@ -11,6 +11,7 @@ import DeviceSearch from '../components/device/device-search'
 import SystemFirmwareUpdate from '../components/system/system-firmware-update'
 import SystemOsdpUpdate from '../components/system/system-osdp-update'
 import SystemCertificate from '../components/system/system-certificate'
+import SystemLog from '../components/system/system-log'
 
 const menus = [
   { path: 'info', name: 'О системе' },
@@ -20,7 +21,8 @@ const menus = [
   { path: 'device_list', name: 'Устройства' },
   { path: 'device_search', name: 'Поиск устройств' },
   { path: 'firmware_update', name: 'Обновление' },
-  { path: 'certificate', name: 'SSL сертификаты' }
+  { path: 'certificate', name: 'SSL сертификаты' },
+  { path: 'log', name: 'Системный лог' }
 ]
 
 export default {
@@ -55,6 +57,10 @@ export default {
       case 'certificate':
         submenu = m(SystemCertificate)
         path = 'certificate'
+        break
+      case 'log':
+        submenu = m(SystemLog)
+        path = 'log'
         break
       default: submenu = m(SystemInfo); path = 'info'
     }

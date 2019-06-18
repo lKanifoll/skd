@@ -49,6 +49,7 @@ const RequestError = require(path.join(__dirname, './util/request-error'))
 const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
 const AuthCheck = require(path.join(__dirname, './util/auth-check'))
 const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
+const sseEmitter = require(path.join(__dirname, './util/sse-emitter'))
 
 const opt = getopt.create([
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -219,6 +220,9 @@ async function startServer() {
     srv.listen(config.port, () => {
       log.info(`Started server on port ${config.port}`)
       app.emit('SkdStarted', srv)
+
+      // Inject SSE emitter
+      sseEmitter.inject(srv)
 
       let url = `https://localhost:${config.port}/api-docs`
       if (!config.https) {

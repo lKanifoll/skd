@@ -3,6 +3,7 @@ const intel = require('intel')
 const mqtt = require('mqtt')
 const config = require('config')
 const multer = require('multer')
+const path = require('path')
 
 const log = intel.getLogger('REST.API.OSDP_UPDATE')
 const client = mqtt.connect(config.mqtt_server)
@@ -15,7 +16,7 @@ let devicesStats = {}
 // Configure multer
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
-    cb(null, process.cwd())
+    cb(null, path.join(process.cwd(), '../'))
   },
   filename: (_req, _file, cb) => {
     cb(null, 'osdp_firmware.update')

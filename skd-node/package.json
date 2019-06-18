@@ -38,6 +38,7 @@
     "passport-jwt": "^4.0.0",
     "redis": "^2.8.0",
     "request": "^2.88.0",
+    "sse": "0.0.8",
     "swagger-express-middleware": "^1.2.0",
     "swagger-ui-express": "^4.0.2",
     "systeminformation": "^4.0.15",
