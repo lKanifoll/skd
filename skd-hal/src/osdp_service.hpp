@@ -240,12 +240,12 @@ protected:
     Json::Value newEvent;
     newEvent["type"] = "STATUS";
     newEvent["device_addr"] = MakeDeviceAddressString(task.GetStatus().Address);
-    newEvent["status"] = task.GetStatus().status;
-    newEvent["progress"] = task.GetStatus().progress;
-    newEvent["stage"] = task.GetStatus().stage;
+    newEvent["status"] = task.GetStatus().Status;
+    newEvent["progress"] = task.GetStatus().Progress;
+    newEvent["stage"] = task.GetStatus().Stage;
 
-    if (task.GetStatus().status == "STOPPED" && task.GetStatus().progress != 100)
-      newEvent["error_status"] = task.GetStatus().stage;
+    if (!task.GetStatus().ErrorStatus.empty())
+      newEvent["error_status"] = task.GetStatus().ErrorStatus;
 
     const std::string NewMqttEvent = newEvent.toStyledString();
     if (NewMqttEvent.size())
