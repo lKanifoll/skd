@@ -31,6 +31,40 @@
               }
             ]
           }
+        },
+        {
+          "model": 6,
+          "version": 4,
+          "name": "PNR-P19B",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              }
+            ]
+          }
+        },
+        {
+          "model": [
+            3,
+            4,
+            5,
+            7,
+            8
+          ],
+          "version": 4,
+          "name": "PNR-XXXXXX",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              }
+            ]
+          }
         }
       ]
     },
