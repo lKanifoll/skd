@@ -36,7 +36,7 @@ client.on('connect', () => {
 client.on('message', (_topic, message) => {
   try {
     const event = JSON.parse(message)
-    if (!event.status) { return }
+    if (event.type !== 'STATUS') { return }
 
     if ('device_addr' in event) {
       if (status !== 'STOPPED') {
@@ -112,6 +112,15 @@ router.post('/', upload.single('update_file'), (req, res) => {
 
   log.info(`Starting OSDP devices "${req.body.devices}" update`)
   status = 'STARTED'
+
+  devices.forEach(address => {
+    const stat = devicesStats[address]
+    if (stat) {
+      stat.progress = 0
+      stat.stage = 'Загрузка обновления'
+      delete stat.error_status
+    }
+  })
 
   try {
     const message = {
