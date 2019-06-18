@@ -44,6 +44,8 @@ public:
     Mqtt.OnMessageCallback =
         std::bind(&Base::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
     Mqtt.OnConnectCallback = std::bind(&Base::MqttSubscribes, this);
+
+    SendMkdUpdateCommonStatus("STOPPED");
   };
   virtual ~Base()
   {
@@ -212,6 +214,10 @@ protected:
       {
         return hexFilename;
       }
+      else
+      {
+        Message(ml::error, "Failed to run external program:%s\n", strerror(errno));
+      }
     }
     return "";
   }
@@ -250,6 +256,19 @@ protected:
     Task::MkdFirmwareUpgrade::Manager* res = dynamic_cast<Task::MkdFirmwareUpgrade::Manager*>(task.get());
     if (res)
       SendMkdUpdateStatus(*res);
+  }
+  void SendMkdUpdateCommonStatus(const std::string status)
+  {
+    Json::Value newEvent;
+    newEvent["type"] = "STATUS";
+    newEvent["status"] = status;
+
+    const std::string NewMqttEvent = newEvent.toStyledString();
+    if (NewMqttEvent.size())
+    {
+      Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+      Mqtt.publish(nullptr, MkdUpdateEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+    }
   }
 
 protected:

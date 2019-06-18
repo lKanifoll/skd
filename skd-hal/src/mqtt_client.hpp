@@ -50,7 +50,7 @@ public:
   void on_connect(int rc) override
   {
     RootEntry::Instance()->SetThreadName("MQTT");
-    printf("mqtt on_connect\n");
+    Message(ml::debug, "mqtt on_connect\n");
     if (rc == 0)
     {
       IsConnected = true;
@@ -74,20 +74,20 @@ public:
       jsonReader.parse(reinterpret_cast<char*>(message->payload),
                        reinterpret_cast<char*>(message->payload) + message->payloadlen, jsonValue);
 
-      printf("mqtt on_message [topic = %s]\n", message->topic);
+      Message(ml::debug, "mqtt on_message [topic = %s]\n", message->topic);
 
       if (OnMessageCallback)
         OnMessageCallback(message->topic, jsonValue);
     }
     catch (std::exception& e)
     {
-      printf("[%s] error: %s\n", __func__, e.what());
+      Message(ml::error, "[%s] error: %s\n", __func__, e.what());
     }
   }
 
   void on_subscribe(int mid, int qos_count, const int* granted_qos) override
   {
-    printf("mqtt on_subscribe\n");
+    Message(ml::debug, "mqtt on_subscribe\n");
   }
 
 public:
