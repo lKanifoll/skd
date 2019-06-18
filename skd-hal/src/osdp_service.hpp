@@ -318,28 +318,26 @@ protected:
           std::string update_path = message["update_path"].asString();
 
           auto updateFilename = CheckMkdUpdateFile(update_path);
-          if (!updateFilename.empty())
+
+          auto& devices = message["devices"];
+          for (int i = 0; i < devices.size(); i++)
           {
-            auto& devices = message["devices"];
-            for (int i = 0; i < devices.size(); i++)
+            int addr = GetDeviceAddressByString(devices[i].asString());
+            if (addr < 0)
+              continue;
+
+            std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+
+            Task::MkdFirmwareUpgrade::Manager* res = GetMkdUpdateTask(addr);
+            if (res)
             {
-              int addr = GetDeviceAddressByString(devices[i].asString());
-              if (addr < 0)
-                continue;
-
-              std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
-
-              Task::MkdFirmwareUpgrade::Manager* res = GetMkdUpdateTask(addr);
-              if (res)
-              {
-                Message(ml::error, "The update task for device %d is already running\n", addr);
-                continue;
-              }
-
-              auto task = std::make_shared<Task::MkdFirmwareUpgrade::Manager>();
-              task->Init(addr, updateFilename);
-              Actions.TaskList.push_back(task);
+              Message(ml::error, "The update task for device %d is already running\n", addr);
+              continue;
             }
+
+            auto task = std::make_shared<Task::MkdFirmwareUpgrade::Manager>();
+            task->Init(addr, updateFilename);
+            Actions.TaskList.push_back(task);
           }
         }
       }
