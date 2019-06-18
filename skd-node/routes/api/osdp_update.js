@@ -118,6 +118,7 @@ router.post('/', upload.single('update_file'), (req, res) => {
     if (stat) {
       stat.progress = 0
       stat.stage = 'Загрузка обновления'
+      stat.status = 'STARTED'
       delete stat.error_status
     }
   })
