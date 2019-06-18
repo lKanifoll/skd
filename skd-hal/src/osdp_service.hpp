@@ -244,6 +244,9 @@ protected:
     newEvent["progress"] = task.GetStatus().progress;
     newEvent["stage"] = task.GetStatus().stage;
 
+    if (task.GetStatus().status == "STOPPED" && task.GetStatus().progress != 100)
+      newEvent["error_status"] = task.GetStatus().stage;
+
     const std::string NewMqttEvent = newEvent.toStyledString();
     if (NewMqttEvent.size())
     {
