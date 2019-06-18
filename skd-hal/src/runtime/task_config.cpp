@@ -70,6 +70,7 @@ const char* TaskConfig::Usage() const
           HELP_STR("-t, --bus-timeout MS          set OSDP bus timeout, ms [def: 0]")
           HELP_STR("-b, --bus-baudrate BAUDRATE   set OSDP bus baudrate")
           HELP_STR("-z, --disable-zero-device     disable polling for on-board STM32")
+          HELP_STR("    --mkd-fw-dec FILENAME     set MKD firmware package decoder")
           HELP_STR("    --stats                   print statistics")
           "\n"
           "Advanced options:\n"
@@ -337,6 +338,10 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     {
       this->UserConfig.Stats = 1;
     }
+    else if ("--mkd-fw-dec" == argvs[i])
+    {
+      this->UserConfig.MkdFirmwareDecoder = argvs[i + 1];
+    }
   }
 
   return 0;
@@ -352,7 +357,7 @@ int TaskConfig::CheckInputArgs() const
     exit(0);
   }
 
-  if (!this->UserConfig.MainConfigFile.size() || !std::ifstream(this->UserConfig.MainConfigFile.c_str()).good())
+  if (!this->UserConfig.MainConfigFile.size() || !std::ifstream(this->UserConfig.MainConfigFile).good())
   {
     printf("Configuration file not found\n");
     exit(1);
@@ -386,7 +391,7 @@ int TaskConfig::ApplyInputArgs()
   signal(SIGHUP, TaskConfig::SignalHandler);  // Hangup signal
   signal(SIGABRT, TaskConfig::SignalHandler); // Abort signal
   signal(SIGTERM, TaskConfig::SignalHandler); // Software termination signal
-  signal(SIGCHLD, SIG_IGN);                   // Ignore child terminate signals
+  // signal(SIGCHLD, SIG_IGN);                   // Ignore child terminate signals
 
   return 0;
 }

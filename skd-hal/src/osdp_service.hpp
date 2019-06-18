@@ -40,17 +40,10 @@ class Base
 public:
   Base()
   {
-    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+    MqttSubscribes();
     Mqtt.OnMessageCallback =
         std::bind(&Base::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
-    Mqtt.OnConnectCallback = std::bind(&Base::MqttOnConnectCallback, this);
-
-    /*if (Actions.TaskList.empty())
-    {
-      auto fwu = std::make_shared<Task::MkdFirmwareUpgrade::Manager>();
-      fwu->Init(5, "/tmp/mkd-update.hex");
-      Actions.TaskList.push_back(fwu);
-    }*/
+    Mqtt.OnConnectCallback = std::bind(&Base::MqttSubscribes, this);
   };
   virtual ~Base()
   {
@@ -63,6 +56,10 @@ protected:
   MqttClient Mqtt{GetUuid(), true};
   std::string EventsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
   std::string CommandsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
+  std::string MkdUpdateEventsTopic =
+      std::string("/") + RootEntry::Instance()->Settings().MachineId + "/osdp_update/events";
+  std::string MkdUpdateCommandsTopic =
+      std::string("/") + RootEntry::Instance()->Settings().MachineId + "/osdp_update/commands";
 
   struct Action
   {
@@ -202,6 +199,59 @@ protected:
     int ErrCnt[0x7F /*MaxAddr*/] = {};
   } LinkStatus;
 
+  std::string CheckMkdUpdateFile(const std::string& filename)
+  {
+    if (!RootEntry::Instance()->Settings().MkdFirmwareDecoder.empty())
+    {
+      std::string hexFilename = "/tmp/" + GetUuid() + ".hex";
+      std::string command = RootEntry::Instance()->Settings().MkdFirmwareDecoder;
+      command += " -i " + filename;
+      command += " -o " + hexFilename;
+
+      if (0 == system(command.c_str()))
+      {
+        return hexFilename;
+      }
+    }
+    return "";
+  }
+
+  Task::MkdFirmwareUpgrade::Manager* GetMkdUpdateTask(int addr)
+  {
+    for (auto& x : Actions.TaskList)
+    {
+      Task::MkdFirmwareUpgrade::Manager* res = dynamic_cast<Task::MkdFirmwareUpgrade::Manager*>(x.get());
+      if (res && res->GetStatus().Address == addr)
+      {
+        return res;
+      }
+    }
+    return nullptr;
+  }
+
+  void SendMkdUpdateStatus(const Task::MkdFirmwareUpgrade::Manager& task)
+  {
+    Json::Value newEvent;
+    newEvent["type"] = "STATUS";
+    newEvent["device_addr"] = MakeDeviceAddressString(task.GetStatus().Address);
+    newEvent["status"] = task.GetStatus().status;
+    newEvent["progress"] = task.GetStatus().progress;
+    newEvent["stage"] = task.GetStatus().stage;
+
+    const std::string NewMqttEvent = newEvent.toStyledString();
+    if (NewMqttEvent.size())
+    {
+      Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+      Mqtt.publish(nullptr, MkdUpdateEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+    }
+  }
+  void SendMkdUpdateStatus(const std::shared_ptr<Task::Template::Manager>& task)
+  {
+    Task::MkdFirmwareUpgrade::Manager* res = dynamic_cast<Task::MkdFirmwareUpgrade::Manager*>(task.get());
+    if (res)
+      SendMkdUpdateStatus(*res);
+  }
+
 protected:
   void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
   {
@@ -223,11 +273,68 @@ protected:
         Message(ml::error, "Error: %s\n", e.what());
       }
     }
+    else if (topic == MkdUpdateCommandsTopic)
+    {
+      try
+      {
+        std::string type = message["type"].asString();
+        if (type == "STATUS")
+        {
+          Message(ml::info, "Get STATUS command\n");
+
+          std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+
+          for (auto& x : Actions.TaskList)
+          {
+            Task::MkdFirmwareUpgrade::Manager* res = dynamic_cast<Task::MkdFirmwareUpgrade::Manager*>(x.get());
+            if (res)
+            {
+              SendMkdUpdateStatus(*res);
+            }
+          }
+        }
+        else if (type == "START")
+        {
+          Message(ml::info, "Get START command\n");
+          std::string update_path = message["update_path"].asString();
+
+          auto updateFilename = CheckMkdUpdateFile(update_path);
+          if (!updateFilename.empty())
+          {
+            auto& devices = message["devices"];
+            for (int i = 0; i < devices.size(); i++)
+            {
+              int addr = GetDeviceAddressByString(devices[i].asString());
+              if (addr < 0)
+                continue;
+
+              std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+
+              Task::MkdFirmwareUpgrade::Manager* res = GetMkdUpdateTask(addr);
+              if (res)
+              {
+                Message(ml::error, "The update task for device %d is already running\n", addr);
+                continue;
+              }
+
+              auto task = std::make_shared<Task::MkdFirmwareUpgrade::Manager>();
+              task->Init(addr, updateFilename);
+              Actions.TaskList.push_back(task);
+            }
+          }
+        }
+      }
+      catch (std::exception& e)
+      {
+        Message(ml::error, "Error: %s\n", e.what());
+      }
+    }
   }
 
-  void MqttOnConnectCallback()
+  void MqttSubscribes()
   {
     Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+    Mqtt.subscribe(nullptr, MkdUpdateCommandsTopic.c_str());
   }
 
 private:
@@ -378,6 +485,7 @@ public:
         }
         else
         {
+          SendMkdUpdateStatus(task);
           itr = Actions.TaskList.erase(itr);
         }
       }

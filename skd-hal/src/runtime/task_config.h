@@ -86,6 +86,7 @@ private:
     std::string MainConfigFile = "config.json";
     std::string VendorsConfigFile = "vendors-config.json";
     std::string MachineId = "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1";
+    std::string MkdFirmwareDecoder = "";
     size_t ChannelId = 1;
     size_t NumberOfCommandRetries = 2;
     size_t Stats = 0;

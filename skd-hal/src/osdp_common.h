@@ -32,6 +32,9 @@ uint64_t GetTickCountMs();
 uint64_t GetTimestampMs();
 std::string GetUuid();
 
+int GetDeviceAddressByString(const std::string& addr);
+std::string MakeDeviceAddressString(int addr);
+
 //-------------------------------------------------------------------------------------------------
 constexpr uint8_t PacketMarker = 0x53;
 constexpr size_t MinPacketSize = 7;

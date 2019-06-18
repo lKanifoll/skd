@@ -135,7 +135,7 @@ public:
           {
             std::string id = element.substr(prefix.size()).c_str();
 
-            int res = GetDeviceAddressByString(id);
+            int res = Osdp::GetDeviceAddressByString(id);
             if (res < 0)
               continue;
 
@@ -231,24 +231,6 @@ protected:
   void MqttOnConnectCallback()
   {
     Mqtt.subscribe(nullptr, CommandsTopic.c_str());
-  }
-
-  int GetDeviceAddressByString(const std::string& addr)
-  {
-    try
-    {
-      const std::string prefix =
-          std::string("/") + std::to_string(RootEntry::Instance()->Settings().ChannelId) + std::string("/");
-      if (0 == addr.find(prefix))
-      {
-        return std::stoi(addr.substr(prefix.size()));
-      }
-    }
-    catch (std::exception&)
-    {
-      ;
-    }
-    return -1;
   }
 
 private:
@@ -394,7 +376,7 @@ protected:
           if (NewMqttEvent.size())
           {
             Message(ml::trace, "Send event: %s\n", NewMqttEvent.c_str());
-            Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
+            Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
           }
         };
 

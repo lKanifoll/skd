@@ -355,12 +355,6 @@ public:
     ExternalParserCallback = callback;
   }
 
-  std::string MakeDeviceAddressString(int addr)
-  {
-    return std::string("/") + std::to_string(RootEntry::Instance()->Settings().ChannelId) + std::string("/") +
-           std::to_string(addr);
-  }
-
 private:
   Reader(Reader&&) = delete;
   Reader(const Reader&) = delete;
@@ -377,10 +371,10 @@ class Writer : protected virtual Base
 public:
   Writer()
   {
-    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+    MqttSubscribes();
     Mqtt.OnMessageCallback =
         std::bind(&Writer::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
-    Mqtt.OnConnectCallback = std::bind(&Writer::MqttOnConnectCallback, this);
+    Mqtt.OnConnectCallback = std::bind(&Writer::MqttSubscribes, this);
   };
   virtual ~Writer()
   {
@@ -532,27 +526,9 @@ protected:
     }
   }
 
-  void MqttOnConnectCallback()
+  void MqttSubscribes()
   {
     Mqtt.subscribe(nullptr, CommandsTopic.c_str());
-  }
-
-  int GetDeviceAddressByString(const std::string& addr)
-  {
-    try
-    {
-      const std::string prefix =
-          std::string("/") + std::to_string(RootEntry::Instance()->Settings().ChannelId) + std::string("/");
-      if (0 == addr.find(prefix))
-      {
-        return std::stoi(addr.substr(prefix.size()));
-      }
-    }
-    catch (std::exception&)
-    {
-      ;
-    }
-    return -1;
   }
 
 private:

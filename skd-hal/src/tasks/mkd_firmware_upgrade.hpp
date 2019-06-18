@@ -30,11 +30,13 @@ namespace MkdFirmwareUpgrade
 class Manager : public Template::Manager
 {
 public:
-  struct ListEntry
+  struct State
   {
-    Packet Command;
-    size_t DelayMs = 0;
-  };
+    int progress = 0;
+    std::string status = "STARTED";
+    std::string stage = "";
+    int Address = 0;
+  } Status;
 
 public:
   Manager()
@@ -56,6 +58,11 @@ public:
     ActiveFlag = true;
     Address = addr;
     UpdateFilename = filename;
+
+    Status.progress = 1;
+    Status.status = "STARTED";
+    Status.stage = "Starting the update process";
+    Status.Address = Address;
   }
 
   void Reset()
@@ -68,6 +75,11 @@ public:
     return ActiveFlag;
   }
 
+  const State& GetStatus() const
+  {
+    return Status;
+  }
+
 protected:
   virtual void BackgroundProcess() override
   {
@@ -77,6 +89,18 @@ protected:
       if (IsActive())
       {
         auto f = [&]() {
+          Status.stage = "Checking the update file";
+
+          if (!CheckUpdateFile(UpdateFilename))
+          {
+            Message(ml::error, "CheckUpdateFile failed\n");
+            Status.stage = "Checking the update file failed";
+            return;
+          }
+
+          Status.progress += 1;
+          Status.stage = "Switching to the bootloader";
+
           if (CmdSwitchToBootloader())
           {
             Message(ml::debug, "CmdSwitchToBootloader complete\n");
@@ -85,14 +109,22 @@ protected:
           else
           {
             Message(ml::warning, "CmdSwitchToBootloader failed\n");
+            Status.stage = "Switching to the bootloader failed";
           }
+
+          Status.progress += 5;
+          Status.stage = "Checking the bootloader version";
 
           Message(ml::debug, "Checking the bootloader version\n");
           if (!CmdReadBootloaderVersion())
           {
             Message(ml::debug, "CmdReadBootloaderVersion failed\n");
+            Status.stage = "Checking the bootloader version failed";
             return;
           }
+
+          Status.progress += 1;
+          Status.stage = "Erasing the memory";
 
           if (CmdEraseMemory())
           {
@@ -102,22 +134,34 @@ protected:
           else
           {
             Message(ml::warning, "CmdEraseMemory failed\n");
+            Status.stage = "Erasing the memory failed";
             return;
           }
+
+          Status.progress += 5;
+          Status.stage = "Uploading the firmware";
 
           Message(ml::debug, "Updating the device firmware\n");
           if (!CmdUpdateFirmware(UpdateFilename))
           {
             Message(ml::debug, "CmdUpdateFirmware failed\n");
+            Status.stage = "The firmware failed to update";
             return;
           }
+
+          Status.progress += 1;
+          Status.stage = "Switching to the new application";
 
           Message(ml::debug, "Switching to the new application\n");
           if (!CmdGoToApp())
           {
             Message(ml::debug, "CmdGoToApp failed\n");
+            Status.stage = "Switching to the new application failed";
             return;
           }
+
+          Status.progress = 100;
+          Status.stage = "Update complete";
 
           Message(ml::warning, "Firmware upgrade was completed\n");
         };
@@ -125,6 +169,7 @@ protected:
         f();
 
         ActiveFlag = false;
+        Status.status = "STOPPED";
       }
       std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
@@ -238,12 +283,26 @@ private:
 
   bool CmdUpdateFirmware(const std::string& filename)
   {
+    size_t StartProgress = Status.progress;
+    size_t StopProgress = 90;
+
+    auto filesize = [](const std::string& filename) -> size_t {
+      std::ifstream in(filename, std::ifstream::ate | std::ifstream::binary);
+      return in.tellg();
+    };
+
     try
     {
+      float sizeofFile = filesize(filename);
+      float readSize = 0;
+
       std::ifstream infile(filename);
       std::string line;
       while (std::getline(infile, line))
       {
+        readSize += line.size();
+        Status.progress = StartProgress + (StopProgress - StartProgress) * (readSize / sizeofFile);
+
         auto index = [](int value) { return 1 + value * 2; };
         auto len = [](int value) { return value * 2; };
 
@@ -309,6 +368,11 @@ private:
   bool CheckAck(const Packet& packet)
   {
     return IsValidAnswer(packet) ? RepType::ACK == static_cast<RepType>(packet.REPLY()) : false;
+  }
+
+  bool CheckUpdateFile(const std::string& filename)
+  {
+    return std::ifstream(filename).good();
   }
 
 private:

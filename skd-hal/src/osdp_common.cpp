@@ -7,6 +7,7 @@
  */
 //-------------------------------------------------------------------------------------------------
 #include "osdp_common.h"
+#include "runtime/task_config.h"
 
 #include <chrono>
 #include <fstream>
@@ -143,6 +144,32 @@ std::string GetUuid()
   std::string uuid;
   stream >> uuid;
   return uuid;
+}
+
+//-------------------------------------------------------------------------------------------------
+int GetDeviceAddressByString(const std::string& addr)
+{
+  try
+  {
+    const std::string prefix =
+        std::string("/") + std::to_string(RootEntry::Instance()->Settings().ChannelId) + std::string("/");
+    if (0 == addr.find(prefix))
+    {
+      return std::stoi(addr.substr(prefix.size()));
+    }
+  }
+  catch (std::exception&)
+  {
+    ;
+  }
+  return -1;
+}
+
+//-------------------------------------------------------------------------------------------------
+std::string MakeDeviceAddressString(int addr)
+{
+  return std::string("/") + std::to_string(RootEntry::Instance()->Settings().ChannelId) + std::string("/") +
+         std::to_string(addr);
 }
 
 //-------------------------------------------------------------------------------------------------
