@@ -31,7 +31,7 @@ class Util {
       } else {
         result[1].forEach(data => { out.push(data) })
         cursor = result[0]
-        log.verbose(`Scan for ${pattern} cursor: ${cursor}`)
+        // log.verbose(`Scan for ${pattern} cursor: ${cursor}`)
         if(cursor === '0') {
           callback(null, out)
         } else {
@@ -77,7 +77,7 @@ class Util {
    * @return {Promise<Model[]>}           promise with array of models instances
    */
   static async listModels(db, list, namespace, Model, name) {
-    log.verbose(`Reading ${name} list (${list})`)
+    // log.verbose(`Reading ${name} list (${list})`)
     const keys = await new Promise(resolve => {
       db.lrange(list, 0, -1, (err, results) => {
         if (err) { throw new Error(`Error getting ${name} list: ${err}`) }
@@ -88,9 +88,9 @@ class Util {
       })
     })
 
-    log.verbose(`Reading ${keys.length} ${name} models...`)
+    // log.verbose(`Reading ${keys.length} ${name} models...`)
     const ret = await Util.readModels(db, keys, Model, name)
-    log.verbose(`Read ${name} models`)
+    // log.verbose(`Read ${name} models`)
 
     return ret
   }

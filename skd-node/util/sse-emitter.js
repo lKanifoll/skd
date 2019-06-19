@@ -15,11 +15,21 @@ class SseEmitter {
       this.mqttClient_.subscribe('/' + config.serial + '/log/all/#', err => {
         if (err) { return log.error(`Error subscribing to logs: ${err.message}`) }
       })
+      this.mqttClient_.subscribe('/' + config.serial + '/events/+', err => {
+        if (err) { return log.error(`Error subscribing to events: ${err.message}`) }
+      })
+      this.mqttClient_.subscribe('/' + config.serial + '/commands/+', err => {
+        if (err) { return log.error(`Error subscribing to commands: ${err.message}`) }
+      })
     })
 
     this.mqttClient_.on('error', err => log.error(`MQTT error: ${err.message}`))
-    this.mqttClient_.on('message', (_topic, message) => {
-      this.clients_.forEach(client => client.send({ event: 'log', data: message.toString() }))
+    this.mqttClient_.on('message', (topic, message) => {
+      if (topic.indexOf('log') !== -1) {
+        this.clients_.forEach(client => client.send({ event: 'log', data: message.toString() }))
+      } else {
+        this.clients_.forEach(client => client.send({ event: 'event', data: message.toString() }))        
+      }
     })
   }
 
