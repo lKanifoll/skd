@@ -53,14 +53,14 @@ class AccessPointReader {
       if (!subdevice) { return }
 
       const [devUuid, subdevAddr] = subdevice.split(':', 2)
-      point[id] = { device_uuid: devUuid, subdev_address: subdevAddr }
+      point[id] = { device_uuid: devUuid, subdev_addr: subdevAddr }
       multi.hmget(`device_subdev:${subdevice}`, 'address', 'type', (err, res) => {
         if (err) { return this.log_.error(`Error getting device ${devUuid} subdevice ${subdevAddr} data: ${err}`) }
         point[id].type = res
       })
-      multi.hmget(`device:${devUuid}`, 'address', (err, res) => {
+      multi.hget(`device:${devUuid}`, 'address', (err, res) => {
         if (err) { return this.log_.error(`Error getting device ${devUuid} address: ${err}`) }
-        point[id].device_address = res
+        point[id].device_addr = res
       })
     })
 
@@ -99,7 +99,7 @@ module.exports = function(RED) {
       apReader.read(msg.payload.access_response.access_point_uuid)
         .then(point => {
           msg.payload.access_point = point
-          msg.delay = parseInt(point.close_timeout, 10)*1000 || extParams.close_timeout
+          msg.delay = parseInt(point.close_timeout, 10)*1000 || extParams.close_timeout*1000
           log.debug(`Successfully read access point ${point.uuid}`)
           node.send(msg)
         })
