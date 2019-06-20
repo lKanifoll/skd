@@ -15,7 +15,7 @@ router.post('/', (req, res) => {
   AuthUserModel.findAndAuth(req.body.login, req.body.password)
     .then(user => {
       if (user) {
-        const token = jwt.sign({ login: user.login, role: user.role }, 'chaosphere', { expiresIn: '24h' })
+        const token = jwt.sign({ login: user.login, role: user.role }, 'chaosphere', { expiresIn: '10h' })
         res.status(200).json({ user: user.json(), token })
       } else {
         res.status(401).json({ success: false, message: 'Unauthorized' })

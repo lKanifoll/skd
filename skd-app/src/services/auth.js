@@ -7,8 +7,39 @@
 'use strict'
 import m from 'mithril'
 import jwt from 'jsonwebtoken'
+import { Duration } from 'luxon'
 
 let authData = {}
+
+function requestToken(url, login, password) {
+  return m.request({
+    method: 'POST',
+    url,
+    data: login ? { login, password } : undefined,
+    headers: !login ? { 'Authorization': `Bearer ${AuthService.token}` } : undefined,
+    extract: xhr => {
+      const res = JSON.parse(xhr.responseText)
+      if (xhr.status !== 200) {
+        const err = new Error(res.message)
+        err.status = xhr.status
+        throw err
+      }
+
+      return res
+    }
+  })
+    .then(data => {
+      localStorage.setItem('token', data.token)
+      const decoded = jwt.decode(data.token)
+      authData = {
+        login: decoded.login,
+        role: decoded.role,
+        expires: decoded.exp,
+        token: data.token
+      }
+      return authData
+    })
+}
 
 /**
  * @class AuthService represents authorization service
@@ -53,6 +84,16 @@ class AuthService {
     return authData.role
   }
 
+  static get time_to_expire() {
+    if (!authData.token) {
+      this.readLocalToken()
+    }
+
+    if (!authData.token) { return '0:00' }
+
+    return Duration.fromMillis(authData.expires*1000 - Date.now()).toFormat('h:mm')
+  }
+
   /**
    * Authorization info: user and token
    * @type {AuthService.AuthInfo}
@@ -89,36 +130,17 @@ class AuthService {
       this.readLocalToken()
 
       if (authData.token) {
-        resolve(authData)
+        return resolve(authData)
       }
 
-      m.request({
-        method: 'POST',
-        url: '/api/v1/login',
-        data: { login, password },
-        extract: xhr => {
-          const res = JSON.parse(xhr.responseText)
-          if (xhr.status !== 200) {
-            const err = new Error(res.message)
-            err.status = xhr.status
-            throw err
-          }
+      requestToken('/api/v1/login', login, password)
+        .then(data => resolve(data)).catch(err => reject(err))
+    })
+  }
 
-          return res
-        }
-      })
-        .then(data => {
-          localStorage.setItem('token', data.token)
-          const decoded = jwt.decode(data.token)
-          authData = {
-            login: decoded.login,
-            role: decoded.role,
-            expires: decoded.exp,
-            token: data.token
-          }
-          resolve(authData)
-        })
-        .catch(err => reject(err))
+  static extendSession() {
+    return new Promise((resolve, reject) => {
+      requestToken('/api/v1/extend_session').then(data => resolve(data)).catch(err => reject(err))
     })
   }
 

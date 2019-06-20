@@ -1,6 +1,7 @@
 'use strict'
 import m from 'mithril'
 import AuthService from '../services/auth'
+import jquery from 'jquery'
 
 const adminMenus = [
   { path: 'staff', name: 'Персонал' },
@@ -33,6 +34,30 @@ function checkCanLeave() {
 }
 
 export default class Navigation {
+  constructor() {
+    this.timer_ = null
+    this.loginExpire_ = '0:00'
+  }
+
+  oninit() { this.loginExpire_ = AuthService.time_to_expire }
+
+  oncreate() {
+    this.timer_ = setInterval(() => { this.loginExpire_ = AuthService.time_to_expire; m.redraw() }, 10000)
+
+    jquery('#navbarContent').on('show.bs.collapse', () => {
+      const element = document.getElementById('user_dropdown')
+      if (element) { element.classList.remove('dropleft') }
+    })
+    jquery('#navbarContent').on('hidden.bs.collapse', () => {
+      const element = document.getElementById('user_dropdown')
+      if (element) { element.classList.add('dropleft') }
+    })
+  }
+
+  onremove() {
+    clearInterval(this.timer_)
+  }
+
   view(vnode) {
 
     let menus = [{ path: 'login', name: 'Авторизация' }]
@@ -63,8 +88,8 @@ export default class Navigation {
                 id: `${menu.path}Dropdown`,
                 role: 'button',
                 'data-toggle': 'dropdown',
-                'aria-haspopup': 'true',
-                'aria-expanded': 'false'
+                'aria-haspopup': true,
+                'aria-expanded': false
               }, menu.name),
               m('.dropdown-menu', { 'aria-labelledby': `${menu.path}_dropdown` }, menu.submenus.map(sub => {
                 return m(`a.dropdown-item`, {
@@ -85,24 +110,30 @@ export default class Navigation {
 
         // Logout
         AuthService.token ?
-          m('.dropdown', [
+          m('.dropdown.dropleft#user_dropdown', [
             m('button.btn.btn-link.btn-sm.text-white.dropdown-toggle', {
               type: 'button',
               id: 'userMenu',
               'data-toggle': 'dropdown',
-            }, AuthService.login),
-            m('ul.dropdown-menu.dropdown-menu-right', { 'aria-labelledby': 'userMenu' }, [
+            }, `${AuthService.login} (${this.loginExpire_})`),
+            m('ul.dropdown-menu', { 'aria-labelledby': 'userMenu' }, [
               m('li', [
+                m('a.dropdown-item', {
+                  onclick: () => {
+                    AuthService.extendSession().then(() => { this.loginExpire_ = AuthService.time_to_expire; m.redraw() })
+                  },
+                  style: 'cursor: pointer'
+                }, 'Продлить сессию'),
                 m('a.dropdown-item', {
                   href: '/login',
                   oncreate: m.route.link,
                   onclick: () => { AuthService.logout() }
                 }, 'Выйти')
-              ])
-            ])
+              ]) // li
+            ]) // dropdown-menu
           ])
         : m('')
       )
-    ])
+    ]) // navbar
   }
 }

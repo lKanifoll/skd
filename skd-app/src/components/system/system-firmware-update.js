@@ -92,13 +92,13 @@ export default class SystemFirmwareUpdate {
       m('h3.text-center', 'Обновление прошивки контроллера'),
       m('#firmware_update_satus'),
       m('table.table.table-sm.table-striped.table-hover', [
-        m('thead', m('tr', m('th', 'Текущая версия'), m('th', this.version_.main))),
+        m('thead', m('tr', m('th', { scope: 'col' }, 'Текущая версия'), m('th', { scope: 'col' }, this.version_.main))),
         m('tbody', [
           Object.keys(this.version_).map(key => {
             if (key !== 'main') {
               return m('tr', [
-                m('td', { scope: 'col' }, key),
-                m('td', { scope: 'col' }, this.version_[key])
+                m('td', { scope: 'row' }, key),
+                m('td', this.version_[key])
               ])
             }
           })

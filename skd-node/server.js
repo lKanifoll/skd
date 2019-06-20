@@ -40,6 +40,7 @@ const login = require(path.join(__dirname, 'routes/api/login'))
 const firmware_update = require(path.join(__dirname, 'routes/api/firmware_update'))
 const osdp_update = require(path.join(__dirname, 'routes/api/osdp_update'))
 const certificate_api = require(path.join(__dirname, 'routes/api/certificate'))
+const extend_session = require(path.join(__dirname, 'routes/api/extend_session'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -166,6 +167,7 @@ async function startServer() {
 
     // Routings
     app.use('/api/v1/login', login)
+    app.use('/api/v1/extend_session', AuthCheck.manager_check, extend_session)
     app.use('/api/v1/cards', AuthCheck.manager_check, cards)
     app.use('/api/v1/staff', AuthCheck.manager_check, staff)
     app.use('/api/v1/devices', AuthCheck.admin_check, devices)

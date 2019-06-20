@@ -108,20 +108,24 @@ export default class Admin {
                 m('td', this.info_.serial)
               ]),
               m('tr', [
-                m('th', 'Текущее время'),
+                m('th', { scope: 'row' }, 'Версия прошивки'),
+                m('td', this.info_.version.main)
+              ]),
+              m('tr', [
+                m('th', { scope: 'row' }, 'Текущее время'),
                 m('td', this.info_.current_date_time_string)
               ]),
               m('tr', [
-                m('th', 'Описание CPU'),
+                m('th', { scope: 'row' }, 'Описание CPU'),
                 m('td', this.info_.cpu_description)
               ]),
               m('tr', [
-                m('th', 'Всего RAM'),
+                m('th', { scope: 'row' }, 'Всего RAM'),
                 m('td', `${Math.floor(this.info_.memory_total/1024/1024)} Мб`)
               ]),
               m('tr', [
-                m('th', 'Описание REST API'),
-                m('td', m('button.btn.btn-link', { onclick: () => { window.location.assign('/api-docs/ui') } }, '/api-docs/ui'))
+                m('th', { scope: 'row' }, 'Описание REST API'),
+                m('td', m('a', { href: '/api-docs/ui' }, '/api-docs/ui'))
               ])
             ])),
             m('#load_chart'),

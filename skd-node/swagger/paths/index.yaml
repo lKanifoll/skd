@@ -82,6 +82,8 @@
   $ref: './auth_users-login.yaml'
 /login:
   $ref: './login.yaml'
+/extend_session:
+  $ref: './extend_session.yaml'
 /firmware_update:
   $ref: './firmware_update.yaml'
 /osdp_update:
