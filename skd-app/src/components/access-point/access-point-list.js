@@ -19,6 +19,15 @@ export default class AccessPointList {
     this.newPoint_ = AccessPointsFactory.createNew()
 
     this.status_ = new Status()
+    this.tableView_ = false
+    this.selectedPoint_ = ''
+
+    this.onClick_ = event => {
+      if (this.selectedPoint_ && event.target.closest('[access_points_table]') === null) {
+        this.selectedPoint_ = ''
+        m.redraw()
+      }
+    }
   }
 
   onAccessPointDelete(point) {
@@ -53,8 +62,15 @@ export default class AccessPointList {
     this.drawPoints()
   }
 
+  oninit() {
+    const tv = sessionStorage.getItem('access_point_list_table_view')
+    this.tableView_ = tv === 'true'
+  }
+
   oncreate() {
     m.mount(document.getElementById('ap_list_status_container'), this.status_)
+
+    document.addEventListener('click', this.onClick_)
 
     ApExtParams.load()
       .then(params => {
@@ -74,6 +90,10 @@ export default class AccessPointList {
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
         m.redraw()
       })
+  }
+
+  onremove() {
+    document.removeEventListener('click', this.onClick_)
   }
 
   filterPoints() {
@@ -96,42 +116,99 @@ export default class AccessPointList {
       })
   }
 
-  drawPoints() {
-    m.mount(document.getElementById('points_list'), {
-      view: () => {
-        return [
-          this.filteredPoints_.map(point => {
-            return m('.mb-4.col-lg-6', [
-              m(point.VIEW_CLASS, {
-                access_point: point,
-                readers: this.readers_,
-                buttons: this.buttons_,
-                locks: this.locks_,
-                open_sensors: this.openSensors_,
-                ext_params: this.apExtParams_,
-                delete_callback: point => { this.onAccessPointDelete(point) },
-              })
+  createPointsTable() {
+    return m('.container', [
+      m('table.table.table-bordered.shadow', { access_points_table: true } ,[
+        m('thead', [
+          m('tr', [
+            m('th', { scrope: 'col' }, '#'),
+            m('th', { scrope: 'col' }, 'Имя'),
+            m('th', { scrope: 'col' }, 'Тип'),
+            m('th', { scrope: 'col' }, 'Уровень привилегий'),
+            m('th', { scrope: 'col' }, 'Территория А'),
+            m('th', { scrope: 'col' }, 'Территория В')
+          ])
+        ]),
+        m('tbody', { style: 'cursor: pointer' }, [
+          this.filteredPoints_.map((point, idx) => {
+            if (this.selectedPoint_ === point.uuid) {
+              return m('tr', [
+                m('td', { colspan: 6 }, m(point.VIEW_CLASS, {
+                  access_point: point,
+                  readers: this.readers_,
+                  buttons: this.buttons_,
+                  locks: this.locks_,
+                  open_sensors: this.openSensors_,
+                  ext_params: this.apExtParams_,
+                  delete_callback: point => { this.onAccessPointDelete(point) },
+                }))
+              ])
+            }
+            return m('tr', {
+              onclick: event => { this.selectedPoint_ = point.uuid; event.stopPropagation() }
+            }, [
+              m('th', { scope: 'row' }, idx + 1),
+              m('td', point.name),
+              m('td', point.human_type),
+              m('td', point.privilege),
+              point.type === 'single' ?
+                m('td.text-center', { colspan: 2 }, point.terra) :
+                [
+                  m('td', point.side_a_terra),
+                  m('td', point.side_b_terra)
+                ]
             ])
-          }),
-          m('.mb-4.col-lg-6', m(this.newPoint_.VIEW_CLASS, {
-            on_type_changed: type => { this.newPoint_ = AccessPointsFactory.createNew(type) },
-            on_created_cb: () => { this.onAccessPointCreated() },
-            access_point: this.newPoint_,
+          }), // map
+
+          // New access point
+          // m('tr', [
+          //   m('th')
+          // ])
+        ]) // tbody
+      ]) // table
+    ])
+  }
+
+  createPointsCards() {
+    return [
+      this.filteredPoints_.map(point => {
+        return m('.mb-4.col-lg-6', [
+          m(point.VIEW_CLASS, {
+            access_point: point,
             readers: this.readers_,
             buttons: this.buttons_,
             locks: this.locks_,
-            ext_params: this.apExtParams_,
             open_sensors: this.openSensors_,
-          }))
-        ]
+            ext_params: this.apExtParams_,
+            delete_callback: point => { this.onAccessPointDelete(point) },
+          })
+        ])
+      }),
+      m('.mb-4.col-lg-6', m(this.newPoint_.VIEW_CLASS, {
+        on_type_changed: type => { this.newPoint_ = AccessPointsFactory.createNew(type) },
+        on_created_cb: () => { this.onAccessPointCreated() },
+        access_point: this.newPoint_,
+        readers: this.readers_,
+        buttons: this.buttons_,
+        locks: this.locks_,
+        ext_params: this.apExtParams_,
+        open_sensors: this.openSensors_,
+      }))
+    ]
+  }
+
+  drawPoints() {
+    m.mount(document.getElementById('points_list'), {
+      view: () => {
+        return this.tableView_ ? this.createPointsTable() : this.createPointsCards()
       }
     })
   }
 
   view() {
-    return m('access_point_list', [
+    return m('div', { class: this.tableView_ ? 'container' : 'container-fluid' }, [
       m('#ap_list_status_container'),
-      m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4', [
+      m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.mr-2', [
         m('.input-group.my-2.col-lg-3', [
           m('.input-group-prepend', m('.input-group-text', m('i.fa.fa-search'))),
           m('input.form-control', {
@@ -140,6 +217,9 @@ export default class AccessPointList {
             oninput: m.withAttr('value', value => { this.filter_ = value; this.filterPoints() })
           })
         ]),
+        this.tableView_ ?
+          m('button.btn.btn-outline-dark', { onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-table')):
+          m('button.btn.btn-outline-dark', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-bars'))
       ]), // nav
       m('.row#points_list')
     ])

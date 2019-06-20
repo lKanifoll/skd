@@ -90,6 +90,9 @@ class AbstractAccessPointModel {
       remote_button: ''
     }
 
+    const tn = AbstractAccessPointModel.TYPES_NAMES.find(item => item.type === this.type)
+    if (tn) { this.human_type_ = tn.name } else { this.human_type_ = this.data_.type }
+
     this.tags_ = []
   }
 
@@ -110,6 +113,8 @@ class AbstractAccessPointModel {
 
   /** @type {string} */
   get type() { return this.data_.type }
+
+  get human_type() { return this.human_type_ }
 
   /** @type {string} */
   get name() { return this.data_.name }
