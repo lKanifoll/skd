@@ -91,7 +91,9 @@ class AuthService {
 
     if (!authData.token) { return '0:00' }
 
-    return Duration.fromMillis(authData.expires*1000 - Date.now()).toFormat('h:mm')
+    const time = authData.expires*1000 - Date.now()
+    if (time < 0) { return '0:00' }
+    return Duration.fromMillis(time).toFormat('h:mm')
   }
 
   /**
