@@ -115,12 +115,12 @@ class StaffList {
       ]),
       m('table.table.table-hover.table-sm', [
         m('thead.thead-dark', m('tr', [
-          m('th', { scope: 'col' }, m('div', { class: 'form-check form-check-inline' }, m('input', {
+          m('th', { scope: 'col' }, m('.custom-control.custom-checkbox', m('input.custom-control-input', {
             type: 'checkbox',
-            class: 'form-check-input',
+            id: 'staff_all_check',
             checked: this.allChecked_,
             onclick: () => { this.allChecked_ = !this.allChecked_ }
-          }))),
+          }), m('label.custom-control-label', { for: 'staff_all_check' }))),
           ['#', { display_name: 'ФИО' }, { display_name: 'Профиль доступа' }].concat(this.tableProps_).map((item, idx) => {
             if (idx === 0) { return m('th.text-right', { key: `thead_${idx}`, scope: 'col' }, item) }
             return m('th', { key: `thead_${idx}`, scope: 'col' }, item.display_name)
@@ -133,12 +133,12 @@ class StaffList {
             class: employee.checked || this.allChecked_ ? 'table-warning' : '',
             onclick: () => { employee.checked = !employee.checked }
           }, [
-            m('td', { class: 'align-middle' }, m('.form-check.form-check-inline', m('input.form-check-input', {
+            m('td.align-middle', m('.custom-control.custom-checkbox', m('input.custom-control-input', {
               type: 'checkbox',
-              class: employee.checked || this.allChecked_ ? 'table-success' : '',
+              id: employee.uuid + '_check',
               checked: employee.checked || this.allChecked_,
               onclick: () => { employee.checked = !employee.checked }
-            }))),
+            }), m('label.custom-control-label', { for: employee.uuid + '_check' }))),
             m('td.align-middle.text-right', idx + 1),
             m('td.align-middle', m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
             m('td.align-middle', this.getProfileName(employee.access_profile)),

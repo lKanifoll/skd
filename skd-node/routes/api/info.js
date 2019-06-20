@@ -2,32 +2,42 @@ const router = require('express').Router()
 const intel = require('intel')
 const config = require('config')
 const si = require('systeminformation')
+const path = require('path')
+const VersionModel = require(path.join(__dirname, '../../nosql/version'))
 
 router.get('/', async (_req, res) => {
   const log = intel.getLogger('REST.API.INFO.GET')
 
   log.debug('Getting controller info')
 
-  const ret = {
-    serial: config.serial,
-    current_time: Date.now(),
-    current_date_time_string: new Date().toLocaleString('ru'),
-    memory_usage: 0,
-    memory_total: 0,
-    cpu_load: 0
+  try {
+    const ret = {
+      serial: config.serial,
+      current_time: Date.now(),
+      current_date_time_string: new Date().toLocaleString('ru'),
+      memory_usage: 0,
+      memory_total: 0,
+      cpu_load: 0
+    }
+
+    let data = await si.mem()
+    ret.memory_usage = Math.round(100*data.active/data.total)
+    ret.memory_total = data.total
+
+    data = await si.currentLoad()
+    ret.cpu_load = Math.round(data.currentload)
+
+    data = await si.cpu()
+    ret.cpu_description = `${data.manufacturer} ${data.brand}`
+
+    ret.version = await VersionModel.read()
+
+    res.status(200).json(ret)
+  } catch (err) {
+    const message = `Error getting server info: ${err.message}`
+    log.error(message)
+    res.status(500).json({ success: false, message })
   }
-
-  let data = await si.mem()
-  ret.memory_usage = Math.round(100*data.active/data.total)
-  ret.memory_total = data.total
-
-  data = await si.currentLoad()
-  ret.cpu_load = Math.round(data.currentload)
-
-  data = await si.cpu()
-  ret.cpu_description = `${data.manufacturer} ${data.brand}`
-
-  res.status(200).json(ret)
 })
 
 module.exports = router

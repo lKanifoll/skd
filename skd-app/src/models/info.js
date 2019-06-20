@@ -66,6 +66,8 @@ class InfoModel {
   get memory_total() { return this.data_.memory_total }
   /** @type {number} */
   get memory_usage() { return this.data_.memory_usage }
+  /** @type {object} */
+  get version() { return this.data_.version }
 }
 
 export default InfoModel

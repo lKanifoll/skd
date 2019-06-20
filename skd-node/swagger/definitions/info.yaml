@@ -2,6 +2,7 @@ type: object
 required:
 - serial
 - current_time
+- version
 properties:
   serial:
     type: string
@@ -9,3 +10,18 @@ properties:
   current_time:
     type: integer
     description: Controller current time as UTC unix timestamp in milliseconds
+  current_date_time_string:
+    type: string
+  memory_usage:
+    type: integer
+  memory_total:
+    type: integer
+  cpu_load:
+    type: integer
+  version:
+    type: object
+    required:
+      - main
+    properties:
+      main:
+        type: string

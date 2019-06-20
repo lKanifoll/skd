@@ -25,6 +25,13 @@ const userMenus = [
   { path: 'journal', name: 'Журнал событий' }
 ]
 
+function checkCanLeave() {
+  const cnf = document.getElementById('confirm_leave')
+  if (cnf && !confirm('Данные могут быть утеряны, вы уверены, что хотите покинуть страницу?')) {
+    return false
+  }
+}
+
 export default class Navigation {
   view(vnode) {
 
@@ -68,7 +75,11 @@ export default class Navigation {
               }))
             ])
           } else {
-            return m('li', { class: realClass }, m(`a.nav-link`, { href: '/' + menu.path, oncreate: m.route.link }, menu.name))
+            return m('li', { class: realClass }, m(`a.nav-link`, {
+              href: '/' + menu.path,
+              oncreate: m.route.link,
+              onclick: () => checkCanLeave()
+            }, menu.name))
           }
         })),
 

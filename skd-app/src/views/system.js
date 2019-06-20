@@ -27,44 +27,36 @@ const menus = [
 
 export default class SystemView {
   view() {
-    let confirmNavigate = null
     let submenu
     let path
     switch (m.route.param('submenu')) {
       case 'network':
         submenu = m(SystemNetwork)
         path = 'network'
-        confirmNavigate = null
         break
       case 'date_time':
         submenu = m(SystemDateTime)
         path = 'date_time'
-        confirmNavigate = null
         break
       case 'auth_users':
         submenu = m(SystemAuthUsers)
         path = 'auth_users'
-        confirmNavigate = null
         break
       case 'device_list':
         submenu = m('#device_list_container', m(DeviceList))
         path = 'device_list'
-        confirmNavigate = null
         break
       case 'device_search':
         submenu = m(DeviceSearch)
         path = 'device_search'
-        confirmNavigate = null
         break
       case 'firmware_update':
         submenu = m('div', m(SystemFirmwareUpdate), m('br'), m(SystemOsdpUpdate))
         path = 'firmware_update'
-        confirmNavigate = null
         break
       case 'certificate':
         submenu = m(SystemCertificate)
         path = 'certificate'
-        confirmNavigate = null
         break
       case 'log':
         submenu = m(SystemLog)
@@ -74,7 +66,7 @@ export default class SystemView {
     }
 
     return m('admin_view', [
-      m(Navigation, { path: 'system', confirm_navigate_cb: confirmNavigate }),
+      m(Navigation, { path: 'system' }),
       m('.container-fluid', [
         m('.row', [
           m('.col-md-2.mb-2', m(SideMenu, { path: path, base_path: '/system', menus })),

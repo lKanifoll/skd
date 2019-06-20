@@ -3,6 +3,7 @@ import m from 'mithril'
 import AuthService from '../../services/auth'
 import Util from '../../util'
 import Status from '../status'
+import InfoModel from '../../models/info'
 
 export default class SystemFirmwareUpdate {
   constructor() {
@@ -12,10 +13,20 @@ export default class SystemFirmwareUpdate {
     this.timer_ = null
     this.progress_ = null
     this.stage_ = ''
+    this.version_ = {}
   }
 
   oncreate() {
     m.mount(document.getElementById('firmware_update_satus'), this.status_)
+
+    InfoModel.load()
+      .then(info => {
+        this.version_ = info.version
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status_.error = `Ошибка при закрузке данных: ${err.message}`
+      })
 
     this.checkStatus()
     this.timer_ = setInterval(() => { this.checkStatus() }, 2000)
@@ -80,6 +91,19 @@ export default class SystemFirmwareUpdate {
     return m('.container', [
       m('h3.text-center', 'Обновление прошивки контроллера'),
       m('#firmware_update_satus'),
+      m('table.table.table-sm.table-striped.table-hover', [
+        m('thead', m('tr', m('th', 'Текущая версия'), m('th', this.version_.main))),
+        m('tbody', [
+          Object.keys(this.version_).map(key => {
+            if (key !== 'main') {
+              return m('tr', [
+                m('td', { scope: 'col' }, key),
+                m('td', { scope: 'col' }, this.version_[key])
+              ])
+            }
+          })
+        ])
+      ]),
       m('div', [
         this.progress_ !== null ?
           m('.progress.mb-4', m(`.progress-bar.progress-bar-striped.progress-bar-animated`,

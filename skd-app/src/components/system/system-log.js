@@ -122,7 +122,8 @@ export default class SystemLog {
             m('td', log.message)
           ]))
         ])
-      ])
-    ])
+      ]),
+      this.listening_ ? m('#confirm_leave', { style: 'display: none' }) : m('')
+    ]) // system_log
   }
 }
