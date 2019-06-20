@@ -39,10 +39,9 @@ public:
 
 protected:
   MqttClient Mqtt{GetUuid(), true};
-  std::string EventsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
-  std::string CommandsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
-  std::string DeviceSearchEventsTopic =
-      std::string("/") + RootEntry::Instance()->Settings().MachineId + "/device_search/events";
+  std::string EventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
+  std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
+  std::string DeviceSearchEventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/device_search/events";
 
   Vendors::OsdpIdParser OsdpIdParser{RootEntry::Instance()->Settings().VendorsConfigFile};
 
@@ -133,7 +132,7 @@ public:
           newEvent["type"] = "CARD READ";
           newEvent["data"] = static_cast<Json::Value::UInt64>(cardCode);
           newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
-          newEvent["subdev_addr"] = std::string("/reader/") + std::to_string(readerNumber);
+          newEvent["subdev_addr"] = "/reader/" + std::to_string(readerNumber);
           newEvent["subdev_type"] = "reader";
           return newEvent.toStyledString();
         };
@@ -210,7 +209,7 @@ public:
         if (NewMqttEvent.size())
         {
           Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-          Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
+          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
         }
       };
 
@@ -253,13 +252,13 @@ public:
         if (NewMqttEvent.size())
         {
           Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-          Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
+          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
         }
       };
 
       for (size_t i = 0; i < packet.SizeofDATA(); i++)
       {
-        const std::string subdev = std::string("/OSDP/ISTATR/") + std::to_string(i);
+        const std::string subdev = "/OSDP/ISTATR/" + std::to_string(i);
         if (0 == DATA[i])
           SendStatusEvent(subdev, "OK", "Input is inactive");
         else if (1 == DATA[i])
@@ -287,13 +286,13 @@ public:
         if (NewMqttEvent.size())
         {
           Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-          Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
+          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
         }
       };
 
       for (size_t i = 0; i < packet.SizeofDATA(); i++)
       {
-        const std::string subdev = std::string("/OSDP/OSTATR/") + std::to_string(i);
+        const std::string subdev = "/OSDP/OSTATR/" + std::to_string(i);
         if (0 == DATA[i])
           SendStatusEvent(subdev, "OK", "Output is inactive");
         else if (1 == DATA[i])
@@ -321,13 +320,13 @@ public:
         if (NewMqttEvent.size())
         {
           Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-          Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
+          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
         }
       };
 
       for (size_t i = 0; i < packet.SizeofDATA(); i++)
       {
-        const std::string subdev = std::string("/OSDP/RSTATR/") + std::to_string(i);
+        const std::string subdev = "/OSDP/RSTATR/" + std::to_string(i);
         if (0 == DATA[i])
           SendStatusEvent(subdev, "OK");
         else if (1 == DATA[i])

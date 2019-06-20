@@ -151,8 +151,7 @@ int GetDeviceAddressByString(const std::string& addr)
 {
   try
   {
-    const std::string prefix =
-        std::string("/") + std::to_string(RootEntry::Instance()->Settings().ChannelId) + std::string("/");
+    const std::string prefix = "/" + std::to_string(RootEntry::Instance()->Settings().ChannelId) + "/";
     if (0 == addr.find(prefix))
     {
       return std::stoi(addr.substr(prefix.size()));
@@ -168,8 +167,7 @@ int GetDeviceAddressByString(const std::string& addr)
 //-------------------------------------------------------------------------------------------------
 std::string MakeDeviceAddressString(int addr)
 {
-  return std::string("/") + std::to_string(RootEntry::Instance()->Settings().ChannelId) + std::string("/") +
-         std::to_string(addr);
+  return "/" + std::to_string(RootEntry::Instance()->Settings().ChannelId) + "/" + std::to_string(addr);
 }
 
 //-------------------------------------------------------------------------------------------------

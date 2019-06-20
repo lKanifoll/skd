@@ -43,7 +43,7 @@ int main(int argc, char** argv)
 
   /* Select the used channel
    */
-  const std::string channelName = std::string("channel.") + std::to_string(RootEntry::Instance()->Settings().ChannelId);
+  const std::string channelName = "channel." + std::to_string(RootEntry::Instance()->Settings().ChannelId);
   Json::Value jsonChannelConfig = jsonConfig.get(channelName.c_str(), Json::Value());
 
   /* Create the list of OSDP devices

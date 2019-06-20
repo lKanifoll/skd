@@ -85,7 +85,7 @@ public:
 protected:
   virtual void BackgroundProcess() override
   {
-    RootEntry::Instance()->SetThreadName("MKD:Upgrade");
+    RootEntry::Instance()->SetThreadName("Hal:Mkd:Upgrade");
     while (BackgroundProcessOn())
     {
       if (IsActive())

@@ -49,7 +49,7 @@ public:
 
   void on_connect(int rc) override
   {
-    RootEntry::Instance()->SetThreadName("MQTT");
+    RootEntry::Instance()->SetThreadName("Hal:Mqtt");
     Message(ml::debug, "mqtt on_connect\n");
     if (rc == 0)
     {

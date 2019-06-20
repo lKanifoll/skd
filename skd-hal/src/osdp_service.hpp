@@ -10,6 +10,7 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
+#include "hw_enumerator.hpp"
 #include "mqtt_client.hpp"
 #include "osdp_common.h"
 #include "runtime/task_config.h"
@@ -46,6 +47,8 @@ public:
     Mqtt.OnConnectCallback = std::bind(&Base::MqttSubscribes, this);
 
     SendMkdUpdateCommonStatus("STOPPED");
+
+    DeviceEnum.Init();
   };
   virtual ~Base()
   {
@@ -56,12 +59,10 @@ public:
 
 protected:
   MqttClient Mqtt{GetUuid(), true};
-  std::string EventsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
-  std::string CommandsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
-  std::string MkdUpdateEventsTopic =
-      std::string("/") + RootEntry::Instance()->Settings().MachineId + "/osdp_update/events";
-  std::string MkdUpdateCommandsTopic =
-      std::string("/") + RootEntry::Instance()->Settings().MachineId + "/osdp_update/commands";
+  std::string EventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
+  std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
+  std::string MkdUpdateEventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/osdp_update/events";
+  std::string MkdUpdateCommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/osdp_update/commands";
 
   struct Action
   {
@@ -185,14 +186,55 @@ protected:
       if (!IsLinkOk(addr))
       {
         Message(ml::info, "Device %d is offline\n", addr);
+        SendLinkStatusNotification(addr);
       }
     }
 
-    if (packet && !IsLinkOk(addr))
-      Message(ml::info, "Device %d is online\n", addr);
+    bool lastFailState = !IsLinkOk(addr);
 
     if (packet)
+    {
       LinkStatus.ErrCnt[addr] = 0;
+      if (lastFailState)
+      {
+        Message(ml::info, "Device %d is online\n", addr);
+        SendLinkStatusNotification(addr);
+      }
+    }
+  }
+  void SendLinkStatusNotification(int addr = -1 /*-1 all devices*/)
+  {
+    auto IsLinkOk = [&](int addr) { return LinkStatus.ErrCnt[addr] < LinkStatus.MaxErr; };
+
+    auto SendStatusEvent = [&](const std::string& subdev, const std::string& status,
+                               const std::string& description = "") {
+      Json::Value newEvent;
+      newEvent["type"] = "STATUS";
+      newEvent["device_addr"] = MakeDeviceAddressString(addr);
+      newEvent["subdev_addr"] = subdev;
+      newEvent["status"] = status;
+      newEvent["description"] = description;
+
+      const std::string NewMqttEvent = newEvent.toStyledString();
+      if (NewMqttEvent.size())
+      {
+        Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+        Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+      }
+    };
+
+    DeviceEnum.ForEach([&](const DevicePollEnumerator::Device& device) {
+      if (-1 != addr && device.addr != addr)
+        return;
+
+      for (auto& x : device.Info.Subdevices)
+      {
+        if (IsLinkOk(addr))
+          SendStatusEvent(x, "OK");
+        else
+          SendStatusEvent(x, "ERROR", "Lost connection with the master device");
+      }
+    });
   }
   struct
   {
@@ -286,6 +328,7 @@ protected:
         if (type == "STATUS")
         {
           Message(ml::info, "Get STATUS command\n");
+          SendLinkStatusNotification();
           for (int i = 0; i < OsdpDeviceStatus.MaxAddr; i++)
             OsdpDeviceStatus.PollStatus[i] = false;
         }
@@ -362,6 +405,8 @@ private:
   Base(const Base&) = delete;
   Base& operator=(Base&&) = delete;
   Base& operator=(const Base&) = delete;
+
+  DevicePollEnumerator DeviceEnum;
 };
 
 //-------------------------------------------------------------------------------------------------

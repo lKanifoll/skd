@@ -19,6 +19,7 @@
 
 #include <list>
 #include <mutex>
+#include <set>
 #include <string>
 
 #include <cstring>
@@ -31,6 +32,13 @@ public:
   {
     int addr = -1;
     int delay = 0;
+
+    struct
+    {
+      std::string Name;
+      std::string Uuid;
+      std::set<std::string> Subdevices;
+    } Info;
   };
 
 public:
@@ -100,68 +108,93 @@ public:
 
     InitListFlag = true;
 
-    redisContext* redis_context = nullptr;
-    redisReply* redis_reply = nullptr;
+    redisContext* rContext = nullptr;
+    redisReply* rReply = nullptr;
 
     try
     {
-      if (nullptr == (redis_context = redisConnectWithTimeout("127.0.0.1", 6379, {1, 0})))
-        throw std::runtime_error(std::string("can't allocate redis context: ") + std::string(strerror(errno)));
+      if (!(rContext = redisConnectWithTimeout("127.0.0.1", 6379, {1, 0})))
+        throw std::runtime_error("can't allocate redis context: " + std::string(strerror(errno)));
 
-      if (redis_context->err)
-        throw std::runtime_error(std::string("redis connection error: ") + std::string(redis_context->errstr));
+      if (rContext->err)
+        throw std::runtime_error("redis connection error: " + std::string(rContext->errstr));
 
-      redis_reply = reinterpret_cast<redisReply*>(redisCommand(redis_context, "SELECT 1"));
+      if (!(rReply = reinterpret_cast<redisReply*>(redisCommand(rContext, "SELECT 1"))))
+        throw std::runtime_error("can't execute redis command: " + std::string(strerror(errno)));
+
+      if (REDIS_REPLY_STATUS != rReply->type || 0 != memcmp(rReply->str, "OK", 2))
+        throw std::runtime_error("SELECT reply error");
+
+      freeReplyObject(rReply);
+
+      if (!(rReply = reinterpret_cast<redisReply*>(redisCommand(rContext, "KEYS *"))))
+        throw std::runtime_error("can't execute redis command: " + std::string(strerror(errno)));
+
+      if (REDIS_REPLY_ARRAY != rReply->type)
+        throw std::runtime_error("KEYS reply error");
+
+      for (int i = 0; i < rReply->elements; i++)
       {
-        if (REDIS_REPLY_STATUS != redis_reply->type || 0 != memcmp(redis_reply->str, "OK", 2))
-          throw std::runtime_error(std::string("SELECT reply error"));
-      }
-      freeReplyObject(redis_reply);
-      redis_reply = nullptr;
+        const std::string element(rReply->element[i]->str, rReply->element[i]->len);
+        const std::string prefix = "device_search:" + RootEntry::Instance()->Settings().MachineId + ":";
 
-      redis_reply = reinterpret_cast<redisReply*>(redisCommand(redis_context, "KEYS *"));
-      {
-        if (REDIS_REPLY_ARRAY != redis_reply->type)
-          throw std::runtime_error(std::string("KEYS reply error"));
-
-        for (int i = 0; i < redis_reply->elements; i++)
+        const size_t res = element.find(prefix);
+        if (res != std::string::npos)
         {
-          const std::string element(redis_reply->element[i]->str, redis_reply->element[i]->len);
-          const std::string prefix =
-              std::string("device_search:" + RootEntry::Instance()->Settings().MachineId) + std::string(":");
+          std::string id = element.substr(prefix.size());
 
-          const size_t res = element.find(prefix);
-          if (res != std::string::npos)
+          int res = Osdp::GetDeviceAddressByString(id);
+          if (res < 0)
+            continue;
+
+          Device newDevice;
+          newDevice.addr = res;
+          newDevice.delay = 0;
+
+          Message(ml::debug, "Device id = %s\n", id.c_str());
+          newDevice.Info.Name = id;
           {
-            std::string id = element.substr(prefix.size()).c_str();
+            redisReply* rReply = nullptr;
+            if (rReply = reinterpret_cast<redisReply*>(redisCommand(rContext, "GET %s", element.c_str())))
+            {
+              newDevice.Info.Uuid = std::string(rReply->str, rReply->len);
+              freeReplyObject(rReply);
+            }
+          }
+          if (!newDevice.Info.Uuid.empty())
+          {
+            for (int i = 0; i < rReply->elements; i++)
+            {
+              const std::string element(rReply->element[i]->str, rReply->element[i]->len);
+              const std::string prefix = "device_subdev:" + newDevice.Info.Uuid + ":";
 
-            int res = Osdp::GetDeviceAddressByString(id);
-            if (res < 0)
-              continue;
+              const size_t res = element.find(prefix);
+              if (res != std::string::npos)
+              {
+                std::string id = element.substr(prefix.size());
+                Message(ml::debug, "Subdevice id = %s\n", id.c_str());
+                newDevice.Info.Subdevices.insert(id);
+              }
+            }
+          }
 
-            Message(ml::trace, "divice id = %s\n", element.substr(prefix.size()).c_str());
-
-            Device newDevice;
-            newDevice.addr = res;
-            newDevice.delay = 0;
-            if (newDevice.addr >= 0 && newDevice.addr <= 0x7F)
-              localDeviceList.push_back(newDevice);
+          if (newDevice.addr >= 0 && newDevice.addr <= 0x7F)
+          {
+            localDeviceList.push_back(newDevice);
           }
         }
       }
-      freeReplyObject(redis_reply);
-      redis_reply = nullptr;
     }
     catch (std::exception& e)
     {
-      ;
+      Message(ml::error, "Parse data error: %s\n", e.what());
     }
 
-    if (redis_reply)
-      freeReplyObject(redis_reply);
+    if (rReply)
+      freeReplyObject(rReply);
 
-    if (redis_context)
-      redisFree(redis_context);
+    if (rContext)
+      redisFree(rContext);
 
     std::lock_guard<std::mutex> lk(DeviceListMutex);
     std::swap(localDeviceList, DeviceList);
@@ -207,6 +240,15 @@ public:
     return packet;
   };
 
+  template <typename __cb> void ForEach(__cb cb)
+  {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    for (const auto& x : DeviceList)
+    {
+      cb(x);
+    }
+  }
+
 protected:
   void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
   {
@@ -247,7 +289,7 @@ private:
 
   MqttClient Mqtt{Osdp::GetUuid(), true};
 
-  std::string CommandsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/config/set";
+  std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -354,7 +396,7 @@ protected:
     {
       try
       {
-        std::string ifName = std::string("if") + std::to_string(RootEntry::Instance()->Settings().ChannelId);
+        std::string ifName = "if" + std::to_string(RootEntry::Instance()->Settings().ChannelId);
         std::string type = message["type"].asString();
 
         auto SendStatus = [&]() {
@@ -431,9 +473,8 @@ private:
 
   MqttClient Mqtt{Osdp::GetUuid(), true};
 
-  std::string EventsTopic = std::string("/") + RootEntry::Instance()->Settings().MachineId + "/device_search/events";
-  std::string CommandsTopic =
-      std::string("/") + RootEntry::Instance()->Settings().MachineId + "/device_search/commands";
+  std::string EventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/device_search/events";
+  std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/device_search/commands";
 
   struct
   {
