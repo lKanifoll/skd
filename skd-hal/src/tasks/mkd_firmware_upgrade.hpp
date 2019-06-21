@@ -11,6 +11,7 @@
 
 //-------------------------------------------------------------------------------------------------
 #include "osdp_common.h"
+#include "runtime/locale.hpp"
 #include "runtime/task_config.h"
 #include "tasks/template.hpp"
 
@@ -62,7 +63,7 @@ public:
 
     Status.Progress = 1;
     Status.Status = "STARTED";
-    Status.Stage = "Starting the update process";
+    Status.Stage = "Starting the update process"_locale;
     Status.ErrorStatus = "";
     Status.Address = Address;
   }
@@ -91,17 +92,17 @@ protected:
       if (IsActive())
       {
         auto f = [&]() {
-          Status.Stage = "Checking the update file";
+          Status.Stage = "Checking the update file"_locale;
 
           if (!CheckUpdateFile(UpdateFilename))
           {
             Message(ml::error, "CheckUpdateFile failed\n");
-            Status.ErrorStatus = "Checking the update file failed";
+            Status.ErrorStatus = "Checking the update file failed"_locale;
             return;
           }
 
           Status.Progress += 1;
-          Status.Stage = "Switching to the bootloader";
+          Status.Stage = "Switching to the bootloader"_locale;
 
           if (CmdSwitchToBootloader())
           {
@@ -111,22 +112,21 @@ protected:
           else
           {
             Message(ml::warning, "CmdSwitchToBootloader failed\n");
-            Status.ErrorStatus = "Switching to the bootloader failed";
           }
 
           Status.Progress += 5;
-          Status.Stage = "Checking the bootloader version";
+          Status.Stage = "Checking the bootloader version"_locale;
 
           Message(ml::debug, "Checking the bootloader version\n");
           if (!CmdReadBootloaderVersion())
           {
             Message(ml::debug, "CmdReadBootloaderVersion failed\n");
-            Status.ErrorStatus = "Checking the bootloader version failed";
+            Status.ErrorStatus = "Checking the bootloader version failed"_locale;
             return;
           }
 
           Status.Progress += 1;
-          Status.Stage = "Erasing the memory";
+          Status.Stage = "Erasing the memory"_locale;
 
           if (CmdEraseMemory())
           {
@@ -136,34 +136,34 @@ protected:
           else
           {
             Message(ml::warning, "CmdEraseMemory failed\n");
-            Status.ErrorStatus = "Erasing the memory failed";
+            Status.ErrorStatus = "Erasing the memory failed"_locale;
             return;
           }
 
           Status.Progress += 5;
-          Status.Stage = "Uploading the firmware";
+          Status.Stage = "Uploading the firmware"_locale;
 
           Message(ml::debug, "Updating the device firmware\n");
           if (!CmdUpdateFirmware(UpdateFilename))
           {
             Message(ml::debug, "CmdUpdateFirmware failed\n");
-            Status.ErrorStatus = "The firmware failed to update";
+            Status.ErrorStatus = "Uploading the firmware failed"_locale;
             return;
           }
 
           Status.Progress += 1;
-          Status.Stage = "Switching to the new application";
+          Status.Stage = "Switching to the new application"_locale;
 
           Message(ml::debug, "Switching to the new application\n");
           if (!CmdGoToApp())
           {
             Message(ml::debug, "CmdGoToApp failed\n");
-            Status.ErrorStatus = "Switching to the new application failed";
+            Status.ErrorStatus = "Switching to the new application failed"_locale;
             return;
           }
 
           Status.Progress = 100;
-          Status.Stage = "Update complete";
+          Status.Stage = "Update complete"_locale;
 
           Message(ml::warning, "Firmware upgrade was completed\n");
         };

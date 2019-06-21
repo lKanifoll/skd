@@ -13,6 +13,7 @@
 #include "hw_enumerator.hpp"
 #include "mqtt_client.hpp"
 #include "osdp_common.h"
+#include "runtime/locale.hpp"
 #include "runtime/task_config.h"
 #include "tasks/mkd_firmware_upgrade.hpp"
 #include "vendors.h"
@@ -98,7 +99,7 @@ protected:
   }
 
 protected:
-  /* @brief OSDP bus baudrate configurator
+  /** @brief OSDP bus baudrate configurator
    */
   void SetOsdpProxyBaudrate()
   {
@@ -119,7 +120,7 @@ protected:
     Actions.List.push_back(Action(newPacket));
   }
 
-  /* @brief OSDP devices status checker
+  /** @brief OSDP devices status checker
    */
   bool CheckOsdpDeviceStatus(int addr)
   {
@@ -169,7 +170,7 @@ protected:
     bool PollStatus[0x7F /*MaxAddr*/] = {};
   } OsdpDeviceStatus;
 
-  /* @brief Link status checker
+  /** @brief Link status checker
    */
   void CheckLinkStatus(const Packet& packet)
   {
@@ -232,7 +233,7 @@ protected:
         if (IsLinkOk(addr))
           SendStatusEvent(x, "OK");
         else
-          SendStatusEvent(x, "ERROR", "Lost connection with the master device");
+          SendStatusEvent(x, "ERROR", "Lost connection with the master device"_locale);
       }
     });
   }

@@ -71,6 +71,7 @@ const char* TaskConfig::Usage() const
           HELP_STR("-b, --bus-baudrate BAUDRATE   set OSDP bus baudrate")
           HELP_STR("-z, --disable-zero-device     disable polling for on-board STM32")
           HELP_STR("    --mkd-fw-dec FILENAME     set MKD firmware package decoder")
+          HELP_STR("    --locale LANG             set locale settings (eng, rus) [def: eng]")
           HELP_STR("    --stats                   print statistics")
           "\n"
           "Advanced options:\n"
@@ -334,13 +335,17 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     {
       this->UserConfig.OsdpBusBaudrate = nonull_int(argvs[i + 1]);
     }
-    else if ("--stat" == argvs[i])
+    else if ("--stats" == argvs[i])
     {
       this->UserConfig.Stats = 1;
     }
     else if ("--mkd-fw-dec" == argvs[i])
     {
       this->UserConfig.MkdFirmwareDecoder = argvs[i + 1];
+    }
+    else if ("--locale" == argvs[i])
+    {
+      this->UserConfig.Locale = argvs[i + 1];
     }
   }
 

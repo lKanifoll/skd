@@ -12,6 +12,7 @@
 //-------------------------------------------------------------------------------------------------
 #include "mqtt_client.hpp"
 #include "osdp_common.h"
+#include "runtime/locale.hpp"
 #include "runtime/task_config.h"
 #include "vendors.h"
 #include "wiegand.h"
@@ -218,7 +219,7 @@ public:
         if (0 == DATA[0])
           SendStatusEvent(subdev, "OK");
         else if (1 == DATA[0])
-          SendStatusEvent(subdev, "ERROR", "Tamper is detected");
+          SendStatusEvent(subdev, "ERROR", "Tamper is detected"_locale);
         else
           SendStatusEvent(subdev, "ERROR", "Invalid status");
       }
@@ -228,7 +229,7 @@ public:
         if (0 == DATA[1])
           SendStatusEvent(subdev, "OK");
         else if (1 == DATA[1])
-          SendStatusEvent(subdev, "ERROR", "Power failure is detected");
+          SendStatusEvent(subdev, "ERROR", "Power failure is detected"_locale);
         else
           SendStatusEvent(subdev, "ERROR", "Invalid status");
       }
