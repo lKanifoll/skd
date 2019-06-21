@@ -173,7 +173,7 @@ export default class SystemOsdpUpdate {
               m('td', { scope: 'col' }, device.vendor),
               stat ?
                 m('td', { scope: 'col' }, [
-                  m('.progress', [
+                  m('.progress.bg-secondary', [
                     m('.progress-bar.progress-bar-striped', {
                       role: 'progressbar',
                       style: `width: ${stat.progress}%`,

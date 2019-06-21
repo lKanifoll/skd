@@ -58,6 +58,7 @@ export default class AccessPointList {
         }
       })
     })
+    m.redraw()
 
     this.drawPoints()
   }
@@ -108,7 +109,9 @@ export default class AccessPointList {
 
   onAccessPointCreated() {
     this.points_.push(this.newPoint_)
+    this.filteredPoints_.push(this.newPoint_)
     this.newPoint_ = AccessPointsFactory.createNew()
+    if (this.tableView_) { this.selectedPoint_ = this.newPoint_.uuid }
     this.loadDevices()
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -133,7 +136,10 @@ export default class AccessPointList {
           this.filteredPoints_.map((point, idx) => {
             if (this.selectedPoint_ === point.uuid) {
               return m('tr', [
-                m('td', { colspan: 6 }, m(point.VIEW_CLASS, {
+                m(`td#selected_card_${point.uuid}`, {
+                  colspan: 6,
+                  oncreate: () => { document.getElementById(`selected_card_${point.uuid}`).scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+                }, m(point.VIEW_CLASS, {
                   access_point: point,
                   readers: this.readers_,
                   buttons: this.buttons_,
@@ -145,7 +151,10 @@ export default class AccessPointList {
               ])
             }
             return m('tr', {
-              onclick: event => { this.selectedPoint_ = point.uuid; event.stopPropagation() }
+              onclick: event => {
+                this.selectedPoint_ = point.uuid
+                event.stopPropagation()
+              }
             }, [
               m('th', { scope: 'row' }, idx + 1),
               m('td', point.name),
@@ -161,9 +170,25 @@ export default class AccessPointList {
           }), // map
 
           // New access point
-          // m('tr', [
-          //   m('th')
-          // ])
+          m('tr', {
+            onclick: () => { this.selectedPoint_ = this.newPoint_.uuid; event.stopPropagation() }
+          }, [
+            this.selectedPoint_ === this.newPoint_.uuid ?
+              m('td#new_point_card', {
+                colspan: 6,
+                oncreate: () => { document.getElementById('new_point_card').scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+              }, m(this.newPoint_.VIEW_CLASS, {
+                on_type_changed: type => { this.newPoint_ = AccessPointsFactory.createNew(type); this.selectedPoint_ = this.newPoint_.uuid },
+                on_created_cb: () => { this.onAccessPointCreated(); m.redraw() },
+                access_point: this.newPoint_,
+                readers: this.readers_,
+                buttons: this.buttons_,
+                locks: this.locks_,
+                ext_params: this.apExtParams_,
+                open_sensors: this.openSensors_,
+              })) :
+              m('th.text-center', { scope: 'row', colspan: 6 }, 'Создать новую')
+          ])
         ]) // tbody
       ]) // table
     ])
@@ -208,7 +233,7 @@ export default class AccessPointList {
   view() {
     return m('div', { class: this.tableView_ ? 'container' : 'container-fluid' }, [
       m('#ap_list_status_container'),
-      m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.mr-2', [
+      m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4', [
         m('.input-group.my-2.col-lg-3', [
           m('.input-group-prepend', m('.input-group-text', m('i.fa.fa-search'))),
           m('input.form-control', {

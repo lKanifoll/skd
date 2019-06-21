@@ -232,7 +232,7 @@ class AbstractAccessPoint {
               view: () => {
                 return m(ConfirmDialog, {
                   id: `delete_${this.point_.uuid}`,
-                  question: `Вы действительно хотите удалить точку прохода "${this.point_.name}"`,
+                  question: `Вы действительно хотите удалить точку прохода "${this.point_.name}"?`,
                   on_confirm_cb: () => { this.deleteAccessPoint() }
                 })
               }
