@@ -13,10 +13,50 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
     })
   }
 
+  oncreate(vnode) {
+    super.oncreate(vnode)
+    this.terra_ = this.point_.terra.split(':', 3)[0]
+    this.floor_ = this.point_.terra.split(':', 3)[1]
+    this.building_ = this.point_.terra.split(':', 3)[2]
+  }
+
   createInputs() {
     return m('div', [
       this.createTypeInput(),
-      this.createTextFieldsInputs(),
+      // this.createTextFieldsInputs(),
+
+      m('.input-group.mb-1', [
+        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Территория')),
+        m('input.form-control', {
+          id: `${this.point_.uuid}_terra_input`,
+          type: 'text',
+          value: this.terra_,
+          oninput: m.withAttr('value', value => {
+            this.terra_ = value
+            this.point_.terra = `${value}:${this.floor_}:${this.building_}`
+          })
+        }),
+        m('.input-group-prepend', m('span.input-group-text', 'Этаж')),
+        m('input.form-control', {
+          id: `${this.point_.uuid}_floor_input`,
+          type: 'text',
+          value: this.floor_,
+          oninput: m.withAttr('value', value => {
+            this.floor_ = value,
+            this.point_.terra = `${this.terra_}:${value}:${this.building_}`
+          })
+        }),
+        m('.input-group-prepend', m('span.input-group-text', 'Здание')),
+        m('input.form-control', {
+          id: `${this.point_.uuid}_building_input`,
+          type: 'text',
+          value: this.building_,
+          oninput: m.withAttr('value', value => {
+            this.building_ = value
+            this.point_.terra = `${this.terra_}:${this.floor_}:${value}`
+          })
+        })
+      ]),
 
       m('h6.card-title.mt-3', 'Устройства:'),
 

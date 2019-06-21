@@ -127,6 +127,19 @@ class AbstractAccessPoint {
   }
 
   createTypeInput() {
+    if (this.onTypeChanged_) {
+      return m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Тип')),
+        m('select.custom-select', {
+          value: this.point_.type,
+          oninput: m.withAttr('value', value => { this.onTypeChanged_(value) })
+        }, [
+          AbstractAccessPointModel.TYPES_NAMES.map(tn => {
+            return m('option', { value: tn.type, selected: this.point_.type === tn.type }, tn.name)
+          })
+        ])
+      ])
+    }
     // Access point type
     return m('.input-group.mb-1', [
       m('.input-group-prepend', m('span.input-group-text', 'Тип')),
@@ -352,34 +365,8 @@ class AbstractAccessPoint {
       this.createCardHeader(),
       m('.card-body', [
         m(`#${this.point_.uuid}_status_container`),
-
-        this.onTypeChanged_ ?
-          m('.row', [
-            m('.col-auto.d-flex.align-items-stretch.pl-0.pr-1', m('button.btn.btn-light', {
-              onclick: () => {
-                switch (this.point_.type) {
-                  case 'single': return this.onTypeChanged_('turnstile')
-                  case 'double': return this.onTypeChanged_('single')
-                  case 'turnstile': return this.onTypeChanged_('double')
-                  default: return this.onTypeChanged_('single')
-                }
-              }
-            }, m('i.fa.fa-chevron-left'))),
-            m('.col.px-0', this.createInputs()),
-            m('.col-auto.d-flex.align-items-stretch.pl-1.pr-0', m('button.btn.btn-light', {
-              onclick: () => {
-                switch (this.point_.type) {
-                  case 'single': return this.onTypeChanged_('double')
-                  case 'double': return this.onTypeChanged_('turnstile')
-                  case 'turnstile': return this.onTypeChanged_('single')
-                  default: return this.onTypeChanged_('single')
-                }
-              }
-            }, m('i.fa.fa-chevron-right')))
-          ]) :
-          this.createInputs(),
-
-          this.createExtParamsInputs()
+        this.createInputs(),
+        this.createExtParamsInputs()
       ]), // card-body
       m('#confirm_delete_dialog')
     ]) // card

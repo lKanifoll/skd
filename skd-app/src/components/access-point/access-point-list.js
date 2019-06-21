@@ -109,7 +109,9 @@ export default class AccessPointList {
 
   onAccessPointCreated() {
     this.points_.push(this.newPoint_)
-    this.filteredPoints_.push(this.newPoint_)
+    if (this.filteredPoints_ !== this.points_) {      
+      this.filteredPoints_.push(this.newPoint_)
+    }
     this.newPoint_ = AccessPointsFactory.createNew()
     if (this.tableView_) { this.selectedPoint_ = this.newPoint_.uuid }
     this.loadDevices()
@@ -129,7 +131,8 @@ export default class AccessPointList {
             m('th', { scrope: 'col' }, 'Тип'),
             m('th', { scrope: 'col' }, 'Уровень привилегий'),
             m('th', { scrope: 'col' }, 'Территория А'),
-            m('th', { scrope: 'col' }, 'Территория В')
+            m('th', { scrope: 'col' }, 'АПБ'),
+            m('th', { scrope: 'col' }, 'Территория В'),
           ])
         ]),
         m('tbody', { style: 'cursor: pointer' }, [
@@ -137,7 +140,7 @@ export default class AccessPointList {
             if (this.selectedPoint_ === point.uuid) {
               return m('tr', [
                 m(`td#selected_card_${point.uuid}`, {
-                  colspan: 6,
+                  colspan: 7,
                   oncreate: () => { document.getElementById(`selected_card_${point.uuid}`).scrollIntoView({ behavior: 'smooth', block: 'start' }) }
                 }, m(point.VIEW_CLASS, {
                   access_point: point,
@@ -150,6 +153,13 @@ export default class AccessPointList {
                 }))
               ])
             }
+            let apb = ''
+            if (point.type !== 'single') {
+              if (point.side_a_apb && point.side_b_apb) { apb = '<->'}
+              else if (point.side_a_apb) { apb = '->' }
+              else if (point.side_b_apb) { apb = '<-' }
+            }
+
             return m('tr', {
               onclick: event => {
                 this.selectedPoint_ = point.uuid
@@ -161,11 +171,12 @@ export default class AccessPointList {
               m('td', point.human_type),
               m('td', point.privilege),
               point.type === 'single' ?
-                m('td.text-center', { colspan: 2 }, point.terra) :
+                m('td.text-center', { colspan: 3 }, point.terra) :
                 [
                   m('td', point.side_a_terra),
+                  m('td.text-center', apb),
                   m('td', point.side_b_terra)
-                ]
+                ],
             ])
           }), // map
 
@@ -175,7 +186,7 @@ export default class AccessPointList {
           }, [
             this.selectedPoint_ === this.newPoint_.uuid ?
               m('td#new_point_card', {
-                colspan: 6,
+                colspan: 7,
                 oncreate: () => { document.getElementById('new_point_card').scrollIntoView({ behavior: 'smooth', block: 'start' }) }
               }, m(this.newPoint_.VIEW_CLASS, {
                 on_type_changed: type => { this.newPoint_ = AccessPointsFactory.createNew(type); this.selectedPoint_ = this.newPoint_.uuid },
@@ -187,7 +198,7 @@ export default class AccessPointList {
                 ext_params: this.apExtParams_,
                 open_sensors: this.openSensors_,
               })) :
-              m('th.text-center', { scope: 'row', colspan: 6 }, 'Создать новую')
+              m('th.text-center', { scope: 'row', colspan: 7 }, 'Создать новую')
           ])
         ]) // tbody
       ]) // table
