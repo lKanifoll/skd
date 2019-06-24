@@ -6,8 +6,7 @@ import ConfirmDialog from '../confirm-dialog'
 import jquery from 'jquery'
 
 class AbstractAccessPoint {
-  constructor(vnode) {
-    this.init(vnode)
+  constructor() {
     this.fields_ = [
       { prop: 'name', prop_name: 'Имя', placeholder: 'Введите имя', oninput: event => {
         this.point_.name = event.target.value
@@ -34,11 +33,12 @@ class AbstractAccessPoint {
     this.selectedExtParam_ = ''
   }
 
-  init(vnode) {
+  oninit(vnode) {
     this.onTypeChanged_ = vnode.attrs.on_type_changed
     this.point_ = vnode.attrs.access_point
     this.onCreated_ = vnode.attrs.on_created_cb
-    this.onDeleted_ = vnode.attrs.delete_callback
+    this.onDeleted_ = vnode.attrs.delete_callback || (() => {})
+    this.onSave_ = vnode.attrs.save_callback || (() => {})
 
     const checkDevice = dev => dev.access_point === '' || dev.access_point === this.point_.uuid
 
@@ -64,7 +64,7 @@ class AbstractAccessPoint {
   onupdate(vnode) {
     if (this.point_ !== vnode.attrs.access_point) {
       m.mount(document.getElementById(`${this.point_.uuid}_status_container`), null)
-      this.init(vnode)
+      this.oninit(vnode)
       const element = document.getElementById(`${this.point_.uuid}_status_container`)
       if (element) {
         m.mount(element, this.status_)
@@ -107,6 +107,7 @@ class AbstractAccessPoint {
     this.point_.save()
       .then(() => {
         this.status_.success = `Данные успешно сохранены`
+        this.onSave_()
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }

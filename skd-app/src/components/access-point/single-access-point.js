@@ -5,25 +5,20 @@ import AbstractAccessPoint from './abstract-access-point'
 export default class SingleAccessPoint extends AbstractAccessPoint {
   constructor(vnode) {
     super(vnode)
-    this.fields_.push({
-      prop: 'terra',
-      prop_name: 'Территория',
-      placeholder: 'Укажите территорию',
-      oninput: m.withAttr('value', value => this.point_.terra = value)
-    })
   }
 
-  oncreate(vnode) {
-    super.oncreate(vnode)
-    this.terra_ = this.point_.terra.split(':', 3)[0]
-    this.floor_ = this.point_.terra.split(':', 3)[1]
-    this.building_ = this.point_.terra.split(':', 3)[2]
+  oninit(vnode) {
+    super.oninit(vnode)
+    const split = this.point_.terra.split(':', 3)
+    this.terra_ = split[0] || ''
+    this.floor_ = split[1] || ''
+    this.building_ = split[2] || ''
   }
 
   createInputs() {
     return m('div', [
       this.createTypeInput(),
-      // this.createTextFieldsInputs(),
+      this.createTextFieldsInputs(),
 
       m('.input-group.mb-1', [
         m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Территория')),
@@ -34,6 +29,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           oninput: m.withAttr('value', value => {
             this.terra_ = value
             this.point_.terra = `${value}:${this.floor_}:${this.building_}`
+            if (this.point_.terra === '::') { this.point_.terra = '' }
           })
         }),
         m('.input-group-prepend', m('span.input-group-text', 'Этаж')),
@@ -44,6 +40,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           oninput: m.withAttr('value', value => {
             this.floor_ = value,
             this.point_.terra = `${this.terra_}:${value}:${this.building_}`
+            if (this.point_.terra === '::') { this.point_.terra = '' }
           })
         }),
         m('.input-group-prepend', m('span.input-group-text', 'Здание')),
@@ -54,6 +51,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           oninput: m.withAttr('value', value => {
             this.building_ = value
             this.point_.terra = `${this.terra_}:${this.floor_}:${value}`
+            if (this.point_.terra === '::') { this.point_.terra = '' }
           })
         })
       ]),

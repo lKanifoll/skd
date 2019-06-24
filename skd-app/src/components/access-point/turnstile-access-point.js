@@ -7,6 +7,19 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     super(vnode)
   }
 
+  oninit(vnode) {
+    super.oninit(vnode)
+    let split = this.point_.side_a_terra.split(':', 3)
+    this.side_a_terra_ = split[0] || ''
+    this.side_a_floor_ = split[1] || ''
+    this.side_a_building_ = split[2] || ''
+
+    split = this.point_.side_b_terra.split(':', 3)
+    this.side_b_terra_ = split[0] || ''
+    this.side_b_floor_ = split[1] || ''
+    this.side_b_building_ = split[2] || ''
+  }
+
   createInputs() {
     return m('div', [
       this.createTypeInput(),
@@ -17,17 +30,46 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
 
       // Terra
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Территория')),
+        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Территория')),
         m('input.form-control', {
+          id: `${this.point_.uuid}_terra_a_input`,
           type: 'text',
-          value: this.point_.side_a_terra,
-          oninput: m.withAttr('value', value => this.point_.side_a_terra = value)
+          value: this.side_a_terra_,
+          oninput: m.withAttr('value', value => {
+            this.side_a_terra_ = value
+            this.point_.side_a_terra = `${value}:${this.side_a_floor_}:${this.side_a_building_}`
+            if (this.point_.side_a_terra === '::') { this.point_.side_a_terra = '' }
+          })
+        }),
+        m('.input-group-prepend', m('span.input-group-text', 'Этаж')),
+        m('input.form-control', {
+          id: `${this.point_.uuid}_floor_a_input`,
+          type: 'text',
+          value: this.side_a_floor_,
+          oninput: m.withAttr('value', value => {
+            this.side_a_floor_ = value,
+            this.point_.side_a_terra = `${this.side_a_terra_}:${value}:${this.side_a_building_}`
+            if (this.point_.side_a_terra === '::') { this.point_.side_a_terra = '' }
+          })
+        }),
+        m('.input-group-prepend', m('span.input-group-text', 'Здание')),
+        m('input.form-control', {
+          id: `${this.point_.uuid}_building_a_input`,
+          type: 'text',
+          value: this.side_a_building_,
+          oninput: m.withAttr('value', value => {
+            this.side_a_building_ = value
+            this.point_.side_a_terra = `${this.side_a_terra_}:${this.side_a_floor_}:${value}`
+            if (this.point_.side_a_terra === '::') { this.point_.side_a_terra = '' }
+          })
         })
       ]),
 
       // APB
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('.input-group-text', ['АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.side_a_terra} -> ${this.point_.side_b_terra}`)])),
+        m('.input-group-prepend', m('.input-group-text', [
+          'АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.side_a_terra.split(':', 1)[0]} -> ${this.point_.side_b_terra.split(':', 1)[0]}`)
+        ])),
         m('select.custom-select', {
           value: this.point_.side_a_apb,
           oninput: m.withAttr('value', value => {
@@ -110,18 +152,48 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       m('h6.card-title.mt-3', 'Сторона B'),
 
       // Terra
+      // Terra
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Территория')),
+        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Территория')),
         m('input.form-control', {
+          id: `${this.point_.uuid}_terra_b_input`,
           type: 'text',
-          value: this.point_.side_b_terra,
-          oninput: m.withAttr('value', value => this.point_.side_b_terra = value)
+          value: this.side_b_terra_,
+          oninput: m.withAttr('value', value => {
+            this.side_b_terra_ = value
+            this.point_.side_b_terra = `${value}:${this.side_b_floor_}:${this.side_b_building_}`
+            if (this.point_.side_b_terra === '::') { this.point_.side_b_terra = '' }
+          })
+        }),
+        m('.input-group-prepend', m('span.input-group-text', 'Этаж')),
+        m('input.form-control', {
+          id: `${this.point_.uuid}_floor_b_input`,
+          type: 'text',
+          value: this.side_b_floor_,
+          oninput: m.withAttr('value', value => {
+            this.side_b_floor_ = value,
+            this.point_.side_b_terra = `${this.side_b_terra_}:${value}:${this.side_b_building_}`
+            if (this.point_.side_b_terra === '::') { this.point_.side_b_terra = '' }
+          })
+        }),
+        m('.input-group-prepend', m('span.input-group-text', 'Здание')),
+        m('input.form-control', {
+          id: `${this.point_.uuid}_building_b_input`,
+          type: 'text',
+          value: this.side_b_building_,
+          oninput: m.withAttr('value', value => {
+            this.side_b_building_ = value
+            this.point_.side_b_terra = `${this.side_b_terra_}:${this.side_b_floor_}:${value}`
+            if (this.point_.side_b_terra === '::') { this.point_.side_b_terra = '' }
+          })
         })
       ]),
 
       // APB
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('.input-group-text', ['АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.side_b_terra} -> ${this.point_.side_a_terra}`)])),
+        m('.input-group-prepend', m('.input-group-text', [
+          'АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.side_b_terra.split(':', 1)[0]} -> ${this.point_.side_a_terra.split(':', 1)[0]}`)
+        ])),
         m('select.custom-select', {
           value: this.point_.side_b_apb,
           oninput: m.withAttr('value', value => {

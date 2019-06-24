@@ -1,11 +1,21 @@
 'use strict'
 import AbstractAccessPointModel from './abstract-access-point'
 
+function parseFloor(terra) {
+  if (!terra) { return 1 }
+
+  let floor = parseInt(terra.split(':', 3)[1], 10)
+  if (isNaN(floor)) { floor = 1 }
+
+  return floor
+}
+
 class SingleAccessPointModel extends AbstractAccessPointModel {
   constructor(data) {
     super(data)
     if (!data) {
       this.data_.type = 'single'
+      this.human_type_ = 'Однопроходная'
       this.reader = ''
       this.button = ''
       this.lock = ''
@@ -14,6 +24,9 @@ class SingleAccessPointModel extends AbstractAccessPointModel {
     }
 
     this.tags_ = this.terra ? [this.terra] : []
+
+    this.floor_ = parseFloor(this.terra)
+    this.building_ = this.terra.split(':', 3)[2] || ''
   }
 
   /** @type {string} */
@@ -30,7 +43,11 @@ class SingleAccessPointModel extends AbstractAccessPointModel {
   get migration_path() { return `${this.terra} -> ${this.terra}` }
 
   /** @type {string} */
-  set terra(value) { this.data_.terra = value }
+  set terra(value) {
+    this.data_.terra = value
+    this.floor_ = parseFloor(this.terra)
+    this.building_ = this.terra.split(':', 3)[2] || ''
+  }
   /** @type {string} */
   set reader(value) { this.data_.reader = value }
   /** @type {string} */

@@ -1,11 +1,21 @@
 'use strict'
 import AbstractAccessPointModel from './abstract-access-point'
 
+function parseFloor(terra) {
+  if (!terra) { return 1 }
+
+  let floor = parseInt(terra.split(':', 3)[1], 10)
+  if (isNaN(floor)) { floor = 1 }
+
+  return floor
+}
+
 class DoubleAccessPointModel extends AbstractAccessPointModel {
   constructor(data) {
     super(data)
     if (!data) {
       this.data_.type = 'double'
+      this.human_type_ = 'Двухпроходная'
       this.side_a_reader = ''
       this.side_b_reader = ''
       this.side_a_terra = ''
@@ -16,8 +26,16 @@ class DoubleAccessPointModel extends AbstractAccessPointModel {
       this.open_sensor = ''
     }
 
-    if (this.side_a_terra) { this.tags_.push(this.side_a_terra) }
+    if (this.side_a_terra) {
+      this.tags_.push(this.side_a_terra)
+      this.floor_ = parseFloor(this.side_a_terra)
+      this.building_ = this.side_a_terra.split(':', 3)[2] || ''
+    } else {
+      this.floor_ = parseFloor(this.side_b_terra )
+      this.building_ = this.side_b_terra.split(':', 3)[2] || ''
+    }
     if (this.side_b_terra) { this.tags_.push(this.side_b_terra) }
+
   }
 
   /** @type {string} */
@@ -44,9 +62,21 @@ class DoubleAccessPointModel extends AbstractAccessPointModel {
   /** @type {string} */
   set side_b_reader(value) { this.data_.side_b_reader = value }
   /** @type {string} */
-  set side_a_terra(value) { this.data_.side_a_terra = value }
+  set side_a_terra(value) {
+    this.data_.side_a_terra = value
+    if (!this.side_a_terra) {
+      this.floor_ = parseFloor(this.side_b_terra)
+      this.building_ = this.side_b_terra.split(':', 3)[2] || ''
+    } else {
+      this.floor_ = parseFloor(this.side_a_terra)
+      this.building_ = this.side_a_terra.split(':', 3)[2] || ''
+    }
+  }
   /** @type {string} */
-  set side_b_terra(value) { this.data_.side_b_terra = value }
+  set side_b_terra(value) {
+    this.data_.side_b_terra = value
+    if (!this.side_a_terra) { this.floor_ = parseFloor(this.side_b_terra); this.building_ = this.side_b_terra.split(':', 3)[2] || '' }
+  }
   /** @type {boolean} */
   set side_a_apb(value) { this.data_.side_a_apb = value }
   /** @type {boolean} */
