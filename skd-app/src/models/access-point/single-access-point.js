@@ -2,10 +2,11 @@
 import AbstractAccessPointModel from './abstract-access-point'
 
 function parseFloor(terra) {
-  if (!terra) { return 1 }
+  if (!terra) { return '' }
 
-  let floor = parseInt(terra.split(':', 3)[1], 10)
-  if (isNaN(floor)) { floor = 1 }
+  let floor = ''
+  let num = parseInt(terra.split(':', 3)[1], 10)
+  if (!isNaN(num)) { floor = num.toString() }
 
   return floor
 }

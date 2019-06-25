@@ -19,6 +19,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
     this.side_b_floor_ = split[1] || ''
     this.side_b_building_ = split[2] || ''
   }
+
   createInputs() {
     return m('div', [
       this.createTypeInput(),
@@ -46,11 +47,12 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
           id: `${this.point_.uuid}_floor_a_input`,
           type: 'text',
           value: this.side_a_floor_,
-          oninput: m.withAttr('value', value => {
-            this.side_a_floor_ = value,
-            this.point_.side_a_terra = `${this.side_a_terra_}:${value}:${this.side_a_building_}`
+          oninput: event => {
+            const floor = parseInt(event.target.value, 10)
+            if (isNaN(floor)) { this.side_a_floor_ = '' } else { this.side_a_floor_ = floor.toString() }
+            this.point_.side_a_terra = `${this.side_a_terra_}:${this.side_a_floor_}:${this.side_a_building_}`
             if (this.point_.side_a_terra === '::') { this.point_.side_a_terra = '' }
-          })
+          }
         }),
         m('.input-group-prepend', m('span.input-group-text', 'Здание')),
         m('input.form-control', {
@@ -127,11 +129,12 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
           id: `${this.point_.uuid}_floor_b_input`,
           type: 'text',
           value: this.side_b_floor_,
-          oninput: m.withAttr('value', value => {
-            this.side_b_floor_ = value,
-            this.point_.side_b_terra = `${this.side_b_terra_}:${value}:${this.side_b_building_}`
+          oninput: event => {
+            const floor = parseInt(event.target.value, 10)
+            if (isNaN(floor)) { this.side_b_floor_ = '' } else { this.side_b_floor_ = floor.toString() }
+            this.point_.side_b_terra = `${this.side_b_terra_}:${this.side_b_floor_}:${this.side_b_building_}`
             if (this.point_.side_b_terra === '::') { this.point_.side_b_terra = '' }
-          })
+          }
         }),
         m('.input-group-prepend', m('span.input-group-text', 'Здание')),
         m('input.form-control', {

@@ -2,10 +2,11 @@
 import AbstractAccessPointModel from './abstract-access-point'
 
 function parseFloor(terra) {
-  if (!terra) { return 1 }
+  if (!terra) { return '' }
 
-  let floor = parseInt(terra.split(':', 3)[1], 10)
-  if (isNaN(floor)) { floor = 1 }
+  let floor = ''
+  let num = parseInt(terra.split(':', 3)[1], 10)
+  if (!isNaN(num)) { floor = num.toString() }
 
   return floor
 }
@@ -26,16 +27,14 @@ class DoubleAccessPointModel extends AbstractAccessPointModel {
       this.open_sensor = ''
     }
 
+    this.floor_ = parseFloor(this.side_a_terra) || parseFloor(this.side_b_terra)
     if (this.side_a_terra) {
       this.tags_.push(this.side_a_terra)
-      this.floor_ = parseFloor(this.side_a_terra)
       this.building_ = this.side_a_terra.split(':', 3)[2] || ''
     } else {
-      this.floor_ = parseFloor(this.side_b_terra )
       this.building_ = this.side_b_terra.split(':', 3)[2] || ''
     }
     if (this.side_b_terra) { this.tags_.push(this.side_b_terra) }
-
   }
 
   /** @type {string} */
@@ -64,18 +63,18 @@ class DoubleAccessPointModel extends AbstractAccessPointModel {
   /** @type {string} */
   set side_a_terra(value) {
     this.data_.side_a_terra = value
+    this.floor_ = parseFloor(this.side_a_terra) || parseFloor(this.side_b_terra)
     if (!this.side_a_terra) {
-      this.floor_ = parseFloor(this.side_b_terra)
       this.building_ = this.side_b_terra.split(':', 3)[2] || ''
     } else {
-      this.floor_ = parseFloor(this.side_a_terra)
       this.building_ = this.side_a_terra.split(':', 3)[2] || ''
     }
   }
   /** @type {string} */
   set side_b_terra(value) {
     this.data_.side_b_terra = value
-    if (!this.side_a_terra) { this.floor_ = parseFloor(this.side_b_terra); this.building_ = this.side_b_terra.split(':', 3)[2] || '' }
+    this.floor_ = parseFloor(this.side_a_terra) || parseFloor(this.side_b_terra)
+    if (!this.side_a_terra) { this.building_ = this.side_b_terra.split(':', 3)[2] || '' }
   }
   /** @type {boolean} */
   set side_a_apb(value) { this.data_.side_a_apb = value }

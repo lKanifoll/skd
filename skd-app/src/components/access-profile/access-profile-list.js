@@ -18,7 +18,7 @@ export default class AccessProfileList {
   createNewProfileCard() {
     m.mount(document.getElementById('new_access_profile'), null)
     m.mount(document.getElementById('new_access_profile'), {
-      view() {
+      view: () => {
         return m(AccessProfileEdit, {
           profile: this.newProfile_,
           on_created_cb: () => {
@@ -42,6 +42,10 @@ export default class AccessProfileList {
       const pointData = { point: point, schedule_uuid: ap.schedule_uuid }
       allProfilePoints.push(pointData)
       point.tags.forEach(tag => {
+        const split = tag.split(':', 3)
+        split[1] = split[1] ? ' ' + split[1] + ' этаж' : ''
+        split[2] = split[2] ? ', здание ' + split[2] : ''
+        tag = split[0] + split[1] + split[2]
         let tagPoints = profile.mTagPoints.get(tag)
         if (tagPoints === undefined) {
           tagPoints = []

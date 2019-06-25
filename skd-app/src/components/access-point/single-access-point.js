@@ -15,6 +15,17 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
     this.building_ = split[2] || ''
   }
 
+  validate() {
+    let ok = super.validate()
+
+    if (this.floor_ !== '' && isNaN(parseInt(this.floor_, 10))) {
+      document.getElementById(`${this.point_.uuid}_floor_input`).classList.add('is-invalid')
+      ok = false
+    }
+
+    return ok
+  }
+
   createInputs() {
     return m('div', [
       this.createTypeInput(),
@@ -26,22 +37,24 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           id: `${this.point_.uuid}_terra_input`,
           type: 'text',
           value: this.terra_,
-          oninput: m.withAttr('value', value => {
-            this.terra_ = value
-            this.point_.terra = `${value}:${this.floor_}:${this.building_}`
+          oninput:event => {
+            this.terra_ = event.target.value
+            this.point_.terra = `${this.terra_}:${this.floor_}:${this.building_}`
             if (this.point_.terra === '::') { this.point_.terra = '' }
-          })
+          }
         }),
         m('.input-group-prepend', m('span.input-group-text', 'Этаж')),
         m('input.form-control', {
           id: `${this.point_.uuid}_floor_input`,
           type: 'text',
           value: this.floor_,
-          oninput: m.withAttr('value', value => {
-            this.floor_ = value,
-            this.point_.terra = `${this.terra_}:${value}:${this.building_}`
+          oninput: event => {
+            const floor = parseInt(event.target.value, 10)
+            if (isNaN(floor)) { this.floor_ = '' } else { this.floor_ = floor.toString() }
+            this.point_.terra = `${this.terra_}:${this.floor_}:${this.building_}`
             if (this.point_.terra === '::') { this.point_.terra = '' }
-          })
+            event.target.classList.remove('is-invalid')
+          }
         }),
         m('.input-group-prepend', m('span.input-group-text', 'Здание')),
         m('input.form-control', {

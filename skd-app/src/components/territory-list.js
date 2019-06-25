@@ -189,7 +189,6 @@ export default class TerritoryList {
   view() {
     return m('territory_list', [
       m('#territories_list_status'),
-      // this.createTerritories(),
       m('.card.shadow.mb-2', [
         m('.card-header', m('h3', 'Территории')),
         m('.card-body', m('#territories_graph.border.border-dark.bg-dark', { style: { 'min-width': '1024px', 'min-height': '720px', display: 'block' } }))

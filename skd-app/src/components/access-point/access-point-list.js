@@ -53,6 +53,7 @@ export default class AccessPointList {
   }
 
   onAccessPointSaved() {
+    this.getFloorsAndBuildings()
     this.loadDevices()
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -102,20 +103,7 @@ export default class AccessPointList {
           this.status_.success = 'Нет точек прохода'
         }
 
-        // Get floors and buildings
-        this.floors_ = []
-        this.buildings_ = []
-        points.forEach(point => {
-          if (this.floors_.find(floor => floor === point.floor) === undefined) {
-            this.floors_.push(point.floor)
-          }
-          if (this.buildings_.find(building => building === point.building) === undefined) {
-            this.buildings_.push(point.building)
-          }
-        })
-        this.floors_.sort(sortNumber)
-        this.buildings_.sort()
-
+        this.getFloorsAndBuildings()
         this.filterPoints()
         return this.loadDevices()
       })
@@ -128,6 +116,21 @@ export default class AccessPointList {
 
   onremove() {
     document.removeEventListener('click', this.onClick_)
+  }
+
+  getFloorsAndBuildings() {
+    this.floors_ = []
+    this.buildings_ = []
+    this.points_.forEach(point => {
+      if (point.floor && this.floors_.find(floor => floor === point.floor) === undefined) {
+        this.floors_.push(point.floor)
+      }
+      if (this.buildings_.find(building => building === point.building) === undefined) {
+        this.buildings_.push(point.building)
+      }
+    })
+    this.floors_.sort(sortNumber)
+    this.buildings_.sort()
   }
 
   filterPoints() {
@@ -156,15 +159,7 @@ export default class AccessPointList {
       this.filteredPoints_.push(this.newPoint_)
     }
 
-    // Update floors
-    if (this.floors_.find(floor => floor === this.newPoint_.floor) === undefined) {
-      this.floors_.push(this.newPoint_.floor)
-    }
-    this.floors_.sort(sortNumber)
-    if (this.buildings_.find(building => building === this.newPoint_.building) === undefined) {
-      this.buildings_.push(this.newPoint_.building)
-    }
-    this.buildings_.sort()
+    this.getFloorsAndBuildings()
 
     this.newPoint_ = AccessPointsFactory.createNew()
     if (this.tableView_) { this.selectedPoint_ = this.newPoint_.uuid }
@@ -205,7 +200,7 @@ export default class AccessPointList {
                   locks: this.locks_,
                   open_sensors: this.openSensors_,
                   ext_params: this.apExtParams_,
-                  save_callback: () => { m.redraw() },
+                  save_callback: () => { this.getFloorsAndBuildings(); m.redraw() },
                   delete_callback: point => { this.onAccessPointDelete(point) },
                 }))
               ])
@@ -310,6 +305,7 @@ export default class AccessPointList {
 
         // Filters
         m('.form-inline', [
+          // Name search
           m('.input-group.my-2.mr-2', [
             m('.input-group-prepend', m('.input-group-text', m('i.fa.fa-search'))),
             m('input.form-control', {
@@ -320,7 +316,7 @@ export default class AccessPointList {
           ]),
 
           // Building select
-          m('select.custom-select.mr-2', {
+          m('select.custom-select.mr-2.my-2', {
             value: this.filterBuilding_ === null ? '__$all_buildings$__' : this.filterBuilding_,
             oninput: m.withAttr('value', value => {
               if (value === '__$all_buildings$__') { this.filterBuilding_ = null }
@@ -333,15 +329,16 @@ export default class AccessPointList {
           ]),
 
           // Floor select
-          m('select.custom-select', {
-            value: this.filterFloor_ === null ? '' : this.filterFloor_,
+          m('select.custom-select.mr-2.my-2', {
+            value: this.filterFloor_ === null ? '__$all_floors$__' : this.filterFloor_,
             oninput: m.withAttr('value', value => {
-              if (value === '') { this.filterFloor_ = null }
-              else { this.filterFloor_ = parseInt(value, 10) }
+              if (value === '__$all_floors$__') { this.filterFloor_ = null }
+              else { this.filterFloor_ = value }
               this.filterPoints()
             })
           }, [
-            m('option', { value: '', selected: this.filterFloor_ === null }, 'все этажи'),
+            m('option', { value: '__$all_floors$__', selected: this.filterFloor_ === null }, 'все этажи'),
+            m('option', { value: '', selected: this.filterFloor_ === '' }, 'без этажа'),
             this.floors_.map(floor => m('option', { value: floor, selected: floor === this.filterFloor_ }, `${floor} этаж`))
           ])
 

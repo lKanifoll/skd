@@ -17,6 +17,7 @@ export default class AccessProfileEdit {
     this.profile_.status = this.status_
 
     if (this.onCreatedCb_) { this.profile_.editing = true }
+    this.profile_.editing = true
   }
 
   oncreate() {
@@ -46,7 +47,8 @@ export default class AccessProfileEdit {
 
     this.profile_.save()
       .then(() => {
-        this.profile_.editing = false
+        // this.profile_.editing = false
+        this.status_.success = `Данные профиля успешно сохранены`
         this.onSavedCb_()
       }).catch(err => {
         if (err.status_ === 401) { return m.route.set('/login') }
@@ -59,7 +61,7 @@ export default class AccessProfileEdit {
 
     this.profile_.create()
       .then(() => {
-        this.profile_.editing = false
+        // this.profile_.editing = false
         this.onCreatedCb_()
       }).catch(err => {
         if (err.status_ === 401) { return m.route.set('/login') }
@@ -168,7 +170,7 @@ export default class AccessProfileEdit {
         m(`.card-body`, m(`#${this.profile_.uuid}_card_body`, [
           m(`#${this.profile_.uuid}_profile_status`),
 
-          this.profile_.editing ?
+          // this.profile_.editing ?
             m('div', [
               m('.input-group.mb-3', [
                 m('.input-group-prepend', m('span.input-group-text', 'Имя')),
@@ -191,8 +193,8 @@ export default class AccessProfileEdit {
                 on_error_callback: err => { this.status_.error = err },
                 on_added_points_change_callback: addedPoints => { this.onAddedPointsChange(addedPoints) }
               }),
-            ]) :
-          this.createTagsList(this.profile_.mTagPoints),
+            ]),
+          // this.createTagsList(this.profile_.mTagPoints),
 
           m(`#${this.profile_.uuid}_delete_dialog`)
         ]))
