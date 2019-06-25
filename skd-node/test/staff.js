@@ -194,6 +194,19 @@ describe('staff', () => {
     })
   })
 
+  it('should get staff count on /api/v1/staff/count GET', done => {
+    chai.request(server).get('/api/v1/staff/count').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('count')
+      res.body.count.should.equal(1)
+      done()
+    })
+  })
+
   it('should delete employee on /api/v1/staff/<uuid> DELETE', done => {
     chai.request(server).delete(`/api/v1/staff/${testEmployee.uuid}`).end((err, res) => {
       should.not.exist(err)

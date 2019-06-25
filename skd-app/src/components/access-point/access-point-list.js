@@ -29,7 +29,7 @@ export default class AccessPointList {
     this.newPoint_ = AccessPointsFactory.createNew()
 
     this.status_ = new Status()
-    this.tableView_ = false
+    this.tableView_ = true
     this.selectedPoint_ = ''
 
     this.onClick_ = event => {

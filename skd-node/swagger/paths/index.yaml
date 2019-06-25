@@ -1,5 +1,7 @@
 /staff:
   $ref: './staff.yaml'
+/staff/count:
+  $ref: './staff-count.yaml'
 /staff/{uuid}:
   $ref: './staff-uuid.yaml'
 /cards:

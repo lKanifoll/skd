@@ -68,6 +68,21 @@ class Util {
   }
 
   /**
+   * Get models count
+   * @param  {object} db   - redis client
+   * @param  {string} list - model ids list name
+   * @return {Promise<number>}      promise with models count
+   */
+  static countModels(db, list) {
+    return new Promise((resolve, reject) => {
+      db.llen(list, (err, result) => {
+        if (err) { return reject(new Error(`Error getting list "${list}" length: ${err}`)) }
+        resolve(result)
+      })
+    })
+  }
+
+  /**
    * Get all ids from list and read models from db
    * @param  {Object}  db                 - redis client
    * @param  {string}  list               - ids list name
@@ -78,9 +93,9 @@ class Util {
    */
   static async listModels(db, list, namespace, Model, name) {
     // log.verbose(`Reading ${name} list (${list})`)
-    const keys = await new Promise(resolve => {
+    const keys = await new Promise((resolve, reject) => {
       db.lrange(list, 0, -1, (err, results) => {
-        if (err) { throw new Error(`Error getting ${name} list: ${err}`) }
+        if (err) { return reject(new Error(`Error getting ${name} list: ${err}`)) }
         results.forEach((res, idx) => {
           results[idx] = `${namespace}${res}`
         })
