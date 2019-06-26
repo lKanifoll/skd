@@ -5,6 +5,7 @@ import { DateTime } from 'luxon'
 import Status from './status'
 import AccessPointsFactory from '../models/access-point/access-points-factory'
 import AccessEventModel from '../models/access-event'
+import DeviceModel from '../models/device'
 
 export default class HomePage {
   constructor() {
@@ -23,7 +24,12 @@ export default class HomePage {
       })
       .then(events => {
         this.createAccessChart(events)
+        // return DeviceModel.loadAll()
       })
+      // .then(devices => {
+      //   // devices.forEach(device => {
+      //   // })
+      // })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
         this.status_.error = `Ошибка при загрузке данных ${err.message}`
@@ -101,6 +107,7 @@ export default class HomePage {
   view() {
     return m('home_page', [
       m('#home_page_status'),
+      m('#failure_card'),
       m('.row', [
         m('.col-md-6', m('.card.shadow', [
           m('.card-header', m('h4', 'Проходы')),
