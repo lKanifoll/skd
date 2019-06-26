@@ -41,11 +41,12 @@ class SseListener {
   }
 
   unsubscribe(path, cb) {
-    const subs = this.subscribers_[path]
+    let subs = this.subscribers_[path]
     const length = subs.length
-    this.subscribers_[path] = subs.filter(item => item === cb)
+    subs = subs.filter(item => item !== cb)
 
     if (subs.length === length) { return }
+    this.subscribers_[path] = subs
 
     this.subsCount_--
     if (this.subsCount_ === 0) {
