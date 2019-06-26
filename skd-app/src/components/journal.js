@@ -6,7 +6,7 @@ import DateTimePicker from './date-time-picker'
 import EventCard from './event-card'
 import Status from './status'
 import AuthService from '../services/auth'
-import EventListener from '../services/event-listener'
+import listener from '../services/sse-listener'
 import jquery from 'jquery'
 import { DateTime } from 'luxon'
 
@@ -18,7 +18,6 @@ export default class Journal {
     this.audit_ = true
     this.access_ = true
     this.autoUpdate_ = false
-    this.timerId_ = null
     this.buttonsDisabled_ = false
     this.allChecked_ = false
     this.searchDisabled_ = false
@@ -30,7 +29,10 @@ export default class Journal {
       { id: 'show_auto_update', name: 'Авто обновление', key: 'autoUpdate_', onclick: () => { this.toggleAutoUpdate() } }
     ]
 
-    this.eventListener_ = new EventListener(() => {}, event => { this.onNewEvent(event) })
+    this.onAuditEvent_ = message => this.onAuditEvent(message)
+    this.onAccessEvent_ = message => this.onAccessEvent(message)
+    this.onListenerError_ = err => this.status_.error = `Ошибка при получении событий: ${err.message}`
+    this.onListenerConnect_ = () => this.status_.success = `Соединение установлено`
     this.events_ = []
     this.auditEvents_ = []
     this.accessEvents_ = []
@@ -69,10 +71,12 @@ export default class Journal {
   }
 
   oncreate() {
-    document.body.addEventListener('click', this.onClick_)
-    const e = document.getElementById('journal_status_container')
-    if (e) { m.mount(e, this.status_) }
     if (!AuthService.token) { return m.route.set('/login') }
+
+    document.body.addEventListener('click', this.onClick_)
+    const element = document.getElementById('journal_status_container')
+    if (element) { m.mount(element, this.status_) }
+
     jquery('#from_date').on('shown.bs.dropdown', () => m.redraw())
     jquery('#to_date').on('shown.bs.dropdown', () => m.redraw())
   }
@@ -83,10 +87,10 @@ export default class Journal {
 
   onremove() {
     document.body.removeEventListener('click', this.onClick_)
-    if (this.timerId_) {
-      clearInterval(this.timerId_)
-    }
-    this.eventListener_.stop()
+    listener.unsubscribe('access', this.onAccessEvent_)
+    listener.unsubscribe('audit', this.onAuditEvent_)
+    listener.unsubscribe('error', this.onListenerError_)
+    listener.unsubscribe('connect', this.onListenerConnect_)
   }
 
   onAuditToggle() {
@@ -135,23 +139,42 @@ export default class Journal {
     }
   }
 
-  onNewEvent(event, err) {
-    if (err) { return this.status_.error = `Ошибка при обработке события: ${err.message}` }
+  onAccessEvent(message) {
+    if (!this.access_) { return }
 
+    let event
+    try {
+      event = new AccessEventModel(JSON.parse(message))
+    } catch (err) {
+      return this.status_.error = `Ошибка при обработке события: ${err.message}`
+    }
+
+    AccessEventModel.addToCache(event)
     if (this.events_.size >= 1000) { this.events_.pop() }
-
     this.events_.unshift(event)
-    if (event instanceof AccessEventModel) {
-      AccessEventModel.addToCache(event)
-    } else {
-      AuditEventModel.addToCache(event)
+
+    if (this.selectedRow_ === null) { this.selectedRow_ = 0 }
+    else { if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 } }
+
+    m.redraw()
+  }
+
+  onAuditEvent(message) {
+    if (!this.audit_) { return }
+
+    let event
+    try {
+      event = new AuditEventModel(JSON.parse(message))
+    } catch (err) {
+      return this.status_.error = `Ошибка при обработке события: ${err.message}`
     }
 
-    if (this.selectedRow_ === null) {
-      this.selectedRow_ = 0
-    } else {
-      if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 }
-    }
+    AuditEventModel.addToCache(event)
+    if (this.events_.size >= 1000) { this.events_.pop() }
+    this.events_.unshift(event)
+
+    if (this.selectedRow_ === null) { this.selectedRow_ = 0 }
+    else { if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 } }
 
     m.redraw()
   }
@@ -161,53 +184,18 @@ export default class Journal {
     sessionStorage.setItem('journal_auto_update', this.autoUpdate_.toString())
     if (this.autoUpdate_) {
       this.status_.clear()
-      this.eventListener_.start()
-        .catch(err => {
-          if (err.status === 401) { return m.route.set('/login') }
-          this.status_.error = `Ошибка авто обновления событий: ${err.message}`
-        })
+      listener.subscribe('access', this.onAccessEvent_)
+      listener.subscribe('audit', this.onAuditEvent_)
+      listener.subscribe('error', this.onListenerError_)
+      listener.subscribe('connect', this.onListenerConnect_)
       this.buttonsDisabled_ = true
-      // this.timerId_ = setInterval(() => { this.onUpdateTimer() }, 1000)
     } else {
-      this.eventListener_.stop()
-      // clearInterval(this.timerId_)
-      // this.timerId_ = null
+      listener.unsubscribe('access', this.onAccessEvent_)
+      listener.unsubscribe('audit', this.onAuditEvent_)
+      listener.unsubscribe('error', this.onListenerError_)
+      listener.unsubscribe('connect', this.onListenerConnect_)
       this.buttonsDisabled_ = false
     }
-  }
-
-  onUpdateTimer() {
-    this.status_.clear()
-    const promises = []
-    if (this.audit_) {
-      const from = AuditEventModel.getLatestCachedTime()
-      const to = new Date()
-      from.setMilliseconds(from.getMilliseconds())
-      promises.push(AuditEventModel.findMore(from, to))
-    }
-
-    if (this.access_) {
-      const from = AccessEventModel.getLatestCachedTime()
-      const to = new Date()
-      from.setMilliseconds(from.getMilliseconds())
-      promises.push(AccessEventModel.findMore(from, to))
-    }
-
-    Promise.all(promises)
-      .then(res => {
-        if (this.audit_) {
-          this.auditEvents_ = res[0]
-          if (this.access_) { this.accessEvents_ = res[1] } else { this.accessEvents_ = [] }
-        } else {
-          this.auditEvents_ = []
-          if (this.access_) { this.accessEvents_ = res[0] }
-        }
-        this.mergeEvents()
-      })
-      .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Ошибка во время обновления событий: ${err.message}`
-      })
   }
 
   async searchForEvents() {

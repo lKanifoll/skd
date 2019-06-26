@@ -6,13 +6,6 @@ import NoPhotoImage from '../../images/no-photo.jpg'
 const key = ['Время', 'Объект действия', 'Кто совершил']
 const value = ['time_string', 'href', 'author_link']
 
-// const fields = {
-//   'Время': 'time_string',
-//   'Дата': 'date_string',
-//   'Объект действия': 'href',
-//   'Кто совершил': 'author_link'
-// }
-
 export default class EventCard {
   constructor(vnode) {
     this.event_ = vnode.attrs.event

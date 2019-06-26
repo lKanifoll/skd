@@ -27,8 +27,10 @@ class SseEmitter {
     this.mqttClient_.on('message', (topic, message) => {
       if (topic.indexOf('log') !== -1) {
         this.clients_.forEach(client => client.send({ event: 'log', data: message.toString() }))
-      } else {
-        this.clients_.forEach(client => client.send({ event: 'event', data: message.toString() }))        
+      } else if (topic.indexOf('access') !== -1 ) {
+        this.clients_.forEach(client => client.send({ event: 'access', data: message.toString() }))
+      } else if (topic.indexOf('audit') !== -1) {
+        this.clients_.forEach(client => client.send({ event: 'audit', data: message.toString() }))
       }
     })
   }

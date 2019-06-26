@@ -3,7 +3,7 @@
 class SseListener {
   constructor() {
     this.subsCount_ = 0
-    this.subscribers_ = { log: [], event: [], connect: [], error: [] }
+    this.subscribers_ = { log: [], access: [], audit: [], connect: [], error: [] }
     this.source_ = null
   }
 
@@ -11,15 +11,20 @@ class SseListener {
     this.subscribers_.log.forEach(cb => cb(event.data))
   }
 
-  handleEvent(event) {
-    this.subscribers_.event.forEach(cb => cb(event.data))
+  handleAccess(event) {
+    this.subscribers_.access.forEach(cb => cb(event.data))
+  }
+
+  handleAudit(event) {
+    this.subscribers_.audit.forEach(cb => cb(event.data))
   }
 
   subscribe(path, cb) {
     if (this.source_ === null) {
       this.source_ = new EventSource('/sse')
-      this.source_.addEventListener('log', () => this.handleLog(event))
-      this.source_.addEventListener('event', () => this.handleEvent(event))
+      this.source_.addEventListener('log', event => this.handleLog(event))
+      this.source_.addEventListener('access', event => this.handleAccess(event))
+      this.source_.addEventListener('audit', event => this.handleAudit(event))
       this.source_.onerror = () => {
         this.subscribers_.error.forEach(subCb => subCb(new Error('Разрыв соединения')))
       }
@@ -36,10 +41,14 @@ class SseListener {
   }
 
   unsubscribe(path, cb) {
-    this.subscribers_[path] = this.subscribers_[path].filter(item => item === cb)
+    const subs = this.subscribers_[path]
+    const length = subs.length
+    this.subscribers_[path] = subs.filter(item => item === cb)
 
-    if (this.subsCount_ === 1) {
-      this.subsCount_--
+    if (subs.length === length) { return }
+
+    this.subsCount_--
+    if (this.subsCount_ === 0) {
       this.source_.close()
       this.source_ = null
     }
