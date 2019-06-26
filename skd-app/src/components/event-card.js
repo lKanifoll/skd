@@ -3,9 +3,6 @@ import m from 'mithril'
 import ImageModel from '../models/image'
 import NoPhotoImage from '../../images/no-photo.jpg'
 
-const key = ['Время', 'Объект действия', 'Кто совершил']
-const value = ['time_string', 'href', 'author_link']
-
 export default class EventCard {
   constructor(vnode) {
     this.event_ = vnode.attrs.event
@@ -26,7 +23,7 @@ export default class EventCard {
   }
 
   setImage(image) {
-    const element = document.getElementById('event_image_container')
+    const element = document.getElementById(this.event_.uuid + '_event_image_container')
     if (!element) { return }
 
     if (!image) {
@@ -34,10 +31,11 @@ export default class EventCard {
       return
     }
 
-    const img = new Image
+    const img = new Image()
     img.src = image.image_data
     img.onload = () => {
-      const canvas = document.getElementById('event_image_canvas')
+      const canvas = document.getElementById(this.event_.uuid + '_event_image_canvas')
+      if (!canvas) { return }
       const ctx = canvas.getContext('2d')
       ctx.drawImage(img, 0, 0, 320, 240)
       m.render(element, m('img.card-img', { src: canvas.toDataURL() }))
@@ -46,7 +44,7 @@ export default class EventCard {
 
   loadData() {
     if (!this.event_.user_uuid) {
-      return m.render(document.getElementById('event_image_container'), null)
+      return m.render(document.getElementById(this.event_.uuid + '_event_image_container'), null)
     }
 
     ImageModel.load(this.event_.user_uuid)
@@ -61,10 +59,10 @@ export default class EventCard {
     if (!this.event_) { return }
 
     return m('event_card', [
-      m('canvas#event_image_canvas', { style: 'display: none;', width: 320, height: 240 }),
+      m(`canvas#${this.event_.uuid}_event_image_canvas`, { style: 'display: none;', width: 320, height: 240 }),
       m('.card.shadow', [
         m('.row.no-gutters.d-flex.align-items-center', { style: 'height: 240' } , [
-          m('.col-auto.mx-1#event_image_container'),
+          m(`.col-auto.mx-1#${this.event_.uuid}_event_image_container`),
           m('.col-auto', [
             m('.card-body', [
               m('h5.card-title.font-weight-bold', { class: this.event_.textClass_ }, this.event_.type.toLocaleUpperCase()),

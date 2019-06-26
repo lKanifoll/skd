@@ -8,7 +8,7 @@ export default class HomePageView {
     return m('home_page_view', [
       m(Navigation),
       m('br'),
-      m('.container', m(HomePage)),
+      m('.container-fluid', m(HomePage)),
       m('br')
     ])
   }
