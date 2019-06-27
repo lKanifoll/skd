@@ -22,9 +22,6 @@
 #include <thread>
 
 //-------------------------------------------------------------------------------------------------
-#define PDEBUG // printf
-
-//-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
 namespace Transport
@@ -77,7 +74,7 @@ public:
   {
     if (!(0x80 & packet.Header().ADDR))
     {
-      PDEBUG("Invalid most significant bit in an incoming packet address [%02X]\n", packet.Header().ADDR);
+      Message(ml::error, "Invalid most significant bit in an incoming packet address [%02X]\n", packet.Header().ADDR);
       return;
     }
 
@@ -88,7 +85,7 @@ public:
       if (packet.Header().CTRL.SQN == State.LastWriteHeader.CTRL.SQN)
       {
         State.LastWriteHeader = {};
-        PDEBUG("Last write packet reply is received\n");
+        Message(ml::trace, "Last write packet reply is received\n");
         IncomingReplyNotification();
       }
       else
@@ -214,7 +211,7 @@ public:
 protected:
   virtual void IncomingReplyNotification() override
   {
-    PDEBUG("IncomingReplyNotification()\n ");
+    Message(ml::trace, "IncomingReplyNotification()\n ");
     {
       std::lock_guard<std::mutex> lk(SyncData.CtrMutex);
       SyncData.RecvCounter++;
@@ -232,6 +229,7 @@ protected:
     {
       std::lock_guard<std::mutex> lk(SyncData.CtrMutex);
       SyncData.SendCounter++;
+      SyncData.OutputAddress = packet.Header().ADDR;
     }
     Writer::WriteDataEx(packet);
   }
@@ -256,6 +254,7 @@ protected:
 
   void BackgroundProcess()
   {
+    RootEntry::Instance()->SetThreadName("Hal:Transp:Sync");
     while (BackgroundThreadRun)
     {
       std::this_thread::sleep_for(std::chrono::milliseconds(SyncData.IncomingExceptionDelayMs));
@@ -286,7 +285,7 @@ protected:
           {
             SyncData.SendCounter = 0;
             SyncData.RecvCounter = 0;
-            PDEBUG("Send data timeout\n");
+            Message(ml::debug, "Send data timeout\n");
             WriteDataFailure();
           }
         }
@@ -296,7 +295,12 @@ protected:
 
   void WriteDataFailure()
   {
-    std::thread([&] { return Reader::RunExternalParser(Packet()); }).detach();
+    std::thread thread([&] {
+      Packet empty;
+      empty.Header().ADDR = SyncData.OutputAddress;
+      return Reader::RunExternalParser(std::move(empty));
+    });
+    thread.detach();
   }
 
 private:
@@ -317,6 +321,8 @@ private:
 
     int RwDelayTimeoutMs = 200;
     const int IncomingExceptionDelayMs = 50;
+
+    int OutputAddress;
   } SyncData;
 };
 } // namespace LiteSync
@@ -342,7 +348,7 @@ public:
 protected:
   virtual void IncomingReplyNotification() override
   {
-    PDEBUG("IncomingReplyNotification()\n ");
+    Message(ml::trace, "IncomingReplyNotification()\n ");
     {
       std::lock_guard<std::mutex> lk(SyncData.CondMutex);
       SyncData.WriteComplete = true;
@@ -363,6 +369,7 @@ protected:
       std::lock_guard<std::mutex> lk(SyncData.CondMutex);
       SyncData.StartWrite = true;
       SyncData.WriteComplete = false;
+      SyncData.OutputAddress = packet.Header().ADDR;
     }
     SyncData.Cond.notify_all();
     Writer::WriteDataEx(packet);
@@ -389,6 +396,7 @@ protected:
 
   void BackgroundProcess()
   {
+    RootEntry::Instance()->SetThreadName("Hal:Transp:Sync");
     while (BackgroundThreadRun)
     {
       ConditionalWait([&] { return !BackgroundThreadRun || SyncData.StartWrite; });
@@ -417,7 +425,12 @@ protected:
 
   void WriteDataFailure()
   {
-    std::thread([&] { return Reader::RunExternalParser(Packet()); }).detach();
+    std::thread thread([&] {
+      Packet empty;
+      empty.Header().ADDR = SyncData.OutputAddress;
+      return Reader::RunExternalParser(std::move(empty));
+    });
+    thread.detach();
   }
 
 private:
@@ -439,6 +452,8 @@ private:
 
     int RwDelayTimeoutMs = 200;
     const int IncomingExceptionDelayMs = 20;
+
+    int OutputAddress;
   } SyncData;
 };
 } // namespace HardSync

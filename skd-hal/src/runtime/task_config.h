@@ -12,6 +12,7 @@
 #include "advanced/entry_point.hpp"
 
 #include <string>
+#include <thread>
 #include <vector>
 
 //-------------------------------------------------------------------------------------------------
@@ -31,6 +32,7 @@ public:
   int PrintAboutInfo() const;
 
   int SetThreadName(const std::string& name) const;
+  int SetThreadName(std::thread& t, const std::string& name) const;
 
   int TaskOn() const
   {
@@ -40,6 +42,17 @@ public:
   {
     return (-1 == DaemonMode) ? 1 : 0;
   }
+
+  enum class MessageLevel
+  {
+    trace = 4,
+    debug = 3,
+    info = 2,
+    warning = 1,
+    error = 0
+  };
+
+  bool Message(MessageLevel level, const char* fmt = nullptr, ...) const;
 
   struct UserConfigValues;
   const struct UserConfigValues& Settings() const
@@ -51,6 +64,7 @@ private:
   TaskConfig() = default;
   ~TaskConfig() = default;
 
+  int CheckAndLockProcess() const;
   int SwitchToDaemonMode() const;
   int SetRuntimeLimit(size_t type, size_t value) const;
   int SetStackSizeLimit(size_t value) const;
@@ -62,6 +76,7 @@ private:
   size_t StackSizeLimit = 0;
   size_t VirtualMemoryLimit = 0;
   size_t NumberOfFilesLimit = 0;
+  size_t VerboseLevel = 0;
 
   int DaemonMode = 0;
   int TaskOnFlag = 1;
@@ -69,9 +84,16 @@ private:
   struct UserConfigValues
   {
     std::string MainConfigFile = "config.json";
+    std::string VendorsConfigFile = "vendors-config.json";
     std::string MachineId = "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1";
-    size_t NumberOfCommandRetries = 5;
+    std::string MkdFirmwareDecoder = "";
+    std::string Locale = "eng";
+    size_t ChannelId = 1;
+    size_t NumberOfCommandRetries = 2;
     size_t Stats = 0;
+    size_t PollZeroDevice = 1;
+    size_t OsdpBusTimeoutMs = 0;
+    size_t OsdpBusBaudrate = 0;
   } UserConfig;
 
   friend class EntryPoint<TaskConfig>;
@@ -79,5 +101,12 @@ private:
 
 //-------------------------------------------------------------------------------------------------
 using RootEntry = EntryPoint<TaskConfig>;
+using ml = TaskConfig::MessageLevel;
+
+//-------------------------------------------------------------------------------------------------
+template <typename... Args> bool Message(ml level, Args&&... args)
+{
+  return RootEntry::Instance()->Message(level, std::forward<Args>(args)...);
+}
 
 //-------------------------------------------------------------------------------------------------

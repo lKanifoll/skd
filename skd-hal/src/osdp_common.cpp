@@ -7,8 +7,10 @@
  */
 //-------------------------------------------------------------------------------------------------
 #include "osdp_common.h"
+#include "runtime/task_config.h"
 
 #include <chrono>
+#include <fstream>
 
 #include <cstdio>
 
@@ -92,18 +94,31 @@ int CheckPacketIntegrity(const void* data, size_t size)
 }
 
 //-------------------------------------------------------------------------------------------------
-int IsValidPacketHeader(const void* data)
+bool IsValidPacketHeader(const void* data)
 {
   const PacketHeader* head = reinterpret_cast<const PacketHeader*>(data);
 
   if (head->LEN > MaxPacketSize)
-    return 1;
+    return false;
   if (head->LEN < MinPacketSize)
-    return 1;
+    return false;
   if (head->SOM != PacketMarker)
-    return 1;
+    return false;
 
-  return 0;
+  return true;
+}
+
+//-------------------------------------------------------------------------------------------------
+bool IsValidAnswer(const Packet& packet)
+{
+  if (!packet)
+    return false;
+  if (RepType::NAK == static_cast<RepType>(packet.REPLY()))
+    return false;
+  if (RepType::BUSY == static_cast<RepType>(packet.REPLY()))
+    return false;
+
+  return true;
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -120,6 +135,39 @@ uint64_t GetTimestampMs()
   using u64ms = std::chrono::duration<uint64_t, std::milli>;
   u64ms ms = std::chrono::duration_cast<u64ms>(std::chrono::system_clock::now().time_since_epoch());
   return ms.count();
+}
+
+//-------------------------------------------------------------------------------------------------
+std::string GetUuid()
+{
+  std::ifstream stream("/proc/sys/kernel/random/uuid", std::ios::in | std::ios::binary);
+  std::string uuid;
+  stream >> uuid;
+  return uuid;
+}
+
+//-------------------------------------------------------------------------------------------------
+int GetDeviceAddressByString(const std::string& addr)
+{
+  try
+  {
+    const std::string prefix = "/" + std::to_string(RootEntry::Instance()->Settings().ChannelId) + "/";
+    if (0 == addr.find(prefix))
+    {
+      return std::stoi(addr.substr(prefix.size()));
+    }
+  }
+  catch (std::exception&)
+  {
+    ;
+  }
+  return -1;
+}
+
+//-------------------------------------------------------------------------------------------------
+std::string MakeDeviceAddressString(int addr)
+{
+  return "/" + std::to_string(RootEntry::Instance()->Settings().ChannelId) + "/" + std::to_string(addr);
 }
 
 //-------------------------------------------------------------------------------------------------

@@ -19,9 +19,6 @@
 #include <cstring>
 
 //-------------------------------------------------------------------------------------------------
-#define PDEBUG // printf
-
-//-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
 namespace Command
@@ -65,13 +62,13 @@ public:
   {
     if (!packet)
     {
-      PDEBUG("PD Reply timeout\n");
+      Message(ml::trace, "PD Reply timeout\n");
       return RunExternalParser(std::move(packet));
     }
 
     if (packet.CtrlPrms().OutOfFlow)
     {
-      PDEBUG("Out-of-flow packet\n");
+      Message(ml::trace, "Out-of-flow packet\n");
       return RunExternalParser(std::move(packet));
     }
 
@@ -81,21 +78,15 @@ public:
 
     if (0 != CheckIfValidReplyCode(static_cast<CmdType>(CMND), static_cast<RepType>(REPLY)))
     {
-      printf("Invalid reply code [%02X -> %02X]:\n", CMND, REPLY);
-      packet.print();
-      return RunExternalParser(Packet());
+      if (Message(ml::warning, "Invalid reply code [%02X -> %02X]:\n", CMND, REPLY))
+        packet.print();
+
+      Packet empty;
+      empty.Header().ADDR = packet.Header().ADDR;
+      return RunExternalParser(std::move(empty));
     }
 
-    switch (static_cast<RepType>(REPLY))
-    {
-    case RepType::NAK:
-    case RepType::BUSY:
-      printf("Bad reply:\n");
-      packet.print();
-      return RunExternalParser(Packet());
-    default:
-      return RunExternalParser(std::move(packet));
-    }
+    return RunExternalParser(std::move(packet));
   }
 
   void BindExternalParser(const std::function<void(Packet&& dref)>& callback)
@@ -138,6 +129,15 @@ protected:
     {CmdType::ABORT,    {RepType::NAK, RepType::BUSY, RepType::ACK}},
     {CmdType::MAXREPLY, {RepType::NAK, RepType::BUSY, RepType::ACK}},
     {CmdType::MFG,      {RepType::NAK, RepType::BUSY, RepType::ACK, RepType::MFGREP}},
+
+    // Unspecified commands
+    {CmdType::KIRILLOV_APP_TO_BOOT,  {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::KIRILLOV_BOOT_VER,     {RepType::NAK, RepType::BUSY, RepType::KIRILLOV_BOOT_VER}},
+    {CmdType::KIRILLOV_BOOT_TO_APP,  {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::KIRILLOV_BOOT_RESET,   {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::KIRILLOV_BOOT_ERASE,   {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::KIRILLOV_BOOT_FW_START,{RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::KIRILLOV_BOOT_FW_NEXT, {RepType::NAK, RepType::BUSY, RepType::ACK}},
   };
   // clang-format on
 
@@ -152,9 +152,16 @@ protected:
       {
         return 0;
       }
+      Message(ml::warning, "The accordance is not found [%02X <-> %02X]\n", static_cast<int>(cCode),
+              static_cast<int>(rCode));
     }
-
-    PDEBUG("The accordance is not found [%02X <-> %02X]\n", static_cast<int>(cCode), static_cast<int>(rCode));
+    else
+    {
+      Message(ml::error,
+              "The accordance is not found [%02X <-> %02X] because output command's type is not registered\n",
+              static_cast<int>(cCode), static_cast<int>(rCode));
+      return 1;
+    }
     return 1;
   }
 
@@ -166,7 +173,7 @@ private:
 
 private:
   std::function<void(Packet&& dref)> ExternalParserCallback = nullptr;
-};
+}; // namespace Command
 
 //-------------------------------------------------------------------------------------------------
 class Writer : protected virtual Base

@@ -12,6 +12,7 @@
 #include "osdp_application.hpp"
 #include "osdp_command.hpp"
 #include "osdp_link.hpp"
+#include "osdp_service.hpp"
 #include "osdp_transport.hpp"
 #include "serial_port.hpp"
 
@@ -21,128 +22,195 @@
 #include <type_traits>
 
 //-------------------------------------------------------------------------------------------------
+void UpdateStatistics(const Osdp::Packet& packet);
+
+//-------------------------------------------------------------------------------------------------
 int main(int argc, char** argv)
 {
-  // Start the program initialization
+  /* Start the program initialization
+   */
   RootEntry::Instance()->ParseInputArgs(argc, argv);
   RootEntry::Instance()->CheckInputArgs();
   RootEntry::Instance()->PrintAboutInfo();
   RootEntry::Instance()->ApplyInputArgs();
 
+  /* Read the config file
+   */
   std::ifstream ConfigFile(RootEntry::Instance()->Settings().MainConfigFile);
-
   Json::Reader jsonReader;
-  Json::Value jsonValue;
-  jsonReader.parse(ConfigFile, jsonValue);
+  Json::Value jsonConfig;
+  jsonReader.parse(ConfigFile, jsonConfig);
 
-  Json::Value jsonSPConfValue = jsonValue.get("serialPort", Json::Value());
+  /* Select the used channel
+   */
+  const std::string channelName = "channel." + std::to_string(RootEntry::Instance()->Settings().ChannelId);
+  Json::Value jsonChannelConfig = jsonConfig.get(channelName.c_str(), Json::Value());
+
+  /* Create the list of OSDP devices
+   */
+  DevicePollEnumerator DevicePollEnum;
+  DevicePollEnum.Init();
+  if (DevicePollEnum.Empty())
+  {
+    Message(ml::error, "Not found any device in the configuration\n");
+    exit(1);
+  }
+
+  /* Init serial port
+   */
+  Json::Value jsonSerialPortConfig = jsonChannelConfig.get("serialPort", Json::Value());
 
   constexpr size_t spInputBuffer = Osdp::MaxPacketSize * 2;
   constexpr size_t trInputBuffer = Osdp::MaxPacketSize * 4;
 
   SerialPort<spInputBuffer> SerialPortInst;
-  if (0 == SerialPortInst.Start(jsonSPConfValue))
+  if (0 != SerialPortInst.Start(jsonSerialPortConfig))
   {
-    Osdp::Link::Reader<trInputBuffer> OsdpLinkReader;
-    Osdp::Link::Writer OsdpLinkWriter;
+    Message(ml::error, "Serial port configuration failed\n");
+    exit(1);
+  }
 
-    Osdp::BindInput(SerialPortInst, OsdpLinkReader);
-    Osdp::BindOutput(OsdpLinkWriter, SerialPortInst);
+  /* Init OSDP protocol layers
+   */
+  Osdp::Link::Reader<trInputBuffer> OsdpLinkLayerReader;
+  Osdp::Link::Writer OsdpLinkLayerWriter;
+  Osdp::BindInput(SerialPortInst, OsdpLinkLayerReader);
+  Osdp::BindOutput(OsdpLinkLayerWriter, SerialPortInst);
 
-    Osdp::Transport::Common OsdpTransportCommon;
-    Osdp::Transport::Reader& OsdpTransportReader = OsdpTransportCommon;
-    Osdp::Transport::Writer& OsdpTransportWriter = OsdpTransportCommon;
+  Osdp::Transport::Common OsdpTransportLayer;
+  Osdp::BindInput(OsdpLinkLayerReader, OsdpTransportLayer);
+  Osdp::BindOutput(OsdpTransportLayer, OsdpLinkLayerWriter);
 
-    Osdp::BindInput(OsdpLinkReader, OsdpTransportReader);
-    Osdp::BindOutput(OsdpTransportWriter, OsdpLinkWriter);
+  Osdp::Command::Common OsdpCommandLayer;
+  Osdp::BindInput(OsdpTransportLayer, OsdpCommandLayer);
+  Osdp::BindOutput(OsdpCommandLayer, OsdpTransportLayer);
 
-    Osdp::Command::Common OsdpCommandCommon;
-    Osdp::Command::Reader& OsdpCommandReader = OsdpCommandCommon;
-    Osdp::Command::Writer& OsdpCommandWriter = OsdpCommandCommon;
+  Osdp::Application::Common OsdpApplicationLayer;
+  Osdp::BindInput(OsdpCommandLayer, OsdpApplicationLayer);
+  Osdp::BindOutput(OsdpApplicationLayer, OsdpCommandLayer);
 
-    Osdp::BindInput(OsdpTransportReader, OsdpCommandReader);
-    Osdp::BindOutput(OsdpCommandWriter, OsdpTransportWriter);
+  Osdp::Service::Common OsdpServiceLayer;
+  Osdp::BindInput(OsdpApplicationLayer, OsdpServiceLayer);
+  Osdp::BindOutput(OsdpServiceLayer, OsdpApplicationLayer);
 
-    Osdp::Application::Common OsdpApplicationCommon;
-    Osdp::Application::Reader& OsdpApplicationReader = OsdpApplicationCommon;
-    Osdp::Application::Writer& OsdpApplicationWriter = OsdpApplicationCommon;
+  auto& OsdpTopLayerReader = OsdpServiceLayer;
+  auto& OsdpTopLayerWriter = OsdpServiceLayer;
 
-    Osdp::BindInput(OsdpCommandReader, OsdpApplicationReader);
-    Osdp::BindOutput(OsdpApplicationWriter, OsdpCommandWriter);
+  DeviceSearchEnumerator DeviceSearchEnum;
 
-    HwEnumerator DeviceList;
-    // DeviceList.Init(jsonValue.get("deviceList", Json::Value()));
-    DeviceList.Init();
+  const int MODE_POLL = 0;
+  const int MODE_SEARCH = 1;
+  int MODE = MODE_POLL;
 
-    if (DeviceList.Empty())
+  /* This function parses incoming OSDP packets and
+   * sends a POLL packet to the next OSDP device
+   */
+  OsdpTopLayerReader.BindExternalParser([&](Osdp::Packet&& packet) {
+    if (!RootEntry::Instance()->TaskOn())
+      return;
+
+    if (packet.CtrlPrms().OutOfFlow)
     {
-      fprintf(stderr, "Not found any device in the configuration\n");
-      exit(1);
+      packet.print();
+      Message(ml::trace, "An out-of-flow packed received\n");
+      return;
     }
 
-    Osdp::Packet OutputPacket;
-    OutputPacket.Header().ADDR = DeviceList.GetNextDevice().addr;
-    OutputPacket.Header().CTRL.CRC = 1;
-    OutputPacket += {0x60};
+    // Parse received packet
+    switch (MODE)
+    {
+    case MODE_SEARCH:
+    {
+      size_t delay = DeviceSearchEnum.GetCurrDevice().delay + RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
+      if (delay)
+        std::this_thread::sleep_for(std::chrono::milliseconds(delay));
 
-    /* This function parses incoming OSDP packets and
-     * sends a POLL packet to the next OSDP device
-     */
-    OsdpApplicationReader.BindExternalParser([&](Osdp::Packet&& packet) {
-      if (!RootEntry::Instance()->TaskOn())
-        return;
+      MODE = MODE_POLL;
 
-      if (!packet)
+      break;
+    }
+    case MODE_POLL:
+    default:
+    {
+      UpdateStatistics(packet);
+
+      size_t delay = DevicePollEnum.GetCurrDevice().delay + RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
+      if (delay)
+        std::this_thread::sleep_for(std::chrono::milliseconds(delay));
+
+      if (!DeviceSearchEnum.Empty())
+        MODE = MODE_SEARCH;
+
+      break;
+    }
+    }
+
+    // Send new packet
+    switch (MODE)
+    {
+    case MODE_SEARCH:
+    {
+      /* Send an ID packet to the next device
+       */
+      Osdp::Packet OutputPacket = DeviceSearchEnum.GetNextIdPacket();
+
+      if (OutputPacket)
       {
-        fprintf(stderr, "An empty packet received\n");
-      }
-      else
-      {
-        if (packet.CtrlPrms().OutOfFlow)
-        {
-          packet.print();
-          fprintf(stderr, "An out-of-flow packed received\n");
-          return;
-        }
-
-        if (RootEntry::Instance()->Settings().Stats)
-        {
-          size_t size = packet.size();
-          static long int bCtr, pCtr;
-          static float gtc = Osdp::GetTickCountMs() - 1;
-          float now = Osdp::GetTickCountMs();
-          fprintf(stderr, "%s%9lu /%9lu (%5lu /%5lu)",
-                  bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size,
-                  ++pCtr, (unsigned long)(bCtr / ((now - gtc) / 1000)), (unsigned long)(pCtr / ((now - gtc) / 1000)));
-        }
+        Message(ml::debug, "Search send %u\n", OutputPacket.Header().ADDR);
+        OsdpTopLayerWriter.WriteData(OutputPacket);
+        break;
       }
 
-      if (DeviceList.GetCurrDevice().delay)
-        std::this_thread::sleep_for(std::chrono::milliseconds(DeviceList.GetCurrDevice().delay));
-
+      MODE = MODE_POLL;
+      Message(ml::debug, "Switch to POLL mode\n");
+    }
+    case MODE_POLL:
+    default:
+    {
       /* Send a POLL packet to the next OSDP device in the hardware configuration
        */
-      OutputPacket.Header().ADDR = DeviceList.GetNextDevice().addr;
-      OsdpApplicationWriter.WriteData(OutputPacket);
-    });
+      Osdp::Packet OutputPacket = DevicePollEnum.GetNextPollPacket();
+      OsdpTopLayerWriter.WriteData(OutputPacket);
 
-    /* Send a POLL packet to the first OSDP device in the hardware configuration
-     */
-    OsdpApplicationWriter.WriteData(OutputPacket);
-
-    while (RootEntry::Instance()->TaskOn())
-    {
-      std::this_thread::sleep_for(std::chrono::seconds(1));
+      break;
     }
+    }
+  });
 
-    SerialPortInst.Stop();
-  }
-  else
+  /* Send a POLL packet to the first OSDP device in the hardware configuration
+   */
+  Osdp::Packet OutputPacket = DevicePollEnum.GetNextPollPacket();
+  OsdpTopLayerWriter.WriteData(OutputPacket);
+
+  while (RootEntry::Instance()->TaskOn())
   {
-    return 1;
+    std::this_thread::sleep_for(std::chrono::seconds(1));
   }
+
+  SerialPortInst.Stop();
 
   return 0;
+}
+
+//-------------------------------------------------------------------------------------------------
+void UpdateStatistics(const Osdp::Packet& packet)
+{
+  if (!packet)
+    return;
+
+  if (RootEntry::Instance()->Settings().Stats)
+  {
+    if (0 != packet.Header().ADDR)
+    {
+      size_t size = packet.size();
+      static long int bCtr, pCtr;
+      static float gtc = Osdp::GetTickCountMs() - 1;
+      float now = Osdp::GetTickCountMs();
+      fprintf(stderr, "%s%9lu /%9lu (%5lu /%5lu)",
+              bCtr ? "\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b" : "", bCtr += size,
+              ++pCtr, (unsigned long)(bCtr / ((now - gtc) / 1000)), (unsigned long)(pCtr / ((now - gtc) / 1000)));
+    }
+  }
 }
 
 //-------------------------------------------------------------------------------------------------

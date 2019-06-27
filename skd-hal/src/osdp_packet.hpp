@@ -50,6 +50,10 @@ public:
      *  when outcoming OSDP packet should be send without acknowledgement
      */
     bool OutOfFlow;
+
+    /* @brief The number of send packet retries
+     */
+    size_t RetryCounter;
   };
 
   struct _PacketHeader : public PacketHeader
@@ -134,7 +138,7 @@ public:
     return *this;
   }
 
-  inline explicit operator bool()
+  inline explicit operator bool() const
   {
     return std::string::size() > sizeof(_PacketHeader);
   }
@@ -166,7 +170,7 @@ public:
     return CtrlPrmsData;
   }
 
-  void print()
+  void print() const
   {
     for (unsigned char x : *this)
     {
@@ -215,27 +219,27 @@ public:
 class NotEncryptedPacket : public ProtectedPacket
 {
 public:
-  inline unsigned char CMND()
+  inline unsigned char CMND() const
   {
     return operator[](0);
   }
 
-  inline unsigned char REPLY()
+  inline unsigned char REPLY() const
   {
     return operator[](0);
   }
 
-  inline unsigned char DATA(size_t idx)
+  inline unsigned char DATA(size_t idx) const
   {
     return operator[](1 + idx);
   }
 
-  inline const unsigned char* DATA()
+  inline const unsigned char* DATA() const
   {
     return &operator[](1);
   }
 
-  inline size_t SizeofDATA()
+  inline size_t SizeofDATA() const
   {
     return std::string::size() - sizeof(_PacketHeader) - 1;
   }

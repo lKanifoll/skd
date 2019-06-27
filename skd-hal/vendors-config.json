@@ -1,0 +1,153 @@
+{
+  "vendors": [
+    {
+      "oui": "50:52:53",
+      "name": "PARSEC",
+      "devices": [
+        {
+          "model": 1,
+          "version": 4,
+          "name": "PNR-EH19",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              }
+            ]
+          }
+        },
+        {
+          "model": 2,
+          "version": 4,
+          "name": "PNR-EH26",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              }
+            ]
+          }
+        },
+        {
+          "model": 6,
+          "version": 4,
+          "name": "PNR-P19B",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              }
+            ]
+          }
+        },
+        {
+          "model": [
+            3,
+            4,
+            5,
+            7,
+            8
+          ],
+          "version": 4,
+          "name": "PNR-XXXXXX",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "oui": "00:00:00",
+      "name": "RUBEZH(DEMO)",
+      "devices": [
+        {
+          "model": 1,
+          "version": 0,
+          "name": "OSDP-Wiegand Converter(DEMO)",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader 1"
+              },
+              {
+                "address": "/reader/1",
+                "type": "reader",
+                "name": "Card Reader 2"
+              },
+              {
+                "address": "/lock/0",
+                "type": "lock",
+                "name": "Lock 1"
+              },
+              {
+                "address": "/lock/1",
+                "type": "lock",
+                "name": "Lock 2"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "oui": "40:F4:13",
+      "name": "RUBEZH",
+      "devices": [
+        {
+          "model": 0,
+          "version": 1,
+          "name": "Internal OSDP Proxy Controller",
+          "config": {
+            "subdevices": []
+          }
+        },
+        {
+          "model": 1,
+          "version": [
+            1,
+            2
+          ],
+          "name": "OSDP-Wiegand Converter",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader 1"
+              },
+              {
+                "address": "/reader/1",
+                "type": "reader",
+                "name": "Card Reader 2"
+              },
+              {
+                "address": "/lock/0",
+                "type": "lock",
+                "name": "Lock 1"
+              },
+              {
+                "address": "/lock/1",
+                "type": "lock",
+                "name": "Lock 2"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

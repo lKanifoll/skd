@@ -14,6 +14,7 @@
 #include <unistd.h>
 
 #include <csignal>
+#include <cstdarg>
 #include <cstring>
 
 #include <algorithm>
@@ -33,6 +34,10 @@
 //-------------------------------------------------------------------------------------------------
 #define _Q(x) #x
 #define __Q(x) _Q(x)
+
+//-------------------------------------------------------------------------------------------------
+/// Name of lock-file
+static const std::string LockFilename = "/var/run/skd_hal.pid";
 
 //-------------------------------------------------------------------------------------------------
 const char* TaskConfig::SoftwareVersion() const
@@ -57,29 +62,27 @@ const char* TaskConfig::Usage() const
           "The Hardware abstraction Layer for the Access Control System\n"
           "\n"
           "Options:\n"
-          HELP_STR("-c, --config FILENAME")
-          HELP_STR("           set configuration file name [def: config.json]")
-          HELP_STR("-I, --id MACHINE_ID")
-          HELP_STR("           set machine id [def: 221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1]")
-          HELP_STR("-r, --retries NUM")
-          HELP_STR("           set max number of command retries [def: 5]")
-          HELP_STR("--stats")
-          HELP_STR("           print statistics")
-          "\n" 
+          HELP_STR("-c, --config FILENAME         set configuration file name [def: config.json]")
+          HELP_STR("-V, --vendors-config FILENAME set vendors configuration file name [def: vendors-config.json]")
+          HELP_STR("-I, --id MACHINE_ID           set machine id [def: 221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1]")
+          HELP_STR("-C, --ch CHANNEL_ID           set logical channel id [def: 1]")
+          HELP_STR("-r, --retries NUM             set max number of command retries [def: 2]")
+          HELP_STR("-t, --bus-timeout MS          set OSDP bus timeout, ms [def: 0]")
+          HELP_STR("-b, --bus-baudrate BAUDRATE   set OSDP bus baudrate")
+          HELP_STR("-z, --disable-zero-device     disable polling for on-board STM32")
+          HELP_STR("    --mkd-fw-dec FILENAME     set MKD firmware package decoder")
+          HELP_STR("    --locale LANG             set locale settings (eng, rus) [def: eng]")
+          HELP_STR("    --stats                   print statistics")
+          "\n"
           "Advanced options:\n"
-          HELP_STR("-d, --as-daemon")
-          HELP_STR("           run in daemon mode") 
-          HELP_STR("-s, --stack-size SIZE") 
-          HELP_STR("           set size of stack in bytes") 
-          HELP_STR("-m, --mem-limit SIZE") 
-          HELP_STR("           set virtual memory limit in bytes") 
-          HELP_STR("-n, --num-files NUM") 
-          HELP_STR("           set maximum number of open files") 
-          HELP_STR("-h, --help") 
-          HELP_STR("           print this help") 
-          HELP_STR("-i, --info")
-          HELP_STR("           about the program") 
-          HELP_STR("-v         print version")
+          HELP_STR("-d, --as-daemon               run in daemon mode") 
+          HELP_STR("-s, --stack-size SIZE         set size of stack in bytes") 
+          HELP_STR("-m, --mem-limit SIZE          set virtual memory limit in bytes") 
+          HELP_STR("-n, --num-files NUM           set maximum number of open files") 
+          HELP_STR("    --verbose LVL             set verbosity level [def: 0]") 
+          HELP_STR("-h, --help                    print this help") 
+          HELP_STR("-i, --info                    about the program") 
+          HELP_STR("-v                            print version")
           "";
   // clang-format on
 #undef HELP_STR
@@ -150,6 +153,9 @@ void TaskConfig::SignalHandler(int sig)
   case SIGINT:
     printf("SIGINT signal\n");
     RootEntry::Instance()->TaskOnFlag = 0;
+    static int intCnt;
+    if (++intCnt > 2)
+      exit(0);
     break;
   case SIGHUP:
     printf("SIGNUP signal\n");
@@ -166,9 +172,36 @@ void TaskConfig::SignalHandler(int sig)
 }
 
 //-------------------------------------------------------------------------------------------------
-/**
- *
- */
+int TaskConfig::CheckAndLockProcess() const
+{
+  std::string lockfile = LockFilename + "." + std::to_string(RootEntry::Instance()->Settings().ChannelId);
+
+  int lockFd = open(lockfile.c_str(), O_RDWR | O_CREAT, 0640);
+  if (lockFd >= 0)
+  {
+    if (lockf(lockFd, F_TLOCK, 0) < 0)
+    {
+      char pidStr[10];
+      size_t res = read(lockFd, pidStr, sizeof(pidStr)); // Read PID from lockfile
+      int pid_val = 0;
+      sscanf(pidStr, "%d", &pid_val);
+      return pid_val;
+    }
+    else
+    {
+      char pidStr[10];
+      snprintf(pidStr, sizeof(pidStr), "%d\n", getpid());
+      size_t res = write(lockFd, pidStr, strlen(pidStr)); // Write PID to lockfile
+    }
+  }
+  else
+  {
+    printf("Can't create lock file\n");
+  }
+  return 0;
+}
+
+//-------------------------------------------------------------------------------------------------
 int TaskConfig::SwitchToDaemonMode() const
 {
   if (int pid = fork())
@@ -201,6 +234,8 @@ int TaskConfig::SwitchToDaemonMode() const
 
     // 5. Working directory
     // 6. Lockfile
+    CheckAndLockProcess();
+
     // 7. Signals
     // 8. Logging
   }
@@ -264,21 +299,53 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     {
       this->NumberOfFilesLimit = nonull_int(argvs[i + 1]);
     }
+    else if ("--verbose" == argvs[i])
+    {
+      this->VerboseLevel = nonull_int(argvs[i + 1]);
+    }
     else if ("-c" == argvs[i] || "--config" == argvs[i])
     {
       this->UserConfig.MainConfigFile = argvs[i + 1];
+    }
+    else if ("-V" == argvs[i] || "--vendors-config" == argvs[i])
+    {
+      this->UserConfig.VendorsConfigFile = argvs[i + 1];
     }
     else if ("-I" == argvs[i] || "--id" == argvs[i])
     {
       this->UserConfig.MachineId = argvs[i + 1];
     }
+    else if ("-C" == argvs[i] || "--ch" == argvs[i])
+    {
+      this->UserConfig.ChannelId = nonull_int(argvs[i + 1]);
+    }
     else if ("-r" == argvs[i] || "--retries" == argvs[i])
     {
       this->UserConfig.NumberOfCommandRetries = nonull_int(argvs[i + 1]);
     }
-    else if ("--stat" == argvs[i])
+    else if ("-z" == argvs[i] || "--disable-zero-device" == argvs[i])
+    {
+      this->UserConfig.PollZeroDevice = 0;
+    }
+    else if ("-t" == argvs[i] || "--bus-timeout" == argvs[i])
+    {
+      this->UserConfig.OsdpBusTimeoutMs = nonull_int(argvs[i + 1]);
+    }
+    else if ("-b" == argvs[i] || "--bus-baudrate" == argvs[i])
+    {
+      this->UserConfig.OsdpBusBaudrate = nonull_int(argvs[i + 1]);
+    }
+    else if ("--stats" == argvs[i])
     {
       this->UserConfig.Stats = 1;
+    }
+    else if ("--mkd-fw-dec" == argvs[i])
+    {
+      this->UserConfig.MkdFirmwareDecoder = argvs[i + 1];
+    }
+    else if ("--locale" == argvs[i])
+    {
+      this->UserConfig.Locale = argvs[i + 1];
     }
   }
 
@@ -288,7 +355,14 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
 //-------------------------------------------------------------------------------------------------
 int TaskConfig::CheckInputArgs() const
 {
-  if (!this->UserConfig.MainConfigFile.size() || !std::ifstream(this->UserConfig.MainConfigFile.c_str()).good())
+  if (CheckAndLockProcess())
+  {
+    printf("Process is already running.\n");
+    printf("Maybe you need to use --ch option to change logical channel id\n");
+    exit(0);
+  }
+
+  if (!this->UserConfig.MainConfigFile.size() || !std::ifstream(this->UserConfig.MainConfigFile).good())
   {
     printf("Configuration file not found\n");
     exit(1);
@@ -322,7 +396,7 @@ int TaskConfig::ApplyInputArgs()
   signal(SIGHUP, TaskConfig::SignalHandler);  // Hangup signal
   signal(SIGABRT, TaskConfig::SignalHandler); // Abort signal
   signal(SIGTERM, TaskConfig::SignalHandler); // Software termination signal
-  signal(SIGCHLD, SIG_IGN);                   // Ignore child terminate signals
+  // signal(SIGCHLD, SIG_IGN);                   // Ignore child terminate signals
 
   return 0;
 }
@@ -338,6 +412,29 @@ int TaskConfig::PrintAboutInfo() const
 int TaskConfig::SetThreadName(const std::string& name) const
 {
   return pthread_setname_np(pthread_self(), name.c_str());
+}
+
+//-------------------------------------------------------------------------------------------------
+int TaskConfig::SetThreadName(std::thread& t, const std::string& name) const
+{
+  return pthread_setname_np(t.native_handle(), name.c_str());
+}
+
+//-------------------------------------------------------------------------------------------------
+bool TaskConfig::Message(MessageLevel level, const char* fmt, ...) const
+{
+  if (static_cast<size_t>(level) > VerboseLevel)
+    return false;
+
+  if (fmt)
+  {
+    va_list args;
+    va_start(args, fmt);
+    vfprintf(stdout, fmt, args);
+    va_end(args);
+  }
+
+  return true;
 }
 
 //-------------------------------------------------------------------------------------------------

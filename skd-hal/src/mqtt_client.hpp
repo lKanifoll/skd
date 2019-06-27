@@ -9,6 +9,8 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
+#include "runtime/task_config.h"
+
 #include <jsoncpp/json/json.h>
 #include <mosquittopp.h>
 
@@ -18,23 +20,37 @@
 #include <cstdio>
 
 //-------------------------------------------------------------------------------------------------
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+//-------------------------------------------------------------------------------------------------
 class MqttClient : public mosqpp::mosquittopp
 {
 public:
-  MqttClient()
-    : mosquittopp()
+  MqttClient(const std::string& id = "", bool localAsync = false)
+    : mosquittopp(id.c_str())
+    , IsLocalAsyncMode(localAsync)
   {
     mosqpp::lib_init();
+    if (IsLocalAsyncMode)
+    {
+      connect_async("127.0.0.1");
+      loop_start();
+    }
   }
 
   virtual ~MqttClient()
   {
-    mosqpp::lib_cleanup();
+    if (IsLocalAsyncMode)
+    {
+      loop_stop(true);
+    }
+    // mosqpp::lib_cleanup();
   }
 
   void on_connect(int rc) override
   {
-    printf("mqtt on_connect\n");
+    RootEntry::Instance()->SetThreadName("Hal:Mqtt");
+    Message(ml::debug, "mqtt on_connect\n");
     if (rc == 0)
     {
       IsConnected = true;
@@ -58,20 +74,20 @@ public:
       jsonReader.parse(reinterpret_cast<char*>(message->payload),
                        reinterpret_cast<char*>(message->payload) + message->payloadlen, jsonValue);
 
-      printf("mqtt on_message [topic = %s]\n", message->topic);
+      Message(ml::debug, "mqtt on_message [topic = %s]\n", message->topic);
 
       if (OnMessageCallback)
         OnMessageCallback(message->topic, jsonValue);
     }
     catch (std::exception& e)
     {
-      printf("[%s] error: %s\n", __func__, e.what());
+      Message(ml::error, "[%s] error: %s\n", __func__, e.what());
     }
   }
 
   void on_subscribe(int mid, int qos_count, const int* granted_qos) override
   {
-    printf("mqtt on_subscribe\n");
+    Message(ml::debug, "mqtt on_subscribe\n");
   }
 
 public:
@@ -80,6 +96,7 @@ public:
 
 private:
   bool IsConnected = false;
+  bool IsLocalAsyncMode = false;
 };
 
 //-------------------------------------------------------------------------------------------------

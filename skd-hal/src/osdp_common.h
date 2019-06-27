@@ -12,6 +12,7 @@
 #include "osdp_packet.hpp"
 
 #include <functional>
+#include <string>
 #include <type_traits>
 
 #include <cstdint>
@@ -24,10 +25,15 @@ uint8_t CalculatePacketChecksum(const void* data, size_t size);
 uint16_t CalculatePacketCrc16(const void* data, size_t size);
 
 int CheckPacketIntegrity(const void* data, size_t size);
-int IsValidPacketHeader(const void* data);
+bool IsValidPacketHeader(const void* data);
+bool IsValidAnswer(const Packet& packet);
 
 uint64_t GetTickCountMs();
 uint64_t GetTimestampMs();
+std::string GetUuid();
+
+int GetDeviceAddressByString(const std::string& addr);
+std::string MakeDeviceAddressString(int addr);
 
 //-------------------------------------------------------------------------------------------------
 constexpr uint8_t PacketMarker = 0x53;
@@ -63,6 +69,15 @@ enum class CmdType : unsigned char
   ABORT = 0x7A,    /// @brief Stop Multi Part Message
   MAXREPLY = 0x7B, /// @brief Maximum Acceptable Reply Size
   MFG = 0x80,      /// @brief Manufacturer Specific Command
+
+  // Unspecified commands
+  KIRILLOV_APP_TO_BOOT = 0xEE,   /// @brief Unspecified command. Switch to the bootloader
+  KIRILLOV_BOOT_VER = 0x01,      /// @brief Unspecified command. Get bootloader version
+  KIRILLOV_BOOT_TO_APP = 0x02,   /// @brief Unspecified command. Switch to the application
+  KIRILLOV_BOOT_RESET = 0x03,    /// @brief Unspecified command. Software reset
+  KIRILLOV_BOOT_ERASE = 0x06,    /// @brief Unspecified command. Erase memory
+  KIRILLOV_BOOT_FW_START = 0x09, /// @brief Unspecified command. Start update
+  KIRILLOV_BOOT_FW_NEXT = 0x0A,  /// @brief Unspecified command. Continue update
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -89,6 +104,35 @@ enum class RepType : unsigned char
   BUSY = 0x79,      /// @brief PD is Busy reply
   MFGREP = 0x90,    /// @brief Manufacturer Specific Reply
   XRD = 0xB1,       /// @brief Application Specific Message
+
+  // Unspecified replies
+  KIRILLOV_BOOT_VER = 0x01, /// @brief Unspecified reply. Bootloader version
+};
+
+//-------------------------------------------------------------------------------------------------
+/* @brief Watching POLL requests and allow replace their by other requests
+ */
+class PollWatcher
+{
+public:
+  bool Check(int addr, int period)
+  {
+    if (addr < MaxAddrValue && ++PollCtr[addr] > period)
+    {
+      PollCtr[addr] = 0;
+      return true;
+    }
+    return false;
+  }
+
+  void Reset(int addr)
+  {
+    PollCtr[addr] = 0;
+  }
+
+private:
+  const size_t MaxAddrValue = 0x7F;
+  int PollCtr[0x7F /*MaxAddrValue*/] = {};
 };
 
 //-------------------------------------------------------------------------------------------------
