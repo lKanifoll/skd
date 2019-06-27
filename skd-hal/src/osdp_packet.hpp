@@ -45,13 +45,14 @@ class BasePacket : protected std::string
 public:
   struct ControlParameters
   {
-    /* @brief No flow control attribute
+    /**
+     * @brief No flow control attribute
      * @details It is true, when an incoming OSDP packet is not a reply on the last send packet or
      *  when outcoming OSDP packet should be send without acknowledgement
      */
     bool OutOfFlow;
 
-    /* @brief The number of send packet retries
+    /** @brief The number of send packet retries
      */
     size_t RetryCounter;
   };
@@ -67,7 +68,7 @@ public:
   static_assert(std::is_trivially_copyable<_PacketHeader>::value, "Potential logic error");
 
 public:
-  /* @brief Reserve memory and init the packet header
+  /** @brief Reserve memory and init the packet header
    */
   BasePacket()
   {
@@ -110,13 +111,13 @@ public:
 
   ~BasePacket() = default;
 
-  /* @brief Enable base class methods
+  /** @brief Enable base class methods
    */
   using std::string::append;
   using std::string::size;
   using std::string::operator+=;
 
-  /* @brief Replace the packet contents from an external byte array
+  /** @brief Replace the packet contents from an external byte array
    */
   BasePacket& assign(const char* data, size_t size, bool withHeader = false)
   {

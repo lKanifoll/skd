@@ -15,7 +15,6 @@
 
 #include <string>
 #include <unordered_map>
-#include <vector>
 
 //-------------------------------------------------------------------------------------------------
 namespace locale
@@ -140,7 +139,7 @@ private:
   const char* Rus;
   std::unordered_map<std::string, Message> Dictionary;
   Lang CurrLang = Lang::Eng;
-}; // namespace locale
+};
 
 //-------------------------------------------------------------------------------------------------
 inline const char* formatter(const char* str)

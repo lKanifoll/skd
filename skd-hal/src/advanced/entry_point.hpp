@@ -15,7 +15,7 @@
 /**
  * @brief Advanced functionality
  */
-inline namespace Advanded
+inline namespace Advanced
 {
 
 /**
@@ -50,6 +50,6 @@ private:
   _Type Base;
 };
 
-} // namespace Advanded
+} // namespace Advanced
 
 //-------------------------------------------------------------------------------------------------

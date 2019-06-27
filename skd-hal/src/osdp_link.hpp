@@ -52,7 +52,7 @@ private:
     size_t shift;
   };
 
-  /* @brief Lookup first potential OSDP packet header
+  /** @brief Lookup first potential OSDP packet header
    */
   LookupResult ValidPacketHeaderLookup(const char* data, size_t size)
   {
@@ -89,7 +89,7 @@ private:
     return {0, size};
   }
 
-  /* @brief Lookup first valid OSDP packet
+  /** @brief Lookup first valid OSDP packet
    */
   LookupResult ValidPacketLookup(const char* data, size_t size, int recurseCtr = 0)
   {

@@ -16,7 +16,7 @@
 #include <cstdint>
 
 //-------------------------------------------------------------------------------------------------
-/* @brief Vendor-specific functions
+/** @brief Vendor-specific functions
  */
 namespace Vendors
 {

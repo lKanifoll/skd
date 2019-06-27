@@ -41,7 +41,7 @@ constexpr size_t MinPacketSize = 7;
 constexpr size_t MaxPacketSize = 1440;
 
 //-------------------------------------------------------------------------------------------------
-/* @brief OSDP commands code numbers
+/** @brief OSDP commands code numbers
  */
 enum class CmdType : unsigned char
 {
@@ -81,7 +81,7 @@ enum class CmdType : unsigned char
 };
 
 //-------------------------------------------------------------------------------------------------
-/* @brief OSDP replies code numbers
+/** @brief OSDP replies code numbers
  */
 enum class RepType : unsigned char
 {
@@ -110,7 +110,7 @@ enum class RepType : unsigned char
 };
 
 //-------------------------------------------------------------------------------------------------
-/* @brief Watching POLL requests and allow replace their by other requests
+/** @brief Watching POLL requests and allow replace their by other requests
  */
 class PollWatcher
 {

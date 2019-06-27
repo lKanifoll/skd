@@ -286,7 +286,7 @@ private:
   bool CmdUpdateFirmware(const std::string& filename)
   {
     size_t StartProgress = Status.Progress;
-    size_t StopProgress = 90;
+    size_t StopProgress = 95;
 
     auto filesize = [](const std::string& filename) -> size_t {
       std::ifstream in(filename, std::ifstream::ate | std::ifstream::binary);
