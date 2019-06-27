@@ -126,7 +126,7 @@ export default class HomePage {
     if (!element) { return }
 
     const access = []
-    for (let i = 0; access.length <= 5 && i < events.length; ++i) {
+    for (let i = 0; access.length < 5 && i < events.length; ++i) {
       if (events[i].event_class === 'Запрос') { continue }
       access.push(events[i])
     }
@@ -153,7 +153,7 @@ export default class HomePage {
         let timeStr = ''
         const now = DateTime.local().toFormat('dd.MM.yyyy HH:mm')
         if (events.length) {
-          timeStr = DateTime.fromMillis(events[0].timestamp).toFormat('dd.MM.yyyy HH:mm')
+          timeStr = DateTime.fromMillis(events[events.length - 1].timestamp).toFormat('dd.MM.yyyy HH:mm')
           timeStr += ' - ' + now
         } else {
           timeStr = DateTime.local().minus({ months: 1 }).startOf('day').toFormat('dd.MM.yyyy HH:mm')
@@ -199,17 +199,20 @@ export default class HomePage {
         ]),
         m('.col-md-10', [
           m('#failure_card'),
+          m('.card.mb-3', [
+            m('.card-header', m('h4', 'Последние проходы')),
+            m('#last_access'),
+          ]),
           m('.row', [
             m('.col-md-6', m('.card.shadow', [
               m('.card-header', m('h4', 'Статистика проходов')),
               m('.card-body', m('#access_events_chart'))
             ])),
-            m('.col-md-6', m('.card.shadow', m('.card-body#last_access')))
-            // m('.col-md-6', m('.card.shadow', [
-            //   m('.card-header', m('h4', 'Точки прохода')),
-            //   m('.card-body', m('#access_points_chart'))
-            // ])),
-          ]) // row
+            m('.col-md-6', m('.card.shadow', [
+              m('.card-header', m('h4', 'Точки прохода')),
+              m('.card-body', m('#access_points_chart'))
+            ])),
+          ]), // row
         ]) // col
       ]) // row
     ])
