@@ -59,6 +59,14 @@ class StaffModel {
     */
    static get TYPE() { return 'staff' }
 
+   /**
+    * Get staff count
+    * @return {Promise<number>} promise with staff count
+    */
+   static count() {
+     return Util.countModels(db, 'staff_all')
+   }
+
   /**
    * Get all staff from database.
    * Scans for staff, then gets fields for every employee in found staff

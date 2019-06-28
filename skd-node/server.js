@@ -17,7 +17,7 @@ const passport = require('passport')
 const JwtStrategy = require('passport-jwt').Strategy
 const ExtractJwt = require('passport-jwt').ExtractJwt
 
-require('events').EventEmitter.defaultMaxListeners = 25
+require('events').EventEmitter.defaultMaxListeners = 30
 
 // Import routes
 const staff = require(path.join(__dirname, 'routes/api/staff'))
@@ -135,10 +135,6 @@ async function startServer() {
     await SwaggerGenerator.generateStaff()
   }
 
-  // Configure HTTPS
-  const privateKey = fs.readFileSync(path.join(__dirname, 'cert/server.key')).toString()
-  const certificate = fs.readFileSync(path.join(__dirname, 'cert/server.crt')).toString()
-
   const middleware = new swagger.Middleware(app)
 
   // Schedule events cleanup
@@ -196,7 +192,8 @@ async function startServer() {
 
     // Load lua scripts to Redis
     try {
-      const loaded = await LuaLoader.loadScripts(path.join(__dirname, './lua'))
+      log.debug('Loading LUA scripts')
+      const loaded = await LuaLoader.loadScripts()
       Object.keys(loaded).forEach(item => {
         log.debug(`${item} -> ${loaded[item]}`)
       })
@@ -211,7 +208,9 @@ async function startServer() {
     let redirHttp
     let httpSrv
     if (config.https) {
-      srv = https.createServer({ key: privateKey, cert: certificate }, app)
+      const key = fs.readFileSync(path.join(__dirname, 'cert/server.key')).toString()
+      const cert = fs.readFileSync(path.join(__dirname, 'cert/server.crt')).toString()
+      srv = https.createServer({ key, cert }, app)
       redirHttp = express()
       redirHttp.get('*', (req, res) => { res.redirect('https://' + req.headers.host + req.url) })
       httpSrv = redirHttp.listen(8080)

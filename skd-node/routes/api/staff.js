@@ -45,6 +45,19 @@ router.get('/', (req, res) => {
     })
 })
 
+router.get('/count', (req, res) => {
+  const log = intel.getLogger(`REST.API.STAFF.GET.COUNT`)
+  log.debug('Getting staff count')
+
+  StaffModel.count()
+    .then(count => res.status(200).json({ count }))
+    .catch(err => {
+      const message = `Error getting staff count: ${err.message}`
+      log.error(message)
+      res.status(500).json({ success: false, message })
+    })
+})
+
 /**
  * Get employee by UUID
  */

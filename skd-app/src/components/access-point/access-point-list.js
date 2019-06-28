@@ -6,6 +6,8 @@ import DeviceModel from '../../models/device'
 import Status from '../status'
 
 function sortNumber(a, b) {
+  a = parseInt(a, 10)
+  b = parseInt(b, 10)
   if (a < b) { return -1 }
   if (a > b) { return 1 }
   if (a === b) { return 0 }
@@ -29,7 +31,7 @@ export default class AccessPointList {
     this.newPoint_ = AccessPointsFactory.createNew()
 
     this.status_ = new Status()
-    this.tableView_ = false
+    this.tableView_ = true
     this.selectedPoint_ = ''
 
     this.onClick_ = event => {
@@ -84,7 +86,7 @@ export default class AccessPointList {
 
   oninit() {
     const tv = sessionStorage.getItem('access_point_list_table_view')
-    this.tableView_ = tv === 'true'
+    if (tv) { this.tableView_ = tv === 'true' }
   }
 
   oncreate() {

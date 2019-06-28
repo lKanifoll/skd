@@ -131,7 +131,10 @@ export default class Admin {
             m('#load_chart'),
             ]
           ),
-          m('.card-footer', m('button.btn.btn-link', { onclick: () => { window.location.port = 8000 } }, 'Настройка обработчика событий'))
+          m('.card-footer', m('button.btn.btn-link', { onclick: () => {
+            const url = window.location.protocol + '//' + window.location.host + ':8000'
+            window.location.assign(url)
+          } }, 'Настройка обработчика событий'))
         ])
       }
     })

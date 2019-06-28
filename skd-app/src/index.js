@@ -16,8 +16,10 @@ import SchedulesCreateView from './views/schedules-create'
 import ScheduleView from './views/schedule'
 import AdminView from './views/admin'
 import SystemView from './views/system'
+import HomePageView from './views/home-page'
 
-m.route(document.body, '/journal', {
+m.route(document.body, '/', {
+  '/': HomePageView,
   '/login': LoginView,
   '/cards': CardsView,
   '/cards/:code': CardView,

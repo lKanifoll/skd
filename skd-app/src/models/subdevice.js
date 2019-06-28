@@ -50,6 +50,8 @@ class SubdeviceModel {
   get description() { return `${this.device_.name} -> ${this.data_.name} (адрес ${this.data_.address})` }
   /** @type {string|undefined} */
   get error_status() { return this.data_.error_status }
+  /** @type {DeviceModel} */
+  get device() { return this.device_ }
 
   /** @type {string} */
   set name(value) { this.data_.name = value }
