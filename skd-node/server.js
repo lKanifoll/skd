@@ -135,10 +135,6 @@ async function startServer() {
     await SwaggerGenerator.generateStaff()
   }
 
-  // Configure HTTPS
-  const privateKey = fs.readFileSync(path.join(__dirname, 'cert/server.key')).toString()
-  const certificate = fs.readFileSync(path.join(__dirname, 'cert/server.crt')).toString()
-
   const middleware = new swagger.Middleware(app)
 
   // Schedule events cleanup
@@ -211,7 +207,9 @@ async function startServer() {
     let redirHttp
     let httpSrv
     if (config.https) {
-      srv = https.createServer({ key: privateKey, cert: certificate }, app)
+      const key = fs.readFileSync(path.join(__dirname, 'cert/server.key')).toString()
+      const cert = fs.readFileSync(path.join(__dirname, 'cert/server.crt')).toString()
+      srv = https.createServer({ key, cert }, app)
       redirHttp = express()
       redirHttp.get('*', (req, res) => { res.redirect('https://' + req.headers.host + req.url) })
       httpSrv = redirHttp.listen(8080)
