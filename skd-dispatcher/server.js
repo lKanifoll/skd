@@ -51,7 +51,7 @@ intel.config({
 const log = intel.getLogger('DISPATCHER')
 
 // Load lua scripts
-LuaLoader.loadScripts(path.join(__dirname, './lua'))
+LuaLoader.loadScripts()
   .then(loaded => {
     Object.keys(loaded).forEach(item => {
       log.debug(`${item} -> ${loaded[item]}`)

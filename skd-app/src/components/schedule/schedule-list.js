@@ -38,7 +38,11 @@ export default class ScheduleList {
             onclick: () => { m.route.set(`/admin/schedules/${schedule.uuid}`) }
           }, description)
         })
-      ])
+      ]),
+      m('button.btn.btn-outline-success.btn-block.text-center.mt-2', {
+        type: 'button',
+        onclick: () => { m.route.set('/admin/schedule_create') }
+      }, m('i.fa.fa-plus'))
     ])
   }
 }
