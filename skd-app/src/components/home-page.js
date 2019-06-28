@@ -74,7 +74,7 @@ export default class HomePage {
             this.failureSubs_.map((sub, idx) => {
               return m('tr', [
                 m('th', { scope: 'row' }, idx + 1),
-                m('td', sub.device.name),
+                m('td', m('a', { href: '/system/device_list', oncreate: m.route.link }, sub.device.name)),
                 m('td', sub.name),
                 m('td.text-danger', sub.error_status)
               ])
@@ -192,7 +192,7 @@ export default class HomePage {
             m('.list-group', [
               m('a.list-group-item.list-group-item-action', { href: '/staff/add', oncreate: m.route.link }, m('i.fa.fa-user.mr-2'), m('span', 'Добавить сотрудника')),
               m('a.list-group-item.list-group-item-action', { href: '/admin/dictionaries', oncreate: m.route.link }, m('i.fa.fa-book.mr-2'), 'Справочники'),
-              m('a.list-group-item.list-group-item-action', { href: '/admin/schedule_create', oncreate: m.route.link }, m('i.fa.fa-calendar.mr-2'), 'Cоздать расписание'),
+              m('a.list-group-item.list-group-item-action', { href: '/admin/schedules', oncreate: m.route.link }, m('i.fa.fa-calendar.mr-2'), 'Расписания'),
               m('a.list-group-item.list-group-item-action', { href: '/system/auth_users', oncreate: m.route.link }, m('i.fa.fa-sign-in.mr-2'), 'Профили входа'),
             ])
           ])

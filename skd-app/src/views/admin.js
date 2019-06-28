@@ -12,8 +12,8 @@ const menus = [
   { path: 'directories', name: 'Справочники' },
   { path: 'staff_properties', name: 'Поля персонала' },
   { path: 'access_profiles', name: 'Профили доступа' },
-  { path: 'schedules', name: 'Расписания' },
-  { path: 'schedule_create', name: 'Создать расписание' }
+  { path: 'schedules', name: 'Расписания' }
+  // { path: 'schedule_create', name: 'Создать расписание' }
 ]
 
 export default {
@@ -40,7 +40,7 @@ export default {
           break
         case 'schedule_create':
           submenu = m(ScheduleCreate)
-          path = 'schedule_create'
+          path = 'schedules'
           break
         case 'access_profiles':
           submenu = m(AccessProfileList)
