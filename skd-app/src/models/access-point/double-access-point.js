@@ -17,14 +17,14 @@ class DoubleAccessPointModel extends AbstractAccessPointModel {
     if (!data) {
       this.data_.type = 'double'
       this.human_type_ = 'Двухпроходная'
-      this.side_a_reader = ''
-      this.side_b_reader = ''
-      this.side_a_terra = ''
-      this.side_b_terra = ''
-      this.side_a_apb = false
-      this.side_b_apb = false
-      this.lock = ''
-      this.open_sensor = ''
+      this.data_.side_a_reader = ''
+      this.data_.side_b_reader = ''
+      this.data_.side_a_terra = ''
+      this.data_.side_b_terra = ''
+      this.data_.side_a_apb = false
+      this.data_.side_b_apb = false
+      this.data_.lock = ''
+      this.data_.open_sensor = ''
     }
 
     this.floor_ = parseFloor(this.side_a_terra) || parseFloor(this.side_b_terra)

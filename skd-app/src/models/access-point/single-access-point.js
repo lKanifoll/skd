@@ -17,11 +17,11 @@ class SingleAccessPointModel extends AbstractAccessPointModel {
     if (!data) {
       this.data_.type = 'single'
       this.human_type_ = 'Однопроходная'
-      this.reader = ''
-      this.button = ''
-      this.lock = ''
-      this.open_sensor = ''
-      this.terra = ''
+      this.data_.reader = ''
+      this.data_.button = ''
+      this.data_.lock = ''
+      this.data_.open_sensor = ''
+      this.data_.terra = ''
     }
 
     this.tags_ = this.terra ? [this.terra] : []

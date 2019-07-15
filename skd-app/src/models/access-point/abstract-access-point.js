@@ -94,6 +94,8 @@ class AbstractAccessPointModel {
     if (tn) { this.human_type_ = tn.name } else { this.human_type_ = this.data_.type }
 
     this.tags_ = []
+    this.building_ = ''
+    this.floor_ = ''
   }
 
   get VIEW_CLASS() {
