@@ -21,6 +21,7 @@
     "db": 3
   },
   "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
+  "upnp_udn_prefix": "7537abe7-e9e7-4170-",
   "mqtt_server": "mqtt://localhost",
   "logs_topic": "/test/log",
   "events_topic": "/test/events/audit",
@@ -30,7 +31,9 @@
   "device_search_events": "/test/device_search/events",
   "firmware_update_cmd": "/firmware_update/commands",
   "firmware_update_events": "/firmware_update/events",
-  "osdp_update_cmd" : "/osdp_update/commands",
-  "osdp_update_events" : "/osdp_update/events",
+  "osdp_update_cmd": "/osdp_update/commands",
+  "osdp_update_events": "/osdp_update/events",
+  "controller_search_cmd": "/controller_search/commands",
+  "controller_search_events": "/controller_search/events",
   "network_iface_name": "enp0s17"
 }

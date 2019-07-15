@@ -22,13 +22,13 @@ client.on('connect', () => {
   log.info(`Successfully connected to mqtt server "${config.mqtt_server}"`)
   client.subscribe(eventsTopic, err => {
     if (err) {
-      log.error(`Error subscribing to device search events topic "${eventsTopic}": ${err}`)
+      log.error(`Error subscribing to device search events topic "${eventsTopic}": ${err.message}`)
     }
   })
 })
 
 client.on('error', err => {
-  log.error(`MQTT error: ${err}`)
+  log.error(`MQTT error: ${err.message}`)
 })
 
 // Handle device search event
