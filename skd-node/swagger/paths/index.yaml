@@ -92,3 +92,7 @@
   $ref: './osdp_update.yaml'
 /certificate:
   $ref: './certificate.yaml'
+/controller_search/status:
+  $ref: './controller_search-status.yaml'
+/controller_search:
+  $ref: './controller_search.yaml'

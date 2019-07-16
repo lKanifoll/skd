@@ -4,6 +4,7 @@ import AuthService from '../../services/auth'
 import Util from '../../util'
 import Status from '../status'
 import InfoModel from '../../models/info'
+import jquery from 'jquery'
 
 export default class SystemFirmwareUpdate {
   constructor() {
@@ -14,6 +15,8 @@ export default class SystemFirmwareUpdate {
     this.progress_ = null
     this.stage_ = ''
     this.version_ = {}
+    this.connError_ = false
+    this.updateError_ = ''
   }
 
   oncreate() {
@@ -25,6 +28,7 @@ export default class SystemFirmwareUpdate {
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
+        this.connError_ = false
         this.status_.error = `Ошибка при закрузке данных: ${err.message}`
       })
 
@@ -44,19 +48,26 @@ export default class SystemFirmwareUpdate {
       extract: Util.extractor
     })
       .then(res => {
+        if (this.connError_) { this.status_.success = 'Связь восстановлена'; this.connError_ = false }
+
         this.updateStatus_ = res.status
         this.stage_ = res.stage || ''
-        if (res.progress) { this.progress_ = res.progress } else { this.progress_ = null }
-        if (res.status !== 'STARTED') { this.progress_ = null }
+        if (res.progress) { this.progress_ = res.progress }
+        if (res.status === 'STOPPED' && this.progress_ !== null && !res.error_status ) { this.progress_ = 100 }
+        if (res.error_status) {
+          this.updateError_ = res.error_status
+          this.status_.error = `Ошибка обновления: ${this.updateError_}`
+        }
 
-        const e = document.getElementById('update_spinner')
-        if (e) {
-          this.stage_ ? m.render(e, '  ' + this.stage_) : m.render(e, '  Обновление запущено')
+        const element = document.getElementById('update_spinner')
+        if (element) {
+          this.stage_ ? m.render(element, '  ' + this.stage_) : m.render(element, '  Обновление запущено')
         }
         m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
+        if (!err.status) { this.connError_ = true }
         this.status_.error = `Ошибка получения статуса обновления: ${err.message}`
       })
   }
@@ -83,6 +94,7 @@ export default class SystemFirmwareUpdate {
     })
     .catch(err => {
       if (err.status === 401) { return m.route.set('/login') }
+      this.connError_ = false
       this.status_.error = `Не удалось начать обновление: ${err.message}`
     })
   }
@@ -91,23 +103,33 @@ export default class SystemFirmwareUpdate {
     return m('.container', [
       m('h3.text-center', 'Обновление прошивки контроллера'),
       m('#firmware_update_satus'),
-      m('table.table.table-sm.table-striped.table-hover', [
-        m('thead', m('tr', m('th', { scope: 'col' }, 'Текущая версия'), m('th', { scope: 'col' }, this.version_.main))),
-        m('tbody', [
-          Object.keys(this.version_).map(key => {
-            if (key !== 'main') {
-              return m('tr', [
-                m('td', { scope: 'row' }, key),
-                m('td', this.version_[key])
-              ])
-            }
-          })
+      m('table.table.table-sm.table-striped.table-hover.mb-0', {
+        onclick: () => { jquery('#firmware_versions_collapse').collapse('toggle') },
+        style: 'cursor: pointer'
+      }, [
+        m('thead', m('tr', m('th', 'Текущая версия'), m('th', this.version_.main))),
+      ]),
+
+      // Collapsable versions
+      m('.collapse#firmware_versions_collapse', [
+        m('table.table.table-sm.table-striped.table-hover', [
+          m('tbody', [
+            Object.keys(this.version_).map(key => {
+              if (key !== 'main') {
+                return m('tr', [
+                  m('td', { scope: 'row' }, key),
+                  m('td', this.version_[key])
+                ])
+              }
+            })
+          ])
         ])
       ]),
-      m('div', [
+
+      m('.mt-2', [
         this.progress_ !== null ?
           m('.progress.mb-4', m(`.progress-bar.progress-bar-striped.progress-bar-animated`,
-            { style: `width: ${this.progress_}%` },
+            { style: `width: ${this.progress_}%`, class: this.updateError_ ? 'bg-danger' : this.progress_ === 100 ? 'bg-success': '' },
             `${this.progress_}%`)):
           m(''),
         m('.input-group.mb-2', [

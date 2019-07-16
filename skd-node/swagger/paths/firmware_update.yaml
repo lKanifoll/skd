@@ -12,12 +12,15 @@ get:
             type: string
             enum: [STARTED, STOPPED, 'NEED RESTART']
           progress:
-            definitions: Firmware update progress
+            description: Firmware update progress
             type: integer
             min: 0
             max: 100
           stage:
-            definitions: Firmware update stage
+            description: Firmware update stage
+            type: string
+          error_status:
+            description: If error occured during update
             type: string
 post:
   consumes:

@@ -33,6 +33,7 @@ client.on('message', (_topic, message) => {
         info.progress = event.progress
         info.stage = event.stage
       }
+      info.error_status = event.error_status
     }
   } catch (err) {
     log.error(`Error parsing firmware event "${message}": ${err.message}`)
@@ -48,9 +49,10 @@ router.get('/', (_req, res) => {
   if (!downloadingFile) { client.publish(cmdTopic, JSON.stringify({ type: 'STATUS' }), { qos: 2 }) }
 
   const ret = { status }
-  if (status === 'STARTED') {
+  if (status === 'STARTED' || info.error_status) {
     ret.progress = info.progress
     ret.stage = info.stage
+    ret.error_status = info.error_status
   }
   res.status(200).json(ret)
 })
@@ -66,7 +68,7 @@ router.post('/', (req, res) => {
     return
   } else {
     status = 'STARTED'
-    info.progress = 0; info.stage = 0;
+    info.progress = 0; info.stage = 0; delete info.error_status
     downloadingFile = true
 
     const busboy = new Busboy({ headers: req.headers, limits: { fileSize: 1*1024*1024*1024 } })
