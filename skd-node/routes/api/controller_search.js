@@ -18,7 +18,7 @@ client.on('response', (headers, _statusCode, rinfo) => {
     if (err || request.statusCode !== 200) { return }
     // Parse UPnP device description
     try {
-      const info = xml.parse(body).root.device
+      const info = xml.parse(body, { parseTrueNumberOnly: true }).root.device
       if (info.UDN.indexOf('uuid:' + config.upnp_udn_prefix) === 0) {
         log.debug(`Found SKD controller ${info.friendlyName}`)
         searchResults.push({
@@ -60,7 +60,7 @@ router.post('/', (req, res) => {
     client.search('upnp:rootdevice')
     timer = setTimeout(() => {
       log.info('Stopping controllers search')
-      ssdp.stop()
+      client.stop()
       searching = false
       timer = null
     }, 10000)
