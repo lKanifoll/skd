@@ -12,6 +12,7 @@ get:
             - udn
             - name
             - searial
+            - description
           properties:
             address:
               type: string
@@ -20,6 +21,8 @@ get:
             name:
               type: string
             serial:
+              type: string
+            description:
               type: string
 post:
   description: Start/stop controllers search

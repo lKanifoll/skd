@@ -10,7 +10,7 @@ router.get('/', (_req, res) => {
 })
 
 router.post('/', (req, res) => {
-  log.info(`Connecting to VPN by string: ${req.body.connection_string}`)
+  log.info(`Connecting to VPN by key: ${req.body.connection_string}`)
   res.status(200).json({ success: true, message: 'OK' })
 })
 

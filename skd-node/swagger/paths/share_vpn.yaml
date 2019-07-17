@@ -13,6 +13,18 @@ get:
 
 post:
   description: Share other controller's VPN
+  parameters:
+    - in: body
+      name: 'vpn_data'
+      required: true
+      schema:
+        type: object
+        required:
+          - connection_string
+        properties:
+          connection_string:
+            type: string
+            minLength: 1
   responses:
     200:
       description: Successfully connected to VPN

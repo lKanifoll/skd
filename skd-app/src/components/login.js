@@ -9,11 +9,13 @@ export default class Login {
     this.login_ = ''
     this.password_ = ''
     this.status_ = new Status()
+    this.redirect_ = '/'
   }
 
   oncreate() {
     AuthService.logout()
     m.mount(document.getElementById('login_status'), this.status_)
+    this.redirect_ = m.route.param('redirect') || '/'
   }
 
   validate() {
@@ -41,7 +43,7 @@ export default class Login {
 
     AuthService.authenticate(this.login_, this.password_)
       .then(() => {
-        m.route.set('/')
+        m.route.set(this.redirect_)
       })
       .catch(err => {
         if (err.status === 401) {
