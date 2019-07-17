@@ -49,11 +49,9 @@ router.get('/', (_req, res) => {
   if (!downloadingFile) { client.publish(cmdTopic, JSON.stringify({ type: 'STATUS' }), { qos: 2 }) }
 
   const ret = { status }
-  if (status === 'STARTED' || info.error_status) {
-    ret.progress = info.progress
-    ret.stage = info.stage
-    ret.error_status = info.error_status
-  }
+  ret.progress = info.progress
+  ret.stage = info.stage
+  ret.error_status = info.error_status
   res.status(200).json(ret)
 })
 

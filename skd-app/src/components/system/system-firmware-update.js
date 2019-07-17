@@ -53,11 +53,10 @@ export default class SystemFirmwareUpdate {
         this.updateStatus_ = res.status
         this.stage_ = res.stage || ''
         if (res.progress) { this.progress_ = res.progress }
-        if (res.status === 'STOPPED' && this.progress_ !== null && !res.error_status ) { this.progress_ = 100 }
         if (res.error_status) {
           this.updateError_ = res.error_status
           this.status_.error = `Ошибка обновления: ${this.updateError_}`
-        }
+        } else { this.updateError_ = '' }
 
         const element = document.getElementById('update_spinner')
         if (element) {

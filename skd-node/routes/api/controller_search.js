@@ -1,33 +1,38 @@
 const router = require('express').Router()
 const intel = require('intel')
-const upnp = require('node-upnp-utils')
+const Client = require('node-ssdp').Client
+const request = require('request')
 const config = require('config')
+const xml = require('fast-xml-parser')
 
 const log = intel.getLogger('REST.API.CTLS_SEARCH')
+const client = new Client({ reuseAddr: true })
 
 let searching = false
 let searchResults = []
 let timer = null
 
-upnp.on('added', device => {
-  try {
-    const info = device.description.device
-    if (info.UDN.indexOf('uuid:' + config.upnp_udn_prefix) === 0) {
-      log.debug(`Found SKD controller ${info.friendlyName}`)
-      searchResults.push({
-        address: device.address,
-        udn: info.UDN,
-        name: info.friendlyName,
-        serial: info.serialNumber
-      })
+client.on('response', (headers, _statusCode, rinfo) => {
+  if (!headers.LOCATION) { return }
+  request.get(headers.LOCATION, (err, request, body) => {
+    if (err || request.statusCode !== 200) { return }
+    // Parse UPnP device description
+    try {
+      const info = xml.parse(body).root.device
+      if (info.UDN.indexOf('uuid:' + config.upnp_udn_prefix) === 0) {
+        log.debug(`Found SKD controller ${info.friendlyName}`)
+        searchResults.push({
+          address: rinfo.address,
+          udn: info.UDN,
+          name: info.friendlyName,
+          serial: info.serialNumber,
+          description: info.modelDescription
+        })
+      }
+    } catch (err) {
+      log.warning(`Error parsing UPnP device "${rinfo.address}" description: ${err.message}`)
     }
-  } catch (err) {
-    log.warn(`Error while parsing UPnP search resutls: ${err.message}`)
-  }
-})
-
-upnp.on('error', err => {
-  log.warn(`UPnP error: ${err.message}`)
+  })
 })
 
 router.get('/status', (_req, res) => {
@@ -52,22 +57,22 @@ router.post('/', (req, res) => {
 
     searchResults = []
     searching = true
-    upnp.startDiscovery()
+    client.search('upnp:rootdevice')
     timer = setTimeout(() => {
       log.info('Stopping controllers search')
-      upnp.stopDiscovery(() => { searching = false })
+      ssdp.stop()
+      searching = false
       timer = null
     }, 10000)
   } else {
     if (searching) {
       log.info('Stopping controllers search')
       searching = false
-      upnp.stopDiscovery(() => { res.status(200).json({ success: true, message: 'OK' }) })
+      client.stop()
       clearTimeout(timer)
       timer = null
-    } else {
-      res.status(200).json({ success: true, message: 'OK' })
     }
+    res.status(200).json({ success: true, message: 'OK' })
   }
 })
 

@@ -45,6 +45,7 @@ export default class SystemControllerSearch {
     .catch(err => {
       if (err.status === 401) { return m.route.set('/login') }
       this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+      m.redraw()
     })
   }
 
@@ -57,15 +58,18 @@ export default class SystemControllerSearch {
     })
       .then(res => {
         this.searchStatus_ = res.status
+        m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        m.redraw()
       })
   }
 
   onStartSearch() {
     this.searchStatus_ = 'STARTED'
+    this.found_ = []
     m.request({
       method: 'POST',
       url: '/api/v1/controller_search',
@@ -76,11 +80,13 @@ export default class SystemControllerSearch {
       .then(() => {
         this.searchStatus_ = 'STARTED'
         this.found_ = []
+        m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
         this.status_.error = `Ошибка при старте поиска: ${err.message}`
         this.searchStatus_ = 'STOPPED'
+        m.redraw()
       })
   }
 
@@ -101,25 +107,42 @@ export default class SystemControllerSearch {
       })
   }
 
+  onAddToVpn(device) {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/share_vpn',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .then(res => {
+        window.open(window.location.protocol + '//' + device.address + '/#!/share_vpn/' + res.connection_string)
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status_.error = `Ошибка при получение ключа VPN: ${err.message}`
+      })
+  }
+
   view() {
-    return m('.container', [
+    return m('.container-fluid', [
       m('#system_controller_search_status'),
       m('table.table.table-hover.table-borderless.table-sm', [
         m('thead', m('tr', [
-          m('th', { scope: 'col' }, '#'),
-          m('th', { scope: 'col' }, 'Адрес'),
-          m('th', { scope: 'col' }, 'Серийный номер'),
-          m('th', { scope: 'col' }, 'UDN'),
-          m('th', { scope: 'col' }, 'Имя')
+          m('th', '#'),
+          m('th', 'Адрес'),
+          m('th', 'Серийный номер'),
+          m('th', 'Имя'),
+          m('th', 'Описание')
         ])),
         m('tbody', [
           this.found_.map((dev, idx) => {
-            return m('tr', [
-              m('th', { scope: 'row' }, idx + 1),
-              m('td', dev.address),
-              m('td', dev.name),
-              m('td', dev.serial),
-              m('td', dev.udn)
+            return m('tr.align-middle', [
+              m('th.align-middle', idx + 1),
+              m('td.align-middle', dev.address),
+              m('td.align-middle', dev.serial),
+              m('td.align-middle', dev.name),
+              m('td.align-middle', dev.description),
+              m('td.align-middle', m('button.btn.btn-outline-warning', { onclick: () => { this.onAddToVpn(dev) } } ,'Добавить в VPN сеть'))
             ])
           })
         ])

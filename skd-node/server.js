@@ -42,6 +42,7 @@ const osdp_update = require(path.join(__dirname, 'routes/api/osdp_update'))
 const certificate_api = require(path.join(__dirname, 'routes/api/certificate'))
 const extend_session = require(path.join(__dirname, 'routes/api/extend_session'))
 const controller_search = require(path.join(__dirname, 'routes/api/controller_search'))
+const share_vpn = require(path.join(__dirname, 'routes/api/share_vpn'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -184,6 +185,7 @@ async function startServer() {
     app.use('/api/v1/auth_users', AuthCheck.admin_check, auth_users)
     app.use('/api/v1/certificate', AuthCheck.user_check, certificate_api)
     app.use('/api/v1/controller_search', AuthCheck.admin_check, controller_search)
+    app.use('/api/v1/share_vpn', AuthCheck.admin_check, share_vpn)
 
     // Error handling
     app.use((err, _req, res, _next) => {

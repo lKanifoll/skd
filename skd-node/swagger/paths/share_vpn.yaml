@@ -1,0 +1,24 @@
+get:
+  description: Get VPN share string
+  responses:
+    200:
+      description: Successfully got VPN share string
+      schema:
+        type: object
+        required:
+          - connection_string
+        properties:
+          connection_string:
+            type: string
+
+post:
+  description: Share other controller's VPN
+  responses:
+    200:
+      description: Successfully connected to VPN
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
