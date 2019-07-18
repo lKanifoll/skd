@@ -184,10 +184,13 @@ public:
           }
         }
       }
+
+      std::lock_guard<std::mutex> lk(DeviceListMutex);
+      std::swap(localDeviceList, DeviceList);
     }
     catch (std::exception& e)
     {
-      Message(ml::error, "Parse data error: %s\n", e.what());
+      Message(ml::error, "Redis configuration error: %s\n", e.what());
     }
 
     if (rReply)
@@ -195,9 +198,6 @@ public:
 
     if (rContext)
       redisFree(rContext);
-
-    std::lock_guard<std::mutex> lk(DeviceListMutex);
-    std::swap(localDeviceList, DeviceList);
   }
 
   bool Empty() const
