@@ -1,5 +1,10 @@
 get:
   description: Get VPN share string
+  parameters:
+    - in: query
+      name: serial
+      type: string
+      required: true
   responses:
     200:
       description: Successfully got VPN share string

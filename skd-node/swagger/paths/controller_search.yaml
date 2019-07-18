@@ -13,6 +13,7 @@ get:
             - name
             - searial
             - description
+            - model
           properties:
             address:
               type: string
@@ -23,6 +24,8 @@ get:
             serial:
               type: string
             description:
+              type: string
+            model:
               type: string
 post:
   description: Start/stop controllers search

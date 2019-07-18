@@ -20,13 +20,14 @@ client.on('response', (headers, _statusCode, rinfo) => {
     try {
       const info = xml.parse(body, { parseTrueNumberOnly: true }).root.device
       if (info.UDN.indexOf('uuid:' + config.upnp_udn_prefix) === 0) {
-        log.debug(`Found SKD controller ${info.friendlyName}`)
+        log.info(`Found SKD controller ${info.friendlyName}`)
         searchResults.push({
           address: rinfo.address,
           udn: info.UDN,
           name: info.friendlyName,
           serial: info.serialNumber,
-          description: info.modelDescription
+          description: info.modelDescription,
+          model: info.modelNumber
         })
       }
     } catch (err) {

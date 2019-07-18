@@ -26,7 +26,9 @@ router.get('/:uuid', (req, res) => {
     })
     .catch(err => {
       err.status = err.status || 500
-      log.error(`Error getting image ${req.params.uuid}: ${err.message}`)
+      err.status === 404 ?
+        log.warn(`Image ${req.params.uuid} does not exist`) :
+        log.error(`Error getting image ${req.params.uuid}: ${err.message}`)
       res.status(err.status).json({ success: false, message: err.message })
     })
 })
