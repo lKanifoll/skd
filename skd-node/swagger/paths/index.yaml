@@ -96,5 +96,7 @@
   $ref: './controller_search-status.yaml'
 /controller_search:
   $ref: './controller_search.yaml'
+/share_vpn/status:
+  $ref: './share_vpn-status.yaml'
 /share_vpn:
   $ref: './share_vpn.yaml'

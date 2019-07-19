@@ -13,23 +13,23 @@ let searchResults = []
 let timer = null
 
 client.on('response', (headers, _statusCode, rinfo) => {
-  if (!headers.LOCATION) { return }
+  if (!headers.LOCATION || !headers.USN) { return }
+  if (headers.USN.indexOf('uuid:' + config.upnp_udn_prefix) !== 0) { return }
   request.get(headers.LOCATION, (err, request, body) => {
     if (err || request.statusCode !== 200) { return }
     // Parse UPnP device description
     try {
       const info = xml.parse(body, { parseTrueNumberOnly: true }).root.device
-      if (info.UDN.indexOf('uuid:' + config.upnp_udn_prefix) === 0) {
-        log.info(`Found SKD controller ${info.friendlyName}`)
-        searchResults.push({
-          address: rinfo.address,
-          udn: info.UDN,
-          name: info.friendlyName,
-          serial: info.serialNumber,
-          description: info.modelDescription,
-          model: info.modelNumber
-        })
-      }
+      log.info(`Found SKD controller ${info.friendlyName}:${info.serialNumber}`)
+      if (info.serialNumber === config.serial) { return }
+      searchResults.push({
+        address: rinfo.address,
+        udn: info.UDN,
+        name: info.friendlyName,
+        serial: info.serialNumber,
+        description: info.modelDescription,
+        model: info.modelNumber
+      })
     } catch (err) {
       log.warning(`Error parsing UPnP device "${rinfo.address}" description: ${err.message}`)
     }

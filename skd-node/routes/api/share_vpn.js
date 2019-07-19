@@ -17,10 +17,9 @@ client.on('connect', () => {
 })
 
 let status = 'DISCONNECTED'
+let error = ''
 
 let connHandlers = []
-let statusHandlers = []
-
 client.on('message', (_topic, message) => {
   try {
     const event = JSON.parse(message)
@@ -29,9 +28,11 @@ client.on('message', (_topic, message) => {
         handler(event.controller, event.connection_string)
       })
     } else if (event.type === 'STATUS') {
-      statusHandlers.forEach(handler => {
-        handler(event.type)
-      })
+      if (status !== 'CONNECTED' && event.status === 'CONNECTED') {
+        log.info(`Successfully connected to VPN`)
+      }
+      status = event.status
+      error = event.error_status || ''
     }
   } catch (err) {
     log.error(`Error processing VPN event: ${err.message}`)
@@ -39,6 +40,11 @@ client.on('message', (_topic, message) => {
 })
 
 process.on('SkdClose', () => client.end())
+
+router.get('/status', (_req, res) => {
+  client.publish(cmdTopic, JSON.stringify({ type: 'status' }), { qos: 2 })
+  res.status(200).json({ status, error_status: error })
+})
 
 router.get('/', (req, res) => {
   let timer = null
@@ -73,10 +79,9 @@ router.post('/', (req, res) => {
   }
 
   log.info(`Connecting to VPN by key: ${req.body.connection_string}`)
-  let timer = null
-  const handler = (status, errorStr) => {
-    
-  }
+  status = 'CONNECTING'
+  error = ''
+  client.publish(cmdTopic, JSON.stringify({ type: 'CONNECT', connection_string: req.body.connection_string }), { qos: 2 })
 
   res.status(200).json({ success: true, message: 'OK' })
 })

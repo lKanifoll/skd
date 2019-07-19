@@ -1,0 +1,16 @@
+get:
+  description: Get current VPN connection status
+  responses:
+    200:
+      description: Successfully received connection status
+      schema:
+        type: object
+        required:
+          - status
+          - error_status
+        properties:
+          status:
+            type: string
+            enum: [DISCONNECTED, CONNECTING, CONNECTED, ERROR]
+        error_status:
+          type: string

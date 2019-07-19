@@ -8,7 +8,9 @@ export default class ShareVpn {
   constructor() {
     this.connString_ = ''
     this.status_ = new Status()
-    this.connected_ = false
+    this.connStatus_ = 'DISCONNECTED'
+    this.connError_ = ''
+    this.timer_ = null
   }
 
   oninit() {
@@ -19,7 +21,52 @@ export default class ShareVpn {
     m.mount(document.getElementById('share_vpn_status'), this.status_)
   }
 
+  onremove() {
+    clearInterval(this.timer_)
+    this.timer_ = null
+  }
+
+  checkStatus() {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/share_vpn/status',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .then(res => {
+        this.connStatus_ = res.status
+        if (res.error_status) {
+          this.status_.error = `Ошибка подключения: ${res.error_status}`
+          clearInterval(this.timer_)
+          this.timer_ = null
+          m.redraw()
+          return
+        }
+
+        if (this.connStatus_ === 'CONNECTED') {
+          this.status_.success = 'Контроллер успешно подключён к VPN сети'
+          clearInterval(this.timer_)
+          this.timer_ = null
+          m.redraw()
+        } else if (this.connStatus_ === 'DISCONNECTED') {
+          clearInterval(this.timer_)
+          this.timer_ = null
+          m.redraw()
+        } else if (this.connStatus_ === 'CONNECTING') {
+          if (this.timer_ === null) {
+            this.timer_ = setInterval(() => this.checkStatus(), 2000)
+          }
+        }
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/share_vpn/' + this.connString_ }) }
+        this.status_.error = `Ошибка при запросе статуса подключения к VPN: ${err.message}`
+        m.redraw()
+      })
+  }
+
   onConnectToVpn() {
+    this.connStatus_ = 'CONNECTING'
     m.request({
       method: 'POST',
       url: '/api/v1/share_vpn',
@@ -28,13 +75,14 @@ export default class ShareVpn {
       extract: Util.extractor
     })
       .then(() => {
-        this.status_.success = 'Контроллер успешно подключён к VPN сети'
-        this.connected_ = true
-        m.redraw()
+        this.timer_ = setInterval(() => this.checkStatus(), 2000)
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/share_vpn/' + this.connString_ }) }
-        this.status_.error = `Ошибка при добавлении подключении к VPN: ${err.message}`
+        err.status === 409 ?
+          this.status_.error = `Ошибка при подключении к VPN: Контроллер уже подключён к сети` :
+          this.status_.error = `Ошибка при подключении к VPN: ${err.message}`
+        this.connStatus_ = 'DISCONNECTED'
         m.redraw()
       })
   }
@@ -42,10 +90,12 @@ export default class ShareVpn {
   view() {
     return m('share_vpn', [
       m('#share_vpn_status'),
-      m('button.btn.btn-block.btn-outline-warning', {
-        onclick: () => { this.onConnectToVpn() },
-        disabled: this.connected_
-      }, 'Подключиться к VPN сети')
+      this.connStatus_ === 'CONNECTING' ?
+        m('button.btn.btn-block.btn-outline-warning', { disabled: true }, m('.spinner-grow')) :
+        m('button.btn.btn-block.btn-outline-warning', {
+          onclick: () => { this.onConnectToVpn() },
+          disabled: this.connStatus_ !== 'DISCONNECTED'
+        }, 'Подключиться к VPN сети')
     ])
   }
 }
