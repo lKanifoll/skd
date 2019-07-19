@@ -50,6 +50,7 @@ class InfoModel {
    */
   constructor(info) {
     this.data_ = info
+    this.data_.version = info.version || { main: '0.0.0' }
   }
 
   /** @type {string} */

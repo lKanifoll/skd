@@ -21,12 +21,14 @@ export default class HomePage {
 
     AccessPointsFactory.loadAll()
       .then(points => {
-        this.createPointsChart(points)
+        if (points.length) { this.createPointsChart(points) }
         return AccessEventModel.find(new Date(DateTime.local().minus({ months: 1 }).startOf('day').toMillis()))
       })
       .then(events => {
-        this.createAccessChart(events)
-        this.createLastAccess(events)
+        if (events.length) {
+          this.createAccessChart(events)
+          this.createLastAccess(events)
+        }
         return DeviceModel.loadAll()
       })
       .then(devices => {

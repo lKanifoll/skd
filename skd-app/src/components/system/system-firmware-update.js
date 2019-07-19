@@ -58,7 +58,7 @@ export default class SystemFirmwareUpdate {
           this.status_.error = `Ошибка обновления: ${this.updateError_}`
         } else { this.updateError_ = '' }
 
-        const element = document.getElementById('update_spinner')
+        const element = document.getElementById('firmware_update_spinner')
         if (element) {
           this.stage_ ? m.render(element, '  ' + this.stage_) : m.render(element, '  Обновление запущено')
         }
@@ -150,7 +150,7 @@ export default class SystemFirmwareUpdate {
             this.updateStatus_ !== 'STOPPED' ?
               m('.d-flex.align-items-center', [
                 m('.spinner-grow'),
-                m('span.ml-2#update_spinner', 'Обновление запущено')
+                m('span.ml-2#firmware_update_spinner', 'Обновление запущено')
               ]) :
               'Установить обновление'
         ])

@@ -18,6 +18,7 @@ client.on('connect', () => {
 
 let status = 'DISCONNECTED'
 let error = ''
+let connTimer = null
 
 let connHandlers = []
 client.on('message', (_topic, message) => {
@@ -30,6 +31,8 @@ client.on('message', (_topic, message) => {
     } else if (event.type === 'STATUS') {
       if (status !== 'CONNECTED' && event.status === 'CONNECTED') {
         log.info(`Successfully connected to VPN`)
+        clearTimeout(connTimer)
+        connTimer = null
       }
       status = event.status
       error = event.error_status || ''
@@ -47,18 +50,18 @@ router.get('/status', (_req, res) => {
 })
 
 router.get('/', (req, res) => {
-  let timer = null
+  let strTimer = null
   // HAL response handler
   const handler = (serial, connStr) => {
     if (serial === req.query.serial) {
-      clearTimeout(timer)
+      clearTimeout(strTimer)
       connHandlers = connHandlers.filter(item => item !== handler)
       log.info(`Sending VPN connection string "${connStr}" for "${req.query.serial}"`)
       res.status(200).json({ connection_string: connStr })
     }
   }
   // Setup HAL response timeout timer
-  timer = setTimeout(() => {
+  strTimer = setTimeout(() => {
     connHandlers = connHandlers.filter(item => item !== handler)
     const message = `Error getting VPN connection string for ${req.query.serial}: HAL response timeout expired`
     log.error(message)
@@ -81,6 +84,14 @@ router.post('/', (req, res) => {
   log.info(`Connecting to VPN by key: ${req.body.connection_string}`)
   status = 'CONNECTING'
   error = ''
+
+  // HAL VPN connection response timeout
+  connTimer = setTimeout(() => {
+    status = 'ERROR'
+    error = 'HAL connection response timeout'
+    log.error(`Error connecting to VPN: ${error}`)
+    connTimer = null
+  }, 20000)
   client.publish(cmdTopic, JSON.stringify({ type: 'CONNECT', connection_string: req.body.connection_string }), { qos: 2 })
 
   res.status(200).json({ success: true, message: 'OK' })

@@ -81,6 +81,7 @@ export default class AccessProfilePointsEdit {
               }, m('i.fa.fa-trash')),
               m(SelectByName, {
                 Model: ScheduleModel,
+                empty_option: 'Доступ круглосуточно',
                 on_select_cb: schedule => {
                   if (schedule) {
                     point.schedule_uuid = schedule.uuid
@@ -91,7 +92,7 @@ export default class AccessProfilePointsEdit {
                 },
                 on_error_cb: err => { this.error = err.message },
                 selected_uuid: point.schedule_uuid ? point.schedule_uuid : '',
-                label: `${point.name}: ${point.migration_path}`
+                label: `${point.name}`
               })
             ]), // input-group
           ])

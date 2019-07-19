@@ -20,8 +20,9 @@ client.on('response', (headers, _statusCode, rinfo) => {
     // Parse UPnP device description
     try {
       const info = xml.parse(body, { parseTrueNumberOnly: true }).root.device
-      log.info(`Found SKD controller ${info.friendlyName}:${info.serialNumber}`)
+      // Skip ourselves
       if (info.serialNumber === config.serial) { return }
+      log.info(`Found SKD controller ${info.friendlyName}:${info.serialNumber}`)
       searchResults.push({
         address: rinfo.address,
         udn: info.UDN,

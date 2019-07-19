@@ -299,7 +299,7 @@ class AbstractAccessPoint {
         // Used ext parameters
         this.usedExtParams_.map(dsc => {
           const paramValue = this.point_.getExtParam(dsc.name)
-          return m('.input-group.mt-1', [
+          return m('.input-group.mt-1', { access_points_table: true }, [
             m('.input-group-prepend', m('button.btn.btn-outline-danger', {
               onclick: () => {
                 this.point_.removeExtParam(dsc.name)

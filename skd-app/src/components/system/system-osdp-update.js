@@ -216,7 +216,7 @@ export default class SystemOsdpUpdate {
         this.updateStatus_ !== 'STOPPED' ?
           m('.d-flex.align-items-center', [
             m('.spinner-grow'),
-            m('span.ml-2#update_spinner', 'Обновление запущено')
+            m('span.ml-2', 'Обновление запущено')
           ]) :
           'Установить обновление'
       ])
