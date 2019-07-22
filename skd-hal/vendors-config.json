@@ -74,7 +74,10 @@
       "devices": [
         {
           "model": 0,
-          "version": 1,
+          "version": [
+            1,
+            2
+          ],
           "name": "Internal OSDP Proxy Controller",
           "config": {
             "subdevices": []
