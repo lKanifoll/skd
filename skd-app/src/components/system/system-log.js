@@ -61,7 +61,7 @@ export default class SystemLog {
     } else if (message.indexOf('INFO') !== -1) {
       color = 'table-primary'
       if (this.level_ > 1) { return }
-    } else if (message.indexOf('WARNING') !== -1) {
+    } else if (message.indexOf('WARN') !== -1) {
       color = 'table-warning'
     } else if (message.indexOf('ERROR') !== -1) {
       color = 'table-danger'

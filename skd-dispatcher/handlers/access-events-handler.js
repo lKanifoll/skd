@@ -159,7 +159,7 @@ class AccessEventsHandler extends AbstractHandler {
 
     const scheduleUuid = profilePoints[apUuid]
     if (!scheduleUuid) {
-      return { access: false, reason: 'NO SCHEDULE' }
+      return { access: true, reason: 'ACCESS PROFILE' }
     }
 
     this.log_.verbose(`Checking schedule ${scheduleUuid} permission`)

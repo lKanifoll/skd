@@ -125,7 +125,10 @@ export default class Admin {
               ]),
               m('tr', [
                 m('th', { scope: 'row' }, 'Описание REST API'),
-                m('td', m('a', { href: '/api-docs/ui' }, '/api-docs/ui'))
+                m('td', m('a', {
+                  href: '/api-docs/ui',
+                  onclick: event => { event.preventDefault(); window.open('/api-docs/ui') }
+                }, '/api-docs/ui'))
               ])
             ])),
             m('#load_chart'),
@@ -133,7 +136,7 @@ export default class Admin {
           ),
           m('.card-footer', m('button.btn.btn-link', { onclick: () => {
             const url = window.location.protocol + '//' + window.location.host + ':8000'
-            window.location.assign(url)
+            window.open(url)
           } }, 'Настройка обработчика событий'))
         ])
       }

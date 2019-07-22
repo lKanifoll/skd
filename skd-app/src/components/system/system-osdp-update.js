@@ -16,6 +16,7 @@ export default class SystemOsdpUpdate {
     this.updateStatus_ = 'STARTED'
     this.timer_ = null
     this.devicesStats_ = {}
+    this.connError_ = false
   }
 
   oncreate() {
@@ -33,6 +34,7 @@ export default class SystemOsdpUpdate {
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
+        this.connError_ = false
         this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
       })
   }
@@ -49,6 +51,8 @@ export default class SystemOsdpUpdate {
       extract: Util.extractor
     })
       .then(res => {
+        if (this.connError_) { this.status_.success = 'Связь восстановлена'; this.connError_ = false }
+
         this.updateStatus_ = res.status
         res.devices.forEach(dev => this.devicesStats_[dev.device_addr] = {
           progress: dev.progress,
@@ -68,6 +72,7 @@ export default class SystemOsdpUpdate {
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
+        this.connError_ = !err.status
         this.status_.error = `Ошибка получения статуса обновления: ${err.message}`
       })
   }
@@ -98,6 +103,7 @@ export default class SystemOsdpUpdate {
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
+        this.connError_ = false
         this.status_.error = `Не удалось начать обновление: ${err.message}`
         this.updateStatus_ = 'STOPPED'
       })
@@ -210,7 +216,7 @@ export default class SystemOsdpUpdate {
         this.updateStatus_ !== 'STOPPED' ?
           m('.d-flex.align-items-center', [
             m('.spinner-grow'),
-            m('span.ml-2#update_spinner', 'Обновление запущено')
+            m('span.ml-2', 'Обновление запущено')
           ]) :
           'Установить обновление'
       ])

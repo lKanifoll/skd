@@ -56,6 +56,7 @@ export default class EventCard {
     if (!this.event_.user_uuid) {
       this.imageNode_ = m('')
       m.redraw()
+      return
     }
 
     ImageModel.load(this.event_.user_uuid)

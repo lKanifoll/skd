@@ -1,0 +1,12 @@
+get:
+  description: Get controllers search status
+  responses:
+    200:
+      description: Successfully received search status
+      schema:
+        type: object
+        required:
+          - status
+        properties:
+          status:
+            type: string

@@ -1,0 +1,180 @@
+'use strict'
+import m from 'mithril'
+import AuthService from '../../services/auth'
+import Util from '../../util'
+import Status from '../status'
+
+export default class SystemControllerSearch {
+  constructor() {
+    this.found_ = []
+    this.timer_ = null
+    this.status_ = new Status()
+    this.searchStatus_ = 'STOPPED'
+  }
+
+  oncreate() {
+    this.searchStatus_ = 'STOPPED'
+    m.mount(document.getElementById('system_controller_search_status'), this.status_)
+
+    this.timer_ = setInterval(() => {
+      this.checkStatus()
+      if (this.searchStatus_ === 'STARTED') {
+        this.getResults()
+      }
+    }, 2000)
+    this.checkStatus()
+    this.getResults()
+  }
+
+  onremove() {
+    clearInterval(this.timer_)
+    this.timer_ = null
+  }
+
+  getResults() {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/controller_search',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+    .then(res => {
+      this.found_ = res
+      m.redraw()
+    })
+    .catch(err => {
+      if (err.status === 401) { return m.route.set('/login') }
+      this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+      m.redraw()
+    })
+  }
+
+  checkStatus() {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/controller_search/status',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .then(res => {
+        this.searchStatus_ = res.status
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        m.redraw()
+      })
+  }
+
+  onStartSearch() {
+    this.searchStatus_ = 'STARTED'
+    this.found_ = []
+    m.request({
+      method: 'POST',
+      url: '/api/v1/controller_search',
+      data: { command: 'START' },
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .then(() => {
+        this.searchStatus_ = 'STARTED'
+        this.found_ = []
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status_.error = `Ошибка при старте поиска: ${err.message}`
+        this.searchStatus_ = 'STOPPED'
+        m.redraw()
+      })
+  }
+
+  onStopSearch() {
+    m.request({
+      method: 'POST',
+      url: '/api/v1/controller_search',
+      data: { command: 'STOP' },
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .then(() => {
+        this.searchStatus_ = 'STOPPED'
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status_.error = `Ошибка при остановки поиска: ${err.message}`
+      })
+  }
+
+  onAddToVpn(device) {
+    let element = document.getElementById(device.address + '_add_btn')
+    if (element) { element.setAttribute('disabled', true) }
+    m.request({
+      method: 'GET',
+      url: '/api/v1/share_vpn',
+      data: { serial: device.serial },
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor,
+    })
+      .then(res => {
+        window.open(window.location.protocol + '//' + device.address + '/#!/share_vpn/' + res.connection_string)
+        element = document.getElementById(device.address + '_add_btn')
+        if (element) { element.removeAttribute('disabled') }
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status_.error = `Ошибка при получение ключа VPN: ${err.message}`
+        element = document.getElementById(device.address + '_add_btn')
+        if (element) { element.removeAttribute('disabled') }
+      })
+  }
+
+  view() {
+    return m('.container-fluid', [
+      m('#system_controller_search_status'),
+      m('table.table.table-hover.table-borderless.table-sm', [
+        m('thead', m('tr', [
+          m('th', '#'),
+          m('th', 'Адрес'),
+          m('th', 'Серийный номер'),
+          m('th', 'Имя'),
+          m('th', 'Модель')
+        ])),
+        m('tbody', [
+          this.found_.map((dev, idx) => {
+            return m('tr.align-middle', [
+              m('th.align-middle', idx + 1),
+              m('td.align-middle', m('a', {
+                href: window.location.protocol + '//' + dev.address + '/#!/',
+                onclick: event => {
+                  event.preventDefault()
+                  window.open(window.location.protocol + '//' + dev.address + '/#!/')
+                }
+              }, dev.address)),
+              m('td.align-middle', dev.serial),
+              m('td.align-middle', dev.name),
+              m('td.align-middle', dev.model),
+              m('td.align-middle', m('button.btn.btn-outline-warning', {
+                id: dev.address + '_add_btn',
+                onclick: () => { this.onAddToVpn(dev) }
+              } ,'Добавить в VPN сеть'))
+            ])
+          })
+        ])
+      ]),
+
+      m('button.btn.btn-outline-dark.mr-2', {
+        disabled: this.searchStatus_ !== 'STOPPED',
+        onclick: () => { this.onStartSearch() }
+      },
+        this.searchStatus_ === 'STOPPED' ? m('i.fa.fa-search.mr-2') : m('.spinner-grow.spinner-grow-sm.mr-2'),
+        'Начать поиск'),
+      m('button.btn.btn-outline-danger', {
+        disabled: this.searchStatus_ === 'STOPPED',
+        onclick: () => { this.onStopSearch() }
+      }, m('i.fa.fa-times.mr-2'), 'Остановить поиск')
+    ])
+  }
+}

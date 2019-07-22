@@ -21,5 +21,6 @@ for i, v in ipairs(subdevs) do
 end
 local address = redis.call('hget', key, 'address')
 redis.call('del', key, 'device_search:'..KEYS[2]..':'..address, subdevsKey)
+redis.call('lrem', 'devices_all', 1, uuid)
 
 return 'ok'

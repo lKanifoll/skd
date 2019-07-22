@@ -9,6 +9,7 @@ export default class SelectByName {
     this.onErrorCb_ = vnode.attrs.on_error_cb || (() => {})
     this.selectedUuid_ = vnode.attrs.selected_uuid
     this.label_ = vnode.attrs.label
+    this.empty_option_ = vnode.attrs.empty_option || ''
     this.selected_ = null
     this.items_ = []
     this.id_ = genUuid()
@@ -42,7 +43,7 @@ export default class SelectByName {
         'aria-label': this.id_,
         'aria-describedby': this.id_
       },[
-        m('option', { selected: !this.selected_ , value: null } ),
+        m('option', { selected: !this.selected_, value: '' }, this.empty_option_),
         this.items_.map(item => {
           return m('option', {
             key: item.uuid,

@@ -23,7 +23,7 @@ for i, dev in ipairs(devices) do
     end
     -- Remove device
     redis.call('del', key, subsKey)
-    redis.call('lrem', 'found_devices_all', 1, key)
+    redis.call('lrem', 'found_devices_all', 1, dev)
   end
 end
 
