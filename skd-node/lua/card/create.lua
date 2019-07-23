@@ -10,6 +10,9 @@
 
 local code = KEYS[1]
 local cardKey = 'card:'..code
+
+redis.call('select', 0)
+
 if redis.call('exists', cardKey) == 1 then return nil end
 
 local params = cjson.decode(ARGV[1])

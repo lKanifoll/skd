@@ -10,6 +10,8 @@
 local login = KEYS[1]
 local key = 'auth_user:'..login
 
+redis.call('select', 0)
+
 if redis.call('exists', key) == 0 then return nil end
 
 redis.call('lrem', 'auth_users_all', 1, login)

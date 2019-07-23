@@ -45,7 +45,7 @@ router.get('/', (req, res) => {
     })
 })
 
-router.get('/count', (req, res) => {
+router.get('/count', (_req, res) => {
   const log = intel.getLogger(`REST.API.STAFF.GET.COUNT`)
   log.debug('Getting staff count')
 

@@ -16,6 +16,8 @@ local uuid = KEYS[1]
 local staffKey = 'staff:'..uuid
 local tokenKey = 'token:'..uuid
 
+redis.call('select', 0)
+
 if redis.call('exists', staffKey, tokenKey) ~= 2 then
   return nil
 end

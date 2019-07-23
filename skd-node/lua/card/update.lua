@@ -9,6 +9,8 @@
 
 local cardKey = 'card:'..KEYS[1]
 
+redis.call('select', 0)
+
 local args = {}
 local params = cjson.decode(ARGV[1])
 for k,v in pairs(params) do

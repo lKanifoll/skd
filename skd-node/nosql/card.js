@@ -11,18 +11,16 @@ const config = require('config')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const db = redis.createClient(config.redis_main)
-const replica = redis.createClient(config.redis_replica)
 const log = intel.getLogger('REST.MODEL.CARD')
 
 db.on('error', err => log.error(`Redis error: ${err}`))
-replica.on('error', err => log.error(`Redis replication server error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
-  replica.quit()
 })
 
 /**
@@ -89,10 +87,13 @@ class CardModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 1, code.toString(), (err, res) => {
+        db.evalsha(sha, 1, code.toString(), (err, res) => {
           if (err) { reject(new Error(`Error executing delete script for card ${code}: ${err}`)); return }
 
-          if (!res) { reject(new RequestError(404, `Card ${req.params.code} does not exist`)); return }
+          if (!res) { reject(new RequestError(404, `Card ${code} does not exist`)); return }
+
+          replicator.sendCommand('card/delete.lua', [code.toString()])
+            .catch(err => log.error(`Data replication error: ${err.message}`))
 
           const data = {}
           for (let i = 0; i < res[0].length; i += 2) {
@@ -183,9 +184,11 @@ class CardModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/create.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), (err, res) => {
+        db.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error creating card ${this.code}: ${err}`)); return }
           if (res) {
+            replicator.sendCommand('card/create.lua', [this.code.toString()], [JSON.stringify(this.data_)])
+              .catch(err => log.error(`Data replication error: ${err.message}`))
             if (res[0] === 'ok') {
               if (res[1]) {
                 // User affected
@@ -218,8 +221,10 @@ class CardModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/update.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), err => {
+        db.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), err => {
           if (err) { reject(new Error(`Error recording card ${this.code}: ${err}`)); return }
+          replicator.sendCommand('card/update.lua', [this.code.toString()], [JSON.stringify(this.data_)])
+            .catch(err => log.error(`Data replication error: ${err.message}`))
           resolve()
         })
       } else {
@@ -237,10 +242,12 @@ class CardModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.code.toString(), (err, res) => {
+        db.evalsha(sha, 1, this.code.toString(), (err, res) => {
           if (err) { reject(new Error(`Error executing delete script for card ${this.code}: ${err}`)) }
           else {
             if (res) {
+              replicator.sendCommand('card/delete.lua', [this.code.toString()])
+                .catch(err => log.error(`Data replication error: ${err.message}`))
               resolve({ uuid: res[1][0], name: res[1][1] })
             } else {
               reject(new RequestError(404, `Card ${this.code} does not exist`))

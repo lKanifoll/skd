@@ -13,6 +13,8 @@ local login = KEYS[1]
 local key = 'auth_user:'..login
 local password = KEYS[2]
 
+redis.call('select', 0)
+
 if redis.call('llen', 'auth_users_all') ~= 0 then return nil end
 
 redis.call('rpush', 'auth_users_all', login)

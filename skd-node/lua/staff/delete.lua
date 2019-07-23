@@ -10,6 +10,8 @@ local uuid = KEYS[1]
 local staffKey = 'staff:'..uuid
 local tokenKey = 'token:'..uuid
 
+redis.call('select', 0)
+
 -- Get attached cards from token
 local params = redis.call('hgetall', tokenKey)
 local cards = {}

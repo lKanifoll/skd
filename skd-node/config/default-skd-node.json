@@ -16,9 +16,14 @@
   "redis_search": {
     "db": 3
   },
+  "redis_replica_queue": {
+    "db": 4
+  },
   "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
   "upnp_udn_prefix": "7537abe7-e9e7-4170-",
   "mqtt_server": "mqtt://localhost",
+  "replica_cmd": "/replica/commands",
+  "replica_res": "/replica/responses",
   "log_all_topic": "/log/all",
   "log_error_topic": "/log/error",
   "events_topic": "/events/audit",

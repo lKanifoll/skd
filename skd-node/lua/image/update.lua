@@ -9,6 +9,8 @@
 
 local key = 'image:'..KEYS[1]
 
+redis.call('select', 0)
+
 if redis.call('exists', key) == 0 then return nil end
 
 redis.call('hset', key, 'image_data', ARGV[1])

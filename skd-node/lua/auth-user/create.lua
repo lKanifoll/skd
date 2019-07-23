@@ -11,6 +11,8 @@
 local login = KEYS[1]
 local key = 'auth_user:'..login
 
+redis.call('select', 0)
+
 if redis.call('exists', key) == 1 then return nil end
 local params = cjson.decode(ARGV[1])
 

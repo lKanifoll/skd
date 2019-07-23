@@ -9,6 +9,8 @@
 
 local names = cjson.decode(KEYS[1])
 
+redis.call('select', 0)
+
 for i, v in ipairs(names) do
   if redis.call('exists', 'staff_property:'..v) ~= 0 then return nil end
 end

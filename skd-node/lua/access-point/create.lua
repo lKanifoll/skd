@@ -12,6 +12,8 @@
 local uuid = KEYS[1]
 local key = 'access_point:'..uuid
 
+redis.call('select', 0)
+
 if redis.call('exists', key) ~= 0 then return nil end
 
 local params = cjson.decode(ARGV[1])

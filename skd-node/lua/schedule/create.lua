@@ -19,6 +19,8 @@ end
 local uuid = KEYS[1]
 local dataKey = 'schedule:data:'..uuid
 
+redis.call('select', 0)
+
 if redis.call('exists', dataKey) == 1 then return nil end
 
 local params = cjson.decode(ARGV[1])

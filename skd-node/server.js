@@ -47,6 +47,7 @@ const share_vpn = require(path.join(__dirname, 'routes/api/share_vpn'))
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
 const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
+const replicator = require(path.join(__dirname, './util/replicator'))
 const SwaggerGenerator = require(path.join(__dirname, './util/swagger-generator'))
 const RequestError = require(path.join(__dirname, './util/request-error'))
 const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
@@ -201,6 +202,7 @@ async function startServer() {
       Object.keys(loaded).forEach(item => {
         log.debug(`${item} -> ${loaded[item]}`)
       })
+      replicator.init()
     } catch (err) {
       log.error(`Error loading LUA scripts to Redis: ${err.message}`)
     }
