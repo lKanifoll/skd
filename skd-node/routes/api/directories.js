@@ -67,14 +67,14 @@ router.post('/', (req, res) => {
 router.put('/:name', (req, res) => {
   const log = intel.getLogger(`REST.API.DIRECTORIES.PUT.${req.params.name}`)
 
-  log.debug(`Updating directory "${req.params.name}": ${JSON.stringify(req.body)}`)
+  log.debug(`Updating directory "${req.params.name}"`)
   DirectoryModel.findByName(req.params.name)
     .then(dir => {
       if (!dir) { throw new RequestError(404, `Directory "${req.params.name}" does not exist`) }
       return dir.update(req.body)
     })
     .then(() => {
-      log.debug(`Successfully update directory ${req.params.name}`)
+      log.debug(`Successfully updated directory ${req.params.name}`)
       res.status(200).json({ success: true })
     })
     .catch(err => {

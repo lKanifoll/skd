@@ -47,9 +47,9 @@ class Replicator {
       try {
         const data = JSON.parse(message)
         switch (topic) {
-          case cmdTopic: this.onCommand(data); break;
+          case cmdTopic: this.onReplica(data); break;
           case resTopic: this.onResponse(data); break;
-          case retryTopic: this.onCommand(data); break;
+          case retryTopic: this.onReplica(data); break;
           default: break;
         }
       } catch (err) {
@@ -61,7 +61,7 @@ class Replicator {
     this.timer_ = setInterval(() => this.onRetryTimer(), 5000)
   }
 
-  sendCommand(script, keys, args = []) {
+  replicate(script, keys, args = []) {
     return new Promise((resolve, reject) => {
       const req_id = genUuid()
       const cmd = {
@@ -82,7 +82,7 @@ class Replicator {
     })
   }
 
-  onCommand(cmd) {
+  onReplica(cmd) {
     if (cmd.controller === config.serial) { return }
 
     log.debug(`Got replication command ${cmd.req_id} with script "${cmd.script}" at ${Date.now()}`)
@@ -91,15 +91,20 @@ class Replicator {
     if (sha) {
       const args = [sha, cmd.keys.length]
       Array.prototype.push.apply(args, cmd.keys)
-      Array.prototype.push.apply(args, cmd.args)
-      db.evalsha(args, err => {
+      Array.prototype.push.apply(args, cmd.args),
+      args.push('r')
+      db.evalsha(args, (err, res) => {
         if (err) { return log.error(`Error executing replication command: ${JSON.stringify(cmd)}, error: ${err}`) }
-        const res = {
+        if (Array.isArray(res) && res[0] === 'error') {
+          return log.error(`Replication script returned error: ${res[1]}, skipping...`)
+        }
+
+        const reply = {
           req_id: cmd.req_id,
           controller: config.serial,
           timestamp: Date.now()
         }
-        this.client_.publish(resTopic, JSON.stringify(res), { qos: 2 })
+        this.client_.publish(resTopic, JSON.stringify(reply), { qos: 2 })
       })
     } else {
       log.error(`Script ${cmd.script} was not found`)

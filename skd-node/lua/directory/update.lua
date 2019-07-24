@@ -4,6 +4,7 @@
 -- Updates directory parameters. All KEYS and ARGV are string values
 -- KEYS[1] - directory name
 -- ARGV[1] - new directory parameters as JSON string
+-- ARGV[2] - replication flag ('r') to allow creation on update or nil
 -- Returns nil if directory does not exist, 'ok' otherwise
 --------------------------------------------------------------------------------
 
@@ -13,11 +14,13 @@ local valuesKey = 'directory_values:'..oldName
 
 redis.call('select', 0)
 
-if redis.call('exists', key) == 0 then return nil end
+local exists = redis.call('exists', key) == 1
+local replica = ARGV[2] == 'r'
+if not replica and not exists then return nil end
 
 local params = cjson.decode(ARGV[1])
 
-if oldName ~= params.name then
+if oldName ~= params.name or replica then
   redis.call('lrem', 'directories_all', 1, oldName)
   redis.call('rpush', 'directories_all', params.name)
 end

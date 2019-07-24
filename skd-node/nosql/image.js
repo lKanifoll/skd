@@ -10,18 +10,16 @@ const intel = require('intel')
 const path = require('path')
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.IMAGE')
 const db = redis.createClient(config.redis_main)
-const replica = redis.createClient(config.redis_replica)
 
 db.on('error', err => { log.error(`Redis main db error: ${err.message}`) })
-replica.on('error', err => { log.error(`Redis replica error: ${err.message}`) })
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
-  replica.quit()
 })
 
 /**
@@ -76,9 +74,11 @@ class ImageModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('image/update.lua')
       if (sha) {
-        replica.evalsha(sha, 1, uuid, image_data, (err, res) => {
+        db.evalsha(sha, 1, uuid, image_data, (err, res) => {
           if (err) { reject(new Error(`Error creating image ${uuid}: ${err}`)); return }
           if (res) {
+            replicator.replicate('image/update.lua', [uuid], [image_data])
+              .catch(err => log.error(`Error replicating 'image/update.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(404, `Image ${uuid} does not exist`))
@@ -112,9 +112,11 @@ class ImageModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('image/create.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.uuid, this.image_data, (err, res) => {
+        db.evalsha(sha, 1, this.uuid, this.image_data, (err, res) => {
           if (err) { reject(new Error(`Error creating image ${this.uuid}: ${err}`)); return }
           if (res) {
+            replicator.replicate('image/create.lua', [this.uuid], [this.image_data])
+              .catch(err => log.error(`Error replicating 'image/create.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(409, `Image ${this.uuid} already exists`))

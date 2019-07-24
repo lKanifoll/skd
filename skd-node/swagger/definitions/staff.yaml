@@ -4,10 +4,10 @@ staff:
     - name
     - second_name
     - surname
-    - position
     - department
-    - age
     - city
+    - position
+    - age
     - uuid
     - access_point
     - cards
@@ -30,23 +30,12 @@ staff:
       required: true
       default: true
       show_in_search: true
-    position:
-      show_in_search: true
-      type: string
-      required: true
-      display_name: Должность
-      value_directory: Должности
     department:
       show_in_search: true
       type: string
+      required: true
       display_name: Подразделение
       value_directory: Подразделения
-      required: true
-    age:
-      show_in_search: true
-      type: integer
-      required: true
-      display_name: Возраст
     car:
       show_in_search: true
       type: string
@@ -57,14 +46,25 @@ staff:
       show_in_search: true
       type: string
       required: true
-      value_directory: Города
       display_name: Город
-    Birthday:
+      value_directory: Города
+    birthday:
       show_in_search: false
       type: string
       required: false
-      value_directory: Даты 2019
       display_name: День рождения
+      value_directory: Даты 2019
+    position:
+      show_in_search: true
+      type: string
+      display_name: Должность
+      value_directory: Должности
+      required: true
+    age:
+      show_in_search: true
+      type: integer
+      required: true
+      display_name: Возраст
     uuid:
       type: string
       required: true

@@ -92,7 +92,7 @@ class CardModel {
 
           if (!res) { reject(new RequestError(404, `Card ${code} does not exist`)); return }
 
-          replicator.sendCommand('card/delete.lua', [code.toString()])
+          replicator.replicate('card/delete.lua', [code.toString()])
             .catch(err => log.error(`Data replication error: ${err.message}`))
 
           const data = {}
@@ -187,7 +187,7 @@ class CardModel {
         db.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error creating card ${this.code}: ${err}`)); return }
           if (res) {
-            replicator.sendCommand('card/create.lua', [this.code.toString()], [JSON.stringify(this.data_)])
+            replicator.replicate('card/create.lua', [this.code.toString()], [JSON.stringify(this.data_)])
               .catch(err => log.error(`Data replication error: ${err.message}`))
             if (res[0] === 'ok') {
               if (res[1]) {
@@ -223,7 +223,7 @@ class CardModel {
       if (sha) {
         db.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), err => {
           if (err) { reject(new Error(`Error recording card ${this.code}: ${err}`)); return }
-          replicator.sendCommand('card/update.lua', [this.code.toString()], [JSON.stringify(this.data_)])
+          replicator.replicate('card/update.lua', [this.code.toString()], [JSON.stringify(this.data_)])
             .catch(err => log.error(`Data replication error: ${err.message}`))
           resolve()
         })
@@ -246,7 +246,7 @@ class CardModel {
           if (err) { reject(new Error(`Error executing delete script for card ${this.code}: ${err}`)) }
           else {
             if (res) {
-              replicator.sendCommand('card/delete.lua', [this.code.toString()])
+              replicator.replicate('card/delete.lua', [this.code.toString()])
                 .catch(err => log.error(`Data replication error: ${err.message}`))
               resolve({ uuid: res[1][0], name: res[1][1] })
             } else {

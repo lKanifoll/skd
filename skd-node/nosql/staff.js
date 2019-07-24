@@ -252,14 +252,15 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff/create.lua')
       if (sha) {
+        const dataStr = JSON.stringify(this.data_)
         const tokenStr = JSON.stringify(this.token_.json())
         db.evalsha(sha, 2, this.uuid, this.name_search_key,
-                        JSON.stringify(this.data_), tokenStr, (err, res) => {
+                        dataStr, tokenStr, (err, res) => {
           if (err) { reject(new Error(`Error creating employee ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
-              // replicator.sendCommand('staff/create.lua', [this.uuid, this.name_search_key], [tokenStr])
-              //   .catch(err => log.error(`Error sending 'staff/create.lua' command for replication: ${err.message}`))
+              replicator.replicate('staff/create.lua', [this.uuid, this.name_search_key], [dataStr, tokenStr])
+                .catch(err => log.error(`Error sending 'staff/create.lua' command for replication: ${err.message}`))
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -303,17 +304,17 @@ class StaffModel {
       if (sha) {
         const tokenCardsStr = JSON.stringify(this.token_.cards)
         const tokenStr = JSON.stringify(update.token_.json())
-        const updateString = JSON.stringify(update.data_)
+        const updateStr = JSON.stringify(update.data_)
 
         db.evalsha(sha, 3, this.uuid, this.name_search_key,
                         update.name_search_key, tokenCardsStr,
-                        updateString, tokenStr, (err, res) => {
+                        updateStr, tokenStr, (err, res) => {
           if (err) { reject(new Error(`Error updating employee ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
               this.token_.update(update.token_)
-              // replicator.sendCommand('staff/update.lua', [this.uuid, this.name_search_key, update.name_search_str], [tokenCardsStr, updateString, tokenStr])
-              //   .catch(err => log.error(`Error sending 'staff/update.lua' for replication: ${err.message}`))
+              replicator.replicate('staff/update.lua', [this.uuid, this.name_search_key, update.name_search_key], [tokenCardsStr, updateStr, tokenStr])
+                .catch(err => log.error(`Error sending 'staff/update.lua' for replication: ${err.message}`))
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -339,8 +340,8 @@ class StaffModel {
         db.evalsha(sha, 2, this.uuid, this.name_search_key, (err, res) => {
           if (err) { reject(new Error(`Error deleting employee ${this.uuid}: ${err}`)); return }
           if (res) {
-            // replicator.sendCommand('staff/delete.lua', [this.uuid, this.name_search_key], [])
-            //   .catch(err => log.error(`Error sending 'staff/delete.lua' command for replication: ${err.message}`))
+            replicator.replicate('staff/delete.lua', [this.uuid, this.name_search_key], [])
+              .catch(err => log.error(`Error sending 'staff/delete.lua' command for replication: ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(404, `Employee ${this.uuid} does not exist exists`))

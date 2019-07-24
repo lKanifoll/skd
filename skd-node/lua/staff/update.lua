@@ -8,6 +8,7 @@
 -- ARGV[1] - old cards array as JSON string
 -- ARGV[2] - employee new parameters
 -- ARGV[3] - token new parameters
+-- ARGV[4] - replication flag to allow creation on update or nil
 -- Returns nil if staff with uuid does not exist, ok if operation succeeded,
 -- error and description otherwise
 --------------------------------------------------------------------------------
@@ -18,7 +19,8 @@ local tokenKey = 'token:'..uuid
 
 redis.call('select', 0)
 
-if redis.call('exists', staffKey, tokenKey) ~= 2 then
+local replica = ARGV[4] == 'r'
+if not replica and redis.call('exists', staffKey, tokenKey) ~= 2 then
   return nil
 end
 
@@ -69,5 +71,10 @@ for k, v in pairs(tokenParams) do
   table.insert(args, v)
 end
 redis.call('hmset', tokenKey, unpack(args))
+
+if replica then
+  redis.call('lrem', 'staff_all', 1, uuid)
+  redis.call('rpush', 'staff_all', uuid)
+end
 
 return 'ok'

@@ -16,6 +16,8 @@ local script = KEYS[2]
 
 redis.call('select', 4)
 
+if redis.call('llen', 'vpn_members') == 0 then return 'ok' end
+
 redis.call('rpush', 'commands_queue', uuid)
 redis.call('hmset', 'command:'..uuid, 'req_id', uuid, 'script', script, 'timestamp', ARGV[1], 'keys', ARGV[2], 'args', ARGV[3])
 

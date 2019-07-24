@@ -12,18 +12,16 @@ const path = require('path')
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.STAFF-PROPERTIES')
 const db = redis.createClient(config.redis_main)
-const replica = redis.createClient(config.redis_replica)
 
 db.on('error', err => { log.error(`Redis main db error: ${err}`) })
-replica.on('error', err => { log.error(`Redis replica error: ${err}`) })
 
 // Sanely close redis connections
 process.on('SkdClose', () => {
   db.quit()
-  replica.quit()
 })
 
 const defaultProperties = [
@@ -122,10 +120,14 @@ class StaffPropertyModel {
       const sha = LuaLoader.getScriptSha('staff-properties/create.lua')
       const names = props.map(prop => prop.name)
       if (sha) {
-        replica.evalsha(sha, 1, JSON.stringify(names), JSON.stringify(props), (err, res) => {
+        const namesStr = JSON.stringify(names)
+        const propsStr = JSON.stringify(props)
+        db.evalsha(sha, 1, namesStr, propsStr, (err, res) => {
           if (err) { reject(new Error(`Error creating staff properties ${JSON.stringify(props)}: ${err}`)); return }
           if (!res) { reject(new RequestError(409, `One or few properties already exist`)); return }
 
+          replicator.replicate('staff-properties/create.lua', [namesStr], [propsStr])
+            .catch(err => log.error(`Error replicating 'staff-properties/create.lua': ${err.message}`))
           resolve()
         })
       } else {
@@ -170,10 +172,12 @@ class StaffPropertyModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff-properties/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.name, (err, res) => {
+        db.evalsha(sha, 1, this.name, (err, res) => {
           if (err) { reject(new Error(`Error deleting staff property "${this.name}": ${err}`)); return }
           if (!res) { reject(new RequestError(404, `Property "${this.name}" does not exist`)); return }
 
+          replicator.replicate('staff-properties/delete.lua', [this.name], [])
+            .catch(err => log.error(`Error replicating 'staff-properties/delete.lua': ${err.message}`))
           resolve()
         })
       } else {
@@ -195,12 +199,15 @@ class StaffPropertyModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff-properties/update.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.name, JSON.stringify(data), (err, res) => {
+        const dataStr = JSON.stringify(data)
+        db.evalsha(sha, 1, this.name, dataStr, (err, res) => {
           if (err) { reject(new Error(`Error updating staff property "${this.name}": ${err}`)); return }
           if (!res) { reject(new RequestError(404, `Property "${this.name}" does not exist`)); return }
 
           if (res === 'ok') {
             this.data_ = data
+            replicator.replicate('staff-properties/update.lua', [this.name], [dataStr])
+              .catch(err => log.error(`Error replicating 'staff-properties/update.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(409, res[1]))
