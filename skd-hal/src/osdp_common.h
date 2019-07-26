@@ -145,7 +145,7 @@ decltype(
   static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::ParseData),
   void())
 {
-  constexpr auto ParseFunc = static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::ParseData);
+  auto ParseFunc = static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::ParseData);
   _To.BindExternalParser(std::bind(ParseFunc, &_Who, std::placeholders::_1, std::placeholders::_2));
 }
 
@@ -156,7 +156,7 @@ decltype(
   static_cast<void (_T_Who::*)(Packet &&)>(&_T_Who::ParseData),
   void())
 {
-  constexpr auto ParseFunc = static_cast<void (_T_Who::*)(Packet &&)>(&_T_Who::ParseData);
+  auto ParseFunc = static_cast<void (_T_Who::*)(Packet &&)>(&_T_Who::ParseData);
   _To.BindExternalParser(std::bind(ParseFunc, &_Who, std::placeholders::_1));
 }
 
@@ -167,7 +167,7 @@ decltype(
   static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::WriteData),
   void())
 {
-  constexpr auto WriteFunc = static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::WriteData);
+  auto WriteFunc = static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::WriteData);
   _To.BindExternalWriter(std::bind(WriteFunc, &_Who, std::placeholders::_1, std::placeholders::_2));
 }
 
@@ -178,7 +178,7 @@ decltype(
   static_cast<void (_T_Who::*)(const Packet &)>(&_T_Who::WriteData),
   void())
 {
-  constexpr auto WriteFunc = static_cast<void (_T_Who::*)(const Packet &)>(&_T_Who::WriteData);
+  auto WriteFunc = static_cast<void (_T_Who::*)(const Packet &)>(&_T_Who::WriteData);
   _To.BindExternalWriter(std::bind(WriteFunc, &_Who, std::placeholders::_1));
 }
 
@@ -190,7 +190,7 @@ decltype(
   void())
 {
   //std::is_same<void (_T_Who::*)(Packet&), decltype(&_T_Who::WriteData)>::value,
-  constexpr auto WriteFunc = static_cast<void (_T_Who::*)(Packet &)>(&_T_Who::WriteData);
+  auto WriteFunc = static_cast<void (_T_Who::*)(Packet &)>(&_T_Who::WriteData);
   _To.BindExternalWriter(std::bind(WriteFunc, &_Who, std::placeholders::_1));
 }
 
