@@ -15,7 +15,11 @@ local password = KEYS[2]
 
 redis.call('select', 0)
 
-if redis.call('llen', 'auth_users_all') ~= 0 then return nil end
+if redis.call('llen', 'auth_users_all') ~= 0 then
+  for i, v in ipairs(redis.call('lrange', 'auth_users_all', 0, -1)) do
+    if redis.call('hget', 'auth_user:'..v, 'role') == 'admin' then return nil end
+  end
+end
 
 redis.call('rpush', 'auth_users_all', login)
 redis.call('hmset', key, 'login', login, 'password', password, 'user', '', 'role', 'admin', 'salt', KEYS[3])

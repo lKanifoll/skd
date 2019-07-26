@@ -13,17 +13,15 @@ const crypto = require('crypto')
 const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.AUTH')
 const db = redis.createClient(config.redis_main)
-const replica = redis.createClient(config.redis_replica)
 db.on('error', err => log.error(`Redis main db error: ${err}`))
-replica.on('error', err => log.error(`Redis replica db error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
-  replica.quit()
 })
 
 function makeHash(password, salt) {
@@ -65,9 +63,8 @@ class AuthUserModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('auth-user/create-default.lua')
       if (sha) {
-        replica.evalsha(sha, 3, user.login, user.password, user.salt, err => {
+        db.evalsha(sha, 3, user.login, user.password, user.salt, err => {
           if (err) { reject(new Error(`Error creating default authorization user ${user.login}: ${err}`)); return }
-
           resolve()
         })
       } else {
@@ -130,16 +127,28 @@ class AuthUserModel {
     const update = new AuthUserModel(data)
     if (update.password) {
       await update.makeCredentials()
+    } else {
+      await new Promise((resolve, reject) => {
+        db.hmget('auth_user:' + data.login, 'password', 'salt', (err, res) => {
+          if (err) { return reject(new Error(`Error getting password data from db: ${err}`)) }
+          update.password = res[0]
+          update.salt = res[1]
+          resolve()
+        })
+      })
     }
 
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('auth-user/update.lua')
       if (sha) {
-        replica.evalsha(sha, 1, data.login, JSON.stringify(update.json()), (err, res) => {
+        const updateStr = JSON.stringify(update.json())
+        db.evalsha(sha, 1, data.login, updateStr, (err, res) => {
           if (err) { reject(new Error(`Error updating authorization user ${data.login}: ${err}`)); return }
           if (!res) { reject(new RequestError(404, `User ${data.login} does not exist`)) }
-
           if (res !== 'ok') { reject(new RequestError(400, res)); return }
+
+          replicator.replicate('auth-user/update.lua', [data.login], [updateStr])
+            .catch(err => log.error(`Error replicating 'auth-user/update.lua': ${err.message}`))
 
           resolve()
         })
@@ -158,10 +167,12 @@ class AuthUserModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('auth-user/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 1, login, (err, res) => {
+        db.evalsha(sha, 1, login, (err, res) => {
           if (err) { reject(new Error(`Error deleting authorization user ${login}: ${err}`)); return }
           if (!res) { reject(new RequestError(404, `User ${login} does not exist`)) }
 
+          replicator.replicate('auth-user/delete.lua', [login], [])
+            .catch(err => log.error(`Error replicating "${login}" with 'auth-user/delete.lua': ${err.message}`))
           resolve()
 
           AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
@@ -224,13 +235,17 @@ class AuthUserModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('auth-user/create.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.login, JSON.stringify(this.data_), (err, res) => {
+        const dataStr = JSON.stringify(this.data_)
+        db.evalsha(sha, 1, this.login, dataStr, (err, res) => {
           if (err) { reject(new Error(`Error creating authorization user ${this.login}: ${err}`)); return }
           if (!res) { reject(new RequestError(409, `User ${this.login} already exists`)) }
 
           if (res !== 'ok') {
-            reject(new RequestError(400, res))
+            return reject(new RequestError(400, res))
           }
+
+          replicator.replicate('auth-user/create.lua', [this.login], [dataStr])
+            .catch(err => log.error(`Error replicating ${this.login} with 'auth-user/create.lua': ${err.message}`))
 
           resolve()
         })
@@ -248,5 +263,9 @@ class AuthUserModel {
     return this.data_
   }
 }
+
+replicator.on('authUserDeleted', () => {
+  AuthUserModel.createDefault().catch(err => log.error(`Error creating default user on replication: ${err.message}`))
+})
 
 module.exports = AuthUserModel

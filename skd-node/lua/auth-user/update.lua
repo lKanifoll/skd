@@ -5,6 +5,7 @@
 -- Expects all KEYS and ARGS as strings
 -- KEYS[1] - user login
 -- ARGV[1] - user data udpate as JSON string
+-- ARGV[2] - replication flag ('r') to allow creation on update or nil
 -- Returns nil if user does not exist, 'ok' if operation succeeded,
 -- '<error_description>' if employee with specified UUID does not exist
 --------------------------------------------------------------------------------
@@ -14,10 +15,12 @@ local key = 'auth_user:'..login
 
 redis.call('select', 0)
 
-if redis.call('exists', key) == 0 then return nil end
+local replica = ARGV[2] == 'r'
+if not replica and redis.call('exists', key) == 0 then return nil end
 
 local params = cjson.decode(ARGV[1])
-if params.user ~= '' and redis.call('exists', 'staff:'..params.user) == 0 then
+local badUser = params.user ~= '' and redis.call('exists', 'staff:'..params.user) == 0
+if not replica and badUser then
   return 'Employee with UUID '..params.user..' does not exist'
 end
 
@@ -26,11 +29,22 @@ if params.password == nil then
   params.salt = redis.call('hget', key, 'salt' )
 end
 
+-- Delete default user on adding user with admin privileges
+if replica and params.role == 'admin' and redis.call('lrem', 'auth_users_all', 1, 'admin') == 1 then
+  redis.call('del', 'auth_user:admin')
+end
+
 local args = {}
 for k, v in pairs(params) do
   table.insert(args, k)
   table.insert(args, v)
 end
-
 redis.call('hmset', key, unpack(args))
+
+if replica then
+  redis.call('lrem', 'auth_users_all', 1, login)
+  redis.call('rpush', 'auth_users_all', login)
+  redis.call('sort', 'auth_users_all', 'alpha', 'store', 'auth_users_all')
+end
+
 return 'ok'

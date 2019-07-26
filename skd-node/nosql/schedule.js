@@ -10,18 +10,16 @@ const intel = require('intel')
 const path = require('path')
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.SCHEDULE')
 const db = redis.createClient(config.redis_main)
-const replica = redis.createClient(config.redis_replica)
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })
-replica.on('error', err => { log.error(`Redis replica error: ${err}`) })
 
 // Sanely close redis connections
 process.on('SkdClose', () => {
   db.quit()
-  replica.quit()
 })
 
 /**
@@ -197,10 +195,13 @@ class ScheduleModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('schedule/create.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), (err, res) => {
+        const dataStr = JSON.stringify(this.data_)
+        db.evalsha(sha, 1, this.uuid, dataStr, (err, res) => {
           if (err) { reject(new Error(`Error creating schedule ${this.uuid}: ${err}`)); return }
           if (!res) { reject(new RequestError(409, `Schedule ${this.uuid} already exists`)); return }
 
+          replicator.replicate('schedule/create.lua', [this.uuid], [dataStr])
+            .catch(err => log.error(`Error replicating 'schedule/create.lua': ${err.message}`))
           resolve()
         })
       } else {
@@ -217,9 +218,11 @@ class ScheduleModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('schedule/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.uuid, (err, res) => {
+        db.evalsha(sha, 1, this.uuid, (err, res) => {
           if (err) { reject(new Error(`Error deleting schedule ${this.uuid}: ${err}`)); return }
           if (res) {
+            replicator.replicate('schedule/delete.lua', [this.uuid])
+              .catch(err => log.error(`Error replicating 'schedule/delete.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(404, `Schedule ${this.uuid} does not exist exists`))
@@ -237,6 +240,7 @@ class ScheduleModel {
    * @return {Promise}      empty promise
    */
   update(data) {
+    const oldStartYear = this.data_.start_year
     this.name = data.name
     this.access_intervals = data.access_intervals
     this.start_year = data.calendars[0].year
@@ -245,10 +249,13 @@ class ScheduleModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('schedule/update.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), (err, res) => {
+        const dataStr = JSON.stringify(this.data_)
+        db.evalsha(sha, 1, this.uuid, dataStr, oldStartYear, (err, res) => {
           if (err) { reject(new Error(`Error updating schedule ${this.uuid}: ${err}`)); return }
           if (!res) { reject(new RequestError(404, `Schdeule ${this.uuid} does not exist`)); return }
 
+          replicator.replicate('schedule/update.lua', [this.uuid], [dataStr, oldStartYear])
+            .catch(err => log.error(`Error replicating 'schedule/update.lua': ${err.message}`))
           resolve()
         })
       } else {

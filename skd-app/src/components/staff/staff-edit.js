@@ -110,6 +110,7 @@ export default class Employee {
 
           ImageModel.load(this.employee_.uuid)
             .then(image => {
+              this.photo_ = image
               this.createImage(image)
             })
             .catch(err => {

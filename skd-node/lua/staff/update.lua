@@ -8,7 +8,7 @@
 -- ARGV[1] - old cards array as JSON string
 -- ARGV[2] - employee new parameters
 -- ARGV[3] - token new parameters
--- ARGV[4] - replication flag to allow creation on update or nil
+-- ARGV[4] - replication flag ('r') to allow creation on update or nil
 -- Returns nil if staff with uuid does not exist, ok if operation succeeded,
 -- error and description otherwise
 --------------------------------------------------------------------------------

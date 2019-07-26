@@ -7,13 +7,18 @@
 -- ARGV[2] - replication flag ('r') to allow creation on update or nil
 -- Returns nil if image with uuid does not exist, ok if operation succeeded
 --------------------------------------------------------------------------------
-
-local key = 'image:'..KEYS[1]
+local uuid = KEYS[1]
+local key = 'image:'..uuid
 
 redis.call('select', 0)
 
-if ARGV[2] ~= 'r' and redis.call('exists', key) == 0 then return nil end
+local replica = ARGV[2] == 'r'
+if not replica and redis.call('exists', key) == 0 then return nil end
 
-redis.call('hset', key, 'image_data', ARGV[1])
+if replica then
+  redis.call('hmset', key, 'uuid', uuid, 'image_data', ARGV[1])
+else
+  redis.call('hset', key, 'image_data', ARGV[1])
+end
 
 return 'ok'

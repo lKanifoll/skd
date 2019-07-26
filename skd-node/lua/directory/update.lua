@@ -23,6 +23,7 @@ local params = cjson.decode(ARGV[1])
 if oldName ~= params.name or replica then
   redis.call('lrem', 'directories_all', 1, oldName)
   redis.call('rpush', 'directories_all', params.name)
+  redis.call('sort', 'directories_all', 'alpha', 'store', 'directories_all')
 end
 redis.call('del', key, valuesKey)
 

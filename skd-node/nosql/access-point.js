@@ -13,18 +13,16 @@ const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const replicator  = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = redis.createClient(config.redis_main)
-const replica = redis.createClient(config.redis_replica)
 
 db.on('error', err => log.error(`Redis main db error: ${err}`))
-replica.on('error', err => log.error(`Redis replica error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
-  replica.quit()
 })
 
 // Set extended parameters defaults and description
@@ -185,10 +183,13 @@ class AccessPointModel {
         }
       })
       if (sha) {
-        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), JSON.stringify(this.getDevicesList()), (err, res) => {
+        const dataStr = JSON.stringify(this.data_), devListStr = JSON.stringify(this.getDevicesList())
+        db.evalsha(sha, 1, this.uuid, dataStr, devListStr, (err, res) => {
           if (err) { reject(new Error(`Error creating access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
+              replicator.replicate('access-point/create.lua', [this.uuid], [dataStr, devListStr])
+                .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/create.lua': ${err.message}`))
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -220,11 +221,14 @@ class AccessPointModel {
             data[param.name] = value ? '1' : '0'
           }
         })
-        replica.evalsha(sha, 1, this.uuid, JSON.stringify(data), JSON.stringify(update.getDevicesList()), (err, res) => {
+        const dataStr = JSON.stringify(data), devListStr = JSON.stringify(update.getDevicesList())
+        db.evalsha(sha, 1, this.uuid, dataStr, devListStr, (err, res) => {
           if (err) { reject(new Error(`Error updating access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
               this.data_ = data
+              replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr])
+                .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/update.lua': ${err.message}`))
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -249,10 +253,12 @@ class AccessPointModel {
       if (sha) {
         const devices = this.getDevicesList()
         log.info(`Clearing devices: ${JSON.stringify(devices)}`)
-        replica.evalsha(sha, 1, this.uuid, (err, res) => {
+        db.evalsha(sha, 1, this.uuid, (err, res) => {
           if (err) { reject(new Error(`Error deleting access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
+              replicator.replicate('access-point/delete.lua', [this.uuid], [])
+                .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/delete.lua': ${err.message}`))
               resolve()
             } else {
               reject(new RequestError(400, res[1]))

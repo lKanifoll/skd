@@ -17,11 +17,8 @@ if redis.call('exists', key) == 1 then return nil end
 local params = cjson.decode(ARGV[1])
 
 -- Delete default user on adding user with admin privileges
-if params.role == 'admin' and redis.call('llen', 'auth_users_all') == 1 then
-  local users = redis.call('lrange', 'auth_users_all', 0, 0)
-  if users[1] == 'admin' then
-    redis.call('del', 'auth_user:admin', 'auth_users_all')
-  end
+if params.role == 'admin' and redis.call('lrem', 'auth_users_all', 1, 'admin') == 1 then
+  redis.call('del', 'auth_user:admin')
 end
 
 if params.user ~= '' and redis.call('exists', 'staff:'..params.user) == 1 then
@@ -36,5 +33,6 @@ end
 
 redis.call('hmset', key, unpack(args))
 redis.call('rpush', 'auth_users_all', login)
+redis.call('sort', 'auth_users_all', 'alpha', 'store', 'auth_users_all')
 
 return 'ok'

@@ -4,6 +4,8 @@
 -- Update schedule parameters
 -- KEYS[1] - schedule UUID
 -- ARGV[1] - new parameters
+-- ARGV[2] - old start year
+-- ARGV[3] - replication flag ('r') to allow creation on update or nil
 -- Returns nil if schedule does not exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
@@ -22,10 +24,10 @@ local dataKey = 'schedule:data:'..uuid
 
 redis.call('select', 0)
 
-if redis.call('exists', dataKey) == 0 then return nil end
+local replica = ARGV[3] == 'r'
+if not replica and redis.call('exists', dataKey) == 0 then return nil end
 
-local startYear = tonumber(redis.call('hget', dataKey, 'start_year'))
-
+local startYear = tonumber(ARGV[2])
 -- Delete old data
 if startYear ~= nil then
   for i = startYear, startYear + 3 do
@@ -55,6 +57,12 @@ for i, v in ipairs(params.calendars) do
   redis.call('hmset','schedule:calendar:'..v.year..':'..uuid, createArgs(v.calendar))
 end
 params.calendars = nil
+
+if replica then
+  redis.call('lrem', 'schedules_all', 1, uuid)
+  redis.call('rpush', 'schedules_all', uuid)
+  redis.call('sort', 'schedules_all', 'alpha', 'store', 'schedules_all')
+end
 
 redis.call('hmset', dataKey, createArgs(params))
 

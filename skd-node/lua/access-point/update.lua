@@ -5,6 +5,7 @@
 -- KEYS[1] - access point UUID
 -- ARGV[1] - new parameters
 -- ARGV[2] - attached devices array from update as JSON string
+-- ARGV[3] - replication flag ('r') to allow creation on update or nil
 -- Returns nil if access point does not exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
@@ -13,8 +14,8 @@ local uuid = KEYS[1]
 local key = 'access_point:'..uuid
 
 redis.call('select', 0)
-
-if redis.call('exists', key) == 0 then return nil end
+local replica = ARGV[3] == 'r'
+if not replica and redis.call('exists', key) == 0 then return nil end
 
 local function checkDevice(device)
   local subId = 'device_subdev:'..device
@@ -117,5 +118,11 @@ for k, v in pairs(params) do
   table.insert(args, v)
 end
 redis.call('hmset', key, unpack(args))
+
+if replica then
+  redis.call('lrem', 'access_points_all', 1, uuid)
+  redis.call('rpush', 'access_points_all', uuid)
+  redis.call('sort', 'access_points_all', 'alpha', 'store', 'access_points_all')
+end
 
 return 'ok'

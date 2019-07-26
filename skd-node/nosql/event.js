@@ -9,18 +9,16 @@ const intel = require('intel')
 const config = require('config')
 const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.EVENT')
 const db = redis.createClient(config.redis_journal)
-const replica = redis.createClient(config.redis_replica)
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })
-replica.on('error', err => { log.error(`Redis replica error: ${err}`) })
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
-  replica.quit()
 })
 
 /**
@@ -86,9 +84,11 @@ class EventModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('event/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 1, uuid, this.TYPE, (err, res) => {
+        db.evalsha(sha, 1, uuid, this.TYPE, (err, res) => {
           if (err) { reject(new Error(`Error deleting ${this.TYPE} event ${uuid}: ${err}`)); return }
           if (res) {
+            replicator.replicate('event/delete.lua', [uuid], [this.TYPE])
+              .catch(err => log.error(`Error replicating 'event/delete.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(404, `${this.TYPE} event ${uuid} does not exist exists`))

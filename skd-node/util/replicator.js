@@ -3,6 +3,7 @@ const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
 const genUuid = require('uuid/v1')
+const EventEmitter = require('events')
 const LuaLoader = require('./lua-loader')
 
 const db = redis.createClient(config.redis_replica_queue)
@@ -13,8 +14,9 @@ const retryTopic = config.replica_cmd + '/' + config.serial
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 
-class Replicator {
+class Replicator extends EventEmitter {
   constructor() {
+    super()
     this.client_ = null
     this.add_ = ''
     this.remove_ = ''
@@ -47,9 +49,9 @@ class Replicator {
       try {
         const data = JSON.parse(message)
         switch (topic) {
-          case cmdTopic: this.onReplica(data); break;
-          case resTopic: this.onResponse(data); break;
+          case cmdTopic:
           case retryTopic: this.onReplica(data); break;
+          case resTopic: this.onResponse(data); break;
           default: break;
         }
       } catch (err) {
@@ -97,6 +99,12 @@ class Replicator {
         if (err) { return log.error(`Error executing replication command: ${JSON.stringify(cmd)}, error: ${err}`) }
         if (Array.isArray(res) && res[0] === 'error') {
           return log.error(`Replication script returned error: ${res[1]}, skipping...`)
+        }
+
+        if (cmd.script === 'device/delete.lua' || cmd.script === 'device_search/save.lua') {
+          this.emit('devicesListChanged')
+        } else if (cmd.script === 'auth-user/delete.lua') {
+          this.emit('authUserDeleted')
         }
 
         const reply = {
