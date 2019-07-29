@@ -222,12 +222,13 @@ class AccessPointModel {
           }
         })
         const dataStr = JSON.stringify(data), devListStr = JSON.stringify(update.getDevicesList())
-        db.evalsha(sha, 1, this.uuid, dataStr, devListStr, (err, res) => {
+        const oldDevListStr = JSON.stringify(this.getDevicesList())
+        db.evalsha(sha, 1, this.uuid, dataStr, devListStr, oldDevListStr, (err, res) => {
           if (err) { reject(new Error(`Error updating access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
               this.data_ = data
-              replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr])
+              replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/update.lua': ${err.message}`))
               resolve()
             } else {

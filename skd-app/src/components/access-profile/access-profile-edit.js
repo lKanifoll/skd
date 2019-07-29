@@ -187,15 +187,13 @@ export default class AccessProfileEdit {
                   }
                 })
               ]),
-              m('h6', 'Точки прохода'),
+              m('h6', 'Расписание точек прохода'),
               m(AccessProfilePointsEdit, {
                 added_points_schedules: this.profile_.access_points,
                 on_error_callback: err => { this.status_.error = err },
                 on_added_points_change_callback: addedPoints => { this.onAddedPointsChange(addedPoints) }
               }),
             ]),
-          // this.createTagsList(this.profile_.mTagPoints),
-
           m(`#${this.profile_.uuid}_delete_dialog`)
         ]))
     ])

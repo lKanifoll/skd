@@ -1,9 +1,6 @@
 {
   "https": false,
   "port": 6000,
-  "redis_replica": {
-    "port": 6677
-  },
   "redis_main": {
     "port": 6677,
     "db": 0

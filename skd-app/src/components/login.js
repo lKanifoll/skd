@@ -22,7 +22,7 @@ export default class Login {
     let ok = true
 
     if (!this.login_) {
-      document.getElementById('login').classList.add('is-invalid')
+      document.getElementById('username').classList.add('is-invalid')
       ok = false
     }
     if (this.password_.length < 8) {
@@ -62,13 +62,14 @@ export default class Login {
         m('.card-header.bg-dark.text-white.shadow', m('.d-flex..justify-content-center.align-items-center', m('img', { src: LogoImage }))),
         m('.card-body', [
           m('#login_status'),
-          m('form#login_form', { onsubmit: event => { event.preventDefault(); this.login() } }, [
+          m('form#login_form', { onsubmit: event => { event.preventDefault(); this.login(); return false } }, [
             // Login
             m('.form-group', [
-              m('label', { for: 'login' }, 'Имя пользователя'),
-              m('input.form-control#login', {
+              m('label', { for: 'username' }, 'Имя пользователя'),
+              m('input.form-control#username', {
                 type: 'text',
                 name: 'username',
+                autocomlete: 'name',
                 placeholder: 'Введите имя пользователя',
                 oninput: event => {
                   this.login_ = event.target.value
@@ -84,6 +85,7 @@ export default class Login {
                 type: 'password',
                 name: 'password',
                 placeholder: 'Введите пароль',
+                autocomlete: 'new-password',
                 oninput: event => {
                   this.password_ = event.target.value
                   event.target.classList.remove('is-invalid')

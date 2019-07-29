@@ -5,6 +5,7 @@
 -- KEYS[1] - access profile UUID
 -- ARGV[1] - new parameters
 -- ARGV[2] - new access points array as JSON string
+-- ARGV[3] - replication flag ('r') to allow creation on update or nil
 -- Returns nil if access profile does not exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
@@ -15,7 +16,8 @@ local pointsKey = 'access_profile_points:'..uuid
 
 redis.call('select', 0)
 
-if redis.call('exists', key) == 0 then return nil end
+local replica = ARGV[3] == 'r'
+if not replica and redis.call('exists', key) == 0 then return nil end
 
 local points = cjson.decode(ARGV[2])
 
@@ -48,5 +50,11 @@ for k, v in pairs(cjson.decode(ARGV[1])) do
   table.insert(args, v)
 end
 redis.call('hmset', key, unpack(args))
+
+if replica then
+  redis.call('lrem', 'access_profiles_all', 1, uuid)
+  redis.call('rpush', 'access_profiles_all', uuid)
+  redis.call('sort', 'access_profiles_all', 'alpha', 'store', 'access_profiles_all')
+end
 
 return 'ok'

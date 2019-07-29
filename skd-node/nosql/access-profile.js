@@ -13,18 +13,16 @@ const uuid = require('uuid/v1')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_PROFILE')
 const db = redis.createClient(config.redis_main)
-const replica = redis.createClient(config.redis_replica)
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })
-replica.on('error', err => { log.error(`Redis replica error: ${err}`) })
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
-  replica.quit()
 })
 
 /**
@@ -139,11 +137,14 @@ class AccessProfileModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-profile/create.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), JSON.stringify(this.access_points_), (err, res) => {
+        const dataStr = JSON.stringify(this.data_), pointsStr = JSON.stringify(this.access_points_)
+        db.evalsha(sha, 1, this.uuid, dataStr, pointsStr, (err, res) => {
           if (err) { reject(new Error(`Error creating access profile ${this.uuid}: ${err}`)); return }
           if (!res) { reject(new RequestError(409, `Access profile ${this.uuid} already exists`)); return }
 
           if (res === 'ok') {
+            replicator.replicate('access-profile/create.lua', [this.uuid], [dataStr, pointsStr])
+              .catch(err => log.error(`Error replicating ${this.uuid} with 'access-profile/create.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(400, res[1]))
@@ -168,11 +169,14 @@ class AccessProfileModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-profile/update.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), JSON.stringify(this.access_points_), (err, res) => {
+        const dataStr = JSON.stringify(this.data_), pointsStr = JSON.stringify(this.access_points_)
+        db.evalsha(sha, 1, this.uuid, dataStr, pointsStr, (err, res) => {
           if (err) { reject(new Error(`Error updating access profile ${this.uuid}: ${err}`)); return }
           if (!res) { reject(new RequestError(404, `Access profile ${this.uuid} does not exist`)); return }
 
           if (res === 'ok') {
+            replicator.replicate('access-profile/update.lua', [this.uuid], [dataStr, pointsStr])
+              .catch(err => log.error(`Error replicating ${this.uuid} with 'access-profile/update.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(400, res[1]))
@@ -192,9 +196,11 @@ class AccessProfileModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-profile/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.uuid, (err, res) => {
+        db.evalsha(sha, 1, this.uuid, (err, res) => {
           if (err) { reject(new Error(`Error deleting access profile ${this.uuid}: ${err}`)); return }
           if (res) {
+            replicator.replicate('access-profile/delete.lua', [this.uuid], [])
+              .catch(err => log.error(`Error replicating ${this.uuid} with 'access-profile/delete.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(404, `Access profile ${this.uuid} does not exist exists`))

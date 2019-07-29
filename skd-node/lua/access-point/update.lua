@@ -5,7 +5,8 @@
 -- KEYS[1] - access point UUID
 -- ARGV[1] - new parameters
 -- ARGV[2] - attached devices array from update as JSON string
--- ARGV[3] - replication flag ('r') to allow creation on update or nil
+-- ARGV[3] - now attached devices array as JSON string
+-- ARGV[4] - replication flag ('r') to allow creation on update or nil
 -- Returns nil if access point does not exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
@@ -14,7 +15,7 @@ local uuid = KEYS[1]
 local key = 'access_point:'..uuid
 
 redis.call('select', 0)
-local replica = ARGV[3] == 'r'
+local replica = ARGV[4] == 'r'
 if not replica and redis.call('exists', key) == 0 then return nil end
 
 local function checkDevice(device)
@@ -79,9 +80,14 @@ for i, v in ipairs(newDevices) do
 end
 
 -- Detach old readers
-redis.call('select', 0)
-local oldDevices = getDevicesList()
-redis.call('select', 1)
+local oldDevices
+if replica then
+  oldDevices = cjson.decode(ARGV[3])
+else
+  redis.call('select', 0)
+  oldDevices = getDevicesList()
+  redis.call('select', 1)
+end
 
 for i, v in ipairs(oldDevices) do
   local id = 'device_subdev:'..v

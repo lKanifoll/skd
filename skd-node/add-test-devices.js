@@ -5,9 +5,9 @@ const config = require('config')
 const fs = require('fs')
 const path = require('path')
 
-replica = redis.createClient(config.redis_replica)
+db = redis.createClient(config.redis_main)
 
-replica.on('error', err => {
+db.on('error', err => {
   console.error(`Redis error: ${err}`)
 })
 
@@ -64,7 +64,7 @@ const devices = [
 function writeDevice(device) {
   return new Promise((resolve, reject) => {
     const script = fs.readFileSync(path.join(__dirname, '/lua/device/create.lua'), 'utf-8')
-    replica.eval(script, 2, device.uuid, config.serial, JSON.stringify(device), (err, res) => {
+    db.eval(script, 2, device.uuid, config.serial, JSON.stringify(device), (err, res) => {
         if (err) { reject(new Error(`Error creating device ${device.uuid}: ${err}`)); return }
         if (res) {
           resolve()
