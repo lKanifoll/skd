@@ -10,7 +10,7 @@ get:
     200:
       description: Returns schedule with specified UUID
       schema:
-        $ref: '../definitions/schedule.yaml'
+        $ref: '../definitions/schedule.yaml#/schedule'
     400:
       description: Specified UUID is not valid
       schema:
@@ -36,7 +36,7 @@ put:
     in: body
     required: true
     schema:
-      $ref: '../definitions/schedule.yaml'
+      $ref: '../definitions/schedule.yaml#/schedule'
   responses:
     200:
       description: Update succeeded

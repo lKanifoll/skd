@@ -32,7 +32,7 @@ router.get('/', (_req, res) => {
       cards.sort((a, b) => {
         return a.code - b.code
       })
-      res.status(200).json(cards.map(card => { return card.json() } ))
+      res.status(200).json(cards.map(card => card.json() ))
     }).catch(err => {
       log.error(err.message)
       res.status(500).json({ success: false, message: err.message })

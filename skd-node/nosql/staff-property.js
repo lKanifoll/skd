@@ -199,6 +199,7 @@ class StaffPropertyModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff-properties/update.lua')
       if (sha) {
+        data.rev_id = parseInt(this.data_.rev_id, 10) + 1
         const dataStr = JSON.stringify(data)
         db.evalsha(sha, 1, this.name, dataStr, (err, res) => {
           if (err) { reject(new Error(`Error updating staff property "${this.name}": ${err}`)); return }
@@ -224,7 +225,10 @@ class StaffPropertyModel {
    * Get StaffPropertyModel parameters as JSON object
    * @return {Object} StaffPropertyModel as JSON object
    */
-  json() { return this.data_ }
+  json() {
+    delete this.data_.rev_id
+    return this.data_
+  }
 }
 
 module.exports = StaffPropertyModel

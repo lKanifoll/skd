@@ -94,7 +94,8 @@ class Replicator extends EventEmitter {
       const args = [sha, cmd.keys.length]
       Array.prototype.push.apply(args, cmd.keys)
       Array.prototype.push.apply(args, cmd.args),
-      args.push('r')
+      args.push('r') // replication flag
+      args.push(config.serial > cmd.controller) // revision conflict arbitration flag
       db.evalsha(args, (err, res) => {
         if (err) { return log.error(`Error executing replication command: ${JSON.stringify(cmd)}, error: ${err}`) }
         if (Array.isArray(res) && res[0] === 'error') {

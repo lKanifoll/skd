@@ -6,8 +6,8 @@ staff:
     - surname
     - department
     - city
-    - position
     - age
+    - position
     - uuid
     - access_point
     - cards
@@ -54,17 +54,17 @@ staff:
       required: false
       display_name: День рождения
       value_directory: Даты 2019
+    age:
+      show_in_search: true
+      type: integer
+      required: true
+      display_name: Возраст
     position:
       show_in_search: true
       type: string
       display_name: Должность
       value_directory: Должности
       required: true
-    age:
-      show_in_search: true
-      type: integer
-      required: true
-      display_name: Возраст
     uuid:
       type: string
       required: true

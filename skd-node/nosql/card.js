@@ -216,6 +216,7 @@ class CardModel {
    */
   update(data) {
     this.privilegeModified_ = this.data_.privilege !== data.privilege
+    data.rev_id = parseInt(this.data_.rev_id, 10) + 1
     this.data_ = data
 
     return new Promise((resolve, reject) => {
@@ -265,6 +266,7 @@ class CardModel {
    * @returns {CardModel.CardParameters} card data
    */
   json() {
+    delete this.data_.rev_id
     return this.data_
   }
 }

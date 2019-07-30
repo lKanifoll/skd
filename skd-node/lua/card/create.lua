@@ -30,6 +30,7 @@ if params.user_uuid ~= '' then
   end
 end
 
+params.rev_id = 0
 local args = {}
 for k,v in pairs(params) do
   table.insert(args, k)

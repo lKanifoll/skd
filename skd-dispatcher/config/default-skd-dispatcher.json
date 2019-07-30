@@ -15,5 +15,8 @@
   },
   "redis_journal": {
     "db": 2
+  },
+  "redis_replica_queue": {
+    "db": 5
   }
 }
