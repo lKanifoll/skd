@@ -26,6 +26,7 @@
   "mqtt_server": "mqtt://localhost",
   "replica_cmd": "/test/replica/commands",
   "replica_res": "/test/replica/responses",
+  "events_replica": "/test/replica/DISPATCHER/commands",
   "logs_topic": "/test/log",
   "events_topic": "/test/events/audit",
   "config_set_topic": "/test/config/set",

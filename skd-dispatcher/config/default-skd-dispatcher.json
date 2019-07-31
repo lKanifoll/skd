@@ -1,15 +1,14 @@
 {
   "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
   "mqtt_server": "mqtt://localhost",
+  "replica_cmd": "/replica/DISPATCHER/commands",
+  "replica_res": "/replica/DISPATCHER/responses",
   "audit_events_topic": "/events/audit",
   "access_events_topic": "/events/access",
   "hardware_events_topic": "/events/hardware",
   "access_commands_topic": "/commands/access",
   "log_all_topic": "/log/all",
   "log_error_topic": "/log/error",
-  "redis_replica": {
-    "port": 6380
-  },
   "redis_main": {
     "db": 0
   },

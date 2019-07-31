@@ -3,11 +3,12 @@ const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
 const DateTime = require('luxon').DateTime
-const AbstractHandler = require(path.join(__dirname, './abstract-handler'))
+const EventsHandlerImpl = require(path.join(__dirname, './events-handler-impl'))
+const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
 const commandsTopic = '/' + config.serial + config.access_commands_topic
 
-class AccessEventsHandler extends AbstractHandler {
+class AccessEventsHandler extends EventsHandlerImpl {
   constructor(mqttClient) {
     super(intel.getLogger('DISPATCHER.EVENT.ACCESS'))
     this.mqttClient_ = mqttClient
@@ -76,7 +77,7 @@ class AccessEventsHandler extends AbstractHandler {
 
   async checkHasAccess(userUuid, cardCode, cardPriv, apUuid, timestamp, from, to) {
     // Deny access if event is too late
-    if (new Date().getTime() - timestamp > 3000) {
+    if (Date.now() - timestamp > 3000) {
       return { access: false, reason: 'REQUEST TIMEOUT' }
     }
 
@@ -97,12 +98,22 @@ class AccessEventsHandler extends AbstractHandler {
     }
 
     this.log_.verbose(`Getting user ${userUuid} access permissions`)
-    const [profileUuid, userTerra, personalAccessPoint] = await new Promise((resolve, reject) => {
-      this.mainDb_.hmget(`token:${userUuid}`, 'access_profile', 'terra', 'access_point', (err, res) => {
+    const [profileUuid, personalAccessPoint] = await new Promise((resolve, reject) => {
+      this.mainDb_.hmget(`token:${userUuid}`, 'access_profile', 'access_point', (err, res) => {
         if (err) { reject(new Error(`Error getting user ${userUuid} profile: ${err}`)) }
         else { resolve(res) }
       })
     })
+
+    this.log_.verbose(`Getting user terra and pass timestamp`)
+    const [userTerra, tsStr] = await new Promise((resolve, reject) => {
+      this.mainDb_.hmget(`token:${userUuid}:apb`, 'terra', 'ts', (err, res) => {
+        if (err) { reject(new Error(`Error getting user ${userUuid} terra: ${err}`)) }
+        else { resolve(res) }
+      })
+    })
+    let userTs = parseInt(tsStr, 10)
+    if (isNaN(userTs)) { userTs = 0 }
 
     if (personalAccessPoint && personalAccessPoint === apUuid) {
       this.log_.info(`Access by private access point ${apUuid}`)
@@ -127,8 +138,8 @@ class AccessEventsHandler extends AbstractHandler {
       return { access: false, reason: 'LOW CARD PRIVILEGE' }
     }
 
-    this.log_.verbose(`Checking user terra ${userTerra} for APB`)
-    if (userTerra && (accessPoint.side_a_apb || accessPoint.side_b_apb)) {
+    this.log_.verbose(`Checking user terra ${userTerra} and ts ${userTs} for APB`)
+    if (userTerra && (Date.now() - userTs < 1800000) && (accessPoint.side_a_apb || accessPoint.side_b_apb)) {
       // APB on side A
       if (from == accessPoint.side_a_terra && accessPoint.side_a_apb) {
         if (userTerra !== from || (to && userTerra === to && from !== to)) {
@@ -171,13 +182,28 @@ class AccessEventsHandler extends AbstractHandler {
     return { access: true, reason: 'ACCESS PROFILE' }
   }
 
-  setUserTerra(uuid, terra) {
+  setUserTerra(uuid, terra, timestamp) {
     return new Promise((resolve, reject) => {
-      this.replica_.hset(`token:${uuid}`, 'terra', terra, err => {
+      this.mainDb_.hmset(`token:${uuid}:apb`, 'terra', terra, 'ts', timestamp, err => {
         if (err) { reject(new Error(`Error setting user ${uuid} current territory: ${err}`)) }
         else { resolve() }
       })
     })
+  }
+
+  onReplica(event) {
+    // Update user APB data
+    if (event.type === 'ALLOWED') {
+      const sha = LuaLoader.getScriptSha('apb-merge.lua')
+      if (sha) {
+        this.mainDb_.evalsha(sha, 1, event.user_uuid, event.to, event.timestamp, err => {
+          if (err) { this.log_.error(`Error merging user terra: ${err}`) }
+        })
+      } else {
+        log.error(`Error merging APB data: 'apb-merge.lua' script not loaded`)
+      }
+    }
+    super.onReplica(event)
   }
 
   async handleEvent(event) {
@@ -202,6 +228,7 @@ class AccessEventsHandler extends AbstractHandler {
     }
 
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
+    const eventTs = Date.now()
     try {
       const ret = await this.checkHasAccess(event.user_uuid,
                                             event.card_code,
@@ -213,7 +240,7 @@ class AccessEventsHandler extends AbstractHandler {
       if (ret.access) {
         reply.type = 'ALLOWED'
         reply.reason = ret.reason
-        await this.setUserTerra(event.user_uuid, event.to)
+        await this.setUserTerra(event.user_uuid, event.to, eventTs)
       } else {
         reply.type = 'FORBIDDEN'
         reply.reason = ret.reason
@@ -223,7 +250,7 @@ class AccessEventsHandler extends AbstractHandler {
       reply.reason = 'ERROR'
       reply.type = 'FORBIDDEN'
     }
-    reply.timestamp = new Date().getTime()
+    reply.timestamp = eventTs
 
     const message = JSON.stringify(reply)
     this.log_.info(`Sending ${reply.type} for ${event.user_uuid} through ${event.access_point_uuid}`)
