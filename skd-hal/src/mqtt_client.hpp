@@ -9,11 +9,13 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
+#include "advanced/entry_point.hpp"
 #include "runtime/task_config.h"
 
 #include <jsoncpp/json/json.h>
 #include <mosquittopp.h>
 
+#include <atomic>
 #include <functional>
 #include <string>
 
@@ -25,15 +27,24 @@
 //-------------------------------------------------------------------------------------------------
 class MqttClient : public mosqpp::mosquittopp
 {
+  struct LibInitCtr
+  {
+    std::atomic_int val{};
+  };
+
 public:
-  MqttClient(const std::string& id = "", bool localAsync = false)
+  MqttClient(const std::string& id = "", bool localAsync = false, const std::string& host = "127.0.0.1")
     : mosquittopp(id.c_str())
     , IsLocalAsyncMode(localAsync)
   {
-    mosqpp::lib_init();
+    if (0 == EntryPoint<LibInitCtr>::Instance()->val.fetch_add(1))
+    {
+      mosqpp::lib_init();
+    }
+
     if (IsLocalAsyncMode)
     {
-      connect_async("127.0.0.1");
+      connect_async(host.c_str());
       loop_start();
     }
   }
@@ -44,7 +55,11 @@ public:
     {
       loop_stop(true);
     }
-    // mosqpp::lib_cleanup();
+
+    if (1 == EntryPoint<LibInitCtr>::Instance()->val.fetch_sub(1))
+    {
+      mosqpp::lib_cleanup();
+    }
   }
 
   void on_connect(int rc) override

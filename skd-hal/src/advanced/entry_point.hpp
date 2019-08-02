@@ -10,6 +10,7 @@
 
 //-------------------------------------------------------------------------------------------------
 #include <memory>
+#include <mutex>
 
 //-------------------------------------------------------------------------------------------------
 /**
@@ -32,7 +33,16 @@ public:
   static EntryPoint& Instance()
   {
     static EntryPoint* pEntry;
-    return pEntry ? *(pEntry) : *(pEntry = new EntryPoint());
+    static std::mutex m;
+    if (pEntry)
+    {
+      return *(pEntry);
+    }
+    else
+    {
+      std::lock_guard<std::mutex> lk(m);
+      return pEntry ? *(pEntry) : *(pEntry = new EntryPoint());
+    }
   }
 
 private:
