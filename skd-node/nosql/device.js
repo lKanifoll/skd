@@ -304,6 +304,8 @@ class DeviceModel {
       ret.subdevices.push(subdev.json())
     })
 
+    delete ret.rev_id
+
     return ret
   }
 }

@@ -97,7 +97,16 @@ class Replicator extends EventEmitter {
       args.push('r') // replication flag
       args.push(config.serial > cmd.controller) // revision conflict arbitration flag
       db.evalsha(args, (err, res) => {
-        if (err) { return log.error(`Error executing replication command: ${JSON.stringify(cmd)}, error: ${err}`) }
+        if (err) {
+          this.client_.publish(resTopic, JSON.stringify({
+            req_id: cmd.req_id,
+            controller: config.serial,
+            timestamp: Date.now()
+          }), { qos: 2 })
+          log.error(`Error executing replication command: ${JSON.stringify(cmd)}, error: ${err}`)
+          return
+        }
+
         if (Array.isArray(res) && res[0] === 'error') {
           return log.error(`Replication script returned error: ${res[1]}, skipping...`)
         }

@@ -146,6 +146,7 @@ class DirectoryModel {
    */
   update(data) {
     const oldName = this.name
+    data.rev_id = parseInt(this.data_.rev_id, 10) + 1
     this.data_ = data
     if (this.data_.value_type === 'integer') {
       this.data_.values = this.data_.values.map(value => parseInt(value, 10))
@@ -196,6 +197,7 @@ class DirectoryModel {
    * @return {Object} directory as JSON object
    */
   json() {
+    delete this.data_.rev_id
     return this.data_
   }
 

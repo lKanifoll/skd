@@ -36,8 +36,10 @@ if #args ~= 0 then
 end
 
 -- Set parameters
+local params = cjson.decode(ARGV[1])
+params.rev_id = 0
 args = {}
-for k, v in pairs(cjson.decode(ARGV[1])) do
+for k, v in pairs(params) do
   table.insert(args, k)
   table.insert(args, v)
 end

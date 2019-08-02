@@ -225,6 +225,8 @@ class AccessProfileModel {
     Object.keys(this.access_points).forEach(key => {
       ret.access_points.push({ uuid: key, schedule_uuid: this.access_points[key] })
     })
+
+    delete ret.rev_id
     return ret
   }
 

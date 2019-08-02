@@ -7,6 +7,7 @@
 -- ARGV[2] - attached devices array from update as JSON string
 -- ARGV[3] - now attached devices array as JSON string
 -- ARGV[4] - replication flag ('r') to allow creation on update or nil
+-- ARGV[5] - arbitration virctory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if access point does not exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
@@ -35,6 +36,16 @@ end
 
 local params = cjson.decode(ARGV[1])
 local newDevices = cjson.decode(ARGV[2])
+
+-- On replication, check which revision to take (our or new)
+local rev_id = tonumber(redis.call('hget', key, 'rev_id'))
+if rev_id == nil then rev_id = 0 end
+if replica then
+  if rev_id > params.rev_id then return nil end
+  if rev_id == params.rev_id and ARGV[5] == 'true' then return nil end
+else
+  params.rev_id = rev_id + 1
+end
 
 local function getDevicesList()
   local type = redis.call('hget', key, 'type')

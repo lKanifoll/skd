@@ -260,6 +260,7 @@ class AuthUserModel {
    * @return {object} JSON user data representation
    */
   json() {
+    delete this.data_.rev_id
     return this.data_
   }
 }

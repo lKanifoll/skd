@@ -65,19 +65,37 @@ class ImageModel {
   }
 
   /**
+   * Read image revision id from db
+   * @param  {string} uuid - image UUID
+   * @return {Promise<number>}      promise with revision id
+   */
+  static readRevision(uuid) {
+    return new Promise((resolve, reject) => {
+      db.hget(`image:${uuid}`, 'rev_id', (err, res) => {
+        if (err) { return reject(new Error(`Error loading image ${uuid} revision: ${err}`)) }
+        if (res === null) { return reject(new RequestError(404, `Image ${uuid} does not exist`)) }
+        const revision = parseInt(res, 10)
+        if (isNaN(revision)) { return reject(new Error(`Bad image data revision id: ${res}`)) }
+        resolve(revision)
+      })
+    })
+  }
+
+  /**
    * Update image data
    * @param  {string} uuid       - image UUID
    * @param  {string} image_data - image encoded in Base64
    * @return {Promise}            empty promise
    */
-  static updateData(uuid, image_data) {
+  static async updateData(uuid, image_data) {
+    let rev_id = await ImageModel.readRevision(uuid)
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('image/update.lua')
       if (sha) {
-        db.evalsha(sha, 1, uuid, image_data, (err, res) => {
+        db.evalsha(sha, 1, uuid, image_data, rev_id, (err, res) => {
           if (err) { reject(new Error(`Error creating image ${uuid}: ${err}`)); return }
           if (res) {
-            replicator.replicate('image/update.lua', [uuid], [image_data])
+            replicator.replicate('image/update.lua', [uuid], [image_data, rev_id])
               .catch(err => log.error(`Error replicating 'image/update.lua': ${err.message}`))
             resolve()
           } else {
@@ -133,6 +151,7 @@ class ImageModel {
    * @return {object} image data JSON representation
    */
   json() {
+    delete this.data_.rev_id
     return this.data_
   }
 }

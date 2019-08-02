@@ -64,12 +64,13 @@ class AccessTokenModel {
       // Convert attached cards to cards array
       Object.keys(this.data_).forEach(key => {
         if(key.includes('card:')) {
-          this.data_.cards.push(parseInt(this.data_[key]))
+          const code = parseInt(this.data_[key], 10)
+          if (!isNaN(code)) { this.data_.cards.push(code) }
           delete this.data_[key]
         }
       })
     } else {
-      this.data_.cards = data.cards.map(card => { return parseInt(card) })
+      this.data_.cards = data.cards.map(card => { return parseInt(card, 10) })
     }
   }
 
@@ -85,13 +86,17 @@ class AccessTokenModel {
   get access_profile() { return this.data_.access_profile }
   /** @type {string[]} */
   get cards() { return this.data_.cards }
-
+  /** @type {boolean} */
   get modified() { return this.modified_ }
+  /** @type {number} */
+  get rev_id() { return parseInt(this.data_.rev_id, 10) }
 
   /** @type {string} */
   set access_point(value) { this.data_.access_point = value }
   /** @type {string} */
   set access_profile(value) { this.data_.access_profile = value }
+  /** @type {number} */
+  set rev_id(value) { this.data_.rev_id = value }
 
   /**
    * Update token with new parameters

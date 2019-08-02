@@ -210,6 +210,7 @@ class AccessPointModel {
    * @return {Promise}      empty promise or error
    */
   async update(data) {
+    data.rev_id = parseInt(this.data_.rev_id, 10) + 1
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/update.lua')
       if (sha) {
@@ -279,6 +280,7 @@ class AccessPointModel {
    * @return {AccessPointModel.AccessPointParameters}
    */
   json() {
+    delete this.data_.rev_id
     return this.data_
   }
 }

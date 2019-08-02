@@ -302,6 +302,7 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff/update.lua')
       if (sha) {
+        update.token_.rev_id = this.token_.rev_id + 1
         const tokenCardsStr = JSON.stringify(this.token_.cards)
         const tokenStr = JSON.stringify(update.token_.json())
         const updateStr = JSON.stringify(update.data_)
@@ -368,6 +369,8 @@ class StaffModel {
     Object.keys(token).forEach(key => {
       ret[key] = token[key]
     })
+
+    delete ret.rev_id
 
     return ret
   }

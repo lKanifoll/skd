@@ -21,6 +21,7 @@ end
 
 local args = {}
 params.values = nil
+params.rev_id = 0
 for k, v in pairs(params) do
   table.insert(args, k)
   table.insert(args, v)

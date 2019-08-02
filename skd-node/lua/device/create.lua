@@ -26,6 +26,7 @@ if redis.call('exists', key) ~= 0 then return nil end
 
 local params = cjson.decode(ARGV[1])
 params.controller = KEYS[2]
+params.rev_id = 0
 local subdevs = params.subdevices
 
 redis.call('rpush', 'devices_all', uuid)

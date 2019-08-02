@@ -245,6 +245,7 @@ class ScheduleModel {
     this.access_intervals = data.access_intervals
     this.start_year = data.calendars[0].year
     this.calendars = data.calendars
+    data.rev_id = parseInt(this.data_.rev_id, 10) + 1
 
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('schedule/update.lua')

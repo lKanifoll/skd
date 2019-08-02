@@ -17,6 +17,7 @@ redis.call('select', 0)
 if redis.call('exists', key) ~= 0 then return nil end
 
 local params = cjson.decode(ARGV[1])
+params.rev_id = 0
 
 local function checkDevice(device)
   local subId = 'device_subdev:'..device

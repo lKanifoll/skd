@@ -25,6 +25,7 @@ if params.user ~= '' and redis.call('exists', 'staff:'..params.user) == 1 then
   return 'Staff '..params.user..' does not exist'
 end
 
+params.rev_id = 0
 local args = {}
 for k, v in pairs(params) do
   table.insert(args, k)

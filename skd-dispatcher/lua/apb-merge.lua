@@ -17,7 +17,7 @@ end
 
 local oldTs = tonumber(oldTs)
 local newTs = tonumber(ARGV[2])
-if oldTs < newTs then
+if oldTs == nil or oldTs < newTs then
   redis.call('hmset', key, 'terra', ARGV[1], 'ts', ARGV[2])
 end
 

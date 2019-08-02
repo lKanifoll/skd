@@ -2,8 +2,26 @@ process.env.NODE_ENV = 'test'
 const path = require('path')
 const app = require(path.join(__dirname, '../server'))
 
-let server = null
+const tests = {
+  cards: () => { require(path.join(__dirname, './cards')) },
+  staff: () => { require(path.join(__dirname, './staff')) },
+  devices: () => { require(path.join(__dirname, './devices')) },
+  access_points: () => { require(path.join(__dirname, './access_points')) },
+  access_profiles: () => { require(path.join(__dirname, './access_profiles')) },
+  schedules: () => { require(path.join(__dirname, './schedules')) },
+  audit_events: () => { require(path.join(__dirname, './audit_events')) },
+  access_events: () => { require(path.join(__dirname, './access_events')) },
+  directories: () => { require(path.join(__dirname, './directories')) },
+  staff_properties: () => { require(path.join(__dirname, './staff_properties')) },
+  images: () => { require(path.join(__dirname, './images')) },
+  network: () => { require(path.join(__dirname, './network')) },
+  date_time: () => { require(path.join(__dirname, './date_time')) },
+  device_search: () => { require(path.join(__dirname, './device_search')) },
+  auth_users: () => { require(path.join(__dirname, './auth_users')) },
+  certificate: () => { require(path.join(__dirname, './certificate')) }
+}
 
+let server = null
 describe('all', () => {
   before(done => {
     app.on('SkdStarted', httpServer => {
@@ -12,22 +30,15 @@ describe('all', () => {
     })
   })
 
-  require(path.join(__dirname, './cards'))
-  require(path.join(__dirname, './staff'))
-  require(path.join(__dirname, './devices'))
-  require(path.join(__dirname, './access_points'))
-  require(path.join(__dirname, './access_profiles'))
-  require(path.join(__dirname, './schedules'))
-  require(path.join(__dirname, './audit_events'))
-  require(path.join(__dirname, './access_events'))
-  require(path.join(__dirname, './directories'))
-  require(path.join(__dirname, './staff_properties'))
-  require(path.join(__dirname, './images'))
-  require(path.join(__dirname, './network'))
-  require(path.join(__dirname, './date_time'))
-  require(path.join(__dirname, './device_search'))
-  require(path.join(__dirname, './auth_users'))
-  require(path.join(__dirname, './certificate'))
+  if (process.env.EXEC_TEST) {
+    console.log(`Executing ${process.env.EXEC_TEST} test`)
+    tests[process.env.EXEC_TEST]()
+  } else {
+    console.log(`Executing all tests`)
+    Object.keys(tests).forEach(key => {
+      tests[key]()
+    })
+  }
 
   after(done => {
     server.close(() => { done() })

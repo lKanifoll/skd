@@ -5,6 +5,7 @@
 -- KEYS[1] - directory name
 -- ARGV[1] - new directory parameters as JSON string
 -- ARGV[2] - replication flag ('r') to allow creation on update or nil
+-- ARGV[4] - arbitration virctory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if directory does not exist, 'ok' otherwise
 --------------------------------------------------------------------------------
 
@@ -19,6 +20,16 @@ local replica = ARGV[2] == 'r'
 if not replica and not exists then return nil end
 
 local params = cjson.decode(ARGV[1])
+
+-- On replication, check which revision to take (our or new)
+local rev_id = tonumber(redis.call('hget', key, 'rev_id'))
+if rev_id == nil then rev_id = 0 end
+if replica then
+  if rev_id > params.rev_id then return nil end
+  if rev_id == params.rev_id and ARGV[4] == 'true' then return nil end
+else
+  params.rev_id = rev_id + 1
+end
 
 if oldName ~= params.name or replica then
   redis.call('lrem', 'directories_all', 1, oldName)
