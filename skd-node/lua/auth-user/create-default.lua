@@ -22,6 +22,6 @@ if redis.call('llen', 'auth_users_all') ~= 0 then
 end
 
 redis.call('rpush', 'auth_users_all', login)
-redis.call('hmset', key, 'login', login, 'password', password, 'user', '', 'role', 'admin', 'salt', KEYS[3])
+redis.call('hmset', key, 'login', login, 'password', password, 'user', '', 'role', 'admin', 'salt', KEYS[3], 'rev_id', 0)
 
 return 'ok'

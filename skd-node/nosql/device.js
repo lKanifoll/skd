@@ -231,6 +231,8 @@ class DeviceModel {
       return Promise.reject(new RequestError(400, `Can change only "name" parameter for subdevices`))
     }
 
+    this.data_.rev_id = parseInt(this.data_.rev_id, 10) + 1
+
     const subdevs = data.subdevices.map(subdev => new SubdeviceModel(subdev, data.uuid))
     for (let sub of this.subdevices_) {
       const found = subdevs.find(item => item.address === sub.address)

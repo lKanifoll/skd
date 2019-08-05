@@ -81,11 +81,12 @@ class ScheduleModel {
       access_intervals: {}
     }
 
-    multi.hmget(`schedule:data:${uuid}`, 'name', 'start_year', (err, res) => {
+    multi.hmget(`schedule:data:${uuid}`, 'name', 'start_year', 'rev_id', (err, res) => {
       if (err) { log.error(`Error getting schedule ${uuid} name: ${err}`) }
       else {
         data.name = res[0]
         data.start_year = parseInt(res[1])
+        data.rev_id = res[2]
       }
     })
 
@@ -245,7 +246,7 @@ class ScheduleModel {
     this.access_intervals = data.access_intervals
     this.start_year = data.calendars[0].year
     this.calendars = data.calendars
-    data.rev_id = parseInt(this.data_.rev_id, 10) + 1
+    this.data_.rev_id = parseInt(this.data_.rev_id, 10) + 1
 
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('schedule/update.lua')

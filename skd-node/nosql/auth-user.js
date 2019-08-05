@@ -119,6 +119,23 @@ class AuthUserModel {
   }
 
   /**
+   * Read image revision id from db
+   * @param  {string} login - auth user login
+   * @return {Promise<number>}      promise with revision id
+   */
+  static readRevision(login) {
+    return new Promise((resolve, reject) => {
+      db.hget('auth_user:' + login, 'rev_id', (err, res) => {
+        if (err) { return reject(new Error(`Error getting revison id: ${err}`)) }
+        if (res === null) { return resolve(0) }
+        const revision = parseInt(res, 0)
+        if (isNaN(revision)) { revision = 0 }
+        resolve(revision)
+      })
+    })
+  }
+
+  /**
    * Update existing authorization user with new parameters
    * @param  {AuthUser.AuthParameters} data - update
    * @return {Promise}      empty promise
@@ -126,13 +143,15 @@ class AuthUserModel {
   static async updateById(data) {
     const update = new AuthUserModel(data)
     if (update.password) {
-      await update.makeCredentials()
+      const [, rev_id] = await Promise.all([update.makeCredentials(), AuthUserModel.readRevision(data.login)])
+      update.data_.rev_id = rev_id
     } else {
       await new Promise((resolve, reject) => {
-        db.hmget('auth_user:' + data.login, 'password', 'salt', (err, res) => {
+        db.hmget('auth_user:' + data.login, 'password', 'salt', 'rev_id', (err, res) => {
           if (err) { return reject(new Error(`Error getting password data from db: ${err}`)) }
           update.password = res[0]
           update.salt = res[1]
+          update.data_.rev_id = parseInt(res[2], 10) + 1
           resolve()
         })
       })
@@ -141,7 +160,10 @@ class AuthUserModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('auth-user/update.lua')
       if (sha) {
-        const updateStr = JSON.stringify(update.json())
+        const rev_id = update.data_.rev_id
+        const data = update.json()
+        data.rev_id = rev_id
+        const updateStr = JSON.stringify(data)
         db.evalsha(sha, 1, data.login, updateStr, (err, res) => {
           if (err) { reject(new Error(`Error updating authorization user ${data.login}: ${err}`)); return }
           if (!res) { reject(new RequestError(404, `User ${data.login} does not exist`)) }

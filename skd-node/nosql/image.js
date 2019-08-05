@@ -73,7 +73,7 @@ class ImageModel {
     return new Promise((resolve, reject) => {
       db.hget(`image:${uuid}`, 'rev_id', (err, res) => {
         if (err) { return reject(new Error(`Error loading image ${uuid} revision: ${err}`)) }
-        if (res === null) { return reject(new RequestError(404, `Image ${uuid} does not exist`)) }
+        if (res === null) { return resolve(0) }
         const revision = parseInt(res, 10)
         if (isNaN(revision)) { return reject(new Error(`Bad image data revision id: ${res}`)) }
         resolve(revision)
@@ -88,12 +88,12 @@ class ImageModel {
    * @return {Promise}            empty promise
    */
   static async updateData(uuid, image_data) {
-    let rev_id = await ImageModel.readRevision(uuid)
+    const rev_id = await ImageModel.readRevision(uuid)
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('image/update.lua')
       if (sha) {
         db.evalsha(sha, 1, uuid, image_data, rev_id, (err, res) => {
-          if (err) { reject(new Error(`Error creating image ${uuid}: ${err}`)); return }
+          if (err) { reject(new Error(`Error updating image ${uuid}: ${err}`)); return }
           if (res) {
             replicator.replicate('image/update.lua', [uuid], [image_data, rev_id])
               .catch(err => log.error(`Error replicating 'image/update.lua': ${err.message}`))
