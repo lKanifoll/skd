@@ -43,6 +43,15 @@ class DirectoryModel {
   static get TYPE() { return 'directories' }
 
   /**
+   * Read list of directories
+   * @param  {string[]} names - directories names list
+   * @return {Promise<DirecotryModel[]>}       promise with read models array
+   */
+  static readList(names) {
+    return Util.readModels(db, names, DirecotryModel, 'direcotry')
+  }
+
+  /**
    * Read all directories from database
    * @return {Promise<DirecotryModel[]>} promise with array of read directories
    */

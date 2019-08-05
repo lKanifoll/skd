@@ -61,12 +61,29 @@ class CardModel {
   static get TYPE() { return 'cards' }
 
   /**
+   * Get all cards codes
+   * @return {Promise<string[]>} - codes list
+   */
+  static readModelList() {
+    return Util.readModelList(db, 'cards_all')
+  }
+
+  /**
   * Get all cards from database
   * @details Scan for cards:*, then get fields for every card
   * @returns {Promise<CardModel[]>} promise with array of cards
   */
   static readAll() {
     return Util.listModels(db, 'cards_all', 'card:', CardModel, 'card')
+  }
+
+  /**
+   * Read list of cards
+   * @param  {number[]} codes - card codes list
+   * @return {Promise<CardMode[]>}       promise with read models array
+   */
+  static readList(codes) {
+    return Util.readModels(db, codes, CardModel, 'card')
   }
 
   /**

@@ -21,6 +21,8 @@
   "mqtt_server": "mqtt://localhost",
   "replica_cmd": "/replica/REST/commands",
   "replica_res": "/replica/REST/responses",
+  "data_sync_cmd": "/replica/sync/commands",
+  "data_sync_res": "/replica/sync/responses",
   "events_replica": "/replica/DISPATCHER/commands",
   "log_all_topic": "/log/all",
   "log_error_topic": "/log/error",

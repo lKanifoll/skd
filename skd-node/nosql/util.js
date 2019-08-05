@@ -192,6 +192,21 @@ class Util {
   }
 
   /**
+   * Read model ids list
+   * @param  {object}  db   - redis db connection
+   * @param  {string}  name - list name
+   * @return {Promise<string[]>}      promise models ids array
+   */
+  static async readModelList(db, name) {
+    return new Promise((resolve, reject) => {
+      db.lrange(name, 0, -1, (err, res) => {
+        if (err) { return reject(new Error(`Error reading list "${name}": ${err}`)) }
+        resolve(res)
+      })
+    })
+  }
+
+  /**
    * Test two arrays on equality
    * @param  {array}  arr1 - first array
    * @param  {array}  arr2 - second array

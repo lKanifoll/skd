@@ -7,7 +7,7 @@ const EventEmitter = require('events')
 const LuaLoader = require('./lua-loader')
 
 const db = redis.createClient(config.redis_replica_queue)
-const log = intel.getLogger('REST.API.REPLICA')
+const log = intel.getLogger('REST.REPLICA')
 const cmdTopic = config.replica_cmd
 const resTopic = config.replica_res
 const retryTopic = config.replica_cmd + '/' + config.serial

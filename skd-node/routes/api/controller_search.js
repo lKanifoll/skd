@@ -38,10 +38,9 @@ client.on('response', (headers, _statusCode, rinfo) => {
 })
 
 router.get('/status', (_req, res) => {
-  res.status(200)
   searching ?
-    res.json({ status: 'STARTED' }) :
-    res.json({ status: 'STOPPED' })
+    res.status(200).json({ status: 'STARTED' }) :
+    res.status(200).json({ status: 'STOPPED' })
 })
 
 router.get('/', (_req, res) => {
@@ -66,7 +65,7 @@ router.post('/', (req, res) => {
       searching = false
       timer = null
     }, 10000)
-  } else {
+  } else { // STOP
     if (searching) {
       log.info('Stopping controllers search')
       searching = false

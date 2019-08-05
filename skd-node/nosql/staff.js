@@ -65,6 +65,14 @@ class StaffModel {
      return Util.countModels(db, 'staff_all')
    }
 
+   /**
+    * Get all staff ids
+    * @return {Promise<string[]>} - ids list
+    */
+   static readModelList() {
+     return Util.readModelList(db, 'staff_all')
+   }
+
   /**
    * Get all staff from database.
    * Scans for staff, then gets fields for every employee in found staff
