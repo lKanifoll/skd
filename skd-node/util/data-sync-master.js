@@ -5,26 +5,17 @@ const config = require('config')
 const path = require('path')
 const EventEmitter = require('events')
 
-// const StaffModel = require(path.join(__dirname, '../nosql/staff'))
-const CardModel = require(path.join(__dirname, '../nosql/card'))
-const DirectoryModel = require(path.join(__dirname, '../nosql/directory'))
+const DataTypes = require(path.join(__dirname, '../nosql/data-types'))
 
-const log = intel.getLogger('REST.SYNCER')
+const log = intel.getLogger('REST.DATA_SYNC.MASTER')
 const cmdTopic = config.data_sync_cmd
 const resTopic = config.data_sync_res
 const db = redis.createClient(config.redis_main)
 db.on('error', err => log.error(`Redis error: ${err}`))
 
-modelKeys = ['cards', 'directories']
-const modelsTypes = {
-  'cards': CardModel,
-  'directories': DirectoryModel
-}
-
 class DataSyncMaster {
   constructor() {
     this.client_ = null
-    this.stage_ = 'STOPPED'
     this.cmdTopic_ = ''
 
     this.eventEmitter_ = new EventEmitter()
@@ -32,12 +23,12 @@ class DataSyncMaster {
     this.Model_ = null
     this.models_ = []
     this.nextIdx_ = 0
+    this.nextModel_ = 0
   }
 
   start(serial) {
     log.info(`Starting syncing with ${serial}`)
 
-    this.stage_ = 'CLEANUP'
     this.cmdTopic_ = cmdTopic + '/' + serial
 
     this.client_ = mqtt.connect(config.mqtt_server)
@@ -45,7 +36,7 @@ class DataSyncMaster {
     this.client_.on('connect', () => {
       log.debug(`Successfully connected to MQTT server`)
       this.client_.subscribe(resTopic + '/' + serial, err => {
-        if (err) { log.error(`Error subscribing to ${resTopic}: ${err.message}`) }
+        if (err) { log.error(`Error subscribing to ${resTopic + '/' + serial}: ${err.message}`) }
       })
     })
     this.client_.on('message', (_topic, message) => {
@@ -56,11 +47,24 @@ class DataSyncMaster {
       }
     })
 
-    this.client_.publish(cmdTopic, JSON.stringify({ stage: 'CLEANUP' }), { qos: 2 })
+    this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: 'CLEANUP' }), { qos: 2 })
   }
 
-  async startModelSync(type) {
-    this.Model_ = modelsTypes[type]
+  stop() {
+    if (this.client_) {
+      this.client_.end()
+      this.client_ = null
+    }
+  }
+
+  onSyncEnd() {
+    log.info('Syncing completed')
+    this.client_.end()
+    this.client_ = null
+  }
+
+  async startModelSync() {
+    this.Model_ = DataTypes.MODEL_MAP[DataTypes.MODEL_KEYS[this.nextModel_]]
     this.models_ = await this.Model_.readModelList()
     this.nextIdx_ = 0
     this.sendNextChunk()
@@ -71,37 +75,52 @@ class DataSyncMaster {
     this.nextIdx_ += list.length
     const revisions = []
     const models = this.Model_.readList(list).map(model => { revisions.push[model.data_.rev_id]; return model.json() })
-    this.client_.publish(cmdTopic, JSON.stringify({
+    this.client_.publish(this.cmdTopic_, JSON.stringify({
       stage: 'DATA_SYNC',
       data_type: type,
       data: models,
       revisions,
-      next_idx = this.nextIdx_
+      next_idx: this.nextIdx_
     }), { qos: 2 })
   }
 
-  onModelSyncResponse(res) {
+  onModelSyncResponse() {
     if (this.nextIdx_ < this.models_.length) {
       this.sendNextChunk()
     } else {
+      if (this.nextModel_ >= DataTypes.MODEL_KEYS.length - 1) {
+        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: 'SYNC_END' }), { qos: 2 })
+        return
+      }
+      ++this.nextModel_
       this.startModelSync()
     }
   }
 
   onResponse(res) {
+    log.info(`Received ${res.stage} stage response`)
     switch (res.stage) {
       case 'CLEANUP':
-        this.client_.publish(cmdTopic, JSON.stringify({ stage: 'VPN_MEMBERS', vpn_members: [config.serial] }), { qos: 2 })
+        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: 'VPN_MEMBERS', vpn_members: [config.serial] }), { qos: 2 })
         break;
       case 'VPN_MEMBERS':
-        this.startModelSync('cards')
+        this.nextModel_ = 0
+        this.startModelSync()
         break;
       case 'DATA_SYNC':
-        this.onModelSyncResponse(res)
+        this.onModelSyncResponse()
+        break;
+      case 'SYNC_END':
+        this.onSyncEnd()
         break;
     }
   }
 }
-
 const syncer = new DataSyncMaster()
+
+process.on('SkdClose', () => {
+  syncer.stop()
+  db.quit()
+})
+
 module.exports = syncer

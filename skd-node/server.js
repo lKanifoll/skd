@@ -17,7 +17,7 @@ const passport = require('passport')
 const JwtStrategy = require('passport-jwt').Strategy
 const ExtractJwt = require('passport-jwt').ExtractJwt
 
-require('events').EventEmitter.defaultMaxListeners = 40
+require('events').EventEmitter.defaultMaxListeners = 50
 
 // Import routes
 const staff = require(path.join(__dirname, 'routes/api/staff'))
@@ -250,9 +250,7 @@ async function startServer() {
       eventCleaner.disarmCleanupTimer()
       process.emit('SkdClose')
       log.info(`Closing server`)
-      if (redirHttp) {
-        httpSrv.close()
-      }
+      process.exit()
     })
 
     process.on('CloseSkd', () => {

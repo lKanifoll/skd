@@ -120,6 +120,20 @@ class DirectoryModel {
   get values() { return this.data_.values }
 
   /**
+   * Set directory data replication revision
+   * @param {number|string} revision - directory revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('directory:' + this.name, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to directory ${this.name}: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
+
+  /**
    * Create new directory. Throws error if directory with specified name already exists
    * @returns {Promise} empty promise if creation succedes
    */

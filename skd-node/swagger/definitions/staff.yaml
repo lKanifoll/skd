@@ -33,38 +33,38 @@ staff:
     department:
       show_in_search: true
       type: string
-      required: true
       display_name: Подразделение
       value_directory: Подразделения
+      required: true
     car:
       show_in_search: true
       type: string
-      required: false
       display_name: Марка Авто
       value_directory: Авто из файла
+      required: false
     city:
       show_in_search: true
       type: string
-      required: true
       display_name: Город
       value_directory: Города
+      required: true
     birthday:
       show_in_search: false
       type: string
-      required: false
       display_name: День рождения
       value_directory: Даты 2019
+      required: false
     age:
       show_in_search: true
       type: integer
-      required: true
       display_name: Возраст
+      required: true
     position:
       show_in_search: true
       type: string
-      display_name: Должность
-      value_directory: Должности
       required: true
+      value_directory: Должности
+      display_name: Должность
     uuid:
       type: string
       required: true

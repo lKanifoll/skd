@@ -193,6 +193,20 @@ class CardModel {
   get privilege_modified() { return this.privilegeModified_ }
 
   /**
+   * Set card data replication revision
+   * @param {number|string} revision - card revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('card:' + this.code, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to card ${this.code}: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
+
+  /**
    * Create new card. Throws error if card with specified code already exists
    * @returns {Promise<CardModel.AffectedUser>|Promise} if user was affected -
    * promise with {CardModel.AffectedUser}, otherwise - empty promise

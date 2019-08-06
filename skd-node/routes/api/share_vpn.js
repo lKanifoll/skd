@@ -2,10 +2,16 @@ const router = require('express').Router()
 const intel = require('intel')
 const mqtt = require('mqtt')
 const config = require('config')
+const redis = require('redis')
+const path = require('path')
+const dataSyncSlave = require(path.join(__dirname, '../../util/data-sync-slave'))
+const dataSyncMaster = require(path.join(__dirname, '../../util/data-sync-master'))
 
 const log = intel.getLogger('REST.API.VPN')
 const cmdTopic = '/' + config.serial + config.vpn_cmd
 const eventsTopic = '/' + config.serial + config.vpn_events
+const db = redis.createClient(config.redis_replica_queue)
+db.on('error', err => log.error(`Redis error: ${err.messsage}`))
 
 const client = mqtt.connect(config.mqtt_server)
 client.on('error', err => log.error(`MQTT error: ${err.message}`))
@@ -33,9 +39,15 @@ client.on('message', (_topic, message) => {
         log.info(`Successfully connected to VPN`)
         clearTimeout(connTimer)
         connTimer = null
+        // Start data sync slave
+        dataSyncSlave.start()
       }
       status = event.status
       error = event.error_status || ''
+    } else if (event.type === 'ACCEPTED') {
+      // Add new controller to vpn list
+      db.rpush('vpn_members', event.controller)
+      dataSyncMaster.start(event.controller)
     }
   } catch (err) {
     log.error(`Error processing VPN event: ${err.message}`)

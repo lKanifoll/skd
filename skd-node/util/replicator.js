@@ -183,8 +183,10 @@ class Replicator extends EventEmitter {
   }
 }
 
-process.on('SkdClose', () => replicator.cleanup())
-
 const replicator = new Replicator()
+process.on('SkdClose', () => {
+  replicator.cleanup()
+  db.quit()
+})
 
 module.exports = replicator

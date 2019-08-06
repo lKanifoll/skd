@@ -247,6 +247,20 @@ class AuthUserModel {
   }
 
   /**
+   * Set authentication user data replication revision
+   * @param {number|string} revision - authentication user revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('auth_user:' + this.login, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to auth user ${this.login}: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
+
+  /**
    * Create new auth user record in db.
    * Rejects if user with same login already exists
    * @return {Promise} empty promise

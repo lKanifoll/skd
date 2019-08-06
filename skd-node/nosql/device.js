@@ -212,8 +212,26 @@ class DeviceModel {
    */
   get access_point() { return this.data_.access_point }
 
+  /**
+   * Read subdevices data
+   * @return {Promise<SubdeviceModel[]>} promise with array of subdevices
+   */
   async readSubdevices() {
     this.subdevices_ = await SubdeviceModel.readAll(this.data_.uuid)
+  }
+
+  /**
+   * Set device data replication revision
+   * @param {number|string} revision - device revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('device:' + this.uuid, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to device ${this.device}: ${err.message}`)) }
+        resolve()
+      })
+    })
   }
 
   /**
