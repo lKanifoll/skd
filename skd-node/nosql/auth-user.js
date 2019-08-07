@@ -74,6 +74,14 @@ class AuthUserModel {
   }
 
   /**
+   * Get all authentication users
+   * @return {Promise<string[]>} - users logins list
+   */
+  static readAllIds() {
+    return Util.readModelList(db, 'auth_users_all')
+  }
+
+  /**
    * Read all authorization user
    * @return {Promise<AuthUserModel[]>} - array of authorization users models instances
    */
@@ -81,6 +89,15 @@ class AuthUserModel {
     const models = await Util.listModels(db, 'auth_users_all', 'auth_user:', AuthUserModel, 'authorization user')
     models.forEach(model => { delete model.data_.salt; delete model.data_.password })
     return models
+  }
+
+  /**
+   * Read list of authentication users
+   * @param  {number[]} logins - users logins list
+   * @return {Promise<AuthUserModel[]>}       promise with read models array
+   */
+  static readList(logins) {
+    return Util.readModels(db, logins.map(login => `auth_user:${login}`), AuthUserModel, 'device')
   }
 
   /**
@@ -265,8 +282,8 @@ class AuthUserModel {
    * Rejects if user with same login already exists
    * @return {Promise} empty promise
    */
-  async create() {
-    await this.makeCredentials()
+  async create(skipCreds = false) {
+    if (!skipCreds) { await this.makeCredentials() }
 
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('auth-user/create.lua')

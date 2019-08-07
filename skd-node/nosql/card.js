@@ -64,7 +64,7 @@ class CardModel {
    * Get all cards codes
    * @return {Promise<string[]>} - codes list
    */
-  static readModelList() {
+  static readAllIds() {
     return Util.readModelList(db, 'cards_all')
   }
 
@@ -83,7 +83,7 @@ class CardModel {
    * @return {Promise<CardMode[]>}       promise with read models array
    */
   static readList(codes) {
-    return Util.readModels(db, codes, CardModel, 'card')
+    return Util.readModels(db, codes.map(code => `card:${code}`), CardModel, 'card')
   }
 
   /**
@@ -208,8 +208,7 @@ class CardModel {
 
   /**
    * Create new card. Throws error if card with specified code already exists
-   * @returns {Promise<CardModel.AffectedUser>|Promise} if user was affected -
-   * promise with {CardModel.AffectedUser}, otherwise - empty promise
+   * @returns {Promise} empty promise
    */
   create() {
     return new Promise((resolve, reject) => {
@@ -217,19 +216,10 @@ class CardModel {
       if (sha) {
         db.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error creating card ${this.code}: ${err}`)); return }
-          if (res) {
+          if (res === 'ok') {
             replicator.replicate('card/create.lua', [this.code.toString()], [JSON.stringify(this.data_)])
               .catch(err => log.error(`Data replication error: ${err.message}`))
-            if (res[0] === 'ok') {
-              if (res[1]) {
-                // User affected
-                resolve({ uuid: res[1][0], full_name: res[1][1] })
-              } else {
-                resolve()
-              }
-            } else {
-              reject(new RequestError(409, res[1]))
-            }
+            resolve()
           } else {
             reject(new RequestError(409, `Card ${this.code} already exists`))
           }

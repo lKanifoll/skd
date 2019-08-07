@@ -8,6 +8,7 @@ const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
 const path = require('path')
+const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
@@ -50,6 +51,14 @@ class ScheduleModel {
   static get TYPE() { return 'schedules' }
 
   /**
+   * Get all schedules UUIDs
+   * @return {Promise<string[]>} - schedules UUIDs list
+   */
+  static readAllIds() {
+    return Util.readModelList(db, 'schedules_all')
+  }
+
+  /**
    * Read all schedules from database
    * @return {Promise<ScheduleModel[]>} promise with array of all existing schedules
    */
@@ -63,6 +72,16 @@ class ScheduleModel {
 
     const schedules = await Promise.all(uuids.map(uuid => ScheduleModel.findById(uuid)))
     return schedules.filter(schedule => schedule !== null)
+  }
+
+  /**
+   * Read list of schedules
+   * @param  {string[]} schedules - schedules UUIDs list
+   * @return {Promise<ScheduleModel[]>}       promise with read models array
+   */
+  static async readList(schedules) {
+    const models = await Promise.all(schedules.map(uuid => ScheduleModel.findById(uuid)))
+    return models.filter(schedule => schedule !== null)
   }
 
   /**
@@ -187,6 +206,20 @@ class ScheduleModel {
 
   /** @type {number} */
   set start_year(value) { this.data_.start_year = value }
+
+  /**
+   * Set data replication revision
+   * @param {number|string} revision - schedule revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('schedule:data:' + this.uuid, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to schedule ${this.uuid}: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
 
   /**
    * Create new schedule in db. If schedule already exists, returns 409 error

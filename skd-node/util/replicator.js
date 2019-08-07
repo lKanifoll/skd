@@ -21,6 +21,7 @@ class Replicator extends EventEmitter {
     this.add_ = ''
     this.remove_ = ''
     this.timer_ = null
+    this.ignoreMode_ = false
   }
 
   init() {
@@ -63,7 +64,17 @@ class Replicator extends EventEmitter {
     this.timer_ = setInterval(() => this.onRetryTimer(), 5000)
   }
 
+  setIgnoreMode() {
+    this.ignoreMode_ = true
+  }
+
+  unsetIgnoreMode() {
+    this.ignoreMode_ = false
+  }
+
   replicate(script, keys, args = []) {
+    if (this.ignoreMode_) { return Promise.resolve()}
+
     return new Promise((resolve, reject) => {
       const req_id = genUuid()
       const cmd = {
@@ -85,7 +96,7 @@ class Replicator extends EventEmitter {
   }
 
   onReplica(cmd) {
-    if (cmd.controller === config.serial) { return }
+    if (cmd.controller === config.serial || this.ignoreMode_) { return }
 
     log.debug(`Got replication command ${cmd.req_id} with script "${cmd.script}" at ${Date.now()}`)
     const sha = LuaLoader.getScriptSha(cmd.script)
@@ -147,6 +158,8 @@ class Replicator extends EventEmitter {
   }
 
   onRetryTimer() {
+    if (this.ignoreMode_) { return }
+
     db.lrange('commands_queue', 0, -1, (err, res) => {
       if (err) { return log.error(`Error getting retry queue: ${err}`) }
 

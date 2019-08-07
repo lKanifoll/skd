@@ -83,12 +83,29 @@ class AccessPointModel {
     */
    static get TYPE() { return 'access_points' }
 
+   /**
+    * Get all access points UUIDs
+    * @return {Promise<string[]>} - access points UUIDs list
+    */
+   static readAllIds() {
+     return Util.readModelList(db, 'access_points_all')
+   }
+
   /**
    * Read all access points from database
    * @return {Promise<AccessPointModel.AccessPointParameters[]>} - promise with array of access points or error
    */
   static readAll() {
     return Util.listModels(db, 'access_points_all', `access_point:`, AccessPointModel, 'access point')
+  }
+
+  /**
+   * Read list of access points
+   * @param  {string[]} points - access points UUIDs list
+   * @return {Promise<AccessPointModel[]>}       promise with read models array
+   */
+  static async readList(points) {
+    return Util.readModels(db, points.map(point => `access_point:${point}`), AccessPointModel, 'access point')
   }
 
   /**
@@ -149,6 +166,24 @@ class AccessPointModel {
    */
   get devices() { return this.data_.devices }
 
+  /**
+   * Set data replication revision
+   * @param {number|string} revision - access point revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('access_point:' + this.uuid, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to access point ${this.uuid}: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
+
+  /**
+   * Get all devices as ids list
+   * @return {string[]} devices list
+   */
   getDevicesList() {
     const devices = []
     const data = this.data_

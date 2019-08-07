@@ -4,6 +4,7 @@ const intel = require('intel')
 const redis = require('redis')
 const path = require('path')
 const DataTypes = require(path.join(__dirname, '../nosql/data-types'))
+const replicator = require(path.join(__dirname, './replicator'))
 
 const log = intel.getLogger('REST.DATA_SYNC.SLAVE')
 const cmdTopic = config.data_sync_cmd + '/' + config.serial
@@ -18,6 +19,9 @@ class DataSyncSlave {
 
   start() {
     log.info(`Starting syncing data`)
+
+    replicator.setIgnoreMode()
+
     // Configure MQTT client
     this.client_ = mqtt.connect(config.mqtt_server)
     this.client_.on('error', err => log.error(`MQTT error: ${err.message}`))
@@ -41,6 +45,7 @@ class DataSyncSlave {
       this.client_.end()
       this.client_ = null
     }
+    replicator.unsetIgnoreMode()
   }
 
   onCleanDb() {
@@ -65,13 +70,18 @@ class DataSyncSlave {
 
   onDataSync(cmd) {
     const Model = DataTypes.MODEL_MAP[cmd.data_type]
+    log.debug(`Syncing ${cmd.data.length} "${Model.TYPE}" models`)
     const promises = cmd.data.map((params, idx) => {
       const model = new Model(params)
-      return model.create(params)
+      return model.create(true)
         .then(() => {
-          return model.setRevision(cmd.revisoins[idx])
+          return model.setRevision(cmd.revisions[idx])
         })
-        .catch(err => log.error(`Error creating instance of "${cmd.data_type}" (${JSON.stringify(params)}): ${err.message}`))
+        .catch(err => {
+          const message = `Error creating instance of "${cmd.data_type}" (${JSON.stringify(params)}): ${err.message}`
+          log.error(message)
+          return Promise.reject(new Error(message))
+        })
     })
 
     Promise.all(promises)
@@ -80,6 +90,9 @@ class DataSyncSlave {
       })
       .catch(err => {
         log.error(`Error writing sync data to db: ${err.message}`)
+        this.client_.publish(resTopic, JSON.stringify({ stage: 'DATA_SYNC', error: err.message }))
+        log.error(`Sync failed, stopping`)
+        this.stop()
       })
   }
 

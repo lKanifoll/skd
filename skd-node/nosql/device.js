@@ -130,11 +130,30 @@ class DeviceModel {
   static get TYPE() { return 'devices' }
 
   /**
+   * Get all devices
+   * @return {Promise<string[]>} - devices UUIDs list
+   */
+  static readAllIds() {
+    return Util.readModelList(db, 'devices_all')
+  }
+
+  /**
    * Read all devices from configuration database
    * @return {Promise<DeviceModel[]>} promise with array of devices or error
    */
   static async readAll() {
     const models = await Util.listModels(db, 'devices_all', 'device:', DeviceModel, 'device')
+    await Promise.all(models.map(model => model.readSubdevices()))
+    return models
+  }
+
+  /**
+   * Read list of devices
+   * @param  {number[]} devices - devices UUIDs list
+   * @return {Promise<DeviceModel[]>}       promise with read models array
+   */
+  static async readList(devices) {
+    const models = await Util.readModels(db, devices.map(uuid => `device:${uuid}`), DeviceModel, 'device')
     await Promise.all(models.map(model => model.readSubdevices()))
     return models
   }
@@ -161,7 +180,7 @@ class DeviceModel {
     if (data) {
       this.data_ = data
       if (data.subdevices) {
-        if (typeof data.subdevices === 'Object') {
+        if (Array.isArray(data.subdevices)) {
           this.subdevices_ = data.subdevices.map(subdev => new SubdeviceModel(subdev, data.uuid))
         }
         delete this.data_.subdevices
@@ -211,6 +230,30 @@ class DeviceModel {
    * @type {string}
    */
   get access_point() { return this.data_.access_point }
+
+  /**
+   * Create device in db
+   * @details Not replicated
+   * @return {Promise} empty promise on success
+   */
+  create() {
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('device/create.lua')
+      if (sha) {
+        db.evalsha(sha, 2, this.uuid, this.controller, JSON.stringify(this.json()), (err, res) => {
+          if (err) { return reject(new Error(`Error creating device with address ${this.address}, as ${this.uuid}: ${err}`)) }
+
+          if (res === 'ok') {
+            resolve()
+          } else {
+            reject(new RequestError(409, `Device with UUID ${this.uuid} already exists`))
+          }
+        })
+      } else {
+        reject(new Error(`'device/create.lua' script not present in db`))
+      }
+    })
+  }
 
   /**
    * Read subdevices data

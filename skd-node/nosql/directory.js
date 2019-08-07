@@ -43,12 +43,22 @@ class DirectoryModel {
   static get TYPE() { return 'directories' }
 
   /**
+   * Get all direcrories
+   * @return {Promise<string[]>} - directories list
+   */
+  static readAllIds() {
+    return Util.readModelList(db, 'directories_all')
+  }
+
+  /**
    * Read list of directories
    * @param  {string[]} names - directories names list
    * @return {Promise<DirecotryModel[]>}       promise with read models array
    */
-  static readList(names) {
-    return Util.readModels(db, names, DirecotryModel, 'direcotry')
+  static async readList(names) {
+    const dirs = await Util.readModels(db, names.map(name => `directory:${name}`), DirectoryModel, 'direcotry')
+    await Promise.all(dirs.map(dir => dir.readValues()))
+    return dirs
   }
 
   /**

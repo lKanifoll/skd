@@ -73,20 +73,9 @@ router.post('/', (req, res) => {
 
   const card = new CardModel(req.body)
     card.create()
-    .then(affectedUser => {
+    .then(() => {
       log.info(`Successfully added new card ${card.code}`)
       sendAuditEvent(EventSender.EVENT_TYPE_CREATE, card, req.user)
-      if (affectedUser) {
-        log.info(`Card creation affected user ${res.affectedUser.uuid}`)
-        EventSender.sendEvent({
-          type: EventSender.EVENT_TYPE_MODIFY_TOKEN,
-          object_type: StaffModel.TYPE,
-          object_id: affectedUser.uuid,
-          object_name: affectedUser.full_name,
-          author_id: req.user.login,
-          author_name: req.user.login
-        })
-      }
       res.status(201).json({ success: true })
     })
     .catch(err => {

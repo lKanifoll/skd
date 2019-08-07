@@ -8,6 +8,7 @@ const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
 const path = require('path')
+const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
@@ -33,6 +34,31 @@ class ImageModel {
    * @property {string} uuid       - image UUID
    * @property {string} image_data - image encoded in Base64
    */
+
+   /**
+    * Audit object type
+    * @type {string}
+    * @readonly
+    */
+   static get TYPE() { return 'images' }
+
+   /**
+    * Get all images UUIDs
+    * @return {Promise<string[]>} - images UUIDs list
+    */
+   static readAllIds() {
+     return Util.readModelList(db, 'staff_all')
+   }
+
+   /**
+    * Read list of images
+    * @param  {string[]} images - images UUIDs list
+    * @return {Promise<ScheduleModel[]>}       promise with read models array
+    */
+   static async readList(images) {
+     const models = await Util.readModels(db, images.map(uuid => `image:${uuid}`), ImageModel, 'image')
+     return models.filter(schedule => schedule !== null)
+   }
 
   /**
    * Find and read image in db by UUID
@@ -121,6 +147,20 @@ class ImageModel {
 
   /** @type {string} */
   get image_data() { return this.data_.image_data }
+
+  /**
+   * Set image data replication revision
+   * @param {number|string} revision - image revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('image:' + this.uuid, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to image ${this.uuid}: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
 
   /**
    * Create image record in data base

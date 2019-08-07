@@ -30,6 +30,7 @@ class DataSyncMaster {
     log.info(`Starting syncing with ${serial}`)
 
     this.cmdTopic_ = cmdTopic + '/' + serial
+    this.nextModel_ = 0
 
     this.client_ = mqtt.connect(config.mqtt_server)
     this.client_.on('error', err => log.error(`MQTT error: ${err.message}`))
@@ -58,37 +59,43 @@ class DataSyncMaster {
   }
 
   onSyncEnd() {
-    log.info('Syncing completed')
     this.client_.end()
     this.client_ = null
   }
 
   async startModelSync() {
     this.Model_ = DataTypes.MODEL_MAP[DataTypes.MODEL_KEYS[this.nextModel_]]
-    this.models_ = await this.Model_.readModelList()
+    this.models_ = await this.Model_.readAllIds()
+    log.info(`Starting syncing ${this.models_.length} "${this.Model_.TYPE}" objects`)
     this.nextIdx_ = 0
     this.sendNextChunk()
   }
 
   sendNextChunk() {
     const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + 5)
-    this.nextIdx_ += list.length
-    const revisions = []
-    const models = this.Model_.readList(list).map(model => { revisions.push[model.data_.rev_id]; return model.json() })
-    this.client_.publish(this.cmdTopic_, JSON.stringify({
-      stage: 'DATA_SYNC',
-      data_type: type,
-      data: models,
-      revisions,
-      next_idx: this.nextIdx_
-    }), { qos: 2 })
+    this.Model_.readList(list)
+      .then(models => {
+        this.nextIdx_ += list.length
+        const revisions = []
+        const data = models.map(model => { revisions.push(model.data_.rev_id); return model.json() })
+        this.client_.publish(this.cmdTopic_, JSON.stringify({
+          stage: 'DATA_SYNC',
+          data_type: this.Model_.TYPE,
+          data,
+          revisions,
+          next_idx: this.nextIdx_
+        }), { qos: 2 })
+      })
+      .catch(err => log.error(`Error reading "${this.Model_.TYPE}" models list: ${err.message}`))
   }
 
   onModelSyncResponse() {
     if (this.nextIdx_ < this.models_.length) {
       this.sendNextChunk()
     } else {
+      log.debug(`Next model id: ${this.nextModel_}`)
       if (this.nextModel_ >= DataTypes.MODEL_KEYS.length - 1) {
+        log.info(`All models synced`)
         this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: 'SYNC_END' }), { qos: 2 })
         return
       }
@@ -98,19 +105,27 @@ class DataSyncMaster {
   }
 
   onResponse(res) {
-    log.info(`Received ${res.stage} stage response`)
+    log.debug(`Received ${res.stage} stage response`)
+
+    if (res.error) {
+      log.error(`Error occured during stage "${res.stage}": ${res.error}`)
+      log.error(`Sync failed`)
+      this.onSyncEnd()
+      return
+    }
+
     switch (res.stage) {
       case 'CLEANUP':
         this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: 'VPN_MEMBERS', vpn_members: [config.serial] }), { qos: 2 })
         break;
       case 'VPN_MEMBERS':
-        this.nextModel_ = 0
         this.startModelSync()
         break;
       case 'DATA_SYNC':
         this.onModelSyncResponse()
         break;
       case 'SYNC_END':
+        log.info('Syncing completed')
         this.onSyncEnd()
         break;
     }

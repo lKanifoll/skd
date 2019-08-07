@@ -46,6 +46,14 @@ class AccessProfileModel {
    static get TYPE() { return 'access_profiles' }
 
    /**
+    * Get all access profiles UUIDs
+    * @return {Promise<string[]>} - access profiles UUIDs list
+    */
+   static readAllIds() {
+     return Util.readModelList(db, 'access_profiles_all')
+   }
+
+   /**
     * Read all access profiles from redis
     * @return {Promise<AccessProfileModel[]>} promise with array of model instances or error
     */
@@ -54,6 +62,17 @@ class AccessProfileModel {
      const promises = profiles.map(profile => profile.readAccessPoints())
      await Promise.all(promises)
      return profiles
+   }
+
+   /**
+    * Read list of access profiles
+    * @param  {string[]} profiles - access profiles UUIDs list
+    * @return {Promise<AccessProfileModel[]>}       promise with read models array
+    */
+   static async readList(profiles) {
+     const models = await Util.readModels(db, profiles.map(uuid => `access_profile:${uuid}`), AccessProfileModel, 'access profile')
+     await Promise.all(models.map(profile => profile.readAccessPoints()))
+     return models
    }
 
    /**
@@ -126,6 +145,20 @@ class AccessProfileModel {
   get name() { return this.data_.name }
   /** @type {object[]} */
   get access_points() { return this.access_points_ }
+
+  /**
+   * Set data replication revision
+   * @param {number|string} revision - access profile revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('access_profile:' + this.uuid, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to access profile ${this.uuid}: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
 
   /**
    * Create new access profile in data base. Returnes RequestError instance
