@@ -73,7 +73,7 @@ class Replicator extends EventEmitter {
   }
 
   replicate(script, keys, args = []) {
-    if (this.ignoreMode_) { return Promise.resolve()}
+    if (this.ignoreMode_) { return Promise.resolve() }
 
     return new Promise((resolve, reject) => {
       const req_id = genUuid()

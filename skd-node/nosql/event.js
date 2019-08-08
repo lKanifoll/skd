@@ -26,12 +26,30 @@ process.on('SkdClose', () => {
  * @alias EventModel
  */
 class EventModel {
+
+  /**
+   * Read all events UUIDs
+   * @return {Promise<string[]>} events UUIDs
+   */
+  static readAllIds() {
+    return Util.zlist(db, `${this.TYPE}`)
+  }
+
   /**
    * Read all events from db
    * @return {Promise<EventModel[]>} promise with all events
    */
   static readAll() {
-    return Util.scanModels(db, `${this.TYPE}_event:`, this, 'event')
+    return Util.scanModels(db, `${this.TYPE}_event:`, this, `${this.TYPE} event`)
+  }
+
+  /**
+   * Read events list
+   * @param  {string[]} events - events UUIDs list
+   * @return {Promise<EventModel[]>}       promise with read models array
+   */
+  static readList(events) {
+    return Util.readModels(db, events.map(uuid => `${this.TYPE}_event:${uuid}`), this, `${this.TYPE} event`)
   }
 
   /**
@@ -61,6 +79,26 @@ class EventModel {
    */
   static findIdsByTimeInterval(from, to) {
     return Util.zscore(db, this.TYPE, from, to, `${this.TYPE}`)
+  }
+
+  /**
+   * Record event data to db, throws error if event already exists
+   * @param  {object} event - event data depending on event type
+   * @return {Promise}       empty promise on success
+   */
+  static create(event) {
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('event/create.lua')
+      if (sha) {
+        db.evalsha(sha, 1, event.uuid, this.TYPE, JSON.stringify(event), (err, res) => {
+          if (err) { return reject(new Error(`Error recording ${this.TYPE} event ${this.uuid}: ${err.message}`)) }
+          if (!res) { return reject(new Error(`Event ${this.TYPE} event ${this.uuid} already exists`)) }
+          resolve()
+        })
+      } else {
+        reject(new Error(`'event/create.lua' sha1 was not found`))
+      }
+    })
   }
 
   /**

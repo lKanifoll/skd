@@ -31,6 +31,10 @@ class EventsHandlerImpl extends EventsHandler {
     replicator.on(this.TYPE + 'Event', event => this.onReplica(event))
   }
 
+  /**
+   * Handle event replication
+   * @param  {object} event - event data
+   */
   onReplica(event) {
     this.recordEvent(event, true)
   }

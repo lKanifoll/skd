@@ -163,9 +163,24 @@ class Util {
     return new Promise((resolve, reject) => {
       db.zrevrangebyscore(zset, stop, start, 'LIMIT', 0, 1000, (err, results) => {
         if (err) { reject(new Error(`Error zrangebyscore ${name} from db: ${err}`)) }
-        else {
-          resolve(results)
-        }
+        else { resolve(results) }
+      })
+    })
+  }
+
+  /**
+   * List all elements from zset
+   * @param  {object} db   redis db client
+   * @param  {string} zset zset key
+   * @param  {string} name collection name for logging
+   * @return {Promise<string[]>}      promise with array of elements
+   */
+  static zlist(db, zset, name) {
+    name = name || 'zset'
+    return new Promise((resolve, reject) => {
+      db.zrange(zset, 0, -1, (err, results) => {
+        if (err) { reject(new Error(`Error listing ${name} zset ${zset}: ${err}`)) }
+        else { resolve(results) }
       })
     })
   }

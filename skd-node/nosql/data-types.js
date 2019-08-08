@@ -8,32 +8,46 @@ const AccessPointModel = require(path.join(__dirname, './access-point'))
 const AccessProfileModel = require(path.join(__dirname, './access-profile'))
 const StaffPropertyModel = require(path.join(__dirname, './staff-property'))
 const ImageModel = require(path.join(__dirname, './image'))
+const StaffModel = require(path.join(__dirname, './staff'))
+const AuditEvent = require(path.join(__dirname, './audit-event'))
+const AccessEvent = require(path.join(__dirname, './access-event'))
 
 const models = [
   CardModel, DirectoryModel, AuthUserModel, DeviceModel,
   ScheduleModel, AccessPointModel, AccessProfileModel, StaffPropertyModel,
-  ImageModel
+  ImageModel, StaffModel
 ]
+const events = [ AuditEvent, AccessEvent]
 
-const MODEL_KEYS = []
-const MODEL_MAP = {}
-
+const DATA_MODEL_KEYS = []
+const DATA_MODEL_MAP = {}
 models.forEach(model => {
-  MODEL_MAP[model.TYPE] = model
-  MODEL_KEYS.push(model.TYPE)
+  DATA_MODEL_MAP[model.TYPE] = model
+  DATA_MODEL_KEYS.push(model.TYPE)
+})
+
+const EVENT_MODEL_KEYS = []
+const EVENT_MODEL_MAP = {}
+events.forEach(model => {
+  EVENT_MODEL_MAP[model.TYPE] = model
+  EVENT_MODEL_KEYS.push(model.TYPE)
 })
 
 class DataTypes {
-  static get MODEL_MAP() {
-    return MODEL_MAP
+  static get DATA_MODEL_MAP() {
+    return DATA_MODEL_MAP
   }
 
-  static get MODEL_KEYS() {
-    return MODEL_KEYS
+  static get DATA_MODEL_KEYS() {
+    return DATA_MODEL_KEYS
   }
 
-  static get MODELS() {
-    return MODELS
+  static get EVENT_MODEL_MAP() {
+    return EVENT_MODEL_MAP
+  }
+
+  static get EVENT_MODEL_KEYS() {
+    return EVENT_MODEL_KEYS
   }
 }
 

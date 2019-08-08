@@ -20,6 +20,10 @@ class DataSyncSlave {
   start() {
     log.info(`Starting syncing data`)
 
+    if (this.client_) {
+      this.stop()
+    }
+
     replicator.setIgnoreMode()
 
     // Configure MQTT client
@@ -49,10 +53,21 @@ class DataSyncSlave {
   }
 
   onCleanDb() {
-    db.flushall(err => {
-      if (err) { log.error(`Error cleaning up db: ${err}`) }
-      log.info('Successfully deleted all data from database')
-      this.client_.publish(resTopic, JSON.stringify({ stage: 'CLEANUP' }), { qos: 2 })
+    const multi = db.multi()
+    for (let i = 0; i < 6; ++i) {
+      multi.select(i)
+      multi.flushdb()
+    }
+    multi.select(config.redis_main)
+    multi.exec(err => {
+      if (err) {
+        const message = `Error cleaning up db: ${err}`
+        log.error(message)
+        this.onError('CLEANUP', message)
+      } else {
+        log.info('Successfully deleted all data from database')
+        this.client_.publish(resTopic, JSON.stringify({ stage: 'CLEANUP' }), { qos: 2 })
+      }
     })
   }
 
@@ -63,13 +78,18 @@ class DataSyncSlave {
     multi.rpush('vpn_members', members)
     multi.select(config.redis_main.db)
     multi.exec(err => {
-      if (err) { log.error(`Error setting vpn members: ${err}`) }
-      this.client_.publish(resTopic, JSON.stringify({ stage: 'VPN_MEMBERS' }), { qos: 2 })
+      if (err) {
+        const message = `Error setting vpn members: ${err}`
+        log.error(message)
+        this.onError('VPN_MEMBERS', message)
+      } else {
+        this.client_.publish(resTopic, JSON.stringify({ stage: 'VPN_MEMBERS' }), { qos: 2 })
+      }
     })
   }
 
   onDataSync(cmd) {
-    const Model = DataTypes.MODEL_MAP[cmd.data_type]
+    const Model = DataTypes.DATA_MODEL_MAP[cmd.data_type]
     log.debug(`Syncing ${cmd.data.length} "${Model.TYPE}" models`)
     const promises = cmd.data.map((params, idx) => {
       const model = new Model(params)
@@ -90,9 +110,29 @@ class DataSyncSlave {
       })
       .catch(err => {
         log.error(`Error writing sync data to db: ${err.message}`)
-        this.client_.publish(resTopic, JSON.stringify({ stage: 'DATA_SYNC', error: err.message }))
-        log.error(`Sync failed, stopping`)
-        this.stop()
+        this.onError('DATA_SYNC', err.message)
+      })
+  }
+
+  onEventsSync(cmd) {
+    const Model = DataTypes.EVENT_MODEL_MAP[cmd.data_type]
+    log.debug(`Syncing ${cmd.data.length} ${Model.TYPE} events`)
+    const promises = cmd.data.map(params => {
+      Model.create(params)
+        .catch(err => {
+          const message = `Error recording ${Model.TYPE} event (${JSON.stringify(params)}): ${err.message}`
+          log.error(message)
+          return Promise.reject(new Error(message))
+        })
+    })
+
+    Promise.all(promises)
+      .then(() => {
+        this.client_.publish(resTopic, JSON.stringify({ stage: 'EVENTS_SYNC', next_idx: cmd.next_idx, data_type: cmd.data_type }), { qos: 2 })
+      })
+      .catch(err => {
+        log.error(`Error writing sync data to db: ${err.message}`)
+        this.onError('EVENTS_SYNC', err.message)
       })
   }
 
@@ -108,6 +148,12 @@ class DataSyncSlave {
       case 'DATA_SYNC':
         this.onDataSync(cmd)
         break;
+      case 'DATA_SYNC_END':
+        this.client_.publish(resTopic, JSON.stringify({ stage: 'DATA_SYNC_END' }), { qos: 2 })
+        break;
+      case 'EVENTS_SYNC':
+        this.onEventsSync(cmd)
+        break;
       case 'SYNC_END':
         this.client_.publish(resTopic, JSON.stringify({ stage: 'SYNC_END' }), { qos: 2 }, () => {
           log.info(`Successfully synced data`)
@@ -116,6 +162,12 @@ class DataSyncSlave {
         break;
       default: log.error(`Unexpected command: ${JSON.stringify(cmd)}`)
     }
+  }
+
+  onError(stage, message) {
+    this.client_.publish(resTopic, JSON.stringify({ stage, error: message }), { qos: 2 })
+    log.error(`Sync failed, stopping`)
+    this.stop()
   }
 }
 

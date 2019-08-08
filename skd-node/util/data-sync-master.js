@@ -3,8 +3,6 @@ const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
 const path = require('path')
-const EventEmitter = require('events')
-
 const DataTypes = require(path.join(__dirname, '../nosql/data-types'))
 
 const log = intel.getLogger('REST.DATA_SYNC.MASTER')
@@ -18,8 +16,7 @@ class DataSyncMaster {
     this.client_ = null
     this.cmdTopic_ = ''
 
-    this.eventEmitter_ = new EventEmitter()
-
+    this.stage_ = 'CLEANUP'
     this.Model_ = null
     this.models_ = []
     this.nextIdx_ = 0
@@ -30,7 +27,7 @@ class DataSyncMaster {
     log.info(`Starting syncing with ${serial}`)
 
     this.cmdTopic_ = cmdTopic + '/' + serial
-    this.nextModel_ = 0
+    this.stage_ = 'CLEANUP'
 
     this.client_ = mqtt.connect(config.mqtt_server)
     this.client_.on('error', err => log.error(`MQTT error: ${err.message}`))
@@ -64,14 +61,18 @@ class DataSyncMaster {
   }
 
   async startModelSync() {
-    this.Model_ = DataTypes.MODEL_MAP[DataTypes.MODEL_KEYS[this.nextModel_]]
+    if (this.stage_ === 'DATA_SYNC') {
+      this.Model_ = DataTypes.DATA_MODEL_MAP[DataTypes.DATA_MODEL_KEYS[this.nextModel_]]
+    } else {
+      this.Model_ = DataTypes.EVENT_MODEL_MAP[DataTypes.EVENT_MODEL_KEYS[this.nextModel_]]
+    }
     this.models_ = await this.Model_.readAllIds()
     log.info(`Starting syncing ${this.models_.length} "${this.Model_.TYPE}" objects`)
     this.nextIdx_ = 0
-    this.sendNextChunk()
+    this.stage_ === 'DATA_SYNC' ? this.sendNextDataChunk() : this.sendNextEventsChunk()
   }
 
-  sendNextChunk() {
+  sendNextDataChunk() {
     const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + 5)
     this.Model_.readList(list)
       .then(models => {
@@ -79,24 +80,59 @@ class DataSyncMaster {
         const revisions = []
         const data = models.map(model => { revisions.push(model.data_.rev_id); return model.json() })
         this.client_.publish(this.cmdTopic_, JSON.stringify({
-          stage: 'DATA_SYNC',
+          stage: this.stage_,
           data_type: this.Model_.TYPE,
           data,
           revisions,
           next_idx: this.nextIdx_
         }), { qos: 2 })
       })
-      .catch(err => log.error(`Error reading "${this.Model_.TYPE}" models list: ${err.message}`))
+      .catch(err => {
+        log.error(`Error reading "${this.Model_.TYPE}" models list: ${err.message}`)
+      })
   }
 
-  onModelSyncResponse() {
+  onDataSyncResponse() {
     if (this.nextIdx_ < this.models_.length) {
-      this.sendNextChunk()
+      this.sendNextDataChunk()
     } else {
-      log.debug(`Next model id: ${this.nextModel_}`)
-      if (this.nextModel_ >= DataTypes.MODEL_KEYS.length - 1) {
-        log.info(`All models synced`)
-        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: 'SYNC_END' }), { qos: 2 })
+      if (this.nextModel_ >= DataTypes.DATA_MODEL_KEYS.length - 1) {
+        log.info(`All data synced, starting events sync`)
+        this.stage_ = 'DATA_SYNC_END'
+        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_ }), { qos: 2 })
+        return
+      }
+      ++this.nextModel_
+      this.startModelSync()
+    }
+  }
+
+  sendNextEventsChunk() {
+    const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + 50)
+    this.Model_.readList(list)
+      .then(models => {
+        this.nextIdx_ += list.length
+        const data = models.map(model => model.json())
+        this.client_.publish(this.cmdTopic_, JSON.stringify({
+          stage: this.stage_,
+          data_type: this.Model_.TYPE,
+          data,
+          next_idx: this.nextIdx_
+        }), { qos: 2 })
+      })
+      .catch(err => {
+        log.error(`Error reading "${this.Model_.TYPE}" events list: ${err.message}`)
+      })
+  }
+
+  onEventsSyncResponse() {
+    if (this.nextIdx_ < this.models_.length) {
+      this.sendNextEventsChunk()
+    } else {
+      if (this.nextModel_ >= DataTypes.EVENT_MODEL_KEYS.length - 1) {
+        log.info(`All events synced`)
+        this.stage_ = 'SYNC_END'
+        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_ }), { qos: 2 })
         return
       }
       ++this.nextModel_
@@ -116,14 +152,25 @@ class DataSyncMaster {
 
     switch (res.stage) {
       case 'CLEANUP':
+        this.stage_ = 'VPN_MEMBERS'
         this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: 'VPN_MEMBERS', vpn_members: [config.serial] }), { qos: 2 })
         break;
       case 'VPN_MEMBERS':
+        this.stage_ = 'DATA_SYNC'
+        this.nextModel_ = 0
         this.startModelSync()
         break;
       case 'DATA_SYNC':
-        this.onModelSyncResponse()
+        this.onDataSyncResponse()
         break;
+      case 'DATA_SYNC_END':
+        this.stage_ = 'EVENTS_SYNC'
+        this.nextModel_ = 0
+        this.startModelSync()
+        break;
+      case 'EVENTS_SYNC':
+        this.onEventsSyncResponse()
+       break;
       case 'SYNC_END':
         log.info('Syncing completed')
         this.onSyncEnd()

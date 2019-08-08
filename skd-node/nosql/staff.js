@@ -67,9 +67,9 @@ class StaffModel {
 
    /**
     * Get all staff ids
-    * @return {Promise<string[]>} - ids list
+    * @return {Promise<string[]>} - UUIDs list
     */
-   static readModelList() {
+   static readAllIds() {
      return Util.readModelList(db, 'staff_all')
    }
 
@@ -80,11 +80,19 @@ class StaffModel {
    */
   static async readAll() {
     const staff = await Util.listModels(db, 'staff_all', 'staff:', StaffModel, 'employee')
-    const promises = staff.map(employee => {
-      return employee.readAccessToken()
-    })
-    await Promise.all(promises)
+    await Promise.all(staff.map(employee => employee.readAccessToken()))
     return staff
+  }
+
+  /**
+   * Read staff list
+   * @param  {string[]} staff - staff UUIDs list
+   * @return {Promise<StaffModel[]>}       promise with read models array
+   */
+  static async readList(staff) {
+    const models = await Util.readModels(db, staff.map(uuid => `staff:${uuid}`), StaffModel, 'employee')
+    await Promise.all(models.map(employee => employee.readAccessToken()))
+    return models
   }
 
   /**
@@ -222,11 +230,26 @@ class StaffModel {
   }
 
   /**
+   * Set data replication revision
+   * @param {number|string} revision - employee revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('staff:' + this.uuid, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to employee ${this.uuid}: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
+
+  /**
    * Read access profile from db
    * @return {Promise} empty promise
    */
   async readAccessToken() {
     this.token_ = await Util.readModel(db, `token:${this.uuid}`, AccessTokenModel, 'access token')
+    this.data_.rev_id = this.token_.rev_id
   }
 
   /**
