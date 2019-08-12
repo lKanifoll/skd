@@ -7,6 +7,7 @@ import Status from '../status'
 export default class SystemControllerSearch {
   constructor() {
     this.found_ = []
+    this.vpnMembers_ = []
     this.timer_ = null
     this.status_ = new Status()
     this.searchStatus_ = 'STOPPED'
@@ -15,6 +16,8 @@ export default class SystemControllerSearch {
   oncreate() {
     this.searchStatus_ = 'STOPPED'
     m.mount(document.getElementById('system_controller_search_status'), this.status_)
+
+    this.getVpnMembers()
 
     this.timer_ = setInterval(() => {
       this.checkStatus()
@@ -29,6 +32,24 @@ export default class SystemControllerSearch {
   onremove() {
     clearInterval(this.timer_)
     this.timer_ = null
+  }
+
+  getVpnMembers() {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/vpn/members',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+    .then(res => {
+      this.vpnMembers_ = res.vpn_members
+      m.redraw()
+    })
+    .catch(err => {
+      if (err.status === 401) { return m.route.set('/login') }
+      this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
+      m.redraw()
+    })
   }
 
   getResults() {
@@ -144,6 +165,7 @@ export default class SystemControllerSearch {
         ])),
         m('tbody', [
           this.found_.map((dev, idx) => {
+            const known = this.vpnMembers_.find(serial => serial === dev.serial) !== undefined
             return m('tr.align-middle', [
               m('th.align-middle', idx + 1),
               m('td.align-middle', m('a', {
@@ -156,10 +178,13 @@ export default class SystemControllerSearch {
               m('td.align-middle', dev.serial),
               m('td.align-middle', dev.name),
               m('td.align-middle', dev.model),
-              m('td.align-middle', m('button.btn.btn-outline-warning', {
-                id: dev.address + '_add_btn',
-                onclick: () => { this.onAddToVpn(dev) }
-              } ,'Добавить в VPN сеть'))
+              m('td.align-middle', [
+                known ? m('button.btn.btn-outline-success', { disabled: true }, 'Добавлен в сеть') :
+                m('button.btn.btn-outline-warning', {
+                  id: dev.address + '_add_btn',
+                  onclick: () => { this.onAddToVpn(dev) }
+                } ,'Добавить в сеть')
+              ])
             ])
           })
         ])

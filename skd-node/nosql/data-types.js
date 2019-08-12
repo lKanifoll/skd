@@ -17,7 +17,7 @@ const models = [
   ScheduleModel, AccessPointModel, AccessProfileModel, StaffPropertyModel,
   ImageModel, StaffModel
 ]
-const events = [ AuditEvent, AccessEvent]
+const events = [AuditEvent, AccessEvent]
 
 const DATA_MODEL_KEYS = []
 const DATA_MODEL_MAP = {}

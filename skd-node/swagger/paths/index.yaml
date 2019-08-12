@@ -100,3 +100,7 @@
   $ref: './share_vpn-status.yaml'
 /share_vpn:
   $ref: './share_vpn.yaml'
+/vpn/members:
+  $ref: './vpn-members.yaml'
+/vpn/sync/{serial}:
+  $ref: './vpn-sync.yaml'

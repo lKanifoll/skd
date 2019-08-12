@@ -6,6 +6,7 @@ const redis = require('redis')
 const path = require('path')
 const dataSyncSlave = require(path.join(__dirname, '../../util/data-sync-slave'))
 const dataSyncMaster = require(path.join(__dirname, '../../util/data-sync-master'))
+const replicator = require(path.join(__dirname, '../../util/replicator'))
 
 const log = intel.getLogger('REST.API.VPN')
 const cmdTopic = '/' + config.serial + config.vpn_cmd
@@ -45,9 +46,14 @@ client.on('message', (_topic, message) => {
       status = event.status
       error = event.error_status || ''
     } else if (event.type === 'ACCEPTED') {
-      // Add new controller to vpn list
-      db.rpush('vpn_members', event.controller)
-      dataSyncMaster.start(event.controller)
+      // Add new controller to vpn list and sync data
+      replicator.addReplicationMember(event.controller)
+        .then(() => {
+          dataSyncMaster.start(event.controller)
+        })
+        .catch(err => {
+          log.error(`Error accepting new VPN member: ${err.message}`)
+        })
     }
   } catch (err) {
     log.error(`Error processing VPN event: ${err.message}`)

@@ -14,6 +14,19 @@ const retryTopic = config.replica_cmd + '/' + config.serial
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 
+const vpnMembers = [config.serial]
+
+function validateVpnList(list) {
+  if (list.length !== vpnMembers.length) { return false }
+  for (let i = 0; i < list.length; ++i) {
+    if (list[i] !== vpnMembers[i]) {
+      return false
+    }
+  }
+
+  return true
+}
+
 class Replicator extends EventEmitter {
   constructor() {
     super()
@@ -24,11 +37,17 @@ class Replicator extends EventEmitter {
     this.ignoreMode_ = false
   }
 
+  get vpn_members() { return vpnMembers }
+
   init() {
     this.add_ = LuaLoader.getScriptSha('replication-queue/add.lua')
     this.remove_ = LuaLoader.getScriptSha('replication-queue/remove.lua')
+    this.addMember_ = LuaLoader.getScriptSha('vpn/add.lua')
 
-    if (!this.add_ || !this.remove_) { log.error(`Error loading replication scripts!`) }
+    if (!this.add_ || !this.remove_ || !this.addMember_) { log.error(`Error loading replication scripts!`) }
+
+    // Read vpn members list
+    this.updateVpnMembers()
 
     if (this.client_) { this.client_.end() }
     this.client_ = mqtt.connect(config.mqtt_server)
@@ -72,6 +91,34 @@ class Replicator extends EventEmitter {
     this.ignoreMode_ = false
   }
 
+  updateVpnMembers() {
+    db.lrange('vpn_members', 0, -1, (err, res) => {
+      if (err) { return log.error(`Error getting vpn members list: ${err}`) }
+      vpnMembers.length = 0
+      Array.prototype.push.apply(vpnMembers, res)
+      vpnMembers.push(config.serial)
+      vpnMembers.sort()
+    })
+  }
+
+  async addReplicationMember(serial) {
+    await this.replicate('vpn/add.lua', serial, [])
+
+    return new Promise((resolve, reject) => {
+      db.evalsha(this.addMember_, 1, serial, err => {
+        if (err) {
+          const message = `Error saving new vpn member to db: ${err}`
+          log.error(message)
+          reject(new Error(message))
+        } else {
+          vpnMembers.push(serial)
+          vpnMembers.sort()
+          resolve()
+        }
+      })
+    })
+  }
+
   replicate(script, keys, args = []) {
     if (this.ignoreMode_) { return Promise.resolve() }
 
@@ -83,7 +130,8 @@ class Replicator extends EventEmitter {
         timestamp: Date.now(),
         script,
         keys,
-        args
+        args,
+        vpn_members: vpnMembers
       }
       db.evalsha(this.add_, 2, req_id, script, Date.now().toString(), JSON.stringify(keys), JSON.stringify(args), err => {
         if (err) { return reject(new Error(`Error writing to recording queue: ${err}`)) }
@@ -98,9 +146,17 @@ class Replicator extends EventEmitter {
   onReplica(cmd) {
     if (cmd.controller === config.serial || this.ignoreMode_) { return }
 
-    log.debug(`Got replication command ${cmd.req_id} with script "${cmd.script}" at ${Date.now()}`)
-    const sha = LuaLoader.getScriptSha(cmd.script)
+    log.debug(`Got replication command ${cmd.req_id} with script "${cmd.script}" from ${cmd.controller} at ${Date.now()}`)
 
+    // Check if vpn members lists equal
+    const newCtl = cmd.script === 'vpn/add.lua'
+    if (!newCtl && !validateVpnList(cmd.vpn_members)) {
+      log.warn(`Got replication command from ${cmd.controller} with VPN members list mismatch:
+        our: ${JSON.stringify(vpnMembers)}, other: ${JSON.stringify(cmd.vpn_members)}, skipping update`)
+      return
+    }
+
+    const sha = LuaLoader.getScriptSha(cmd.script)
     if (sha) {
       const args = [sha, cmd.keys.length]
       Array.prototype.push.apply(args, cmd.keys)
@@ -126,6 +182,12 @@ class Replicator extends EventEmitter {
           this.emit('devicesListChanged')
         } else if (cmd.script === 'auth-user/delete.lua') {
           this.emit('authUserDeleted')
+        } else if (newCtl) {
+          const serial = cmd.keys[0]
+          if (vpnMembers.find(serial) === undefined) {
+            vpnMembers.push(serial)
+            vpnMembers.sort()
+          }
         }
 
         const reply = {
@@ -182,6 +244,7 @@ class Replicator extends EventEmitter {
             command.keys = JSON.parse(command.keys)
             command.args = JSON.parse(command.args)
             command.controller = config.serial
+            command.vpn_members = vpnMembers
             this.sendRetry(command, results[1])
           }
         })

@@ -1,0 +1,16 @@
+post:
+  description: Synchroize data to specified controller
+  parameters:
+    - in: path
+      name: serial
+      type: string
+      required: true
+  responses:
+    200:
+      description: Successfully started data synchronization
+      schema:
+        $ref: '../definitions/status.yaml'
+    409:
+      description: Synchronization already in progress
+      schema:
+        $ref: '../definitions/status.yaml'

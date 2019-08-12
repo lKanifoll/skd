@@ -19,6 +19,8 @@ client.on('response', (headers, _statusCode, rinfo) => {
     if (err || request.statusCode !== 200) { return }
     // Parse UPnP device description
     try {
+      // Skip duplicates
+      if (searchResults.find(ctl => ctl.address === rinfo.address) !== undefined) { return }
       const info = xml.parse(body, { parseTrueNumberOnly: true }).root.device
       // Skip ourselves
       if (info.serialNumber === config.serial) { return }

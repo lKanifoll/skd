@@ -4,6 +4,7 @@ const redis = require('redis')
 const config = require('config')
 const path = require('path')
 const DataTypes = require(path.join(__dirname, '../nosql/data-types'))
+const replicator = require(path.join(__dirname, './replicator'))
 
 const log = intel.getLogger('REST.DATA_SYNC.MASTER')
 const cmdTopic = config.data_sync_cmd
@@ -16,18 +17,29 @@ class DataSyncMaster {
     this.client_ = null
     this.cmdTopic_ = ''
 
-    this.stage_ = 'CLEANUP'
+    this.stage_ = 'STOPPED'
     this.Model_ = null
     this.models_ = []
     this.nextIdx_ = 0
     this.nextModel_ = 0
+    this.slaveSerial_ = ''
   }
 
+  get stage() { return this.stage_ }
+
+  get slave_serial() { return this.slaveSerial_ }
+
   start(serial) {
+    if (this.stage_ !== 'STOPPED' && this.stage_ !== 'SYNC_END') {
+      log.error(`Can't start syncing ${serial}: Busy with syncing ${this.slaveSerial_}`)
+      return
+    }
+
     log.info(`Starting syncing with ${serial}`)
 
     this.cmdTopic_ = cmdTopic + '/' + serial
     this.stage_ = 'CLEANUP'
+    this.slaveSerial_ = serial
 
     this.client_ = mqtt.connect(config.mqtt_server)
     this.client_.on('error', err => log.error(`MQTT error: ${err.message}`))
@@ -153,7 +165,7 @@ class DataSyncMaster {
     switch (res.stage) {
       case 'CLEANUP':
         this.stage_ = 'VPN_MEMBERS'
-        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: 'VPN_MEMBERS', vpn_members: [config.serial] }), { qos: 2 })
+        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: 'VPN_MEMBERS', vpn_members: replicator.vpn_members }), { qos: 2 })
         break;
       case 'VPN_MEMBERS':
         this.stage_ = 'DATA_SYNC'

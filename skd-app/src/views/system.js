@@ -13,6 +13,7 @@ import SystemOsdpUpdate from '../components/system/system-osdp-update'
 import SystemCertificate from '../components/system/system-certificate'
 import SystemLog from '../components/system/system-log'
 import SystemControllerSearch from '../components/system/system-controller-search'
+import SystemVpn from '../components/system/system-vpn'
 
 const menus = [
   { path: 'info', name: 'О системе' },
@@ -65,7 +66,7 @@ export default class SystemView {
         path = 'log'
         break
       case 'controller_search':
-        submenu = m(SystemControllerSearch)
+        submenu = m('div', m(SystemVpn), m('br'), m(SystemControllerSearch))
         path = 'controller_search'
         break
       default: submenu = m(SystemInfo); path = 'info'

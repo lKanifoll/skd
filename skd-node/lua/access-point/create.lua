@@ -70,7 +70,6 @@ end
 redis.call('select', 0)
 
 redis.call('rpush', 'access_points_all', uuid)
-redis.call('sort', 'access_points_all', 'alpha', 'store', 'access_points_all')
 redis.call('hmset', key, unpack(args))
 
 return 'ok'

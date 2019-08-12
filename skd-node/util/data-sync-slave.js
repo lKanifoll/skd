@@ -73,6 +73,7 @@ class DataSyncSlave {
 
   onSetVpnMembers(members) {
     const multi = db.multi()
+    members = members.filter(serial => serial !== config.serial)
     multi.select(config.redis_replica_queue.db)
     multi.del('vpn_members')
     multi.rpush('vpn_members', members)
@@ -83,6 +84,7 @@ class DataSyncSlave {
         log.error(message)
         this.onError('VPN_MEMBERS', message)
       } else {
+        replicator.updateVpnMembers()
         this.client_.publish(resTopic, JSON.stringify({ stage: 'VPN_MEMBERS' }), { qos: 2 })
       }
     })
