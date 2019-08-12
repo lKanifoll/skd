@@ -431,6 +431,7 @@ bool TaskConfig::Message(MessageLevel level, const char* fmt, ...) const
     va_list args;
     va_start(args, fmt);
     vfprintf(stdout, fmt, args);
+    fflush(stdout);
     va_end(args);
   }
 

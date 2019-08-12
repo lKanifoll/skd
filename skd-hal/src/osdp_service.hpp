@@ -233,7 +233,7 @@ protected:
         if (IsLinkOk(addr))
           SendStatusEvent(x, "OK");
         else
-          SendStatusEvent(x, "ERROR", "Lost connection with the master device"_locale);
+          SendStatusEvent(x, "ERROR", "Lost connection with the device"_locale);
       }
     });
   }

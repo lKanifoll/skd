@@ -50,8 +50,8 @@ public:
   {
     Message m;
 
-    m.eng = "Lost connection with the master device";
-    m.rus = "Потеряна связь с вышестоящим устройством";
+    m.eng = "Lost connection with the device";
+    m.rus = "Потеряна связь с устройством";
     AddMessage(m);
 
     m.eng = "Tamper is detected";
