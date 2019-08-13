@@ -107,7 +107,7 @@ protected:
           if (CmdSwitchToBootloader())
           {
             Message(ml::debug, "CmdSwitchToBootloader complete\n");
-            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+            std::this_thread::sleep_for(std::chrono::milliseconds(3000));
           }
           else
           {
@@ -131,7 +131,7 @@ protected:
           if (CmdEraseMemory())
           {
             Message(ml::debug, "CmdEraseMemory complete\n");
-            std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+            std::this_thread::sleep_for(std::chrono::milliseconds(3000));
           }
           else
           {
