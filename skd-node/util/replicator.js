@@ -102,7 +102,7 @@ class Replicator extends EventEmitter {
   }
 
   async addReplicationMember(serial) {
-    await this.replicate('vpn/add.lua', serial, [])
+    await this.replicate('vpn/add.lua', [serial], [])
 
     return new Promise((resolve, reject) => {
       db.evalsha(this.addMember_, 1, serial, err => {
@@ -184,7 +184,7 @@ class Replicator extends EventEmitter {
           this.emit('authUserDeleted')
         } else if (newCtl) {
           const serial = cmd.keys[0]
-          if (vpnMembers.find(serial) === undefined) {
+          if (vpnMembers.find(ctl => ctl === serial) === undefined) {
             vpnMembers.push(serial)
             vpnMembers.sort()
           }

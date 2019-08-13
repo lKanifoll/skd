@@ -11,11 +11,10 @@
 local serial = KEYS[1]
 local replica = ARGV[1] == 'r'
 
-redis.call(select, 4)
+redis.call('select', 4)
 
 redis.call('lrem', 'vpn_members', 1, serial)
 redis.call('rpush', 'vpn_members', serial)
--- redis.call('sort', 'vpn_members', 'alpha', 'store', 'vpn_members')
 
 if replica then
   local queue = redis.call('lrange', 'commands_queue', 0, -1)

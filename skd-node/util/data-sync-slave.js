@@ -96,10 +96,10 @@ class DataSyncSlave {
 
   onSetVpnMembers(members) {
     const multi = db.multi()
-    members = members.filter(serial => serial !== config.serial)
+    const newMembers = members.filter(serial => serial !== config.serial)
     multi.select(config.redis_replica_queue.db)
     multi.del('vpn_members')
-    multi.rpush('vpn_members', members)
+    multi.rpush('vpn_members', newMembers)
     multi.select(config.redis_main.db)
     multi.exec(err => {
       if (err) {
