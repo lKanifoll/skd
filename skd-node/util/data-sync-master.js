@@ -28,6 +28,7 @@ class DataSyncMaster {
     this.lastError_ = ''
 
     this.timer_ = null
+    this.handshakeTimer_ = null
   }
 
   get stage() { return this.stage_ }
@@ -45,7 +46,7 @@ class DataSyncMaster {
     log.info(`Starting syncing with ${serial}`)
 
     this.cmdTopic_ = cmdTopic + '/' + serial
-    this.stage_ = 'CLEANUP'
+    this.stage_ = 'HAND_SHAKE'
     this.slaveSerial_ = serial
     this.lastError_ = ''
 
@@ -66,7 +67,8 @@ class DataSyncMaster {
     })
 
     this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
-    this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: 'CLEANUP', master: config.serial }), { qos: 2 })
+    this.handshakeTimer_ = setInterval(() => { this.onHandshakeTimer() }, 1000)
+    this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial }), { qos: 2 })
   }
 
   stop() {
@@ -76,6 +78,8 @@ class DataSyncMaster {
     }
     clearTimeout(this.timer_)
     this.timer_ = null
+    clearInterval(this.handshakeTimer_)
+    this.handshakeTimer_ = null
     this.stage_ = 'STOPPED'
   }
 
@@ -85,10 +89,17 @@ class DataSyncMaster {
     this.stage_ = 'STOPPED'
   }
 
+  onHandshakeTimer() {
+    log.warn(`Retrying handshake with ${this.slaveSerial_}`)
+    this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial }), { qos: 2 })
+  }
+
   onResponseTimeout() {
+    clearInterval(this.handshakeTimer_)
+    this.handshakeTimer_ = null
+    this.timer_ = null
     this.lastError_ = `No response from ${this.slaveSerial_} on stage ${this.stage_}`
     log.error(`${this.lastError_}, stopping...`)
-    this.timer_ = null
     this.stop()
   }
 
@@ -187,6 +198,12 @@ class DataSyncMaster {
     }
 
     switch (res.stage) {
+      case 'HAND_SHAKE':
+        clearInterval(this.handshakeTimer_)
+        this.handshakeTimer_ = null
+        this.stage_ = 'CLEANUP'
+        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial }), { qos: 2 })
+        break;
       case 'CLEANUP':
         clearTimeout(this.timer_)
         this.stage_ = 'VPN_MEMBERS'

@@ -63,7 +63,7 @@ export default class SystemVpn {
       this.masterError_ = res.error
       this.syncSlave_ = res.controller
 
-      if (this.members_.find(serial => serial === res.controller) === undefined) {
+      if (res.controller && this.members_.find(serial => serial === res.controller) === undefined) {
         this.members_.push(res.controller)
         this.members_.sort()
       }
@@ -206,7 +206,7 @@ export default class SystemVpn {
   view() {
     return m('.container-fluid', [
       m('.card.shadow', [
-        m('.card-header', m('h4.text-center', 'Контроллеры в сети')),
+        m('.card-header', m('h4.text-center', 'Контроллеры в кластере')),
         m('.card-body', [
           m('#system_vpn_status'),
           m('table.table', [

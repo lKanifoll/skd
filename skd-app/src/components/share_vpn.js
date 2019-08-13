@@ -44,7 +44,7 @@ export default class ShareVpn {
         }
 
         if (this.connStatus_ === 'CONNECTED') {
-          this.status_.success = 'Контроллер успешно подключён к VPN сети'
+          this.status_.success = 'Контроллер успешно подключён к кластеру'
           clearInterval(this.timer_)
           this.timer_ = null
           m.redraw()
@@ -60,7 +60,7 @@ export default class ShareVpn {
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/share_vpn/' + this.connString_ }) }
-        this.status_.error = `Ошибка при запросе статуса подключения к VPN: ${err.message}`
+        this.status_.error = `Ошибка при запросе статуса подключения к кластеру: ${err.message}`
         m.redraw()
       })
   }
@@ -80,8 +80,8 @@ export default class ShareVpn {
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/share_vpn/' + this.connString_ }) }
         err.status === 409 ?
-          this.status_.error = `Ошибка при подключении к VPN: Контроллер уже подключён к сети` :
-          this.status_.error = `Ошибка при подключении к VPN: ${err.message}`
+          this.status_.error = `Ошибка при подключении к кластеру: Контроллер уже подключён к другому кластеру` :
+          this.status_.error = `Ошибка при подключении к кластеру: ${err.message}`
         this.connStatus_ = 'DISCONNECTED'
         m.redraw()
       })

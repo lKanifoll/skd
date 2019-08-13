@@ -164,7 +164,7 @@ class DataSyncSlave {
   onCommand(cmd) {
     log.info(`Got ${cmd.stage} stage command`)
 
-    // Check master our master
+    // Check master is our master
     if (this.masterSerial_ && this.masterSerial_ !== cmd.master) {
       log.warn(`While syncing with master ${this.masterSerial_}, got command from another master: ${cmd.master}, ignoring...`)
       return
@@ -174,6 +174,14 @@ class DataSyncSlave {
     this.timer_ = setTimeout(() => { this.onCmdTimeout() }, TIMEOUT)
 
     switch (cmd.stage) {
+      case 'HAND_SHAKE':
+        if (this.stage_ === 'WAITING_MASTER') {
+          this.stage_ = 'HAND_SHAKE'
+          this.client_.publish(resTopic, JSON.stringify({ stage: 'HAND_SHAKE' }), { qos: 2 })
+        } else {
+          log.warn(`Got HAND_SHAKE during ${this.stage_} from ${cmd.master}, ignoring...`)
+        }
+        break;
       case 'CLEANUP':
         this.stage_ = 'CLEANUP'
         this.masterSerial_ = cmd.master

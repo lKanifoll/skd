@@ -12,7 +12,7 @@ get:
         properties:
           stage:
             type: string
-            enum: [STOPPED, CLEANUP, DATA_SYNC, DATA_SYNC_END, EVENTS_SYNC, SYNC_END]
+            enum: [STOPPED, HAND_SHAKE, CLEANUP, DATA_SYNC, DATA_SYNC_END, EVENTS_SYNC, SYNC_END]
           controller:
             type: string
           error:

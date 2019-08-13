@@ -226,7 +226,7 @@ export default class AdminStaffProps {
             m('label.custom-control-label.my-1', {
               for: 'show_in_search_check',
               onclick: () => { if (!prop.default) { prop.show_in_search = !prop.show_in_search }  }
-            }, 'Показывать в рузультатах поиска')
+            }, 'Показывать в результатах поиска')
           ])
       ]) // .form-inline
     ])
