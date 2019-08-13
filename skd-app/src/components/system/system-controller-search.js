@@ -24,7 +24,7 @@ export default class SystemControllerSearch {
       if (this.searchStatus_ === 'STARTED') {
         this.getResults()
       }
-    }, 2000)
+    }, 3000)
     this.checkStatus()
     this.getResults()
   }
@@ -154,52 +154,58 @@ export default class SystemControllerSearch {
 
   view() {
     return m('.container-fluid', [
-      m('#system_controller_search_status'),
-      m('table.table.table-hover.table-borderless.table-sm', [
-        m('thead', m('tr', [
-          m('th', '#'),
-          m('th', 'Адрес'),
-          m('th', 'Серийный номер'),
-          m('th', 'Имя'),
-          m('th', 'Модель')
-        ])),
-        m('tbody', [
-          this.found_.map((dev, idx) => {
-            const known = this.vpnMembers_.find(serial => serial === dev.serial) !== undefined
-            return m('tr.align-middle', [
-              m('th.align-middle', idx + 1),
-              m('td.align-middle', m('a', {
-                href: window.location.protocol + '//' + dev.address + '/#!/',
-                onclick: event => {
-                  event.preventDefault()
-                  window.open(window.location.protocol + '//' + dev.address + '/#!/')
-                }
-              }, dev.address)),
-              m('td.align-middle', dev.serial),
-              m('td.align-middle', dev.name),
-              m('td.align-middle', dev.model),
-              m('td.align-middle', [
-                known ? m('button.btn.btn-outline-success', { disabled: true }, 'Добавлен в сеть') :
-                m('button.btn.btn-outline-warning', {
-                  id: dev.address + '_add_btn',
-                  onclick: () => { this.onAddToVpn(dev) }
-                } ,'Добавить в сеть')
-              ])
-            ])
-          })
-        ])
-      ]),
+      m('.card.shadow', [
+        m('.card-header', m('h4.text-center', 'Поиск контроллеров')),
+        m('.card-body', [
+          m('#system_controller_search_status'),
+          m('table.table.table-hover.table-borderless.table-sm', [
+            m('thead', m('tr', [
+              m('th', '#'),
+              m('th', 'Адрес'),
+              m('th', 'Серийный номер'),
+              m('th', 'Имя'),
+              m('th', 'Модель'),
+              m('th', '')
+            ])),
+            m('tbody', [
+              this.found_.map((dev, idx) => {
+                const known = this.vpnMembers_.find(serial => serial === dev.serial) !== undefined
+                return m('tr.align-middle', [
+                  m('th.align-middle', idx + 1),
+                  m('td.align-middle', m('a', {
+                    href: window.location.protocol + '//' + dev.address + '/#!/',
+                    onclick: event => {
+                      event.preventDefault()
+                      window.open(window.location.protocol + '//' + dev.address + '/#!/')
+                    }
+                  }, dev.address)),
+                  m('td.align-middle', dev.serial),
+                  m('td.align-middle', dev.name),
+                  m('td.align-middle', dev.model),
+                  m('td.align-middle', [
+                    known ? m('button.btn.btn-outline-success', { disabled: true }, 'Добавлен в сеть') :
+                    m('button.btn.btn-outline-warning', {
+                      id: dev.address + '_add_btn',
+                      onclick: () => { this.onAddToVpn(dev) }
+                    } ,'Добавить в сеть')
+                  ])
+                ])
+              })
+            ]) // tbody
+          ]), // table
 
-      m('button.btn.btn-outline-dark.mr-2', {
-        disabled: this.searchStatus_ !== 'STOPPED',
-        onclick: () => { this.onStartSearch() }
-      },
-        this.searchStatus_ === 'STOPPED' ? m('i.fa.fa-search.mr-2') : m('.spinner-grow.spinner-grow-sm.mr-2'),
-        'Начать поиск'),
-      m('button.btn.btn-outline-danger', {
-        disabled: this.searchStatus_ === 'STOPPED',
-        onclick: () => { this.onStopSearch() }
-      }, m('i.fa.fa-times.mr-2'), 'Остановить поиск')
-    ])
+          m('button.btn.btn-outline-dark.mr-2', {
+            disabled: this.searchStatus_ !== 'STOPPED',
+            onclick: () => { this.onStartSearch() }
+          },
+          this.searchStatus_ === 'STOPPED' ? m('i.fa.fa-search.mr-2') : m('.spinner-grow.spinner-grow-sm.mr-2'),
+          'Начать поиск'),
+          m('button.btn.btn-outline-danger', {
+            disabled: this.searchStatus_ === 'STOPPED',
+            onclick: () => { this.onStopSearch() }
+          }, m('i.fa.fa-times.mr-2'), 'Остановить поиск')
+        ]) // card-body
+      ]) // card
+    ]) // container-fluid
   }
 }

@@ -1,0 +1,21 @@
+get:
+  description: Get synchronization slave status
+  responses:
+    200:
+      description: Successfully got synchronization slave status
+      schema:
+        type: object
+        required:
+          - stage
+          - error
+          - controller
+        properties:
+          stage:
+            type: string
+            enum: [STOPPED, WAITING_MASTER, CLEANUP, DATA_SYNC, DATA_SYNC_END, EVENTS_SYNC, SYNC_END]
+          error:
+            description: In case of error occured during last sync process, this field will contain error description
+            type: string
+          controller:
+            description: Sync master controller serial
+            type: string

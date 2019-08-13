@@ -1,13 +1,14 @@
 post:
-  description: Synchroize data to specified controller
+  description: Start/stop data synchronization from another controller
   parameters:
     - in: path
-      name: serial
+      name: action
       type: string
       required: true
+      enum: [start, stop]
   responses:
     200:
-      description: Successfully started data synchronization
+      description: Successfully started/stopped data synchronization
       schema:
         $ref: '../definitions/status.yaml'
     409:

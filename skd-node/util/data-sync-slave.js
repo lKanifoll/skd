@@ -12,10 +12,22 @@ const resTopic = config.data_sync_res + '/' + config.serial
 const db = redis.createClient(config.redis_main)
 db.on('error', err => log.error(`Redis error: ${err}`))
 
+const TIMEOUT = 180000
+
 class DataSyncSlave {
   constructor() {
     this.client_ = null
+    this.stage_ = 'STOPPED'
+    this.masterSerial_ = ''
+    this.timer_ = null
+    this.lastError_ = ''
   }
+
+  get stage() { return this.stage_ }
+
+  get master_serial() { return this.masterSerial_ }
+
+  get last_error() { return this.lastError_ }
 
   start() {
     log.info(`Starting syncing data`)
@@ -25,6 +37,10 @@ class DataSyncSlave {
     }
 
     replicator.setIgnoreMode()
+    this.stage_ = 'WAITING_MASTER'
+    this.masterSerial_ = ''
+    this.lastError_ = ''
+    this.timer_ = setTimeout(() => { this.onCmdTimeout() }, TIMEOUT)
 
     // Configure MQTT client
     this.client_ = mqtt.connect(config.mqtt_server)
@@ -50,6 +66,13 @@ class DataSyncSlave {
       this.client_ = null
     }
     replicator.unsetIgnoreMode()
+    this.stage_ = 'STOPPED'
+  }
+
+  onCmdTimeout() {
+    this.timer_ = null
+    this.lastError_ = 'Истекло время ожидания мастера'
+    this.stop()
   }
 
   onCleanDb() {
@@ -58,7 +81,7 @@ class DataSyncSlave {
       multi.select(i)
       multi.flushdb()
     }
-    multi.select(config.redis_main)
+    multi.select(config.redis_main.db)
     multi.exec(err => {
       if (err) {
         const message = `Error cleaning up db: ${err}`
@@ -140,23 +163,40 @@ class DataSyncSlave {
 
   onCommand(cmd) {
     log.info(`Got ${cmd.stage} stage command`)
+
+    // Check master our master
+    if (this.masterSerial_ && this.masterSerial_ !== cmd.master) {
+      log.warn(`While syncing with master ${this.masterSerial_}, got command from another master: ${cmd.master}, ignoring...`)
+      return
+    }
+
+    clearTimeout(this.timer_)
+    this.timer_ = setTimeout(() => { this.onCmdTimeout() }, TIMEOUT)
+
     switch (cmd.stage) {
       case 'CLEANUP':
+        this.stage_ = 'CLEANUP'
+        this.masterSerial_ = cmd.master
         this.onCleanDb()
         break;
       case 'VPN_MEMBERS':
+        this.stage_ = 'VPN_MEMBERS'
         this.onSetVpnMembers(cmd.vpn_members)
         break;
       case 'DATA_SYNC':
+        this.stage_ = 'DATA_SYNC'
         this.onDataSync(cmd)
         break;
       case 'DATA_SYNC_END':
+        this.stage_ = 'DATA_SYNC_END'
         this.client_.publish(resTopic, JSON.stringify({ stage: 'DATA_SYNC_END' }), { qos: 2 })
         break;
       case 'EVENTS_SYNC':
+        this.stage_ = 'EVENTS_SYNC'
         this.onEventsSync(cmd)
         break;
       case 'SYNC_END':
+        this.stage_ = 'SYNC_END'
         this.client_.publish(resTopic, JSON.stringify({ stage: 'SYNC_END' }), { qos: 2 }, () => {
           log.info(`Successfully synced data`)
           this.stop()

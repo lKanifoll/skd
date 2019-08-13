@@ -57,7 +57,7 @@ class AccessProfileModel {
   /**
    * Load access profile from server by it's UUID
    * @param  {string} uuid
-   * @return {Promise<AccessProfileModel}      access profile with specified UUID
+   * @return {Promise<AccessProfileModel>}      access profile with specified UUID
    */
   static loadById(uuid) {
     return new Promise((resolve, reject) => {

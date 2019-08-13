@@ -12,6 +12,8 @@ const resTopic = config.data_sync_res
 const db = redis.createClient(config.redis_main)
 db.on('error', err => log.error(`Redis error: ${err}`))
 
+const TIMEOUT = 180000
+
 class DataSyncMaster {
   constructor() {
     this.client_ = null
@@ -23,14 +25,19 @@ class DataSyncMaster {
     this.nextIdx_ = 0
     this.nextModel_ = 0
     this.slaveSerial_ = ''
+    this.lastError_ = ''
+
+    this.timer_ = null
   }
 
   get stage() { return this.stage_ }
 
   get slave_serial() { return this.slaveSerial_ }
 
+  get last_error() { return this.lastError_ }
+
   start(serial) {
-    if (this.stage_ !== 'STOPPED' && this.stage_ !== 'SYNC_END') {
+    if (this.stage_ !== 'STOPPED') {
       log.error(`Can't start syncing ${serial}: Busy with syncing ${this.slaveSerial_}`)
       return
     }
@@ -40,6 +47,7 @@ class DataSyncMaster {
     this.cmdTopic_ = cmdTopic + '/' + serial
     this.stage_ = 'CLEANUP'
     this.slaveSerial_ = serial
+    this.lastError_ = ''
 
     this.client_ = mqtt.connect(config.mqtt_server)
     this.client_.on('error', err => log.error(`MQTT error: ${err.message}`))
@@ -57,7 +65,8 @@ class DataSyncMaster {
       }
     })
 
-    this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: 'CLEANUP' }), { qos: 2 })
+    this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
+    this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: 'CLEANUP', master: config.serial }), { qos: 2 })
   }
 
   stop() {
@@ -65,11 +74,22 @@ class DataSyncMaster {
       this.client_.end()
       this.client_ = null
     }
+    clearTimeout(this.timer_)
+    this.timer_ = null
+    this.stage_ = 'STOPPED'
   }
 
   onSyncEnd() {
     this.client_.end()
     this.client_ = null
+    this.stage_ = 'STOPPED'
+  }
+
+  onResponseTimeout() {
+    this.lastError_ = `No response from ${this.slaveSerial_} on stage ${this.stage_}`
+    log.error(`${this.lastError_}, stopping...`)
+    this.timer_ = null
+    this.stop()
   }
 
   async startModelSync() {
@@ -96,11 +116,13 @@ class DataSyncMaster {
           data_type: this.Model_.TYPE,
           data,
           revisions,
-          next_idx: this.nextIdx_
+          next_idx: this.nextIdx_,
+          master: config.serial
         }), { qos: 2 })
       })
       .catch(err => {
-        log.error(`Error reading "${this.Model_.TYPE}" models list: ${err.message}`)
+        this.lastError_ = `Error reading "${this.Model_.TYPE}" models list: ${err.message}`
+        log.error(this.lastError_)
       })
   }
 
@@ -111,7 +133,7 @@ class DataSyncMaster {
       if (this.nextModel_ >= DataTypes.DATA_MODEL_KEYS.length - 1) {
         log.info(`All data synced, starting events sync`)
         this.stage_ = 'DATA_SYNC_END'
-        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_ }), { qos: 2 })
+        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial }), { qos: 2 })
         return
       }
       ++this.nextModel_
@@ -129,7 +151,8 @@ class DataSyncMaster {
           stage: this.stage_,
           data_type: this.Model_.TYPE,
           data,
-          next_idx: this.nextIdx_
+          next_idx: this.nextIdx_,
+          master: config.serial
         }), { qos: 2 })
       })
       .catch(err => {
@@ -144,7 +167,7 @@ class DataSyncMaster {
       if (this.nextModel_ >= DataTypes.EVENT_MODEL_KEYS.length - 1) {
         log.info(`All events synced`)
         this.stage_ = 'SYNC_END'
-        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_ }), { qos: 2 })
+        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial }), { qos: 2 })
         return
       }
       ++this.nextModel_
@@ -156,7 +179,8 @@ class DataSyncMaster {
     log.debug(`Received ${res.stage} stage response`)
 
     if (res.error) {
-      log.error(`Error occured during stage "${res.stage}": ${res.error}`)
+      this.lastError_ = `Error occured during stage "${res.stage}": ${res.error}`
+      log.error(this.lastError_)
       log.error(`Sync failed`)
       this.onSyncEnd()
       return
@@ -164,26 +188,42 @@ class DataSyncMaster {
 
     switch (res.stage) {
       case 'CLEANUP':
+        clearTimeout(this.timer_)
         this.stage_ = 'VPN_MEMBERS'
-        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: 'VPN_MEMBERS', vpn_members: replicator.vpn_members }), { qos: 2 })
+        this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
+        this.client_.publish(this.cmdTopic_, JSON.stringify({
+          stage: 'VPN_MEMBERS',
+          vpn_members: replicator.vpn_members,
+          master: config.serial
+        }), { qos: 2 })
         break;
       case 'VPN_MEMBERS':
+        clearTimeout(this.timer_)
         this.stage_ = 'DATA_SYNC'
         this.nextModel_ = 0
         this.startModelSync()
+        this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
         break;
       case 'DATA_SYNC':
+        clearTimeout(this.timer_)
         this.onDataSyncResponse()
+        this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
         break;
       case 'DATA_SYNC_END':
+        clearTimeout(this.timer_)
         this.stage_ = 'EVENTS_SYNC'
         this.nextModel_ = 0
         this.startModelSync()
+        this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
         break;
       case 'EVENTS_SYNC':
+        clearTimeout(this.timer_)
         this.onEventsSyncResponse()
+        this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
        break;
       case 'SYNC_END':
+        clearTimeout(this.timer_)
+        this.timer_ = null
         log.info('Syncing completed')
         this.onSyncEnd()
         break;
