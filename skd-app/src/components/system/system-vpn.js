@@ -40,6 +40,7 @@ export default class SystemVpn {
     })
     .then(res => {
       this.members_ = res.vpn_members
+      this.members_.sort()
       this.self_ = res.self
       m.redraw()
     })
@@ -61,6 +62,11 @@ export default class SystemVpn {
       this.masterStage_ = res.stage
       this.masterError_ = res.error
       this.syncSlave_ = res.controller
+
+      if (this.members_.find(serial => serial === res.controller) === undefined) {
+        this.members_.push(res.controller)
+        this.members_.sort()
+      }
       m.redraw()
     })
     .catch(err => {

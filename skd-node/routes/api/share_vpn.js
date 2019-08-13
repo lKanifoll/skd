@@ -36,6 +36,18 @@ client.on('message', (_topic, message) => {
         handler(event.controller, event.connection_string)
       })
     } else if (event.type === 'STATUS') {
+      if (event.status === 'ACCEPTED') {
+        // Add new controller to vpn list and sync data
+        replicator.addReplicationMember(event.controller)
+          .then(() => {
+            dataSyncMaster.start(event.controller)
+          })
+          .catch(err => {
+            log.error(`Error accepting new VPN member: ${err.message}`)
+          })
+        return
+      }
+
       if (status !== 'CONNECTED' && event.status === 'CONNECTED') {
         log.info(`Successfully connected to VPN`)
         clearTimeout(connTimer)
@@ -45,15 +57,6 @@ client.on('message', (_topic, message) => {
       }
       status = event.status
       error = event.error_status || ''
-    } else if (event.type === 'ACCEPTED') {
-      // Add new controller to vpn list and sync data
-      replicator.addReplicationMember(event.controller)
-        .then(() => {
-          dataSyncMaster.start(event.controller)
-        })
-        .catch(err => {
-          log.error(`Error accepting new VPN member: ${err.message}`)
-        })
     }
   } catch (err) {
     log.error(`Error processing VPN event: ${err.message}`)
