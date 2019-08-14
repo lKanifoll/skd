@@ -89,7 +89,7 @@ public:
       jsonReader.parse(reinterpret_cast<char*>(message->payload),
                        reinterpret_cast<char*>(message->payload) + message->payloadlen, jsonValue);
 
-      Message(ml::debug, "mqtt on_message [topic = %s]\n", message->topic);
+      Message(ml::trace, "mqtt on_message [topic = %s]\n", message->topic);
 
       if (OnMessageCallback)
         OnMessageCallback(message->topic, jsonValue);

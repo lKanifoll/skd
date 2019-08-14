@@ -78,6 +78,7 @@ private:
   size_t VirtualMemoryLimit = 0;
   size_t NumberOfFilesLimit = 0;
   size_t VerboseLevel = 0;
+  size_t ChangeVerboseLevel = 0;
 
   int DaemonMode = 0;
   int TaskOnFlag = 1;

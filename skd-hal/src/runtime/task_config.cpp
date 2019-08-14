@@ -80,6 +80,7 @@ const char* TaskConfig::Usage() const
           HELP_STR("-m, --mem-limit SIZE          set virtual memory limit in bytes") 
           HELP_STR("-n, --num-files NUM           set maximum number of open files") 
           HELP_STR("    --verbose LVL             set verbosity level [def: 0]") 
+          HELP_STR("    --change-verbosity        increment verbosity level for the running process") 
           HELP_STR("-h, --help                    print this help") 
           HELP_STR("-i, --info                    about the program") 
           HELP_STR("-v                            print version")
@@ -308,6 +309,10 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     {
       this->VerboseLevel = nonull_int(argvs[i + 1]);
     }
+    else if ("--change-verbosity" == argvs[i])
+    {
+      this->ChangeVerboseLevel = 1;
+    }
     else if ("-c" == argvs[i] || "--config" == argvs[i])
     {
       this->UserConfig.MainConfigFile = argvs[i + 1];
@@ -360,7 +365,22 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
 //-------------------------------------------------------------------------------------------------
 int TaskConfig::CheckInputArgs() const
 {
-  if (CheckAndLockProcess())
+  int pid = CheckAndLockProcess();
+
+  if (this->ChangeVerboseLevel)
+  {
+    if (pid && 0 == kill(pid, SIGUSR1))
+    {
+      printf("Change the verbosity level succeeded\n");
+    }
+    else
+    {
+      printf("Change the verbosity level failed\n");
+    }
+    exit(0);
+  }
+
+  if (pid)
   {
     Message(ml::error, "Process is already running.\n");
     Message(ml::error, "Maybe you need to use --ch option to change logical channel id\n");
