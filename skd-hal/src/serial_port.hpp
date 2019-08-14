@@ -173,9 +173,9 @@ private:
           {
             for (int i = 0; i < read_bytes; i++)
             {
-              Message(ml::trace, "%02X ", (unsigned char)InputArray.data()[i]);
+              Message(ml::trace, mf::no_mark, "%02X ", (unsigned char)InputArray.data()[i]);
             }
-            Message(ml::trace, "\n");
+            Message(ml::trace, mf::no_mark, "\n");
           }
           ExternalParserCallback(InputArray.data(), read_bytes);
         }
@@ -216,9 +216,9 @@ private:
     {
       for (int i = 0; i < size; i++)
       {
-        Message(ml::trace, "%02X ", (unsigned char)data[i]);
+        Message(ml::trace, mf::no_mark, "%02X ", (unsigned char)data[i]);
       }
-      Message(ml::trace, "\n");
+      Message(ml::trace, mf::no_mark, "\n");
     }
 
     std::lock_guard<std::mutex> lock(OutputList_mutex);

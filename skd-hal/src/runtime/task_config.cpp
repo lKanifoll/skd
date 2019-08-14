@@ -95,7 +95,7 @@ int TaskConfig::SetRuntimeLimit(size_t type, size_t value) const
   struct rlimit lim;
   if (int err = getrlimit(type, &lim))
   {
-    Message(ml::error, "getrlimit() %s\n", strerror(err));
+    Message(ml::error, "getrlimit() %s\n", strerror(errno));
     return err;
   }
   else
@@ -103,7 +103,7 @@ int TaskConfig::SetRuntimeLimit(size_t type, size_t value) const
     lim.rlim_cur = value;
     if (int err = setrlimit(type, &lim))
     {
-      Message(ml::error, "setrlimit() %s\n", strerror(err));
+      Message(ml::error, "setrlimit() %s\n", strerror(errno));
       return err;
     }
   }
@@ -214,7 +214,7 @@ int TaskConfig::SwitchToDaemonMode() const
   {
     if (pid < 0)
     {
-      Message(ml::error, "fork() %s\n", strerror(pid));
+      Message(ml::error, "fork() %s\n", strerror(errno));
       exit(1);
     }
     exit(0);
@@ -447,7 +447,7 @@ int TaskConfig::SetThreadName(std::thread& t, const std::string& name) const
 }
 
 //-------------------------------------------------------------------------------------------------
-bool TaskConfig::Message(MessageLevel level, const char* fmt, ...) const
+bool TaskConfig::Message(MessageLevel level, MessageFormat mark, const char* fmt, ...) const
 {
   if (static_cast<size_t>(level) > VerboseLevel)
     return false;
@@ -456,6 +456,7 @@ bool TaskConfig::Message(MessageLevel level, const char* fmt, ...) const
   {
     va_list args;
     va_start(args, fmt);
+    if (MessageFormat::mark == mark)
     {
       size_t color[] = {196, 202, 214, 226, 228, 255};
       static_assert(static_cast<size_t>(MessageLevel::max) <= (sizeof color / sizeof color[0]),
@@ -468,6 +469,17 @@ bool TaskConfig::Message(MessageLevel level, const char* fmt, ...) const
   }
 
   return true;
+}
+
+//-------------------------------------------------------------------------------------------------
+bool TaskConfig::Message(MessageLevel level, const char* fmt, ...) const
+{
+  bool res;
+  va_list args;
+  va_start(args, fmt);
+  res = Message(level, MessageFormat::mark, fmt, args);
+  va_end(args);
+  return res;
 }
 
 //-------------------------------------------------------------------------------------------------

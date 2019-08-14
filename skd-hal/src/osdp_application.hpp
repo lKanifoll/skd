@@ -201,7 +201,7 @@ public:
                                  const std::string& description = "") {
         Json::Value newEvent;
         newEvent["type"] = "STATUS";
-        newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
+        newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
         newEvent["subdev_addr"] = subdev;
         newEvent["status"] = status;
         newEvent["description"] = description;
@@ -244,7 +244,7 @@ public:
                                  const std::string& description = "") {
         Json::Value newEvent;
         newEvent["type"] = "STATUS";
-        newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
+        newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
         newEvent["subdev_addr"] = subdev;
         newEvent["status"] = status;
         newEvent["description"] = description;
@@ -278,7 +278,7 @@ public:
                                  const std::string& description = "") {
         Json::Value newEvent;
         newEvent["type"] = "STATUS";
-        newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
+        newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
         newEvent["subdev_addr"] = subdev;
         newEvent["status"] = status;
         newEvent["description"] = description;
@@ -312,7 +312,7 @@ public:
                                  const std::string& description = "") {
         Json::Value newEvent;
         newEvent["type"] = "STATUS";
-        newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
+        newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
         newEvent["subdev_addr"] = subdev;
         newEvent["status"] = status;
         newEvent["description"] = description;

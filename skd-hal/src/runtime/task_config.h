@@ -53,7 +53,14 @@ public:
     max
   };
 
+  enum class MessageFormat
+  {
+    no_mark = 0,
+    mark = 1
+  };
+
   bool Message(MessageLevel level, const char* fmt = nullptr, ...) const;
+  bool Message(MessageLevel level, MessageFormat mark, const char* fmt = nullptr, ...) const;
 
   struct UserConfigValues;
   const struct UserConfigValues& Settings() const
@@ -104,11 +111,18 @@ private:
 //-------------------------------------------------------------------------------------------------
 using RootEntry = EntryPoint<TaskConfig>;
 using ml = TaskConfig::MessageLevel;
+using mf = TaskConfig::MessageFormat;
 
 //-------------------------------------------------------------------------------------------------
 template <typename... Args> bool Message(ml level, Args&&... args)
 {
-  return RootEntry::Instance()->Message(level, std::forward<Args>(args)...);
+  return RootEntry::Instance()->Message(level, mf::mark, std::forward<Args>(args)...);
+}
+
+//-------------------------------------------------------------------------------------------------
+template <typename... Args> bool Message(ml level, mf mark, Args&&... args)
+{
+  return RootEntry::Instance()->Message(level, mark, std::forward<Args>(args)...);
 }
 
 //-------------------------------------------------------------------------------------------------
