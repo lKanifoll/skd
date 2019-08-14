@@ -45,11 +45,12 @@ public:
 
   enum class MessageLevel
   {
-    trace = 4,
-    debug = 3,
-    info = 2,
+    error = 0,
     warning = 1,
-    error = 0
+    info = 2,
+    debug = 3,
+    trace = 4,
+    max
   };
 
   bool Message(MessageLevel level, const char* fmt = nullptr, ...) const;
