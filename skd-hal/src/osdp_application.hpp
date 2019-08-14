@@ -481,9 +481,9 @@ protected:
             Message(ml::debug, "Temporary unsupported command type [%s]\n", type.c_str());
           }
         }
-        else if (0 == subAddr.find("/lock/"))
+        else if (0 == subAddr.find("/output/"))
         {
-          char outNum = std::stoi(subAddr.substr(strlen("/lock/")));
+          char outNum = std::stoi(subAddr.substr(strlen("/output/")));
 
           if (type == "OPEN")
           {

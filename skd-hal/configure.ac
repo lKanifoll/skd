@@ -12,6 +12,9 @@ AC_PROG_CXX
 AC_PROG_CC
 AC_CHECK_PROGS(INSTALL, install)
 
+AC_CHECK_PROG(PYTHON3_CHECK,python3,yes)
+AS_IF([test x"$PYTHON3_CHECK" != x"yes"], [AC_MSG_ERROR([Please install python3 before configuring.])])
+
 AC_LANG_PUSH([C++])
   AC_CHECK_HEADERS([mosquittopp.h], , [AC_MSG_ERROR([unable to find libmosquittopp headers])])
   AC_CHECK_LIB(mosquittopp, __bss_start, , [AC_MSG_ERROR([*** libmosquittopp is missing ***])])
