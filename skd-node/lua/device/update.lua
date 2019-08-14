@@ -24,7 +24,8 @@ local key = 'device:'..uuid
 
 redis.call('select', 1)
 local replica = ARGV[3] == 'r'
-if not replica and redis.call('exists', key) == 0 then return nil end
+local exists = redis.call('exists', key) == 1
+if not replica and not exists then return nil end
 
 local params = cjson.decode(ARGV[1])
 -- On replication, check which revision to take (our or new)
@@ -50,8 +51,7 @@ for i, v in ipairs(subdevs) do
   redis.call('hmset', subKey..v.address, createArgs(v))
 end
 
-if replica then
-  redis.call('lrem', 'devices_all', 1, uuid)
+if replica and not exists then
   redis.call('rpush', 'devices_all', uuid)
 end
 

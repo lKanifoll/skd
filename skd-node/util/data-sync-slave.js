@@ -21,6 +21,7 @@ class DataSyncSlave {
     this.masterSerial_ = ''
     this.timer_ = null
     this.lastError_ = ''
+    this.endTs_ = 0
   }
 
   get stage() { return this.stage_ }
@@ -29,10 +30,12 @@ class DataSyncSlave {
 
   get last_error() { return this.lastError_ }
 
+  get sync_end_ts() { return this.endTs_ }
+
   start() {
     log.info(`Starting syncing data`)
 
-    if (this.client_) {
+    if (this.stage_ !== 'STOPPED') {
       this.stop()
     }
 
@@ -61,12 +64,21 @@ class DataSyncSlave {
   }
 
   stop() {
+    clearTimeout(this.timer_)
+    this.timer_ = null
+
     if (this.client_) {
       this.client_.end()
       this.client_ = null
     }
-    replicator.unsetIgnoreMode()
+
+    if (this.stage_ !== 'SYNC_END' && !this.lastError_) {
+      this.lastError_ = 'Синхронизация принудительно остановлена пользователем'
+    }
     this.stage_ = 'STOPPED'
+    this.endTs_ = Date.now()
+
+    replicator.unsetIgnoreMode()
   }
 
   onCmdTimeout() {
@@ -215,6 +227,7 @@ class DataSyncSlave {
   }
 
   onError(stage, message) {
+    this.lastError_ = message
     this.client_.publish(resTopic, JSON.stringify({ stage, error: message }), { qos: 2 })
     log.error(`Sync failed, stopping`)
     this.stop()

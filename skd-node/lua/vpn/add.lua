@@ -21,6 +21,14 @@ if replica then
   for i, v in ipairs(queue) do
     redis.call('rpush', 'command:'..v..'receivers', serial)
   end
+
+  redis.call('select', 5)
+  queue = redis.call('lrange', 'commands_queue', 0, -1)
+  for i, v in ipairs(queue) do
+    redis.call('rpush', 'command:'..v..'receivers', serial)
+  end
 end
+
+redis.call('select', 4)
 
 return serial

@@ -2,6 +2,7 @@ import m from 'mithril'
 import AuthService from '../../services/auth'
 import Util from '../../util'
 import Status from '../status'
+import { DateTime } from 'luxon'
 
 export default class SystemVpn {
   constructor() {
@@ -10,25 +11,28 @@ export default class SystemVpn {
     this.self_ = ''
 
     // Master
-    this.masterTimer_ = null
+    this.statusTimer_ = null
     this.masterStage_ = 'STOPPED'
     this.masterError_ = ''
     this.syncSlave_ = ''
+    this.lastMasterTs_ = ''
 
     // Slave
     this.slaveStage_ = 'STOPPED'
     this.syncMaster_ = ''
+    this.slaveError_ = ''
+    this.lastSlaveTs_ = ''
   }
 
   oncreate() {
     m.mount(document.getElementById('system_vpn_status'), this.status_)
     this.getVpnMembers()
 
-    this.masterTimer_ = setInterval(() => { this.checkMasterStatus(); this.checkSlaveStatus() }, 1000)
+    this.statusTimer_ = setInterval(() => { this.checkMasterStatus(); this.checkSlaveStatus() }, 1000)
   }
 
   onremove() {
-    clearInterval(this.masterTimer_)
+    clearInterval(this.statusTimer_)
   }
 
   getVpnMembers() {
@@ -67,6 +71,12 @@ export default class SystemVpn {
         this.members_.push(res.controller)
         this.members_.sort()
       }
+
+      if (res.last_sync_end_timestamp_ms) {
+        this.lastMasterTs_ = DateTime.fromMillis(res.last_sync_end_timestamp_ms).toFormat(' dd.MM.yyyy в HH:mm:ss')
+      } else {
+        this.lastMasterTs_ = ''
+      }
       m.redraw()
     })
     .catch(err => {
@@ -86,6 +96,13 @@ export default class SystemVpn {
     .then(res => {
       this.slaveStage_ = res.stage
       this.syncMaster_ = res.controller
+      this.slaveError_ = res.error
+
+      if (res.last_sync_end_timestamp_ms) {
+        this.lastSlaveTs_ = DateTime.fromMillis(res.last_sync_end_timestamp_ms).toFormat(' dd.MM.yyyy в HH:mm:ss')
+      } else {
+        this.lastSlaveTs_ = ''
+      }
       m.redraw()
     })
     .catch(err => {
@@ -101,8 +118,6 @@ export default class SystemVpn {
       url: '/api/v1/vpn/master/sync/' + serial + '/start',
       headers: { 'Authorization': `Bearer ${AuthService.token}` },
       extract: Util.extractor
-    })
-    .then(() => {
     })
     .catch(err => {
       if (err.status === 401) { return m.route.set('/login')  }
@@ -160,19 +175,30 @@ export default class SystemVpn {
   }
 
   createMasterStatus(serial) {
-    if (this.masterError_ && this.syncSlave_ === serial) {
-      return m('span.text-danger', `Ошибка синхронизации: ${this.masterError_}`)
+    if (this.syncSlave_ !== serial) {
+      return 'Синхронизация не запущена'
     }
 
-    if (this.syncSlave_ !== serial || this.masterStage_ === 'STOPPED') {
-      return 'Синхронизация не запущена'
+    if (this.masterError_ && this.syncSlave_ === serial) {
+      return m('span.text-danger.font-weight-bold', `Ошибка синхронизации: ${this.masterError_}` + this.lastMasterTs_)
+    }
+
+    if (this.masterStage_ === 'STOPPED') {
+      return m('span.text-success.font-weight-bold', 'Синхронизация успешно завершена' + this.lastMasterTs_)
     }
 
     return m('span.text-primary.font-weight-bold', 'Синхронизация: стадия ' + this.masterStage_)
   }
 
   createSlaveStatus() {
+    if (this.slaveError_) {
+      return m('span.text-danger.font-weight-bold', `Ошибка синхронизации: ${this.slaveError_}` + this.lastSlaveTs_)
+    }
+
     if (this.slaveStage_ === 'STOPPED') {
+      if (this.lastSlaveTs_) {
+        return m('span.text-success.font-weight-bold', 'Синхронизация успешно завершена c ' + this.syncMaster_ + this.lastSlaveTs_)
+      }
       return 'Синхронизация не запущена'
     }
 
@@ -193,7 +219,7 @@ export default class SystemVpn {
 
   createSlaveButtons() {
     if (this.slaveStage_ === 'STOPPED') {
-      return m('button.btn.btn-sm.btn-outline-dark', {
+      return m('button.btn.btn-sm.btn-outline-primary', {
         onclick: () => { this.onSlaveSyncData() }
       }, 'Разрешить синхронизацию')
     } else {
@@ -213,7 +239,7 @@ export default class SystemVpn {
             m('tbody', [
               this.members_.map((serial, idx) => {
                 const isSelf = serial === this.self_
-                return m('tr', [
+                return m('tr', { class: isSelf ? 'table-success' : '' }, [
                   m('th.align-middle', idx + 1),
                   isSelf ? [
                       m('td.align-middle', m('i.fa.fa-home.text-success.mr-1'), serial),

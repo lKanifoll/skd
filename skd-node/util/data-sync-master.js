@@ -29,6 +29,8 @@ class DataSyncMaster {
 
     this.timer_ = null
     this.handshakeTimer_ = null
+
+    this.endTs_ = 0
   }
 
   get stage() { return this.stage_ }
@@ -36,6 +38,8 @@ class DataSyncMaster {
   get slave_serial() { return this.slaveSerial_ }
 
   get last_error() { return this.lastError_ }
+
+  get sync_end_ts() { return this.endTs_ }
 
   start(serial) {
     if (this.stage_ !== 'STOPPED') {
@@ -76,17 +80,23 @@ class DataSyncMaster {
       this.client_.end()
       this.client_ = null
     }
+    if (this.stage_ !== 'STOPPED' && !this.lastError_) {
+      this.lastError_ = 'Синхронизация принудительно остановлена пользователем'
+    }
+
     clearTimeout(this.timer_)
     this.timer_ = null
     clearInterval(this.handshakeTimer_)
     this.handshakeTimer_ = null
     this.stage_ = 'STOPPED'
+    this.endTs_ = Date.now()
   }
 
   onSyncEnd() {
     this.client_.end()
     this.client_ = null
     this.stage_ = 'STOPPED'
+    this.endTs_ = Date.now()
   }
 
   onHandshakeTimer() {

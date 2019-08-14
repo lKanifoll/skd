@@ -1,6 +1,6 @@
 'use strict'
 import m from 'mithril'
-import ShareVpn from '../components/share_vpn'
+import ShareVpn from '../components/share-vpn'
 import Navigation from '../components/navigation'
 
 export default class ShareVpnView {

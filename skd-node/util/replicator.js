@@ -33,6 +33,8 @@ class Replicator extends EventEmitter {
     this.client_ = null
     this.add_ = ''
     this.remove_ = ''
+    this.addMember_ = ''
+    this.removeMember_ = ''
     this.timer_ = null
     this.ignoreMode_ = false
   }
@@ -43,6 +45,7 @@ class Replicator extends EventEmitter {
     this.add_ = LuaLoader.getScriptSha('replication-queue/add.lua')
     this.remove_ = LuaLoader.getScriptSha('replication-queue/remove.lua')
     this.addMember_ = LuaLoader.getScriptSha('vpn/add.lua')
+    this.removeMember_ = LuaLoader.getScriptSha('vpn/remove.lua')
 
     if (!this.add_ || !this.remove_ || !this.addMember_) { log.error(`Error loading replication scripts!`) }
 
@@ -101,6 +104,17 @@ class Replicator extends EventEmitter {
     })
   }
 
+  onRemoveFromVpn() {
+    const multi = db.multi()
+    multi.flushdb()
+    multi.select(5)
+    multi.flushdb()
+    multi.select(4)
+    mulit.exec(err => {
+      if (err) { log.error(`Error clearing data on being removed from VPN`) }
+    })
+  }
+
   async addReplicationMember(serial) {
     await this.replicate('vpn/add.lua', [serial], [])
 
@@ -113,6 +127,23 @@ class Replicator extends EventEmitter {
         } else {
           vpnMembers.push(serial)
           vpnMembers.sort()
+          resolve()
+        }
+      })
+    })
+  }
+
+  async removeReplicationMember(serial) {
+    await this.replicate('vpn/remove.lua', [serial], [])
+
+    return new Promise((resolve, reject) => {
+      db.evalsha(this.addMember_, 1, serial, err => {
+        if (err) {
+          const message = `Error removing vpn member from db: ${err}`
+          log.error(message)
+          reject(new Error(message))
+        } else {
+          vpnMembers = vpnMembers.filter(item => item !== serial)
           resolve()
         }
       })
@@ -149,8 +180,9 @@ class Replicator extends EventEmitter {
     log.debug(`Got replication command ${cmd.req_id} with script "${cmd.script}" from ${cmd.controller} at ${Date.now()}`)
 
     // Check if vpn members lists equal
-    const newCtl = cmd.script === 'vpn/add.lua'
-    if (!newCtl && !validateVpnList(cmd.vpn_members)) {
+    const vpnAdd = cmd.script === 'vpn/add.lua'
+    const vpnRemove = cmd.script === 'vpn/remove.lua'
+    if (!vpnAdd && !vpnRemove && !validateVpnList(cmd.vpn_members)) {
       log.warn(`Got replication command from ${cmd.controller} with VPN members list mismatch:
         our: ${JSON.stringify(vpnMembers)}, other: ${JSON.stringify(cmd.vpn_members)}, skipping update`)
       return
@@ -182,11 +214,22 @@ class Replicator extends EventEmitter {
           this.emit('devicesListChanged')
         } else if (cmd.script === 'auth-user/delete.lua') {
           this.emit('authUserDeleted')
-        } else if (newCtl) {
+        } else if (vpnAdd) {
           const serial = cmd.keys[0]
           if (vpnMembers.find(ctl => ctl === serial) === undefined) {
             vpnMembers.push(serial)
             vpnMembers.sort()
+          }
+        } else if (vpnRemove) {
+          const serial = cmd.keys[0]
+          // If we were removed from VPN
+          if (serial === config.serial) {
+            log.warn(`We have been removed from VPN!`)
+            vpnMembers.length = 0
+            vpnMembers.push(config.serial)
+            this.onRemoveFromVpn()
+          } else {
+            vpnMembers = vpnMembers.filter(item => item !== serial)
           }
         }
 
@@ -238,6 +281,8 @@ class Replicator extends EventEmitter {
               return
             }
           }
+
+          if (results === null) { return }
 
           const command = results[0]
           if (Date.now() - command.timestamp >= 5000) {

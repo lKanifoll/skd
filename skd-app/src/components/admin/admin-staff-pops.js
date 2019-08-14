@@ -161,7 +161,7 @@ export default class AdminStaffProps {
           value: prop.display_name,
           oninput: m.withAttr('value', value => {
             prop.display_name = value
-            prop.name = cyrillicToTranslit().transform(value, '_')
+            if (isNew) { prop.name = cyrillicToTranslit().transform(value, '_') }
           })
         })),
         prop.show_api_name || prop.default ?

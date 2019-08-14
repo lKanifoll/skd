@@ -95,7 +95,7 @@ export default class ShareVpn {
         m('button.btn.btn-block.btn-outline-warning', {
           onclick: () => { this.onConnectToVpn() },
           disabled: this.connStatus_ !== 'DISCONNECTED'
-        }, 'Подключиться к VPN сети')
+        }, 'Подключиться к кластеру')
     ])
   }
 }
