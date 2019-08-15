@@ -27,6 +27,9 @@ db.llen('vpn_members', (err, res) => {
   db.quit()
 })
 
+// When we removed from VPN
+replicator.on('removedFromVpn', () => { status = 'DISCONNECTED' })
+
 // Configure MQTT client
 const client = mqtt.connect(config.mqtt_server)
 client.on('error', err => log.error(`MQTT error: ${err.message}`))

@@ -113,6 +113,7 @@ class Replicator extends EventEmitter {
     multi.exec(err => {
       if (err) { log.error(`Error clearing data on being removed from VPN`) }
     })
+    this.emit('removedFromVpn')
   }
 
   async addReplicationMember(serial) {
@@ -182,9 +183,13 @@ class Replicator extends EventEmitter {
 
     log.debug(`Got replication command ${cmd.req_id} with script "${cmd.script}" from ${cmd.controller} at ${Date.now()}`)
 
-    // Check if vpn members lists equal
     const vpnAdd = cmd.script === 'vpn/add.lua'
     const vpnRemove = cmd.script === 'vpn/remove.lua'
+    // Skip adding ourselves
+    if (vpnAdd && cmd.keys[0] === config.serial) { return }
+    // Skip removing non-existing controller
+    if (vpnRemove && vpnMembers.find(serial => serial === cmd.keys[0]) === undefined) { return }
+    // Check if vpn members lists equal
     if (!vpnAdd && !vpnRemove && !validateVpnList(cmd.vpn_members)) {
       log.warn(`Got replication command from ${cmd.controller} with VPN members list mismatch:
         our: ${JSON.stringify(vpnMembers)}, other: ${JSON.stringify(cmd.vpn_members)}, skipping update`)

@@ -27,6 +27,7 @@ class DataSyncSlave {
       if (this.masterSerial_ === serial) {
         this.masterSerial_ = ''
         this.lastError_ = ''
+        this.endTs_ = 0
       }
     })
   }

@@ -13,6 +13,19 @@ const retryTopic = config.replica_cmd + '/' + config.serial
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 
+const vpnMembers = [config.serial]
+
+function validateVpnList(list) {
+  if (list.length !== vpnMembers.length) { return false }
+  for (let i = 0; i < list.length; ++i) {
+    if (list[i] !== vpnMembers[i]) {
+      return false
+    }
+  }
+
+  return true
+}
+
 class Replicator extends EventEmitter {
   constructor() {
     super()
@@ -21,6 +34,7 @@ class Replicator extends EventEmitter {
     this.get_ = ''
     this.remove_ = ''
     this.timer_ = null
+    this.lastVpnUpdate_ = 0
   }
 
   init() {
@@ -29,6 +43,8 @@ class Replicator extends EventEmitter {
     this.remove_ = LuaLoader.getScriptSha('replica-queue-remove.lua')
 
     if (!this.add_ || !this.get_ || !this.remove_) { log.error(`Error loading replication scripts!`) }
+
+    this.updateVpnMembers()
 
     if (this.client_) { this.client_.end() }
     this.client_ = mqtt.connect(config.mqtt_server)
@@ -64,6 +80,17 @@ class Replicator extends EventEmitter {
     this.timer_ = setInterval(() => this.onRetryTimer(), 5000)
   }
 
+  updateVpnMembers() {
+    db.lrange('vpn_members', 0, -1, (err, res) => {
+      if (err) { return log.error(`Error getting vpn members list: ${err}`) }
+      vpnMembers.length = 0
+      Array.prototype.push.apply(vpnMembers, res)
+      vpnMembers.push(config.serial)
+      vpnMembers.sort()
+      this.lastVpnUpdate_ = 0
+    })
+  }
+
   replicate(type, event) {
     return new Promise((resolve, reject) => {
       const cmd = {
@@ -71,7 +98,8 @@ class Replicator extends EventEmitter {
         controller: config.serial,
         timestamp: Date.now(),
         event_type: type,
-        event
+        event,
+        vpn_members: vpnMembers
       }
       db.evalsha(this.add_, 1, event.uuid, Date.now().toString(), event.type, err => {
         if (err) { return reject(new Error(`Error writing to recording queue: ${err}`)) }
@@ -87,6 +115,18 @@ class Replicator extends EventEmitter {
     if (cmd.controller === config.serial) { return }
 
     log.verbose(`Got ${cmd.event_type} event replication command "${cmd.event.uuid}" at ${Date.now()}`)
+
+    if (!validateVpnList(cmd.vpn_members)) {
+      log.warn(`Got replication command from ${cmd.controller} with VPN members list mismatch:
+        our: ${JSON.stringify(vpnMembers)}, other: ${JSON.stringify(cmd.vpn_members)}, skipping update`)
+
+      // Check if our vpn data is old
+      if (Date.now() - this.lastVpnUpdate_ >= 5000) {
+        this.lastVpnUpdate_ = Date.now()
+        this.updateVpnMembers()
+      }
+      return
+    }
 
     this.emit(cmd.event_type + 'Event', cmd.event)
     const reply = {
@@ -135,7 +175,8 @@ class Replicator extends EventEmitter {
             req_id: uuid,
             controller: config.controller,
             timestamp: res[0],
-            event
+            event,
+            vpn_members: vpnMembers
           }
           this.sendRetry(command, res[1])
         })

@@ -82,9 +82,7 @@ export default class ShareVpn {
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/share_vpn/' + this.connString_ }) }
-        err.status === 409 ?
-          this.status_.error = `Ошибка при подключении к кластеру: Контроллер уже подключён к другому кластеру` :
-          this.status_.error = `Ошибка при подключении к кластеру: ${err.message}`
+        this.status_.error = `Ошибка при подключении к кластеру: ${err.message}`
         this.connStatus_ = 'DISCONNECTED'
         m.redraw()
       })
@@ -95,9 +93,9 @@ export default class ShareVpn {
       m('#share_vpn_status'),
       this.connStatus_ === 'CONNECTING' ?
         m('button.btn.btn-block.btn-outline-warning', { disabled: true }, m('.spinner-grow')) :
-        [          
+        [
           this.connStatus_ !== 'DISCONNECTED' && !this.connecting_ ?
-          m('.alert.alert-warning', { role: 'alert' }, 'Контроллер уже находится в кластере, вы уверены что хотите продолжить!') : null,
+          m('.alert.alert-warning', { role: 'alert' }, 'Контроллер уже находится в кластере! Вы уверены что хотите продолжить?') : null,
           m('button.btn.btn-block.btn-outline-warning', {
             onclick: () => { this.onConnectToVpn() },
             disabled: this.connStatus_ === ''

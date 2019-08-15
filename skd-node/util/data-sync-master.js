@@ -36,7 +36,14 @@ class DataSyncMaster {
       if (this.slaveSerial_ === serial) {
         this.slaveSerial_ = ''
         this.lastError_ = ''
+        this.endTs_ = 0
       }
+    })
+
+    replicator.on('removedFromVpn', () => {
+      this.slaveSerial_ = ''
+      this.lastError_ = ''
+      this.endTs_ = 0
     })
   }
 
