@@ -147,6 +147,11 @@
                 "address": "/input/5",
                 "type": "input",
                 "name": "DOOR 2"
+              },
+              {
+                "address": "/enclosure",
+                "type": "enclosure",
+                "name": "ENCLOSURE"
               }
             ]
           },
@@ -187,6 +192,10 @@
                 {
                   "value": 0,
                   "state": "INACTIVE"
+                },
+                {
+                  "value": 1,
+                  "state": "ACTIVE"
                 },
                 {
                   "value": 2,
@@ -246,6 +255,10 @@
                 {
                   "value": 0,
                   "state": "INACTIVE"
+                },
+                {
+                  "value": 1,
+                  "state": "ACTIVE"
                 },
                 {
                   "value": 2,

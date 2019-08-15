@@ -35,8 +35,9 @@ public:
 
     struct
     {
-      std::string Name;
+      std::string Address;
       std::string Uuid;
+      std::string ConfUuid;
       std::set<std::string> Subdevices;
     } Info;
   };
@@ -127,7 +128,7 @@ public:
 
       freeReplyObject(rReply);
 
-      if (!(rReply = reinterpret_cast<redisReply*>(redisCommand(rContext, "KEYS *"))))
+      if (!(rReply = reinterpret_cast<redisReply*>(redisCommand(rContext, "KEYS device:*"))))
         throw std::runtime_error("can't execute redis command: " + std::string(strerror(errno)));
 
       if (REDIS_REPLY_ARRAY != rReply->type)
@@ -135,53 +136,71 @@ public:
 
       for (int i = 0; i < rReply->elements; i++)
       {
+        Device newDevice;
         const std::string element(rReply->element[i]->str, rReply->element[i]->len);
-        const std::string prefix = "device_search:" + RootEntry::Instance()->Settings().MachineId + ":";
 
-        const size_t res = element.find(prefix);
-        if (res != std::string::npos)
         {
-          std::string id = element.substr(prefix.size());
-
-          int res = Osdp::GetDeviceAddressByString(id);
-          if (res < 0)
-            continue;
-
-          Device newDevice;
-          newDevice.addr = res;
-          newDevice.delay = 0;
-
-          Message(ml::debug, "Device id = %s\n", id.c_str());
-          newDevice.Info.Name = id;
+          redisReply* rReply = nullptr;
+          if (rReply = reinterpret_cast<redisReply*>(redisCommand(rContext, "HGETALL %s", element.c_str())))
           {
-            redisReply* rReply = nullptr;
-            if (rReply = reinterpret_cast<redisReply*>(redisCommand(rContext, "GET %s", element.c_str())))
+            if (REDIS_REPLY_ARRAY == rReply->type)
             {
-              newDevice.Info.Uuid = std::string(rReply->str, rReply->len);
-              freeReplyObject(rReply);
-            }
-          }
-          if (!newDevice.Info.Uuid.empty())
-          {
-            for (int i = 0; i < rReply->elements; i++)
-            {
-              const std::string element(rReply->element[i]->str, rReply->element[i]->len);
-              const std::string prefix = "device_subdev:" + newDevice.Info.Uuid + ":";
-
-              const size_t res = element.find(prefix);
-              if (res != std::string::npos)
+              for (int i = 0; i < rReply->elements; i += 2)
               {
-                std::string id = element.substr(prefix.size());
-                Message(ml::debug, "Subdevice id = %s\n", id.c_str());
+                const std::string key(rReply->element[i]->str, rReply->element[i]->len);
+                const std::string val(rReply->element[i + 1]->str, rReply->element[i + 1]->len);
+
+                if (key == "uuid")
+                {
+                  newDevice.Info.Uuid = val;
+                }
+                else if (key == "address")
+                {
+                  newDevice.Info.Address = val;
+                }
+                else if (key == "conf_uuid")
+                {
+                  newDevice.Info.ConfUuid = val;
+                }
+              }
+            }
+            freeReplyObject(rReply);
+          }
+        }
+
+        if (newDevice.Info.Uuid.empty())
+          continue;
+
+        int res = Osdp::GetDeviceAddressByString(newDevice.Info.Address);
+        if (res < 0)
+          continue;
+
+        newDevice.addr = res;
+        newDevice.delay = 0;
+
+        Message(ml::info, "Device id = %s\n", newDevice.Info.Address.c_str());
+
+        {
+          redisReply* rReply = nullptr;
+          if (rReply = reinterpret_cast<redisReply*>(
+                  redisCommand(rContext, "LRANGE device_subdevs_all:%s 0 -1", newDevice.Info.Uuid.c_str())))
+          {
+            if (REDIS_REPLY_ARRAY == rReply->type)
+            {
+              for (int i = 0; i < rReply->elements; i++)
+              {
+                const std::string id(rReply->element[i]->str, rReply->element[i]->len);
+                Message(ml::info, "Subdevice id = %s\n", id.c_str());
                 newDevice.Info.Subdevices.insert(id);
               }
             }
+            freeReplyObject(rReply);
           }
+        }
 
-          if (newDevice.addr >= 0 && newDevice.addr <= 0x7F)
-          {
-            localDeviceList.push_back(newDevice);
-          }
+        if (newDevice.addr >= 0 && newDevice.addr <= 0x7F)
+        {
+          localDeviceList.push_back(newDevice);
         }
       }
 

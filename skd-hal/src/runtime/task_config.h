@@ -50,6 +50,7 @@ public:
     info = 2,
     debug = 3,
     trace = 4,
+    io = 5,
     max
   };
 

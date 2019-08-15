@@ -328,7 +328,7 @@ protected:
         std::string type = message["type"].asString();
         if (type == "STATUS")
         {
-          Message(ml::debug, "Get STATUS command\n");
+          Message(ml::trace, "Get STATUS command\n");
           SendLinkStatusNotification();
           for (int i = 0; i < OsdpDeviceStatus.MaxAddr; i++)
             OsdpDeviceStatus.PollStatus[i] = false;
@@ -346,7 +346,7 @@ protected:
         std::string type = message["type"].asString();
         if (type == "STATUS")
         {
-          Message(ml::debug, "Get STATUS command\n");
+          Message(ml::trace, "Get STATUS command\n");
 
           std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
 

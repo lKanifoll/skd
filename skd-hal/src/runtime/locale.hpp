@@ -62,6 +62,18 @@ public:
     m.rus = "Ошибка питания";
     AddMessage(m);
 
+    m.eng = "Unknown state";
+    m.rus = "Неизвестное состояние";
+    AddMessage(m);
+
+    m.eng = "Short Circuit";
+    m.rus = "Короткое замыкание";
+    AddMessage(m);
+
+    m.eng = "Line Break";
+    m.rus = "Обрыв линии";
+    AddMessage(m);
+
     m.eng = "Starting the update process";
     m.rus = "Начало процесса обновления";
     AddMessage(m);

@@ -167,7 +167,7 @@ public:
       if (NewMqttEvent.size())
       {
         Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-        Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
+        Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
       }
     }
     break;
@@ -188,7 +188,7 @@ public:
       if (NewMqttEvent.size())
       {
         Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-        Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
+        Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
       }
     }
     break;
@@ -197,41 +197,20 @@ public:
       if (Message(ml::info, "[%hhu] Local Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      auto SendStatusEvent = [&](const std::string& subdev, const std::string& status,
-                                 const std::string& description = "") {
-        Json::Value newEvent;
-        newEvent["type"] = "STATUS";
-        newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
-        newEvent["subdev_addr"] = subdev;
-        newEvent["status"] = status;
-        newEvent["description"] = description;
-
-        const std::string NewMqttEvent = newEvent.toStyledString();
-        if (NewMqttEvent.size())
-        {
-          Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
-        }
-      };
-
-      { /*Tamper status*/
-        const std::string subdev = "/OSDP/LSTATR/Tamper";
-        if (0 == DATA[0])
-          SendStatusEvent(subdev, "OK");
-        else if (1 == DATA[0])
-          SendStatusEvent(subdev, "ERROR", "Tamper is detected"_locale);
-        else
-          SendStatusEvent(subdev, "ERROR", "Invalid status");
+      const std::string subdev = "/enclosure";
+      if (0 == DATA[0] && 0 == DATA[1])
+      {
+        SendStatusEvent(packet.Header().ADDR, subdev, "OK");
       }
+      else
+      {
+        /*Tamper status*/
+        if (1 == DATA[0])
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Tamper is detected"_locale);
 
-      { /*Power status*/
-        const std::string subdev = "/OSDP/LSTATR/Power";
-        if (0 == DATA[1])
-          SendStatusEvent(subdev, "OK");
-        else if (1 == DATA[1])
-          SendStatusEvent(subdev, "ERROR", "Power failure is detected"_locale);
-        else
-          SendStatusEvent(subdev, "ERROR", "Invalid status");
+        /*Power status*/
+        if (1 == DATA[1])
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Power failure is detected"_locale);
       }
     }
     break;
@@ -240,32 +219,48 @@ public:
       if (Message(ml::info, "[%hhu] Input Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      auto SendStatusEvent = [&](const std::string& subdev, const std::string& status,
-                                 const std::string& description = "") {
+      auto SendInputEvent = [&](const std::string& subdev_type, const std::string& subdev, const std::string& event) {
         Json::Value newEvent;
-        newEvent["type"] = "STATUS";
+        newEvent["timestamp"] = std::to_string(GetTimestampMs());
+        newEvent["type"] = event;
         newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
         newEvent["subdev_addr"] = subdev;
-        newEvent["status"] = status;
-        newEvent["description"] = description;
+        newEvent["subdev_type"] = subdev_type;
 
         const std::string NewMqttEvent = newEvent.toStyledString();
         if (NewMqttEvent.size())
         {
           Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
+          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
         }
       };
 
       for (size_t i = 0; i < packet.SizeofDATA(); i++)
       {
-        const std::string subdev = "/OSDP/ISTATR/" + std::to_string(i);
+        const std::string subdev_type = "input";
+        const std::string subdev = "/input/" + std::to_string(i);
         if (0 == DATA[i])
-          SendStatusEvent(subdev, "OK", "Input is inactive");
+        {
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK");
+          SendInputEvent(subdev_type, subdev, "INACTIVE");
+        }
         else if (1 == DATA[i])
-          SendStatusEvent(subdev, "OK", "Input is active");
+        {
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK");
+          SendInputEvent(subdev_type, subdev, "ACTIVE");
+        }
+        else if (2 == DATA[i])
+        {
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Short Circuit"_locale);
+          SendInputEvent(subdev_type, subdev, "SHORT CIRCUIT");
+        }
+        else if (3 == DATA[i])
+        {
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Line Break"_locale);
+          SendInputEvent(subdev_type, subdev, "LINE BREAK");
+        }
         else
-          SendStatusEvent(subdev, "ERROR", "Invalid status");
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Unknown state"_locale);
       }
     }
     break;
@@ -274,33 +269,16 @@ public:
       if (Message(ml::info, "[%hhu] Output Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      auto SendStatusEvent = [&](const std::string& subdev, const std::string& status,
-                                 const std::string& description = "") {
-        Json::Value newEvent;
-        newEvent["type"] = "STATUS";
-        newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
-        newEvent["subdev_addr"] = subdev;
-        newEvent["status"] = status;
-        newEvent["description"] = description;
-
-        const std::string NewMqttEvent = newEvent.toStyledString();
-        if (NewMqttEvent.size())
-        {
-          Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
-        }
-      };
-
-      for (size_t i = 0; i < packet.SizeofDATA(); i++)
+      /*for (size_t i = 0; i < packet.SizeofDATA(); i++)
       {
         const std::string subdev = "/OSDP/OSTATR/" + std::to_string(i);
         if (0 == DATA[i])
-          SendStatusEvent(subdev, "OK", "Output is inactive");
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK", "Output is inactive");
         else if (1 == DATA[i])
-          SendStatusEvent(subdev, "OK", "Output is active");
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK", "Output is active");
         else
-          SendStatusEvent(subdev, "ERROR", "Invalid status");
-      }
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Unknown state"_locale);
+      }*/
     }
     break;
     case RepType::RSTATR:
@@ -308,35 +286,18 @@ public:
       if (Message(ml::info, "[%hhu] Reader Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      auto SendStatusEvent = [&](const std::string& subdev, const std::string& status,
-                                 const std::string& description = "") {
-        Json::Value newEvent;
-        newEvent["type"] = "STATUS";
-        newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
-        newEvent["subdev_addr"] = subdev;
-        newEvent["status"] = status;
-        newEvent["description"] = description;
-
-        const std::string NewMqttEvent = newEvent.toStyledString();
-        if (NewMqttEvent.size())
-        {
-          Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
-        }
-      };
-
-      for (size_t i = 0; i < packet.SizeofDATA(); i++)
+      /*for (size_t i = 0; i < packet.SizeofDATA(); i++)
       {
         const std::string subdev = "/OSDP/RSTATR/" + std::to_string(i);
         if (0 == DATA[i])
-          SendStatusEvent(subdev, "OK");
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK");
         else if (1 == DATA[i])
-          SendStatusEvent(subdev, "OK", "Not connected");
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK", "Not connected");
         else if (2 == DATA[i])
-          SendStatusEvent(subdev, "ERROR", "Tamper is detected");
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Tamper is detected"_locale);
         else
-          SendStatusEvent(subdev, "ERROR", "Invalid status");
-      }
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Unknown state"_locale);
+      }*/
     }
     break;
     default:
@@ -354,6 +315,25 @@ public:
   {
     ExternalParserCallback = callback;
   }
+
+protected:
+  void SendStatusEvent(int addr, const std::string& subdev, const std::string& status,
+                       const std::string& description = "")
+  {
+    Json::Value newEvent;
+    newEvent["type"] = "STATUS";
+    newEvent["device_addr"] = MakeDeviceAddressString(addr);
+    newEvent["subdev_addr"] = subdev;
+    newEvent["status"] = status;
+    newEvent["description"] = description;
+
+    const std::string NewMqttEvent = newEvent.toStyledString();
+    if (NewMqttEvent.size())
+    {
+      Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+      Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+    }
+  };
 
 private:
   Reader(Reader&&) = delete;
