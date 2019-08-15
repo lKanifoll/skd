@@ -104,13 +104,13 @@ class Replicator extends EventEmitter {
     })
   }
 
-  onRemoveFromVpn() {
+  onRemovedFromVpn() {
     const multi = db.multi()
     multi.flushdb()
     multi.select(5)
     multi.flushdb()
     multi.select(4)
-    mulit.exec(err => {
+    multi.exec(err => {
       if (err) { log.error(`Error clearing data on being removed from VPN`) }
     })
   }
@@ -137,13 +137,16 @@ class Replicator extends EventEmitter {
     await this.replicate('vpn/remove.lua', [serial], [])
 
     return new Promise((resolve, reject) => {
-      db.evalsha(this.addMember_, 1, serial, err => {
+      db.evalsha(this.removeMember_, 1, serial, err => {
         if (err) {
           const message = `Error removing vpn member from db: ${err}`
           log.error(message)
           reject(new Error(message))
         } else {
-          vpnMembers = vpnMembers.filter(item => item !== serial)
+          const update = vpnMembers.filter(item => item !== serial)
+          vpnMembers.length = 0
+          Array.prototype.push.apply(vpnMembers, update)
+          this.emit('controllerRemovedfromVpn', serial)
           resolve()
         }
       })
@@ -227,9 +230,11 @@ class Replicator extends EventEmitter {
             log.warn(`We have been removed from VPN!`)
             vpnMembers.length = 0
             vpnMembers.push(config.serial)
-            this.onRemoveFromVpn()
+            this.onRemovedFromVpn()
           } else {
-            vpnMembers = vpnMembers.filter(item => item !== serial)
+            const update = vpnMembers.filter(item => item !== serial)
+            vpnMembers.length = 0
+            Array.prototype.push.apply(vpnMembers, update)
           }
         }
 
@@ -282,7 +287,7 @@ class Replicator extends EventEmitter {
             }
           }
 
-          if (results === null) { return }
+          if (results[0] === null) { return }
 
           const command = results[0]
           if (Date.now() - command.timestamp >= 5000) {

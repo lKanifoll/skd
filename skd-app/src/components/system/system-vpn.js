@@ -165,12 +165,27 @@ export default class SystemVpn {
       headers: { 'Authorization': `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
-    .then(() => {
-    })
     .catch(err => {
       if (err.status === 401) { return m.route.set('/login')  }
       this.status_.error = `Ошибка при остановке синхронизации: ${err.message}`
       m.redraw()
+    })
+  }
+
+  onDeleteFromVpn(serial) {
+    m.request({
+      method: 'DELETE',
+      url: '/api/v1/vpn/' + serial,
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+    .then(() => {
+      this.members_ = this.members_.filter(item => item !== serial)
+      m.redraw()
+    })
+    .catch(err => {
+      if (err.status === 401) { return m.route.set('/login')  }
+      this.status_.error = `Ошибка при удалении контроллера ${serial}: ${err.message}`
     })
   }
 
@@ -232,7 +247,7 @@ export default class SystemVpn {
   view() {
     return m('.container-fluid', [
       m('.card.shadow', [
-        m('.card-header', m('h4.text-center', 'Контроллеры в кластере')),
+        m('.card-header', m('h4', 'Контроллеры в кластере')),
         m('.card-body', [
           m('#system_vpn_status'),
           m('table.table', [
@@ -244,11 +259,16 @@ export default class SystemVpn {
                   isSelf ? [
                       m('td.align-middle', m('i.fa.fa-home.text-success.mr-1'), serial),
                       m('td.align-middle', this.createSlaveStatus()),
-                      m('td.align-middle', this.createSlaveButtons())
+                      m('td.align-middle', this.createSlaveButtons()),
+                      m('td.align-middle')
                     ]: [
                       m('td.align-middle', serial),
                       m('td.align-middle', this.createMasterStatus(serial)),
-                      m('td.align-middle', this.createMasterButton(serial))
+                      m('td.align-middle', this.createMasterButton(serial)),
+                      m('td.align-middle', m('button.btn.btn-sm.btn-outline-danger', {
+                        onclick: () => { this.onDeleteFromVpn(serial) },
+                        disabled: this.masterStage_ !== 'STOPPED' || this.slaveStage_ !== 'STOPPED'
+                      }, 'Удалить из кластера'))
                     ]
                 ])
               })

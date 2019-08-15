@@ -22,6 +22,13 @@ class DataSyncSlave {
     this.timer_ = null
     this.lastError_ = ''
     this.endTs_ = 0
+
+    replicator.on('controllerRemovedfromVpn', serial => {
+      if (this.masterSerial_ === serial) {
+        this.masterSerial_ = ''
+        this.lastError_ = ''
+      }
+    })
   }
 
   get stage() { return this.stage_ }
@@ -111,7 +118,9 @@ class DataSyncSlave {
     const newMembers = members.filter(serial => serial !== config.serial)
     multi.select(config.redis_replica_queue.db)
     multi.del('vpn_members')
-    multi.rpush('vpn_members', newMembers)
+    multi.rpush('vpn_members', newMembers, err => {
+      if (err) { log.error(`Error setting vpn members (${JSON.stringify(newMembers)}): ${err}`) }
+    })
     multi.select(config.redis_main.db)
     multi.exec(err => {
       if (err) {

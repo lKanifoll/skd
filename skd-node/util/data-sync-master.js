@@ -31,6 +31,13 @@ class DataSyncMaster {
     this.handshakeTimer_ = null
 
     this.endTs_ = 0
+
+    replicator.on('controllerRemovedfromVpn', serial => {
+      if (this.slaveSerial_ === serial) {
+        this.slaveSerial_ = ''
+        this.lastError_ = ''
+      }
+    })
   }
 
   get stage() { return this.stage_ }

@@ -93,6 +93,11 @@ router.post('/slave/sync/stop', (_req, res) => {
 })
 
 router.delete('/:serial', (req, res) => {
+  if (dataSyncSlave.stage !== 'STOPPED' || dataSyncMaster.stage !== 'STOPPED') {
+    log.error(`Can't delete vpn member during synchronization`)
+    return res.status(409).json({ success: false, message: 'Deleting during synchronization not allowed' })
+  }
+
   db.lrange('vpn_members', 0, -1, (err, results) => {
     if (err) {
       const message = `Error reading vpn_members from db: ${err}`

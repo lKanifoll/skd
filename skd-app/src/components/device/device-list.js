@@ -40,7 +40,7 @@ export default class DeviceList {
         // Controllers select
         m('.input-group.col-lg-3.my-2', [
           m('select.custom-select', {
-            value: '',
+            value: this.selectedController_,
             oninput: m.withAttr('value', value => {
               this.selectedController_ = value
             })

@@ -155,7 +155,7 @@ export default class SystemControllerSearch {
   view() {
     return m('.container-fluid', [
       m('.card.shadow', [
-        m('.card-header', m('h4.text-center', 'Поиск контроллеров')),
+        m('.card-header', m('h4', 'Поиск контроллеров')),
         m('.card-body', [
           m('#system_controller_search_status'),
           m('table.table.table-hover.table-borderless.table-sm', [
