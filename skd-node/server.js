@@ -252,7 +252,9 @@ async function startServer() {
       eventCleaner.disarmCleanupTimer()
       process.emit('SkdClose')
       log.info(`Closing server`)
-      process.exit()
+      if (process.env.NODE_ENV !== 'test') {
+        process.exit()        
+      }
     })
 
     process.on('CloseSkd', () => {

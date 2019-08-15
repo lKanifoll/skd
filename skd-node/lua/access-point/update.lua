@@ -12,6 +12,9 @@
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
 
+local uuid = KEYS[1]
+local key = 'access_point:'..uuid
+
 local function checkDevice(device)
   local subId = 'device_subdev:'..device
 
@@ -62,9 +65,6 @@ local function getDevicesList()
 
   return ret
 end
-
-local uuid = KEYS[1]
-local key = 'access_point:'..uuid
 
 redis.call('select', 0)
 local replica = ARGV[4] == 'r'
