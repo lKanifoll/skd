@@ -37,7 +37,7 @@ public:
     {
       std::string Address;
       std::string Uuid;
-      std::string ConfUuid;
+      std::string HwUuid;
       std::set<std::string> Subdevices;
     } Info;
   };
@@ -137,6 +137,7 @@ public:
       for (int i = 0; i < rReply->elements; i++)
       {
         Device newDevice;
+        std::string controllerID;
         const std::string element(rReply->element[i]->str, rReply->element[i]->len);
 
         {
@@ -150,7 +151,11 @@ public:
                 const std::string key(rReply->element[i]->str, rReply->element[i]->len);
                 const std::string val(rReply->element[i + 1]->str, rReply->element[i + 1]->len);
 
-                if (key == "uuid")
+                if (key == "controller")
+                {
+                  controllerID = val;
+                }
+                else if (key == "uuid")
                 {
                   newDevice.Info.Uuid = val;
                 }
@@ -158,15 +163,18 @@ public:
                 {
                   newDevice.Info.Address = val;
                 }
-                else if (key == "conf_uuid")
+                else if (key == "hw_uuid")
                 {
-                  newDevice.Info.ConfUuid = val;
+                  newDevice.Info.HwUuid = val;
                 }
               }
             }
             freeReplyObject(rReply);
           }
         }
+
+        if (controllerID != RootEntry::Instance()->Settings().MachineId)
+          continue;
 
         if (newDevice.Info.Uuid.empty())
           continue;

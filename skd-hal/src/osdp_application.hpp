@@ -182,6 +182,7 @@ public:
       newEvent["type"] = "FOUND";
       newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
       newEvent["device"]["vendor"] = devDesc["vendor"];
+      newEvent["device"]["hw_uuid"] = devDesc["hw_uuid"];
       newEvent["device"]["subdevices"] = devDesc["subdevices"];
 
       const std::string NewMqttEvent = newEvent.toStyledString();
