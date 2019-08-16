@@ -233,7 +233,7 @@ class DeviceModel {
 
   /**
    * Create device in db
-   * @details Not replicated
+   * @details Not replicated. Method caled only on controllers data synchronization
    * @return {Promise} empty promise on success
    */
   create() {
@@ -334,7 +334,7 @@ class DeviceModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('device/delete.lua')
       if (sha) {
-        db.evalsha(sha, 2, this.uuid, config.serial, (err, res) => {
+        db.evalsha(sha, 1, this.uuid, (err, res) => {
           if (err) { reject(new Error(`Error executing delete script for device ${this.uuid}: ${err}`)); return }
 
           if (res) {

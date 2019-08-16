@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- DELETE EVENT LUA REDIS EXTENSION                                        --
+-- DELETE EVENT LUA REDIS EXTENSION                                           --
 --------------------------------------------------------------------------------
 -- Deletes specified event. KEYS expected as strings
 -- KEYS[1] - event UUID

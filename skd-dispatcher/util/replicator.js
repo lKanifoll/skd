@@ -54,16 +54,16 @@ class Replicator extends EventEmitter {
       log.info(`Successfully connected to MQTT server "${config.mqtt_server}"`)
       this.client_.subscribe(cmdTopic, err => {
         if (err) { log.error(`Error subscribing to replication commands topic: ${err.message}`) }
-      })
+      }, { qos: 2 })
       this.client_.subscribe(resTopic, err => {
         if (err) { log.error(`Error subscribing to replication events topic: ${err.message}`) }
-      })
+      }, { qos: 2 })
       this.client_.subscribe(retryTopic, err => {
         if (err) { log.error(`Error subscribing to replication retry topic: ${err.message}`) }
-      })
+      }, { qos: 2 })
       this.client_.subscribe(vpnMembersTopic, err => {
         if (err) { log.error(`Error subscribing to vpn memers update topic: ${err.message}`) }
-      })
+      }, { qos: 2 })
     })
 
     this.client_.on('message', (topic, message) => {

@@ -23,6 +23,14 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
   validate() {
     let ok = super.validate()
 
+    if (this.point_.side_a_reader && this.readers_.find(reader => reader.id === this.point_.side_a_reader) === undefined) {
+      return false
+    }
+
+    if (this.point_.side_b_reader && this.readers_.find(reader => reader.id === this.point_.side_b_reader) === undefined) {
+      return false
+    }
+
     return ok
   }
 

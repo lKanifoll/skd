@@ -93,6 +93,10 @@ class AbstractAccessPoint {
       ok = false
     }
 
+    if (this.point_.remote_button && this.buttons_.find(button => button.id === this.point_.remote_button) === undefined) {
+      ok = false
+    }
+
     return ok
   }
 

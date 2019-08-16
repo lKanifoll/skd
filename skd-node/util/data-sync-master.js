@@ -74,7 +74,7 @@ class DataSyncMaster {
       log.debug(`Successfully connected to MQTT server`)
       this.client_.subscribe(resTopic + '/' + serial, err => {
         if (err) { log.error(`Error subscribing to ${resTopic + '/' + serial}: ${err.message}`) }
-      })
+      }, { qos: 2 })
     })
     this.client_.on('message', (_topic, message) => {
       try {

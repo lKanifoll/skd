@@ -31,10 +31,6 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
       return false
     }
 
-    if (this.point_.remote_button && this.buttons_.find(button => button.id === this.point_.remote_button) === undefined) {
-      return false
-    }
-
     return ok
   }
 

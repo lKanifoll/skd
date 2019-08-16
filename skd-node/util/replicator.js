@@ -190,7 +190,15 @@ class Replicator extends EventEmitter {
     const vpnAdd = cmd.script === 'vpn/add.lua'
     const vpnRemove = cmd.script === 'vpn/remove.lua'
     // Skip adding ourselves
-    if (vpnAdd && cmd.keys[0] === config.serial) { return }
+    if (vpnAdd && cmd.keys[0] === config.serial) {
+      const reply = {
+        req_id: cmd.req_id,
+        controller: config.serial,
+        timestamp: Date.now()
+      }
+      this.client_.publish(resTopic, JSON.stringify(reply), { qos: 2 })
+      return
+    }
     // Skip removing non-existing controller
     if (vpnRemove && vpnMembers.find(serial => serial === cmd.keys[0]) === undefined) { return }
     // Check if vpn members lists equal

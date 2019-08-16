@@ -17,7 +17,7 @@ class SseEmitter {
       })
       this.mqttClient_.subscribe(config.events_replica, err => {
         if (err) { return log.error(`Error subscribing to events: ${err.message}`) }
-      })
+      }, { qos: 2 })
     })
 
     this.mqttClient_.on('error', err => log.error(`MQTT error: ${err.message}`))

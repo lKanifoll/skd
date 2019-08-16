@@ -41,5 +41,6 @@
   "vpn_cmd": "/vpn/commands",
   "vpn_events": "/vpn/events",
   "vpn_members_update": "/vpn/members/update",
-  "network_iface_name": "eth0"
+  "network_iface_name": "eth0",
+  "max_db_size_mb": 550
 }

@@ -3,7 +3,6 @@
 --------------------------------------------------------------------------------
 -- Deletes specified device with all it's subdevices. KEYS expected as strings
 -- KEYS[1] - device UUID
--- KEYS[2] - controller serial
 -- Returns nil if device does not exist, otherwise 'ok'
 --------------------------------------------------------------------------------
 
@@ -15,12 +14,14 @@ redis.call('select', 1)
 
 if redis.call('exists', key) == 0 then return nil end
 
+local controller = redis.call('hget', key, 'controller')
+
 local subdevs = redis.call('lrange', subdevsKey, 0, -1)
 for i, v in ipairs(subdevs) do
   redis.call('del', 'device_subdev:'..uuid..':'..v)
 end
 local address = redis.call('hget', key, 'address')
-redis.call('del', key, 'device_search:'..KEYS[2]..':'..address, subdevsKey)
+redis.call('del', key, 'device_search:'..controller..':'..address, subdevsKey)
 redis.call('lrem', 'devices_all', 1, uuid)
 
 return 'ok'

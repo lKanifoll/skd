@@ -60,7 +60,7 @@ class DataSyncSlave {
       log.info(`Successfully connected to MQTT server`)
       this.client_.subscribe(cmdTopic, err => {
         if (err) { log.error(`Error subscribing to ${cmdTopic}: ${err.message}`) }
-      })
+      }, { qos: 2 })
     })
     this.client_.on('message', (_topic, message) => {
       try {
