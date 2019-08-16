@@ -20,6 +20,12 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
     this.side_b_building_ = split[2] || ''
   }
 
+  validate() {
+    let ok = super.validate()
+
+    return ok
+  }
+
   createInputs() {
     return m('div', [
       this.createTypeInput(),
@@ -71,6 +77,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
         m('select.custom-select', {
+          class: this.point_.side_a_reader && this.readers_.find(reader => reader.id === this.point_.side_a_reader) === undefined ? 'is-invalid' : '',
           value: this.point_.side_a_reader,
           oninput: m.withAttr('value', value => {
             this.point_.side_a_reader = value
@@ -87,7 +94,8 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
               selected: this.point_.side_a_reader === reader.id
             }, reader.description)
           })
-        ])
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
       ]),
 
       // APB
@@ -153,6 +161,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
         m('select.custom-select', {
+          class: this.point_.side_b_reader && this.readers_.find(reader => reader.id === this.point_.side_b_reader) === undefined ? 'is-invalid' : '',
           value: this.point_.side_b_reader,
           oninput: m.withAttr('value', value => {
             this.point_.side_b_reader = value
@@ -169,7 +178,8 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
               key: reader.id,
             }, reader.description)
           })
-        ])
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
       ]),
 
       // APB

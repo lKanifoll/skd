@@ -16,7 +16,7 @@ class SingleAccessPointModel extends AbstractAccessPointModel {
     super(data)
     if (!data) {
       this.data_.type = 'single'
-      this.human_type_ = 'Однопроходная'
+      this.human_type_ = 'Одноcторонняя'
       this.data_.reader = ''
       this.data_.button = ''
       this.data_.lock = ''

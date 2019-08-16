@@ -85,6 +85,14 @@ class AbstractAccessPoint {
       ok = false
     }
 
+    if (this.point_.lock && this.locks_.find(lock => lock.id === this.point_.lock) === undefined) {
+      ok = false
+    }
+
+    if (this.point_.open_sensor && this.openSensors_.find(sensor => sensor.id === this.poin_.open_sensor) === undefined) {
+      ok = false
+    }
+
     return ok
   }
 
@@ -172,6 +180,7 @@ class AbstractAccessPoint {
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', 'Кнопка удалённого открытия')),
       m('select.custom-select', {
+        class: this.point_.remote_button && this.buttons_.find(button => button.id === this.point_.remote_button) === undefined ? 'is-invalid' : '',
         value: this.point_.remote_button,
         oninput: m.withAttr('value', value => {
           this.point_.remote_button = this.buttons_.find(button => button.id === value).id
@@ -185,7 +194,8 @@ class AbstractAccessPoint {
             selected: button.id === this.point_.remote_button.id
           }, button.description)
         })
-      ])
+      ]),
+      m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
     ])
   }
 
@@ -195,6 +205,7 @@ class AbstractAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Реле замка')),
         m('select.custom-select', {
+          class: this.point_.lock && this.locks_.find(lock => lock.id === this.point_.lock) === undefined ? 'is-invalid' : '',
           value: this.point_.lock,
           oninput: m.withAttr('value', value => this.point_.lock = value)
         }, [
@@ -206,13 +217,15 @@ class AbstractAccessPoint {
               selected: this.point_.lock === lock.id
             }, lock.description)
           })
-        ])
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
       ]),
 
       // Open sensor
       m('.input-group', [
         m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
         m('select.custom-select', {
+          class: this.point_.open_sensor && this.openSensors_.find(sensor => sensor.id === this.point_.open_sensor) === undefined ? 'is-invalid' : '',
           value: this.point_.open_sensor,
           oninput: m.withAttr('value', value => this.point_.open_sensor = value)
         }, [
@@ -224,7 +237,8 @@ class AbstractAccessPoint {
               selected: this.point_.open_sensor === sensor.id
             }, sensor.description)
           })
-        ])
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
       ])
     ])
   }

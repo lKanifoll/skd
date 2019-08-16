@@ -11,7 +11,7 @@ local uuid = KEYS[1]
 local receivers = 'command:'..uuid..':receivers'
 local serial = KEYS[2]
 
-redis.call('select', 2)
+redis.call('select', 5)
 
 redis.call('lrem', receivers, 1, serial)
 

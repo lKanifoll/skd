@@ -11,6 +11,7 @@ const log = intel.getLogger('REST.REPLICA')
 const cmdTopic = config.replica_cmd
 const resTopic = config.replica_res
 const retryTopic = config.replica_cmd + '/' + config.serial
+const vpnMembersTopic = '/' + config.serial + config.vpn_members_update
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 
@@ -101,6 +102,7 @@ class Replicator extends EventEmitter {
       Array.prototype.push.apply(vpnMembers, res)
       vpnMembers.push(config.serial)
       vpnMembers.sort()
+      this.client_.publish(vpnMembersTopic, JSON.stringify({ update: 'all' }), { qos: 2 })
     })
   }
 
@@ -128,6 +130,7 @@ class Replicator extends EventEmitter {
         } else {
           vpnMembers.push(serial)
           vpnMembers.sort()
+          this.client_.publish(vpnMembersTopic, JSON.stringify({ add: serial }), { qos: 2 })
           resolve()
         }
       })
@@ -148,6 +151,7 @@ class Replicator extends EventEmitter {
           vpnMembers.length = 0
           Array.prototype.push.apply(vpnMembers, update)
           this.emit('controllerRemovedfromVpn', serial)
+          this.client_.publish(vpnMembersTopic, JSON.stringify({ remove: serial }), { qos: 2 })
           resolve()
         }
       })

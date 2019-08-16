@@ -23,6 +23,8 @@ end
 
 redis.call('select', 2)
 local event = redis.call('hgetall', res[1]..':'..uuid)
+
+redis.call('select', 5)
 if #event == 0 then
   redis.call('del', receiversKey, 'command:'..uuid)
   redis.call('lrem', 'commands_queue', 1, uuid)

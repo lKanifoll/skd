@@ -40,5 +40,6 @@
   "osdp_update_events": "/osdp_update/events",
   "vpn_cmd": "/vpn/commands",
   "vpn_events": "/vpn/events",
+  "vpn_members_update": "/vpn/members/update",
   "network_iface_name": "eth0"
 }

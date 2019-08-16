@@ -23,6 +23,18 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
       ok = false
     }
 
+    if (this.point_.reader && this.readers_.find(reader => reader.id === this.point_.reader) === undefined) {
+      return false
+    }
+
+    if (this.point_.button && this.buttons_.find(button => button.id === this.point_.button) === undefined) {
+      return false
+    }
+
+    if (this.point_.remote_button && this.buttons_.find(button => button.id === this.point_.remote_button) === undefined) {
+      return false
+    }
+
     return ok
   }
 
@@ -31,6 +43,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
       this.createTypeInput(),
       this.createTextFieldsInputs(),
 
+      // Territory inputs
       m('.input-group.mb-1', [
         m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Территория')),
         m('input.form-control', {
@@ -75,6 +88,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
         m('select.custom-select', {
+          class: this.point_.reader && this.readers_.find(reader => reader.id === this.point_.reader) === undefined ? 'is-invalid' : '',
           value: this.point_.reader,
           oninput: m.withAttr('value', value => {
             const reader = this.readers_.find(reader => reader.id === value)
@@ -90,12 +104,14 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
             }, reader.description)
           })
         ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
       ]),
 
       // Button select
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Кнопка')),
         m('select.custom-select', {
+          class: this.point_.button && this.buttons_.find(button => button.id === this.point_.button) === undefined ? 'is-invalid' : '',
           value: this.point_.button,
           oninput: m.withAttr('value', value => {
             const button = this.buttons_.find(button => button.id === value)
@@ -118,6 +134,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
              }, button.description)
           })
         ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
       ]),
 
       this.createLockAndSensorInputs(),
@@ -126,6 +143,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
       m('.input-group.mt-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Кнопка удалённого открытия')),
         m('select.custom-select', {
+          class: this.point_.remote_button && this.buttons_.find(button => button.id === this.point_.remote_button) === undefined ? 'is-invalid' : '',
           value: this.point_.remote_button,
           oninput: m.withAttr('value', value => {
             this.point_.remote_button = this.buttons_.find(button => button.id === value).id
@@ -142,7 +160,8 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
               selected: button.id === this.point_.remote_button.id
             }, button.description)
           })
-        ])
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
       ])
     ]) // div
   }

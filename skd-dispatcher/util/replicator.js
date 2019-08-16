@@ -10,6 +10,7 @@ const log = intel.getLogger('DISPATCHER.REPLICA')
 const cmdTopic = config.replica_cmd
 const resTopic = config.replica_res
 const retryTopic = config.replica_cmd + '/' + config.serial
+const vpnMembersTopic = '/' + config.serial + config.vpn_members_update
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 
@@ -60,6 +61,9 @@ class Replicator extends EventEmitter {
       this.client_.subscribe(retryTopic, err => {
         if (err) { log.error(`Error subscribing to replication retry topic: ${err.message}`) }
       })
+      this.client_.subscribe(vpnMembersTopic, err => {
+        if (err) { log.error(`Error subscribing to vpn memers update topic: ${err.message}`) }
+      })
     })
 
     this.client_.on('message', (topic, message) => {
@@ -69,6 +73,7 @@ class Replicator extends EventEmitter {
           case cmdTopic:
           case retryTopic: this.onReplica(data); break;
           case resTopic: this.onResponse(data); break;
+          case vpnMembersTopic: log.debug(`Got vpn members update command!`); this.updateVpnMembers(); break;
           default: break;
         }
       } catch (err) {
@@ -119,12 +124,6 @@ class Replicator extends EventEmitter {
     if (!validateVpnList(cmd.vpn_members)) {
       log.warn(`Got replication command from ${cmd.controller} with VPN members list mismatch:
         our: ${JSON.stringify(vpnMembers)}, other: ${JSON.stringify(cmd.vpn_members)}, skipping update`)
-
-      // Check if our vpn data is old
-      if (Date.now() - this.lastVpnUpdate_ >= 5000) {
-        this.lastVpnUpdate_ = Date.now()
-        this.updateVpnMembers()
-      }
       return
     }
 

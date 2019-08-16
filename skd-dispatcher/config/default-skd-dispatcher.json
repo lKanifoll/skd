@@ -7,6 +7,7 @@
   "access_events_topic": "/events/access",
   "hardware_events_topic": "/events/hardware",
   "access_commands_topic": "/commands/access",
+  "vpn_members_update": "/vpn/members/update",
   "log_all_topic": "/log/all",
   "log_error_topic": "/log/error",
   "redis_main": {
@@ -16,6 +17,6 @@
     "db": 2
   },
   "redis_replica_queue": {
-    "db": 5
+    "db": 4
   }
 }
