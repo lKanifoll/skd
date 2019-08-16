@@ -19,6 +19,7 @@ skd_hal_SOURCES = \
   osdp_common.cpp osdp_common.h \
   osdp_packet.hpp \
   mqtt_client.hpp \
+  redis_client.hpp \
   wiegand.cpp wiegand.h \
   hw_enumerator.hpp \
   vendors.cpp vendors.h \

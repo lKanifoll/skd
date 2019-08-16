@@ -22,10 +22,12 @@
 #include <cstdio>
 
 //-------------------------------------------------------------------------------------------------
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+namespace Mqtt
+{
 
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 //-------------------------------------------------------------------------------------------------
-class MqttClient : public mosqpp::mosquittopp
+class Client : public mosqpp::mosquittopp
 {
   struct LibInitCtr
   {
@@ -33,7 +35,7 @@ class MqttClient : public mosqpp::mosquittopp
   };
 
 public:
-  MqttClient(const std::string& id = "", bool localAsync = false, const std::string& host = "127.0.0.1")
+  Client(const std::string& id = "", bool localAsync = false, const std::string& host = "127.0.0.1")
     : mosquittopp(id.c_str())
     , IsLocalAsyncMode(localAsync)
   {
@@ -49,7 +51,7 @@ public:
     }
   }
 
-  virtual ~MqttClient()
+  virtual ~Client()
   {
     if (IsLocalAsyncMode)
     {
@@ -113,5 +115,8 @@ private:
   bool IsConnected = false;
   bool IsLocalAsyncMode = false;
 };
+
+//-------------------------------------------------------------------------------------------------
+} // namespace Mqtt
 
 //-------------------------------------------------------------------------------------------------

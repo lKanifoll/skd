@@ -59,7 +59,7 @@ public:
   };
 
 protected:
-  MqttClient Mqtt{GetUuid(), true};
+  Mqtt::Client Mqtt{GetUuid(), true};
   std::string EventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
   std::string MkdUpdateEventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/osdp_update/events";

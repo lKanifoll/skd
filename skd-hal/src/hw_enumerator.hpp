@@ -12,9 +12,9 @@
 //-------------------------------------------------------------------------------------------------
 #include "mqtt_client.hpp"
 #include "osdp_common.h"
+#include "redis_client.hpp"
 #include "runtime/task_config.h"
 
-#include <hiredis/hiredis.h>
 #include <jsoncpp/json/json.h>
 
 #include <list>
@@ -114,103 +114,48 @@ public:
 
     try
     {
-      if (!(rContext = redisConnectWithTimeout("127.0.0.1", 6379, {1, 0})))
-        throw std::runtime_error("can't allocate redis context: " + std::string(strerror(errno)));
+      Redis::Client rcli;
+      rcli.SELECT(1);
 
-      if (rContext->err)
-        throw std::runtime_error("redis connection error: " + std::string(rContext->errstr));
-
-      if (!(rReply = reinterpret_cast<redisReply*>(redisCommand(rContext, "SELECT 1"))))
-        throw std::runtime_error("can't execute redis command: " + std::string(strerror(errno)));
-
-      if (REDIS_REPLY_STATUS != rReply->type || 0 != memcmp(rReply->str, "OK", 2))
-        throw std::runtime_error("SELECT reply error");
-
-      freeReplyObject(rReply);
-
-      if (!(rReply = reinterpret_cast<redisReply*>(redisCommand(rContext, "KEYS device:*"))))
-        throw std::runtime_error("can't execute redis command: " + std::string(strerror(errno)));
-
-      if (REDIS_REPLY_ARRAY != rReply->type)
-        throw std::runtime_error("KEYS reply error");
-
-      for (int i = 0; i < rReply->elements; i++)
-      {
+      rcli.KEYS("device:*", [&](const std::string& element) {
         Device newDevice;
         std::string controllerID;
-        const std::string element(rReply->element[i]->str, rReply->element[i]->len);
 
-        {
-          redisReply* rReply = nullptr;
-          if (rReply = reinterpret_cast<redisReply*>(redisCommand(rContext, "HGETALL %s", element.c_str())))
-          {
-            if (REDIS_REPLY_ARRAY == rReply->type)
-            {
-              for (int i = 0; i < rReply->elements; i += 2)
-              {
-                const std::string key(rReply->element[i]->str, rReply->element[i]->len);
-                const std::string val(rReply->element[i + 1]->str, rReply->element[i + 1]->len);
-
-                if (key == "controller")
-                {
-                  controllerID = val;
-                }
-                else if (key == "uuid")
-                {
-                  newDevice.Info.Uuid = val;
-                }
-                else if (key == "address")
-                {
-                  newDevice.Info.Address = val;
-                }
-                else if (key == "hw_uuid")
-                {
-                  newDevice.Info.HwUuid = val;
-                }
-              }
-            }
-            freeReplyObject(rReply);
-          }
-        }
+        rcli.HGETALL(element, [&](const std::string& key, const std::string& val) {
+          if (key == "controller")
+            controllerID = val;
+          else if (key == "uuid")
+            newDevice.Info.Uuid = val;
+          else if (key == "address")
+            newDevice.Info.Address = val;
+          else if (key == "hw_uuid")
+            newDevice.Info.HwUuid = val;
+          return false;
+        });
 
         if (controllerID != RootEntry::Instance()->Settings().MachineId)
-          continue;
-
+          return false;
         if (newDevice.Info.Uuid.empty())
-          continue;
-
+          return false;
         int res = Osdp::GetDeviceAddressByString(newDevice.Info.Address);
         if (res < 0)
-          continue;
+          return false;
 
+        Message(ml::info, "Device id = %s\n", newDevice.Info.Address.c_str());
         newDevice.addr = res;
         newDevice.delay = 0;
 
-        Message(ml::info, "Device id = %s\n", newDevice.Info.Address.c_str());
-
-        {
-          redisReply* rReply = nullptr;
-          if (rReply = reinterpret_cast<redisReply*>(
-                  redisCommand(rContext, "LRANGE device_subdevs_all:%s 0 -1", newDevice.Info.Uuid.c_str())))
-          {
-            if (REDIS_REPLY_ARRAY == rReply->type)
-            {
-              for (int i = 0; i < rReply->elements; i++)
-              {
-                const std::string id(rReply->element[i]->str, rReply->element[i]->len);
-                Message(ml::info, "Subdevice id = %s\n", id.c_str());
-                newDevice.Info.Subdevices.insert(id);
-              }
-            }
-            freeReplyObject(rReply);
-          }
-        }
+        rcli.LRANGE("device_subdevs_all:" + newDevice.Info.Uuid, 0, -1, [&](const std::string& id) {
+          Message(ml::info, "Subdevice id = %s\n", id.c_str());
+          newDevice.Info.Subdevices.insert(id);
+          return false;
+        });
 
         if (newDevice.addr >= 0 && newDevice.addr <= 0x7F)
-        {
           localDeviceList.push_back(newDevice);
-        }
-      }
+
+        return false;
+      });
 
       std::lock_guard<std::mutex> lk(DeviceListMutex);
       std::swap(localDeviceList, DeviceList);
@@ -314,7 +259,7 @@ private:
 
   bool InitListFlag = false;
 
-  MqttClient Mqtt{Osdp::GetUuid(), true};
+  Mqtt::Client Mqtt{Osdp::GetUuid(), true};
 
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
 };
@@ -498,7 +443,7 @@ private:
 
   bool InitListFlag = false;
 
-  MqttClient Mqtt{Osdp::GetUuid(), true};
+  Mqtt::Client Mqtt{Osdp::GetUuid(), true};
 
   std::string EventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/device_search/events";
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/device_search/commands";
