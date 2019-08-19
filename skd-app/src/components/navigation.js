@@ -10,7 +10,7 @@ const adminMenus = [
   { path: 'journal', name: 'Журнал событий' },
   { path: 'admin', name: 'Администрирование' },
   { path: 'system', name: 'Системные настройки' },
-  { path: 'territories', name: 'Территории' }
+  // { path: 'territories', name: 'Территории' }
 ]
 
 const managerMenus = [
@@ -18,7 +18,7 @@ const managerMenus = [
   { path: 'card', name: 'Карты' },
   { path: 'journal', name: 'Журнал событий' },
   { path: 'admin', name: 'Администрирование' },
-  { path: 'territories', name: 'Территории' }
+  // { path: 'territories', name: 'Территории' }
 ]
 
 const userMenus = [

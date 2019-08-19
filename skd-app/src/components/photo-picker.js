@@ -86,7 +86,7 @@ export default class PhotoPicker {
     this.onPhoto_(this.photo_)
   }
 
-  clearPhoto() {
+  onClearPhoto() {
     this.photo_ = null
     document.getElementById('photo').removeAttribute('src')
     document.getElementById('retake_btn').setAttribute('style', 'display: none')
@@ -97,7 +97,7 @@ export default class PhotoPicker {
     this.onClear_()
   }
 
-  loadFromFile(files) {
+  onLoadFromFile(files) {
     if (files.length) {
       this.clearStatus()
       const reader = new FileReader()
@@ -148,7 +148,7 @@ export default class PhotoPicker {
       m('img#photo.mb-1'),
       m('#retake_btn.mb-2', { style: 'display: none' }, [
         m('button.btn.btn-outline-dark.btn-block.mx-auto', {
-          onclick: () => { this.clearPhoto() },
+          onclick: () => { this.onClearPhoto() },
           style: 'width: 320px'
         }, m('i.fa.fa-repeat'))
       ]),
@@ -157,7 +157,7 @@ export default class PhotoPicker {
       m('.custom-file.text-left', [
         m('input#photo_from_file.custom-file-input', {
           type: 'file',
-          onchange: m.withAttr('files', files => { this.loadFromFile(files) })
+          onchange: m.withAttr('files', files => { this.onLoadFromFile(files) })
         }),
         m('label.custom-file-label#photo_input_label', { for: 'photo_from_file' }, 'Загрузить из файла')
       ]),

@@ -100,7 +100,7 @@ class AbstractAccessPoint {
     return ok
   }
 
-  createAccessPoint() {
+  onCreateAccessPoint() {
     if (!this.validate()) { return }
 
     this.status_.clear()
@@ -112,7 +112,7 @@ class AbstractAccessPoint {
       })
   }
 
-  saveAccessPoint() {
+  onSaveAccessPoint() {
     if (!this.validate()) { return }
 
     this.status_.clear()
@@ -127,7 +127,7 @@ class AbstractAccessPoint {
       })
   }
 
-  deleteAccessPoint() {
+  onDeleteAccessPoint() {
     this.status_.clear()
     this.point_.delete()
       .then(() => {
@@ -249,12 +249,10 @@ class AbstractAccessPoint {
 
   createControlButtons() {
     if (this.onCreated_) {
-      return m('button.btn.btn-outline-success', {
-        onclick: () => { this.createAccessPoint() }
-      }, m('i.fa.fa-plus'))
+      return m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus'))
     } else {
       return [
-        m('button.btn.btn-outline-dark.mr-1', { type: 'button', onclick: () => { this.saveAccessPoint() } }, m('i.fa.fa-save')),
+        m('button.btn.btn-outline-dark.mr-1', { type: 'submit' }, m('i.fa.fa-save')),
         m('button.btn.btn-outline-danger', {
           type: 'button',
           'data-toggle': 'modal',
@@ -265,7 +263,7 @@ class AbstractAccessPoint {
                 return m(ConfirmDialog, {
                   id: `delete_${this.point_.uuid}`,
                   question: `Вы действительно хотите удалить точку прохода "${this.point_.name}"?`,
-                  on_confirm_cb: () => { this.deleteAccessPoint() }
+                  on_confirm_cb: () => { this.onDeleteAccessPoint() }
                 })
               }
             })
@@ -380,7 +378,13 @@ class AbstractAccessPoint {
   }
 
   view() {
-    return m('.card.shadow', { key: this.point_.uuid }, [
+    return m('form.card.shadow', {
+      onsubmit: event => {
+        event.preventDefault()
+        this.onCreated_ ? this.onCreateAccessPoint() : this.onSaveAccessPoint()
+      },
+      key: this.point_.uuid
+    }, [
       this.createCardHeader(),
       m('.card-body', [
         m(`#${this.point_.uuid}_status_container`),

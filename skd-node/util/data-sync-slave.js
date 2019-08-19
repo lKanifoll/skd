@@ -229,6 +229,7 @@ class DataSyncSlave {
         this.stage_ = 'SYNC_END'
         this.client_.publish(resTopic, JSON.stringify({ stage: 'SYNC_END' }), { qos: 2 }, () => {
           log.info(`Successfully synced data`)
+          replicator.onDevicesUpdate()
           this.stop()
         })
         break;

@@ -97,6 +97,10 @@ class Replicator extends EventEmitter {
     this.ignoreMode_ = false
   }
 
+  onDevicesUpdate() {
+    this.emit('devicesListChanged')
+  }
+
   updateVpnMembers() {
     db.lrange('vpn_members', 0, -1, (err, res) => {
       if (err) { return log.error(`Error getting vpn members list: ${err}`) }
@@ -233,7 +237,7 @@ class Replicator extends EventEmitter {
         }
 
         if (cmd.script === 'device/delete.lua' || cmd.script === 'device_search/save.lua') {
-          this.emit('devicesListChanged')
+          this.onDevicesUpdate()
         } else if (cmd.script === 'auth-user/delete.lua') {
           this.emit('authUserDeleted')
         } else if (vpnAdd) {

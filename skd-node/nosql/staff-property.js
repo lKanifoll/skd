@@ -26,6 +26,13 @@ process.on('SkdClose', () => {
 
 const defaultProperties = [
   {
+    name: 'surname',
+    type: 'string',
+    display_name: 'Фамилия',
+    required: true,
+    default: true,
+    show_in_search: true
+  }, {
     name: 'name',
     type: 'string',
     display_name: 'Имя',
@@ -36,13 +43,6 @@ const defaultProperties = [
     name: 'second_name',
     type: 'string',
     display_name: 'Отчество',
-    required: true,
-    default: true,
-    show_in_search: true
-  }, {
-    name: 'surname',
-    type: 'string',
-    display_name: 'Фамилия',
     required: true,
     default: true,
     show_in_search: true

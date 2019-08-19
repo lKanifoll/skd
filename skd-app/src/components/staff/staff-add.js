@@ -18,6 +18,7 @@ export default class StaffForm {
 
   oncreate() {
     m.mount(document.getElementById('staff_add_status'), this.status_)
+    document.getElementById('uuid').focus()
 
     // Configure photo picker
     m.mount(document.getElementById('photo_picker_container'), { view: () => {
@@ -96,7 +97,7 @@ export default class StaffForm {
     return valid
   }
 
-  createEmployee() {
+  onCreateEmployee() {
     this.status_.clear()
     if (!this.validate()) { return }
 
@@ -188,12 +189,16 @@ export default class StaffForm {
           m('#photo_picker_container')
         ]),
         // Col 2
-        m('.col-sm-9', { style: 'max-width: 1080px;' }, [
+        m('form.col-sm-9', {
+          style: 'max-width: 1080px;',
+          onsubmit: event => { event.preventDefault(); this.onCreateEmployee(); return false }
+        }, [
           m('.form-group.row', [
-            m('label.col-md-2.col-form-label#uuid', { for: 'uuid' }, 'ID'),
+            m('label.col-md-2.col-form-label', { for: 'uuid' }, 'ID'),
             m('.col-md-10', [
-              m('input.form-control', {
+              m('input.form-control#uuid', {
                 type: 'text',
+                autofocus: true,
                 readonly: true,
                 value: this.employee_.uuid
               })
@@ -204,8 +209,7 @@ export default class StaffForm {
           }),
 
           m('button.btn.btn-outline-dark', {
-            type: 'button',
-            onclick: () => { this.createEmployee() }
+            type: 'submit',
           }, 'Добавить')
         ])
       ])

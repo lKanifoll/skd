@@ -121,18 +121,12 @@ export default class AccessProfileEdit {
 
   createControlButtons() {
     if (this.onCreatedCb_) {
-      return m('button.btn.btn-outline-success', {
-        type: 'button',
-        onclick: () => { this.createProfile() }
-      }, m('i.fa.fa-plus'))
+      return m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus'))
     }
 
     return m('div', [
       this.profile_.editing ?
-        m('button.btn.btn-outline-dark.mr-1', {
-          type: 'button',
-          onclick: () => { this.saveProfile() }
-        }, m('i.fa.fa-save')) :
+        m('button.btn.btn-outline-dark.mr-1', { type: 'submit' }, m('i.fa.fa-save')) :
         m('button.btn.btn-outline-dark.mr-1', {
           type: 'button',
           onclick: () => { this.profile_.editing = true }
@@ -157,7 +151,10 @@ export default class AccessProfileEdit {
   }
 
   view() {
-    return m('.card.shadow.mb-4', { key: this.profile_.uuid }, [
+    return m('form.card.shadow.mb-4', {
+      key: this.profile_.uuid,
+      onsubmit: () => { this.onCreatedCb_ ? this.createProfile() : this.saveProfile(); return false }
+    }, [
       m('.card-header', [
         m('.row.align-items-center', [
           this.onCreatedCb_ ?

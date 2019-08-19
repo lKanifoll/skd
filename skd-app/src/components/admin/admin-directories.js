@@ -18,7 +18,7 @@ export default class AdminDirectories {
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
         m('.input-group.col-sm-3.my-2', [
           m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
-          m('input.form-control', {
+          m('input.form-control#directory_search_input', {
             type: 'search',
             placeholder: 'Поиск справочников',
             oninput: m.withAttr('value', value => {
@@ -51,6 +51,7 @@ export default class AdminDirectories {
 
   oncreate() {
     m.mount(document.getElementById('admin_directories_status'), this.status_)
+    document.getElementById('directory_search_input').focus()
 
     m.render(document.getElementById('directory_edit_form'), m(DirectoryEdit, {
       dir: this.newDir_,

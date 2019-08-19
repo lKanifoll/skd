@@ -313,7 +313,7 @@ export default class Journal {
     return m('journal', [
       m('#journal_status_container'),
       m('.navbar.bg-light.mb-4.align-middle', [
-        m('.form-inline', [
+        m('form.form-inline', [
           this.flags_.map(flag => {
             return m('.custom-control.custom-switch.my-1.mr-4', [
               m('input', {
@@ -334,7 +334,7 @@ export default class Journal {
               m('input.form-control', {
                 type: 'text',
                 disabled: this.buttonsDisabled_ || this.searchDisabled_,
-                value: this.from_.toLocaleString({ hour: 'numeric', minute: 'numeric', day: 'numeric', month: 'long', year: 'numeric' }),
+                value: this.from_.toFormat('DDD hh:mm', { locale: 'ru' }),
                 oninput: event => { event.stopPropagation() },
                 'data-toggle': 'dropdown',
                 'aria-expanded': false,
@@ -360,13 +360,7 @@ export default class Journal {
               m('input.form-control', {
                 type: 'text',
                 disabled: this.buttonsDisabled_ || this.searchDisabled_,
-                value: this.to_.toLocaleString({
-                  hour: 'numeric',
-                  minute: 'numeric',
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric'
-                }),
+                value: this.to_.toFormat('DDD hh:mm', { locale: 'ru' }),
                 oninput: event => { event.stopPropagation() },
                 'data-toggle': 'dropdown',
                 'aria-expanded': false,
