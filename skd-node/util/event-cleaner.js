@@ -6,12 +6,11 @@
 
 const intel = require('intel')
 const path = require('path')
-const AuditEvent = require(path.join(__dirname, '../nosql/audit-event'))
-const AccessEvent = require(path.join(__dirname, '../nosql/access-event'))
 const redis = require('redis')
 const config = require('config')
+const LuaLoader = require(path.join(__dirname, './lua-loader'))
 
-const log = intel.getLogger('SERVER.EVENT_CLEANER')
+const log = intel.getLogger('REST.EVENT_CLEANER')
 const maxSize = config.max_db_size_mb * 1024 * 1024
 
 /**
@@ -36,9 +35,9 @@ class EventCleaner {
       clearInterval(this.timer_)
     }
 
-    this.timer_ = setInterval(() => {
+    this.timer_ = setInterval(async () => {
       try {
-        this.cleanupEvents()
+        await this.cleanupEvents()
       } catch (err) {
         log.error(`Error cleaning up events: ${err.message}`)
       }
@@ -77,7 +76,7 @@ class EventCleaner {
           return reject(new Error(`Error parsing "${num}" as number`))
         }
 
-        resolve()
+        resolve(size)
       })
     })
   }
@@ -86,15 +85,26 @@ class EventCleaner {
    * Asynchronously cleanup old events
    */
   async cleanupEvents() {
-    // Check memory size
-    const size = await this.getDbSize()
-    if (size < maxSize) { return }
+    for(;;) {
+      // Check memory size
+      const size = await this.getDbSize()
+      if (size < maxSize) { return }
 
-    log.info(`Db reached size ${size} bytes (max size ${maxSize} bytes). Cleaning old events`)
-    const to = new Date()
-    to.setMonth(to.getMonth() - 2)
-    const count = await AuditEvent.deleteByTimeInterval(0, to.getTime())
-    log.info(`Successfully deleted ${count} events older than ${to.toLocaleString()}`)
+      log.info(`Db reached size ${size} bytes (max size ${maxSize} bytes). Cleaning old events`)
+
+      const sha = LuaLoader.getScriptSha('event/cleanup.lua')
+      if (!sha) { throw `Script "/event/cleanup.lua" not loaded!` }
+
+      const count = await new Promise((resolve, reject) => {
+        this.db_.evalsha(sha, 1, config.events_cleanup_count, (err, res) => {
+          if (err) { return reject(new Error(`Error executing cleanup script: ${err}`)) }
+          resolve(res)
+        })
+      })
+      log.info(`Successfully deleted ${count} events`)
+
+      if (parseInt(count, 10) === 0) { return }
+    }
   }
 }
 

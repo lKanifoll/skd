@@ -6,6 +6,8 @@ const genUuid = require('uuid/v1')
 const EventEmitter = require('events')
 const LuaLoader = require('./lua-loader')
 
+const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000
+
 const db = redis.createClient(config.redis_replica_queue)
 const log = intel.getLogger('REST.REPLICA')
 const cmdTopic = config.replica_cmd
@@ -84,7 +86,7 @@ class Replicator extends EventEmitter {
     })
 
     clearInterval(this.timer_)
-    this.timer_ = setInterval(() => this.onRetryTimer(), 5000)
+    this.timer_ = setInterval(() => this.onRetryTimer(), RETRY_TIMEOUT)
   }
 
   setIgnoreMode() {

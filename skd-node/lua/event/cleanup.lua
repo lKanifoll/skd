@@ -10,23 +10,30 @@ local count = tonumber(KEYS[1])
 
 redis.call('select', 2)
 
-local count = 0
+local deleted = 0
+
+local master = 'access'
+local slave = 'audit'
+if tonumber(redis.call('zcount', 'access', '-inf', '+inf')) < tonumber(redis.call('zcount', 'audit', '-inf', '+inf')) then
+  master = 'audit'
+  slave = 'access'
+end
 
 -- Access events
-local events = redis.call('zpopmin', 'access', count)
+local events = redis.call('zpopmin', master, count)
 if #events == 0 then return 0 end
 
-local earliest = events[#events-1]
+local earliest = events[#events]
 for i = 1, #events, 2 do
-  redis.call('del', 'access:'..v)
+  redis.call('del', master..':'..events[i])
 end
-count = count + #events/2
+deleted = deleted + #events/2
 
 -- Audit
--- events = redis.call('zpopmin', 'audit', count)
--- for i, v in ipairs(events) do
---   redis.call('del', 'audit:'..v)
--- end
--- count = count + #events/2
+events = redis.call('zrevrangebyscore', slave, earliest, 0)
+for i, v in ipairs(events) do
+  redis.call('del', slave..':'..v)
+end
+deleted = deleted + #events/2
 
-return count
+return deleted
