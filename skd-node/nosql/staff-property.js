@@ -12,22 +12,27 @@ const path = require('path')
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.STAFF-PROPERTIES')
 const db = redis.createClient(config.redis_main)
-const replica = redis.createClient(config.redis_replica)
 
 db.on('error', err => { log.error(`Redis main db error: ${err}`) })
-replica.on('error', err => { log.error(`Redis replica error: ${err}`) })
 
 // Sanely close redis connections
 process.on('SkdClose', () => {
   db.quit()
-  replica.quit()
 })
 
 const defaultProperties = [
   {
+    name: 'surname',
+    type: 'string',
+    display_name: 'Фамилия',
+    required: true,
+    default: true,
+    show_in_search: true
+  }, {
     name: 'name',
     type: 'string',
     display_name: 'Имя',
@@ -38,13 +43,6 @@ const defaultProperties = [
     name: 'second_name',
     type: 'string',
     display_name: 'Отчество',
-    required: true,
-    default: true,
-    show_in_search: true
-  }, {
-    name: 'surname',
-    type: 'string',
-    display_name: 'Фамилия',
     required: true,
     default: true,
     show_in_search: true
@@ -74,12 +72,38 @@ class StaffPropertyModel {
   static get DEFAULT_PROPERTIES() { return defaultProperties.map(prop => new StaffPropertyModel(prop)) }
 
   /**
-   * Read all properties from db
+   * Audit object type
+   * @type {string}
+   * @readonly
+   */
+  static get TYPE() {
+    return 'staff_properties'
+  }
+
+  /**
+   * Get all staff properties UUIDs
+   * @return {Promise<string[]>} - staff properties UUIDs list
+   */
+  static readAllIds() {
+    return Util.readModelList(db, 'staff_properties_all')
+  }
+
+  /**
+   * Read all staff properties from db
    * @return {Promise<StaffPropertyModel[]>} promise with array of StaffPropertyModel instances
    */
   static async readAll() {
     const props = await Util.listModels(db, 'staff_properties_all', 'staff_property:', StaffPropertyModel, 'staff property')
     return this.DEFAULT_PROPERTIES.concat(props)
+  }
+
+  /**
+   * Read list of staff properties
+   * @param  {string[]} names - staff properties names list
+   * @return {Promise<StaffPropertyModel[]>}       promise with read models array
+   */
+  static readList(names) {
+    return Util.readModels(db, names.map(name => `staff_property:${name}`), StaffPropertyModel, 'staff property')
   }
 
   /**
@@ -122,10 +146,14 @@ class StaffPropertyModel {
       const sha = LuaLoader.getScriptSha('staff-properties/create.lua')
       const names = props.map(prop => prop.name)
       if (sha) {
-        replica.evalsha(sha, 1, JSON.stringify(names), JSON.stringify(props), (err, res) => {
-          if (err) { reject(new Error(`Error creating staff properties ${JSON.stringify(props)}: ${err}`)); return }
+        const namesStr = JSON.stringify(names)
+        const propsStr = JSON.stringify(props)
+        db.evalsha(sha, 1, namesStr, propsStr, (err, res) => {
+          if (err) { reject(new Error(`Error creating staff properties ${propsStr}: ${err}`)); return }
           if (!res) { reject(new RequestError(409, `One or few properties already exist`)); return }
 
+          replicator.replicate('staff-properties/create.lua', [namesStr], [propsStr])
+            .catch(err => log.error(`Error replicating 'staff-properties/create.lua': ${err.message}`))
           resolve()
         })
       } else {
@@ -163,6 +191,44 @@ class StaffPropertyModel {
   set type(value) { return this.data_.type = value }
 
   /**
+   * Create staff property in db
+   * @return {Promise} empty promise on success
+   */
+  create() {
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('staff-properties/create.lua')
+      const props = [this.json()]
+      const names = props.map(prop => prop.name)
+      if (sha) {
+        const namesStr = JSON.stringify(names)
+        const propsStr = JSON.stringify(props)
+        db.evalsha(sha, 1, namesStr, propsStr, (err, res) => {
+          if (err) { reject(new Error(`Error creating staff properties ${propsStr}: ${err}`)); return }
+          if (!res) { reject(new RequestError(409, `One or few properties already exist`)); return }
+
+          resolve()
+        })
+      } else {
+        reject(new Error(`'staff-properties/create.lua' sha1 was not found`))
+      }
+    })
+  }
+
+  /**
+   * Set data replication revision
+   * @param {number|string} revision - staff property revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('staff_property:' + this.name, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to staff property ${this.name}: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
+
+  /**
    * Delete property
    * @return {Promise} empty promise
    */
@@ -170,10 +236,12 @@ class StaffPropertyModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff-properties/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.name, (err, res) => {
+        db.evalsha(sha, 1, this.name, (err, res) => {
           if (err) { reject(new Error(`Error deleting staff property "${this.name}": ${err}`)); return }
           if (!res) { reject(new RequestError(404, `Property "${this.name}" does not exist`)); return }
 
+          replicator.replicate('staff-properties/delete.lua', [this.name], [])
+            .catch(err => log.error(`Error replicating 'staff-properties/delete.lua': ${err.message}`))
           resolve()
         })
       } else {
@@ -195,12 +263,16 @@ class StaffPropertyModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff-properties/update.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.name, JSON.stringify(data), (err, res) => {
+        data.rev_id = parseInt(this.data_.rev_id, 10) + 1
+        const dataStr = JSON.stringify(data)
+        db.evalsha(sha, 1, this.name, dataStr, (err, res) => {
           if (err) { reject(new Error(`Error updating staff property "${this.name}": ${err}`)); return }
           if (!res) { reject(new RequestError(404, `Property "${this.name}" does not exist`)); return }
 
           if (res === 'ok') {
             this.data_ = data
+            replicator.replicate('staff-properties/update.lua', [this.name], [dataStr])
+              .catch(err => log.error(`Error replicating 'staff-properties/update.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(409, res[1]))
@@ -217,7 +289,10 @@ class StaffPropertyModel {
    * Get StaffPropertyModel parameters as JSON object
    * @return {Object} StaffPropertyModel as JSON object
    */
-  json() { return this.data_ }
+  json() {
+    delete this.data_.rev_id
+    return this.data_
+  }
 }
 
 module.exports = StaffPropertyModel

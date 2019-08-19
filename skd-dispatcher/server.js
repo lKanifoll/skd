@@ -9,6 +9,7 @@ const AuditEventsHandler = require(path.join(__dirname, './handlers/audit-events
 const AccessEventsHandler = require(path.join(__dirname, './handlers/access-events-handler'))
 const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
 const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
+const replicator = require(path.join(__dirname, './util/replicator'))
 
 // Configure logging
 intel.config({
@@ -56,6 +57,9 @@ LuaLoader.loadScripts()
     Object.keys(loaded).forEach(item => {
       log.debug(`${item} -> ${loaded[item]}`)
     })
+
+    log.info(`Initializing replicator`)
+    replicator.init()
 
     log.info(`Connecting to MQTT server ${config.mqtt_server}`)
     const client = mqtt.connect(config.mqtt_server)

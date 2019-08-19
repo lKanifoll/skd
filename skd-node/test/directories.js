@@ -106,8 +106,8 @@ describe('directories', () => {
       res.should.json
       res.body.should.be.a('array')
       res.body.length.should.equal(2)
-      res.body[1].should.deep.equal(testDir)
-      res.body[0].should.deep.equal(testDir1)
+      res.body[0].should.deep.equal(testDir)
+      res.body[1].should.deep.equal(testDir1)
       done()
     })
   })

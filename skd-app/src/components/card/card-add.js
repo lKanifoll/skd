@@ -3,26 +3,15 @@ import m from 'mithril'
 import CardModel from '../../models/card'
 import Status from '../status'
 
-class CardForm {
+class CardAdd {
   constructor() {
     this.card_ = new CardModel()
     this.status_ = new Status()
-
-    this.onEnter_ = event => {
-      if (event.keyCode === 13) {
-        document.getElementById('add_card_btn').click()
-      }
-    }
   }
 
   oncreate() {
     m.mount(document.getElementById('card_add_status_container'), this.status_)
-
-    document.body.addEventListener('keydown', this.onEnter_)
-  }
-
-  onremove() {
-    document.body.removeEventListener('keydown', this.onEnter_)
+    document.getElementById('card_code').focus()
   }
 
   validate() {
@@ -40,7 +29,7 @@ class CardForm {
     return ok
   }
 
-  createCard() {
+  onCreateCard() {
     if (!this.validate()) { return }
 
     this.status_.clear()
@@ -61,7 +50,7 @@ class CardForm {
       m('.card.shadow', { style: 'width: 500px' }, [
         m('.card-header.bg-dark.text-white', m('h5.text-center', 'Добавить карту')),
         m('.card-body', [
-          m('form#add_card_form', { onsubmit: event => { event.preventDefault(); this.createCard() } }, [
+          m('form#add_card_form', { onsubmit: event => { event.preventDefault(); this.onCreateCard() } }, [
             // Card code
             m('.form-group', [
               m('label', { for: 'card_code' }, 'Код карты'),
@@ -69,6 +58,7 @@ class CardForm {
                 type: 'text',
                 placeholder: 'Введите код карты',
                 value: this.card_.code,
+                autofocus: true,
                 oninput: event => {
                   this.card_.code = event.target.value
                   event.target.classList.remove('is-invalid')
@@ -114,4 +104,4 @@ class CardForm {
   }
 }
 
-export default CardForm
+export default CardAdd

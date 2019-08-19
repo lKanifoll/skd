@@ -18,7 +18,7 @@ local subsKey = 'found_device_subdevs:'..addr
 
 redis.call('select', 1)
 
--- Check add is unique among controller devices
+-- Check address is unique among controller devices
 if redis.call('exists', 'device_search:'..ARGV[1]..':'..addr) == 1 then
   return { 409, 'Device with address '..addr..' already added on controller '..ARGV[1] }
 end

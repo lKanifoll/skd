@@ -10,6 +10,8 @@
 local uuid = KEYS[1]
 local dataKey = 'schedule:data:'..uuid
 
+redis.call('select', 0)
+
 if redis.call('exists', dataKey) == 0 then return nil end
 
 -- Delete calendars

@@ -31,7 +31,6 @@ class Util {
       } else {
         result[1].forEach(data => { out.push(data) })
         cursor = result[0]
-        // log.verbose(`Scan for ${pattern} cursor: ${cursor}`)
         if(cursor === '0') {
           callback(null, out)
         } else {
@@ -92,7 +91,6 @@ class Util {
    * @return {Promise<Model[]>}           promise with array of models instances
    */
   static async listModels(db, list, namespace, Model, name) {
-    // log.verbose(`Reading ${name} list (${list})`)
     const keys = await new Promise((resolve, reject) => {
       db.lrange(list, 0, -1, (err, results) => {
         if (err) { return reject(new Error(`Error getting ${name} list: ${err}`)) }
@@ -103,9 +101,7 @@ class Util {
       })
     })
 
-    // log.verbose(`Reading ${keys.length} ${name} models...`)
     const ret = await Util.readModels(db, keys, Model, name)
-    // log.verbose(`Read ${name} models`)
 
     return ret
   }
@@ -167,9 +163,24 @@ class Util {
     return new Promise((resolve, reject) => {
       db.zrevrangebyscore(zset, stop, start, 'LIMIT', 0, 1000, (err, results) => {
         if (err) { reject(new Error(`Error zrangebyscore ${name} from db: ${err}`)) }
-        else {
-          resolve(results)
-        }
+        else { resolve(results) }
+      })
+    })
+  }
+
+  /**
+   * List all elements from zset
+   * @param  {object} db   redis db client
+   * @param  {string} zset zset key
+   * @param  {string} name collection name for logging
+   * @return {Promise<string[]>}      promise with array of elements
+   */
+  static zlist(db, zset, name) {
+    name = name || 'zset'
+    return new Promise((resolve, reject) => {
+      db.zrange(zset, 0, -1, (err, results) => {
+        if (err) { reject(new Error(`Error listing ${name} zset ${zset}: ${err}`)) }
+        else { resolve(results) }
       })
     })
   }
@@ -193,6 +204,21 @@ class Util {
     const instances = await Promise.all(promises)
 
     return instances.filter(instance => instance !== null)
+  }
+
+  /**
+   * Read model ids list
+   * @param  {object}  db   - redis db connection
+   * @param  {string}  name - list name
+   * @return {Promise<string[]>}      promise models ids array
+   */
+  static async readModelList(db, name) {
+    return new Promise((resolve, reject) => {
+      db.lrange(name, 0, -1, (err, res) => {
+        if (err) { return reject(new Error(`Error reading list "${name}": ${err}`)) }
+        resolve(res)
+      })
+    })
   }
 
   /**

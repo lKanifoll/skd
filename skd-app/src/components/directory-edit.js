@@ -13,7 +13,10 @@ export default class DirectoryEdit {
   }
 
   view() {
-    return m('.card.mb-4', { class: this.editForm_ ? 'shadow-lg' : '' }, [
+    return m('form.card.mb-4', {
+      class: this.editForm_ ? 'shadow-lg' : '',
+      onsubmit: event => { event.preventDefault(); if (this.validate()) { this.onSave_() } }
+    }, [
       m('.card-header.h5', this.editForm_ ? this.dir_.name : 'Создать новый справочник'),
       m('.card-body', [
         m('.form-group', [
@@ -55,13 +58,16 @@ export default class DirectoryEdit {
   createButtons() {
     if (this.editForm_) {
       return [
-        m('.float-right.mb-2', [          
-          m('button.btn.btn-outline-success.mr-2', { type: 'button', onclick: () => { if (this.validate()) { this.onSave_() } } }, m('i.fa.fa-save')),
+        m('.float-right.mb-2', [
+          m('button.btn.btn-outline-success.mr-2', { type: 'submit' }, m('i.fa.fa-save')),
           m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { this.onCancel_() } }, m('i.fa.fa-times'))
         ])
       ]
     } else {
-      return m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { if (this.validate()) { this.onSave_() } } }, 'Создать')
+      return m('button.btn.btn-outline-dark', {
+        type: 'submit',
+        onclick: () => { if (this.validate()) { this.onSave_() } }
+      }, 'Создать')
     }
   }
 

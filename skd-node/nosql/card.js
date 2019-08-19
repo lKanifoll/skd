@@ -11,18 +11,16 @@ const config = require('config')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const db = redis.createClient(config.redis_main)
-const replica = redis.createClient(config.redis_replica)
 const log = intel.getLogger('REST.MODEL.CARD')
 
 db.on('error', err => log.error(`Redis error: ${err}`))
-replica.on('error', err => log.error(`Redis replication server error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
-  replica.quit()
 })
 
 /**
@@ -63,12 +61,29 @@ class CardModel {
   static get TYPE() { return 'cards' }
 
   /**
+   * Get all cards codes
+   * @return {Promise<string[]>} - codes list
+   */
+  static readAllIds() {
+    return Util.readModelList(db, 'cards_all')
+  }
+
+  /**
   * Get all cards from database
   * @details Scan for cards:*, then get fields for every card
   * @returns {Promise<CardModel[]>} promise with array of cards
   */
   static readAll() {
     return Util.listModels(db, 'cards_all', 'card:', CardModel, 'card')
+  }
+
+  /**
+   * Read list of cards
+   * @param  {number[]} codes - card codes list
+   * @return {Promise<CardMode[]>}       promise with read models array
+   */
+  static readList(codes) {
+    return Util.readModels(db, codes.map(code => `card:${code}`), CardModel, 'card')
   }
 
   /**
@@ -89,10 +104,13 @@ class CardModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 1, code.toString(), (err, res) => {
+        db.evalsha(sha, 1, code.toString(), (err, res) => {
           if (err) { reject(new Error(`Error executing delete script for card ${code}: ${err}`)); return }
 
-          if (!res) { reject(new RequestError(404, `Card ${req.params.code} does not exist`)); return }
+          if (!res) { reject(new RequestError(404, `Card ${code} does not exist`)); return }
+
+          replicator.replicate('card/delete.lua', [code.toString()])
+            .catch(err => log.error(`Data replication error: ${err.message}`))
 
           const data = {}
           for (let i = 0; i < res[0].length; i += 2) {
@@ -175,27 +193,33 @@ class CardModel {
   get privilege_modified() { return this.privilegeModified_ }
 
   /**
+   * Set card data replication revision
+   * @param {number|string} revision - card revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('card:' + this.code, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to card ${this.code}: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
+
+  /**
    * Create new card. Throws error if card with specified code already exists
-   * @returns {Promise<CardModel.AffectedUser>|Promise} if user was affected -
-   * promise with {CardModel.AffectedUser}, otherwise - empty promise
+   * @returns {Promise} empty promise
    */
   create() {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/create.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), (err, res) => {
+        db.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error creating card ${this.code}: ${err}`)); return }
-          if (res) {
-            if (res[0] === 'ok') {
-              if (res[1]) {
-                // User affected
-                resolve({ uuid: res[1][0], full_name: res[1][1] })
-              } else {
-                resolve()
-              }
-            } else {
-              reject(new RequestError(409, res[1]))
-            }
+          if (res === 'ok') {
+            replicator.replicate('card/create.lua', [this.code.toString()], [JSON.stringify(this.data_)])
+              .catch(err => log.error(`Data replication error: ${err.message}`))
+            resolve()
           } else {
             reject(new RequestError(409, `Card ${this.code} already exists`))
           }
@@ -213,13 +237,16 @@ class CardModel {
    */
   update(data) {
     this.privilegeModified_ = this.data_.privilege !== data.privilege
+    data.rev_id = parseInt(this.data_.rev_id, 10) + 1
     this.data_ = data
 
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/update.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), err => {
+        db.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), err => {
           if (err) { reject(new Error(`Error recording card ${this.code}: ${err}`)); return }
+          replicator.replicate('card/update.lua', [this.code.toString()], [JSON.stringify(this.data_)])
+            .catch(err => log.error(`Data replication error: ${err.message}`))
           resolve()
         })
       } else {
@@ -237,10 +264,12 @@ class CardModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.code.toString(), (err, res) => {
+        db.evalsha(sha, 1, this.code.toString(), (err, res) => {
           if (err) { reject(new Error(`Error executing delete script for card ${this.code}: ${err}`)) }
           else {
             if (res) {
+              replicator.replicate('card/delete.lua', [this.code.toString()])
+                .catch(err => log.error(`Data replication error: ${err.message}`))
               resolve({ uuid: res[1][0], name: res[1][1] })
             } else {
               reject(new RequestError(404, `Card ${this.code} does not exist`))
@@ -258,6 +287,7 @@ class CardModel {
    * @returns {CardModel.CardParameters} card data
    */
   json() {
+    delete this.data_.rev_id
     return this.data_
   }
 }

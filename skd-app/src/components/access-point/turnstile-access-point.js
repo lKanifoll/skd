@@ -20,6 +20,36 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     this.side_b_building_ = split[2] || ''
   }
 
+  validate() {
+    let ok = super.validate()
+
+    if (this.point_.side_a_reader && this.readers_.find(reader => reader.id === this.point_.side_a_reader) === undefined) {
+      return false
+    }
+
+    if (this.point_.side_b_reader && this.readers_.find(reader => reader.id === this.point_.side_b_reader) === undefined) {
+      return false
+    }
+
+    if (this.point_.side_a_lock && this.locks_.find(lock => lock.id === this.point_.side_a_lock) === undefined) {
+      return false
+    }
+
+    if (this.point_.side_b_lock && this.locks_.find(lock => lock.id === this.point_.side_b_lock) === undefined) {
+      return false
+    }
+
+    if (his.point_.side_a_open_sensor && this.openSensors_.find(sensor => sensor.id === this.point_.side_a_open_sensor) === undefined) {
+      return false
+    }
+
+    if (his.point_.side_b_open_sensor && this.openSensors_.find(sensor => sensor.id === this.point_.side_b_open_sensor) === undefined) {
+      return false
+    }
+
+    return ok
+  }
+
   createInputs() {
     return m('div', [
       this.createTypeInput(),
@@ -86,6 +116,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
         m('select.custom-select', {
+          class: this.point_.side_a_reader && this.readers_.find(reader => reader.id === this.point_.side_a_reader) === undefined ? 'is-invalid' : '',
           value: this.point_.side_a_reader,
           oninput: m.withAttr('value', value => {
             this.point_.side_a_reader = value
@@ -101,13 +132,15 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
               value: reader.id
             }, reader.description)
           })
-        ])
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
       ]),
 
       // Lock
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Реле замка')),
         m('select.custom-select', {
+          class: this.point_.side_a_lock && this.locks_.find(lock => lock.id === this.point_.side_a_lock) === undefined ? 'is-invalid' : '',
           value: this.point_.side_a_lock,
           oninput: m.withAttr('value', value => {
             this.point_.side_a_lock = value
@@ -124,13 +157,15 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
               selected: this.point_.side_a_lock === lock.id
             }, lock.description)
           })
-        ])
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
       ]),
 
       // Open sensor
       m('.input-group', [
         m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
         m('select.custom-select', {
+          class: this.point_.side_a_open_sensor && this.openSensors_.find(sensor => sensor.id === this.point_.side_a_open_sensor) === undefined ? 'is-invalid' : '',
           value: this.point_.side_a_open_sensor,
           oninput: m.withAttr('value', value => {
             this.point_.side_a_open_sensor = value
@@ -147,7 +182,8 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
               selected: this.point_.side_a_open_sensor === sensor.id
             }, sensor.description)
           })
-        ])
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
       ]),
 
       m('h6.card-title.mt-3', 'Сторона B'),
@@ -210,6 +246,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
         m('select.custom-select', {
+          class: this.point_.side_b_reader && this.readers_.find(reader => reader.id === this.point_.side_b_reader) === undefined ? 'is-invalid' : '',
           value: this.point_.side_b_reader,
           oninput: m.withAttr('value', value => {
             this.point_.side_b_reader = value
@@ -225,13 +262,15 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
               value: reader.id
             }, reader.description)
           })
-        ])
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
       ]),
 
       // Lock
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Реле замка')),
         m('select.custom-select', {
+          class: this.point_.side_b_lock && this.locks_.find(lock => lock.id === this.point_.side_b_lock) === undefined ? 'is-invalid' : '',
           value: this.point_.side_b_lock,
           oninput: m.withAttr('value', value => {
             this.point_.side_b_lock = value
@@ -248,13 +287,15 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
               selected: this.point_.side_b_lock === lock.id
             }, lock.description)
           })
-        ])
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
       ]),
 
       // Open sensor
       m('.input-group', [
         m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
         m('select.custom-select', {
+          class: this.point_.side_b_open_sensor && this.openSensors_.find(sensor => sensor.id === this.point_.side_b_open_sensor) === undefined ? 'is-invalid' : '',
           value: this.point_.side_b_open_sensor,
           oninput: m.withAttr('value', value => {
             this.point_.side_b_open_sensor = value
@@ -271,7 +312,8 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
               selected: this.point_.side_b_open_sensor === sensor.id
             }, sensor.description)
           })
-        ])
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
       ])
     ])
   }

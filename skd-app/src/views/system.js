@@ -13,6 +13,7 @@ import SystemOsdpUpdate from '../components/system/system-osdp-update'
 import SystemCertificate from '../components/system/system-certificate'
 import SystemLog from '../components/system/system-log'
 import SystemControllerSearch from '../components/system/system-controller-search'
+import SystemVpn from '../components/system/system-vpn'
 
 const menus = [
   { path: 'info', name: 'О системе' },
@@ -21,7 +22,7 @@ const menus = [
   { path: 'auth_users', name: 'Пользователи' },
   { path: 'device_list', name: 'Устройства' },
   { path: 'device_search', name: 'Поиск устройств' },
-  { path: 'controller_search', name: 'Поиск контроллеров' },
+  { path: 'controller_search', name: 'Управление кластером' },
   { path: 'firmware_update', name: 'Обновление' },
   { path: 'certificate', name: 'SSL сертификаты' },
   { path: 'log', name: 'Системный журнал' }
@@ -65,7 +66,7 @@ export default class SystemView {
         path = 'log'
         break
       case 'controller_search':
-        submenu = m(SystemControllerSearch)
+        submenu = m('div', m(SystemVpn), m('br'), m(SystemControllerSearch))
         path = 'controller_search'
         break
       default: submenu = m(SystemInfo); path = 'info'

@@ -91,6 +91,7 @@ export default class AccessPointList {
 
   oncreate() {
     m.mount(document.getElementById('ap_list_status_container'), this.status_)
+    document.getElementById('search_by_name_input').focus()
 
     document.addEventListener('click', this.onClick_)
 
@@ -177,15 +178,15 @@ export default class AccessPointList {
       m('table.table.table-bordered.shadow', { access_points_table: true } ,[
         m('thead', [
           m('tr', [
-            m('th', { scope: 'col' }, '#'),
-            m('th', { scope: 'col' }, 'Имя'),
-            m('th', { scope: 'col' }, 'Тип'),
-            m('th', { scope: 'col' }, 'Уровень привилегий'),
-            m('th', { scope: 'col' }, 'Здание'),
-            m('th', { scope: 'col' }, 'Этаж'),
-            m('th', { scope: 'col' }, 'Территория А'),
-            m('th', { scope: 'col' }, 'АПБ'),
-            m('th', { scope: 'col' }, 'Территория В'),
+            m('th', '#'),
+            m('th', 'Имя'),
+            m('th', 'Тип'),
+            m('th', 'Уровень привилегий'),
+            m('th', 'Здание'),
+            m('th', 'Этаж'),
+            m('th', 'Территория А'),
+            m('th', 'АПБ'),
+            m('th', 'Территория В'),
           ])
         ]),
         m('tbody', { style: 'cursor: pointer' }, [
@@ -310,7 +311,7 @@ export default class AccessPointList {
           // Name search
           m('.input-group.my-2.mr-2', [
             m('.input-group-prepend', m('.input-group-text', m('i.fa.fa-search'))),
-            m('input.form-control', {
+            m('input.form-control#search_by_name_input', {
               type: 'search',
               placeholder: 'Поиск по имени',
               oninput: m.withAttr('value', value => { this.filter_ = value; this.filterPoints() })

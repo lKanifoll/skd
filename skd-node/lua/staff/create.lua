@@ -15,6 +15,8 @@ local uuid = KEYS[1]
 local staffKey = 'staff:'..uuid
 local tokenKey = 'token:'..uuid
 
+redis.call('select', 0)
+
 local staffExists, tokenExists = redis.call('exists', staffKey, tokenKey)
 if staffExists ~= 0 then return nil end
 
@@ -25,6 +27,7 @@ for k, v in pairs(cjson.decode(ARGV[1])) do
 end
 
 local tokenParams = cjson.decode(ARGV[2])
+tokenParams.rev_id = 0
 
 local cards = {}
 for i, v in ipairs(tokenParams.cards) do

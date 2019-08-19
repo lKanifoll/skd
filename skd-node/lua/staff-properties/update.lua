@@ -4,6 +4,8 @@
 -- Updates staff property parameters. All KEYS and ARGV are string values
 -- KEYS[1] - staff property name
 -- ARGV[1] - new staff property parameters as JSON string
+-- ARGV[2] - replication flag ('r') to allow creation on update or nil
+-- ARGV[3] - arbitration virctory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if staff property does not exist, 'error' if new property name
 -- already exists, 'ok' otherwise
 --------------------------------------------------------------------------------
@@ -11,13 +13,27 @@
 local oldName = KEYS[1]
 local key = 'staff_property:'..oldName
 
-if redis.call('exists', key) == 0 then return nil end
+redis.call('select', 0)
+
+local replica = ARGV[2] == 'r'
+local exists = redis.call('exists', key) == 1
+if not replica and not exists then return nil end
 
 local params = cjson.decode(ARGV[1])
 local newKey = 'staff_property:'..params.name
 
-if oldName ~= params.name then
-  if redis.call('exists', newKey) == 1 then
+-- On replication, check which revision to take (our or new)
+local rev_id = tonumber(redis.call('hget', key, 'rev_id'))
+if rev_id == nil then rev_id = 0 end
+if replica then
+  if rev_id > params.rev_id then return nil end
+  if rev_id == params.rev_id and ARGV[3] == 'true' then return nil end
+else
+  params.rev_id = rev_id + 1
+end
+
+if oldName ~= params.name or replica then
+  if redis.call('exists', newKey) == 1 and not replica then
     return { 'error', 'Property "'..params.name..'" already exists' }
   end
   redis.call('lrem', 'staff_properties_all', 1, oldName)

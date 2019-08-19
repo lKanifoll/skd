@@ -5,14 +5,15 @@
 -- KEYS[1] - access point UUID
 -- ARGV[1] - new parameters
 -- ARGV[2] - attached devices array from update as JSON string
+-- ARGV[3] - now attached devices array as JSON string
+-- ARGV[4] - replication flag ('r') to allow creation on update or nil
+-- ARGV[5] - arbitration virctory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if access point does not exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
 
 local uuid = KEYS[1]
 local key = 'access_point:'..uuid
-
-if redis.call('exists', key) == 0 then return nil end
 
 local function checkDevice(device)
   local subId = 'device_subdev:'..device
@@ -28,9 +29,6 @@ local function checkDevice(device)
 
   return 'ok'
 end
-
-local params = cjson.decode(ARGV[1])
-local newDevices = cjson.decode(ARGV[2])
 
 local function getDevicesList()
   local type = redis.call('hget', key, 'type')
@@ -68,6 +66,24 @@ local function getDevicesList()
   return ret
 end
 
+redis.call('select', 0)
+local replica = ARGV[4] == 'r'
+local exists = redis.call('exists', key) == 1
+if not replica and not exists then return nil end
+
+local params = cjson.decode(ARGV[1])
+local newDevices = cjson.decode(ARGV[2])
+
+-- On replication, check which revision to take (our or new)
+local rev_id = tonumber(redis.call('hget', key, 'rev_id'))
+if rev_id == nil then rev_id = 0 end
+if replica then
+  if rev_id > params.rev_id then return nil end
+  if rev_id == params.rev_id and ARGV[5] == 'true' then return nil end
+else
+  params.rev_id = rev_id + 1
+end
+
 -- Check subpplied new devices haven't been already attached to another access point
 redis.call('select', 1)
 for i, v in ipairs(newDevices) do
@@ -76,13 +92,18 @@ for i, v in ipairs(newDevices) do
 end
 
 -- Detach old readers
-redis.call('select', 0)
-local oldDevices = getDevicesList()
-redis.call('select', 1)
+local oldDevices
+if replica then
+  oldDevices = cjson.decode(ARGV[3])
+else
+  redis.call('select', 0)
+  oldDevices = getDevicesList()
+  redis.call('select', 1)
+end
 
 for i, v in ipairs(oldDevices) do
   local id = 'device_subdev:'..v
-  if v ~= '' and redis.call('exists', id) and redis.call('hget', id, 'access_point') == uuid then
+  if v ~= '' and redis.call('exists', id) == 1 and redis.call('hget', id, 'access_point') == uuid then
     redis.call('hset', id, 'access_point', '')
   end
 end
@@ -115,5 +136,9 @@ for k, v in pairs(params) do
   table.insert(args, v)
 end
 redis.call('hmset', key, unpack(args))
+
+if replica and not exists then
+  redis.call('rpush', 'access_points_all', uuid)
+end
 
 return 'ok'

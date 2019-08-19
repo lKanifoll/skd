@@ -19,9 +19,12 @@ end
 local uuid = KEYS[1]
 local dataKey = 'schedule:data:'..uuid
 
+redis.call('select', 0)
+
 if redis.call('exists', dataKey) == 1 then return nil end
 
 local params = cjson.decode(ARGV[1])
+params.rev_id = 0
 
 -- Write access intervals
 for k, v in pairs(params.access_intervals) do
@@ -41,5 +44,6 @@ params.calendars = nil
 
 redis.call('hmset', dataKey, createArgs(params))
 redis.call('rpush', 'schedules_all', uuid)
+redis.call('sort', 'schedules_all', 'alpha', 'store', 'schedules_all')
 
 return 'ok'

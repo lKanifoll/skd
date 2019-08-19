@@ -10,6 +10,8 @@
 
 local cardKey = 'card:'..KEYS[1]
 
+redis.call('select', 0)
+
 if redis.call('exists', cardKey) == 0 then return nil end
 
 -- Update related access token card field and then actually delete card

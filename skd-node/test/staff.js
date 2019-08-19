@@ -124,6 +124,9 @@ describe('staff', () => {
       res.should.have.status(200)
       res.should.json
       res.body.should.be.a('object')
+      res.body.should.have.property('cards')
+      res.body.cards.should.have.members(testEmployee.cards)
+      res.body.cards = testEmployee.cards
       res.body.should.deep.equal(testEmployee)
       done()
     })
@@ -189,6 +192,9 @@ describe('staff', () => {
       res.should.have.status(200)
       res.should.json
       res.body.should.be.a('array')
+      res.body[0].should.have.property('cards')
+      res.body[0].cards.should.have.members(modifiedEmployee.cards)
+      res.body[0].cards = modifiedEmployee.cards
       res.body[0].should.deep.equal(modifiedEmployee)
       done()
     })

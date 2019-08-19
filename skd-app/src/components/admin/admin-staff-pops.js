@@ -161,7 +161,7 @@ export default class AdminStaffProps {
           value: prop.display_name,
           oninput: m.withAttr('value', value => {
             prop.display_name = value
-            prop.name = cyrillicToTranslit().transform(value, '_')
+            if (isNew) { prop.name = cyrillicToTranslit().transform(value, '_') }
           })
         })),
         prop.show_api_name || prop.default ?
@@ -226,7 +226,7 @@ export default class AdminStaffProps {
             m('label.custom-control-label.my-1', {
               for: 'show_in_search_check',
               onclick: () => { if (!prop.default) { prop.show_in_search = !prop.show_in_search }  }
-            }, 'Показывать в рузультатах поиска')
+            }, 'Показывать в результатах поиска')
           ])
       ]) // .form-inline
     ])

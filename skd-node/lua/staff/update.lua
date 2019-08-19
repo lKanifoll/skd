@@ -8,6 +8,8 @@
 -- ARGV[1] - old cards array as JSON string
 -- ARGV[2] - employee new parameters
 -- ARGV[3] - token new parameters
+-- ARGV[4] - replication flag ('r') to allow creation on update or nil
+-- ARGV[5] - arbitration virctory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if staff with uuid does not exist, ok if operation succeeded,
 -- error and description otherwise
 --------------------------------------------------------------------------------
@@ -16,7 +18,10 @@ local uuid = KEYS[1]
 local staffKey = 'staff:'..uuid
 local tokenKey = 'token:'..uuid
 
-if redis.call('exists', staffKey, tokenKey) ~= 2 then
+redis.call('select', 0)
+
+local replica = ARGV[4] == 'r'
+if not replica and redis.call('exists', staffKey, tokenKey) ~= 2 then
   return nil
 end
 
@@ -30,6 +35,16 @@ end
 
 if #newCards ~= 0 and redis.call('exists', unpack(newCards)) ~= #newCards then
   return { 'error', 'One or few of supplied cards do not exist!' }
+end
+
+-- On replication, check which revision to take (our or new)
+local rev_id = tonumber(redis.call('hget', tokenKey, 'rev_id'))
+if rev_id == nil then rev_id = 0 end
+if replica then
+  if rev_id > tokenParams.rev_id then return nil end
+  if rev_id == tokenParams.rev_id and ARGV[5] == 'true' then return nil end
+else
+  tokenParams.rev_id = rev_id + 1
 end
 
 -- Update search keys
@@ -67,5 +82,10 @@ for k, v in pairs(tokenParams) do
   table.insert(args, v)
 end
 redis.call('hmset', tokenKey, unpack(args))
+
+if replica then
+  redis.call('lrem', 'staff_all', 1, uuid)
+  redis.call('rpush', 'staff_all', uuid)
+end
 
 return 'ok'

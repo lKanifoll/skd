@@ -3,7 +3,7 @@ const intel = require('intel')
 const config = require('config')
 
 const log = intel.getLogger('REST.MODEL.VERSION')
-const db = redis.createClient(config.redis_main)
+const db = redis.createClient(config.redis_private)
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 

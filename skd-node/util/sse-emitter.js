@@ -15,22 +15,24 @@ class SseEmitter {
       this.mqttClient_.subscribe('/' + config.serial + '/log/all/#', err => {
         if (err) { return log.error(`Error subscribing to logs: ${err.message}`) }
       })
-      this.mqttClient_.subscribe('/' + config.serial + '/events/+', err => {
+      this.mqttClient_.subscribe(config.events_replica, err => {
         if (err) { return log.error(`Error subscribing to events: ${err.message}`) }
-      })
-      this.mqttClient_.subscribe('/' + config.serial + '/commands/+', err => {
-        if (err) { return log.error(`Error subscribing to commands: ${err.message}`) }
-      })
+      }, { qos: 2 })
     })
 
     this.mqttClient_.on('error', err => log.error(`MQTT error: ${err.message}`))
     this.mqttClient_.on('message', (topic, message) => {
-      if (topic.indexOf('log') !== -1) {
+      if (topic === config.events_replica) {
+        try {
+          if (this.clients_.length) {
+            const replica = JSON.parse(message)
+            this.clients_.forEach(client => client.send({ event: replica.event_type, data: JSON.stringify(replica.event) }))
+          }
+        } catch (err) {
+          ;;
+        }
+      } else {
         this.clients_.forEach(client => client.send({ event: 'log', data: message.toString() }))
-      } else if (topic.indexOf('access') !== -1 ) {
-        this.clients_.forEach(client => client.send({ event: 'access', data: message.toString() }))
-      } else if (topic.indexOf('audit') !== -1) {
-        this.clients_.forEach(client => client.send({ event: 'audit', data: message.toString() }))
       }
     })
   }

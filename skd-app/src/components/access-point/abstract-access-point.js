@@ -85,10 +85,22 @@ class AbstractAccessPoint {
       ok = false
     }
 
+    if (this.point_.lock && this.locks_.find(lock => lock.id === this.point_.lock) === undefined) {
+      ok = false
+    }
+
+    if (this.point_.open_sensor && this.openSensors_.find(sensor => sensor.id === this.poin_.open_sensor) === undefined) {
+      ok = false
+    }
+
+    if (this.point_.remote_button && this.buttons_.find(button => button.id === this.point_.remote_button) === undefined) {
+      ok = false
+    }
+
     return ok
   }
 
-  createAccessPoint() {
+  onCreateAccessPoint() {
     if (!this.validate()) { return }
 
     this.status_.clear()
@@ -100,7 +112,7 @@ class AbstractAccessPoint {
       })
   }
 
-  saveAccessPoint() {
+  onSaveAccessPoint() {
     if (!this.validate()) { return }
 
     this.status_.clear()
@@ -115,7 +127,7 @@ class AbstractAccessPoint {
       })
   }
 
-  deleteAccessPoint() {
+  onDeleteAccessPoint() {
     this.status_.clear()
     this.point_.delete()
       .then(() => {
@@ -172,6 +184,7 @@ class AbstractAccessPoint {
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', 'Кнопка удалённого открытия')),
       m('select.custom-select', {
+        class: this.point_.remote_button && this.buttons_.find(button => button.id === this.point_.remote_button) === undefined ? 'is-invalid' : '',
         value: this.point_.remote_button,
         oninput: m.withAttr('value', value => {
           this.point_.remote_button = this.buttons_.find(button => button.id === value).id
@@ -185,7 +198,8 @@ class AbstractAccessPoint {
             selected: button.id === this.point_.remote_button.id
           }, button.description)
         })
-      ])
+      ]),
+      m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
     ])
   }
 
@@ -195,6 +209,7 @@ class AbstractAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Реле замка')),
         m('select.custom-select', {
+          class: this.point_.lock && this.locks_.find(lock => lock.id === this.point_.lock) === undefined ? 'is-invalid' : '',
           value: this.point_.lock,
           oninput: m.withAttr('value', value => this.point_.lock = value)
         }, [
@@ -206,13 +221,15 @@ class AbstractAccessPoint {
               selected: this.point_.lock === lock.id
             }, lock.description)
           })
-        ])
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
       ]),
 
       // Open sensor
       m('.input-group', [
         m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
         m('select.custom-select', {
+          class: this.point_.open_sensor && this.openSensors_.find(sensor => sensor.id === this.point_.open_sensor) === undefined ? 'is-invalid' : '',
           value: this.point_.open_sensor,
           oninput: m.withAttr('value', value => this.point_.open_sensor = value)
         }, [
@@ -224,19 +241,18 @@ class AbstractAccessPoint {
               selected: this.point_.open_sensor === sensor.id
             }, sensor.description)
           })
-        ])
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
       ])
     ])
   }
 
   createControlButtons() {
     if (this.onCreated_) {
-      return m('button.btn.btn-outline-success', {
-        onclick: () => { this.createAccessPoint() }
-      }, m('i.fa.fa-plus'))
+      return m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus'))
     } else {
       return [
-        m('button.btn.btn-outline-dark.mr-1', { type: 'button', onclick: () => { this.saveAccessPoint() } }, m('i.fa.fa-save')),
+        m('button.btn.btn-outline-dark.mr-1', { type: 'submit' }, m('i.fa.fa-save')),
         m('button.btn.btn-outline-danger', {
           type: 'button',
           'data-toggle': 'modal',
@@ -247,7 +263,7 @@ class AbstractAccessPoint {
                 return m(ConfirmDialog, {
                   id: `delete_${this.point_.uuid}`,
                   question: `Вы действительно хотите удалить точку прохода "${this.point_.name}"?`,
-                  on_confirm_cb: () => { this.deleteAccessPoint() }
+                  on_confirm_cb: () => { this.onDeleteAccessPoint() }
                 })
               }
             })
@@ -362,7 +378,13 @@ class AbstractAccessPoint {
   }
 
   view() {
-    return m('.card.shadow', { key: this.point_.uuid }, [
+    return m('form.card.shadow', {
+      onsubmit: event => {
+        event.preventDefault()
+        this.onCreated_ ? this.onCreateAccessPoint() : this.onSaveAccessPoint()
+      },
+      key: this.point_.uuid
+    }, [
       this.createCardHeader(),
       m('.card-body', [
         m(`#${this.point_.uuid}_status_container`),

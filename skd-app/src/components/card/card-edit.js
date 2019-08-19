@@ -14,13 +14,14 @@ export default class CardEdit {
       { prop: 'privilege', name: 'Уровень привилегий', disabled: false, setValue: value => { this.card_.privilege = parseInt(value) } },
       { prop: 'comment', name: 'Описание', disabled: false, setValue: value => { this.card_.comment = value } }
     ]
-    this.deleteDialog_ = m('div')
+    this.deleteDialog_ = null
 
     this.status_ = new Status()
   }
 
   oncreate() {
     m.mount(document.getElementById('card_edit_status'), this.status_)
+    document.getElementById('privilege').focus()
 
     const code = m.route.param('code')
     CardModel.load(code)
@@ -37,7 +38,7 @@ export default class CardEdit {
       })
   }
 
-  saveCard() {
+  onSaveCard() {
     this.status_.clear()
     this.card_.save()
       .then(() => {
@@ -48,7 +49,7 @@ export default class CardEdit {
       })
   }
 
-  deleteCard() {
+  onDeleteCard() {
     this.status_.clear()
     this.card_.delete()
       .then(() => {
@@ -59,12 +60,16 @@ export default class CardEdit {
       })
   }
 
+  createConfirmDialog() {
+
+  }
+
   view() {
     // Input fields
     const components = this.fields_.map(field => {
       return m('.input-group.mb-2', [
-        m('.input-group-prepend', m('span.input-group-text', { id: field.name }, field.name)),
-        m('input', {
+        m('.input-group-prepend', m('span.input-group-text', field.name)),
+        m('input#' + field.prop, {
           type: 'text',
           class: 'form-control',
           placeholder: field.name,
@@ -79,8 +84,8 @@ export default class CardEdit {
 
     // User reference
     if (this.card_.user_uuid) {
-      components.push(m('div', { class: 'input-group' }, [
-        m('div', { class: 'input-group-prepend' }, m('span', { class: 'input-group-text', id: 'Пользователь' }, 'Пользователь')),
+      components.push(m('.input-group', [
+        m('.input-group-prepend', m('span.input-group-text#user', 'Пользователь')),
         m(`a[href=/staff/${this.card_.user_uuid}]`, {
           class: 'form-control',
           'aria-label': 'Пользователь',
@@ -92,20 +97,21 @@ export default class CardEdit {
 
     return m('card_edit', [
       m('#card_edit_status'),
-      m('.card-body',
+      m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onSaveCard(); return false } }, [
         m('h5.card-title', 'Данные карты'),
         components,
         m('br'),
-        m('button', { class: 'btn btn-outline-dark', onclick: () => { this.saveCard() } }, 'Сохранить'),
-        m('button', { class: 'btn btn-outline-danger float-right', 'data-toggle': 'modal', 'data-target': '#deleteCard', onclick: () => {
+        m('button.btn.btn-outline-dark', { type: 'submit' }, 'Сохранить'),
+        m('button.btn.btn-outline-danger.float-right', { 'data-toggle': 'modal', 'data-target': '#delBtn',
+        onclick: () => {
           this.deleteDialog_ = m(ConfirmDialog, {
-            id: 'deleteCard',
+            id: 'delBtn',
             question: `Вы действительно хотите удалить карту #${this.card_.code}?`,
-            on_confirm_cb: () => { this.deleteCard() }
+            on_confirm_cb: () => { this.onDeleteCard() }
           })
         } }, 'Удалить' ),
         this.deleteDialog_
-      )
+      ])
     ])
   }
 }

@@ -11,15 +11,13 @@ const path = require('path')
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const Util = require(path.join(__dirname, './util'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.DIRECTORY')
-const replica = redis.createClient(config.redis_replica)
 const db = redis.createClient(config.redis_main)
-replica.on('error', err => { log.error(`Redis replica error: ${err}`) })
 db.on('error', err => { log.error(`Redis main db error: ${err}`) })
 
 process.on('SkdClose', () => {
-  replica.quit()
   db.quit()
 })
 
@@ -43,6 +41,25 @@ class DirectoryModel {
    * @readonly
    */
   static get TYPE() { return 'directories' }
+
+  /**
+   * Get all direcrories
+   * @return {Promise<string[]>} - directories list
+   */
+  static readAllIds() {
+    return Util.readModelList(db, 'directories_all')
+  }
+
+  /**
+   * Read list of directories
+   * @param  {string[]} names - directories names list
+   * @return {Promise<DirecotryModel[]>}       promise with read models array
+   */
+  static async readList(names) {
+    const dirs = await Util.readModels(db, names.map(name => `directory:${name}`), DirectoryModel, 'direcotry')
+    await Promise.all(dirs.map(dir => dir.readValues()))
+    return dirs
+  }
 
   /**
    * Read all directories from database
@@ -75,10 +92,12 @@ class DirectoryModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('directory/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 1, name, (err, res) => {
+        db.evalsha(sha, 1, name, (err, res) => {
           if (err) { reject(new Error(`Error deleting directory "${name}": ${err}`)); return }
 
           if (res === 'ok') {
+            replicator.replicate('directory/delete.lua', [name], [])
+              .catch(err => log.error(`Error replicating 'directory/delete.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(404, `Directory "${name}" does not exists`))
@@ -111,6 +130,20 @@ class DirectoryModel {
   get values() { return this.data_.values }
 
   /**
+   * Set directory data replication revision
+   * @param {number|string} revision - directory revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('directory:' + this.name, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to directory ${this.name}: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
+
+  /**
    * Create new directory. Throws error if directory with specified name already exists
    * @returns {Promise} empty promise if creation succedes
    */
@@ -122,9 +155,12 @@ class DirectoryModel {
 
       const sha = LuaLoader.getScriptSha('directory/create.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.name, JSON.stringify(this.data_), (err, res) => {
+        const dataStr = JSON.stringify(this.data_)
+        db.evalsha(sha, 1, this.name, JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error creating directory "${this.name}": ${err}`)); return }
           if (res) {
+            replicator.replicate('directory/create.lua', [this.name], [dataStr])
+              .catch(err => log.error(`Error replicating 'directory/create.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(409, `Directory "${this.name}" already exists`))
@@ -143,6 +179,7 @@ class DirectoryModel {
    */
   update(data) {
     const oldName = this.name
+    data.rev_id = parseInt(this.data_.rev_id, 10) + 1
     this.data_ = data
     if (this.data_.value_type === 'integer') {
       this.data_.values = this.data_.values.map(value => parseInt(value, 10))
@@ -156,9 +193,12 @@ class DirectoryModel {
 
       const sha = LuaLoader.getScriptSha('directory/update.lua')
       if (sha) {
-        replica.evalsha(sha, 1, oldName, JSON.stringify(this.data_), (err, res) => {
+        const dataStr = JSON.stringify(this.data_)
+        db.evalsha(sha, 1, oldName, dataStr, (err, res) => {
           if (err) { reject(new Error(`Error updating directory "${oldName}": ${err}`)); return }
           if (res === 'ok') {
+            replicator.replicate('directory/update.lua', [oldName], [dataStr])
+              .catch(err => log.error(`Error replicating 'directory/update.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(404, `Directory "${oldName}" does not exists`))
@@ -190,6 +230,7 @@ class DirectoryModel {
    * @return {Object} directory as JSON object
    */
   json() {
+    delete this.data_.rev_id
     return this.data_
   }
 

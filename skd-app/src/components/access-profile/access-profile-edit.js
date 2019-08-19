@@ -121,18 +121,12 @@ export default class AccessProfileEdit {
 
   createControlButtons() {
     if (this.onCreatedCb_) {
-      return m('button.btn.btn-outline-success', {
-        type: 'button',
-        onclick: () => { this.createProfile() }
-      }, m('i.fa.fa-plus'))
+      return m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus'))
     }
 
     return m('div', [
       this.profile_.editing ?
-        m('button.btn.btn-outline-dark.mr-1', {
-          type: 'button',
-          onclick: () => { this.saveProfile() }
-        }, m('i.fa.fa-save')) :
+        m('button.btn.btn-outline-dark.mr-1', { type: 'submit' }, m('i.fa.fa-save')) :
         m('button.btn.btn-outline-dark.mr-1', {
           type: 'button',
           onclick: () => { this.profile_.editing = true }
@@ -157,7 +151,10 @@ export default class AccessProfileEdit {
   }
 
   view() {
-    return m('.card.shadow.mb-4', { key: this.profile_.uuid }, [
+    return m('form.card.shadow.mb-4', {
+      key: this.profile_.uuid,
+      onsubmit: () => { this.onCreatedCb_ ? this.createProfile() : this.saveProfile(); return false }
+    }, [
       m('.card-header', [
         m('.row.align-items-center', [
           this.onCreatedCb_ ?
@@ -187,15 +184,13 @@ export default class AccessProfileEdit {
                   }
                 })
               ]),
-              m('h6', 'Точки прохода'),
+              m('h6', 'Расписание точек прохода'),
               m(AccessProfilePointsEdit, {
                 added_points_schedules: this.profile_.access_points,
                 on_error_callback: err => { this.status_.error = err },
                 on_added_points_change_callback: addedPoints => { this.onAddedPointsChange(addedPoints) }
               }),
             ]),
-          // this.createTagsList(this.profile_.mTagPoints),
-
           m(`#${this.profile_.uuid}_delete_dialog`)
         ]))
     ])

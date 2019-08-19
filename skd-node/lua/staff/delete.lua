@@ -4,11 +4,16 @@
 -- Deletes specified employee. All KEYS and ARGV are strings
 -- KEYS[1] - employee UUID
 -- KEYS[2] - SNS search key
+-- Returns 'ok' or nil if employee does not exist
 --------------------------------------------------------------------------------
 
 local uuid = KEYS[1]
 local staffKey = 'staff:'..uuid
 local tokenKey = 'token:'..uuid
+
+redis.call('select', 0)
+
+if redis.call('exists', staffKey) == 0 then return nil end
 
 -- Get attached cards from token
 local params = redis.call('hgetall', tokenKey)
@@ -33,6 +38,6 @@ for i, v in ipairs(redis.call('lrange', 'auth_users_all', 0, -1)) do
 end
 
 redis.call('lrem', 'staff_all', 1, uuid)
-redis.call('del', staffKey, tokenKey, KEYS[2], 'image:'..uuid)
+redis.call('del', staffKey, tokenKey, KEYS[2], 'image:'..uuid, tokenKey..':apb')
 
 return 'ok'

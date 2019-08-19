@@ -16,7 +16,7 @@ class DoubleAccessPointModel extends AbstractAccessPointModel {
     super(data)
     if (!data) {
       this.data_.type = 'double'
-      this.human_type_ = 'Двухпроходная'
+      this.human_type_ = 'Двусторонняя'
       this.data_.side_a_reader = ''
       this.data_.side_b_reader = ''
       this.data_.side_a_terra = ''

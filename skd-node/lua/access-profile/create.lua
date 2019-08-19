@@ -12,6 +12,8 @@
 local uuid = KEYS[1]
 local key = 'access_profile:'..uuid
 
+redis.call('select', 0)
+
 if redis.call('exists', key) == 1 then return nil end
 
 local points = cjson.decode(ARGV[2])
@@ -34,12 +36,15 @@ if #args ~= 0 then
 end
 
 -- Set parameters
+local params = cjson.decode(ARGV[1])
+params.rev_id = 0
 args = {}
-for k, v in pairs(cjson.decode(ARGV[1])) do
+for k, v in pairs(params) do
   table.insert(args, k)
   table.insert(args, v)
 end
 redis.call('hmset', key, unpack(args))
 redis.call('rpush', 'access_profiles_all', uuid)
+redis.call('sort', 'access_profiles_all', 'alpha', 'store', 'access_profiles_all')
 
 return 'ok'

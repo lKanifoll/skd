@@ -29,10 +29,8 @@ client.on('message', (_topic, message) => {
     const event = JSON.parse(message)
     if (event.type === 'STATUS') {
       status = event.status
-      if (status === 'STARTED') {
-        info.progress = event.progress
-        info.stage = event.stage
-      }
+      info.progress = event.progress
+      info.stage = event.stage
       info.error_status = event.error_status
     }
   } catch (err) {

@@ -14,10 +14,8 @@ const fs = require('fs')
 chai.use(chaiHttp)
 
 const db = redis.createClient(config.redis_config)
-const replica = redis.createClient(config.redis_replica)
 const log = intel.getLogger('TEST.DEVICES')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
-replica.on('error', err => { log.error(`Redis replica error: ${err}`) })
 
 const testDevice = {
   uuid: genUuid(),
@@ -48,7 +46,7 @@ const update = {
 function writeDevice(device) {
   return new Promise((resolve, reject) => {
     const script = fs.readFileSync(path.join(__dirname, '../lua/device/create.lua'), 'utf-8')
-    replica.eval(script, 2, device.uuid, config.serial, JSON.stringify(device), (err, res) => {
+    db.eval(script, 2, device.uuid, config.serial, JSON.stringify(device), (err, res) => {
       if (err) { reject(new Error(`Error creating device ${device.uuid}: ${err}`)); return }
       if (res) {
         resolve()
@@ -71,7 +69,6 @@ describe('devices', () => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis after testing: ${err}`) }
       db.quit()
-      replica.quit()
       done()
     })
   })

@@ -35,8 +35,8 @@ class AbstractAccessPointModel {
 
    static get TYPES_NAMES() {
      return [
-       { type: 'double', name: 'Двухпроходная' },
-       { type: 'single', name: 'Однопроходная' },
+       { type: 'double', name: 'Двусторонняя' },
+       { type: 'single', name: 'Односторонняя' },
        { type: 'turnstile', name: 'Турникет' }
      ]
    }

@@ -19,6 +19,8 @@ client.on('response', (headers, _statusCode, rinfo) => {
     if (err || request.statusCode !== 200) { return }
     // Parse UPnP device description
     try {
+      // Skip duplicates
+      if (searchResults.find(ctl => ctl.address === rinfo.address) !== undefined) { return }
       const info = xml.parse(body, { parseTrueNumberOnly: true }).root.device
       // Skip ourselves
       if (info.serialNumber === config.serial) { return }
@@ -38,10 +40,9 @@ client.on('response', (headers, _statusCode, rinfo) => {
 })
 
 router.get('/status', (_req, res) => {
-  res.status(200)
   searching ?
-    res.json({ status: 'STARTED' }) :
-    res.json({ status: 'STOPPED' })
+    res.status(200).json({ status: 'STARTED' }) :
+    res.status(200).json({ status: 'STOPPED' })
 })
 
 router.get('/', (_req, res) => {
@@ -66,7 +67,7 @@ router.post('/', (req, res) => {
       searching = false
       timer = null
     }, 10000)
-  } else {
+  } else { // STOP
     if (searching) {
       log.info('Stopping controllers search')
       searching = false

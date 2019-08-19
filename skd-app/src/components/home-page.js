@@ -69,7 +69,7 @@ export default class HomePage {
           m('thead', m('tr', [
             m('th', { scope: 'col' }, '#'),
             m('th', { scope: 'col' }, 'Устройство'),
-            m('th', { scope: 'col' }, 'Переферия'),
+            m('th', { scope: 'col' }, 'Периферия'),
             m('th', { scope: 'col' }, 'Статус ошибки')
           ])),
           m('tbody', [

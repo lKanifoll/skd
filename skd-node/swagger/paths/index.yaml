@@ -100,3 +100,15 @@
   $ref: './share_vpn-status.yaml'
 /share_vpn:
   $ref: './share_vpn.yaml'
+/vpn/{serial}:
+  $ref: './vpn-serial.yaml'
+/vpn/members:
+  $ref: './vpn-members.yaml'
+/vpn/master/status:
+  $ref: './vpn-master-status.yaml'
+/vpn/master/sync/{serial}/{action}:
+  $ref: './vpn-master-sync.yaml'
+/vpn/slave/status:
+  $ref: './vpn-slave-status.yaml'
+/vpn/slave/sync/{action}:
+  $ref: './vpn-slave-sync.yaml'

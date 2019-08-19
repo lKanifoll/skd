@@ -66,7 +66,7 @@ const updatedProp = {
   show_in_search: true
 }
 
-describe('directories', () => {
+describe('staff properties', () => {
   before(done => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }

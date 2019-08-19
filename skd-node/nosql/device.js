@@ -15,32 +15,56 @@ const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const configurator = require(path.join(__dirname, '../util/configurator'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.DEVICE')
 const db = redis.createClient(config.redis_config)
-const replica = redis.createClient(config.redis_replica)
 db.on('error', err => log.error(`Redis error: ${err}`))
-replica.on('error', err => log.error(`Redis replication error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
-  replica.quit()
 })
 
+replicator.on('devicesListChanged', () => {
+  configurator.sendRequest({ type: 'RELOAD HAL DEVICE LIST' })
+})
+
+/**
+ * @class SubdeviceModel represents DeviceModel subdevice model
+ * @alias SubdeviceModel
+ * @see module:nosql/device
+ */
 class SubdeviceModel {
+
+  /**
+   * Read all subdevices of specifed device
+   * @param  {string}  deviceUuid - device UUID
+   * @return {Promise<SubdeviceModel[]>} - promise with all subdevices
+   */
   static async readAll(deviceUuid) {
     const models = await Util.listModels(db, `device_subdevs_all:${deviceUuid}`, `device_subdev:${deviceUuid}:`, SubdeviceModel, 'subdevice')
     models.forEach(model => { model.device = deviceUuid })
     return models
   }
 
+  /**
+   * Find subdevice by address
+   * @param  {string}  deviceUuid - device UUID
+   * @param  {string}  address    - subdevice address in device
+   * @return {Promise<SubdeviceModel>}            - promise with subdevice or null
+   */
   static async findByAddr(deviceUuid, address) {
     const model = await Util.readModel(db, `device_subdev:${deviceUuid}:${address}`)
     if (model) { model.device = deviceUuid }
     return model
   }
 
+  /**
+   * Create new subdevice model instance
+   * @param {object} data   - subdevice data
+   * @param {string} device - subdevice host UUID
+   */
   constructor(data, device) {
     this.data_ = data
     this.deviceUuid_ = ''
@@ -49,14 +73,23 @@ class SubdeviceModel {
     }
   }
 
+  /** @type string */
   get access_point() { return this.data_.access_point }
 
-  set device(uuid) { this.deviceUuid_ = uuid }
-
+  /** @type string */
   get address() { return this.data_.address }
 
+  /** @type string */
+  set device(uuid) { this.deviceUuid_ = uuid }
+
+  /** @type string */
   set access_point(uuid) { this.data_.access_point = uuid }
 
+  /**
+   * Check if subdevice update is valid
+   * @param  {object}  other - new data
+   * @return {Boolean}       valid/not valid
+   */
   isUpdateValid(other) {
     for (let key of Object.keys(this.data_)) {
       if (key === 'name') { continue }
@@ -66,6 +99,10 @@ class SubdeviceModel {
     return true
   }
 
+  /**
+   * Get subdevice JSON representation
+   * @return {object} - subdevice as JSON object
+   */
   json() {
     return this.data_
   }
@@ -93,11 +130,30 @@ class DeviceModel {
   static get TYPE() { return 'devices' }
 
   /**
+   * Get all devices
+   * @return {Promise<string[]>} - devices UUIDs list
+   */
+  static readAllIds() {
+    return Util.readModelList(db, 'devices_all')
+  }
+
+  /**
    * Read all devices from configuration database
    * @return {Promise<DeviceModel[]>} promise with array of devices or error
    */
   static async readAll() {
     const models = await Util.listModels(db, 'devices_all', 'device:', DeviceModel, 'device')
+    await Promise.all(models.map(model => model.readSubdevices()))
+    return models
+  }
+
+  /**
+   * Read list of devices
+   * @param  {number[]} devices - devices UUIDs list
+   * @return {Promise<DeviceModel[]>}       promise with read models array
+   */
+  static async readList(devices) {
+    const models = await Util.readModels(db, devices.map(uuid => `device:${uuid}`), DeviceModel, 'device')
     await Promise.all(models.map(model => model.readSubdevices()))
     return models
   }
@@ -124,7 +180,7 @@ class DeviceModel {
     if (data) {
       this.data_ = data
       if (data.subdevices) {
-        if (typeof data.subdevices === 'Object') {
+        if (Array.isArray(data.subdevices)) {
           this.subdevices_ = data.subdevices.map(subdev => new SubdeviceModel(subdev, data.uuid))
         }
         delete this.data_.subdevices
@@ -175,8 +231,50 @@ class DeviceModel {
    */
   get access_point() { return this.data_.access_point }
 
+  /**
+   * Create device in db
+   * @details Not replicated. Method caled only on controllers data synchronization
+   * @return {Promise} empty promise on success
+   */
+  create() {
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('device/create.lua')
+      if (sha) {
+        db.evalsha(sha, 2, this.uuid, this.controller, JSON.stringify(this.json()), (err, res) => {
+          if (err) { return reject(new Error(`Error creating device with address ${this.address}, as ${this.uuid}: ${err}`)) }
+
+          if (res === 'ok') {
+            resolve()
+          } else {
+            reject(new RequestError(409, `Device with UUID ${this.uuid} already exists`))
+          }
+        })
+      } else {
+        reject(new Error(`'device/create.lua' script not present in db`))
+      }
+    })
+  }
+
+  /**
+   * Read subdevices data
+   * @return {Promise<SubdeviceModel[]>} promise with array of subdevices
+   */
   async readSubdevices() {
     this.subdevices_ = await SubdeviceModel.readAll(this.data_.uuid)
+  }
+
+  /**
+   * Set device data replication revision
+   * @param {number|string} revision - device revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('device:' + this.uuid, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to device ${this.device}: ${err.message}`)) }
+        resolve()
+      })
+    })
   }
 
   /**
@@ -194,6 +292,8 @@ class DeviceModel {
       return Promise.reject(new RequestError(400, `Can change only "name" parameter for subdevices`))
     }
 
+    this.data_.rev_id = parseInt(this.data_.rev_id, 10) + 1
+
     const subdevs = data.subdevices.map(subdev => new SubdeviceModel(subdev, data.uuid))
     for (let sub of this.subdevices_) {
       const found = subdevs.find(item => item.address === sub.address)
@@ -207,10 +307,14 @@ class DeviceModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('device/update.lua')
       if (sha) {
-        replica.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), JSON.stringify(data.subdevices), (err, res) => {
+        const dataStr = JSON.stringify(this.data_)
+        const subdevStr = JSON.stringify(data.subdevices)
+        db.evalsha(sha, 1, this.uuid, dataStr, subdevStr, (err, res) => {
           if (err) { reject(new Error(`Error executing delete script for device ${this.uuid}: ${err}`)); return }
 
           if (res) {
+            replicator.replicate('device/update.lua', [this.uuid], [dataStr, subdevStr])
+              .catch(err => log.error(`Error replicating 'device/update.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(404, `Device ${this.uuid} does not exist`))
@@ -230,11 +334,13 @@ class DeviceModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('device/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 2, this.uuid, config.serial, (err, res) => {
+        db.evalsha(sha, 1, this.uuid, (err, res) => {
           if (err) { reject(new Error(`Error executing delete script for device ${this.uuid}: ${err}`)); return }
 
           if (res) {
             configurator.sendRequest({ type: 'RELOAD HAL DEVICE LIST' })
+            replicator.replicate('device/delete.lua', [this.uuid, config.serial], [])
+              .catch(err => log.error(`Error replicating 'device/delete.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(404, `Device ${this.uuid} does not exist`))
@@ -260,6 +366,8 @@ class DeviceModel {
     this.subdevices_.forEach(subdev => {
       ret.subdevices.push(subdev.json())
     })
+
+    delete ret.rev_id
 
     return ret
   }

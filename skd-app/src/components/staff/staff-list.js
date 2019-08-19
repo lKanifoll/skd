@@ -10,7 +10,6 @@ class StaffList {
     this.staff_ = StaffModel.getLoaded()
     this.profiles_ = []
     this.search_ = { surname: '', name: '', second_name: '' }
-    this.staffTable_ = m('div', { id: 'staff-table' })
     this.allChecked_ = false
     this.tableProps_ = []
     this.status_ = new Status()
@@ -29,6 +28,7 @@ class StaffList {
 
   oncreate() {
     m.mount(document.getElementById('staff_list_status'), this.status_)
+    document.getElementById('surname').focus()
 
     AccessProfileModel.loadAll()
       .then(profiles => {
@@ -44,7 +44,7 @@ class StaffList {
       })
   }
 
-  startSearch() {
+  onStartSearch() {
     this.status_.clear()
 
     this.staff_ = []
@@ -71,26 +71,13 @@ class StaffList {
       })
   }
 
-  deleteEmployee(employee) {
-    this.status_.clear()
-    employee.delete()
-      .then(() => {
-        this.success = `Пользователь ${employee.full_name} успешно удалён`
-      })
-      .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Ошибка во время удаления пользователя: ${err.message}`
-      })
-    this.staff_ = StaffModel.getLoaded()
-  }
-
   getProfileName(profileUuid) {
     if (!profileUuid) { return m('span', 'не назначен') }
     const found = this.profiles_.find(profile => { return profile.uuid === profileUuid })
     if (found) { return m('span.text-success', found.name) } else { return m('span.text-danger', 'не существует') }
   }
 
-  deleteSelected() {
+  onDeleteSelected() {
     if (this.allChecked_) {
       StaffModel.clearLoaded()
     }
@@ -111,7 +98,7 @@ class StaffList {
     return m('staff_table', [
       m('.form-inline.mb-2', [
         m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-success', { onclick: () => m.route.set('/staff/add') }, m('i.fa.fa-plus'))),
-        m('.form-group', m('button.btn.btn-sm.btn-outline-danger', { onclick: () => { this.deleteSelected() } }, m('i.fa.fa-trash')))
+        m('.form-group', m('button.btn.btn-sm.btn-outline-danger', { onclick: () => { this.onDeleteSelected() } }, m('i.fa.fa-trash')))
       ]),
       m('table.table.table-hover.table-sm', [
         m('thead.thead-dark', m('tr', [
@@ -151,14 +138,6 @@ class StaffList {
     ])
   }
 
-  createSearchBtn() {
-    return m('button.btn.btn-outline-success.mb-2', {
-      type: 'button',
-      id: 'search_button',
-      onclick: () => { this.startSearch() }
-    }, m('i.fa.fa-search'))
-  }
-
   createSnsSearch() {
     return [
       m('.col-auto', [
@@ -167,6 +146,7 @@ class StaffList {
           type: 'search',
           id: 'surname',
           placeholder: 'Фамилия',
+          autofocus: true,
           value: this.search_.surname,
           oninput: m.withAttr('value', value => { this.search_.surname = value })
         })
@@ -190,7 +170,11 @@ class StaffList {
           oninput: m.withAttr('value', value => { this.search_.second_name = value })
         })
       ]),
-      m('.col-auto', this.createSearchBtn())
+      // Search button
+      m('.col-auto', m('button.btn.btn-outline-success.mb-2', {
+        type: 'submit',
+        id: 'search_button',
+      }, m('i.fa.fa-search')))
     ]
   }
 
@@ -199,7 +183,9 @@ class StaffList {
       m('#staff_list_status'),
       // Staff search form
       m('.navbar.bg-light.mb-4', [
-        m('.form-row.mt-2', this.createSnsSearch())
+        m('form.form-row.mt-2', {
+          onsubmit: event => { event.preventDefault(); this.onStartSearch(); return false }
+        }, this.createSnsSearch())
       ]),
       // Found staff table
       this.createStaffTable()

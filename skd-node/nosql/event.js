@@ -9,18 +9,16 @@ const intel = require('intel')
 const config = require('config')
 const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.EVENT')
 const db = redis.createClient(config.redis_journal)
-const replica = redis.createClient(config.redis_replica)
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })
-replica.on('error', err => { log.error(`Redis replica error: ${err}`) })
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
-  replica.quit()
 })
 
 /**
@@ -28,12 +26,30 @@ process.on('SkdClose', () => {
  * @alias EventModel
  */
 class EventModel {
+
+  /**
+   * Read all events UUIDs
+   * @return {Promise<string[]>} events UUIDs
+   */
+  static readAllIds() {
+    return Util.zlist(db, `${this.TYPE}`)
+  }
+
   /**
    * Read all events from db
    * @return {Promise<EventModel[]>} promise with all events
    */
   static readAll() {
-    return Util.scanModels(db, `${this.TYPE}_event:`, this, 'event')
+    return Util.scanModels(db, `${this.TYPE}_event:`, this, `${this.TYPE} event`)
+  }
+
+  /**
+   * Read events list
+   * @param  {string[]} events - events UUIDs list
+   * @return {Promise<EventModel[]>}       promise with read models array
+   */
+  static readList(events) {
+    return Util.readModels(db, events.map(uuid => `${this.TYPE}_event:${uuid}`), this, `${this.TYPE} event`)
   }
 
   /**
@@ -66,6 +82,26 @@ class EventModel {
   }
 
   /**
+   * Record event data to db, throws error if event already exists
+   * @param  {object} event - event data depending on event type
+   * @return {Promise}       empty promise on success
+   */
+  static create(event) {
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('event/create.lua')
+      if (sha) {
+        db.evalsha(sha, 1, event.uuid, this.TYPE, JSON.stringify(event), (err, res) => {
+          if (err) { return reject(new Error(`Error recording ${this.TYPE} event ${this.uuid}: ${err.message}`)) }
+          if (!res) { return reject(new Error(`Event ${this.TYPE} event ${this.uuid} already exists`)) }
+          resolve()
+        })
+      } else {
+        reject(new Error(`'event/create.lua' sha1 was not found`))
+      }
+    })
+  }
+
+  /**
    * Delete events by time interval
    * @param  {number} from - UTC unix timestamp in milliseconds to search from (inclusive)
    * @param  {number} to   - UTC unix timestamp in milliseconds to search to (inclusive)
@@ -86,9 +122,11 @@ class EventModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('event/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 1, uuid, this.TYPE, (err, res) => {
+        db.evalsha(sha, 1, uuid, this.TYPE, (err, res) => {
           if (err) { reject(new Error(`Error deleting ${this.TYPE} event ${uuid}: ${err}`)); return }
           if (res) {
+            replicator.replicate('event/delete.lua', [uuid], [this.TYPE])
+              .catch(err => log.error(`Error replicating 'event/delete.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(404, `${this.TYPE} event ${uuid} does not exist exists`))

@@ -29,6 +29,7 @@ export default class DeviceSearch {
     this.selectedRow_ = null
     this.found_ = []
     this.devices_ = []
+    this.controller_ = ''
 
     this.status_ = new Status()
 
@@ -177,10 +178,7 @@ export default class DeviceSearch {
     m.mount(document.getElementById('device_search_status'), this.status_)
     document.body.addEventListener('click', this.onClick_)
 
-    this.startPolling()
-
     // Get controller info
-    let controller
     m.request({
       method: 'GET',
       url: '/api/v1/info',
@@ -188,11 +186,12 @@ export default class DeviceSearch {
       extract: Util.extractor
     })
       .then(info => {
-        controller = info.serial
+        this.controller_ = info.serial
         return DeviceModel.loadAll()
       })
       .then(devices => {
-        this.devices_ = devices.filter(device => device.controller === controller)
+        this.devices_ = devices.filter(device => device.controller === this.controller_)
+        this.startPolling()
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -273,7 +272,7 @@ export default class DeviceSearch {
       .then(devices => {
         this.found_ = devices.map(device => {
           const model = new DeviceModel(device)
-          model.name = model.name || `Устройство ${device.address}`
+          model.name = model.name || `${this.controller_}: устройство ${device.address}`
           model.subdevices.forEach(sub => sub.name = sub.name || `${sub.type} ${sub.address}`)
           return model
         })
@@ -317,7 +316,7 @@ export default class DeviceSearch {
 
   onAddDevice(device) {
     if (!device.name) {
-      device.name = `Устройство ${device.address}`
+      device.name = `${this.controller_}: Устройство ${device.address}`
     }
     device.subdevices.forEach(sub => {
       if (!sub.name) {

@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- CREATE EVENT LUA REDIS EXTENSION                                        --
+-- CREATE EVENT LUA REDIS EXTENSION                                           --
 --------------------------------------------------------------------------------
 -- Checks event for existance and if it does not exist - creates new
 -- KEYS[1] - event UUID

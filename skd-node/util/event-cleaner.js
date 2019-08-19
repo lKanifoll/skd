@@ -6,9 +6,12 @@
 
 const intel = require('intel')
 const path = require('path')
-const AuditEvent = require(path.join(__dirname, '../nosql/audit-event'))
+const redis = require('redis')
+const config = require('config')
+const LuaLoader = require(path.join(__dirname, './lua-loader'))
 
-const log = intel.getLogger('SERVER.EVENT_CLEANER')
+const log = intel.getLogger('REST.EVENT_CLEANER')
+const maxSize = config.max_db_size_mb * 1024 * 1024
 
 /**
  * @class EventCleaner implements old events cleanup mechanism
@@ -18,17 +21,27 @@ class EventCleaner {
   constructor() {
     /** Timer id */
     this.timer_ = null
+    this.db_ = null
   }
 
   /**
    * Setup event cleanup scheduler
    */
   armCleanupTimer() {
+    this.db_ = redis.createClient(config.redis_main)
+    this.db_.on('error', err => log.error(`Redis error: ${err}`))
+
     if (this.timer_ !== null) {
       clearInterval(this.timer_)
     }
 
-    this.timer_ = setInterval(() => { this.cleanupEvents() }, 3600000)
+    this.timer_ = setInterval(async () => {
+      try {
+        await this.cleanupEvents()
+      } catch (err) {
+        log.error(`Error cleaning up events: ${err.message}`)
+      }
+    }, 600000)
   }
 
   /**
@@ -39,22 +52,59 @@ class EventCleaner {
       clearInterval(this.timer_)
       this.timer_ = null
     }
+    if (this.db_) {
+      this.db_.quit()
+      this.db_ = null
+    }
+  }
+
+  /**
+   * Get database size
+   * @return {Promise<number>} promise with db size
+   */
+  getDbSize() {
+    return new Promise((resolve, reject) => {
+      this.db_.info('memory', (err, res) => {
+        if (err) { return reject(new Error(`Error reading used memory size from db: ${err}`)) }
+
+        const start = res.indexOf('used_memory:') + 12
+        const end = res.indexOf('\r\n', start)
+        const num = res.substr(start, end - start)
+        const size = parseInt(num, 10)
+
+        if (Number.isNaN(size)) {
+          return reject(new Error(`Error parsing "${num}" as number`))
+        }
+
+        resolve(size)
+      })
+    })
   }
 
   /**
    * Asynchronously cleanup old events
    */
-  cleanupEvents() {
-    log.info('Cleaning old events')
-    const to = new Date()
-    to.setMonth(to.getMonth() - 2)
-    AuditEvent.deleteByTimeInterval(0, to.getTime())
-      .then(count => {
-        log.info(`Successfully deleted ${count} events older than ${to.toLocaleString()}`)
+  async cleanupEvents() {
+    for(;;) {
+      // Check memory size
+      const size = await this.getDbSize()
+      if (size < maxSize) { return }
+
+      log.info(`Db reached size ${size} bytes (max size ${maxSize} bytes). Cleaning old events`)
+
+      const sha = LuaLoader.getScriptSha('event/cleanup.lua')
+      if (!sha) { throw `Script "/event/cleanup.lua" not loaded!` }
+
+      const count = await new Promise((resolve, reject) => {
+        this.db_.evalsha(sha, 1, config.events_cleanup_count, (err, res) => {
+          if (err) { return reject(new Error(`Error executing cleanup script: ${err}`)) }
+          resolve(res)
+        })
       })
-      .catch(err => {
-        log.error(`Error deleting events older than ${to.toLocaleString()}: ${err.message}`)
-      })
+      log.info(`Successfully deleted ${count} events`)
+
+      if (parseInt(count, 10) === 0) { return }
+    }
   }
 }
 

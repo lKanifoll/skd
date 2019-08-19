@@ -17,7 +17,7 @@ const passport = require('passport')
 const JwtStrategy = require('passport-jwt').Strategy
 const ExtractJwt = require('passport-jwt').ExtractJwt
 
-require('events').EventEmitter.defaultMaxListeners = 30
+require('events').EventEmitter.defaultMaxListeners = 50
 
 // Import routes
 const staff = require(path.join(__dirname, 'routes/api/staff'))
@@ -43,10 +43,12 @@ const certificate_api = require(path.join(__dirname, 'routes/api/certificate'))
 const extend_session = require(path.join(__dirname, 'routes/api/extend_session'))
 const controller_search = require(path.join(__dirname, 'routes/api/controller_search'))
 const share_vpn = require(path.join(__dirname, 'routes/api/share_vpn'))
+const vpn = require(path.join(__dirname, 'routes/api/vpn'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
 const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
+const replicator = require(path.join(__dirname, './util/replicator'))
 const SwaggerGenerator = require(path.join(__dirname, './util/swagger-generator'))
 const RequestError = require(path.join(__dirname, './util/request-error'))
 const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
@@ -113,7 +115,6 @@ passport.use(new JwtStrategy({
   AuthUserModel.findById(jwtPayload.login)
     .then(user => {
       if (user) {
-        // log.verbose(`Successfully authorized as ${jwtPayload.login}`)
         return done(null, user)
       }
 
@@ -186,6 +187,7 @@ async function startServer() {
     app.use('/api/v1/certificate', AuthCheck.user_check, certificate_api)
     app.use('/api/v1/controller_search', AuthCheck.admin_check, controller_search)
     app.use('/api/v1/share_vpn', AuthCheck.admin_check, share_vpn)
+    app.use('/api/v1/vpn', AuthCheck.admin_check, vpn)
 
     // Error handling
     app.use((err, _req, res, _next) => {
@@ -201,6 +203,7 @@ async function startServer() {
       Object.keys(loaded).forEach(item => {
         log.debug(`${item} -> ${loaded[item]}`)
       })
+      replicator.init()
     } catch (err) {
       log.error(`Error loading LUA scripts to Redis: ${err.message}`)
     }
@@ -249,6 +252,9 @@ async function startServer() {
       eventCleaner.disarmCleanupTimer()
       process.emit('SkdClose')
       log.info(`Closing server`)
+      if (process.env.NODE_ENV !== 'test') {
+        process.exit()        
+      }
     })
 
     process.on('CloseSkd', () => {

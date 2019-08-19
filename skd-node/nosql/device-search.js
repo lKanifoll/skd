@@ -5,17 +5,15 @@ const path = require('path')
 const Util = require(path.join(__dirname, 'util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.DEVICE_SEARCH')
 const db = redis.createClient(config.redis_search)
-const replica = redis.createClient(config.redis_replica)
 db.on('error', err => { log.error(`Redis search db error: ${err}`) })
-replica.on('error', err => { log.error(`Redis replica db error: ${err}`) })
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
-  replica.quit()
 })
 
 class SubdeviceModel {
@@ -88,10 +86,13 @@ class DeviceSearchModel {
 
           if (res[0] === 'ok') {
             // Save device to main db
-            replica.evalsha(createSha, 2, device.uuid, config.serial, res[1], (err, res) => {
+            const dataStr = res[1]
+            db.evalsha(createSha, 2, device.uuid, config.serial, dataStr, (err, res) => {
               if (err) { reject(new Error(`Error adding device with address ${device.address}, as ${device.uuid}: ${err}`)); return }
 
               if (res === 'ok') {
+                replicator.replicate('device/create.lua', [device.uuid, config.serial], [dataStr])
+                  .catch(err => log.error(`Error replicating 'device/create.lua': ${err.message}`))
                 resolve()
               } else {
                 reject(new RequestError(409, `Device with UUID ${device.uuid} already exists`))

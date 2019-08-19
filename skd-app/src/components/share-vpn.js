@@ -8,9 +8,10 @@ export default class ShareVpn {
   constructor() {
     this.connString_ = ''
     this.status_ = new Status()
-    this.connStatus_ = 'DISCONNECTED'
+    this.connStatus_ = ''
     this.connError_ = ''
     this.timer_ = null
+    this.connecting_ = false
   }
 
   oninit() {
@@ -19,6 +20,7 @@ export default class ShareVpn {
 
   oncreate() {
     m.mount(document.getElementById('share_vpn_status'), this.status_)
+    this.checkStatus()
   }
 
   onremove() {
@@ -44,7 +46,7 @@ export default class ShareVpn {
         }
 
         if (this.connStatus_ === 'CONNECTED') {
-          this.status_.success = 'Контроллер успешно подключён к VPN сети'
+          if (this.connecting_ == true) { this.status_.success = 'Контроллер успешно подключён к кластеру' }
           clearInterval(this.timer_)
           this.timer_ = null
           m.redraw()
@@ -60,7 +62,7 @@ export default class ShareVpn {
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/share_vpn/' + this.connString_ }) }
-        this.status_.error = `Ошибка при запросе статуса подключения к VPN: ${err.message}`
+        this.status_.error = `Ошибка при запросе статуса подключения к кластеру: ${err.message}`
         m.redraw()
       })
   }
@@ -75,13 +77,12 @@ export default class ShareVpn {
       extract: Util.extractor
     })
       .then(() => {
+        this.connecting_ = true
         this.timer_ = setInterval(() => this.checkStatus(), 2000)
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/share_vpn/' + this.connString_ }) }
-        err.status === 409 ?
-          this.status_.error = `Ошибка при подключении к VPN: Контроллер уже подключён к сети` :
-          this.status_.error = `Ошибка при подключении к VPN: ${err.message}`
+        this.status_.error = `Ошибка при подключении к кластеру: ${err.message}`
         this.connStatus_ = 'DISCONNECTED'
         m.redraw()
       })
@@ -92,10 +93,14 @@ export default class ShareVpn {
       m('#share_vpn_status'),
       this.connStatus_ === 'CONNECTING' ?
         m('button.btn.btn-block.btn-outline-warning', { disabled: true }, m('.spinner-grow')) :
-        m('button.btn.btn-block.btn-outline-warning', {
-          onclick: () => { this.onConnectToVpn() },
-          disabled: this.connStatus_ !== 'DISCONNECTED'
-        }, 'Подключиться к VPN сети')
+        [
+          this.connStatus_ !== 'DISCONNECTED' && !this.connecting_ ?
+          m('.alert.alert-warning', { role: 'alert' }, 'Контроллер уже находится в кластере! Вы уверены что хотите продолжить?') : null,
+          m('button.btn.btn-block.btn-outline-warning', {
+            onclick: () => { this.onConnectToVpn() },
+            disabled: this.connStatus_ === ''
+          }, 'Подключиться к кластеру')
+        ]
     ])
   }
 }

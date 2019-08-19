@@ -15,18 +15,16 @@ const yaml = require('js-yaml')
 const AccessTokenModel = require(path.join(__dirname, './access-token'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const db = redis.createClient(config.redis_main)
-const replica = redis.createClient(config.redis_replica)
 const log = intel.getLogger('REST.MODEL.STAFF')
 
 db.on('error', err => log.error(`Redis error: ${err}`))
-replica.on('error', err => { log.error(`Redis replication server error: ${err}`) })
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
-  replica.quit()
 })
 
 let props = {}
@@ -67,6 +65,14 @@ class StaffModel {
      return Util.countModels(db, 'staff_all')
    }
 
+   /**
+    * Get all staff ids
+    * @return {Promise<string[]>} - UUIDs list
+    */
+   static readAllIds() {
+     return Util.readModelList(db, 'staff_all')
+   }
+
   /**
    * Get all staff from database.
    * Scans for staff, then gets fields for every employee in found staff
@@ -74,11 +80,19 @@ class StaffModel {
    */
   static async readAll() {
     const staff = await Util.listModels(db, 'staff_all', 'staff:', StaffModel, 'employee')
-    const promises = staff.map(employee => {
-      return employee.readAccessToken()
-    })
-    await Promise.all(promises)
+    await Promise.all(staff.map(employee => employee.readAccessToken()))
     return staff
+  }
+
+  /**
+   * Read staff list
+   * @param  {string[]} staff - staff UUIDs list
+   * @return {Promise<StaffModel[]>}       promise with read models array
+   */
+  static async readList(staff) {
+    const models = await Util.readModels(db, staff.map(uuid => `staff:${uuid}`), StaffModel, 'employee')
+    await Promise.all(models.map(employee => employee.readAccessToken()))
+    return models
   }
 
   /**
@@ -216,11 +230,26 @@ class StaffModel {
   }
 
   /**
+   * Set data replication revision
+   * @param {number|string} revision - employee revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('staff:' + this.uuid, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to employee ${this.uuid}: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
+
+  /**
    * Read access profile from db
    * @return {Promise} empty promise
    */
   async readAccessToken() {
     this.token_ = await Util.readModel(db, `token:${this.uuid}`, AccessTokenModel, 'access token')
+    this.data_.rev_id = this.token_.rev_id
   }
 
   /**
@@ -254,11 +283,15 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff/create.lua')
       if (sha) {
-        replica.evalsha(sha, 2, this.uuid, this.name_search_key,
-                        JSON.stringify(this.data_), JSON.stringify(this.token_.json()), (err, res) => {
+        const dataStr = JSON.stringify(this.data_)
+        const tokenStr = JSON.stringify(this.token_.json())
+        db.evalsha(sha, 2, this.uuid, this.name_search_key,
+                        dataStr, tokenStr, (err, res) => {
           if (err) { reject(new Error(`Error creating employee ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
+              replicator.replicate('staff/create.lua', [this.uuid, this.name_search_key], [dataStr, tokenStr])
+                .catch(err => log.error(`Error sending 'staff/create.lua' command for replication: ${err.message}`))
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -300,13 +333,20 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff/update.lua')
       if (sha) {
-        replica.evalsha(sha, 3, this.uuid, this.name_search_key,
-                        update.name_search_key, JSON.stringify(this.token_.cards),
-                        JSON.stringify(update.data_), JSON.stringify(update.token_.json()), (err, res) => {
+        update.token_.rev_id = this.token_.rev_id + 1
+        const tokenCardsStr = JSON.stringify(this.token_.cards)
+        const tokenStr = JSON.stringify(update.token_.json())
+        const updateStr = JSON.stringify(update.data_)
+
+        db.evalsha(sha, 3, this.uuid, this.name_search_key,
+                        update.name_search_key, tokenCardsStr,
+                        updateStr, tokenStr, (err, res) => {
           if (err) { reject(new Error(`Error updating employee ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
               this.token_.update(update.token_)
+              replicator.replicate('staff/update.lua', [this.uuid, this.name_search_key, update.name_search_key], [tokenCardsStr, updateStr, tokenStr])
+                .catch(err => log.error(`Error sending 'staff/update.lua' for replication: ${err.message}`))
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -329,9 +369,11 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff/delete.lua')
       if (sha) {
-        replica.evalsha(sha, 2, this.uuid, this.name_search_key, (err, res) => {
+        db.evalsha(sha, 2, this.uuid, this.name_search_key, (err, res) => {
           if (err) { reject(new Error(`Error deleting employee ${this.uuid}: ${err}`)); return }
           if (res) {
+            replicator.replicate('staff/delete.lua', [this.uuid, this.name_search_key], [])
+              .catch(err => log.error(`Error sending 'staff/delete.lua' command for replication: ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(404, `Employee ${this.uuid} does not exist exists`))
@@ -358,6 +400,8 @@ class StaffModel {
     Object.keys(token).forEach(key => {
       ret[key] = token[key]
     })
+
+    delete ret.rev_id
 
     return ret
   }

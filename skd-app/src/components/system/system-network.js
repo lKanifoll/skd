@@ -55,12 +55,12 @@ export default class AdminNetwork {
 
   validate() {
     let valid = true
-    if (!this.validateIp(this.config_.address)) {
+    if (!this.config_.address || !this.validateIp(this.config_.address)) {
       document.getElementById('ip_input').classList.add('is-invalid')
       valid = false
     }
 
-    if (!this.validateNetmask(this.config_.netmask)) {
+    if (!this.config_.netmask || !this.validateNetmask(this.config_.netmask)) {
       document.getElementById('netmask_input').classList.add('is-invalid')
       valid = false
     }
@@ -125,7 +125,10 @@ export default class AdminNetwork {
   view() {
     return m('.container', [
       m('#admin_network_status'),
-      m('.card', { style: 'max-width: 720px'}, [
+      m('form.card', {
+        style: 'max-width: 720px',
+        onsubmit: () => { this.setConfig(); return false }
+      }, [
         m('.card-header', [ m('span.h5', 'Сетевые настройки'), m('button.btn.btn-outline-dark.btn-sm.float-right', {
           onclick: () => { this.loadConfig() }
         }, m('i.fa.fa-refresh')) ]),
@@ -262,7 +265,7 @@ export default class AdminNetwork {
           ]),
         ]),
 
-        m('.card-footer', m('button.btn.btn-outline-dark#set_btn', { onclick: () => { this.setConfig() } }, 'Установить'))
+        m('.card-footer', m('button.btn.btn-outline-dark#set_btn', { type: 'submit' }, 'Установить'))
       ])
     ])
   }
