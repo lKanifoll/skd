@@ -15,7 +15,8 @@ import SchedulesView from './views/schedules'
 import SchedulesCreateView from './views/schedules-create'
 import ScheduleView from './views/schedule'
 import AdminView from './views/admin'
-import SystemView from './views/system'
+import ControllerView from './views/controller'
+import SkdView from './views/skd'
 import HomePageView from './views/home-page'
 import ShareVpnView from './views/share-vpn'
 
@@ -33,8 +34,10 @@ m.route(document.body, '/', {
   '/schedules': SchedulesView,
   '/schedules/create': SchedulesCreateView,
   '/schedules/:uuid': ScheduleView,
-  '/system': SystemView,
-  '/system/:submenu': SystemView,
+  '/controller': ControllerView,
+  '/controller/:submenu': ControllerView,
+  '/skd': SkdView,
+  '/skd/:submenu': SkdView,
   '/admin': AdminView,
   '/admin/:submenu': AdminView,
   '/admin/schedules/:uuid': AdminView,

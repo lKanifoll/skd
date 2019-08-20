@@ -304,6 +304,7 @@ class AbstractAccessPoint {
 
     return m('.mt-2', [
       m('button.btn.btn-link.btn-block.text-dark', {
+        type: 'button',
         id: `#${this.point_.uuid}_ext_collapse_ctl`,
         'data-toggle': 'collapse',
         'data-target': `#${this.point_.uuid}_ext_collapse`,
@@ -317,6 +318,7 @@ class AbstractAccessPoint {
           const paramValue = this.point_.getExtParam(dsc.name)
           return m('.input-group.mt-1', { access_points_table: true }, [
             m('.input-group-prepend', m('button.btn.btn-outline-danger', {
+              type: 'button',
               onclick: () => {
                 this.point_.removeExtParam(dsc.name)
                 this.unusedExtParams_.push(dsc)
@@ -350,6 +352,7 @@ class AbstractAccessPoint {
         // Unused ext parameters select
         m('.input-group.mt-2', [
           m('.input-group-prepend', m('button.btn.btn-outline-success', {
+            type: 'button',
             onclick: () => {
               if (this.selectedExtParam_) {
                 const param = this.unusedExtParams_.find(item => item.name === this.selectedExtParam_)
