@@ -10,6 +10,7 @@ import SystemFirmwareUpdate from '../components/system/system-firmware-update'
 import SystemOsdpUpdate from '../components/system/system-osdp-update'
 import SystemCertificate from '../components/system/system-certificate'
 import SystemLog from '../components/system/system-log'
+import SystemSync from '../components/system/system-sync'
 
 const menus = [
   { path: 'info', name: 'О системе' },
@@ -18,7 +19,8 @@ const menus = [
   { path: 'device_search', name: 'Поиск устройств' },
   { path: 'firmware_update', name: 'Обновление' },
   { path: 'certificate', name: 'SSL сертификаты' },
-  { path: 'log', name: 'Системный журнал' }
+  { path: 'log', name: 'Системный журнал' },
+  { path: 'sync', name: 'Синхронизация данных' }
 ]
 
 export default class ControllerConfigView {
@@ -54,6 +56,10 @@ export default class ControllerConfigView {
         submenu = m('div', m(SystemVpn), m('br'), m(SystemControllerSearch))
         path = 'controller_search'
         break
+      case 'sync':
+        submenu = m('.container', m(SystemSync))
+        path = 'sync'
+        break;
       default: submenu = m(SystemInfo); path = 'info'
     }
 

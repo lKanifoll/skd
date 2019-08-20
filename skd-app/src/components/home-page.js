@@ -76,7 +76,7 @@ export default class HomePage {
             this.failureSubs_.map((sub, idx) => {
               return m('tr', [
                 m('th', { scope: 'row' }, idx + 1),
-                m('td', m('a', { href: '/system/device_list', oncreate: m.route.link }, sub.device.name)),
+                m('td', m('a', { href: '/skd/device_list', oncreate: m.route.link }, sub.device.name)),
                 m('td', sub.name),
                 m('td.text-danger', sub.error_status)
               ])

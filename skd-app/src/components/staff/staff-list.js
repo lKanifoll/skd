@@ -97,8 +97,8 @@ class StaffList {
   createStaffTable() {
     return m('staff_table', [
       m('.form-inline.mb-2', [
-        m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-success', { onclick: () => m.route.set('/staff/add') }, m('i.fa.fa-plus'))),
-        m('.form-group', m('button.btn.btn-sm.btn-outline-danger', { onclick: () => { this.onDeleteSelected() } }, m('i.fa.fa-trash')))
+        m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-success', { type: 'button', onclick: () => m.route.set('/staff/add') }, m('i.fa.fa-plus'))),
+        m('.form-group', m('button.btn.btn-sm.btn-outline-danger', { type: 'button', onclick: () => { this.onDeleteSelected() } }, m('i.fa.fa-trash')))
       ]),
       m('table.table.table-hover.table-sm', [
         m('thead.thead-dark', m('tr', [

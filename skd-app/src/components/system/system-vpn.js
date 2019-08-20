@@ -234,9 +234,7 @@ export default class SystemVpn {
 
   createSlaveButtons() {
     if (this.slaveStage_ === 'STOPPED') {
-      return m('button.btn.btn-sm.btn-outline-primary', {
-        onclick: () => { this.onSlaveSyncData() }
-      }, 'Разрешить синхронизацию')
+      return null
     } else {
       return m('button.btn.btn-sm.btn-outline-danger', {
         onclick: () => { this.onSlaveSyncStop() }

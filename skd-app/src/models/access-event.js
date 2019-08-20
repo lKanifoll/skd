@@ -219,7 +219,7 @@ class AccessEventModel {
     }
   }
   /** @type {object} */
-  get href() { return m(`a[href=/access_points]`, { oncreate: m.route.link }, this.access_point_name) }
+  get href() { return m(`a[href=/skd/access_points]`, { oncreate: m.route.link }, this.access_point_name) }
   /** @type {object} */
   get staff_link() {
     return m(`a[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name)

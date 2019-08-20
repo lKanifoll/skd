@@ -204,7 +204,7 @@ export default class Employee {
     return valid
   }
 
-  saveEmployee() {
+  onSaveEmployee() {
     this.status_.clear()
     if (!this.validate()) { return }
     this.employee_.save()
@@ -240,7 +240,7 @@ export default class Employee {
       })
   }
 
-  detachCard(card) {
+  onDetachCard(card) {
     this.status_.clear()
     this.employee_.removeCard(card)
     this.employee_.save()
@@ -320,7 +320,9 @@ export default class Employee {
   }
 
   createEmployeeView() {
-    return m('employee', [
+    return m('form', {
+      onsubmit: event => { event.preventDefault(); this.onSaveEmployee() }
+    }, [
       m('#staff_edit_status_container'),
       this.props_.map(prop => this.createPropInput(prop)),
       m('.input-group.mb-2#select_access_profile_container'),
@@ -350,14 +352,19 @@ export default class Employee {
         m(''),
 
       // Control buttons
-      m('button.btn.btn-outline-success.mr-2', { onclick: () => { this.saveEmployee() } }, 'Сохранить'),
-      m('button.btn.btn-outline-danger', { 'data-toggle': 'modal', 'data-target': '#deleteDialog', onclick: () => {
-        this.deleteDialog_ = m(ConfirmDialog, {
-          question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
-          on_confirm_cb: () => { this.confirmDelete() },
-          id: 'deleteDialog'
-        })
-      } }, 'Удалить сотрудника'),
+      m('button.btn.btn-outline-success.mr-2', { type: 'submit' }, 'Сохранить'),
+      m('button.btn.btn-outline-danger', {
+        type: 'button',
+        'data-toggle': 'modal',
+        'data-target': '#deleteDialog',
+        onclick: () => {
+          this.deleteDialog_ = m(ConfirmDialog, {
+            question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
+            on_confirm_cb: () => { this.confirmDelete() },
+            id: 'deleteDialog'
+          })
+        }
+      }, 'Удалить сотрудника'),
     ])
   }
 
@@ -391,21 +398,20 @@ export default class Employee {
         this.myCards_.map(card => {
           return m('li', { key: `card#${card.code}`, class: 'list-group-item' },
             m(`a[href=/cards/${card.code}]`, { class: 'align-middle', oncreate: m.route.link }, card.description),
-            m('button', { class: 'btn btn-outline-danger btn-sm float-right', onclick: () => { this.detachCard(card) } }, m('i.fa.fa-trash'))
+            m('button.btn.btn-outline-danger.btn-sm.float-right', { type: 'button', onclick: () => { this.onDetachCard(card) } }, m('i.fa.fa-trash'))
           )
         })
       ]),
       m('.input-group', [
         m('.input-group-prepend', [
-          m('button', {
-            class: 'btn btn-outline-success',
+          m('button.btn.btn-outline-success', {
             type: 'button',
             onclick: () => {
               if (this.selectedCard_) {
                 this.employee_.addCard(this.selectedCard_)
                 this.selectedCard_.user_uuid = this.employee_.uuid
                 this.freeCards_ = this.freeCards_.filter(card => !this.employee_.hasCard(card.code))
-                this.saveEmployee()
+                this.onSaveEmployee()
               }
             }
           }, m('i.fa.fa-plus')),
