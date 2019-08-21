@@ -7,6 +7,7 @@ import AccessPointsFactory from '../models/access-point/access-points-factory'
 import AccessEventModel from '../models/access-event'
 import DeviceModel from '../models/device'
 import EventsCarousel from './events-carousel'
+import AuthService from '../services/auth'
 
 export default class HomePage {
   constructor() {
@@ -14,6 +15,12 @@ export default class HomePage {
     this.pointsChart_ = null
     this.accessChart_ = null
     this.failureSubs_ = []
+  }
+
+  oninit() {
+    if (AuthService.role === 'user') {
+      m.route.set('/journal')
+    }
   }
 
   oncreate() {
@@ -29,7 +36,11 @@ export default class HomePage {
           this.createAccessChart(events)
           this.createLastAccess(events)
         }
-        return DeviceModel.loadAll()
+        if (AuthService.role === 'admin') {
+          return DeviceModel.loadAll()
+        } else {
+          return []
+        }
       })
       .then(devices => {
         this.failureSubs_ = []

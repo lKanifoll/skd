@@ -29,6 +29,5 @@ end
 
 redis.call('hmset', key, unpack(args))
 redis.call('rpush', 'directories_all', name)
-redis.call('sort', 'directories_all', 'alpha', 'store', 'directories_all')
 
 return 'ok'

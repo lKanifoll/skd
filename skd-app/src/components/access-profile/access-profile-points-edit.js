@@ -1,73 +1,70 @@
 'use strict'
 import m from 'mithril'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import SelectByName from '../select-by-name'
 import ScheduleModel from '../../models/schedule'
 
 export default class AccessProfilePointsEdit {
   constructor(vnode) {
+    this.points_ = []
+    this.addedPoints_ = []
+    this.notAddedPoints_ = []
+    this.selectedPointUuid_ = null
+    this.mPointsSchedules_ = {}
+    this.init(vnode)
+  }
+
+  init(vnode) {
+    this.schedules_ = vnode.attrs.schedules
+    this.points_ = vnode.attrs.access_points || []
     this.addedPointsSchedules_ = vnode.attrs.added_points_schedules
     this.onErrorCallback_ = vnode.attrs.on_error_callback
     this.onAddedPointsChangeCallback_ = vnode.attrs.on_added_points_change_callback
+
     this.addedPoints_ = []
-    this.points_ = []
-    this.selectedPointUuid_ = null
+    this.notAddedPoints_ = []
+    this.points_.forEach(point => {
+      const found = this.addedPointsSchedules_.find(ap => ap.uuid === point.uuid)
+      if (found) {
+        this.mPointsSchedules_[point.uuid] = found.schedule_uuid
+        this.addedPoints_.push(point)
+      } else {
+        this.notAddedPoints_.push(point)
+      }
+    })
+    if (this.notAddedPoints_.length) {
+      this.selectedPointUuid_ = this.notAddedPoints_[0].uuid
+    }
   }
 
-  oncreate() {
-    AccessPointsFactory.loadAll()
-      .then(points => {
-        this.points_ = points
-        this.points_ = this.points_.filter(point => {
-          const found = this.addedPointsSchedules_.find(ap => ap.uuid === point.uuid)
-          if (found) {
-            point.schedule_uuid = found.schedule_uuid
-            this.addedPoints_.push(point)
-            return false
-          } else {
-            return true
-          }
-        })
-        if (this.points_.length) {
-          this.selectedPointUuid_ = this.points_[0].uuid
-        }
-      })
-      .catch(err => {
-        if (err.status_ === 401) { return m.route.set('/login') }
-        this.onErrorCallback_(`Ошибка при загрузке точек прохода: ${err.message}`)
-      })
+  onupdate(vnode) {
+    if (this.schedules_ !== vnode.attrs.schedules) {
+      this.init(vnode)
+    }
   }
 
   addAccessPoint() {
     if (this.selectedPointUuid_) {
-      this.points_ = this.points_.filter(point => {
-        if (point.uuid !== this.selectedPointUuid_) {
-          return true
-        } else {
-          this.addedPoints_.push(point)
-          return false
-        }
-      })
-      if (this.points_.length) {
-        this.selectedPointUuid_ = this.points_[0].uuid
+      const point = this.notAddedPoints_.find(item => item.uuid === this.selectedPointUuid_)
+      this.mPointsSchedules_[this.selectedPointUuid_] = ''
+      this.notAddedPoints_ = this.notAddedPoints_.filter(item => item.uuid !== this.selectedPointUuid_)
+      this.addedPoints_.push(point)
+      if (this.notAddedPoints_.length) {
+        this.selectedPointUuid_ = this.notAddedPoints_[0].uuid
+      } else {
+        this.selectedPointUuid_ = null
       }
 
-      this.onAddedPointsChangeCallback_(this.addedPoints_)
+      this.onAddedPointsChangeCallback_(this.mPointsSchedules_)
     }
   }
 
   removeAccessPoint(point) {
-    this.addedPoints_ = this.addedPoints_.filter(item => {
-      if (item.uuid !== point.uuid) {
-        return true
-      } else {
-        this.points_.push(point)
-        return false
-      }
-    })
-    this.selectedPointUuid_ = this.points_[0].uuid
+    delete this.mPointsSchedules_[point.uuid]
+    this.addedPoints_ = this.addedPoints_.filter(item => item.uuid !== point.uuid)
+    this.notAddedPoints_.push(point)
+    this.selectedPointUuid_ = this.notAddedPoints_[0].uuid
 
-    this.onAddedPointsChangeCallback_(this.addedPoints_)
+    this.onAddedPointsChangeCallback_(this.mPointsSchedules_)
   }
 
   view() {
@@ -77,21 +74,24 @@ export default class AccessProfilePointsEdit {
           return m('.list-group-item', { key: point.uuid }, [
             m('.input-group', [
               m('button.btn.btn-outline-danger.mr-3', {
+                type: 'button',
                 onclick: () => { this.removeAccessPoint(point) }
               }, m('i.fa.fa-trash')),
               m(SelectByName, {
                 Model: ScheduleModel,
+                models: this.schedules_,
                 empty_option: 'Доступ круглосуточно',
                 on_select_cb: schedule => {
                   if (schedule) {
-                    point.schedule_uuid = schedule.uuid
+                    this.mPointsSchedules_[point.uuid] = schedule.uuid
                   } else {
-                    point.schedule_uuid = ''
+                    this.mPointsSchedules_[point.uuid] = ''
                   }
-                  this.onAddedPointsChangeCallback_(this.addedPoints_)
+                  this.onAddedPointsChangeCallback_(this.mPointsSchedules_)
                 },
                 on_error_cb: err => { this.error = err.message },
-                selected_uuid: point.schedule_uuid ? point.schedule_uuid : '',
+                selected_uuid: this.mPointsSchedules_[point.uuid] ? this.mPointsSchedules_[point.uuid] : '',
+                invalid_feedback: 'Установлено несуществующее расписание',
                 label: `${point.name}`
               })
             ]), // input-group
@@ -99,20 +99,20 @@ export default class AccessProfilePointsEdit {
         }),
 
         // Add access point
-        this.points_.length ?
+        this.notAddedPoints_.length ?
           m('.list-group-item', [
             m('.input-group.my-2', [
               m('.input-group-prepend', [
-                m('button.btn.btn-outline-success', { type: 'button',onclick: () => { this.addAccessPoint() } }, m('i.fa.fa-plus'))
+                m('button.btn.btn-outline-success', { type: 'button', onclick: () => { this.addAccessPoint() } }, m('i.fa.fa-plus'))
               ]),
               m('select.custom-select', {
                 id: 'profile_points',
                 oninput: m.withAttr('value', value => { this.selectedPointUuid_ = value })
               }, [
-                this.points_.map(point => {
+                this.notAddedPoints_.map(point => {
                   return m('option', {
                     key: point.uuid,
-                    selcted: this.selectedPointUuid_ ? point.uuid === this.selectedPointUuid_ : false,
+                    selected: this.selectedPointUuid_ ? point.uuid === this.selectedPointUuid_ : false,
                     value: point.uuid
                   }, point.name)
                 })

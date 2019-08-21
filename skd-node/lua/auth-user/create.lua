@@ -34,6 +34,5 @@ end
 
 redis.call('hmset', key, unpack(args))
 redis.call('rpush', 'auth_users_all', login)
-redis.call('sort', 'auth_users_all', 'alpha', 'store', 'auth_users_all')
 
 return 'ok'

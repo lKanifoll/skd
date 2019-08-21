@@ -45,6 +45,5 @@ for k, v in pairs(params) do
 end
 redis.call('hmset', key, unpack(args))
 redis.call('rpush', 'access_profiles_all', uuid)
-redis.call('sort', 'access_profiles_all', 'alpha', 'store', 'access_profiles_all')
 
 return 'ok'

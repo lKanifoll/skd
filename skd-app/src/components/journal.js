@@ -73,6 +73,8 @@ export default class Journal {
   oncreate() {
     if (!AuthService.token) { return m.route.set('/login') }
 
+    document.getElementById('search_btn').focus()
+
     document.body.addEventListener('click', this.onClick_)
     const element = document.getElementById('journal_status_container')
     if (element) { m.mount(element, this.status_) }
@@ -313,7 +315,7 @@ export default class Journal {
     return m('journal', [
       m('#journal_status_container'),
       m('.navbar.bg-light.mb-4.align-middle', [
-        m('form.form-inline', [
+        m('form.form-inline', { onsubmit: event => { event.preventDefault(); this.searchForEvents() } }, [
           this.flags_.map(flag => {
             return m('.custom-control.custom-switch.my-1.mr-4', [
               m('input', {
@@ -334,13 +336,14 @@ export default class Journal {
               m('input.form-control', {
                 type: 'text',
                 disabled: this.buttonsDisabled_ || this.searchDisabled_,
-                value: this.from_.toFormat('DDD hh:mm', { locale: 'ru' }),
+                value: this.from_.toFormat('DDD HH:mm', { locale: 'ru' }),
                 oninput: event => { event.stopPropagation() },
                 'data-toggle': 'dropdown',
                 'aria-expanded': false,
                 readonly: true
               }),
               m('.dropdown-menu.py-0', {
+                type: 'button',
                 onclick: event => event.stopPropagation(),
               }, m(DateTimePicker, {
                 date_time: this.from_,
@@ -360,13 +363,14 @@ export default class Journal {
               m('input.form-control', {
                 type: 'text',
                 disabled: this.buttonsDisabled_ || this.searchDisabled_,
-                value: this.to_.toFormat('DDD hh:mm', { locale: 'ru' }),
+                value: this.to_.toFormat('DDD HH:mm', { locale: 'ru' }),
                 oninput: event => { event.stopPropagation() },
                 'data-toggle': 'dropdown',
                 'aria-expanded': false,
                 readonly: true
               }),
               m('.dropdown-menu.py-0', {
+                type: 'button',
                 onclick: event => event.stopPropagation()
               }, [
                 m(DateTimePicker, {
@@ -383,9 +387,8 @@ export default class Journal {
 
           // Control buttons
           m('button#search_btn.btn.btn-outline-primary.mr-2.my-2', {
-            type: 'button',
+            type: 'submit',
             disabled: this.buttonsDisabled_ || this.searchDisabled_,
-            onclick: () => { this.searchForEvents() }
           }, m('i.fa.fa-search')),
           m('button#delete_btn.btn.btn-outline-danger.my-2.mr-4', {
             type: 'button',

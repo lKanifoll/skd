@@ -15,7 +15,7 @@ const adminMenus = [
 
 const managerMenus = [
   { path: 'staff', name: 'Персонал' },
-  { path: 'card', name: 'Карты' },
+  { path: 'cards', name: 'Карты' },
   { path: 'journal', name: 'Журнал событий' },
   { path: 'admin', name: 'Администрирование доступа' },
   { path: 'skd', name: 'Настройки СКД' },

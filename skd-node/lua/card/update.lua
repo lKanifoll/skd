@@ -14,7 +14,8 @@ local cardKey = 'card:'..code
 
 redis.call('select', 0)
 local replica = ARGV[2] == 'r'
-if not replica and redis.call('exists', cardKey) == 0 then return nil end
+local exists = redis.call('exists', cardKey) == 1
+if not replica and not exists then return nil end
 
 local params = cjson.decode(ARGV[1])
 
@@ -36,8 +37,7 @@ end
 
 params.user_uuid = redis.call('hget', cardKey, 'user_uuid')
 
-if replica then
-  redis.call('lrem', 'cards_all', 1, code)
+if replica and not exists then
   redis.call('rpush', 'cards_all', code)
 end
 

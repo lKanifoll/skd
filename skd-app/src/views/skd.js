@@ -9,15 +9,26 @@ import SystemVpn from '../components/system/system-vpn'
 import AdminDirectories from '../components/admin/admin-directories'
 import AdminStaffProps from '../components/admin/admin-staff-pops'
 import AccessPointList from '../components/access-point/access-point-list'
+import AuthService from '../services/auth'
 
-const menus = [
-  { path: 'directories', name: 'Справочники' },
-  { path: 'staff_properties', name: 'Поля персонала' },
-  { path: 'access_points', name: 'Точки прохода' },
-  { path: 'device_list', name: 'Устройства' },
-  { path: 'auth_users', name: 'Профили входа' },
-  { path: 'controller_search', name: 'Управление кластером' },
-]
+let menus = []
+
+if (AuthService.role === 'admin') {
+  menus = [
+    { path: 'directories', name: 'Справочники' },
+    { path: 'staff_properties', name: 'Поля персонала' },
+    { path: 'access_points', name: 'Точки прохода' },
+    { path: 'device_list', name: 'Устройства' },
+    { path: 'auth_users', name: 'Профили входа' },
+    { path: 'controller_search', name: 'Управление кластером' },
+  ]
+} else {
+  menus = [
+    { path: 'directories', name: 'Справочники' },
+    { path: 'staff_properties', name: 'Поля персонала' },
+  ]
+}
+
 
 export default class SkdView {
   view() {

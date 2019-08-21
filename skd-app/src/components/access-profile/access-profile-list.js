@@ -82,6 +82,7 @@ export default class AccessProfileList {
         }
 
         this.createNewProfileCard()
+        m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
@@ -95,6 +96,7 @@ export default class AccessProfileList {
       m('#profile_list_status_container'),
       this.profiles_.map(profile => m(AccessProfileEdit, {
         profile: profile,
+        access_points: this.points_,
         schedules: this.schedules_,
         on_saved_cb: () => { this.createProfileTagList(profile) },
         on_deleted_cb: () => { this.profiles_ = this.profiles_.filter(item => item.uuid === profile.uuid); m.redraw() }
