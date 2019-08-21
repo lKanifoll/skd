@@ -89,13 +89,22 @@ class AbstractAccessPoint {
       ok = false
     }
 
-    if (this.point_.open_sensor && this.openSensors_.find(sensor => sensor.id === this.poin_.open_sensor) === undefined) {
+    if (this.point_.open_sensor && this.openSensors_.find(sensor => sensor.id === this.point_.open_sensor) === undefined) {
       ok = false
     }
 
     if (this.point_.remote_button && this.buttons_.find(button => button.id === this.point_.remote_button) === undefined) {
       ok = false
     }
+
+    // Validate ext parameters
+    this.usedExtParams_.forEach(dsc => {
+      if (dsc.type === 'integer' && Number.isNaN(parseInt(this.point_.getExtParam(dsc.name), 10))) {
+        document.getElementById('ext_param_' + dsc.name).classList.add('is-invalid')
+        jquery(`#${this.point_.uuid}_ext_collapse`).collapse('show')
+        ok = false
+      }
+    })
 
     return ok
   }
@@ -329,6 +338,7 @@ class AbstractAccessPoint {
             dsc.type === 'boolean' ?
               // Select
               m('select.custom-select', {
+                id: 'ext_param_' + dsc.name,
                 value: paramValue,
                 oninput: m.withAttr('value', value => { this.point_.setExtParam(dsc.name, value === 'true'); m.redraw() })
               }, [
@@ -337,15 +347,21 @@ class AbstractAccessPoint {
               ]):
               // Or input
               m('input.form-control', {
+                id: 'ext_param_' + dsc.name,
                 value: paramValue,
                 type: 'text',
-                oninput: m.withAttr('value', value => {
+                oninput: event => {
+                  let value = event.target.value
                   switch (dsc.type) {
-                    case 'integer': value = parseInt(value, 10); break
+                    case 'integer':
+                      value = parseInt(value, 10)
+                      if (Number.isNaN(value)) { value = '' }
+                      break
                     case 'boolean': value = !!value; break
                   }
                   this.point_.setExtParam(dsc.name, value)
-                })
+                  event.target.classList.remove('is-invalid')
+                }
               }, paramValue)
           ])
         }),
