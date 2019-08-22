@@ -15,11 +15,14 @@
 #include <jsoncpp/json/json.h>
 #include <mosquittopp.h>
 
+#include <netinet/tcp.h>
+
 #include <atomic>
 #include <functional>
 #include <string>
 
 #include <cstdio>
+#include <cstring>
 
 //-------------------------------------------------------------------------------------------------
 namespace Mqtt
@@ -70,6 +73,7 @@ public:
     Message(ml::debug, "mqtt on_connect\n");
     if (rc == 0)
     {
+      SetSocketSettings();
       IsConnected = true;
       if (OnConnectCallback)
         OnConnectCallback();
@@ -105,6 +109,17 @@ public:
   void on_subscribe(int mid, int qos_count, const int* granted_qos) override
   {
     Message(ml::debug, "mqtt on_subscribe\n");
+  }
+
+  void SetSocketSettings()
+  {
+    size_t ssoValue;
+
+    ssoValue = 1;
+    if (setsockopt(socket(), SOL_TCP, TCP_NODELAY, &ssoValue, sizeof(ssoValue)))
+    {
+      Message(ml::error, "ERROR: setsocketopt(), TCP_NODELAY %s\n", strerror(errno));
+    }
   }
 
 public:
