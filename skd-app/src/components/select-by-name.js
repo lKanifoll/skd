@@ -22,7 +22,7 @@ export default class SelectByName {
   }
 
   onupdate(vnode) {
-    if (this.Model_ !== vnode.attrs.Model || this.items_ !== vnode.attrs.models) {
+    if (this.Model_ !== vnode.attrs.Model || (vnode.attrs.models && this.items_ !== vnode.attrs.models)) {
       this.init(vnode)
     }
   }
