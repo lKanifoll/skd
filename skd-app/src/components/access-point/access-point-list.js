@@ -67,7 +67,6 @@ export default class AccessPointList {
     this.readers_ = []
     this.inputs_ = []
     this.locks_ = []
-    this.open_sensors_ = []
     devices.forEach(device => {
       device.subdevices.forEach(subdev => {
         switch (subdev.type) {
@@ -199,9 +198,8 @@ export default class AccessPointList {
                 }, m(point.VIEW_CLASS, {
                   access_point: point,
                   readers: this.readers_,
-                  buttons: this.inputs_,
+                  inputs: this.inputs_,
                   locks: this.locks_,
-                  open_sensors: this.inputs_,
                   ext_params: this.apExtParams_,
                   save_callback: () => { this.getFloorsAndBuildings(); m.redraw() },
                   delete_callback: point => { this.onAccessPointDelete(point) },
@@ -250,10 +248,9 @@ export default class AccessPointList {
                 on_created_cb: () => { this.onAccessPointCreated(); m.redraw() },
                 access_point: this.newPoint_,
                 readers: this.readers_,
-                buttons: this.inputs_,
+                inputs: this.inputs_,
                 locks: this.locks_,
-                ext_params: this.apExtParams_,
-                open_sensors: this.inputs_,
+                ext_params: this.apExtParams_
               })) :
               m('th.text-center', { scope: 'row', colspan: 9 }, 'Создать новую')
           ])
@@ -269,9 +266,8 @@ export default class AccessPointList {
           m(point.VIEW_CLASS, {
             access_point: point,
             readers: this.readers_,
-            buttons: this.inputs_,
+            inputs: this.inputs_,
             locks: this.locks_,
-            open_sensors: this.inputs_,
             ext_params: this.apExtParams_,
             delete_callback: point => { this.onAccessPointDelete(point) },
           })
@@ -282,10 +278,9 @@ export default class AccessPointList {
         on_created_cb: () => { this.onAccessPointCreated() },
         access_point: this.newPoint_,
         readers: this.readers_,
-        buttons: this.inputs_,
+        inputs: this.inputs_,
         locks: this.locks_,
-        ext_params: this.apExtParams_,
-        open_sensors: this.inputs_,
+        ext_params: this.apExtParams_
       }))
     ]
   }

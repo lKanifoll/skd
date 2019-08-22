@@ -29,7 +29,7 @@ const testDevice1 = {
     access_point: '',
 
   }, {
-    name: 'button 0x2',
+    name: 'reader 0x2',
     address: '0x2',
     type: 'reader',
     access_point: ''
@@ -37,6 +37,16 @@ const testDevice1 = {
     name: 'lock 0x3',
     address: '0x3',
     type: 'lock',
+    access_point: ''
+  }, {
+    name: 'button 0x4',
+    address: '0x4',
+    type: 'input',
+    access_point: ''
+  }, {
+    name: 'open sensor 0x5',
+    address: '0x5',
+    type: 'input',
     access_point: ''
   }]
 }
@@ -57,6 +67,18 @@ const testDevice2 = {
       name: 'lock 0x2',
       address: '0x2',
       type: 'lock',
+      access_point: ''
+    },
+    {
+      name: 'button 0x3',
+      address: '0x4',
+      type: 'input',
+      access_point: ''
+    },
+    {
+      name: 'open sensor 0x4',
+      address: '0x4',
+      type: 'input',
       access_point: ''
     }
  ]
@@ -91,7 +113,7 @@ const updateDoublePoint = {
   side_a_apb: false,
   side_b_apb: true,
   lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
-  open_sensor: ''
+  open_sensor: `${testDevice2.uuid}:${testDevice2.subdevices[3].address}`
 }
 
 const testSinglePoint = {
@@ -104,7 +126,7 @@ const testSinglePoint = {
   reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
   button: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
   lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
-  open_sensor: ''
+  open_sensor: `${testDevice1.uuid}:${testDevice1.subdevices[4].address}`
 }
 
 const updateSinglePoint = {

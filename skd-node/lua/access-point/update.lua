@@ -38,14 +38,16 @@ local function getDevicesList()
       redis.call('hget', key, 'side_a_reader'),
       redis.call('hget', key, 'side_b_reader'),
       redis.call('hget', key, 'lock'),
-      redis.call('hget', key, 'open_sensor')
+      redis.call('hget', key, 'open_sensor'),
+      redis.call('hget', key, 'remote_button')
     }
   elseif type == 'single' then
     devices = {
       redis.call('hget', key, 'reader'),
       redis.call('hget', key, 'button'),
       redis.call('hget', key, 'lock'),
-      redis.call('hget', key, 'open_sensor')
+      redis.call('hget', key, 'open_sensor'),
+      redis.call('hget', key, 'remote_button')
     }
   else
     devices = {
@@ -54,7 +56,8 @@ local function getDevicesList()
       redis.call('hget', key, 'side_a_lock'),
       redis.call('hget', key, 'side_b_lock'),
       redis.call('hget', key, 'side_a_open_sensor'),
-      redis.call('hget', key, 'side_b_open_sensor')
+      redis.call('hget', key, 'side_b_open_sensor'),
+      redis.call('hget', key, 'remote_button')
     }
   end
 

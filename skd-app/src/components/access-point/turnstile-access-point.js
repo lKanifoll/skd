@@ -39,11 +39,11 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       return false
     }
 
-    if (his.point_.side_a_open_sensor && this.openSensors_.find(sensor => sensor.id === this.point_.side_a_open_sensor) === undefined) {
+    if (this.point_.side_a_open_senlsor && this.inputs_.find(input => input.id === this.point_.side_a_open_sensor) === undefined) {
       return false
     }
 
-    if (his.point_.side_b_open_sensor && this.openSensors_.find(sensor => sensor.id === this.point_.side_b_open_sensor) === undefined) {
+    if (this.point_.side_b_open_sensor && this.inputs_.find(input => input.id === this.point_.side_b_open_sensor) === undefined) {
       return false
     }
 
@@ -133,7 +133,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
             }, reader.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
+        m('.invalid-feedback', 'Назначенное устройство не существует или занято, выберите другое!')
       ]),
 
       // Lock
@@ -158,24 +158,28 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
             }, lock.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
+        m('.invalid-feedback', 'Назначенное устройство не существует или занято, выберите другое!')
       ]),
 
       // Open sensor
       m('.input-group', [
         m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
         m('select.custom-select', {
-          class: this.point_.side_a_open_sensor && this.openSensors_.find(sensor => sensor.id === this.point_.side_a_open_sensor) === undefined ? 'is-invalid' : '',
+          class: this.point_.side_a_open_sensor && this.inputs_.find(input => input.id === this.point_.side_a_open_sensor) === undefined ? 'is-invalid' : '',
           value: this.point_.side_a_open_sensor,
           oninput: m.withAttr('value', value => {
             this.point_.side_a_open_sensor = value
+            // Remove collisions with other sensor and remote button
             if (value && this.point_.side_b_open_sensor === value) {
-              this.point.side_b_open_sensor = ''
+              this.point_.side_b_open_sensor = ''
+            }
+            if (value && this.point_.remote_button === value) {
+              this.point_.remote_button = ''
             }
           })
         }, [
           m('option', { value: '', selected: this.point_.side_a_open_sensor === '' }, ''),
-          this.openSensors_.map(sensor => {
+          this.inputs_.map(sensor => {
             return m('option', {
               key: sensor.id,
               value: sensor.id,
@@ -183,7 +187,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
             }, sensor.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
+        m('.invalid-feedback', 'Назначенное устройство не существует или занято, выберите другое!')
       ]),
 
       m('h6.card-title.mt-3', 'Сторона B'),
@@ -263,7 +267,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
             }, reader.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
+        m('.invalid-feedback', 'Назначенное устройство не существует или занято, выберите другое!')
       ]),
 
       // Lock
@@ -288,32 +292,36 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
             }, lock.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
+        m('.invalid-feedback', 'Назначенное устройство не существует или занято, выберите другое!')
       ]),
 
       // Open sensor
       m('.input-group', [
         m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
         m('select.custom-select', {
-          class: this.point_.side_b_open_sensor && this.openSensors_.find(sensor => sensor.id === this.point_.side_b_open_sensor) === undefined ? 'is-invalid' : '',
+          class: this.point_.side_b_open_sensor && this.inputs_.find(input => input.id === this.point_.side_b_open_sensor) === undefined ? 'is-invalid' : '',
           value: this.point_.side_b_open_sensor,
           oninput: m.withAttr('value', value => {
             this.point_.side_b_open_sensor = value
+            // Remove collisions with other sensor and remote button
             if (value && this.point_.side_a_open_sensor === value) {
-              this.point.side_a_open_sensor = ''
+              this.point_.side_a_open_sensor = ''
+            }
+            if (value && this.point_.remote_button === value) {
+              this.point_.remote_button = ''
             }
           })
         }, [
           m('option', { value: '', selected: this.point_.side_b_open_sensor === '' }, ''),
-          this.openSensors_.map(sensor => {
+          this.inputs_.map(input => {
             return m('option', {
-              key: sensor.id,
-              value: sensor.id,
-              selected: this.point_.side_b_open_sensor === sensor.id
-            }, sensor.description)
+              key: input.id,
+              value: input.id,
+              selected: this.point_.side_b_open_sensor === input.id
+            }, input.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
+        m('.invalid-feedback', 'Назначенное устройство не существует или занято, выберите другое!')
       ])
     ])
   }

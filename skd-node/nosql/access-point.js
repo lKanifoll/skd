@@ -189,10 +189,10 @@ class AccessPointModel {
     const data = this.data_
     switch (this.data_.type) {
       case 'single':
-        devices.push(data.reader, data.button, data.lock, data.open_sensor)
+        devices.push(data.reader, data.button, data.lock, data.open_sensor, data.remote_button)
         break
       case 'double':
-        devices.push(data.side_a_reader, data.side_b_reader, data.lock, data.open_sensor)
+        devices.push(data.side_a_reader, data.side_b_reader, data.lock, data.open_sensor, data.remote_button)
         break
       case 'turnstile':
         devices.push(data.side_a_reader,data.side_b_reader, data.side_a_lock, data.side_b_lock,

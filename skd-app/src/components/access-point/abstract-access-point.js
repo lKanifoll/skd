@@ -31,6 +31,8 @@ class AbstractAccessPoint {
 
     this.status_ = new Status()
     this.selectedExtParam_ = ''
+
+    this.controller_ = ''
   }
 
   oninit(vnode) {
@@ -43,9 +45,8 @@ class AbstractAccessPoint {
     const checkDevice = dev => dev.access_point === '' || dev.access_point === this.point_.uuid
 
     this.readers_ = vnode.attrs.readers.filter(checkDevice)
-    this.buttons_ = vnode.attrs.buttons.filter(checkDevice)
+    this.inputs_ = vnode.attrs.inputs.filter(checkDevice)
     this.locks_ = vnode.attrs.locks.filter(checkDevice)
-    this.openSensors_ = vnode.attrs.open_sensors.filter(checkDevice)
 
     this.extParams_ = vnode.attrs.ext_params
     this.usedExtParams_ = this.point_.getUsedExtParams(this.extParams_)
@@ -89,11 +90,11 @@ class AbstractAccessPoint {
       ok = false
     }
 
-    if (this.point_.open_sensor && this.openSensors_.find(sensor => sensor.id === this.point_.open_sensor) === undefined) {
+    if (this.point_.open_sensor && this.inputs_.find(sensor => sensor.id === this.point_.open_sensor) === undefined) {
       ok = false
     }
 
-    if (this.point_.remote_button && this.buttons_.find(button => button.id === this.point_.remote_button) === undefined) {
+    if (this.point_.remote_button && this.inputs_.find(button => button.id === this.point_.remote_button) === undefined) {
       ok = false
     }
 
@@ -193,22 +194,35 @@ class AbstractAccessPoint {
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', 'Кнопка удалённого открытия')),
       m('select.custom-select', {
-        class: this.point_.remote_button && this.buttons_.find(button => button.id === this.point_.remote_button) === undefined ? 'is-invalid' : '',
+        class: this.point_.remote_button && this.inputs_.find(input => input.id === this.point_.remote_button) === undefined ? 'is-invalid' : '',
         value: this.point_.remote_button,
         oninput: m.withAttr('value', value => {
-          this.point_.remote_button = this.buttons_.find(button => button.id === value).id
+          this.point_.remote_button = value
+          // Remove collisions with button and open sensors
+          if (this.point_.button && this.point_.button === this.point_.remote_button) {
+            this.point_.button = ''
+          }
+          if (this.point_.open_sensor && this.point_.open_sensor === this.point_.remote_button) {
+            this.point_.open_sensor = ''
+          }
+          if (this.point_.side_a_open_sensor && this.point_.side_a_open_sensor === this.point_.remote_button) {
+            this.point_.side_a_open_sensor = ''
+          }
+          if (this.point_.side_b_open_sensor && this.point_.side_b_open_sensor === this.point_.remote_button) {
+            this.point_.side_b_open_sensor = ''
+          }
         })
       }, [
         m('option', { value: '', selected: this.point_.remote_button === '' }, ''),
-        this.buttons_.map(button => {
+        this.inputs_.map(input => {
           return m('option', {
-            key: button.id,
-            value: button.id,
-            selected: button.id === this.point_.remote_button.id
-          }, button.description)
+            key: input.id,
+            value: input.id,
+            selected: input.id === this.point_.remote_button.id
+          }, input.description)
         })
       ]),
-      m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
+      m('.invalid-feedback', 'Назначенное устройство не существует или занято, выберите другое!')
     ])
   }
 
@@ -231,27 +245,36 @@ class AbstractAccessPoint {
             }, lock.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
+        m('.invalid-feedback', 'Назначенное устройство не существует или занято, выберите другое!')
       ]),
 
       // Open sensor
       m('.input-group', [
         m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
         m('select.custom-select', {
-          class: this.point_.open_sensor && this.openSensors_.find(sensor => sensor.id === this.point_.open_sensor) === undefined ? 'is-invalid' : '',
+          class: this.point_.open_sensor && this.inputs_.find(input => input.id === this.point_.open_sensor) === undefined ? 'is-invalid' : '',
           value: this.point_.open_sensor,
-          oninput: m.withAttr('value', value => this.point_.open_sensor = value)
+          oninput: m.withAttr('value', value => {
+            this.point_.open_sensor = value
+            // Remove collisions with button and remote button
+            if (this.point_.remote_button && value === this.point_.remote_button) {
+              this.point_.remote_button = ''
+            }
+            if (this.point_.button && value === this.point_.button) {
+              this.point_.button = ''
+            }
+          })
         }, [
           m('option', { value: '', selected: this.point_.open_sensor === '' }, ''),
-          this.openSensors_.map(sensor => {
+          this.inputs_.map(input => {
             return m('option', {
-              key: sensor.id,
-              value: sensor.id,
-              selected: this.point_.open_sensor === sensor.id
-            }, sensor.description)
+              key: input.id,
+              value: input.id,
+              selected: this.point_.open_sensor === input.id
+            }, input.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
+        m('.invalid-feedback', 'Назначенное устройство не существует или занято, выберите другое!')
       ])
     ])
   }
