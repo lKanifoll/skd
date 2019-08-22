@@ -229,7 +229,7 @@ export default class DeviceList {
               class: 'form-control',
               id: `${subdev.id}.type`,
               readonly: true,
-              value: subdev.type
+              value: subdev.type_name
             })),
             m('.col-lg.mb-1', m('input.form-control', {
               type: 'text',

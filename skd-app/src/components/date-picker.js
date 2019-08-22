@@ -33,7 +33,8 @@ export default class DateTimePicker {
           scope: 'row',
           class: (cursor.month === this.dt_.month ? 'font-weight-bold' : '') +
                  (cursor.weekday === 6 || cursor.weekday === 7 ? ' text-danger' : '') +
-                 (cursor.day === this.dt_.day && cursor.month === this.dt_.month && cursor.year === this.dt_.year ? ' bg-dark rounded-circle text-white' : ''),
+                 (cursor.day === this.dt_.day && cursor.month === this.dt_.month && cursor.year === this.dt_.year ? ' bg-dark rounded-circle text-white' : '') +
+                 (cursor.equals(DateTime.local().startOf('day')) ? ' bg-primary rounded-circle text-white' : ''),
           onclick: event => {
             this.dt_ = DateTime.fromMillis(parseInt(event.target.getAttribute('timestamp'), 10))
             this.onSelected_(this.dt_)
@@ -60,13 +61,17 @@ export default class DateTimePicker {
         m('.card-header.rounded-0.border-0.text-center.bg-dark.text-white.d-flex.justify-content-between.align-items-center', [
           m('button.btn.btn-dark', { type: 'button', onclick: () => {
             this.dt_ = this.dt_.minus({ months: 1 })
+            this.onSelected_(this.dt_)
           } }, m('i.fa.fa-caret-left')),
           m('h5', this.dt_.toLocaleString({ month: 'long' }), ` ${this.dt_.year}`),
-          m('button.btn.btn-dark', { type: 'button', onclick: () => { this.dt_ = this.dt_.plus({ months: 1 }) } }, m('i.fa.fa-caret-right')),
+          m('button.btn.btn-dark', { type: 'button', onclick: () => {
+            this.dt_ = this.dt_.plus({ months: 1 })
+            this.onSelected_(this.dt_)
+          } }, m('i.fa.fa-caret-right')),
         ]),
         m('.card-body', [
           m('table.table.table-borderless', [
-            m('thead', m('tr', days.map(day => m('th', { scope: 'col' }, day)))),
+            m('thead', m('tr', days.map(day => m('th', day)))),
             m('tbody', rows.map(row => m('tr', row)))
           ])
         ]) // card-body

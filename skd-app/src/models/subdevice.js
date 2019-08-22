@@ -9,6 +9,19 @@
 'use strict'
 
 /**
+ * Get type name
+ * @param  {string} type - subdevice type
+ * @return {string}      type name
+ */
+function typeToName(type) {
+  switch (type) {
+    case 'reader': return 'считыватель'
+    case 'lock': return 'выход'
+    default: return 'вход'
+  }
+}
+
+/**
  * @class SubdeviceModel implements DeviceModel subdevice model
  * @alias SubdeviceModel
  */
@@ -41,6 +54,8 @@ class SubdeviceModel {
   /** @type {string} */
   get type() { return this.data_.type }
   /** @type {string} */
+  get type_name() { return typeToName(this.data_.type) }
+  /** @type {string} */
   get name() { return this.data_.name }
   /** @type {string} */
   get address() { return this.data_.address }
@@ -52,6 +67,8 @@ class SubdeviceModel {
   get error_status() { return this.data_.error_status }
   /** @type {DeviceModel} */
   get device() { return this.device_ }
+  /** @type {string} */
+  get controller() { return this.device_.controller }
 
   /** @type {string} */
   set name(value) { this.data_.name = value }

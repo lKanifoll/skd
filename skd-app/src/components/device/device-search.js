@@ -273,7 +273,7 @@ export default class DeviceSearch {
         this.found_ = devices.map(device => {
           const model = new DeviceModel(device)
           model.name = model.name || `${this.controller_}: устройство ${device.address}`
-          model.subdevices.forEach(sub => sub.name = sub.name || `${sub.type} ${sub.address}`)
+          model.subdevices.forEach(sub => sub.name = sub.name || `${sub.type_name} ${sub.address}`)
           return model
         })
       })

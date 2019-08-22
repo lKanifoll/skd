@@ -85,17 +85,22 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
         m('select.custom-select', {
+          id: this.point_.uuid + '_side_a_reader_select',
           class: this.point_.side_a_reader && this.readers_.find(reader => reader.id === this.point_.side_a_reader) === undefined ? 'is-invalid' : '',
           value: this.point_.side_a_reader,
-          oninput: m.withAttr('value', value => {
+          oninput: event => {
+            const value = event.target.value
+            event.target.classList.remove('is-invalid')
             this.point_.side_a_reader = value
+            this.setControllerFromDevice(value)
             if (value && this.point_.side_b_reader === value) {
               this.point_.side_b_reader = ''
             }
-          })
+          }
         }, [
           m('option', { selected: this.point_.side_a_reader === '',  value: '' }, ''),
           this.readers_.map(reader => {
+            if (this.controller_ && reader.controller !== this.controller_) { return null }
             return m('option', {
               key: reader.id,
               value: reader.id,
@@ -103,7 +108,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
             }, reader.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
+        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
       ]),
 
       // APB
@@ -116,7 +121,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
           m('select.custom-select', {
             value: this.point_.side_a_apb,
             oninput: m.withAttr('value', value => {
-                this.point_.side_a_apb = value === 'true'
+                this.point_.side_a_apb = (value === 'true')
               })
             }, [
               m('option', { value: 'false', selected: !this.point_.side_a_apb }, 'Выключен'),
@@ -136,6 +141,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
           value: this.side_b_terra_,
           oninput: m.withAttr('value', value => {
             this.side_b_terra_ = value
+            this.setControllerFromDevice(value)
             this.point_.side_b_terra = `${value}:${this.side_b_floor_}:${this.side_b_building_}`
             if (this.point_.side_b_terra === '::') { this.point_.side_b_terra = '' }
           })
@@ -169,17 +175,22 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
         m('select.custom-select', {
+          id: this.point_.uuid + '_side_b_reader_select',
           class: this.point_.side_b_reader && this.readers_.find(reader => reader.id === this.point_.side_b_reader) === undefined ? 'is-invalid' : '',
           value: this.point_.side_b_reader,
-          oninput: m.withAttr('value', value => {
+          oninput: event => {
+            const value = event.target.value
+            event.target.classList.remove('is-invalid')
+
             this.point_.side_b_reader = value
             if (value && this.point_.side_b_reader === this.point_.side_a_reader) {
               this.point_.side_a_reader = ''
             }
-          })
+          }
         }, [
           m('option', { selected: this.point_.side_b_reader === '',  value: '' }, ''),
           this.readers_.map(reader => {
+            if (this.controller_ && reader.controller !== this.controller_) { return null }
             return m('option', {
               selected: this.point_.side_b_reader === reader.id,
               value: reader.id,
@@ -187,7 +198,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
             }, reader.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, выберите другое!')
+        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
       ]),
 
       // APB
@@ -199,7 +210,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
         m('select.custom-select', {
           value: this.point_.side_b_apb,
           oninput: m.withAttr('value', value => {
-              this.point_.side_b_apb = value === 'true'
+              this.point_.side_b_apb = (value === 'true')
             })
           }, [
             m('option', { value: 'false', selected: !this.point_.side_b_apb }, 'Выключен'),

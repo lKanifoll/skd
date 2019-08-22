@@ -84,15 +84,19 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
         m('select.custom-select', {
+          id: this.point_.uuid + '_reader_select',
           class: this.point_.reader && this.readers_.find(reader => reader.id === this.point_.reader) === undefined ? 'is-invalid' : '',
           value: this.point_.reader,
-          oninput: m.withAttr('value', value => {
-            const reader = this.readers_.find(reader => reader.id === value)
-            if (reader) { this.point_.reader = reader.id } else { this.point_.reader = '' }
-          })
+          oninput: event => {
+            const value = event.target.value
+            event.target.classList.remove('is-invalid')
+            this.point_.reader = value
+            this.setControllerFromDevice(value)
+          }
         }, [
           m('option', { value: '' }, ''),
           this.readers_.map(reader => {
+            if (this.controller_ && reader.controller !== this.controller_) { return null }
             return m('option', {
               key: reader.id,
               value: reader.id,
@@ -100,17 +104,22 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
             }, reader.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует или занято, выберите другое!')
+        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
       ]),
 
       // Button select
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Кнопка')),
         m('select.custom-select', {
+          id: this.point_.uuid + '_button_select',
           class: this.point_.button && this.inputs_.find(input => input.id === this.point_.button) === undefined ? 'is-invalid' : '',
           value: this.point_.button,
-          oninput: m.withAttr('value', value => {
+          oninput: event => {
+            const value = event.target.value
+            event.target.classList.remove('is-invalid')
+
             this.point_.button = value
+            this.setControllerFromDevice(value)
             // Remove collisions with remote button and open sensor
             if (this.point_.remote_button && this.point_.button === this.point_.remote_button) {
               this.point_.remote_button = ''
@@ -118,10 +127,11 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
             if (this.point_.open_sensor && this.point_.button === this.point_.open_sensor) {
               this.point_.open_sensor = ''
             }
-          })
+          }
         }, [
           m('option', { value: '', selected: this.point_.button === '' }, ''),
           this.inputs_.map(input => {
+            if (this.controller_ && input.controller !== this.controller_) { return null }
             return m('option', {
               key: input.id,
               value: input.id,
@@ -129,7 +139,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
             }, input.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует или занято, выберите другое!')
+        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
       ]),
 
       this.createLockAndSensorInputs(),

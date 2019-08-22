@@ -5,6 +5,9 @@ import AbstractAccessPointModel from '../../models/access-point/abstract-access-
 import ConfirmDialog from '../confirm-dialog'
 import jquery from 'jquery'
 
+const supportedDevices = ['button', 'remote_button', 'lock', 'reader', 'open_sensor', 'side_a_reader', 'side_b_reader',
+                          'side_a_lock', 'side_b_lock', 'side_a_open_sensor', 'side_b_open_sensor']
+
 class AbstractAccessPoint {
   constructor() {
     this.fields_ = [
@@ -39,8 +42,8 @@ class AbstractAccessPoint {
     this.onTypeChanged_ = vnode.attrs.on_type_changed
     this.point_ = vnode.attrs.access_point
     this.onCreated_ = vnode.attrs.on_created_cb
-    this.onDeleted_ = vnode.attrs.delete_callback || (() => {})
-    this.onSave_ = vnode.attrs.save_callback || (() => {})
+    this.onDeleted_ = vnode.attrs.on_delete_callback || (() => {})
+    this.onSave_ = vnode.attrs.on_save_callback
 
     const checkDevice = dev => dev.access_point === '' || dev.access_point === this.point_.uuid
 
@@ -56,6 +59,15 @@ class AbstractAccessPoint {
         this.unusedExtParams_.push(dsc)
       }
     })
+
+    // Setup controller
+    this.controller_ = ''
+    for (let dev of supportedDevices) {
+      const id = this.point_[dev]
+      if (!id) { continue }
+      this.controller_ = this.getControllerByDeviceId(id) || ''
+      if (this.controller_) { break }
+    }
   }
 
   oncreate() {
@@ -63,13 +75,8 @@ class AbstractAccessPoint {
   }
 
   onupdate(vnode) {
-    if (this.point_ !== vnode.attrs.access_point) {
-      m.mount(document.getElementById(`${this.point_.uuid}_status_container`), null)
+    if (this.point_.uuid !== vnode.attrs.access_point.uuid) {
       this.oninit(vnode)
-      const element = document.getElementById(`${this.point_.uuid}_status_container`)
-      if (element) {
-        m.mount(element, this.status_)
-      }
     }
   }
 
@@ -101,13 +108,42 @@ class AbstractAccessPoint {
     // Validate ext parameters
     this.usedExtParams_.forEach(dsc => {
       if (dsc.type === 'integer' && Number.isNaN(parseInt(this.point_.getExtParam(dsc.name), 10))) {
-        document.getElementById('ext_param_' + dsc.name).classList.add('is-invalid')
+        document.getElementById(this.point_.uuid + '_ext_param_' + dsc.name).classList.add('is-invalid')
         jquery(`#${this.point_.uuid}_ext_collapse`).collapse('show')
         ok = false
       }
     })
 
+    // Validate that all device from one controller
+    for (let dev of supportedDevices) {
+      const id = this.point_[dev]
+      if (id && this.controller_ && this.controller_ !== this.getControllerByDeviceId(id)) {
+        document.getElementById(this.point_.uuid + '_' + dev + '_select').classList.add('is-invalid')
+        ok = false
+      }
+    }
+
     return ok
+  }
+
+  setControllerFromDevice(id) {
+    if (!id) {
+      if (supportedDevices.every(dev => !this.point_[dev])) {
+        this.controller_ = ''
+      }
+      return
+    }
+
+    this.controller_ = this.getControllerByDeviceId(id) || ''
+  }
+
+  getControllerByDeviceId(id) {
+    let found = this.readers_.find(reader => reader.id === id)
+    if (!found) { found = this.inputs_.find(input => input.id === id) }
+    if (!found) { found = this.locks_.find(lock => lock.id === id) }
+    if (!found) { return }
+
+    return found.controller
   }
 
   onCreateAccessPoint() {
@@ -126,14 +162,16 @@ class AbstractAccessPoint {
     if (!this.validate()) { return }
 
     this.status_.clear()
+    m.render(document.getElementById('ap_save_btn_' + this.point_.uuid), m('.spinner-grow.spinner-grow-sm'))
     this.point_.save()
       .then(() => {
-        this.status_.success = `Данные успешно сохранены`
+        m.render(document.getElementById('ap_save_btn_' + this.point_.uuid), m('.fa.fa-save'))
         this.onSave_()
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка сохранения данных: ${err.message}`
+        m.render(document.getElementById('ap_save_btn_' + this.point_.uuid), m('.fa.fa-save'))
       })
   }
 
@@ -194,10 +232,15 @@ class AbstractAccessPoint {
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', 'Кнопка удалённого открытия')),
       m('select.custom-select', {
+        id: this.point_.uuid + '_remote_button_select',
         class: this.point_.remote_button && this.inputs_.find(input => input.id === this.point_.remote_button) === undefined ? 'is-invalid' : '',
         value: this.point_.remote_button,
-        oninput: m.withAttr('value', value => {
+        oninput: event => {
+          const value = event.target.value
+          event.target.classList.remove('is-invalid')
+
           this.point_.remote_button = value
+          this.setControllerFromDevice(value)
           // Remove collisions with button and open sensors
           if (this.point_.button && this.point_.button === this.point_.remote_button) {
             this.point_.button = ''
@@ -211,10 +254,11 @@ class AbstractAccessPoint {
           if (this.point_.side_b_open_sensor && this.point_.side_b_open_sensor === this.point_.remote_button) {
             this.point_.side_b_open_sensor = ''
           }
-        })
+        }
       }, [
         m('option', { value: '', selected: this.point_.remote_button === '' }, ''),
         this.inputs_.map(input => {
+          if (this.controller_ && input.controller !== this.controller_) { return null }
           return m('option', {
             key: input.id,
             value: input.id,
@@ -222,7 +266,7 @@ class AbstractAccessPoint {
           }, input.description)
         })
       ]),
-      m('.invalid-feedback', 'Назначенное устройство не существует или занято, выберите другое!')
+      m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
     ])
   }
 
@@ -232,12 +276,19 @@ class AbstractAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Реле замка')),
         m('select.custom-select', {
+          id: this.point_.uuid + '_lock_select',
           class: this.point_.lock && this.locks_.find(lock => lock.id === this.point_.lock) === undefined ? 'is-invalid' : '',
           value: this.point_.lock,
-          oninput: m.withAttr('value', value => this.point_.lock = value)
+          oninput: event => {
+            const value = event.target.value
+            event.target.classList.remove('is-invalid')
+            this.point_.lock = value
+            this.setControllerFromDevice(value)
+          }
         }, [
           m('option', { value: '', selected: this.point_.lock === '' }, ''),
           this.locks_.map(lock => {
+            if (this.controller_ && lock.controller !== this.controller_) { return null }
             return m('option', {
               key: lock.id,
               value: lock.id,
@@ -245,17 +296,22 @@ class AbstractAccessPoint {
             }, lock.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует или занято, выберите другое!')
+        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
       ]),
 
       // Open sensor
       m('.input-group', [
         m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
         m('select.custom-select', {
+          id: this.point_.uuid + '_open_sensor_select',
           class: this.point_.open_sensor && this.inputs_.find(input => input.id === this.point_.open_sensor) === undefined ? 'is-invalid' : '',
           value: this.point_.open_sensor,
-          oninput: m.withAttr('value', value => {
+          oninput: event => {
+            const value = event.target.value
+            event.target.classList.remove('is-invalid')
+
             this.point_.open_sensor = value
+            this.setControllerFromDevice(value)
             // Remove collisions with button and remote button
             if (this.point_.remote_button && value === this.point_.remote_button) {
               this.point_.remote_button = ''
@@ -263,10 +319,11 @@ class AbstractAccessPoint {
             if (this.point_.button && value === this.point_.button) {
               this.point_.button = ''
             }
-          })
+          }
         }, [
           m('option', { value: '', selected: this.point_.open_sensor === '' }, ''),
           this.inputs_.map(input => {
+            if (this.controller_ && input.controller !== this.controller_) { return null }
             return m('option', {
               key: input.id,
               value: input.id,
@@ -274,7 +331,7 @@ class AbstractAccessPoint {
             }, input.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует или занято, выберите другое!')
+        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
       ])
     ])
   }
@@ -284,7 +341,7 @@ class AbstractAccessPoint {
       return m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus'))
     } else {
       return [
-        m('button.btn.btn-outline-dark.mr-1', { type: 'submit' }, m('i.fa.fa-save')),
+        m('button.btn.btn-outline-dark.mr-1', { type: 'submit', id: 'ap_save_btn_' + this.point_.uuid }, m('i.fa.fa-save')),
         m('button.btn.btn-outline-danger', {
           type: 'button',
           'data-toggle': 'modal',
@@ -348,7 +405,7 @@ class AbstractAccessPoint {
         // Used ext parameters
         this.usedExtParams_.map(dsc => {
           const paramValue = this.point_.getExtParam(dsc.name)
-          return m('.input-group.mt-1', { access_points_table: true }, [
+          return m('.input-group.mt-1', { access_points_table: true, key: dsc.name }, [
             m('.input-group-prepend', m('button.btn.btn-outline-danger', {
               type: 'button',
               onclick: () => {
@@ -361,7 +418,7 @@ class AbstractAccessPoint {
             dsc.type === 'boolean' ?
               // Select
               m('select.custom-select', {
-                id: 'ext_param_' + dsc.name,
+                id: this.point_.uuid + '_ext_param_' + dsc.name,
                 value: paramValue,
                 oninput: m.withAttr('value', value => { this.point_.setExtParam(dsc.name, value === 'true'); m.redraw() })
               }, [
@@ -370,7 +427,7 @@ class AbstractAccessPoint {
               ]):
               // Or input
               m('input.form-control', {
-                id: 'ext_param_' + dsc.name,
+                id: this.point_.uuid + '_ext_param_' + dsc.name,
                 value: paramValue,
                 type: 'text',
                 oninput: event => {

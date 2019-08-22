@@ -201,8 +201,8 @@ export default class AccessPointList {
                   inputs: this.inputs_,
                   locks: this.locks_,
                   ext_params: this.apExtParams_,
-                  save_callback: () => { this.getFloorsAndBuildings(); m.redraw() },
-                  delete_callback: point => { this.onAccessPointDelete(point) },
+                  on_save_callback: () => { this.onAccessPointSaved() },
+                  on_delete_callback: point => { this.onAccessPointDelete(point) },
                 }))
               ])
             }
@@ -269,7 +269,8 @@ export default class AccessPointList {
             inputs: this.inputs_,
             locks: this.locks_,
             ext_params: this.apExtParams_,
-            delete_callback: point => { this.onAccessPointDelete(point) },
+            on_delete_callback: point => { this.onAccessPointDelete(point) },
+            on_save_callback: () => { this.onAccessPointSaved() }
           })
         ])
       }),
