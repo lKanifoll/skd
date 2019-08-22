@@ -17,7 +17,8 @@ local key = 'auth_user:'..login
 redis.call('select', 0)
 
 local replica = ARGV[2] == 'r'
-if not replica and redis.call('exists', key) == 0 then return nil end
+local exists = redis.call('exists', key) == 1
+if not replica and not exists then return nil end
 
 local params = cjson.decode(ARGV[1])
 local badUser = params.user ~= '' and redis.call('exists', 'staff:'..params.user) == 0
@@ -52,10 +53,8 @@ for k, v in pairs(params) do
 end
 redis.call('hmset', key, unpack(args))
 
-if replica then
-  redis.call('lrem', 'auth_users_all', 1, login)
+if replica and not exists then
   redis.call('rpush', 'auth_users_all', login)
-  redis.call('sort', 'auth_users_all', 'alpha', 'store', 'auth_users_all')
 end
 
 return 'ok'

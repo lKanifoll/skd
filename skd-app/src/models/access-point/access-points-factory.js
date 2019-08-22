@@ -7,6 +7,11 @@ import SingleAccessPointModel from './single-access-point'
 import DoubleAccessPointModel from './double-access-point'
 import TurnstileAccessPointModel from './turnstile-access-point'
 
+/**
+ * Create new access point model instance depending on it's type
+ * @param  {string} type - access point type: one of single, double, turnstile
+ * @return {SingleAccessPointModel|DoubleAccessPointModel|TurnstileAccessPointModel}      new model instance
+ */
 function createNew(point) {
   switch (point.type) {
     case 'single': return new SingleAccessPointModel(point)
@@ -54,6 +59,11 @@ class AccessPointsFactory {
     })
   }
 
+  /**
+   * Create new access point model instance depending on it's type
+   * @param  {string} type - access point type: one of single, double, turnstile
+   * @return {SingleAccessPointModel|DoubleAccessPointModel|TurnstileAccessPointModel}      new model instance
+   */
   static createNew(type) {
     switch (type) {
       case 'single': return new SingleAccessPointModel()

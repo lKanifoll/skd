@@ -8,38 +8,55 @@ import Status from '../status'
 
 export default class AccessProfileEdit {
   constructor(vnode) {
-    this.profile_ = vnode.attrs.profile || new AccessProfileModel()
-    this.schedules_ = vnode.attrs.schedules || []
-    this.onSavedCb_ = vnode.attrs.on_saved_cb || (() => {})
-    this.onDeletedCb_ = vnode.attrs.on_deleted_cb || (() => {})
-    this.onCreatedCb_ = vnode.attrs.on_created_cb
     this.status_ = new Status()
+
+    this.init(vnode)
     this.profile_.status = this.status_
 
     if (this.onCreatedCb_) { this.profile_.editing = true }
     this.profile_.editing = true
   }
 
+  init(vnode) {
+    this.profile_ = vnode.attrs.profile || new AccessProfileModel()
+    this.schedules_ = vnode.attrs.schedules || []
+    this.onSavedCb_ = vnode.attrs.on_saved_cb || (() => {})
+    this.onDeletedCb_ = vnode.attrs.on_deleted_cb || (() => {})
+    this.onCreatedCb_ = vnode.attrs.on_created_cb
+    this.points_ = vnode.attrs.access_points
+    this.status_.clear()
+  }
+
   oncreate() {
     m.mount(document.getElementById(`${this.profile_.uuid}_profile_status`), this.status_)
   }
 
-  onAddedPointsChange(addedPoints) {
+  onupdate(vnode) {
+    if (vnode.attrs.profile !== this.profile_) {
+      this.init(vnode)
+    }
+  }
+
+  onAddedPointsChange(mPointsSchedules) {
     this.profile_.clearAccessPoints()
-    addedPoints.forEach(point => {
-      let scheduleUuid = point.schedule_uuid
-      if (!scheduleUuid) { scheduleUuid = '' }
-      this.profile_.addAccessPoint(point.uuid, scheduleUuid)
+    Object.keys(mPointsSchedules).forEach(uuid => {
+      this.profile_.addAccessPoint(uuid, mPointsSchedules[uuid])
     })
   }
 
   validate() {
+    let ok = true
+
     if (!this.profile_.name) {
       document.getElementById(`${this.profile_.uuid}_name_input`).classList.add('is-invalid')
-      return false
+      ok = false
     }
 
-    return true
+    // Check non-existent schedules
+    const nonexistent = this.profile_.access_points.find(ap => ap.schedule_uuid !== '' && this.schedules_.find(schedule => schedule.uuid === ap.schedule_uuid) === undefined)
+    if (nonexistent) { ok = false; alert(`nonexistent: ${nonexistent.uuid} -> ${nonexistent.schedule_uuid}`) }
+
+    return ok
   }
 
   saveProfile() {
@@ -186,6 +203,8 @@ export default class AccessProfileEdit {
               ]),
               m('h6', 'Расписание точек прохода'),
               m(AccessProfilePointsEdit, {
+                schedules: this.schedules_,
+                access_points: this.points_,
                 added_points_schedules: this.profile_.access_points,
                 on_error_callback: err => { this.status_.error = err },
                 on_added_points_change_callback: addedPoints => { this.onAddedPointsChange(addedPoints) }

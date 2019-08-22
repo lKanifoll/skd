@@ -150,14 +150,14 @@ export default class TimePicker {
         this.onSelected_(this.dt_)
       }}, [
         m('.card-header.rounded-0.border-0.bg-dark.text-center.d-flex.justify-content-between.align-items-center', [
-          m('button.btn.btn-dark', { onclick: () => {
+          m('button.btn.btn-dark', { type: 'button', onclick: () => {
             this.dt_ = this.dt_.minus({ minutes: 1 })
             this.onSelected_(this.dt_)
           } }, m('i.fa.fa-caret-left')),
           m('h5', { style: 'cursor: pointer', onclick: () => {
             if (this.mode_ == 'hours') { this.setMinutesMode() } else { this.setHoursMode() }
           } }, this.dt_.toLocaleString({ hour: 'numeric', minute: 'numeric' })),
-          m('button.btn.btn-dark', { onclick: () => {
+          m('button.btn.btn-dark', { type: 'button', onclick: () => {
             this.dt_ = this.dt_.plus({ minutes: 1 })
             this.onSelected_(this.dt_)
           } }, m('i.fa.fa-caret-right')),

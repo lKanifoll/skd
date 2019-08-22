@@ -26,7 +26,8 @@ local dataKey = 'schedule:data:'..uuid
 redis.call('select', 0)
 
 local replica = ARGV[3] == 'r'
-if not replica and redis.call('exists', dataKey) == 0 then return nil end
+local exists = redis.call('exists', dataKey) == 1
+if not replica and not exists then return nil end
 
 local params = cjson.decode(ARGV[1])
 
@@ -70,10 +71,8 @@ for i, v in ipairs(params.calendars) do
 end
 params.calendars = nil
 
-if replica then
-  redis.call('lrem', 'schedules_all', 1, uuid)
+if replica and not exists then
   redis.call('rpush', 'schedules_all', uuid)
-  redis.call('sort', 'schedules_all', 'alpha', 'store', 'schedules_all')
 end
 
 redis.call('hmset', dataKey, createArgs(params))

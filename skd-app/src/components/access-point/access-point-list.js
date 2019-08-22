@@ -17,9 +17,8 @@ export default class AccessPointList {
   constructor() {
     this.points_ = []
     this.readers_ = []
-    this.buttons_ = []
+    this.inputs_ = []
     this.locks_ = []
-    this.openSensors_ = []
     this.apExtParams_ = new ApExtParams()
     this.floors_ = []
     this.filterFloor_ = null
@@ -66,16 +65,17 @@ export default class AccessPointList {
   async loadDevices() {
     const devices = await DeviceModel.loadAll()
     this.readers_ = []
-    this.buttons_ = []
+    this.inputs_ = []
     this.locks_ = []
     this.open_sensors_ = []
     devices.forEach(device => {
       device.subdevices.forEach(subdev => {
         switch (subdev.type) {
           case 'reader': this.readers_.push(subdev); break
-          case 'button': this.buttons_.push(subdev); break
+          case 'button':
+          case 'open_sensor':
+          case 'input': this.inputs_.push(subdev); break
           case 'lock': this.locks_.push(subdev); break
-          case 'open_sensor': this.openSensors_.push(subdev); break
         }
       })
     })
@@ -199,9 +199,9 @@ export default class AccessPointList {
                 }, m(point.VIEW_CLASS, {
                   access_point: point,
                   readers: this.readers_,
-                  buttons: this.buttons_,
+                  buttons: this.inputs_,
                   locks: this.locks_,
-                  open_sensors: this.openSensors_,
+                  open_sensors: this.inputs_,
                   ext_params: this.apExtParams_,
                   save_callback: () => { this.getFloorsAndBuildings(); m.redraw() },
                   delete_callback: point => { this.onAccessPointDelete(point) },
@@ -250,10 +250,10 @@ export default class AccessPointList {
                 on_created_cb: () => { this.onAccessPointCreated(); m.redraw() },
                 access_point: this.newPoint_,
                 readers: this.readers_,
-                buttons: this.buttons_,
+                buttons: this.inputs_,
                 locks: this.locks_,
                 ext_params: this.apExtParams_,
-                open_sensors: this.openSensors_,
+                open_sensors: this.inputs_,
               })) :
               m('th.text-center', { scope: 'row', colspan: 9 }, 'Создать новую')
           ])
@@ -269,9 +269,9 @@ export default class AccessPointList {
           m(point.VIEW_CLASS, {
             access_point: point,
             readers: this.readers_,
-            buttons: this.buttons_,
+            buttons: this.inputs_,
             locks: this.locks_,
-            open_sensors: this.openSensors_,
+            open_sensors: this.inputs_,
             ext_params: this.apExtParams_,
             delete_callback: point => { this.onAccessPointDelete(point) },
           })
@@ -282,10 +282,10 @@ export default class AccessPointList {
         on_created_cb: () => { this.onAccessPointCreated() },
         access_point: this.newPoint_,
         readers: this.readers_,
-        buttons: this.buttons_,
+        buttons: this.inputs_,
         locks: this.locks_,
         ext_params: this.apExtParams_,
-        open_sensors: this.openSensors_,
+        open_sensors: this.inputs_,
       }))
     ]
   }

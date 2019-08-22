@@ -2,18 +2,13 @@
 import m from 'mithril'
 import Navigation from '../components/navigation'
 import SideMenu from '../components/side-menu'
-import AdminDirectories from '../components/admin/admin-directories'
-import AdminStaffProps from '../components/admin/admin-staff-pops'
 import ScheduleList from '../components/schedule/schedule-list'
 import ScheduleCreate from '../components/schedule/schedule-create'
 import AccessProfileList from '../components/access-profile/access-profile-list'
 
 const menus = [
-  { path: 'directories', name: 'Справочники' },
-  { path: 'staff_properties', name: 'Поля персонала' },
   { path: 'access_profiles', name: 'Профили доступа' },
   { path: 'schedules', name: 'Расписания' }
-  // { path: 'schedule_create', name: 'Создать расписание' }
 ]
 
 export default {
@@ -26,14 +21,6 @@ export default {
       path = 'schedules'
     } else {
       switch (m.route.param('submenu')) {
-        case 'directories':
-          submenu = m(AdminDirectories)
-          path = 'directories'
-          break
-        case 'staff_properties':
-          submenu = m(AdminStaffProps)
-          path = 'staff_properties'
-          break
         case 'schedules':
           submenu = m('.container', m(ScheduleList))
           path = 'schedules'
@@ -46,7 +33,7 @@ export default {
           submenu = m(AccessProfileList)
           path = 'access_profiles'
           break
-        default: submenu = m(AdminDirectories); path = 'directories'
+        default: submenu = m(AccessProfileList); path = 'access_profiles'
       }
     }
 

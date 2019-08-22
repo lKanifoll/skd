@@ -7,6 +7,7 @@ import AccessPointsFactory from '../models/access-point/access-points-factory'
 import AccessEventModel from '../models/access-event'
 import DeviceModel from '../models/device'
 import EventsCarousel from './events-carousel'
+import AuthService from '../services/auth'
 
 export default class HomePage {
   constructor() {
@@ -14,6 +15,12 @@ export default class HomePage {
     this.pointsChart_ = null
     this.accessChart_ = null
     this.failureSubs_ = []
+  }
+
+  oninit() {
+    if (AuthService.role === 'user') {
+      m.route.set('/journal')
+    }
   }
 
   oncreate() {
@@ -29,7 +36,11 @@ export default class HomePage {
           this.createAccessChart(events)
           this.createLastAccess(events)
         }
-        return DeviceModel.loadAll()
+        if (AuthService.role === 'admin') {
+          return DeviceModel.loadAll()
+        } else {
+          return []
+        }
       })
       .then(devices => {
         this.failureSubs_ = []
@@ -76,7 +87,7 @@ export default class HomePage {
             this.failureSubs_.map((sub, idx) => {
               return m('tr', [
                 m('th', { scope: 'row' }, idx + 1),
-                m('td', m('a', { href: '/system/device_list', oncreate: m.route.link }, sub.device.name)),
+                m('td', m('a', { href: '/skd/device_list', oncreate: m.route.link }, sub.device.name)),
                 m('td', sub.name),
                 m('td.text-danger', sub.error_status)
               ])
@@ -193,9 +204,9 @@ export default class HomePage {
             m('.card-header', m('h5', 'Быстрый доступ')),
             m('.list-group', [
               m('a.list-group-item.list-group-item-action', { href: '/staff/add', oncreate: m.route.link }, m('i.fa.fa-user.mr-2'), m('span', 'Добавить сотрудника')),
-              m('a.list-group-item.list-group-item-action', { href: '/admin/dictionaries', oncreate: m.route.link }, m('i.fa.fa-book.mr-2'), 'Справочники'),
+              m('a.list-group-item.list-group-item-action', { href: '/skd/dictionaries', oncreate: m.route.link }, m('i.fa.fa-book.mr-2'), 'Справочники'),
               m('a.list-group-item.list-group-item-action', { href: '/admin/schedules', oncreate: m.route.link }, m('i.fa.fa-calendar.mr-2'), 'Расписания'),
-              m('a.list-group-item.list-group-item-action', { href: '/system/auth_users', oncreate: m.route.link }, m('i.fa.fa-sign-in.mr-2'), 'Профили входа'),
+              m('a.list-group-item.list-group-item-action', { href: '/skd/auth_users', oncreate: m.route.link }, m('i.fa.fa-sign-in.mr-2'), 'Профили входа'),
             ])
           ])
         ]),

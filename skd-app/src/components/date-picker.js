@@ -58,11 +58,11 @@ export default class DateTimePicker {
         }
       }, [
         m('.card-header.rounded-0.border-0.text-center.bg-dark.text-white.d-flex.justify-content-between.align-items-center', [
-          m('button.btn.btn-dark', { onclick: () => {
+          m('button.btn.btn-dark', { type: 'button', onclick: () => {
             this.dt_ = this.dt_.minus({ months: 1 })
           } }, m('i.fa.fa-caret-left')),
           m('h5', this.dt_.toLocaleString({ month: 'long' }), ` ${this.dt_.year}`),
-          m('button.btn.btn-dark', { onclick: () => { this.dt_ = this.dt_.plus({ months: 1 }) } }, m('i.fa.fa-caret-right')),
+          m('button.btn.btn-dark', { type: 'button', onclick: () => { this.dt_ = this.dt_.plus({ months: 1 }) } }, m('i.fa.fa-caret-right')),
         ]),
         m('.card-body', [
           m('table.table.table-borderless', [

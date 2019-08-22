@@ -1,9 +1,9 @@
 staff:
   type: object
   required:
+    - surname
     - name
     - second_name
-    - surname
     - department
     - city
     - age
@@ -12,6 +12,12 @@ staff:
     - access_point
     - cards
   properties:
+    surname:
+      type: string
+      display_name: Фамилия
+      required: true
+      default: true
+      show_in_search: true
     name:
       type: string
       display_name: Имя
@@ -21,12 +27,6 @@ staff:
     second_name:
       type: string
       display_name: Отчество
-      required: true
-      default: true
-      show_in_search: true
-    surname:
-      type: string
-      display_name: Фамилия
       required: true
       default: true
       show_in_search: true

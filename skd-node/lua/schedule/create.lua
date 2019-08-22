@@ -44,6 +44,5 @@ params.calendars = nil
 
 redis.call('hmset', dataKey, createArgs(params))
 redis.call('rpush', 'schedules_all', uuid)
-redis.call('sort', 'schedules_all', 'alpha', 'store', 'schedules_all')
 
 return 'ok'

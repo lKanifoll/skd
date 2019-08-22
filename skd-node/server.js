@@ -148,6 +148,7 @@ async function startServer() {
   app.use('/api/v1/osdp_update', AuthCheck.admin_check, osdp_update)
 
   // Init swagger
+  log.info(`Starting swagger middleware initialization`)
   middleware.init(path.join(opt.options['swagger-path'], 'swagger.yaml'), async () => {
     app.use(
       middleware.metadata(),
@@ -157,6 +158,7 @@ async function startServer() {
       middleware.validateRequest(),
       middleware.files({ apiPath: '/api-docs' })
     )
+    log.info(`Swagger init completed`)
 
     // Static files
     app.use(express.static(path.join(__dirname, 'public')))
@@ -188,6 +190,8 @@ async function startServer() {
     app.use('/api/v1/controller_search', AuthCheck.admin_check, controller_search)
     app.use('/api/v1/share_vpn', AuthCheck.admin_check, share_vpn)
     app.use('/api/v1/vpn', AuthCheck.admin_check, vpn)
+
+    log.info(`Successfully initialized API routes`)
 
     // Error handling
     app.use((err, _req, res, _next) => {
@@ -253,7 +257,7 @@ async function startServer() {
       process.emit('SkdClose')
       log.info(`Closing server`)
       if (process.env.NODE_ENV !== 'test') {
-        process.exit()        
+        process.exit()
       }
     })
 

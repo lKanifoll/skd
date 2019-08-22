@@ -1,3 +1,4 @@
+'use strict'
 import m from 'mithril'
 import genUuid from 'uuid/v1'
 

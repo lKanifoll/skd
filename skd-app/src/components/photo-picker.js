@@ -38,6 +38,7 @@ export default class PhotoPicker {
       ]),
       m('#photo_btn.d-flex.justify-content-center.mb-2', [
         m('button.btn.btn-outline-dark.btn-block', {
+          type: 'button',
           onclick: () => { this.takePhoto(document.getElementById('webcam')) },
           style: 'width: 320px'
         }, m('i.fa.fa-camera'))
@@ -148,6 +149,7 @@ export default class PhotoPicker {
       m('img#photo.mb-1'),
       m('#retake_btn.mb-2', { style: 'display: none' }, [
         m('button.btn.btn-outline-dark.btn-block.mx-auto', {
+          type: 'button',
           onclick: () => { this.onClearPhoto() },
           style: 'width: 320px'
         }, m('i.fa.fa-repeat'))

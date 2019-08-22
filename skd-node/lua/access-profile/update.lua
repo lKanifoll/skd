@@ -18,7 +18,8 @@ local pointsKey = 'access_profile_points:'..uuid
 redis.call('select', 0)
 
 local replica = ARGV[3] == 'r'
-if not replica and redis.call('exists', key) == 0 then return nil end
+local exists = redis.call('exists', key) == 1
+if not replica and not exists then return nil end
 
 local points = cjson.decode(ARGV[2])
 
@@ -63,10 +64,8 @@ for k, v in pairs(params) do
 end
 redis.call('hmset', key, unpack(args))
 
-if replica then
-  redis.call('lrem', 'access_profiles_all', 1, uuid)
+if replica and not exists then
   redis.call('rpush', 'access_profiles_all', uuid)
-  redis.call('sort', 'access_profiles_all', 'alpha', 'store', 'access_profiles_all')
 end
 
 return 'ok'

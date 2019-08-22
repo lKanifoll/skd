@@ -32,7 +32,8 @@ else
   params.rev_id = rev_id + 1
 end
 
-if oldName ~= params.name or replica then
+local updateNoCreate = replica and not exists
+if oldName ~= params.name or updateNoCreate then
   if redis.call('exists', newKey) == 1 and not replica then
     return { 'error', 'Property "'..params.name..'" already exists' }
   end

@@ -20,7 +20,7 @@ local uuid = redis.call('hget', cardKey, 'user_uuid')
 
 -- Get affected user full name if any
 local name
-if uuid ~= '' then
+if uuid ~= nil and uuid ~= '' then
   redis.call('hdel', 'token:'..uuid, cardKey)
   if redis.call('exists', 'staff:'..uuid) ~= 0 then
     local name = redis.call('hmget', 'staff:'..uuid, 'surname', 'name', 'second_name')

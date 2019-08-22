@@ -34,8 +34,8 @@ export default class DateTimePicker {
       m('.card.rounded-0.border-0', [
         m('.card-header.rounded-0.border-0.bg-dark.px-0.py-0', [
           m('.btn-group.d-flex.justify-content-stretch.align-items-stretch', { role: 'group' }, [
-            m('button.btn.btn-dark.btn-link.text-white.py-2', { onclick: () => { this.mode_ = 'date' } }, 'Дата'),
-            m('button.btn.btn-dark.btn-link.text-white.py-2', { onclick: () => { this.mode_ = 'time' } }, 'Время')
+            m('button.btn.btn-dark.btn-link.text-white.py-2', { type: 'button', onclick: () => { this.mode_ = 'date' } }, 'Дата'),
+            m('button.btn.btn-dark.btn-link.text-white.py-2', { type: 'button', onclick: () => { this.mode_ = 'time' } }, 'Время')
           ])
         ]),
         m('.card-body.py-0.px-0', [
@@ -44,6 +44,7 @@ export default class DateTimePicker {
             m(TimePicker, { date_time: this.dt_, on_selected_cb: dt => { this.onTimeSelected(dt) } })
         ]),
         m('button.btn.btn-block.btn-outline-dark', {
+          type: 'button',
           onclick: () => { this.onSelected_(this.dt_); this.mode_ = 'date' }
         }, 'Установить')
       ])

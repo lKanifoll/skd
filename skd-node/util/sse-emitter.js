@@ -35,6 +35,11 @@ class SseEmitter {
         this.clients_.forEach(client => client.send({ event: 'log', data: message.toString() }))
       }
     })
+
+    // SSE ping timer
+    this.timer_ = setInterval(() => {
+      this.clients_.forEach(client => client.send({ event: 'ping', data: 'ping' }))
+    }, 30000)
   }
 
   inject(server) {
@@ -57,6 +62,7 @@ class SseEmitter {
       this.clients_ = []
       this.sse_ = null
     }
+    clearInterval(this.timer_)
   }
 
   closeMqtt() {
