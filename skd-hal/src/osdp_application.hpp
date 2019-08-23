@@ -327,6 +327,7 @@ protected:
     newEvent["subdev_addr"] = subdev;
     newEvent["status"] = status;
     newEvent["description"] = description;
+    newEvent["timestamp"] = std::to_string(GetTimestampMs());
 
     const std::string NewMqttEvent = newEvent.toStyledString();
     if (NewMqttEvent.size())
