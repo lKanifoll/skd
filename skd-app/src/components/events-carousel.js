@@ -15,7 +15,7 @@ export default class EventsCarousel {
   }
 
   oncreate() {
-    this.glide_ = new Glide('.glide', { autoplay: 3000, type: 'carousel', focusAt: 0 })
+    this.glide_ = new Glide('.glide', { type: 'carousel', focusAt: 0 })
 
     this.events_.forEach(event => {
       const element = document.getElementById(event.uuid + '_slide')
@@ -37,8 +37,8 @@ export default class EventsCarousel {
 
   view() {
     return m('.glide#' + this.uuid_, [
-      m('.glide__track.shadow', { 'data-glide-el': 'track' }, [
-        m('ul.glide__slides.mt-3', [
+      m('.glide__track', { 'data-glide-el': 'track' }, [
+        m('ul.glide__slides', [
           this.events_.map(event => {
             return m('li.glide__slide#' + event.uuid + '_slide')
           })

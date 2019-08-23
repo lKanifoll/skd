@@ -26,14 +26,16 @@ export default class HomePage {
   oncreate() {
     m.mount(document.getElementById('home_page_status'), this.status_)
 
-    AccessPointsFactory.loadAll()
-      .then(points => {
-        if (points.length) { this.createPointsChart(points) }
-        return AccessEventModel.find(new Date(DateTime.local().minus({ months: 1 }).startOf('day').toMillis()))
-      })
+    // AccessPointsFactory.loadAll()
+    //   .then(points => {
+    //     // if (points.length) { this.createPointsChart(points) }
+    //   })
+    AccessEventModel.find(new Date(DateTime.local().minus({ weeks: 1 }).startOf('day').toMillis()))
       .then(events => {
+        events = events.filter(event => event.event_class !== 'Запрос')
         if (events.length) {
-          this.createAccessChart(events)
+          this.createWeekAccessChart(events)
+          this.createDayAccessChart(events)
           this.createLastAccess(events)
         }
         if (AuthService.role === 'admin') {
@@ -147,39 +149,21 @@ export default class HomePage {
     m.mount(element, { view: () => { return m(EventsCarousel, { events: access }) } })
   }
 
-  createAccessChart(events) {
-    const element = document.getElementById('access_events_chart')
-    if (!element) { return }
-
+  drawAccessChart(element, labels, data, eventsCount) {
     m.render(element, m('canvas', {
       oncreate: vnode => {
         const ctx = vnode.dom.getContext('2d')
-        const types = { 'Запрещено': 0, 'Разрешено': 0 }
-        events.forEach(event => {
-          let count = types[event.event_class]
-          if (!count) { types[event.event_class] = 1 }
-          else { types[event.event_class] = ++count }
-        })
-        delete types['Запрос']
-
-        const keys = Object.keys(types)
-        let timeStr = ''
-        const now = DateTime.local().toFormat('dd.MM.yyyy HH:mm')
-        if (events.length) {
-          timeStr = DateTime.fromMillis(events[events.length - 1].timestamp).toFormat('dd.MM.yyyy HH:mm')
-          timeStr += ' - ' + now
-        } else {
-          timeStr = DateTime.local().minus({ months: 1 }).startOf('day').toFormat('dd.MM.yyyy HH:mm')
-          timeStr += ' - ' + now
-        }
-
         this.accessChart_ = new Chart(ctx, {
-          type: 'doughnut',
+          type: 'line',
           data: {
-            labels: keys,
+            labels,
             datasets: [{
-              data: keys.map(key => types[key]),
-              backgroundColor: ['rgba(255, 0, 0, 0.4)', 'rgba(0, 255, 0, 0.4)', 'rgba(0, 0, 255, 0.4)']
+              data,
+              label: 'Проходы',
+              borderColor: 'rgba(15, 150, 200, 0.6)',
+              fill: false,
+              lineTension: 0.2,
+              borderWidth: 3
             }]
           },
           options: {
@@ -187,12 +171,70 @@ export default class HomePage {
               display: true,
               fontSize: 16,
               position: 'bottom',
-              text: [timeStr, 'всего проходов: ' + types['Запрещено'] + types['Разрешено']]
-            }
+              text: [`Всего проходов: ${eventsCount}`]
+            },
+            scales: { yAxes: [{ ticks: { min: 0, stepSize: 1 } }] },
+            legend: { display: false }
           }
         })
       }
     }))
+  }
+
+  createWeekAccessChart(events) {
+    const element = document.getElementById('week_access_chart')
+    if (!element) { return }
+
+    let cursor = DateTime.local().minus({ days: 6 }).startOf('day')
+    const end = DateTime.local().endOf('day')
+    const labels = []
+    const data = []
+
+    let eventIdx = events.length - 1
+    while (cursor < end) {
+      const dayEnd = cursor.endOf('day')
+      let count = 0
+      for (;eventIdx >= 0;) {
+        const dt = DateTime.fromMillis(events[eventIdx].timestamp)
+        if (dt > dayEnd) { break }
+        ++count
+        --eventIdx
+      }
+      labels.push(cursor.weekdayLong)
+      data.push(count)
+      cursor = cursor.plus({ days: 1 })
+    }
+
+    this.drawAccessChart(element, labels, data, events.length)
+  }
+
+  createDayAccessChart(allEvents) {
+    const element = document.getElementById('day_access_chart')
+    if (!element) { return }
+
+    let cursor = DateTime.local().minus({ hours: 23 }).startOf('hour')
+    const end = DateTime.local().endOf('hour')
+    const events = allEvents.filter(event => event.timestamp >= cursor.toMillis() && event.timestamp <= end.toMillis())
+
+    const labels = []
+    const data = []
+
+    let eventIdx = events.length - 1
+    while (cursor <= end) {
+      const hourEnd = cursor.endOf('hour')
+      let count = 0
+      for (;eventIdx >= 0;) {
+        const dt = DateTime.fromMillis(events[eventIdx].timestamp)
+        if (dt > hourEnd) { break }
+        ++count
+        --eventIdx
+      }
+      cursor = cursor.plus({ hours: 1 })
+      labels.push(cursor.toFormat('HH:mm'))
+      data.push(count)
+    }
+
+    this.drawAccessChart(element, labels, data, events.length)
   }
 
   view() {
@@ -212,18 +254,15 @@ export default class HomePage {
         ]),
         m('.col-md-10', [
           m('#failure_card'),
-          m('.card.mb-3', [
-            m('.card-header', m('h4', 'Последние проходы')),
-            m('#last_access'),
-          ]),
+          m('#last_access'),
           m('.row', [
             m('.col-md-6', m('.card.shadow', [
-              m('.card-header', m('h4', 'Статистика проходов')),
-              m('.card-body', m('#access_events_chart'))
+              m('.card-header', m('h4', 'Статистика проходов за неделю')),
+              m('.card-body', m('#week_access_chart'))
             ])),
             m('.col-md-6', m('.card.shadow', [
-              m('.card-header', m('h4', 'Точки прохода')),
-              m('.card-body', m('#access_points_chart'))
+              m('.card-header', m('h4', 'Статистика проходов по за сутки')),
+              m('.card-body', m('#day_access_chart'))
             ])),
           ]), // row
         ]) // col
