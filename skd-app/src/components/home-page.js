@@ -154,13 +154,13 @@ export default class HomePage {
       oncreate: vnode => {
         const ctx = vnode.dom.getContext('2d')
         this.accessChart_ = new Chart(ctx, {
-          type: 'line',
+          type: 'bar',
           data: {
             labels,
             datasets: [{
               data,
               label: 'Проходы',
-              borderColor: 'rgba(15, 150, 200, 0.6)',
+              backgroundColor: 'rgba(15, 150, 200, 0.6)',
               fill: false,
               lineTension: 0.2,
               borderWidth: 3
@@ -173,7 +173,7 @@ export default class HomePage {
               position: 'bottom',
               text: [`Всего проходов: ${eventsCount}`]
             },
-            scales: { yAxes: [{ ticks: { min: 0, stepSize: 1 } }] },
+            scales: { yAxes: [{ ticks: { min: 0, precision: 1 } }] },
             legend: { display: false }
           }
         })
