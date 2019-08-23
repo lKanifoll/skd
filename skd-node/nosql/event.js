@@ -54,12 +54,13 @@ class EventModel {
 
   /**
    * Find events happened in specified time interval
-   * @param  {number} from - UTC unix timestamp in milliseconds to search from (inclusive)
-   * @param  {number} to   - UTC unix timestamp in milliseconds to search to (inclusive)
+   * @param  {number} from     - UTC unix timestamp in milliseconds to search from (inclusive)
+   * @param  {number} to       - UTC unix timestamp in milliseconds to search to (inclusive)
+   * @param  {integer} [limit] - max returned events limit
    * @return {Promise<EventModel[]>}      promise with found events
    */
-  static findByTimeInterval(from, to) {
-    return Util.readZscoreModels(db, `${this.TYPE}_event:`, this.TYPE, from, to, this, `${this.TYPE} event`)
+  static findByTimeInterval(from, to, limit) {
+    return Util.readZscoreModels(db, `${this.TYPE}_event:`, this.TYPE, from, to, limit, this, `${this.TYPE} event`)
   }
 
   /**
@@ -73,12 +74,23 @@ class EventModel {
 
   /**
    * Find events UUIDs happened in specified time interval
-   * @param  {number} from - UTC unix timestamp in milliseconds to search from (inclusive)
-   * @param  {number} to   - UTC unix timestamp in milliseconds to search to (inclusive)
-   * @return {Promise<string[]>}      promise found events UUIDs
+   * @param  {number|string} from - UTC unix timestamp in milliseconds to search from (inclusive) or '+/-inf'
+   * @param  {number|string} to   - UTC unix timestamp in milliseconds to search to (inclusive) or '+/-inf'
+   * @param  {integer} [limit] - max returned events limit
+   * @return {Promise<string[]>}      promise with found events UUIDs
    */
-  static findIdsByTimeInterval(from, to) {
-    return Util.zscore(db, this.TYPE, from, to, `${this.TYPE}`)
+  static findIdsByTimeInterval(from, to, limit) {
+    return Util.zscore(db, this.TYPE, from, to, limit, this.TYPE)
+  }
+
+  /**
+   * Count events UUIDs happened in specified time interval
+   * @param  {number|string} from - UTC unix timestamp in milliseconds to search from (inclusive) or '+/-inf'
+   * @param  {number|string} to   - UTC unix timestamp in milliseconds to search to (inclusive) or '+/-inf'
+   * @return {Promise<number>}      promise with events count
+   */
+  static countByTimeInterval(from, to) {
+    return Util.zcount(db, this.TYPE, from, to, this.TYPE)
   }
 
   /**

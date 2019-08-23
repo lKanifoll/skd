@@ -42,12 +42,16 @@
   $ref: './audit_events.yaml'
 /audit_events/types:
   $ref: './events_types.yaml'
+/audit_events/count:
+  $ref: './events_count.yaml'
 /audit_events/{uuid}:
   $ref: './audit_events-uuid.yaml'
 /access_events/:
   $ref: './access_events.yaml'
 /access_events/types:
   $ref: './events_types.yaml'
+/access_events/count:
+  $ref: './events_count.yaml'
 /access_events/{uuid}:
   $ref: './access_events-uuid.yaml'
 /info:

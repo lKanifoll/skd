@@ -14,7 +14,7 @@ router.get('/', (req, res) => {
     to = new Date(req.query.to).getTime()
   }
   log.debug(`Getting events from ${from.toLocaleString()} to ${to}`)
-  req.EventModel.findByTimeInterval(from.getTime(), to)
+  req.EventModel.findByTimeInterval(from.getTime(), to, req.query.limit)
     .then(events => {
       log.debug(`Sending ${events.length} events`)
       res.status(200).json(events.map(event => event.json()))
@@ -25,8 +25,34 @@ router.get('/', (req, res) => {
     })
 })
 
+/**
+ * Get known events types
+ */
 router.get('/types', (req, res) => {
   res.status(200).json(req.EventModel.EVENTS_DESCRIPTION)
+})
+
+/**
+ * Get events count for time interval
+ */
+router.get('/count', (req, res) => {
+  const log = intel.getLogger('REST.API.EVENTS.GET_COUNT')
+  const from = new Date(req.query.from)
+  let to     = '+inf'
+  if (req.query.to) {
+    to = new Date(req.query.to).getTime()
+  }
+  log.debug(`Getting events count from ${from.toLocaleString()} to ${to}`)
+
+  req.EventModel.countByTimeInterval(from.getTime(), to)
+    .then(count => {
+      log.debug(`Found ${count} ${req.EventModel.TYPE} events`)
+      res.status(200).json({ count })
+    })
+    .catch(err => {
+      log.error(`Error counting events by time interval: ${err.message}`)
+      res.status(500).json({ success: false, message: err.message })
+    })
 })
 
 /**

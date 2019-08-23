@@ -284,14 +284,16 @@ export default class Journal {
           }),
           m('label.custom-control-label', { for: 'custom_check_all' })
         ])),
-        headers.map(header => m('th', { key: `header_${header}`, scope: 'col' }, header))
-      ])),
+        headers.map(header => m('th', { key: `header_${header}` }, header))
+      ])), // thead
       m('tbody', this.events_.map((event, idx) => {
-        if (this.selectedRow_ === idx) { return m('td', { colspan: 6, class: event.row_class }, m(EventCard, { event })) }
+        if (this.selectedRow_ === idx) {
+          return m('tr', { class: event.row_class }, [m('td', { colspan: 6 }, m(EventCard, { event }))])
+        }
         return m('tr', {
           key: event.uuid,
           class: event.row_class,
-          onclick: event => { this.selectedRow_ = idx; event.stopPropagation() }
+          onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
         }, [
           m('td', {
             onclick: clEvent => { event.checked = !event.checked; clEvent.stopPropagation() }

@@ -151,17 +151,19 @@ class Util {
   /**
    * Get elements from zset in range by score.
    * If limit exeeded, returns last limit elements
-   * @param  {object} db    redis db client
-   * @param  {string} zset  zset key
-   * @param  {number} start lower boundary
-   * @param  {number} stop  upper boundary
-   * @param  {string} name  collection name for logging
+   * @param  {object} db           - redis db client
+   * @param  {string} zset         - zset key
+   * @param  {number|string} start - lower boundary
+   * @param  {number|string} stop  - upper boundary
+   * @param  {number} [limit]      - returned ids limit
+   * @param  {string} name         - collection name for logging
    * @return {Promise<string[]>}       promise with array of elements with score in specified range
    */
-  static zscore(db, zset, start, stop, name) {
+  static zscore(db, zset, start, stop, limit, name) {
     if (!name) { name = 'zset' }
+    if (!limit) { limit = 3000 }
     return new Promise((resolve, reject) => {
-      db.zrevrangebyscore(zset, stop, start, 'LIMIT', 0, 3000, (err, results) => {
+      db.zrevrangebyscore(zset, stop, start, 'LIMIT', 0, limit, (err, results) => {
         if (err) { reject(new Error(`Error zrangebyscore ${name} from db: ${err}`)) }
         else { resolve(results) }
       })
@@ -169,10 +171,29 @@ class Util {
   }
 
   /**
+   * Get elements from zset in range by score.
+   * If limit exeeded, returns last limit elements
+   * @param  {object} db           - redis db client
+   * @param  {string} zset         - zset key
+   * @param  {number|string} start - lower boundary
+   * @param  {number|string} stop  - upper boundary
+   * @param  {string} name         - collection name for logging
+   * @return {Promise<number>}       promise with elements count with score in specified range
+   */
+  static zcount(db, zset, start, stop, name) {
+    return new Promise((resolve, reject) => {
+      db.zcount(zset, start, stop, (err, res) => {
+        if (err) { reject(new Error(`Error zcount ${name} from db: ${err}`)) }
+        else { resolve(res) }
+      })
+    })
+  }
+
+  /**
    * List all elements from zset
-   * @param  {object} db   redis db client
-   * @param  {string} zset zset key
-   * @param  {string} name collection name for logging
+   * @param  {object} db   - redis db client
+   * @param  {string} zset - zset key
+   * @param  {string} name - collection name for logging
    * @return {Promise<string[]>}      promise with array of elements
    */
   static zlist(db, zset, name) {
@@ -188,17 +209,18 @@ class Util {
   /**
    * Get models by Util.zscore results
    * If limit exeeded, returns last limit models
-   * @param  {object} db        - redis db client
-   * @param  {string} namespace - namespace to read models
-   * @param  {string} zset      - zset key
-   * @param  {number} start     - lower boundary
-   * @param  {number} stop      - upper boundary
-   * @param  {function} Model   - model class prototype
-   * @param  {string} name      - collection name for logging
+   * @param  {object} db         - redis db client
+   * @param  {string} namespace  - namespace to read models
+   * @param  {string} zset       - zset key
+   * @param  {number} start      - lower boundary
+   * @param  {number} stop       - upper boundary
+   * @param  {number} [limit]    - returned models limit
+   * @param  {function} Model    - model class prototype
+   * @param  {string} name       - collection name for logging
    * @return {Promise<Model[]>}           array of found model instances
    */
-  static async readZscoreModels(db, namespace, zset, start, stop, Model, name) {
-    const items = await Util.zscore(db, zset, start, stop, name)
+  static async readZscoreModels(db, namespace, zset, start, stop, limit, Model, name) {
+    const items = await Util.zscore(db, zset, start, stop, limit, name)
 
     const promises = items.map(item => Util.readModel(db, `${namespace}${item}`, Model, name))
     const instances = await Promise.all(promises)

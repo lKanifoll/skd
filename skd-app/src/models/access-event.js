@@ -22,18 +22,42 @@ let latestTime = new Date(0)
 class AccessEventModel {
 
   /**
-   * Load access events occured in time interval (clears cache)
+   * Get access count events occured in time interval (clears cache)
    * @param  {Date} from - time to get events from (inclusive)
    * @param  {Date} [to] - time to get events to (inclusive)
    * @return {Promise<AccessEventModel[]>}      promise with found events array
    */
-  static find(from, to) {
+  static count(from, to) {
+    return new Promise((resolve, reject) => {
+      const req = { from: from.getTime() }
+      if (to) { req.to = to.getTime() }
+      m.request({
+        method: 'GET',
+        url: `/api/v1/access_events/count`,
+        data: req,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+      .then(res => resolve(res.count))
+      .catch(err => reject(err))
+    })
+  }
+
+  /**
+   * Load access events occured in time interval (clears cache)
+   * @param  {Date} from - time to get events from (inclusive)
+   * @param  {Date} [to] - time to get events to (inclusive)
+   * @param  {integer} [limit] - max returned events limit
+   * @return {Promise<AccessEventModel[]>}      promise with found events array
+   */
+  static find(from, to, limit) {
     return new Promise((resolve, reject) => {
       cache = []
       latestTime = new Date(0)
 
       const req = { from: from.getTime() }
       if (to) { req.to = to.getTime() }
+      if (limit) { req.limit = limit }
       m.request({
         method: 'GET',
         url: `/api/v1/access_events`,

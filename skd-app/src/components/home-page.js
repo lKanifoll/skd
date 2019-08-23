@@ -3,7 +3,6 @@ import m from 'mithril'
 import Chart from 'chart.js'
 import { DateTime } from 'luxon'
 import Status from './status'
-import AccessPointsFactory from '../models/access-point/access-points-factory'
 import AccessEventModel from '../models/access-event'
 import DeviceModel from '../models/device'
 import EventsCarousel from './events-carousel'
@@ -12,7 +11,8 @@ import AuthService from '../services/auth'
 export default class HomePage {
   constructor() {
     this.status_ = new Status()
-    this.pointsChart_ = null
+    this.weekChart_ = null
+    this.dayChart_ = null
     this.accessChart_ = null
     this.failureSubs_ = []
   }
@@ -26,16 +26,13 @@ export default class HomePage {
   oncreate() {
     m.mount(document.getElementById('home_page_status'), this.status_)
 
-    // AccessPointsFactory.loadAll()
-    //   .then(points => {
-    //     // if (points.length) { this.createPointsChart(points) }
-    //   })
-    AccessEventModel.find(new Date(DateTime.local().minus({ weeks: 1 }).startOf('day').toMillis()))
+    this.onUpdateWeekAccess()
+    this.onUpdateDayAccess()
+
+    AccessEventModel.find(new Date(DateTime.local().minus({ month: 1 }).startOf('day').toMillis()), null, 40)
       .then(events => {
         events = events.filter(event => event.event_class !== 'Запрос')
         if (events.length) {
-          this.createWeekAccessChart(events)
-          this.createDayAccessChart(events)
           this.createLastAccess(events)
         }
         if (AuthService.role === 'admin') {
@@ -48,7 +45,7 @@ export default class HomePage {
         this.failureSubs_ = []
         devices.forEach(device => {
           device.subdevices.forEach(sub => {
-            if (sub.error_status) { this.failureSubs_.push(sub) }
+            if (sub.error_status && sub.access_point !== '' && sub.type !== 'enclosure') { this.failureSubs_.push(sub) }
           })
         })
 
@@ -61,14 +58,36 @@ export default class HomePage {
   }
 
   onremove() {
-    if (this.pointsChart_) {
-      this.pointsChart_.destroy()
-      this.pointsChart_ = null
+    if (this.weekChart_) {
+      this.weekChart_.destroy()
+      this.weekChart_ = null
     }
-    if (this.accessChart_) {
-      this.accessChart_.destroy()
-      this.accessChart_ = null
+    if (this.dayChart_) {
+      this.dayChart_.destroy()
+      this.dayChart_ = null
     }
+  }
+
+  onUpdateWeekAccess() {
+    m.render(document.getElementById('week_access_btn'), m('.spinner-grow.spinner-grow-sm'))
+    this.createWeekAccessChart()
+      .then(() => m.render(document.getElementById('week_access_btn'), m('.fa.fa-refresh')))
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status_.error = `Ошибка при загрузке проходов за неделю ${err.message}`
+        m.render(document.getElementById('week_access_btn'), m('.fa.fa-refresh'))
+      })
+  }
+
+  onUpdateDayAccess() {
+    m.render(document.getElementById('day_access_btn'), m('.spinner-grow.spinner-grow-sm'))
+    this.createDayAccessChart()
+      .then(() => m.render(document.getElementById('day_access_btn'), m('.fa.fa-refresh')))
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status_.error = `Ошибка при загрузке проходов за неделю ${err.message}`
+        m.render(document.getElementById('day_access_btn'), m('.fa.fa-refresh'))
+      })
   }
 
   createFailureCard() {
@@ -80,10 +99,10 @@ export default class HomePage {
       m('.card-body', [
         m('table.table.table-hover', [
           m('thead', m('tr', [
-            m('th', { scope: 'col' }, '#'),
-            m('th', { scope: 'col' }, 'Устройство'),
-            m('th', { scope: 'col' }, 'Периферия'),
-            m('th', { scope: 'col' }, 'Статус ошибки')
+            m('th', '#'),
+            m('th', 'Устройство'),
+            m('th', 'Периферия'),
+            m('th', 'Статус ошибки')
           ])),
           m('tbody', [
             this.failureSubs_.map((sub, idx) => {
@@ -100,42 +119,6 @@ export default class HomePage {
     ]))
   }
 
-  createPointsChart(points) {
-    const element = document.getElementById('access_points_chart')
-    if (!element) { return }
-
-    m.render(element, m('canvas', {
-      oncreate: vnode => {
-        const ctx = vnode.dom.getContext('2d')
-        const types = {}
-        points.forEach(point => {
-          let count = types[point.human_type]
-          if (!count) { types[point.human_type] = 1 }
-          else { types[point.human_type] = ++count }
-        })
-
-        this.pointsChart_ = new Chart(ctx, {
-          type: 'doughnut',
-          data: {
-            labels: Object.keys(types),
-            datasets: [{
-              data: Object.keys(types).map(key => types[key]),
-              backgroundColor: ['rgba(255, 0, 0, 0.4)', 'rgba(0, 255, 0, 0.4)', 'rgba(0, 0, 255, 0.4)']
-            }],
-          },
-          options: {
-            title: {
-              display: true,
-              fontSize: 16,
-              position: 'bottom',
-              text: 'Всего точек прохода: ' + points.length
-            }
-          }
-        }) // chart
-      }
-    }))
-  }
-
   createLastAccess(events) {
     const element = document.getElementById('last_access')
     if (!element) { return }
@@ -149,11 +132,14 @@ export default class HomePage {
     m.mount(element, { view: () => { return m(EventsCarousel, { events: access }) } })
   }
 
-  drawAccessChart(element, labels, data, eventsCount) {
+  drawAccessChart(element, labels, data, eventsCount, varName) {
+    if (this[varName]) { this[varName].destroy() }
+
+    m.render(element, null)
     m.render(element, m('canvas', {
       oncreate: vnode => {
         const ctx = vnode.dom.getContext('2d')
-        this.accessChart_ = new Chart(ctx, {
+        this[varName] = new Chart(ctx, {
           type: 'bar',
           data: {
             labels,
@@ -162,8 +148,7 @@ export default class HomePage {
               label: 'Проходы',
               backgroundColor: 'rgba(15, 150, 200, 0.6)',
               fill: false,
-              lineTension: 0.2,
-              borderWidth: 3
+              lineTension: 0.2
             }]
           },
           options: {
@@ -173,7 +158,7 @@ export default class HomePage {
               position: 'bottom',
               text: [`Всего проходов: ${eventsCount}`]
             },
-            scales: { yAxes: [{ ticks: { min: 0, precision: 1 } }] },
+            scales: { yAxes: [{ ticks: { min: 0, precision: 0 } }] },
             legend: { display: false }
           }
         })
@@ -181,60 +166,48 @@ export default class HomePage {
     }))
   }
 
-  createWeekAccessChart(events) {
-    const element = document.getElementById('week_access_chart')
-    if (!element) { return }
-
+  async createWeekAccessChart() {
     let cursor = DateTime.local().minus({ days: 6 }).startOf('day')
     const end = DateTime.local().endOf('day')
     const labels = []
     const data = []
 
-    let eventIdx = events.length - 1
+    let allCount = 0
     while (cursor < end) {
       const dayEnd = cursor.endOf('day')
-      let count = 0
-      for (;eventIdx >= 0;) {
-        const dt = DateTime.fromMillis(events[eventIdx].timestamp)
-        if (dt > dayEnd) { break }
-        ++count
-        --eventIdx
-      }
+      let count = await AccessEventModel.count(new Date(cursor.toMillis()), new Date(dayEnd.toMillis()))
+      count /= 2
       labels.push(cursor.weekdayLong)
       data.push(count)
       cursor = cursor.plus({ days: 1 })
+      allCount += count
     }
 
-    this.drawAccessChart(element, labels, data, events.length)
+    const element = document.getElementById('week_access_chart')
+    if (!element) { return }
+    this.drawAccessChart(element, labels, data, allCount, 'weekChart_')
   }
 
-  createDayAccessChart(allEvents) {
-    const element = document.getElementById('day_access_chart')
-    if (!element) { return }
-
+  async createDayAccessChart() {
     let cursor = DateTime.local().minus({ hours: 23 }).startOf('hour')
     const end = DateTime.local().endOf('hour')
-    const events = allEvents.filter(event => event.timestamp >= cursor.toMillis() && event.timestamp <= end.toMillis())
-
     const labels = []
     const data = []
 
-    let eventIdx = events.length - 1
+    let allCount = 0
     while (cursor <= end) {
       const hourEnd = cursor.endOf('hour')
-      let count = 0
-      for (;eventIdx >= 0;) {
-        const dt = DateTime.fromMillis(events[eventIdx].timestamp)
-        if (dt > hourEnd) { break }
-        ++count
-        --eventIdx
-      }
+      let count = await AccessEventModel.count(new Date(cursor.toMillis()), new Date(hourEnd.toMillis()))
+      count /= 2
       cursor = cursor.plus({ hours: 1 })
       labels.push(cursor.toFormat('HH:mm'))
       data.push(count)
+      allCount += count
     }
 
-    this.drawAccessChart(element, labels, data, events.length)
+    const element = document.getElementById('day_access_chart')
+    if (!element) { return }
+    this.drawAccessChart(element, labels, data, allCount, 'dayChart_')
   }
 
   view() {
@@ -257,11 +230,25 @@ export default class HomePage {
           m('#last_access'),
           m('.row', [
             m('.col-md-6', m('.card.shadow', [
-              m('.card-header', m('h4', 'Статистика проходов за неделю')),
+              m('.card-header', [
+                m('span.h4', 'Статистика проходов за неделю'),
+                m('span.float-right', m('button.btn.btn-outline-dark', {
+                  id: 'week_access_btn',
+                  type: 'button',
+                  onclick: () => { this.onUpdateWeekAccess() }
+                }, m('.fa.fa-refresh')))
+              ]),
               m('.card-body', m('#week_access_chart'))
             ])),
             m('.col-md-6', m('.card.shadow', [
-              m('.card-header', m('h4', 'Статистика проходов по за сутки')),
+              m('.card-header', [
+                m('span.h4', 'Статистика проходов по за сутки'),
+                m('span.float-right', m('button.btn.btn-outline-dark', {
+                  id: 'day_access_btn',
+                  type: 'button',
+                  onclick: () => { this.onUpdateDayAccess() }
+                }, m('.fa.fa-refresh')))
+              ]),
               m('.card-body', m('#day_access_chart'))
             ])),
           ]), // row

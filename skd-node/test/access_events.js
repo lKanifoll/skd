@@ -89,8 +89,21 @@ describe('access_events', () => {
     .then(() => { done() })
   })
 
+  it('should get access events count in time interval on /api/v1/access_events/count?from=<unix_time>&to=<unix_time> GET', done => {
+    chai.request(server).get(`/api/v1/access_events/count?from=1547561500000&to=1547561823000`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('count')
+      res.body.count.should.equal(2)
+      done()
+    })
+  })
+
   it('should get access events in time interval in reverse order on /api/v1/access_events?from=<unix_time>&to=<unix_time> GET', done => {
-    chai.request(server).get(`/api/v1/access_events?from=1547561500000&to=1547561823000`).end((err, res) => {
+    chai.request(server).get(`/api/v1/access_events?from=1547561500000&to=1547561823000&limit=2`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

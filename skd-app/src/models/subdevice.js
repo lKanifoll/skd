@@ -16,8 +16,9 @@
 function typeToName(type) {
   switch (type) {
     case 'reader': return 'считыватель'
-    case 'lock': return 'выход'
-    default: return 'вход'
+    case 'lock': return 'реле'
+    case 'enclosure': return 'контроль вскрытия корпуса'
+    default: return 'датчик'
   }
 }
 

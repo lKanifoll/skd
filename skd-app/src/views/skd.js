@@ -12,25 +12,25 @@ import AccessPointList from '../components/access-point/access-point-list'
 import AuthService from '../services/auth'
 
 let menus = []
-
-if (AuthService.role === 'admin') {
-  menus = [
-    { path: 'directories', name: 'Справочники' },
-    { path: 'staff_properties', name: 'Поля персонала' },
-    { path: 'access_points', name: 'Точки прохода' },
-    { path: 'device_list', name: 'Устройства' },
-    { path: 'auth_users', name: 'Профили входа' },
-    { path: 'controller_search', name: 'Управление кластером' },
-  ]
-} else {
-  menus = [
-    { path: 'directories', name: 'Справочники' },
-    { path: 'staff_properties', name: 'Поля персонала' },
-  ]
-}
-
-
 export default class SkdView {
+  oninit() {
+    if (AuthService.role === 'admin') {
+      menus = [
+        { path: 'directories', name: 'Справочники' },
+        { path: 'staff_properties', name: 'Поля персонала' },
+        { path: 'access_points', name: 'Точки прохода' },
+        { path: 'device_list', name: 'Устройства' },
+        { path: 'auth_users', name: 'Профили входа' },
+        { path: 'controller_search', name: 'Управление кластером' },
+      ]
+    } else {
+      menus = [
+        { path: 'directories', name: 'Справочники' },
+        { path: 'staff_properties', name: 'Поля персонала' },
+      ]
+    }
+  }
+
   view() {
     let submenu
     let path
