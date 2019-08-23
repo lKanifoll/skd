@@ -270,16 +270,16 @@ public:
       if (Message(ml::info, "[%hhu] Output Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      /*for (size_t i = 0; i < packet.SizeofDATA(); i++)
+      for (size_t i = 0; i < packet.SizeofDATA(); i++)
       {
-        const std::string subdev = "/OSDP/OSTATR/" + std::to_string(i);
+        const std::string subdev = "/output/" + std::to_string(i);
         if (0 == DATA[i])
           SendStatusEvent(packet.Header().ADDR, subdev, "OK", "Output is inactive");
         else if (1 == DATA[i])
           SendStatusEvent(packet.Header().ADDR, subdev, "OK", "Output is active");
         else
           SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Unknown state"_locale);
-      }*/
+      }
     }
     break;
     case RepType::RSTATR:
