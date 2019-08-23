@@ -458,7 +458,7 @@ private:
 };
 } // namespace HardSync
 
-using Common = HardSync::Common;
+using Common = LiteSync::Common;
 
 //-------------------------------------------------------------------------------------------------
 } // namespace Transport
