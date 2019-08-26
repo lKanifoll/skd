@@ -170,6 +170,10 @@ public:
 
     if (rContext)
       redisFree(rContext);
+
+    // Make delays for Zero-address device, if no other devices present
+    if (DeviceList.size() == 1 && DeviceList.front().addr == 0 && DeviceList.front().delay == 0)
+      DeviceList.front().delay = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
   }
 
   bool Empty() const

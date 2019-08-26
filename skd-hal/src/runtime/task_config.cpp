@@ -70,6 +70,8 @@ const char* TaskConfig::Usage() const
           HELP_STR("-t, --bus-timeout MS          set OSDP bus timeout, ms [def: 0]")
           HELP_STR("-b, --bus-baudrate BAUDRATE   set OSDP bus baudrate")
           HELP_STR("-z, --disable-zero-device     disable polling for on-board STM32")
+          HELP_STR("-Z, --zero-device-poll-interval")
+          HELP_STR("                              set the polling interval for on-board STM32, ms [def: 100]")
           HELP_STR("    --mkd-fw-dec FILENAME     set MKD firmware package decoder")
           HELP_STR("    --locale LANG             set locale settings (eng, rus) [def: eng]")
           HELP_STR("    --stats                   print statistics")
@@ -336,6 +338,10 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     else if ("-z" == argvs[i] || "--disable-zero-device" == argvs[i])
     {
       this->UserConfig.PollZeroDevice = 0;
+    }
+    else if ("-Z" == argvs[i] || "--zero-device-poll-interval" == argvs[i])
+    {
+      this->UserConfig.ZeroDevicePollInterval = nonull_int(argvs[i + 1]);
     }
     else if ("-t" == argvs[i] || "--bus-timeout" == argvs[i])
     {
