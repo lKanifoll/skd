@@ -70,6 +70,7 @@ const char* TaskConfig::Usage() const
           HELP_STR("-L, --max-link-errors NUM     set max number of errors for update link status [def: 3]")
           HELP_STR("-t, --bus-timeout MS          set OSDP bus timeout, ms [def: 0]")
           HELP_STR("-b, --bus-baudrate BAUDRATE   set OSDP bus baudrate")
+          HELP_STR("-T, --rw-delay-timeout MS     set OSDP read/write timeout, ms [def: 200]")
           HELP_STR("-z, --disable-zero-device     disable polling for on-board STM32")
           HELP_STR("-Z, --zero-device-poll-interval")
           HELP_STR("                              set the polling interval for on-board STM32, ms [def: 100]")
@@ -355,6 +356,10 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     else if ("-b" == argvs[i] || "--bus-baudrate" == argvs[i])
     {
       this->UserConfig.OsdpBusBaudrate = nonull_int(argvs[i + 1]);
+    }
+    else if ("-T" == argvs[i] || "--rw-delay-timeout" == argvs[i])
+    {
+      this->UserConfig.OsdpRwDelayTimeoutMs = nonull_int(argvs[i + 1]);
     }
     else if ("--stats" == argvs[i])
     {

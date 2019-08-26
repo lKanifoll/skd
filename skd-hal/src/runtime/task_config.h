@@ -106,6 +106,7 @@ private:
     size_t ZeroDevicePollInterval = 10;
     size_t OsdpBusTimeoutMs = 0;
     size_t OsdpBusBaudrate = 0;
+    size_t OsdpRwDelayTimeoutMs = 200;
   } UserConfig;
 
   friend class EntryPoint<TaskConfig>;

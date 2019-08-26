@@ -319,7 +319,7 @@ private:
     int SendCounter = 0;
     int RecvCounter = 0;
 
-    int RwDelayTimeoutMs = 200;
+    int RwDelayTimeoutMs = RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs;
     const int IncomingExceptionDelayMs = 50;
 
     int OutputAddress;
@@ -450,7 +450,7 @@ private:
     bool WriteComplete = false;
     bool StartWrite = false;
 
-    int RwDelayTimeoutMs = 200;
+    int RwDelayTimeoutMs = RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs;
     const int IncomingExceptionDelayMs = 20;
 
     int OutputAddress;
