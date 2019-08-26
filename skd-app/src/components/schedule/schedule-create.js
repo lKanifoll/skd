@@ -275,7 +275,6 @@ export default class ScheduleCreate {
               date_time: this.start_,
               on_selected_cb: dt => {
                 this.start_ = dt
-                jquery('#schedule_start_date_input').dropdown('hide')
                 this.haveSelection_ = true
               }
             })

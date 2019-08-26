@@ -132,7 +132,7 @@ export default class HomePage {
     m.mount(element, { view: () => { return m(EventsCarousel, { events: access }) } })
   }
 
-  drawAccessChart(element, labels, data, eventsCount, varName) {
+  drawAccessChart(element, labels, data, colors, eventsCount, varName) {
     if (this[varName]) { this[varName].destroy() }
 
     m.render(element, null)
@@ -146,7 +146,7 @@ export default class HomePage {
             datasets: [{
               data,
               label: 'Проходы',
-              backgroundColor: 'rgba(15, 150, 200, 0.6)',
+              backgroundColor: colors,
               fill: false,
               lineTension: 0.2
             }]
@@ -171,21 +171,24 @@ export default class HomePage {
     const end = DateTime.local().endOf('day')
     const labels = []
     const data = []
+    const colors = []
 
     let allCount = 0
+    const now = DateTime.local()
     while (cursor < end) {
       const dayEnd = cursor.endOf('day')
       let count = await AccessEventModel.count(new Date(cursor.toMillis()), new Date(dayEnd.toMillis()))
-      count /= 2
+      count = Math.round(count/2)
       labels.push(cursor.weekdayLong)
       data.push(count)
+      now.hasSame(cursor, 'week') ? colors.push('rgba(15, 150, 200, 0.4)') : colors.push('rgba(150, 150, 150, 0.4)')
       cursor = cursor.plus({ days: 1 })
       allCount += count
     }
 
     const element = document.getElementById('week_access_chart')
     if (!element) { return }
-    this.drawAccessChart(element, labels, data, allCount, 'weekChart_')
+    this.drawAccessChart(element, labels, data, colors, allCount, 'weekChart_')
   }
 
   async createDayAccessChart() {
@@ -193,21 +196,24 @@ export default class HomePage {
     const end = DateTime.local().endOf('hour')
     const labels = []
     const data = []
+    const colors = []
 
+    const now = DateTime.local()
     let allCount = 0
     while (cursor <= end) {
       const hourEnd = cursor.endOf('hour')
       let count = await AccessEventModel.count(new Date(cursor.toMillis()), new Date(hourEnd.toMillis()))
-      count /= 2
-      cursor = cursor.plus({ hours: 1 })
+      count = Math.round(count/2)
       labels.push(cursor.toFormat('HH:mm'))
       data.push(count)
+      now.hasSame(cursor, 'day') ? colors.push('rgba(15, 150, 200, 0.4)') : colors.push('rgba(150, 150, 150, 0.4)')
+      cursor = cursor.plus({ hours: 1 })
       allCount += count
     }
 
     const element = document.getElementById('day_access_chart')
     if (!element) { return }
-    this.drawAccessChart(element, labels, data, allCount, 'dayChart_')
+    this.drawAccessChart(element, labels, data, colors, allCount, 'dayChart_')
   }
 
   view() {
