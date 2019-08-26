@@ -67,6 +67,7 @@ const char* TaskConfig::Usage() const
           HELP_STR("-I, --id MACHINE_ID           set machine id [def: 221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1]")
           HELP_STR("-C, --ch CHANNEL_ID           set logical channel id [def: 1]")
           HELP_STR("-r, --retries NUM             set max number of command retries [def: 2]")
+          HELP_STR("-L, --max-link-errors NUM     set max number of errors for update link status [def: 3]")
           HELP_STR("-t, --bus-timeout MS          set OSDP bus timeout, ms [def: 0]")
           HELP_STR("-b, --bus-baudrate BAUDRATE   set OSDP bus baudrate")
           HELP_STR("-z, --disable-zero-device     disable polling for on-board STM32")
@@ -334,6 +335,10 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     else if ("-r" == argvs[i] || "--retries" == argvs[i])
     {
       this->UserConfig.NumberOfCommandRetries = nonull_int(argvs[i + 1]);
+    }
+    else if ("-L" == argvs[i] || "--max-link-errors" == argvs[i])
+    {
+      this->UserConfig.NumberOfLinkErrors = nonull_int(argvs[i + 1]);
     }
     else if ("-z" == argvs[i] || "--disable-zero-device" == argvs[i])
     {

@@ -100,6 +100,7 @@ private:
     std::string Locale = "eng";
     size_t ChannelId = 1;
     size_t NumberOfCommandRetries = 2;
+    size_t NumberOfLinkErrors = 3;
     size_t Stats = 0;
     size_t PollZeroDevice = 1;
     size_t ZeroDevicePollInterval = 10;

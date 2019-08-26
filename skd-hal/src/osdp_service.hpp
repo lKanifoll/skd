@@ -240,7 +240,7 @@ protected:
   struct
   {
     const int MaxAddr = 0x7F;
-    const int MaxErr = RootEntry::Instance()->Settings().NumberOfCommandRetries + 1;
+    const int MaxErr = RootEntry::Instance()->Settings().NumberOfLinkErrors;
     int ErrCnt[0x7F /*MaxAddr*/] = {};
   } LinkStatus;
 
