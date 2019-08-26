@@ -32,7 +32,6 @@ public:
   {
     int addr = -1;
     int delay = 0;
-    uint64_t timepoint = 0;
 
     struct
     {
@@ -206,23 +205,6 @@ public:
 
     if (Empty())
       return Osdp::Packet();
-
-    {
-      auto& device = DeviceList.front();
-      if (DeviceList.size() > 1 && device.addr == 0 && device.delay == 0)
-      {
-        auto interval = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
-        auto timepoint = Osdp::GetTickCountMs();
-        if (timepoint - device.timepoint > interval)
-        {
-          device.timepoint = timepoint;
-        }
-        else
-        {
-          GetNextDevice();
-        }
-      }
-    }
 
     const Device& device = GetCurrDevice();
 
