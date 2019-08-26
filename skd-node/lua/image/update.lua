@@ -3,11 +3,11 @@
 --------------------------------------------------------------------------------
 -- Update image data. All KEYS and ARGV are strings
 -- KEYS[1] - images UUID
--- ARGV[1] - new image data
--- ARGV[2] - revision id
+-- KEYS[2] - revision id
+-- ARGV[1] - new image path
 -- ARGV[3] - replication flag ('r') to allow creation on update or nil
 -- ARGV[4] - arbitration virctory flag ('false'-defeat, 'true'-victory)
--- Returns nil if image with uuid does not exist, ok if operation succeeded
+-- Returns nil if image with uuid does not exist, old image file path if operation succeeded
 --------------------------------------------------------------------------------
 local uuid = KEYS[1]
 local key = 'image:'..uuid
@@ -18,7 +18,7 @@ local replica = ARGV[3] == 'r'
 if not replica and redis.call('exists', key) == 0 then return nil end
 
 -- On replication, check which revision to take (our or new)
-local new_rev_id = tonumber(ARGV[2])
+local new_rev_id = tonumber(KEYS[2])
 local rev_id = tonumber(redis.call('hget', key, 'rev_id'))
 if rev_id == nil then rev_id = 0 end
 if replica then
@@ -28,10 +28,11 @@ else
   new_rev_id = rev_id + 1
 end
 
+redis.call('hdel', key, 'image_data')
 if replica then
-  redis.call('hmset', key, 'uuid', uuid, 'rev_id', new_rev_id, 'image_data', ARGV[1])
+  redis.call('hmset', key, 'uuid', uuid, 'rev_id', new_rev_id, 'path', ARGV[1])
 else
-  redis.call('hset', key, 'rev_id', new_rev_id, 'image_data', ARGV[1])
+  redis.call('hmset', key, 'rev_id', new_rev_id, 'path', ARGV[1])
 end
 
 return 'ok'

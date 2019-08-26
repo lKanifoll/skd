@@ -25,6 +25,7 @@
   "max_db_size_mb": 550,
   "events_cleanup_count": 100,
   "replication_retry_timeout_sec": 5,
+  "images_path": "",
 
   "mqtt_server": "mqtt://localhost",
   "replica_cmd": "/replica/REST/commands",

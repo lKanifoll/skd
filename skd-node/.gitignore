@@ -3,3 +3,4 @@ docs/*
 log
 firmware.update
 osdp*.update
+images/*

@@ -5,6 +5,7 @@ const config = require('config')
 const genUuid = require('uuid/v1')
 const EventEmitter = require('events')
 const LuaLoader = require('./lua-loader')
+// const ImageModel = require('../nosql/image')
 
 const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000
 
@@ -18,6 +19,7 @@ const vpnMembersTopic = '/' + config.serial + config.vpn_members_update
 db.on('error', err => log.error(`Redis error: ${err}`))
 
 const vpnMembers = [config.serial]
+let ImageModel = null
 
 function validateVpnList(list) {
   if (list.length !== vpnMembers.length) { return false }
@@ -30,6 +32,11 @@ function validateVpnList(list) {
   return true
 }
 
+/**
+ * @class Replicator represents master-master replication mechanism main controller
+ * @extends EventEmitter
+ * @alias Replicator
+ */
 class Replicator extends EventEmitter {
   constructor() {
     super()
@@ -44,7 +51,8 @@ class Replicator extends EventEmitter {
 
   get vpn_members() { return vpnMembers }
 
-  init() {
+  init(imageModel) {
+    ImageModel = imageModel
     this.add_ = LuaLoader.getScriptSha('replication-queue/add.lua')
     this.remove_ = LuaLoader.getScriptSha('replication-queue/remove.lua')
     this.addMember_ = LuaLoader.getScriptSha('vpn/add.lua')
@@ -188,11 +196,41 @@ class Replicator extends EventEmitter {
     })
   }
 
+  handleVpnAddReplica(serial) {
+    if (vpnMembers.find(ctl => ctl === serial) === undefined) {
+      vpnMembers.push(serial)
+      vpnMembers.sort()
+    }
+  }
+
+  handleVpnRemoveReplica(serial) {
+    if (serial === config.serial) {
+      // If we were removed from VPN
+      log.warn(`We have been removed from VPN!`)
+      vpnMembers.length = 0
+      vpnMembers.push(config.serial)
+      this.onRemovedFromVpn()
+    } else {
+      const update = vpnMembers.filter(item => item !== serial)
+      vpnMembers.length = 0
+      Array.prototype.push.apply(vpnMembers, update)
+    }
+  }
+
   onReplica(cmd) {
     if (cmd.controller === config.serial || this.ignoreMode_) { return }
 
     log.debug(`Got replication command ${cmd.req_id} with script "${cmd.script}" from ${cmd.controller} at ${Date.now()}`)
 
+    // Handle image replication
+    let imageReplica = false
+    if (cmd.script.indexOf('image/') !== -1) {
+      imageReplica = true
+      // Change image path to satisfy our config
+      cmd.args[0] = ImageModel.generateImagePath(cmd.keys[0])
+    }
+
+    // Handle vpn members replication
     const vpnAdd = cmd.script === 'vpn/add.lua'
     const vpnRemove = cmd.script === 'vpn/remove.lua'
     // Skip adding ourselves
@@ -240,25 +278,13 @@ class Replicator extends EventEmitter {
           this.onDevicesUpdate()
         } else if (cmd.script === 'auth-user/delete.lua') {
           this.emit('authUserDeleted')
+        } if (imageReplica && res !== null) {
+          const image = new ImageModel({ uuid: cmd.keys[0], path: cmd.args[0], image_data: cmd.args[1] })
+          image.writeImage().catch(err => log.error(`Error writing image ${cmd.keys[0]} to disk: ${err.message}`))
         } else if (vpnAdd) {
-          const serial = cmd.keys[0]
-          if (vpnMembers.find(ctl => ctl === serial) === undefined) {
-            vpnMembers.push(serial)
-            vpnMembers.sort()
-          }
+          this.handleVpnAddReplica(cmd.keys[0])
         } else if (vpnRemove) {
-          const serial = cmd.keys[0]
-          // If we were removed from VPN
-          if (serial === config.serial) {
-            log.warn(`We have been removed from VPN!`)
-            vpnMembers.length = 0
-            vpnMembers.push(config.serial)
-            this.onRemovedFromVpn()
-          } else {
-            const update = vpnMembers.filter(item => item !== serial)
-            vpnMembers.length = 0
-            Array.prototype.push.apply(vpnMembers, update)
-          }
+          this.handleVpnRemoveReplica(cmd.keys[0])
         }
 
         const reply = {
