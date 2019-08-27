@@ -68,7 +68,7 @@ class ImageModel {
      models = models.filter(model => model !== null)
 
      await Promise.all(models.map(model => {
-       if (this.image_data) { return }
+       if (model.image_data) { return }
        return model.readImage()
      }))
 
