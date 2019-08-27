@@ -3,7 +3,8 @@
 --------------------------------------------------------------------------------
 -- Checks image for existance and if it does not exist - creates new
 -- KEYS[1] - UUID
--- ARGV[1] - image data as base64 string
+-- ARGV[1] - image path
+-- ARGV[2] - image hash
 -- Returns nil if any of properties already exists, 'ok' if operation succeeded
 --------------------------------------------------------------------------------
 
@@ -14,6 +15,6 @@ redis.call('select', 0)
 
 if redis.call('exists', key) == 1 then return nil end
 
-redis.call('hmset', key, 'uuid', uuid, 'rev_id', 0, 'image_data', ARGV[1])
+redis.call('hmset', key, 'uuid', uuid, 'rev_id', 0, 'path', ARGV[1], 'hash', ARGV[2])
 
 return 'ok'

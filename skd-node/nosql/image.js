@@ -8,12 +8,15 @@ const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
 const path = require('path')
+const fs = require('fs')
+const crypto = require('crypto')
 const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.IMAGE')
+const imagesPath = config.images_path || path.join(process.cwd(), './images')
 const db = redis.createClient(config.redis_main)
 
 db.on('error', err => { log.error(`Redis main db error: ${err.message}`) })
@@ -21,6 +24,11 @@ db.on('error', err => { log.error(`Redis main db error: ${err.message}`) })
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
+})
+
+// Create images directory if it does not exist
+fs.mkdir(imagesPath, { recursive: true }, err => {
+  if (err) { log.error(`Error creating images directory: ${err.message}`) }
 })
 
 /**
@@ -56,8 +64,15 @@ class ImageModel {
     * @return {Promise<ScheduleModel[]>}       promise with read models array
     */
    static async readList(images) {
-     const models = await Util.readModels(db, images.map(uuid => `image:${uuid}`), ImageModel, 'image')
-     return models.filter(schedule => schedule !== null)
+     let models = await Util.readModels(db, images.map(uuid => `image:${uuid}`), ImageModel, 'image')
+     models = models.filter(model => model !== null)
+
+     await Promise.all(models.map(model => {
+       if (model.image_data) { return }
+       return model.readImage()
+     }))
+
+     return models
    }
 
   /**
@@ -65,29 +80,18 @@ class ImageModel {
    * @param  {string} uuid - image UUID
    * @return {Promise<ImageModel>}      promise with image model
    */
-  static findById(uuid) {
-    return new Promise((resolve, reject) => {
+  static async findById(uuid) {
+    const model = await new Promise((resolve, reject) => {
       db.hgetall(`image:${uuid}`, (err, res) => {
-        if (err) { reject(new Error(`Error getting image data from db: ${err}`)); return }
-        if (!res) { reject(new RequestError(404, `Image ${uuid} does not exist`))}
+        if (err) { return reject(new Error(`Error getting image data from db: ${err}`)) }
+        if (!res) { return reject(new RequestError(404, `Image ${uuid} does not exist`)) }
         resolve(new ImageModel(res))
       })
     })
-  }
 
-  /**
-   * Delete specified image from db
-   * @param  {string} uuid - image UUID
-   * @return {Promise}      empty promise
-   */
-  static deleteById(uuid) {
-    return new Promise((resolve, reject) => {
-      db.del(`image:${uuid}`, (err, res) => {
-        if (err) { reject(new Error(`Error deleting image from db: ${err}`)); return }
-        if (res === 0) { reject(new RequestError(404, `Image ${uuid} does not exist`)); return }
-        resolve()
-      })
-    })
+    if (!model.image_data) { await model.readImage() }
+
+    return model
   }
 
   /**
@@ -114,24 +118,104 @@ class ImageModel {
    * @return {Promise}            empty promise
    */
   static async updateData(uuid, image_data) {
-    const rev_id = await ImageModel.readRevision(uuid)
-    return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('image/update.lua')
-      if (sha) {
-        db.evalsha(sha, 1, uuid, image_data, rev_id, (err, res) => {
-          if (err) { reject(new Error(`Error updating image ${uuid}: ${err}`)); return }
-          if (res) {
-            replicator.replicate('image/update.lua', [uuid], [image_data, rev_id])
-              .catch(err => log.error(`Error replicating 'image/update.lua': ${err.message}`))
-            resolve()
-          } else {
-            reject(new RequestError(404, `Image ${uuid} does not exist`))
-          }
-        })
-      } else {
-        reject(new Error(`'image/update.lua' sha1 was not found`))
-      }
+    const sha = LuaLoader.getScriptSha('image/update.lua')
+    if (!sha) { throw new Error(`'image/update.lua' sha1 was not found`) }
+
+    const meta = await new Promise((resolve, reject) => {
+      db.hmget(`image:${uuid}`, 'path', 'rev_id', 'hash', (err, res) => {
+        if (err) { return reject(new Error(`Error getting image data from db: ${err}`)) }
+        resolve(res)
+      })
     })
+    const oldPath = meta[0]
+    const rev_id = parseInt(meta[1], 10) + 1
+    const oldHash = meta[2]
+    const newPath = ImageModel.generateImagePath(uuid)
+    const newHash = crypto.createHash('sha256').update(image_data).digest('hex')
+
+    // If image is the same, skip updating it
+    if (oldHash === newHash) {
+      log.debug(`New image data is the same as old for ${uuid}, skipping rewriting data`)
+      return
+    }
+
+    if (oldPath && oldPath !== newPath) {
+      log.debug(`Removing old image file: ${oldPath}`)
+      await ImageModel.removeImageFile(oldPath)
+    }
+
+    const ok = await new Promise((resolve, reject) => {
+      db.evalsha(sha, 2, uuid, rev_id, newPath, newHash, (err, res) => {
+        if (err) { return reject(new Error(`Error updating image ${uuid}: ${err}`)) }
+        resolve(res)
+      })
+    })
+
+    if (!ok) {
+      throw new RequestError(404, `Image ${uuid} does not exist`)
+    }
+
+    const model = new ImageModel({ uuid, image_data, path: newPath })
+    await model.writeImage()
+
+    replicator.replicate('image/update.lua', [uuid, rev_id], [newPath, newHash, image_data])
+      .catch(err => log.error(`Error replicating 'image/update.lua': ${err.message}`))
+  }
+
+  /**
+   * Delete image from db and disk
+   * @param  {string} uuid - image UUID
+   * @return {Promise}      empty promise
+   */
+  static async deleteById(uuid) {
+    const path = await new Promise((resolve, reject) => {
+      db.hget(`image:${uuid}`, 'path', (err, res) => {
+        if (err) { return reject(new Error(`Error getting image path from db: ${path}`)) }
+        resolve(res)
+      })
+    })
+
+    if (path) { await ImageModel.removeImageFile(path) }
+
+    return new Promise((resolve, reject) => {
+      db.del(`image:${uuid}`, (err, res) => {
+        if (err) { reject(new Error(`Error deleting image data from db: ${err}`)); return }
+        if (res === 0) { reject(new RequestError(404, `Image ${uuid} does not exist`)); return }
+        resolve()
+      })
+    })
+  }
+
+  /**
+   * Remove image file from disk (unlink)
+   * @param  {string} path - image file path
+   * @return {Promise} empty promise
+   */
+  static async removeImageFile(path) {
+    // Skip unlink if file does not exist, otherwise ulink will throw an error
+    const exists = await new Promise(resolve => {
+      fs.access(path, fs.constants.F_OK, err => {
+        if (err) { resolve(false) }
+        else { resolve(true) }
+      })
+    })
+    if (!exists) { return }
+
+    return new Promise((resolve, reject) => {
+      fs.unlink(path, err => {
+        if (err) { return reject(new Error(`Error removing image: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
+
+  /**
+   * Generate image file path
+   * @param  {string} uuid - image UUID
+   * @return {string}      image file path according to configuration
+   */
+  static generateImagePath(uuid) {
+    return imagesPath + `/${uuid}.img`
   }
 
   /**
@@ -140,6 +224,9 @@ class ImageModel {
    */
   constructor(data) {
     this.data_ = data
+    this.path_ = this.data_.path || ''
+    delete this.data_.path
+    delete this.data_.hash
   }
 
   /** @type {string} */
@@ -147,6 +234,15 @@ class ImageModel {
 
   /** @type {string} */
   get image_data() { return this.data_.image_data }
+
+  /** @type {string} */
+  get path() { return this.path_ }
+
+  /** @type {string} */
+  set image_data(value) { this.data_.image_data = value }
+
+  /** @type {string} */
+  set path(value) { this.path_ = value }
 
   /**
    * Set image data replication revision
@@ -166,23 +262,59 @@ class ImageModel {
    * Create image record in data base
    * @return {Promise} empty promise
    */
-  create() {
+  async create() {
+    const sha = LuaLoader.getScriptSha('image/create.lua')
+    if (!sha) { throw new Error(`'image/create.lua' sha1 was not found`) }
+
+    this.path = ImageModel.generateImagePath(this.uuid)
+    const hash = crypto.createHash('sha256').update(this.image_data).digest('hex')
+
+    const res = await new Promise((resolve, reject) => {
+      db.evalsha(sha, 1, this.uuid, this.path, hash, (err, res) => {
+        if (err) { return reject(new Error(`Error creating image ${this.uuid}: ${err}`)) }
+        resolve(res)
+      })
+    })
+
+    if (!res) {
+      throw new RequestError(409, `Image ${this.uuid} already exists`)
+    }
+
+    try {
+      await this.writeImage()
+    } catch (err) {
+      log.error(err.message)
+      await ImageModel.deleteById(this.uuid)
+    }
+
+    replicator.replicate('image/create.lua', [this.uuid], [this.path, this.hash, this.image_data])
+      .catch(err => log.error(`Error replicating 'image/create.lua': ${err.message}`))
+  }
+
+  /**
+   * Write image on disk
+   * @return {Promise} empty promise
+   */
+  writeImage() {
     return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('image/create.lua')
-      if (sha) {
-        db.evalsha(sha, 1, this.uuid, this.image_data, (err, res) => {
-          if (err) { reject(new Error(`Error creating image ${this.uuid}: ${err}`)); return }
-          if (res) {
-            replicator.replicate('image/create.lua', [this.uuid], [this.image_data])
-              .catch(err => log.error(`Error replicating 'image/create.lua': ${err.message}`))
-            resolve()
-          } else {
-            reject(new RequestError(409, `Image ${this.uuid} already exists`))
-          }
-        })
-      } else {
-        reject(new Error(`'image/create.lua' sha1 was not found`))
-      }
+      fs.writeFile(this.path, this.image_data, err => {
+        if (err) { return reject(new Error(`Error writing image on disk: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
+
+  /**
+   * Read image from disk
+   * @return {Promise} empty promise
+   */
+  readImage() {
+    return new Promise((resolve, reject) => {
+      fs.readFile(this.path, 'utf-8', (err, data) => {
+        if (err) { return reject(new Error(`Error reading image from disk: ${err.message}`)) }
+        this.image_data = data.toString()
+        resolve()
+      })
     })
   }
 

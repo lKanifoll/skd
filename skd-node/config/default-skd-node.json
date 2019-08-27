@@ -25,6 +25,7 @@
   "max_db_size_mb": 550,
   "events_cleanup_count": 100,
   "replication_retry_timeout_sec": 5,
+  "images_path": "",
 
   "mqtt_server": "mqtt://localhost",
   "replica_cmd": "/replica/REST/commands",
@@ -32,8 +33,8 @@
   "data_sync_cmd": "/replica/sync/commands",
   "data_sync_res": "/replica/sync/responses",
   "events_replica": "/replica/DISPATCHER/commands",
-  "log_all_topic": "/test/log/all",
-  "log_error_topic": "/test/log/error",
+  "log_all_topic": "/log/all",
+  "log_error_topic": "/log/error",
   "events_topic": "/events/audit",
   "config_set_topic": "/config/set",
   "config_reply_topic": "/config/reply",

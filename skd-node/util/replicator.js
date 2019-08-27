@@ -1,3 +1,9 @@
+/**
+ * Replication mechanism main controller. Singleton
+ * @module util/replicator
+ * @see Replicator
+ */
+
 const mqtt = require('mqtt')
 const intel = require('intel')
 const redis = require('redis')
@@ -18,6 +24,7 @@ const vpnMembersTopic = '/' + config.serial + config.vpn_members_update
 db.on('error', err => log.error(`Redis error: ${err}`))
 
 const vpnMembers = [config.serial]
+let ImageModel = null
 
 function validateVpnList(list) {
   if (list.length !== vpnMembers.length) { return false }
@@ -30,21 +37,68 @@ function validateVpnList(list) {
   return true
 }
 
+/**
+ * @class Replicator represents master-master replication mechanism main controller
+ * @extends EventEmitter
+ * @alias Replicator
+ */
 class Replicator extends EventEmitter {
+
+  /**
+   * Create new instance of replicator
+   */
   constructor() {
     super()
+    /**
+     * MQTT client handler
+     * @type {object}
+     */
     this.client_ = null
+    /**
+     * Add to replication queue lua script sha
+     * @type {string}
+     */
     this.add_ = ''
+    /**
+     * Remove from replication queue lua script sha
+     * @type {string}
+     */
     this.remove_ = ''
+    /**
+     * Add new vpn member lua script sha
+     * @type {string}
+     */
     this.addMember_ = ''
+    /**
+     * Remove from vpn member lua script sha
+     * @type {string}
+     */
     this.removeMember_ = ''
+    /**
+     * Retry timer handler
+     * @type {number}
+     */
     this.timer_ = null
+    /**
+     * Ignore replication commands/events flag
+     * @type {boolean}
+     */
     this.ignoreMode_ = false
   }
 
+  /**
+   * Current vpn members serials
+   * @return {string[]} [description]
+   */
   get vpn_members() { return vpnMembers }
 
-  init() {
+  /**
+   * Initialize replicator instance
+   * @param  {ImageModel} imageModel - image model constructor
+   */
+  init(imageModel) {
+    ImageModel = imageModel
+
     this.add_ = LuaLoader.getScriptSha('replication-queue/add.lua')
     this.remove_ = LuaLoader.getScriptSha('replication-queue/remove.lua')
     this.addMember_ = LuaLoader.getScriptSha('vpn/add.lua')
@@ -89,18 +143,30 @@ class Replicator extends EventEmitter {
     this.timer_ = setInterval(() => this.onRetryTimer(), RETRY_TIMEOUT)
   }
 
+  /**
+   * Set ignore mode on
+   */
   setIgnoreMode() {
     this.ignoreMode_ = true
   }
 
+  /**
+   * Set ignore mode off
+   */
   unsetIgnoreMode() {
     this.ignoreMode_ = false
   }
 
+  /**
+   * When got devices adding/modification replication
+   */
   onDevicesUpdate() {
     this.emit('devicesListChanged')
   }
 
+  /**
+   * Handle vpn members list update
+   */
   updateVpnMembers() {
     db.lrange('vpn_members', 0, -1, (err, res) => {
       if (err) { return log.error(`Error getting vpn members list: ${err}`) }
@@ -112,6 +178,9 @@ class Replicator extends EventEmitter {
     })
   }
 
+  /**
+   * Handle removement of ourselves from vpn members list
+   */
   onRemovedFromVpn() {
     const multi = db.multi()
     multi.flushdb()
@@ -124,6 +193,11 @@ class Replicator extends EventEmitter {
     this.emit('removedFromVpn')
   }
 
+  /**
+   * Add replication member to vpn members list and replicate it to other members
+   * @param  {string}  serial - new controller serial
+   * @return {Promise}        empty promise
+   */
   async addReplicationMember(serial) {
     await this.replicate('vpn/add.lua', [serial], [])
 
@@ -143,6 +217,11 @@ class Replicator extends EventEmitter {
     })
   }
 
+  /**
+   * Remove replication member from vpn members list and replicate it to other members
+   * @param  {string}  serial - removed controller serial
+   * @return {Promise}        empty promise
+   */
   async removeReplicationMember(serial) {
     await this.replicate('vpn/remove.lua', [serial], [])
 
@@ -164,6 +243,13 @@ class Replicator extends EventEmitter {
     })
   }
 
+  /**
+   * Replicate data adding/modifiction/deletion
+   * @param  {string} script       - lua script relative path
+   * @param  {string[]} keys       - lua script keys array
+   * @param  {string[]}  [args=[]] - lua script arguments
+   * @return {Promise}           empty promise on successfull setting to replication queue
+   */
   replicate(script, keys, args = []) {
     if (this.ignoreMode_) { return Promise.resolve() }
 
@@ -188,11 +274,56 @@ class Replicator extends EventEmitter {
     })
   }
 
+  /**
+   * Handle vpn add replication command
+   * @param  {string} serial - new controller serial
+   */
+  handleVpnAddReplica(serial) {
+    if (vpnMembers.find(ctl => ctl === serial) === undefined) {
+      vpnMembers.push(serial)
+      vpnMembers.sort()
+    }
+  }
+
+  /**
+   * Handle vpn remove replication command
+   * @param  {string} serial - controller to remove
+   */
+  handleVpnRemoveReplica(serial) {
+    if (serial === config.serial) {
+      // If we were removed from VPN
+      log.warn(`We have been removed from VPN!`)
+      vpnMembers.length = 0
+      vpnMembers.push(config.serial)
+      this.onRemovedFromVpn()
+    } else {
+      const update = vpnMembers.filter(item => item !== serial)
+      vpnMembers.length = 0
+      Array.prototype.push.apply(vpnMembers, update)
+    }
+  }
+
+  /**
+   * Handle replication command from other controller
+   * @param  {object} cmd - replication command
+   */
   onReplica(cmd) {
     if (cmd.controller === config.serial || this.ignoreMode_) { return }
 
     log.debug(`Got replication command ${cmd.req_id} with script "${cmd.script}" from ${cmd.controller} at ${Date.now()}`)
 
+    // Handle image replication
+    let imageReplica = false
+    let imageData = ''
+    if (cmd.script.indexOf('image/') !== -1) {
+      imageReplica = true
+      imageData = cmd.args[2]
+      cmd.args.length = 2
+      // Change image path to satisfy our config
+      cmd.args[0] = ImageModel.generateImagePath(cmd.keys[0])
+    }
+
+    // Handle vpn members replication
     const vpnAdd = cmd.script === 'vpn/add.lua'
     const vpnRemove = cmd.script === 'vpn/remove.lua'
     // Skip adding ourselves
@@ -240,25 +371,13 @@ class Replicator extends EventEmitter {
           this.onDevicesUpdate()
         } else if (cmd.script === 'auth-user/delete.lua') {
           this.emit('authUserDeleted')
+        } if (imageReplica && res !== null) {
+          const image = new ImageModel({ uuid: cmd.keys[0], path: cmd.args[0], image_data: imageData })
+          image.writeImage().catch(err => log.error(`Error writing image ${cmd.keys[0]} to disk: ${err.message}`))
         } else if (vpnAdd) {
-          const serial = cmd.keys[0]
-          if (vpnMembers.find(ctl => ctl === serial) === undefined) {
-            vpnMembers.push(serial)
-            vpnMembers.sort()
-          }
+          this.handleVpnAddReplica(cmd.keys[0])
         } else if (vpnRemove) {
-          const serial = cmd.keys[0]
-          // If we were removed from VPN
-          if (serial === config.serial) {
-            log.warn(`We have been removed from VPN!`)
-            vpnMembers.length = 0
-            vpnMembers.push(config.serial)
-            this.onRemovedFromVpn()
-          } else {
-            const update = vpnMembers.filter(item => item !== serial)
-            vpnMembers.length = 0
-            Array.prototype.push.apply(vpnMembers, update)
-          }
+          this.handleVpnRemoveReplica(cmd.keys[0])
         }
 
         const reply = {
@@ -273,6 +392,10 @@ class Replicator extends EventEmitter {
     }
   }
 
+  /**
+   * Handle replication response
+   * @param  {object} res - replication response
+   */
   onResponse(res) {
     if (res.controller === config.serial) { return }
 
@@ -282,6 +405,11 @@ class Replicator extends EventEmitter {
     })
   }
 
+  /**
+   * Send replication command retry
+   * @param  {object} command     - replication command
+   * @param  {string[]} receivers - controllers serials to send to
+   */
   sendRetry(command, receivers) {
     receivers.forEach(receiver => {
       log.debug(`Sending replication retry to ${receiver}`)
@@ -290,6 +418,9 @@ class Replicator extends EventEmitter {
     })
   }
 
+  /**
+   * Replication command retry timer callback
+   */
   onRetryTimer() {
     if (this.ignoreMode_) { return }
 
@@ -325,6 +456,9 @@ class Replicator extends EventEmitter {
     })
   }
 
+  /**
+   * Release replicator instance
+   */
   cleanup() {
     if (this.client_) { this.client_.end() }
     clearTimeout(this.timer_)
@@ -333,6 +467,8 @@ class Replicator extends EventEmitter {
 }
 
 const replicator = new Replicator()
+
+// Handle server close
 process.on('SkdClose', () => {
   replicator.cleanup()
   db.quit()

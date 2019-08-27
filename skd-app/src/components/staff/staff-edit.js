@@ -115,7 +115,7 @@ export default class Employee {
             })
             .catch(err => {
               if (err.status === 401) { m.route.set('/login'); return }
-              if (err.status !== 404) { this.status_.error = `Ошибка при загрузке фото: ${err.message}`; return }
+              if (err.status !== 404) { this.status_.error = `Ошибка при загрузке фото: ${err.message}` }
               this.createImage()
             })
 
