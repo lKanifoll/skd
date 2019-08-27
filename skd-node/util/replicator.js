@@ -314,8 +314,11 @@ class Replicator extends EventEmitter {
 
     // Handle image replication
     let imageReplica = false
+    let imageData = ''
     if (cmd.script.indexOf('image/') !== -1) {
       imageReplica = true
+      imageData = cmd.args[2]
+      cmd.args.length = 2
       // Change image path to satisfy our config
       cmd.args[0] = ImageModel.generateImagePath(cmd.keys[0])
     }
@@ -369,7 +372,7 @@ class Replicator extends EventEmitter {
         } else if (cmd.script === 'auth-user/delete.lua') {
           this.emit('authUserDeleted')
         } if (imageReplica && res !== null) {
-          const image = new ImageModel({ uuid: cmd.keys[0], path: cmd.args[0], image_data: cmd.args[2] })
+          const image = new ImageModel({ uuid: cmd.keys[0], path: cmd.args[0], image_data: imageData })
           image.writeImage().catch(err => log.error(`Error writing image ${cmd.keys[0]} to disk: ${err.message}`))
         } else if (vpnAdd) {
           this.handleVpnAddReplica(cmd.keys[0])
