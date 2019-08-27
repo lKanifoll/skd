@@ -27,15 +27,19 @@ class CardModel {
    * @property {string} user_uuid - card user
    */
 
+  static get PAGE_SIZE() { return 15 }
+
   /**
    * Load all cards from server. Loaded cards cached
-   * @return {Promise<array<CardModel>>} promise with array of loaded cards or error
+   * @param  {number} id - page id to load
+   * @return {Promise<CardModel[]>} promise with array of loaded cards or error
    */
-  static loadAll() {
+  static loadPage(id) {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
         url: '/api/v1/cards',
+        data: { page: id, page_size: CardModel.PAGE_SIZE },
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
@@ -68,6 +72,23 @@ class CardModel {
         CardModel.addToLoaded(loaded)
         resolve(loaded)
       })
+      .catch(err => reject(err))
+    })
+  }
+
+  /**
+   * Get cards count
+   * @return {Promise<number>} promise with overall cards count
+   */
+  static count() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/cards/count`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+      .then(data => resolve(data.count))
       .catch(err => reject(err))
     })
   }

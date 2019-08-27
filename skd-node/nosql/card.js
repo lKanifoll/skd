@@ -61,6 +61,19 @@ class CardModel {
   static get TYPE() { return 'cards' }
 
   /**
+   * Get overall cards count
+   * @return {Promise<number>} promise with overall cards count
+   */
+  static count() {
+    return new Promise((resolve, reject) => {
+      db.llen('cards_all', (err, res) => {
+        if (err) { return reject(`Error getting cards list length: ${err}`) }
+        resolve(parseInt(res, 10))
+      })
+    })
+  }
+
+  /**
    * Get all cards codes
    * @return {Promise<string[]>} - codes list
    */
@@ -84,6 +97,16 @@ class CardModel {
    */
   static readList(codes) {
     return Util.readModels(db, codes.map(code => `card:${code}`), CardModel, 'card')
+  }
+
+  /**
+   * Read page of cards of full cards list
+   * @param  {number}  id   - page id
+   * @param  {number}  size - page size
+   * @return {Promise<CardModel[]>}      promise with read models array
+   */
+  static async readPage(id, size) {
+    return Util.readModelsPage(db, id, size, 'cards_all', 'card:', CardModel, 'card')
   }
 
   /**

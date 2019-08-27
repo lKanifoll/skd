@@ -11,16 +11,33 @@ class CardList {
   constructor() {
     this.cards_ = []
     this.status_ = new Status()
+    this.page_ = 1
+    this.cardsCount_ = 0
+    this.pagesCount_ = 0
   }
 
   oncreate() {
     m.mount(document.getElementById('card_list_status_container'), this.status_)
-    this.update()
+    this.loadCardsCount()
+    this.loadCards()
   }
 
-  update() {
+  loadCardsCount() {
+    CardModel.count()
+      .then(count => {
+        this.cardsCount_ = count
+        this.pagesCount_ = Math.ceil(this.cardsCount_/CardModel.PAGE_SIZE)
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status_.error = err.message
+      })
+  }
+
+  loadCards() {
     this.status_.clear()
-    CardModel.loadAll()
+    CardModel.loadPage(this.page_)
       .then(cards => {
         const promises = cards.map(async card => {
           if (card.user_uuid) {
@@ -44,6 +61,23 @@ class CardList {
       })
   }
 
+  onPrevPage() {
+    if (this.page_ <= 1) { return }
+    --this.page_
+    this.loadCards()
+  }
+
+  onNextPage() {
+    if (this.page_ >= this.pagesCount_) { return }
+    ++this.page_
+    this.loadCards()
+  }
+
+  onPageSelected(page) {
+    this.page_ = page
+    this.loadCards()
+  }
+
   deleteCard(card) {
     this.status_.clear()
     card.delete()
@@ -57,9 +91,37 @@ class CardList {
   }
 
   view() {
+    const pages = []
+    for (let i = 0; i < this.pagesCount_; ++i) {
+      pages.push(i + 1)
+    }
+
     return m('card_list', [
       m('#card_list_status_container'),
-      m('button.btn.btn-outline-dark.btn-block.mb-4', { onclick: () => { this.update() } }, m('i.fa.fa-refresh')),
+
+      // Pagination
+      m('nav', [
+        m('ul.pagination.justify-content-center', [
+          m('li.page-item', { class: this.page_ === 1 ? 'disabled' : '' }, m('a.page-link', {
+            href: '#',
+            disabled: this.page_ === 1,
+            onclick: event => { event.preventDefault(); this.onPrevPage() }
+          }, m('i.fa.fa-angle-double-left'))),
+          pages.map(page => {
+            return m('li.page-item', { class: page === this.page_ ? 'active' : '' }, m('a.page-link', {
+              href: '#',
+              onclick: event => { event.preventDefault(); this.onPageSelected(page) }
+            }, page))
+          }),
+          m('li.page-item', { class: this.page_ === this.pagesCount_ ? 'disabled' : '' }, m('a.page-link', {
+            href: '#',
+            disabled: this.page_ === this.pagesCount_,
+            onclick: event => { event.preventDefault(); this.onNextPage() }
+          }, m('i.fa.fa-angle-double-right')))
+        ]),
+      ]), // nav
+
+      // Cards table
       m('table.table.table-hover.table-sm', [
         m('thead', { class: 'thead-dark' }, m('tr', theads.map((thead, idx) => { return m('th', { key: `thead#${idx}`, scop: 'col' }, thead) }))),
         m('tbody', this.cards_.map((card, idx) => {
@@ -79,7 +141,7 @@ class CardList {
             }, m('i.fa.fa-trash')))
           ])
         }))
-      ])
+      ]), // table
     ])
   }
 }

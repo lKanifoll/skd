@@ -3,8 +3,10 @@ const config = require('config')
 const intel = require('intel')
 const redis = require('redis')
 const path = require('path')
+const fs = require('fs')
 const DataTypes = require(path.join(__dirname, '../nosql/data-types'))
 const replicator = require(path.join(__dirname, './replicator'))
+const ImageModel = require(path.join(__dirname, '../nosql/image'))
 
 const log = intel.getLogger('REST.DATA_SYNC.SLAVE')
 const cmdTopic = config.data_sync_cmd + '/' + config.serial
@@ -95,6 +97,34 @@ class DataSyncSlave {
     this.stop()
   }
 
+  async removeImages() {
+    const exists = await new Promise(resolve => {
+      fs.access(ImageModel.IMAGES_FILES_DIR, fs.constants.F_OK, err => {
+        resolve(!err)
+      })
+    })
+
+    if (!exists) { return }
+
+    const images = await new Promise((resolve, reject) => {
+      fs.readdir(ImageModel.IMAGES_FILES_DIR, (err, files) => {
+        if (err) { return reject(new Error(`Error reading images directory: ${err.message}`)) }
+        resolve(files.map(file => path.join(ImageModel.IMAGES_FILES_DIR, `./${file}`)))
+      })
+    })
+
+    log.debug(`Removing ${images.length} images files`)
+
+    return Promise.all(images.map(image => {
+      return new Promise(resolve => {
+        fs.unlink(image, err => {
+          if (err) { log.error(`Error deleting image file: "${image}"`) }
+          resolve()
+        })
+      })
+    }))
+  }
+
   onCleanDb() {
     const multi = db.multi()
     for (let i = 0; i < 6; ++i) {
@@ -108,8 +138,15 @@ class DataSyncSlave {
         log.error(message)
         this.onError('CLEANUP', message)
       } else {
-        log.info('Successfully deleted all data from database')
-        this.client_.publish(resTopic, JSON.stringify({ stage: 'CLEANUP' }), { qos: 2 })
+        this.removeImages()
+          .then(() => {
+            log.info('Successfully deleted all data from database')
+            this.client_.publish(resTopic, JSON.stringify({ stage: 'CLEANUP' }), { qos: 2 })
+          })
+          .catch(err => {
+            log.error(`Error cleaning images directory: ${err.message}`)
+            this.client_.publish(resTopic, JSON.stringify({ stage: 'CLEANUP' }), { qos: 2 })
+          })
       }
     })
   }

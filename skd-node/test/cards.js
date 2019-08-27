@@ -78,8 +78,8 @@ describe('cards', () => {
     })
   })
 
-  it('should list all cards on /api/v1/cards GET', done => {
-    chai.request(server).get('/api/v1/cards').end((err, res) => {
+  it('should list all cards on /api/v1/cards?page=1&page_size=10 GET', done => {
+    chai.request(server).get('/api/v1/cards?page=1&page_size=10').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

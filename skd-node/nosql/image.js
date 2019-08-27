@@ -51,6 +51,12 @@ class ImageModel {
    static get TYPE() { return 'images' }
 
    /**
+    * Images files directory
+    * @type {string}
+    */
+   static get IMAGES_FILES_DIR() { return imagesPath }
+
+   /**
     * Get all images UUIDs
     * @return {Promise<string[]>} - images UUIDs list
     */

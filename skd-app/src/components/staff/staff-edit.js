@@ -42,7 +42,7 @@ export default class Employee {
         .then(employee => {
           this.employee_ = employee
           // Load cards
-          return CardModel.loadAll()
+          return CardModel.loadPage(1)
         })
         .then(() => {
           this.updateCardsView()
