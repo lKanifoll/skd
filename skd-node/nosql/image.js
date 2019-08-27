@@ -9,6 +9,7 @@ const config = require('config')
 const intel = require('intel')
 const path = require('path')
 const fs = require('fs')
+const crypto = require('crypto')
 const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
@@ -63,8 +64,15 @@ class ImageModel {
     * @return {Promise<ScheduleModel[]>}       promise with read models array
     */
    static async readList(images) {
-     const models = await Util.readModels(db, images.map(uuid => `image:${uuid}`), ImageModel, 'image')
-     return models.filter(schedule => schedule !== null)
+     let models = await Util.readModels(db, images.map(uuid => `image:${uuid}`), ImageModel, 'image')
+     models = models.filter(model => model !== null)
+
+     await Promise.all(models.map(model => {
+       if (this.image_data) { return }
+       return model.readImage()
+     }))
+
+     return models
    }
 
   /**
@@ -109,19 +117,27 @@ class ImageModel {
    * @param  {string} image_data - image encoded in Base64
    * @return {Promise}            empty promise
    */
-  static async updateData(uuid, image_data, skipReplica = false) {
+  static async updateData(uuid, image_data) {
     const sha = LuaLoader.getScriptSha('image/update.lua')
     if (!sha) { throw new Error(`'image/update.lua' sha1 was not found`) }
 
     const meta = await new Promise((resolve, reject) => {
-      db.hmget(`image:${uuid}`, 'path', 'rev_id', (err, res) => {
+      db.hmget(`image:${uuid}`, 'path', 'rev_id', 'hash', (err, res) => {
         if (err) { return reject(new Error(`Error getting image data from db: ${err}`)) }
         resolve(res)
       })
     })
     const oldPath = meta[0]
     const rev_id = parseInt(meta[1], 10) + 1
+    const oldHash = meta[2]
     const newPath = ImageModel.generateImagePath(uuid)
+    const newHash = crypto.createHash('sha256').update(image_data).digest('hex')
+
+    // If image is the same, skip updating it
+    if (oldHash === newHash) {
+      log.debug(`New image data is the same as old for ${uuid}, skipping rewriting data`)
+      return
+    }
 
     if (oldPath && oldPath !== newPath) {
       log.debug(`Removing old image file: ${oldPath}`)
@@ -129,7 +145,7 @@ class ImageModel {
     }
 
     const ok = await new Promise((resolve, reject) => {
-      db.evalsha(sha, 2, uuid, rev_id, newPath, (err, res) => {
+      db.evalsha(sha, 2, uuid, rev_id, newPath, newHash, (err, res) => {
         if (err) { return reject(new Error(`Error updating image ${uuid}: ${err}`)) }
         resolve(res)
       })
@@ -142,10 +158,8 @@ class ImageModel {
     const model = new ImageModel({ uuid, image_data, path: newPath })
     await model.writeImage()
 
-    if (!skipReplica) {
-      replicator.replicate('image/update.lua', [uuid, rev_id], [newPath, image_data])
-        .catch(err => log.error(`Error replicating 'image/update.lua': ${err.message}`))
-    }
+    replicator.replicate('image/update.lua', [uuid, rev_id], [newPath, newHash, image_data])
+      .catch(err => log.error(`Error replicating 'image/update.lua': ${err.message}`))
   }
 
   /**
@@ -212,6 +226,7 @@ class ImageModel {
     this.data_ = data
     this.path_ = this.data_.path || ''
     delete this.data_.path
+    delete this.data_.hash
   }
 
   /** @type {string} */
@@ -247,14 +262,15 @@ class ImageModel {
    * Create image record in data base
    * @return {Promise} empty promise
    */
-  async create(skipReplica = false) {
+  async create() {
     const sha = LuaLoader.getScriptSha('image/create.lua')
     if (!sha) { throw new Error(`'image/create.lua' sha1 was not found`) }
 
     this.path = ImageModel.generateImagePath(this.uuid)
+    const hash = crypto.createHash('sha256').update(this.image_data).digest('hex')
 
     const res = await new Promise((resolve, reject) => {
-      db.evalsha(sha, 1, this.uuid, this.path, (err, res) => {
+      db.evalsha(sha, 1, this.uuid, this.path, hash, (err, res) => {
         if (err) { return reject(new Error(`Error creating image ${this.uuid}: ${err}`)) }
         resolve(res)
       })
@@ -271,10 +287,8 @@ class ImageModel {
       await ImageModel.deleteById(this.uuid)
     }
 
-    if (!skipReplica) {
-      replicator.replicate('image/create.lua', [this.uuid], [this.path, this.image_data])
+    replicator.replicate('image/create.lua', [this.uuid], [this.path, this.hash, this.image_data])
       .catch(err => log.error(`Error replicating 'image/create.lua': ${err.message}`))
-    }
   }
 
   /**

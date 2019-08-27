@@ -5,6 +5,7 @@
 -- KEYS[1] - images UUID
 -- KEYS[2] - revision id
 -- ARGV[1] - new image path
+-- ARGV[2] - new image hash
 -- ARGV[3] - replication flag ('r') to allow creation on update or nil
 -- ARGV[4] - arbitration virctory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if image with uuid does not exist, old image file path if operation succeeded
@@ -30,9 +31,9 @@ end
 
 redis.call('hdel', key, 'image_data')
 if replica then
-  redis.call('hmset', key, 'uuid', uuid, 'rev_id', new_rev_id, 'path', ARGV[1])
+  redis.call('hmset', key, 'uuid', uuid, 'rev_id', new_rev_id, 'path', ARGV[1], 'hash', ARGV[2])
 else
-  redis.call('hmset', key, 'rev_id', new_rev_id, 'path', ARGV[1])
+  redis.call('hmset', key, 'rev_id', new_rev_id, 'path', ARGV[1], 'hash', ARGV[2])
 end
 
 return 'ok'

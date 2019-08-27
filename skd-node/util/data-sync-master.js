@@ -158,6 +158,7 @@ class DataSyncMaster {
       .catch(err => {
         this.lastError_ = `Error reading "${this.Model_.TYPE}" models list: ${err.message}`
         log.error(this.lastError_)
+        this.stop()
       })
   }
 
