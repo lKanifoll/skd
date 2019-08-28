@@ -118,7 +118,7 @@ class Util {
   static async readModelsPage(db, id, size, list, namespace, Model, name) {
     const keys = await new Promise((resolve, reject) => {
       const start = (id - 1)*size
-      const end = id*size
+      const end = id*size - 1
       db.lrange(list, start, end, (err, results) => {
         if (err) { return reject(new Error(`Error getting ${name} page: ${err}`)) }
         results.forEach((res, idx) => {

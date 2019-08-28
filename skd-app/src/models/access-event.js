@@ -231,14 +231,14 @@ class AccessEventModel {
     if (this.user_name) {
       return m('span', [
         m(`a[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name),
-        m(`a[href=/cards/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`)
+        m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`)
       ])
     } else {
       return m('span', [
         m('span', 'неизвестно'),
         this.data_.reason === 'UNKNOWN CARD' ?
           m('span', ` (карта #${this.data_.card_code})`) :
-          m(`a[href=/cards/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`)
+          m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`)
       ])
     }
   }
@@ -251,7 +251,7 @@ class AccessEventModel {
   get card_link() {
     return this.data_.reason === 'UNKNOWN CARD' ?
       m('span', this.data_.card_code) :
-      m(`a[href=/cards/${this.data_.card_code}]`, { oncreate: m.route.link }, this.data_.card_code)
+      m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, this.data_.card_code)
   }
   /** @type {object} */
   get description_map() {

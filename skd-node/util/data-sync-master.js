@@ -140,7 +140,9 @@ class DataSyncMaster {
   }
 
   sendNextDataChunk() {
-    const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + 5)
+    const inc = this.Model_.TYPE === 'images' ? 5 : 100
+    const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + inc)
+    log.debug(`Sending ${list.length} ${this.Model_.TYPE} of ${Math.round(this.models_.length - this.nextIdx_)}`)
     this.Model_.readList(list)
       .then(models => {
         this.nextIdx_ += list.length
@@ -178,7 +180,8 @@ class DataSyncMaster {
   }
 
   sendNextEventsChunk() {
-    const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + 50)
+    const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + 100)
+    log.debug(`Sending ${list.length} ${this.Model_.TYPE} events of ${Math.round(this.models_.length - this.nextIdx_)}`)
     this.Model_.readList(list)
       .then(models => {
         this.nextIdx_ += list.length

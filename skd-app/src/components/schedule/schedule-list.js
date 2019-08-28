@@ -28,7 +28,7 @@ export default class ScheduleList {
   view() {
     return m('schedule_list', [
       m('#schedule_list_status.mb-2'),
-      m('.list-group', [
+      m('.list-group.list-group-flush', [
         this.schedules_.map(schedule => {
           const years = schedule.years
           let description = `${schedule.name} (${years[0]}, ${years[1]}, ${years[2]})`

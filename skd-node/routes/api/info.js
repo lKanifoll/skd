@@ -4,6 +4,7 @@ const config = require('config')
 const si = require('systeminformation')
 const path = require('path')
 const VersionModel = require(path.join(__dirname, '../../nosql/version'))
+const { DateTime } = require('luxon')
 
 router.get('/', async (_req, res) => {
   const log = intel.getLogger('REST.API.INFO.GET')
@@ -14,7 +15,7 @@ router.get('/', async (_req, res) => {
     const ret = {
       serial: config.serial,
       current_time: Date.now(),
-      current_date_time_string: new Date().toLocaleString('ru'),
+      current_date_time_string: DateTime.local().toFormat('dd.MM.yyyy HH:mm:ss'),
       memory_usage: 0,
       memory_total: 0,
       cpu_load: 0
