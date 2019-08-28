@@ -20,6 +20,7 @@ class CardList {
     this.startIdx_ = 1
     this.loading_ = false
     this.pageOffset_ = 0
+    this.searchCode_ = ''
   }
 
   oncreate() {
@@ -154,6 +155,10 @@ class CardList {
     }
   }
 
+  onCardSearch() {
+    // this.searchCode_
+  }
+
   view() {
     const pages = []
     if (this.pagesCount_ <= MAX_PAGES) {
@@ -180,31 +185,50 @@ class CardList {
       m('#card_list_status_container'),
 
       // Pagination
-      m('nav', [
-        m('ul.pagination.justify-content-center', [
-          m('li.page-item', { class: this.page_ === 1 ? 'disabled' : '' }, m('a.page-link', {
-            href: '#',
-            disabled: this.page_ === 1,
-            onclick: event => { event.preventDefault(); this.onFirstPage() }
-          }, m('i.fa.fa-angle-double-left'))),
-          pages.map(page => {
-            let cls = ''
-            if (page === this.page_ ||
+      m('nav.d-flex', [
+        m('form.form-inline.mb-3.mr-2', { onsubmit: event => { event.preventDefault(); this.onCardSearch() } }, [
+          m('input.form-control.mr-2', {
+            type: 'search',
+            placeholder: 'Поиск',
+            value: this.searchCode_,
+            oninput: event => {
+              this.searchCode_ = event.target.value
+              const code = parseInt(event.target.value, 10)
+              if (this.searchCode_ && (!code || Number.isNaN(code))) {
+                event.target.classList.add('is-invalid')
+              } else {
+                event.target.classList.remove('is-invalid')
+              }
+            }
+          }),
+          m('button.btn.btn-outline-success', { type: 'submit', disabled: !this.searchCode_ }, m('i.fa.fa-search')),
+        ]), // form
+        m('.flex-grow-1', [
+          m('ul.pagination.justify-content-center', [
+            m('li.page-item', { class: this.page_ === 1 ? 'disabled' : '' }, m('a.page-link', {
+              href: '#',
+              disabled: this.page_ === 1,
+              onclick: event => { event.preventDefault(); this.onFirstPage() }
+            }, m('i.fa.fa-angle-double-left'))),
+            pages.map(page => {
+              let cls = ''
+              if (page === this.page_ ||
                 (this.pageOffset_ < 0 && page === this.page_ - 1 && !this.loading_) ||
                 (this.pageOffset_ > 0 && page === this.page_ + 1 && !this.loading_)) {
-              cls = 'active'
-            }
-            return m('li.page-item', { class: cls }, m('a.page-link', {
-              href: '#',
-              onclick: event => { event.preventDefault(); this.onPageSelected(page) }
-            }, page))
-          }),
-          m('li.page-item', { class: this.page_ === this.pagesCount_ ? 'disabled' : '' }, m('a.page-link', {
-            href: '#',
-            disabled: this.page_ === this.pagesCount_,
-            onclick: event => { event.preventDefault(); this.onLastPage() }
-          }, m('i.fa.fa-angle-double-right')))
-        ]),
+                  cls = 'active'
+                }
+                return m('li.page-item', { class: cls }, m('a.page-link', {
+                  href: '#',
+                  onclick: event => { event.preventDefault(); this.onPageSelected(page) }
+                }, page))
+              }),
+              m('li.page-item', { class: this.page_ === this.pagesCount_ ? 'disabled' : '' }, m('a.page-link', {
+                href: '#',
+                disabled: this.page_ === this.pagesCount_,
+                onclick: event => { event.preventDefault(); this.onLastPage() }
+              }, m('i.fa.fa-angle-double-right')))
+            ]), //ul
+        ])
       ]), // nav
 
       // Cards table
