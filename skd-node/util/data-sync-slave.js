@@ -177,7 +177,7 @@ class DataSyncSlave {
     log.debug(`Syncing ${cmd.data.length} "${Model.TYPE}" models`)
     const promises = cmd.data.map((params, idx) => {
       const model = new Model(params)
-      return model.create(true) // true to not create password hash in auth users
+      return model.create(true) // true to skip creating password hash in auth users on sync
         .then(() => {
           return model.setRevision(cmd.revisions[idx])
         })

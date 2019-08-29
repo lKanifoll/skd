@@ -61,6 +61,12 @@ class CardModel {
   static get TYPE() { return 'cards' }
 
   /**
+   * Search read buffer size
+   * @type {number}
+   */
+  static get SEARCH_CHUNK_SIZE() { return 100 }
+
+  /**
    * Get overall cards count
    * @return {Promise<number>} promise with overall cards count
    */
@@ -116,6 +122,52 @@ class CardModel {
    */
   static findById(code) {
     return Util.readModel(db, `card:${code}`, CardModel, 'card')
+  }
+
+  static async search(query, pageSize, cursor) {
+    if (cursor === undefined) {
+      const sha = LuaLoader.getScriptSha('card/search-count.lua')
+      if (!sha) { throw new Error(`'card/search-count.lua' script is not present in db`) }
+      const ret = await new Promise((resolve, reject) => {
+        db.evalsha(sha, 3, query, CardModel.SEARCH_CHUNK_SIZE, pageSize, (err, res) => {
+          if (err) { return reject(new Error(`Error executing counting script: ${err}`)) }
+          resolve(res)
+        })
+      })
+
+      const found = []
+      for (let i = 2; i < ret.length; ++i) {
+        found.push(parseInt(ret[i], 10))
+      }
+
+      log.verbose(`Search by "${query}" count: ${ret[0]}`)
+
+      return {
+        count: ret[0],
+        cursor: ret[1],
+        cards: found.length ? await CardModel.readList(found) : []
+      }
+    }
+
+    const sha = LuaLoader.getScriptSha('card/search.lua')
+    if (!sha) { throw new Error(`'card/search.lua' script is not present in db`) }
+
+    const ret = await new Promise((resolve, reject) => {
+      db.evalsha(sha, 4, query, cursor, CardModel.SEARCH_CHUNK_SIZE, pageSize, (err, res) => {
+        if (err) { return reject(new Error(`Error executing search script: ${err}`)) }
+        resolve(res)
+      })
+    })
+
+    const found = []
+    for (let i = 1; i < ret.length; ++i) {
+      found.push(parseInt(ret[i], 10))
+    }
+
+    return {
+      cursor: ret[0],
+      cards: found.length ? await CardModel.readList(found) : []
+    }
   }
 
   /**

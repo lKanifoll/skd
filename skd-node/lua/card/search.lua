@@ -1,0 +1,35 @@
+--------------------------------------------------------------------------------
+-- CARDS SEARCH LUA REDIS EXTENSION                                           --
+--------------------------------------------------------------------------------
+-- Searches for cards by substring in code
+-- Expects all parameters as strings
+-- KEYS[1] - search query
+-- KEYS[2] - id to start from
+-- KEYS[3] - data analyzation chunk size
+-- KEYS[4] - max search results count
+-- Returns nil if card already exists, 'ok' on success
+--------------------------------------------------------------------------------
+
+local query = KEYS[1]
+local start = tonumber(KEYS[2])
+local chunkSize = tonumber(KEYS[3])
+local maxSize = tonumber(KEYS[4])
+
+local ret = {}
+local cards = redis.call('lrange', 'cards_all', start, start + chunkSize)
+
+if #cards == 0 then return cjson.encode({ 0, ret }) end
+
+local cursor = startNm
+for i, v in ipairs(cards) do
+  if string.find(v, query) ~= nil then table.insert(ret, v) end
+  if #ret == maxSize then
+    cursor = cursor + i
+    break
+  end
+end
+if cursor == startNm then cursor = cursor + #cards end
+
+if cursor == redis.call(llen, 'cards_all') then cursor = 0 end
+
+return { cursor, unpack(ret) }

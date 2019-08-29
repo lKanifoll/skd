@@ -186,7 +186,7 @@ class Util {
    */
   static zscore(db, zset, start, stop, limit, name) {
     if (!name) { name = 'zset' }
-    if (!limit) { limit = 3000 }
+    if (!limit) { limit = 500 }
     return new Promise((resolve, reject) => {
       db.zrevrangebyscore(zset, stop, start, 'LIMIT', 0, limit, (err, results) => {
         if (err) { reject(new Error(`Error zrangebyscore ${name} from db: ${err}`)) }

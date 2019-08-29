@@ -63,6 +63,25 @@ describe('cards', () => {
     })
   })
 
+  it('should find card on /api/v1/cards/search?search_query=99&page_size=15 GET', done => {
+    chai.request(server).get(`/api/v1/cards/search?search_query=99&page_size=15`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('count')
+      res.body.count.should.equal(1)
+      res.body.should.have.property('cursor')
+      res.body.cursor.should.equal(0)
+      res.body.should.have.property('cards')
+      res.body.cards.should.be.a('array')
+      res.body.cards.length.should.equal(1)
+      res.body.cards[0].should.deep.equal(testCard)
+      done()
+    })
+  })
+
   it('should modify card on /api/v1/cards/<code> PUT', done => {
     testCard.privilege = 3
     testCard.comment = 'mocha test card modified'

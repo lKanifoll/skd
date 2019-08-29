@@ -20,7 +20,9 @@ class CardList {
     this.startIdx_ = 1
     this.loading_ = false
     this.pageOffset_ = 0
+
     this.searchCode_ = ''
+    this.searchMode_ = false
   }
 
   oncreate() {
@@ -184,9 +186,9 @@ class CardList {
     return m('card_list', [
       m('#card_list_status_container'),
 
-      // Pagination
-      m('nav.d-flex', [
-        m('form.form-inline.mb-3.mr-2', { onsubmit: event => { event.preventDefault(); this.onCardSearch() } }, [
+      // Search
+      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-3', [
+        m('form.form-inline.my-2.mr-2', { onsubmit: event => { event.preventDefault(); this.onCardSearch() } }, [
           m('input.form-control.mr-2', {
             type: 'search',
             placeholder: 'Поиск',
@@ -203,7 +205,11 @@ class CardList {
           }),
           m('button.btn.btn-outline-success', { type: 'submit', disabled: !this.searchCode_ }, m('i.fa.fa-search')),
         ]), // form
-        m('.flex-grow-1', [
+      ]),
+
+      // Pagination
+      m('nav', [
+        m('div', [
           m('ul.pagination.justify-content-center', [
             m('li.page-item', { class: this.page_ === 1 ? 'disabled' : '' }, m('a.page-link', {
               href: '#',

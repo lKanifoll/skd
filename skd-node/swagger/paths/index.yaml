@@ -6,6 +6,8 @@
   $ref: './staff-uuid.yaml'
 /cards:
   $ref: './cards.yaml'
+/cards/search:
+  $ref: './cards-search.yaml'
 /cards/count:
   $ref: './cards-count.yaml'
 /cards/{code}:

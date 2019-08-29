@@ -6,8 +6,7 @@ import CardForm from '../components/card/card-add'
 import Navigation from '../components/navigation'
 
 let menus = [
-  { path: 'list', name: 'Просмотр' },
-  // { path: 'search', name: 'Поиск' },
+  { path: 'list', name: 'Поиск' },
   { path: 'add', name: 'Добавление' }
 ]
 
