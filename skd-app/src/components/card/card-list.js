@@ -12,6 +12,8 @@ class CardList {
   constructor() {
     this.cards_ = []
     this.status_ = new Status()
+
+    this.pages_ = []
     this.prev_ = []
     this.next_ = []
     this.page_ = 1
@@ -21,8 +23,11 @@ class CardList {
     this.loading_ = false
     this.pageOffset_ = 0
 
-    this.searchCode_ = ''
+    this.searchQuery_ = ''
     this.searchMode_ = false
+    this.searching_ = false
+    this.searchCursor_ = 0
+    this.cursors_ = []
   }
 
   oncreate() {
@@ -33,18 +38,27 @@ class CardList {
     if (page) { this.page_ = parseInt(page, 10) }
     else { this.page_ = 1 }
 
-    this.loadCards()
+    this.loadCards(this.page_).then(() => this.cards_ = this.pages_[this.page_].slice(0) )
   }
 
   onremove() {
-    sessionStorage.setItem('cards_list_page', this.page_.toString())
+    if (!this.searchMode_) {
+      sessionStorage.setItem('cards_list_page', this.page_.toString())
+    }
+  }
+
+  async onReloadCards() {
+    this.searchMode_ = false
+    this.pages_ = []
+    await this.loadCardsCount()
+    await this.loadCards(this.page_)
   }
 
   async loadCardsCount() {
     const count = await CardModel.count()
     this.cardsCount_ = count
     this.pagesCount_ = Math.ceil(this.cardsCount_/CardModel.PAGE_SIZE)
-    if (this.page_ > this.pagesCount_) { this.page_ = 1 }
+    if (this.page_ > this.pagesCount_) { this.page_ = this.pagesCount_ }
     m.redraw()
   }
 
@@ -62,27 +76,16 @@ class CardList {
     return Promise.all(promises)
   }
 
-  async loadCards() {
+  async loadCards(page, force) {
+    // Skip if in cache
+    if (!force, this.pages_[page]) { return }
     try {
       this.loading_ = true
       this.status_.clear()
       await this.loadCardsCount()
-      this.startIdx_ = (this.page_ - 1)*CardModel.PAGE_SIZE + 1
-      this.pageOffset_ = 0
 
-      // Load current page
-      this.cards_ = await CardModel.loadPage(this.page_)
-      await this.loadUsers(this.cards_)
-      this.prev_.length = 0
-      this.next_.length = 0
-      if (this.page_ > 1) {
-        this.prev_ = await CardModel.loadPage(this.page_ - 1)
-        await this.loadUsers(this.prev_)
-      }
-      if (this.pagesCount_ > this.page_) {
-        this.next_ = await CardModel.loadPage(this.page_ + 1)
-        await this.loadUsers(this.next_)
-      }
+      this.pages_[page] = await CardModel.loadPage(page)
+      await this.loadUsers(this.pages_[page])
 
       this.loading_ = false
       m.redraw()
@@ -90,35 +93,48 @@ class CardList {
       if (err.status === 401) { return m.route.set('/login') }
       this.status_.error = `Не удалось загрузить данные: ${err.message}`
       this.loading_ = false
+      this.pages_[page] = []
       m.redraw()
     }
   }
 
   onFirstPage() {
     this.page_ = 1
-    this.loadCards()
+    this.onPageSelected(this.page_)
   }
 
   onLastPage() {
     this.page_ = this.pagesCount_
-    this.loadCards()
+    this.onPageSelected(this.page_)
   }
 
   onPrevPage() {
     if (this.page_ <= 1) { return }
     --this.page_
-    this.loadCards()
+    this.onPageSelected(this.page_)
   }
 
   onNextPage() {
     if (this.page_ >= this.pagesCount_) { return }
     ++this.page_
-    this.loadCards()
+    this.onPageSelected(this.page_)
   }
 
-  onPageSelected(page) {
+  async onPageSelected(page) {
     this.page_ = page
-    this.loadCards()
+    await this.loadCards(page)
+    this.cards_ = this.pages_[this.page_]
+    if (page > 1) {
+      await this.loadCards(this.page_ - 1)
+      this.prev_ = this.pages_[this.page_ - 1].slice(0)
+    }
+    if (page < this.pagesCount_) {
+      await this.loadCards(this.page_ + 1)
+      this.prev_ = this.pages_[this.page_ + 1].slice(0)
+    }
+    this.pageOffset_ = 0
+    this.startIdx_ = (this.page_ - 1)*CardModel.PAGE_SIZE + 1
+    m.redraw()
   }
 
   deleteCard(card) {
@@ -126,39 +142,111 @@ class CardList {
     card.delete()
       .then(() => {
         this.status_.success = `Карта ${card.code} успешно удалена`
-        this.loadCards()
+        this.loadCards(this.page_, true)
       })
       .catch(err => {
         this.status_.error = `Ошибка при удалении карты: ${err.message}`
       })
   }
 
-  onTableScroll(event) {
+  async onTableScroll(event) {
     if (this.loading_) { return }
+
     if (event.deltaY > 0) {
       // Forward
+      if (this.pageOffset_ === 0) {
+        this.cards_ = this.pages_[this.page_].slice(0)
+        await this.loadCards(this.page_ + 1)
+        this.next_ = this.pages_[this.page_ + 1].slice(0)
+        if (this.page_ > 1) {
+          this.prev_ = this.pages_[this.page_ - 1].slice(0)
+        } else {
+          this.prev_ = []
+        }
+      } else if (this.pageOffset_ === CardModel.PAGE_SIZE) {
+        if (this.page_ === this.pagesCount_) { return }
+        this.prev_ = this.pages_[this.page_].slice(0)
+        ++this.page_
+        await this.loadCards(this.page_)
+        this.cards_ = this.pages_[this.page_].slice(0)
+        await this.loadCards(this.page_ + 1)
+        this.next_ = this.pages_[this.page_ + 1].slice(0)
+        this.pageOffset_ = 0
+      }
+
       if (this.next_.length) {
         ++this.startIdx_
         ++this.pageOffset_
         this.prev_.push(this.cards_.shift())
         this.cards_.push(this.next_.shift())
-        if (!this.next_.length && this.page_ < this.pagesCount_ - 1) { ++this.page_ && this.loadCards() }
       }
+      m.redraw()
     } else {
       // Backward
+      if (this.pageOffset_ === 0) {
+        this.cards_ = this.pages_[this.page_]
+        if (this.page_ < this.pagesCount_) {
+          await this.loadCards(this.page_ + 1)
+          this.next_ = this.pages_[this.page_ + 1].slice(0)
+        } else {
+          this.next_ = []
+        }
+        if (this.page_ === 1) { this.prev_ = []; return }
+        await this.loadCards(this.page_ - 1)
+        this.prev_ = this.pages_[this.page_ - 1].slice(0)
+      } else if (this.pageOffset_ === -1*CardModel.PAGE_SIZE) {
+        --this.page_
+        this.pageOffset_ = 0
+        await this.loadCards(this.page_)
+        this.cards_ = this.pages_[this.page_].slice(0)
+        if (this.page_ == 1) { this.prev_ = []; return }
+        await this.loadCards(this.page_ - 1)
+        this.prev_ = this.pages_[this.page_ - 1].slice(0)
+      }
+
       if (this.prev_.length) {
         --this.startIdx_
         --this.pageOffset_
         this.cards_.unshift(this.prev_.pop())
-        if (this.cards_.length >= CardModel.PAGE_SIZE) { this.next_.unshift(this.cards_.pop()) }
+        if (this.cards_.length > CardModel.PAGE_SIZE) { this.next_.unshift(this.cards_.pop()) }
 
-        if (!this.prev_.length && this.page_ > 1) { --this.page_ && this.loadCards() }
       }
     }
   }
 
-  onCardSearch() {
-    // this.searchCode_
+  validateSearchQuery() {
+    const code = parseInt(this.searchQuery_, 10)
+    if (this.searchQuery_ && (!code || Number.isNaN(code))) {
+      return false
+    }
+
+    return true
+  }
+
+  async onCardSearch() {
+    if (!this.searchQuery_ || !this.validateSearchQuery()) { return }
+
+    this.searchMode_ = true
+
+    try {
+      this.searching_ = true
+      const res = await CardModel.search(this.searchQuery_)
+      await this.loadUsers(res.cards)
+      if (res.count) {
+        this.cardsCount_ = res.count
+        this.pagesCount_ = Math.ceil(res.count/CardModel.PAGE_SIZE)
+        this.page_ = 1
+      }
+      this.searchCursor_ = res.cursor
+      this.cards_ = res.cards
+      this.searching_ = false
+      m.redraw()
+    } catch (err) {
+      if (err.status === 401) { return m.route.set('/login') }
+      this.status_.error = `Ошибка поиска: ${err.message}`
+      this.searching_ = false
+      m.redraw()
+    }
   }
 
   view() {
@@ -186,24 +274,28 @@ class CardList {
     return m('card_list', [
       m('#card_list_status_container'),
 
-      // Search
+      // Controls
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-3', [
         m('form.form-inline.my-2.mr-2', { onsubmit: event => { event.preventDefault(); this.onCardSearch() } }, [
           m('input.form-control.mr-2', {
             type: 'search',
             placeholder: 'Поиск',
-            value: this.searchCode_,
+            value: this.searchQuery_,
             oninput: event => {
-              this.searchCode_ = event.target.value
-              const code = parseInt(event.target.value, 10)
-              if (this.searchCode_ && (!code || Number.isNaN(code))) {
+              this.searchQuery_ = event.target.value
+              if (!this.validateSearchQuery()) {
                 event.target.classList.add('is-invalid')
               } else {
                 event.target.classList.remove('is-invalid')
               }
             }
           }),
-          m('button.btn.btn-outline-success', { type: 'submit', disabled: !this.searchCode_ }, m('i.fa.fa-search')),
+          this.searching_ ?
+            m('button.btn.btn-outline-success.mr-2', { type: 'submit', disabled: true }, m('.spinner-grow.spinner-grow-sm')):
+            m('button.btn.btn-outline-success.mr-2', { type: 'submit', disabled: !this.searchQuery_ || this.loading_ }, m('i.fa.fa-search')),
+          this.loading_ ?
+            m('button.btn.btn-outline-dark', { type: 'button', disabled: true }, m('.spinner-grow.spinner-grow-sm')) :
+            m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { this.pages_.length = 0, this.onReloadCards() } }, m('i.fa.fa-refresh')),
         ]), // form
       ]),
 
@@ -222,18 +314,19 @@ class CardList {
                 (this.pageOffset_ < 0 && page === this.page_ - 1 && !this.loading_) ||
                 (this.pageOffset_ > 0 && page === this.page_ + 1 && !this.loading_)) {
                   cls = 'active'
-                }
-                return m('li.page-item', { class: cls }, m('a.page-link', {
-                  href: '#',
-                  onclick: event => { event.preventDefault(); this.onPageSelected(page) }
-                }, page))
-              }),
-              m('li.page-item', { class: this.page_ === this.pagesCount_ ? 'disabled' : '' }, m('a.page-link', {
+              }
+              if (this.searchMode_) { cls += ' disabled' }
+              return m('li.page-item', { class: cls }, m('a.page-link', {
                 href: '#',
-                disabled: this.page_ === this.pagesCount_,
-                onclick: event => { event.preventDefault(); this.onLastPage() }
-              }, m('i.fa.fa-angle-double-right')))
-            ]), //ul
+                onclick: event => { event.preventDefault(); this.onPageSelected(page) }
+              }, page))
+            }),
+            m('li.page-item', { class: this.page_ === this.pagesCount_ ? 'disabled' : '' }, m('a.page-link', {
+              href: '#',
+              disabled: this.page_ === this.pagesCount_,
+              onclick: event => { event.preventDefault(); this.onLastPage() }
+            }, m('i.fa.fa-angle-double-right')))
+          ]), //ul
         ])
       ]), // nav
 

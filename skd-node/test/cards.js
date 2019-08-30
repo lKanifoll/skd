@@ -22,11 +22,66 @@ const testCard = {
   'comment': 'macha test card'
 }
 
+const cards = [
+  {
+    code: 111999,
+    privilege: 1,
+    comment: 'card: 111999',
+    user_uuid: ''
+  },
+  {
+    code: 222999,
+    privilege: 1,
+    comment: 'card: 222999',
+    user_uuid: ''
+  },
+  {
+    code: 333999,
+    privilege: 1,
+    comment: 'card: 333999',
+    user_uuid: ''
+  },
+  {
+    code: 444999,
+    privilege: 1,
+    comment: 'card: 444999',
+    user_uuid: ''
+  },
+  {
+    code: 555999,
+    privilege: 1,
+    comment: 'card: 555999',
+    user_uuid: ''
+  },
+  {
+    code: 666999,
+    privilege: 1,
+    comment: 'card: 666999',
+    user_uuid: ''
+  },
+  {
+    code: 777777,
+    privilege: 1,
+    comment: 'card: 777777',
+    user_uuid: ''
+  }
+]
+
+let cursor = 0
+
 describe('cards', () => {
   before(done => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
-      done()
+      const multi = db.multi()
+      for (let item of cards) {
+        multi.rpush('cards_all', item.code)
+        multi.hmset('card:' + item.code, item)
+      }
+      multi.exec(err => {
+        if (err) { throw new Error(`Error creating cards before testing: ${err}`) }
+        done()
+      })
     })
   })
 
@@ -63,8 +118,51 @@ describe('cards', () => {
     })
   })
 
-  it('should find card on /api/v1/cards/search?search_query=99&page_size=15 GET', done => {
-    chai.request(server).get(`/api/v1/cards/search?search_query=99&page_size=15`).end((err, res) => {
+  it('should find 5 cards on /api/v1/cards/search?search_query=99&page_size=5 GET', done => {
+    chai.request(server).get(`/api/v1/cards/search?search_query=99&page_size=5`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('count')
+      res.body.count.should.equal(7)
+      res.body.should.have.property('cursor')
+      res.body.cursor.should.equal(5)
+      res.body.should.have.property('cards')
+      res.body.cards.should.be.a('array')
+      res.body.cards.length.should.equal(5)
+      res.body.cards[0].should.deep.equal(cards[0])
+      res.body.cards[1].should.deep.equal(cards[1])
+      res.body.cards[2].should.deep.equal(cards[2])
+      res.body.cards[3].should.deep.equal(cards[3])
+      res.body.cards[4].should.deep.equal(cards[4])
+      cursor = res.body.cursor
+      done()
+    })
+  })
+
+  it('should find 2 cards on /api/v1/cards/search?search_query=99&page_size=5&cursor=<search_cursor> GET', done => {
+    chai.request(server).get(`/api/v1/cards/search?search_query=99&page_size=5&cursor=${cursor}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.not.have.property('count')
+      res.body.should.have.property('cursor')
+      res.body.cursor.should.equal(0)
+      res.body.should.have.property('cards')
+      res.body.cards.should.be.a('array')
+      res.body.cards.length.should.equal(2)
+      res.body.cards[0].should.deep.equal(cards[5])
+      res.body.cards[1].should.deep.equal(testCard)
+      done()
+    })
+  })
+
+  it('should find 1 card on /api/v1/cards/search?search_query=777&page_size=5 GET', done => {
+    chai.request(server).get(`/api/v1/cards/search?search_query=777&page_size=5`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -77,7 +175,7 @@ describe('cards', () => {
       res.body.should.have.property('cards')
       res.body.cards.should.be.a('array')
       res.body.cards.length.should.equal(1)
-      res.body.cards[0].should.deep.equal(testCard)
+      res.body.cards[0].should.deep.equal(cards[6])
       done()
     })
   })
@@ -104,8 +202,8 @@ describe('cards', () => {
       res.should.have.status(200)
       res.should.json
       res.body.should.be.a('array')
-      res.body.length.should.equal(1)
-      res.body[0].should.deep.equal(testCard)
+      res.body.length.should.equal(8)
+      res.body[7].should.deep.equal(testCard)
       done()
     })
   })

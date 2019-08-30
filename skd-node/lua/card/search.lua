@@ -15,21 +15,21 @@ local start = tonumber(KEYS[2])
 local chunkSize = tonumber(KEYS[3])
 local maxSize = tonumber(KEYS[4])
 
-local ret = {}
+local found = {}
 local cards = redis.call('lrange', 'cards_all', start, start + chunkSize)
 
-if #cards == 0 then return cjson.encode({ 0, ret }) end
+if #cards == 0 then return cjson.encode({ 0, found }) end
 
-local cursor = startNm
+local cursor = start
 for i, v in ipairs(cards) do
-  if string.find(v, query) ~= nil then table.insert(ret, v) end
-  if #ret == maxSize then
+  if string.find(v, query) ~= nil then table.insert(found, v) end
+  if #found == maxSize then
     cursor = cursor + i
     break
   end
 end
-if cursor == startNm then cursor = cursor + #cards end
+if cursor == start then cursor = cursor + #cards + 1 end
 
-if cursor == redis.call(llen, 'cards_all') then cursor = 0 end
+if cursor >= redis.call('llen', 'cards_all') then cursor = 0 end
 
-return { cursor, unpack(ret) }
+return { cursor, unpack(found) }

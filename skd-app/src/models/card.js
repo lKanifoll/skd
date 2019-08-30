@@ -27,6 +27,18 @@ class CardModel {
    * @property {string} user_uuid - card user
    */
 
+   /**
+    * @typedef CardModel.SearchResults
+    * @type {object}
+    * @property {number} cursor      - next card id in cards list to continue search
+    * @property {CardModel[]} cards  - found cards
+    * @property {number} [count]     - overall search results count (if cursor was not specified e.g. first search)
+    */
+
+  /**
+   * Loading/searching page size
+   * @type {number}
+   */
   static get PAGE_SIZE() { return 15 }
 
   /**
@@ -51,6 +63,32 @@ class CardModel {
           resolve(loadedCards)
         })
         .catch(err => { reject(err) })
+    })
+  }
+
+  /**
+   * Search for cards by substring of card code
+   * @param  {string} query  - search query
+   * @param  {number} [cursor] - search cursor
+   * @return {Promise<CardModel.SearchResults}        search results
+   */
+  static search(query, cursor) {
+    const req = { search_query: query, page_size: CardModel.PAGE_SIZE }
+    if (cursor) { req.cursor = cursor }
+
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/cards/search`,
+        data: req,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+      .then(data => {
+        if (data.cards.length) { data.cards = data.cards.map(card => new CardModel(card)) }
+        resolve(data)
+      })
+      .catch(err => reject(err))
     })
   }
 
