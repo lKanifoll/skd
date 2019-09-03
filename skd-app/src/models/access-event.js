@@ -201,6 +201,10 @@ class AccessEventModel {
   /** @type {string} */
   get type() { return this.humanType_ }
   /** @type {string} */
+  get reason() { return this.data_.reason }
+  /** @type {number} */
+  get card_code() { return this.data_.card_code }
+  /** @type {string} */
   get event_class() { return this.eventClass_ }
   /** @type {string} */
   get row_class() { return this.rowClass_ }

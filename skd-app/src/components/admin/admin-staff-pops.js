@@ -268,7 +268,7 @@ export default class AdminStaffProps {
 
         this.timerId_ = setTimeout(() => {
           this.onProgress()
-        }, 100)
+        }, 200)
       })
       .catch(err => {
         if (err.status == 401) { m.route.set('/login'); return }
@@ -290,7 +290,7 @@ export default class AdminStaffProps {
     ]))
     this.timerId_ = setTimeout(() => {
       this.onProgress()
-    }, 100)
+    }, 200)
   }
 
   view() {
