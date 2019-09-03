@@ -16,7 +16,7 @@ function findDeviceByAddr(db, controller, devAddr, log) {
   })
 }
 
-function setSubdeviceStatus(db, uuid, subdevAddr, status) {
+function setSubdeviceStatus(db, uuid, subdevAddr, status, description) {
   if (status === 'OK') {
     return new Promise((resolve, reject) => {
       db.hdel(`device_subdev:${uuid}:${subdevAddr}`, 'error_status', err => {
@@ -26,7 +26,7 @@ function setSubdeviceStatus(db, uuid, subdevAddr, status) {
     })
   } else {
     return new Promise((resolve, reject) => {
-      db.hset(`device_subdev:${uuid}:${subdevAddr}`, 'error_status', status, err => {
+      db.hset(`device_subdev:${uuid}:${subdevAddr}`, 'error_status', description, err => {
         if (err) { return reject(new Error(`Error setting error status to ${uuid}:${subdevAddr}: ${err}`)) }
         resolve()
       })
@@ -54,7 +54,8 @@ module.exports = function(RED) {
       findDeviceByAddr(db, config.serial, msg.payload.device_addr, log)
         .then(uuid => {
           if (uuid) {
-            return setSubdeviceStatus(db, uuid, msg.payload.subdev_addr, msg.payload.description)
+            const data = msg.payload
+            return setSubdeviceStatus(db, uuid, data.subdev_addr, data.status, data.description)
           }
         })
         .catch(err => {
