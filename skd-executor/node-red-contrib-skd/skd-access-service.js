@@ -42,14 +42,14 @@ module.exports = function(RED) {
       log.debug(`Got access command: ${message}`)
       const resp = JSON.parse(message)
       const session = msgMap.get(resp.req_id)
-      clearTimeout(session.timer_id)
-      msgMap.delete(resp.req_id)
-      if (session.data) {
+      if (session && session.timer_id && session.data) {
+        clearTimeout(session.timer_id)
         session.data.access_response = resp
         node.send({ payload: session.data })
       } else {
         log.warn(`Unexpected or late access response received: ${message}`)
       }
+      msgMap.delete(resp.req_id)
     })
 
     node.on('input', msg => {
