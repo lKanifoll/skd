@@ -77,6 +77,8 @@ class CardList {
   }
 
   async loadCards(page, force) {
+    if (this.searchMode_) { return this.onCardSearch(page) }
+
     // Skip if in cache
     if (!force, this.pages_[page]) { return }
     try {
@@ -123,14 +125,16 @@ class CardList {
   async onPageSelected(page) {
     this.page_ = page
     await this.loadCards(page)
-    this.cards_ = this.pages_[this.page_]
+    this.cards_ = this.pages_[this.page_].slice(0)
+    this.prev_ = []
+    this.next_ = []
     if (page > 1) {
       await this.loadCards(this.page_ - 1)
       this.prev_ = this.pages_[this.page_ - 1].slice(0)
     }
     if (page < this.pagesCount_) {
       await this.loadCards(this.page_ + 1)
-      this.prev_ = this.pages_[this.page_ + 1].slice(0)
+      this.next_ = this.pages_[this.page_ + 1].slice(0)
     }
     this.pageOffset_ = 0
     this.startIdx_ = (this.page_ - 1)*CardModel.PAGE_SIZE + 1
@@ -150,7 +154,7 @@ class CardList {
   }
 
   async onTableScroll(event) {
-    if (this.loading_) { return }
+    if (this.loading_ || this.searching_) { return }
 
     if (event.deltaY > 0) {
       // Forward
@@ -184,7 +188,7 @@ class CardList {
     } else {
       // Backward
       if (this.pageOffset_ === 0) {
-        this.cards_ = this.pages_[this.page_]
+        this.cards_ = this.pages_[this.page_].slice(0)
         if (this.page_ < this.pagesCount_) {
           await this.loadCards(this.page_ + 1)
           this.next_ = this.pages_[this.page_ + 1].slice(0)
@@ -209,7 +213,6 @@ class CardList {
         --this.pageOffset_
         this.cards_.unshift(this.prev_.pop())
         if (this.cards_.length > CardModel.PAGE_SIZE) { this.next_.unshift(this.cards_.pop()) }
-
       }
     }
   }
@@ -223,22 +226,42 @@ class CardList {
     return true
   }
 
-  async onCardSearch() {
-    if (!this.searchQuery_ || !this.validateSearchQuery()) { return }
+  async onCardSearch(page) {
+    // If no search query, just load all cards
+    if (!this.searchQuery_) {
+      this.searchMode_ = false
+      this.page_ = 1
+      this.pages_ = []
+      await this.loadCards(1)
+      this.cards_ = this.pages_[1]
+      return
+    }
+
+    if (!this.validateSearchQuery()) { return }
 
     this.searchMode_ = true
 
+    // Skip if already in cache
+    if (page && this.pages_[page]) { return }
+    if (page > this.pagesCount_) { this.pages_[page] = []; return }
+
     try {
       this.searching_ = true
-      const res = await CardModel.search(this.searchQuery_)
+      const res = await CardModel.search(this.searchQuery_, this.searchCursor_)
       await this.loadUsers(res.cards)
       if (res.count) {
         this.cardsCount_ = res.count
         this.pagesCount_ = Math.ceil(res.count/CardModel.PAGE_SIZE)
         this.page_ = 1
+        this.pages_ = []
+        this.pages_[1] = res.cards
+        this.cards_ = res.cards.slice(0)
+        this.startIdx_ = 1
+        this.pageOffset_ = 0
+      } else {
+        this.pages_[this.pages_.length] = res.cards
       }
       this.searchCursor_ = res.cursor
-      this.cards_ = res.cards
       this.searching_ = false
       m.redraw()
     } catch (err) {
@@ -282,6 +305,15 @@ class CardList {
             placeholder: 'Поиск',
             value: this.searchQuery_,
             oninput: event => {
+              if (this.searchMode_) {
+                this.searchCursor_ = 0
+                this.searchMode_ = false
+                this.pages_ = []
+                this.cards_ = []
+                this.page_ = 1
+                this.pagesCount_ = 0
+                this.cardsCount_ = 0
+              }
               this.searchQuery_ = event.target.value
               if (!this.validateSearchQuery()) {
                 event.target.classList.add('is-invalid')
@@ -290,12 +322,9 @@ class CardList {
               }
             }
           }),
-          this.searching_ ?
+          this.searching_ || this.loading_ ?
             m('button.btn.btn-outline-success.mr-2', { type: 'submit', disabled: true }, m('.spinner-grow.spinner-grow-sm')):
-            m('button.btn.btn-outline-success.mr-2', { type: 'submit', disabled: !this.searchQuery_ || this.loading_ }, m('i.fa.fa-search')),
-          this.loading_ ?
-            m('button.btn.btn-outline-dark', { type: 'button', disabled: true }, m('.spinner-grow.spinner-grow-sm')) :
-            m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { this.pages_.length = 0, this.onReloadCards() } }, m('i.fa.fa-refresh')),
+            m('button.btn.btn-outline-success.mr-2', { type: 'submit', disabled: false }, m('i.fa.fa-search')),
         ]), // form
       ]),
 
@@ -308,6 +337,11 @@ class CardList {
               disabled: this.page_ === 1,
               onclick: event => { event.preventDefault(); this.onFirstPage() }
             }, m('i.fa.fa-angle-double-left'))),
+            m('li.page-item', { class: this.page_ === 1 ? 'disabled' : '' }, m('a.page-link', {
+              href: '#',
+              disabled: this.page_ === 1,
+              onclick: event => { event.preventDefault(); this.onPrevPage() }
+            }, m('i.fa.fa-angle-left'))),
             pages.map(page => {
               let cls = ''
               if (page === this.page_ ||
@@ -315,7 +349,7 @@ class CardList {
                 (this.pageOffset_ > 0 && page === this.page_ + 1 && !this.loading_)) {
                   cls = 'active'
               }
-              if (this.searchMode_) { cls += ' disabled' }
+              if (this.searchMode_ && !this.pages_[page]) { cls += ' disabled' }
               return m('li.page-item', { class: cls }, m('a.page-link', {
                 href: '#',
                 onclick: event => { event.preventDefault(); this.onPageSelected(page) }
@@ -323,9 +357,13 @@ class CardList {
             }),
             m('li.page-item', { class: this.page_ === this.pagesCount_ ? 'disabled' : '' }, m('a.page-link', {
               href: '#',
-              disabled: this.page_ === this.pagesCount_,
-              onclick: event => { event.preventDefault(); this.onLastPage() }
-            }, m('i.fa.fa-angle-double-right')))
+              onclick: event => { event.preventDefault(); this.onNextPage() }
+            }, m('i.fa.fa-angle-right'))),
+            this.searchMode_ && this.pages_.length <= this.pagesCount_ ? null :
+              m('li.page-item', { class: this.page_ === this.pagesCount_ ? 'disabled' : '' }, m('a.page-link', {
+                href: '#',
+                onclick: event => { event.preventDefault(); this.onLastPage() }
+              }, m('i.fa.fa-angle-double-right')))
           ]), //ul
         ])
       ]), // nav
@@ -357,7 +395,7 @@ class CardList {
             ])
         }),
         // Loding
-        this.loading_ ?
+        this.loading_ || this.searching_ ?
           m('tr', m('td.text-center', { colspan: 6 }, m('.spinner-border.spinner-border-sm'))) :
           m('tr', m('td.text-center', { colspan: 6 }, m('span.font-weight-bold', 'Всего карт: ' + this.cardsCount_)))
       ]) // tbody

@@ -28,7 +28,7 @@ for i, v in ipairs(cards) do
     break
   end
 end
-if cursor == start then cursor = cursor + #cards + 1 end
+if cursor == start then cursor = cursor + #cards end
 
 if cursor >= redis.call('llen', 'cards_all') then cursor = 0 end
 
