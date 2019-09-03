@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <string>
 
 #include <cstring>
 
@@ -283,11 +284,14 @@ private:
   Writer& operator=(Writer&&) = delete;
   Writer& operator=(const Writer&) = delete;
 
+  std::string FullOutData;
+
   void ProtectAndWrite(const char* data, size_t size)
   {
     if (!ExternalWriterCallback)
       return;
 
+    const char prefix = 0xFF;
     const PacketHeader& header = *reinterpret_cast<const PacketHeader*>(data);
     struct
     {
@@ -308,10 +312,12 @@ private:
       memcpy(trailer.data, &res, trailer.size);
     }
 
-    const char prefix = 0xFF;
-    ExternalWriterCallback(&prefix, 1);
-    ExternalWriterCallback(data, size);
-    ExternalWriterCallback(trailer.data, trailer.size);
+    FullOutData.clear();
+    FullOutData += prefix;
+    FullOutData += {data, size};
+    FullOutData += {trailer.data, trailer.size};
+
+    ExternalWriterCallback(FullOutData.data(), FullOutData.size());
   }
 
 private:

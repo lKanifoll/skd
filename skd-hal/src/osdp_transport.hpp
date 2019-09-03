@@ -211,7 +211,7 @@ public:
 protected:
   virtual void IncomingReplyNotification() override
   {
-    Message(ml::trace, "IncomingReplyNotification()\n ");
+    Message(ml::trace, "IncomingReplyNotification()\n");
     {
       std::lock_guard<std::mutex> lk(SyncData.CtrMutex);
       SyncData.RecvCounter++;
@@ -348,7 +348,7 @@ public:
 protected:
   virtual void IncomingReplyNotification() override
   {
-    Message(ml::trace, "IncomingReplyNotification()\n ");
+    Message(ml::trace, "IncomingReplyNotification()\n");
     {
       std::lock_guard<std::mutex> lk(SyncData.CondMutex);
       SyncData.WriteComplete = true;
