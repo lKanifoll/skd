@@ -141,12 +141,12 @@ class CardList {
     m.redraw()
   }
 
-  deleteCard(card) {
+  onDeleteCard(card) {
     this.status_.clear()
     card.delete()
       .then(() => {
         this.status_.success = `Карта ${card.code} успешно удалена`
-        this.loadCards(this.page_, true)
+        m.redraw()
       })
       .catch(err => {
         this.status_.error = `Ошибка при удалении карты: ${err.message}`
@@ -249,7 +249,7 @@ class CardList {
       this.searching_ = true
       const res = await CardModel.search(this.searchQuery_, this.searchCursor_)
       await this.loadUsers(res.cards)
-      if (res.count) {
+      if ('count' in res) {
         this.cardsCount_ = res.count
         this.pagesCount_ = Math.ceil(res.count/CardModel.PAGE_SIZE)
         this.page_ = 1
@@ -382,7 +382,7 @@ class CardList {
             } else {
               user = m('td', 'не привязана')
             }
-            return m('tr', { key: `card#${idx}` }, [
+            return m('tr', { key: `card#${idx}`, class: card.deleted ? 'table-danger' : '' }, [
               m('td.align-middle.text-right', `${this.startIdx_ + idx}`),
               m('td.align-middle', m(`a[href=/card/${card.code}]`, { oncreate: m.route.link }, card.code)),
               m('td.align-middle', `${card.privilege}`),
@@ -390,7 +390,8 @@ class CardList {
               m('td.align-middle', `${card.comment}`),
               m('td.align-middle', m('button.btn.btn-outline-danger.btn-sm', {
                 type: 'button',
-                onclick: () => { this.deleteCard(card) }
+                disabled: card.deleted,
+                onclick: () => { this.onDeleteCard(card) }
               }, m('i.fa.fa-trash')))
             ])
         }),

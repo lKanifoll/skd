@@ -25,24 +25,24 @@ get:
       description: Successfully returned found cards page
       schema:
         type: object
+        required:
+          - page
+          - cursor
+          - cards
         properties:
           count:
             type: integer
             min: 0
-            required: false
             description: Overall search results count, calculated only when cursor was not specified in requst
           page:
             type: integer
             min: 1
             max: 50
-            required: true
           cursor:
             type: integer
             min: 0
-            required: true
             description: Next element to search from to get next search page, or 0 if search stopped
           cards:
-            required: true
             type: array
             items:
               $ref: '../definitions/card.yaml'

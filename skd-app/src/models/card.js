@@ -161,6 +161,7 @@ class CardModel {
    * @param {CardModel.CardParameters} data - card parameters
    */
   constructor(data) {
+    this.deleted_ = false
     if (data) {
       this.code_ = parseInt(data.code, 10)
       this.privilege_ = data.privilege
@@ -191,6 +192,8 @@ class CardModel {
       return desc
     }
   }
+  /** @type {boolean} */
+  get deleted() { return this.deleted_ }
 
   /** @type {string} */
   set user_uuid(value) { this.userUuid_ = value }
@@ -237,6 +240,7 @@ class CardModel {
       })
         .then(() => {
           CardModel.addToLoaded(this)
+          this.deleted_ = false
           resolve(this)
         })
         .catch(err => reject(err))
@@ -275,6 +279,7 @@ class CardModel {
       })
       .then(() => {
         loadedCards = loadedCards.filter(card => { return card.code !== this.code })
+        this.deleted_ = true
         resolve()
       })
       .catch(err => reject(err))
