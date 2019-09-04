@@ -164,7 +164,7 @@ private:
     }
     else
     {
-      Message(ml::io, "[%s] Read %zu bytes\n", __PRETTY_FUNCTION__, read_bytes);
+      Message(ml::trace, "[%s] Read %zu bytes\n", __PRETTY_FUNCTION__, read_bytes);
       if (ExternalParserCallback)
       {
         try

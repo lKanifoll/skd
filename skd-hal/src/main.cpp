@@ -112,7 +112,7 @@ int main(int argc, char** argv)
     if (packet.CtrlPrms().OutOfFlow)
     {
       packet.print();
-      Message(ml::trace, "An out-of-flow packed received\n");
+      Message(ml::debug, "An out-of-flow packed received\n");
       return;
     }
 

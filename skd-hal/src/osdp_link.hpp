@@ -222,12 +222,12 @@ private:
   {
     if (read_bytes && !(read_bytes == 1 && data[0] == 0xff))
     {
-      Message(ml::trace, "%s", prefix);
+      Message(ml::io, "%s", prefix);
       for (int i = 0; i < read_bytes; i++)
       {
-        Message(ml::trace, "%02X ", static_cast<unsigned char>(data[i]));
+        Message(ml::io, "%02X ", static_cast<unsigned char>(data[i]));
       }
-      Message(ml::trace, "  [%zu]\n", read_bytes);
+      Message(ml::io, "  [%zu]\n", read_bytes);
     }
   }
 

@@ -49,8 +49,8 @@ public:
     warning = 1,
     info = 2,
     debug = 3,
-    trace = 4,
-    io = 5,
+    io = 4,
+    trace = 5,
     max
   };
 
