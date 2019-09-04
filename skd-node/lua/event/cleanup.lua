@@ -25,14 +25,14 @@ if #events == 0 then return 0 end
 
 local earliest = events[#events]
 for i = 1, #events, 2 do
-  redis.call('del', master..':'..events[i])
+  redis.call('del', master..'_event:'..events[i])
 end
 deleted = deleted + #events/2
 
 -- Audit
 events = redis.call('zrevrangebyscore', slave, earliest, 0)
 for i, v in ipairs(events) do
-  redis.call('del', slave..':'..v)
+  redis.call('del', slave..'_event:'..v)
 end
 deleted = deleted + #events/2
 
