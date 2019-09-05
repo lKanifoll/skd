@@ -19,51 +19,8 @@ const ExtractJwt = require('passport-jwt').ExtractJwt
 
 require('events').EventEmitter.defaultMaxListeners = 50
 
-// Import routes
-const staff = require(path.join(__dirname, 'routes/api/staff'))
-const cards = require(path.join(__dirname, 'routes/api/cards'))
-const devices = require(path.join(__dirname, 'routes/api/devices'))
-const access_points = require(path.join(__dirname, 'routes/api/access_points'))
-const access_profiles = require(path.join(__dirname, 'routes/api/access_profiles'))
-const events = require(path.join(__dirname, 'routes/api/events'))
-const schedules = require(path.join(__dirname, 'routes/api/schedules'))
-const info = require(path.join(__dirname, 'routes/api/info'))
-const directories = require(path.join(__dirname, 'routes/api/directories'))
-const staff_properties = require(path.join(__dirname, 'routes/api/staff_properties'))
-const commands = require(path.join(__dirname, 'routes/api/commands'))
-const images = require(path.join(__dirname, 'routes/api/images'))
-const network = require(path.join(__dirname, 'routes/api/network'))
-const date_time = require(path.join(__dirname, 'routes/api/date_time'))
-const device_search = require(path.join(__dirname, 'routes/api/device_search'))
-const auth_users = require(path.join(__dirname, 'routes/api/auth_users'))
-const login = require(path.join(__dirname, 'routes/api/login'))
-const firmware_update = require(path.join(__dirname, 'routes/api/firmware_update'))
-const osdp_update = require(path.join(__dirname, 'routes/api/osdp_update'))
-const certificate_api = require(path.join(__dirname, 'routes/api/certificate'))
-const extend_session = require(path.join(__dirname, 'routes/api/extend_session'))
-const controller_search = require(path.join(__dirname, 'routes/api/controller_search'))
-const share_vpn = require(path.join(__dirname, 'routes/api/share_vpn'))
-const vpn = require(path.join(__dirname, 'routes/api/vpn'))
-
-const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
-const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
-const ImageModel = require(path.join(__dirname, './nosql/image'))
-const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
-const replicator = require(path.join(__dirname, './util/replicator'))
-const SwaggerGenerator = require(path.join(__dirname, './util/swagger-generator'))
-const RequestError = require(path.join(__dirname, './util/request-error'))
-const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
-const AuthCheck = require(path.join(__dirname, './util/auth-check'))
-const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
-const sseEmitter = require(path.join(__dirname, './util/sse-emitter'))
-
-const opt = getopt.create([
-  ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
-  ['c', 'configure', 'generate swagger staff definition before server start'],
-  ['h', 'help', 'display this help']
-]).bindHelp().parseSystem()
-
 // Configure logging
+const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
 intel.config({
   formatters: {
     console: {
@@ -100,6 +57,49 @@ intel.config({
     }
   }
 })
+
+// Import routes
+const staff = require(path.join(__dirname, 'routes/api/staff'))
+const cards = require(path.join(__dirname, 'routes/api/cards'))
+const devices = require(path.join(__dirname, 'routes/api/devices'))
+const access_points = require(path.join(__dirname, 'routes/api/access_points'))
+const access_profiles = require(path.join(__dirname, 'routes/api/access_profiles'))
+const events = require(path.join(__dirname, 'routes/api/events'))
+const schedules = require(path.join(__dirname, 'routes/api/schedules'))
+const info = require(path.join(__dirname, 'routes/api/info'))
+const directories = require(path.join(__dirname, 'routes/api/directories'))
+const staff_properties = require(path.join(__dirname, 'routes/api/staff_properties'))
+const commands = require(path.join(__dirname, 'routes/api/commands'))
+const images = require(path.join(__dirname, 'routes/api/images'))
+const network = require(path.join(__dirname, 'routes/api/network'))
+const date_time = require(path.join(__dirname, 'routes/api/date_time'))
+const device_search = require(path.join(__dirname, 'routes/api/device_search'))
+const auth_users = require(path.join(__dirname, 'routes/api/auth_users'))
+const login = require(path.join(__dirname, 'routes/api/login'))
+const firmware_update = require(path.join(__dirname, 'routes/api/firmware_update'))
+const osdp_update = require(path.join(__dirname, 'routes/api/osdp_update'))
+const certificate_api = require(path.join(__dirname, 'routes/api/certificate'))
+const extend_session = require(path.join(__dirname, 'routes/api/extend_session'))
+const controller_search = require(path.join(__dirname, 'routes/api/controller_search'))
+const share_vpn = require(path.join(__dirname, 'routes/api/share_vpn'))
+const vpn = require(path.join(__dirname, 'routes/api/vpn'))
+
+const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
+const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
+const ImageModel = require(path.join(__dirname, './nosql/image'))
+const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
+const replicator = require(path.join(__dirname, './util/replicator'))
+const SwaggerGenerator = require(path.join(__dirname, './util/swagger-generator'))
+const RequestError = require(path.join(__dirname, './util/request-error'))
+const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
+const AuthCheck = require(path.join(__dirname, './util/auth-check'))
+const sseEmitter = require(path.join(__dirname, './util/sse-emitter'))
+
+const opt = getopt.create([
+  ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
+  ['c', 'configure', 'generate swagger staff definition before server start'],
+  ['h', 'help', 'display this help']
+]).bindHelp().parseSystem()
 
 const log = intel.getLogger('REST')
 const app = express()
