@@ -14,6 +14,7 @@ import PhotoPicker from '../photo-picker'
 import Status from '../status'
 import AuthUserModel from '../../models/auth-user'
 import AuthService from '../../services/auth'
+import StaffCardsSelect from './staff-cards-select'
 
 export default class Employee {
   constructor() {
@@ -444,9 +445,10 @@ export default class Employee {
       m('.row', [
         m('.col-sm-3.text-center', { style: 'min-width: 330px' }, [
           m('h4#photo_caption', 'Фото сотрудника'),
-          m('#photo_picker_container'),
+          m('#photo_picker_container.mb-4'),
           // Cards
-          this.createCardsView(),
+          m(StaffCardsSelect)
+          // this.createCardsView(),
         ]),
 
         m('.col-lg-9', { style: 'max-width: 1080px' }, [
