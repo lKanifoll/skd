@@ -468,10 +468,4 @@ class Replicator extends EventEmitter {
 
 const replicator = new Replicator()
 
-// Handle server close
-process.on('SkdClose', () => {
-  replicator.cleanup()
-  db.quit()
-})
-
 module.exports = replicator

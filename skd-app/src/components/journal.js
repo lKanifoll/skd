@@ -224,7 +224,7 @@ export default class Journal {
 
       this.mergeEvents()
     } catch (err) {
-      if (err.status === 401) { m.route.set('/login'); return }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
       this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
     }
     m.render(element, m('i.fa.fa-search'))
@@ -263,7 +263,7 @@ export default class Journal {
       })
       await Promise.all(promises)
     } catch (err) {
-      if (err.status === 401) { m.route.set('/login'); return }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
       this.status_.error = `Ошибка во время удаления событий: ${err.message}`
     }
 
@@ -275,7 +275,7 @@ export default class Journal {
   createEventsTable() {
     return m('table.table.table-sm.table-hover', { events_table: true, style: 'cursor: pointer;' }, [
       m('thead', { onclick: () => this.selectedRow_ = null }, m('tr', [
-        m('th', { scope: 'col' }, m('.custom-control.custom-checkbox', [
+        m('th', m('.custom-control.custom-checkbox', [
           m('input.custom-control-input', {
             id: 'custom_check_all',
             type: 'checkbox',
@@ -288,34 +288,37 @@ export default class Journal {
       ])), // thead
       m('tbody', this.events_.map((event, idx) => {
         if (this.selectedRow_ === idx) {
-          return m('tr', { class: event.row_class }, [m('td', { colspan: 6 }, m(EventCard, { event }))])
+          return m('tr', { class: event.row_class, key: event.uuid }, m('td', { colspan: 6 }, m(EventCard, { event })))
+        } else {
+          return m('tr', {
+            key: event.uuid,
+            class: event.row_class,
+            onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
+          }, [
+            m('td', {
+              onclick: clEvent => { event.checked = !event.checked; clEvent.stopPropagation() }
+            }, m('.custom-control.custom-checkbox', [
+              m('input.custom-control-input', {
+                id: `custom_check_${event.uuid}`,
+                type: 'checkbox',
+                checked: event.checked || this.allChecked_,
+                onclick: () => { event.checked = !event.checked }
+              }),
+              m('label.custom-control-label', { for: `custom_check_${event.uuid}` })
+            ])),
+            m('th.text-center', idx + 1),
+            row.map(col => m('td', event[col]))
+          ])
         }
-        return m('tr', {
-          key: event.uuid,
-          class: event.row_class,
-          onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
-        }, [
-          m('td', {
-            onclick: clEvent => { event.checked = !event.checked; clEvent.stopPropagation() }
-          }, m('.custom-control.custom-checkbox', [
-            m('input.custom-control-input', {
-              id: `custom_check_${event.uuid}`,
-              type: 'checkbox',
-              checked: event.checked || this.allChecked_,
-              onclick: () => { event.checked = !event.checked }
-            }),
-            m('label.custom-control-label', { for: `custom_check_${event.uuid}` })
-          ])),
-          m('th.text-center', { scope: 'row' }, idx + 1),
-          row.map(col => m('td', event[col]))
-        ])
-      }))
-    ])
+      })) // tbody
+    ]) // table
   }
 
   view() {
     return m('journal', [
       m('#journal_status_container'),
+
+      // Journal controls
       m('.navbar.bg-light.mb-4.align-middle', [
         m('form.form-inline', { onsubmit: event => { event.preventDefault(); this.searchForEvents() } }, [
           this.flags_.map(flag => {

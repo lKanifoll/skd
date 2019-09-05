@@ -27,6 +27,7 @@ process.on('SkdClose', () => {
 })
 
 // Create images directory if it does not exist
+log.info(`Using images directory ${imagesPath}`)
 fs.mkdir(imagesPath, { recursive: true }, err => {
   if (err) { log.error(`Error creating images directory: ${err.message}`) }
 })
@@ -284,6 +285,10 @@ class ImageModel {
 
     if (!res) {
       throw new RequestError(409, `Image ${this.uuid} already exists`)
+    }
+
+    if (Array.isArray(res) && res[0] === 'error') {
+      throw new RequestError(400, res[0])
     }
 
     try {

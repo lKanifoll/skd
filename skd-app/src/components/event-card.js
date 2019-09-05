@@ -8,7 +8,7 @@ export default class EventCard {
     this.event_ = vnode.attrs.event
     this.bgClass_ = vnode.attrs.theme === 'dark' ? 'bg-dark' : 'shadow'
     this.textClass_ = vnode.attrs.theme === 'dark' ? 'text-white' : ''
-    this.imageNode_ = m('')
+    this.imageNode_ = null
   }
 
   oninit(vnode) {
@@ -25,16 +25,15 @@ export default class EventCard {
     if (vnode.attrs.event && this.event_ !== vnode.attrs.event) {
       this.event_ = vnode.attrs.event || this.event_
       this.loadData()
-      m.redraw()
     }
   }
 
   setImage(image) {
     if (!image) {
-      if (this.event_.user_uuid) {
+      if (!this.event_ || this.event_.user_uuid) {
         this.imageNode_ = m('img.card-img', { src: NoPhotoImage })
       } else {
-        this.imageNode_ = m('')
+        this.imageNode_ = null
       }
       m.redraw()
       return
@@ -53,9 +52,8 @@ export default class EventCard {
   }
 
   loadData() {
-    if (!this.event_.user_uuid) {
-      this.imageNode_ = m('')
-      m.redraw()
+    if (!this.event_ || !this.event_.user_uuid) {
+      this.imageNode_ = null
       return
     }
 
@@ -68,9 +66,9 @@ export default class EventCard {
   }
 
   view() {
-    if (!this.event_) { return }
+    if (!this.event_) { return m.fragment({ key: 'event_card_' + this.event_.uuid }) }
 
-    return m('event_card', [
+    return m('#event_card_' + this.event_.uuid, { key: 'event_card_' + this.event_.uuid }, [
       m(`canvas#${this.event_.uuid}_event_image_canvas`, { style: 'display: none;', width: 320, height: 240 }),
       m('.card.py-1', { class: this.bgClass_ }, [
         m('.row.no-gutters.d-flex.align-items-center', [
@@ -81,8 +79,8 @@ export default class EventCard {
               m('table.table.table-borderless.table-sm', { style: 'max-height: 240px' }, [
                 m('tbody', { class: this.textClass_ }, [
                   Object.keys(this.event_.description_map).map(key => {
-                    return m('tr', [
-                      m('th', { scope: 'row' }, key),
+                    return m('tr', { key: 'event_card_' + this.event_.uuid + '_' + key }, [
+                      m('th', key),
                       m('td', this.event_[this.event_.description_map[key]])
                     ])
                   })
@@ -90,7 +88,7 @@ export default class EventCard {
               ]) // talbe
             ]) // card-body
           ])
-        ])
+        ]) // row
       ]) // card
     ])
   }

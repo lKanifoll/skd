@@ -1,9 +1,17 @@
+/**
+ * Events replication mechanism main controller. Singleton
+ * @module util/replicator
+ * @see Replicator
+ */
+
 const mqtt = require('mqtt')
 const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
 const LuaLoader = require('./lua-loader')
 const EventEmitter = require('events')
+
+const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000
 
 const db = redis.createClient(config.redis_replica_queue)
 const log = intel.getLogger('DISPATCHER.REPLICA')
@@ -27,17 +35,49 @@ function validateVpnList(list) {
   return true
 }
 
+/**
+ * @class Replicator represents events master-master replication mechanism main controller
+ * @extends EventEmitter
+ * @alias Replicator
+ */
 class Replicator extends EventEmitter {
+
+  /**
+   * Create new instance of replicator
+   */
   constructor() {
     super()
+    /**
+     * MQTT client handler
+     * @type {object}
+     */
     this.client_ = null
+    /**
+     * Add to replication queue lua script sha
+     * @type {string}
+     */
     this.add_ = ''
+    /**
+     * Get event from replication queue lua script sha
+     * @type {string}
+     */
     this.get_ = ''
+    /**
+     * Remove from replication queue lua script sha
+     * @type {string}
+     */
     this.remove_ = ''
+    /**
+     * Retry timer handler
+     * @type {number}
+     */
     this.timer_ = null
-    this.lastVpnUpdate_ = 0
   }
 
+  /**
+   * Initialize replicator instance
+   * @param  {ImageModel} imageModel - image model constructor
+   */
   init() {
     this.add_ = LuaLoader.getScriptSha('replica-queue-add.lua')
     this.get_ = LuaLoader.getScriptSha('replica-queue-get.lua')
@@ -82,20 +122,35 @@ class Replicator extends EventEmitter {
     })
 
     clearInterval(this.timer_)
-    this.timer_ = setInterval(() => this.onRetryTimer(), 5000)
+    this.timer_ = setInterval(() => this.onRetryTimer(), RETRY_TIMEOUT)
   }
 
+  /**
+   * Update vpn members list from db
+   */
   updateVpnMembers() {
-    db.lrange('vpn_members', 0, -1, (err, res) => {
-      if (err) { return log.error(`Error getting vpn members list: ${err}`) }
-      vpnMembers.length = 0
-      Array.prototype.push.apply(vpnMembers, res)
-      vpnMembers.push(config.serial)
-      vpnMembers.sort()
-      this.lastVpnUpdate_ = 0
-    })
+    db.multi()
+      .select(4)
+      .lrange('vpn_members', 0, -1, (err, res) => {
+        if (err) { return log.error(`Error getting vpn members list: ${err}`) }
+        vpnMembers.length = 0
+        Array.prototype.push.apply(vpnMembers, res)
+        vpnMembers.push(config.serial)
+        vpnMembers.sort()
+        log.info(`Updated vpn members list: ${JSON.stringify(vpnMembers)}`)
+      })
+      .select(5)
+      .exec(err => {
+        if (err) { log.error(`Error while updating vpn members list: ${err}`) }
+      })
   }
 
+  /**
+   * Replicate event
+   * @param  {string} type  event type (access, audit or hardware)
+   * @param  {object} event - event data
+   * @return {Promise}       empty promise
+   */
   replicate(type, event) {
     return new Promise((resolve, reject) => {
       const cmd = {
@@ -106,7 +161,7 @@ class Replicator extends EventEmitter {
         event,
         vpn_members: vpnMembers
       }
-      db.evalsha(this.add_, 1, event.uuid, Date.now().toString(), event.type, err => {
+      db.evalsha(this.add_, 1, event.uuid, Date.now().toString(), type, err => {
         if (err) { return reject(new Error(`Error writing to recording queue: ${err}`)) }
 
         this.client_.publish(cmdTopic, JSON.stringify(cmd), { qos: 2 })
@@ -116,6 +171,10 @@ class Replicator extends EventEmitter {
     })
   }
 
+  /**
+   * Handle replication command from other controller
+   * @param  {object} cmd - replication command
+   */
   onReplica(cmd) {
     if (cmd.controller === config.serial) { return }
 
@@ -136,6 +195,10 @@ class Replicator extends EventEmitter {
     this.client_.publish(resTopic, JSON.stringify(reply), { qos: 2 })
   }
 
+  /**
+   * Handle replication response
+   * @param  {object} res - replication response
+   */
   onResponse(res) {
     if (res.controller === config.serial) { return }
 
@@ -145,6 +208,11 @@ class Replicator extends EventEmitter {
     })
   }
 
+  /**
+   * Send replication command retry
+   * @param  {object} command     - replication command
+   * @param  {string[]} receivers - controllers serials to send to
+   */
   sendRetry(command, receivers) {
     receivers.forEach(receiver => {
       log.debug(`Sending replication retry to ${receiver}`)
@@ -153,6 +221,9 @@ class Replicator extends EventEmitter {
     })
   }
 
+  /**
+   * Replication command retry timer callback
+   */
   onRetryTimer() {
     if (!this.get_) { return log.error(`Can't send replica retry: get script not loaded!`) }
 
@@ -163,26 +234,33 @@ class Replicator extends EventEmitter {
       ids.forEach(uuid => {
         db.evalsha(this.get_, 1, uuid, (err, res) => {
           if (err) { return log.error(`Error getting event from replication queue: ${err}`) }
-          if (res === null) { return } // Event does not exits though do not need to be replicated
+          if (res === null) { return } // Event does not exit though do not need to be replicated
 
+          const timestamp = res[0]
+          const event_type = res[1]
+          const receivers = res[2]
           const data = res[3]
           const event = {}
           for (let i = 0; i < data.length; i += 2) {
-            event[data[i]] = [data[i+1]]
+            event[data[i]] = data[i+1]
           }
           const command = {
             req_id: uuid,
-            controller: config.controller,
-            timestamp: res[0],
+            controller: config.serial,
+            timestamp,
             event,
+            event_type,
             vpn_members: vpnMembers
           }
-          this.sendRetry(command, res[1])
+          this.sendRetry(command, receivers)
         })
       })
     })
   }
 
+  /**
+   * Release replicator instance
+   */
   cleanup() {
     if (this.client_) { this.client_.end() }
     clearTimeout(this.timer_)
@@ -190,8 +268,10 @@ class Replicator extends EventEmitter {
   }
 }
 
-process.on('SkdClose', () => replicator.cleanup())
-
 const replicator = new Replicator()
+process.on('SkdClose', () => {
+  replicator.cleanup()
+  db.quit()
+})
 
 module.exports = replicator

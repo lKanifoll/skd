@@ -38,7 +38,7 @@ class CardList {
     if (page) { this.page_ = parseInt(page, 10) }
     else { this.page_ = 1 }
 
-    this.loadCards(this.page_).then(() => this.cards_ = this.pages_[this.page_].slice(0) )
+    this.onPageSelected(this.page_)
   }
 
   onremove() {
