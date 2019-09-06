@@ -146,6 +146,10 @@ class AccessEventModel {
     return cache
   }
 
+  /**
+   * Create new event model instance from event raw data
+   * @param {object} data - event raw data
+   */
   constructor(data) {
     this.data_ = data
     this.dateTime_ = new Date(parseInt(this.data_.timestamp))

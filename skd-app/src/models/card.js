@@ -10,8 +10,6 @@ import m from 'mithril'
 import AuthService from '../services/auth'
 import Util from '../util'
 
-let loadedCards = []
-
 /**
  * @class CardModel implementes access card
  * @alias CardModel
@@ -55,12 +53,8 @@ class CardModel {
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-        .then(data => {
-          loadedCards = []
-          data.forEach(item => {
-            loadedCards.push(new CardModel(item))
-          })
-          resolve(loadedCards)
+        .then(res => {
+          resolve(res.map(card => new CardModel(card)))
         })
         .catch(err => { reject(err) })
     })
@@ -105,11 +99,7 @@ class CardModel {
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(data => {
-        const loaded = new CardModel(data)
-        CardModel.addToLoaded(loaded)
-        resolve(loaded)
-      })
+      .then(data => resolve(new CardModel(data)))
       .catch(err => reject(err))
     })
   }
@@ -129,31 +119,6 @@ class CardModel {
       .then(data => resolve(data.count))
       .catch(err => reject(err))
     })
-  }
-
-  /**
-   * Add card to cache
-   * @param {CardModel} card card to save in cache
-   */
-  static addToLoaded(card) {
-    const found = loadedCards.find((item, idx) => {
-      if (item.code === card.code) {
-         loadedCards[idx] = card
-         return true
-       }
-       return false
-    })
-    if (!found) {
-      loadedCards.push(card)
-    }
-  }
-
-  /**
-   * Get cached cards
-   * @return {array<CardModel>} loaded cards cache
-   */
-  static getLoadedCards() {
-    return loadedCards
   }
 
   /**
@@ -278,7 +243,6 @@ class CardModel {
         extract: Util.extractor
       })
       .then(() => {
-        loadedCards = loadedCards.filter(card => { return card.code !== this.code })
         this.deleted_ = true
         resolve()
       })

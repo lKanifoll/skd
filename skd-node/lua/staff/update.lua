@@ -29,6 +29,12 @@ local tokenParams = cjson.decode(ARGV[3])
 local newCards = {}
 for i, v in ipairs(tokenParams.cards) do
   local id = 'card:'..v
+
+  local user = redis.call('hget', id, 'user_uuid')
+  if user ~= '' and user ~= nil and user ~= uuid then
+    return { 'error', 'One or few of supplied cards alreay attached to another user' }
+  end
+
   tokenParams[id] = v
   table.insert(newCards, id)
 end

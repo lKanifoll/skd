@@ -115,11 +115,16 @@ passport.use(new JwtStrategy({
 }, (jwtPayload, done) => {
   AuthUserModel.findById(jwtPayload.login)
     .then(user => {
+      if (jwtPayload.exp*1000 < Date.now()) {
+        log.warning(`Trying to login with expired token as ${jwtPayload.login}`)
+        return done(new RequestError(401, `${jwtPayload.login} token expired`))
+      }
+
       if (user) {
         return done(null, user)
       }
 
-      const message = `Try to log in as non-existant user ${jwtPayload.login}!`
+      const message = `Trying to log in as non-existant user ${jwtPayload.login}!`
       log.warning(message)
       return done(new RequestError(401, message), false)
     })
