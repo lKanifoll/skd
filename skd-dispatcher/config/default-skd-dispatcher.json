@@ -10,6 +10,7 @@
   "vpn_members_update": "/vpn/members/update",
   "log_all_topic": "/log/all",
   "log_error_topic": "/log/error",
+
   "redis_main": {
     "db": 0
   },
@@ -17,6 +18,8 @@
     "db": 2
   },
   "redis_replica_queue": {
-    "db": 4
-  }
+    "db": 5
+  },
+
+  "replication_retry_timeout_sec": 5
 }

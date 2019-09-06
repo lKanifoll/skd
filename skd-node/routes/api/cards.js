@@ -24,17 +24,51 @@ const sendAuditEvent = (reason, card, user) => {
 /**
  * Get all cards
  */
-router.get('/', (_req, res) => {
+router.get('/', (req, res) => {
   const log = intel.getLogger('REST.API.CARD.GET')
 
-  CardModel.readAll().then(cards => {
+  log.verbose(`Getting cards page ${req.query.page} of size ${req.query.page_size}`)
+
+  CardModel.readPage(req.query.page, req.query.page_size).then(cards => {
       log.debug(`Sending ${cards.length} cards`)
-      cards.sort((a, b) => {
-        return a.code - b.code
-      })
-      res.status(200).json(cards.map(card => card.json() ))
+      res.status(200).json(cards.map(card => card.json()))
     }).catch(err => {
       log.error(err.message)
+      res.status(500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Cards search
+ */
+router.get('/search', (req, res) => {
+  const log = intel.getLogger('REST.API.CARD.SEARCH.GET')
+
+  log.verbose(`Searching for cards by "${req.query.search_query}", page size: ${req.query.page_size}, cursor: ${req.query.cursor}`)
+
+  CardModel.search(req.query.search_query, req.query.page_size, req.query.cursor)
+    .then(result => {
+      log.verbose(`Found ${result.cards.length} cards`)
+      result.cards = result.cards.map(card => card.json())
+      res.status(200).json(result)
+    })
+    .catch(err => {
+      log.error(`Error searching for cards (query: ${JSON.stringify(req.query)}): ${err.message}`)
+      res.status(500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Get cards overall count
+ */
+router.get('/count', (_req, res) => {
+  const log = intel.getLogger('REST.API.CARD.GET.COUNT')
+
+  CardModel.count()
+    .then(count => {
+      res.status(200).json({ count })
+    }).catch(err => {
+      log.error(`Error counting cards: ${err.message}`)
       res.status(500).json({ success: false, message: err.message })
     })
 })

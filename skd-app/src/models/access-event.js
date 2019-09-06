@@ -146,6 +146,10 @@ class AccessEventModel {
     return cache
   }
 
+  /**
+   * Create new event model instance from event raw data
+   * @param {object} data - event raw data
+   */
   constructor(data) {
     this.data_ = data
     this.dateTime_ = new Date(parseInt(this.data_.timestamp))
@@ -201,6 +205,10 @@ class AccessEventModel {
   /** @type {string} */
   get type() { return this.humanType_ }
   /** @type {string} */
+  get reason() { return this.data_.reason }
+  /** @type {number} */
+  get card_code() { return this.data_.card_code }
+  /** @type {string} */
   get event_class() { return this.eventClass_ }
   /** @type {string} */
   get row_class() { return this.rowClass_ }
@@ -231,14 +239,14 @@ class AccessEventModel {
     if (this.user_name) {
       return m('span', [
         m(`a[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name),
-        m(`a[href=/cards/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`)
+        m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`)
       ])
     } else {
       return m('span', [
         m('span', 'неизвестно'),
         this.data_.reason === 'UNKNOWN CARD' ?
           m('span', ` (карта #${this.data_.card_code})`) :
-          m(`a[href=/cards/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`)
+          m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`)
       ])
     }
   }
@@ -251,7 +259,7 @@ class AccessEventModel {
   get card_link() {
     return this.data_.reason === 'UNKNOWN CARD' ?
       m('span', this.data_.card_code) :
-      m(`a[href=/cards/${this.data_.card_code}]`, { oncreate: m.route.link }, this.data_.card_code)
+      m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, this.data_.card_code)
   }
   /** @type {object} */
   get description_map() {

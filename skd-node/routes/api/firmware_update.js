@@ -6,6 +6,8 @@ const mqtt = require('mqtt')
 const config = require('config')
 const Busboy = require('busboy')
 
+const FILE_DOWNLOAD_TIMEOUT = 60000
+
 const log = intel.getLogger('REST.API.FIRMWARE_UPDATE')
 const updateFilePath = path.join(process.cwd(), './firmware.update')
 const cmdTopic = '/' + config.serial + config.firmware_update_cmd
@@ -40,6 +42,15 @@ client.on('message', (_topic, message) => {
 
 process.on('SkdClose', () => client.end())
 
+function onDownloadError(res, message, status = 500) {
+  log.error(message)
+  res.status(status).json({ success: false, message: message })
+  status = 'STOPPED'
+  downloadingFile = false
+  info.stage = 'Заргузка файла обновления'
+  info.error_status = 'Не удалось загрузить файл обновления'
+}
+
 /**
  * Get firmware update status
  */
@@ -67,7 +78,14 @@ router.post('/', (req, res) => {
     info.progress = 0; info.stage = 0; delete info.error_status
     downloadingFile = true
 
-    const busboy = new Busboy({ headers: req.headers, limits: { fileSize: 1*1024*1024*1024 } })
+    let busboy = null
+    try {
+      busboy = new Busboy({ headers: req.headers, limits: { fileSize: 1*1024*1024*1024 } })
+    } catch (err) {
+      const message = `Error starting downloading update file: ${err.message}`
+      onDownloadError(res, message)
+    }
+
     let foundUpdateFile = false
     let ok = true
     let fileSize = 0
@@ -76,10 +94,7 @@ router.post('/', (req, res) => {
     busboy.on('error', err => {
       ok = false
       const message = `Error loading update file: ${err.message}`
-      log.error(message)
-      res.status(500).json({ success: false, message: err.message })
-      status = 'STOPPED'
-      downloadingFile = false
+      onDownloadError(res, message)
     })
 
     busboy.on('field', (fieldname, value) => {
@@ -98,13 +113,22 @@ router.post('/', (req, res) => {
 
       // Disk file stream
       const diskStream = fs.createWriteStream(updateFilePath)
+
+      // File stream no data timeout
+      const onTimeout = () => {
+        ok = false
+        file.unpipe(diskStream)
+        diskStream.end()
+        const message = `File downloading timeout expired`
+        onDownloadError(res, message)
+      }
+      let fileTimer = setTimeout(onTimeout, FILE_DOWNLOAD_TIMEOUT)
+
       diskStream.on('error', err => {
         ok = false
         const message = `Error writing update file on disk: ${err.message}`
-        log.error(message)
-        res.status(500).json({ success: false, message: err.message })
-        status = 'STOPPED'
-        downloadingFile = false
+        clearTimeout(fileTimer)
+        onDownloadError(res, message)
       })
 
       file.on('data', data => {
@@ -112,30 +136,29 @@ router.post('/', (req, res) => {
         if (fileSize) {
           info.stage = `Загружено ${Math.floor(100*loaded/fileSize)}% файла обновления`
         }
+        clearTimeout(fileTimer)
+        fileTimer = setTimeout(onTimeout, FILE_DOWNLOAD_TIMEOUT)
       })
 
       file.on('end', () => {
-        log.debug(`Finished downloading update file`)
+        clearTimeout(fileTimer)
+        if (ok) { log.debug(`Finished downloading update file`) }
       })
 
       file.on('error', err => {
         ok = false
         const message = `Error loading update file: ${err.message}`
-        log.error(message)
-        res.status(500).json({ success: false, message: err.message })
-        status = 'STOPPED'
-        downloadingFile = false
+        clearTimeout(fileTimer)
+        onDownloadError(res, message)
       })
 
       busboy.on('finish', () => {
         if (!foundUpdateFile) {
           ok = false
           const message = `No update file specified`
-          log.error(message)
-          res.status(400).json({ success: false, message: err.message })
-          status = 'STOPPED'
-          downloadingFile = false
+          onDownloadError(res, message, 400)
         }
+        clearTimeout(fileTimer)
       })
 
       diskStream.on('finish', () => {
@@ -145,8 +168,9 @@ router.post('/', (req, res) => {
           client.publish(cmdTopic, JSON.stringify({ type: 'START', update_file_path: updateFilePath }), { qos: 2 })
           log.info(`Firmware update successfully started`)
           res.status(200).json({ success: true, message: 'OK' })
-          status = 'STOPPED'
           downloadingFile = false
+        } else {
+          status = 'STOPPED'
         }
       })
 

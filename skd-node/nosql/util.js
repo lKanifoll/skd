@@ -101,9 +101,34 @@ class Util {
       })
     })
 
-    const ret = await Util.readModels(db, keys, Model, name)
+    return await Util.readModels(db, keys, Model, name)
+  }
 
-    return ret
+  /**
+   * Get all ids from list in specified page range and read models from db
+   * @param  {Object}  db        - redis client handler
+   * @param  {number}  id        - page id
+   * @param  {number}  size      - page size
+   * @param  {string}  list      - ids list name
+   * @param  {string}  namespace          - model data namespace
+   * @param  {function}  Model            - model constructor
+   * @param  {string}  [name='object']    - model instance name for error message
+   * @return {Promise<Model[]>}           promise with array of models instances
+   */
+  static async readModelsPage(db, id, size, list, namespace, Model, name) {
+    const keys = await new Promise((resolve, reject) => {
+      const start = (id - 1)*size
+      const end = id*size - 1
+      db.lrange(list, start, end, (err, results) => {
+        if (err) { return reject(new Error(`Error getting ${name} page: ${err}`)) }
+        results.forEach((res, idx) => {
+          results[idx] = `${namespace}${res}`
+        })
+        resolve(results)
+      })
+    })
+
+    return await Util.readModels(db, keys, Model, name)
   }
 
   /**
@@ -161,7 +186,7 @@ class Util {
    */
   static zscore(db, zset, start, stop, limit, name) {
     if (!name) { name = 'zset' }
-    if (!limit) { limit = 3000 }
+    if (!limit) { limit = 500 }
     return new Promise((resolve, reject) => {
       db.zrevrangebyscore(zset, stop, start, 'LIMIT', 0, limit, (err, results) => {
         if (err) { reject(new Error(`Error zrangebyscore ${name} from db: ${err}`)) }

@@ -13,9 +13,9 @@ let userCheck
 
 function rank(role) {
   switch (role) {
-    case 'admin' : return 2
-    case 'manager' : return 1
-    case 'user' : return 0
+    case 'admin' : return 3
+    case 'manager' : return 2
+    case 'user' : return 1
     default: return 0
   }
 }

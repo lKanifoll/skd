@@ -239,7 +239,7 @@ class AuditEventModel {
 
     switch(this.data_.object_type) {
       case 'devices':
-        return m('a', { href: '/skd/devices', oncreate: m.route.link }, this.object_name)
+        return m('a', { href: '/skd/device_list', oncreate: m.route.link }, this.object_name)
       case 'access_points':
         return m('a', { href: '/skd/access_points', oncreate: m.route.link }, this.object_name)
       case 'access_profiles':

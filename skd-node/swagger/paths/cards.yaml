@@ -1,9 +1,21 @@
 get:
   description: Returns list of cards
-  parameters: []
+  parameters:
+    - in: query
+      name: page
+      type: integer
+      min: 1
+      description: Cards page id to load
+      required: true
+    - in: query
+      name: page_size
+      min: 1
+      max: 50
+      description: Maximum number of cards in page
+      required: true
   responses:
     200:
-      description: Successfully returned list of registered cards
+      description: Successfully returned specified page of registered cards
       schema:
         type: array
         items:

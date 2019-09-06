@@ -26,8 +26,12 @@ function listener(RED) {
 
     client.on('message', (_topic, message) => {
       log.debug(`Got new hardware event: ${message}`)
-      const msg = { payload: JSON.parse(message) }
-      node.send(msg)
+      try {
+        const msg = { payload: JSON.parse(message) }
+        node.send(msg)
+      } catch (err) {
+        log.error(`Error parsing hardware event (${message}): ${err.message}`)
+      }
     })
 
     // Cleanup on close

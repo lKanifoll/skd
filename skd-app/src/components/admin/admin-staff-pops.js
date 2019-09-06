@@ -108,7 +108,7 @@ export default class AdminStaffProps {
     return true
   }
 
-  async saveChanges() {
+  async onSaveChanges() {
     if (!this.validateAll() ) { return }
 
     this.status_.clear()
@@ -259,7 +259,7 @@ export default class AdminStaffProps {
     })
   }
 
-  applyChanges() {
+  onApplyChanges() {
     CommandModel.sendCommand(CommandModel.APPLY_STAFF_PROPERTIES)
       .then(() => {
         m.render(document.getElementById('staff_props_progress'), m('.progress.mb-4', [
@@ -268,7 +268,7 @@ export default class AdminStaffProps {
 
         this.timerId_ = setTimeout(() => {
           this.onProgress()
-        }, 100)
+        }, 200)
       })
       .catch(err => {
         if (err.status == 401) { m.route.set('/login'); return }
@@ -290,17 +290,18 @@ export default class AdminStaffProps {
     ]))
     this.timerId_ = setTimeout(() => {
       this.onProgress()
-    }, 100)
+    }, 200)
   }
 
   view() {
     return m('admin_staff_properties', [
       m('#staff_props_progress'),
       m('#admin_staff_properties_status'),
-      m('ul.list-group.mb-4#staff_props_list', { style: 'display: inline-block' }),
+      m('ul.list-group.list-group-flush.mb-4#staff_props_list', { style: 'display: inline-block' }),
       m('br'),
       m('button.btn.btn-outline-primary.mb-4.mr-2#save_btn', {
         'data-placement': 'top',
+        type: 'button',
         title: 'Нажмите на плюс для создания нового поля',
         onclick: () => {
           if (this.newProp_.name || this.newProp_.display_name) {
@@ -308,10 +309,13 @@ export default class AdminStaffProps {
             jquery('#save_btn').tooltip('show')
             return
           }
-          this.saveChanges()
+          this.onSaveChanges()
         }
       }, 'Сохранить'),
-      m('button.btn.btn-outline-success.mb-4', { onclick: () => { this.applyChanges() } }, 'Применить конфигурацию'),
+      m('button.btn.btn-outline-success.mb-4', {
+        type: 'button',
+        onclick: () => { this.onApplyChanges() }
+      }, 'Применить конфигурацию'),
     ])
   }
 }

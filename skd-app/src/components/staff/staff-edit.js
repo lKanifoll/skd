@@ -1,8 +1,6 @@
 'use strict'
 import m from 'mithril'
-import validator from 'validator'
 import StaffModel from '../../models/staff'
-import CardModel from '../../models/card'
 import AccessProfileModel from '../../models/access-profile'
 import AbstractAccessPointModel from '../../models/access-point/abstract-access-point'
 import ConfirmDialog from '../confirm-dialog'
@@ -14,6 +12,8 @@ import PhotoPicker from '../photo-picker'
 import Status from '../status'
 import AuthUserModel from '../../models/auth-user'
 import AuthService from '../../services/auth'
+import StaffCardsSelect from './staff-cards-select'
+import CardModel from '../../models/card'
 
 export default class Employee {
   constructor() {
@@ -41,11 +41,7 @@ export default class Employee {
       StaffModel.load(uuid)
         .then(employee => {
           this.employee_ = employee
-          // Load cards
-          return CardModel.loadAll()
-        })
-        .then(() => {
-          this.updateCardsView()
+          this.loadCards()
           // Access profiles select
           m.mount(document.getElementById('select_access_profile_container'), {
             view: () => {
@@ -63,7 +59,7 @@ export default class Employee {
                 label: 'Профиль доступа'
               })
             }
-          })
+        })
 
           // Access points select
           m.mount(document.getElementById('select_access_point_container'), {
@@ -82,7 +78,7 @@ export default class Employee {
               },
               selected_uuid: this.employee_.access_point,
               label: 'Личная точка прохода'
-            })}
+            }) }
           })
 
           return DirectoryModel.loadAll()
@@ -140,6 +136,19 @@ export default class Employee {
     }
   }
 
+  async loadCards() {
+    try {
+      this.myCards_ = []
+      for (let code of this.employee_.cards) {
+        this.myCards_.push(await CardModel.load(code))
+      }
+      m.redraw()
+    } catch (err) {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/' + this.employee_.uuid }) }
+      this.status_.error = `Не удалось загрузить данные карт пользователя: ${err.message}`
+    }
+  }
+
   createImage(image) {
     if (!image) { document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника' }
     // Configure photo picker
@@ -157,17 +166,6 @@ export default class Employee {
         }
       })
     } })
-  }
-
-  updateCardsView() {
-    const cards = CardModel.getLoadedCards()
-    this.freeCards_ = cards.filter(card => !validator.isUUID(card.user_uuid))
-    if (this.freeCards_.length > 0) {
-      this.selectedCard_ = this.freeCards_[0]
-    } else {
-      this.selectedCard_ = null
-    }
-    this.myCards_ = cards.filter(card => this.employee_.hasCard(card.code))
   }
 
   validate() {
@@ -209,7 +207,6 @@ export default class Employee {
     if (!this.validate()) { return }
     this.employee_.save()
       .then(() => {
-        this.updateCardsView()
         if (this.photo_ !== null) {
           return this.photo_.save()
             .catch(_err => this.photo_.create())
@@ -232,11 +229,11 @@ export default class Employee {
       .then(() => {
         this.clearAuthUser_ = this.authUser_
         this.status_.success = `Данные сохранены`
+        m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/' + this.employee_.uuid }) }
         this.status_.error = `Ошибка при сохранинии данных: ${err.message}`
-        this.updateCardsView()
       })
   }
 
@@ -246,8 +243,9 @@ export default class Employee {
     this.employee_.save()
       .then(() => {
         card.user_uuid = ''
-        this.updateCardsView()
-        this.status_.success = `Карта ${card.code}:${card.comment} отвязана`
+        this.status_.success = `Карта ${card.code} (${card.comment}) отвязана`
+        this.myCards_ = this.myCards_.filter(item => item.code !== card.code)
+        m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -392,39 +390,13 @@ export default class Employee {
   }
 
   createCardsView() {
-    return m('div', { class: 'card-body' }, [
-      m('h5', { class: 'card-title' }, 'Карты'),
-      m('ul.mb-1', { class: 'list-group' }, [
-        this.myCards_.map(card => {
-          return m('li', { key: `card#${card.code}`, class: 'list-group-item' },
-            m(`a[href=/cards/${card.code}]`, { class: 'align-middle', oncreate: m.route.link }, card.description),
-            m('button.btn.btn-outline-danger.btn-sm.float-right', { type: 'button', onclick: () => { this.onDetachCard(card) } }, m('i.fa.fa-trash'))
-          )
-        })
-      ]),
-      m('.input-group', [
-        m('.input-group-prepend', [
-          m('button.btn.btn-outline-success', {
-            type: 'button',
-            onclick: () => {
-              if (this.selectedCard_) {
-                this.employee_.addCard(this.selectedCard_)
-                this.selectedCard_.user_uuid = this.employee_.uuid
-                this.freeCards_ = this.freeCards_.filter(card => !this.employee_.hasCard(card.code))
-                this.onSaveEmployee()
-              }
-            }
-          }, m('i.fa.fa-plus')),
-        ]),
-        m('select', { class: 'form-control', oninput: m.withAttr('value', value => {
-          value = parseInt(value)
-          this.selectedCard_ = this.freeCards_.find(card => card.code === value)
-        }) }, [
-          this.freeCards_.map((card, idx) => {
-            return m('option', { key: card.code, selected: idx === 0, value: card.code }, card.description)
-          })
-        ])
-      ]),
+    return m('ul.mb-1.list-group.list-group-flush', [
+      this.myCards_.map(card => {
+        return m('li', { key: `card#${card.code}`, class: 'list-group-item' },
+          m(`a[href=/cards/${card.code}]`, { class: 'align-middle', oncreate: m.route.link }, card.description),
+          m('button.btn.btn-outline-danger.btn-sm.float-right', { type: 'button', onclick: () => { this.onDetachCard(card) } }, m('i.fa.fa-trash'))
+        )
+      })
     ])
   }
 
@@ -439,14 +411,31 @@ export default class Employee {
       })
   }
 
+  onAttachCard(card) {
+    this.employee_.addCard(card)
+    this.onSaveEmployee()
+    this.myCards_.push(card)
+    m.redraw()
+    this.loadCards()
+  }
+
   view() {
     return m('employee_edit', [
       m('.row', [
         m('.col-sm-3.text-center', { style: 'min-width: 330px' }, [
           m('h4#photo_caption', 'Фото сотрудника'),
-          m('#photo_picker_container'),
+          m('#photo_picker_container.mb-4'),
           // Cards
-          this.createCardsView(),
+          m('.card', [
+            m('.card-header', m('h5', 'Управление картами')),
+            m(StaffCardsSelect, {
+              on_error_cb: message => this.status_.error = message,
+              on_card_add_cb: card => this.onAttachCard(card)
+            }),
+            // m('.card-body', [
+            // ]),
+            this.createCardsView(),
+          ])
         ]),
 
         m('.col-lg-9', { style: 'max-width: 1080px' }, [
