@@ -48,17 +48,16 @@ router.post('/', (req, res) => {
   const log = intel.getLogger('REST.API.DIRECTORIES.POST')
 
   log.debug(`Creating new directory "${req.body.name}"`)
-  const dir = new DirectoryModel(req.body)
-  dir.create()
-  .then(() => {
-    log.info(`Successfully created new directory "${req.body.name}"`)
-    res.status(201).json({ success: true })
-  })
-  .catch(err => {
-    if (!err.status) { err.status = 500 }
-    log.error(`Error creating new directory: ${err.message}`)
-    res.status(err.status).json({ success: false, message: err.message })
-  })
+  new DirectoryModel(req.body).create()
+    .then(() => {
+      log.info(`Successfully created new directory "${req.body.name}"`)
+      res.status(201).json({ success: true })
+    })
+    .catch(err => {
+      if (!err.status) { err.status = 500 }
+      log.error(`Error creating new directory: ${err.message}`)
+      res.status(err.status).json({ success: false, message: err.message })
+    })
 })
 
 /**

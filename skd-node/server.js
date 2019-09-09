@@ -83,6 +83,7 @@ const extend_session = require(path.join(__dirname, 'routes/api/extend_session')
 const controller_search = require(path.join(__dirname, 'routes/api/controller_search'))
 const share_vpn = require(path.join(__dirname, 'routes/api/share_vpn'))
 const vpn = require(path.join(__dirname, 'routes/api/vpn'))
+const osdp = require(path.join(__dirname, 'routes/api/osdp'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -196,6 +197,7 @@ async function startServer() {
     app.use('/api/v1/controller_search', AuthCheck.admin_check, controller_search)
     app.use('/api/v1/share_vpn', AuthCheck.admin_check, share_vpn)
     app.use('/api/v1/vpn', AuthCheck.admin_check, vpn)
+    app.use('/api/v1/osdp', AuthCheck.admin_check, osdp)
 
     log.info(`Successfully initialized API routes`)
 
@@ -259,19 +261,28 @@ async function startServer() {
     })
 
     srv.on('close', () => {
-      eventCleaner.disarmCleanupTimer()
-      process.emit('SkdClose')
-      log.info(`Closing server`)
-      if (process.env.NODE_ENV !== 'test') {
-        process.exit()
+      log.info(`Server closed`)
+      if (process.env.NODE_ENV === 'test') {
+        eventCleaner.disarmCleanupTimer()
+        replicator.cleanup()
+        process.emit('SkdClose')
+        setTimeout(() => process.exit(), 2000)
       }
     })
 
     process.on('CloseSkd', () => {
+      log.info(`Closing server`)
+      eventCleaner.disarmCleanupTimer()
+      replicator.cleanup()
+      process.emit('SkdClose')
       srv.close()
       if (redirHttp) {
         httpSrv.close()
       }
+      setTimeout(() => {
+        log.warn(`Server close timeout expired, forcing to shut down...`)
+        process.exit()
+      }, 3000)
     })
   })
 }

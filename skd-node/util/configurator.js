@@ -64,6 +64,7 @@ class Configurator {
  * @type {Configurator}
  */
 const configurator = new Configurator()
+
 client.on('message', (topic, message) => {
   if (topic === replyTopic) {
     try {

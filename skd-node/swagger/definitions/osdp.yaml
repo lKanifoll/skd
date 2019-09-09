@@ -1,0 +1,27 @@
+type: object
+required:
+  - baudrate-line1
+  - baudrate-line2
+  - interval-line1
+  - interval-line2
+  - err-time-line1
+  - err-time-line2
+properties:
+  baudrate-line1:
+    type: integer
+    enum: [9600, 14400, 19200, 38400, 57600, 115200]
+  baudrate-line2:
+    type: integer
+    enum: [9600, 14400, 19200, 38400, 57600, 115200]
+  interval-line1:
+    type: integer
+    min: 0
+  interval-line2:
+    type: integer
+    min: 0
+  err-time-line1:
+    type: integer
+    min: 10
+  err-time-line2:
+    type: integer
+    min: 10

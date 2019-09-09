@@ -66,7 +66,6 @@ export default class DirectoryEdit {
     } else {
       return m('button.btn.btn-outline-dark', {
         type: 'submit',
-        onclick: () => { if (this.validate()) { this.onSave_() } }
       }, 'Создать')
     }
   }

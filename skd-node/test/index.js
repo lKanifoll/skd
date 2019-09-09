@@ -18,7 +18,8 @@ const tests = {
   date_time: () => { require(path.join(__dirname, './date_time')) },
   device_search: () => { require(path.join(__dirname, './device_search')) },
   auth_users: () => { require(path.join(__dirname, './auth_users')) },
-  certificate: () => { require(path.join(__dirname, './certificate')) }
+  certificate: () => { require(path.join(__dirname, './certificate')) },
+  osdp: () => { require(path.join(__dirname, './osdp')) }
 }
 
 let server = null

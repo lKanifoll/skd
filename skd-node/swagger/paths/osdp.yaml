@@ -1,0 +1,28 @@
+get:
+  description: Get OSDP configuration
+  responses:
+    200:
+      description: Successfully received OSDP configuration
+      schema:
+        $ref: '../definitions/osdp.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
+post:
+  description: Set new OSDP configuration
+  parameters:
+    - in: body
+      name: configuration
+      schema:
+        $ref: '../definitions/osdp.yaml'
+      required: true
+  responses:
+    200:
+      description: Successfully set new OSDP configuration
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'

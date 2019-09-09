@@ -19,31 +19,20 @@ export default class Admin {
         const ctx = vnode.dom.getContext('2d')
         this.chart_ = new Chart(ctx, {
           type: 'horizontalBar',
+          // title: 'Загрузка системы',
           data: {
-            datasets: [
-              {
-                label: 'CPU',
-                data: [info.cpu_load],
+            labels: ['CPU', 'RAM'],
+            datasets: [{
+                label: 'Используется, %',
+                data: [info.cpu_load, info.memory_usage],
                 backgroundColor: [
-                  'rgba(255, 100, 100, 0.3)',
+                  'rgba(255, 100, 100, 0.3)', 'rgba(100, 100, 255, 0.3)'
                 ],
                 borderColor: [
-                  'rgba(255, 100, 100, 1)',
+                  'rgba(255, 100, 100, 1)', 'rgba(100, 100, 255, 1)'
                 ],
                 borderWidth: 1
-              },
-              {
-                label: 'RAM',
-                data: [info.memory_usage],
-                backgroundColor: [
-                  'rgba(100, 100, 255, 0.3)'
-                ],
-                borderColor: [
-                  'rgba(100, 100, 255, 1)'
-                ],
-                borderWidth: 1
-              }
-            ]
+              }]
           },
           options: {
             scales: {
@@ -53,7 +42,8 @@ export default class Admin {
                   beginAtZero: true
                 }
               }]
-            }
+            },
+            legend: { display: false }
           }
         })
       }

@@ -120,3 +120,5 @@
   $ref: './vpn-slave-status.yaml'
 /vpn/slave/sync/{action}:
   $ref: './vpn-slave-sync.yaml'
+/osdp:
+  $ref: './osdp.yaml'

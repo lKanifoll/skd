@@ -12,11 +12,14 @@ local key = 'directory:'..name
 
 redis.call('select', 0)
 
-if redis.call('exists', key) ~= 0 then return nil end
+if redis.call('exists', key) == 1 then return nil end
 
 local params = cjson.decode(ARGV[1])
+local valuesKey = 'directory_values:'..name
 if #params.values ~= 0 then
-  redis.call('rpush', 'directory_values:'..name, unpack(params.values))
+  for i, v in ipairs(params.values) do
+    redis.call('rpush', valuesKey, v)
+  end
 end
 
 local args = {}

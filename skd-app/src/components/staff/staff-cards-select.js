@@ -71,7 +71,8 @@ export default class StaffCardsSelect {
       }
       const cards = this.cards_.filter(card => !card.user_uuid)
       this.cardsCount_ = cards.length
-      this.cards_ = cards.slice(Math.max(cards.length - MAX_CARDS_IN_LIST, 1)) // get last MAX_CARDS_IN_LIST cards
+      this.cards_ = cards
+      this.cards_ = cards.slice(Math.max(cards.length - MAX_CARDS_IN_LIST, 0)) // get last MAX_CARDS_IN_LIST cards
     } catch (err) {
       this.onError_(err)
     }
