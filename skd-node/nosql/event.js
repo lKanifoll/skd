@@ -52,6 +52,33 @@ class EventModel {
     return Util.readModels(db, events.map(uuid => `${this.TYPE}_event:${uuid}`), this, `${this.TYPE} event`)
   }
 
+  static async readPage(from, pageSize, cursor) {
+    const search = await new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('event/read-page.lua')
+      if (sha) {
+        db.evalsha(sha, 1, this.TYPE, from, pageSize, cursor, (err, res) => {
+          if (err) { return reject(new Error(`Error reading ${this.TYPE} events page: ${err}`)) }
+
+          const events = []
+          for (let i = 1; i < res.length; ++i) {
+            events.push(res[i])
+          }
+          resolve({ cursor: res[0], events })
+        })
+      } else {
+        reject(new Error(`'event/read-page.lua' sha1 was not found`))
+      }
+    })
+
+    if (search.events.length) {
+      search.events = await EventModel.readList(search.events)
+    }
+
+    search.page_size = pageSize
+
+    return search
+  }
+
   /**
    * Find events happened in specified time interval
    * @param  {number} from     - UTC unix timestamp in milliseconds to search from (inclusive)
@@ -103,7 +130,7 @@ class EventModel {
       const sha = LuaLoader.getScriptSha('event/create.lua')
       if (sha) {
         db.evalsha(sha, 1, event.uuid, this.TYPE, JSON.stringify(event), (err, res) => {
-          if (err) { return reject(new Error(`Error recording ${this.TYPE} event ${this.uuid}: ${err.message}`)) }
+          if (err) { return reject(new Error(`Error recording ${this.TYPE} event ${this.uuid}: ${err}`)) }
           if (!res) { return reject(new Error(`Event ${this.TYPE} event ${this.uuid} already exists`)) }
           resolve()
         })

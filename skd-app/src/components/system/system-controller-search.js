@@ -159,10 +159,9 @@ export default class SystemControllerSearch {
     if (this.found_.find(ctl => ctl.address === address)) { return }
 
     this.manualSearch_ = true
-
     m.request({
       method: 'GET',
-      url: 'https://' + address + '/api/v1/serial',
+      url: window.location.protocol + '//' + address + '/api/v1/serial',
       deserialize: req => req
     })
       .then(serial => {
@@ -201,7 +200,7 @@ export default class SystemControllerSearch {
                 }),
                 m('.input-group-append', m('button.btn.btn-outline-success', {
                   type: 'submit',
-                  disabled: this.searchStatus_ !== 'STOPPED' || this.manualSearch_
+                  disabled: this.searchStatus_ !== 'STOPPED' || this.manualSearch_ || !this.manualIp_
                 }, m('i.fa.fa-plus')))
               ]) // input-group
             ]), // form
