@@ -13,6 +13,7 @@
 #include "hw_enumerator.hpp"
 #include "mqtt_client.hpp"
 #include "osdp_common.h"
+#include "redis_client.hpp"
 #include "runtime/locale.hpp"
 #include "runtime/task_config.h"
 #include "tasks/mkd_firmware_upgrade.hpp"
@@ -25,6 +26,7 @@
 #include <list>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 
@@ -64,6 +66,8 @@ protected:
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
   std::string MkdUpdateEventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/osdp_update/events";
   std::string MkdUpdateCommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/osdp_update/commands";
+  std::string ConfigSetTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
+  std::string ConfigReplyTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/reply";
 
   struct Action
   {
@@ -101,11 +105,36 @@ protected:
 protected:
   /** @brief OSDP bus baudrate configurator
    */
-  void SetOsdpProxyBaudrate()
+  void SetOsdpBusBaudrate()
   {
     size_t baudrate = RootEntry::Instance()->Settings().OsdpBusBaudrate;
-    if (!baudrate)
-      return;
+
+    // If there is no this parameter in command line parameters
+    if (RootEntry::Instance()->Settings().DefaultOsdpBusBaudrate)
+    {
+      try
+      {
+        size_t configValue = 0;
+        std::string configKey = "baudrate-line" + std::to_string(RootEntry::Instance()->Settings().ChannelId);
+        Redis::Client rcli;
+        rcli.SELECT(6);
+
+        rcli.HGETALL("osdp-config", [&](const std::string& key, const std::string& val) {
+          if (key == configKey)
+            configValue = std::stoi(val);
+          return configValue > 0;
+        });
+
+        if (configValue)
+          baudrate = configValue;
+        else
+          rcli.HSET("osdp-config", configKey, std::to_string(baudrate));
+      }
+      catch (std::exception& e)
+      {
+        Message(ml::error, "Redis configuration error: %s\n", e.what());
+      }
+    }
 
     const char* br = reinterpret_cast<const char*>(&baudrate);
     Packet newPacket;
@@ -118,6 +147,73 @@ protected:
 
     std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
     Actions.List.push_back(Action(newPacket));
+  }
+
+  /** @brief OSDP bus timings configurator
+   */
+  void SetOsdpBusTimings()
+  {
+    size_t busTimeoutMs = RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
+    {
+      // If there is no this parameter in command line parameters
+      if (RootEntry::Instance()->Settings().DefaultOsdpBusTimeoutMs)
+      {
+        try
+        {
+          size_t configValue = 0;
+          std::string configKey = "interval-line" + std::to_string(RootEntry::Instance()->Settings().ChannelId);
+          Redis::Client rcli;
+          rcli.SELECT(6);
+
+          rcli.HGETALL("osdp-config", [&](const std::string& key, const std::string& val) {
+            if (key == configKey)
+              configValue = std::stoi(val);
+            return configValue > 0;
+          });
+
+          if (configValue)
+            busTimeoutMs = configValue;
+          else
+            rcli.HSET("osdp-config", configKey, std::to_string(busTimeoutMs));
+        }
+        catch (std::exception& e)
+        {
+          Message(ml::error, "Redis configuration error: %s\n", e.what());
+        }
+      }
+    }
+    RootEntry::Instance()->SettingsSetOsdpBusTimeoutMs(busTimeoutMs);
+
+    size_t rwDelayTimeoutMs = RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs;
+    {
+      // If there is no this parameter in command line parameters
+      if (RootEntry::Instance()->Settings().DefaultOsdpRwDelayTimeoutMs)
+      {
+        try
+        {
+          size_t configValue = 0;
+          std::string configKey = "err-time-line" + std::to_string(RootEntry::Instance()->Settings().ChannelId);
+          Redis::Client rcli;
+          rcli.SELECT(6);
+
+          rcli.HGETALL("osdp-config", [&](const std::string& key, const std::string& val) {
+            if (key == configKey)
+              configValue = std::stoi(val);
+            return configValue > 0;
+          });
+
+          if (configValue)
+            rwDelayTimeoutMs = configValue;
+          else
+            rcli.HSET("osdp-config", configKey, std::to_string(rwDelayTimeoutMs));
+        }
+        catch (std::exception& e)
+        {
+          Message(ml::error, "Redis configuration error: %s\n", e.what());
+        }
+      }
+    }
+    RootEntry::Instance()->SettingsSetOsdpRwDelayTimeoutMs(rwDelayTimeoutMs);
   }
 
   /** @brief OSDP devices status checker
@@ -393,12 +489,57 @@ protected:
         Message(ml::error, "Error: %s\n", e.what());
       }
     }
+    else if (topic == ConfigSetTopic)
+    {
+      try
+      {
+        std::string type = message["type"].asString();
+        if (type == "OSDP")
+        {
+          Message(ml::trace, "Get OSDP config command\n");
+
+          Redis::Client rcli;
+          rcli.SELECT(6);
+
+          std::string channelId = std::to_string(RootEntry::Instance()->Settings().ChannelId);
+          std::set<std::string> parameters = {"interval-line" + channelId, "err-time-line" + channelId,
+                                              "baudrate-line" + channelId};
+
+          for (auto it = message.begin(); it != message.end(); ++it)
+          {
+            if (parameters.end() != parameters.find(it.key().asString()))
+            {
+              rcli.HSET("osdp-config", it.key().asString(), std::to_string(it->asInt()));
+              Message(ml::warning, "Set OSDP config: %s = %d\n", it.key().asString().c_str(), it->asInt());
+            }
+          }
+
+          SetOsdpBusTimings();
+          SetOsdpBusBaudrate();
+
+          Json::Value reply;
+          reply["req_id"] = message["req_id"];
+          reply["success"] = true;
+          const std::string replyString = reply.toStyledString();
+          if (replyString.size())
+          {
+            Message(ml::trace, "Send OSDP config reply: %s\n", replyString.c_str());
+            Mqtt.publish(nullptr, ConfigReplyTopic.c_str(), replyString.size(), replyString.c_str(), 1 /*QoS*/);
+          }
+        }
+      }
+      catch (std::exception& e)
+      {
+        Message(ml::error, "Error: %s\n", e.what());
+      }
+    }
   }
 
   void MqttSubscribes()
   {
     Mqtt.subscribe(nullptr, CommandsTopic.c_str());
     Mqtt.subscribe(nullptr, MkdUpdateCommandsTopic.c_str());
+    Mqtt.subscribe(nullptr, ConfigSetTopic.c_str());
   }
 
 private:
@@ -507,7 +648,8 @@ class Writer : protected virtual Base
 public:
   Writer()
   {
-    SetOsdpProxyBaudrate();
+    SetOsdpBusTimings();
+    SetOsdpBusBaudrate();
   };
   virtual ~Writer() = default;
 

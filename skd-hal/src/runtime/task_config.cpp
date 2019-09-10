@@ -352,14 +352,17 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     else if ("-t" == argvs[i] || "--bus-timeout" == argvs[i])
     {
       this->UserConfig.OsdpBusTimeoutMs = nonull_int(argvs[i + 1]);
+      this->UserConfig.DefaultOsdpBusTimeoutMs = false;
     }
     else if ("-b" == argvs[i] || "--bus-baudrate" == argvs[i])
     {
       this->UserConfig.OsdpBusBaudrate = nonull_int(argvs[i + 1]);
+      this->UserConfig.DefaultOsdpBusBaudrate = false;
     }
     else if ("-T" == argvs[i] || "--rw-delay-timeout" == argvs[i])
     {
       this->UserConfig.OsdpRwDelayTimeoutMs = nonull_int(argvs[i + 1]);
+      this->UserConfig.DefaultOsdpRwDelayTimeoutMs = false;
     }
     else if ("--stats" == argvs[i])
     {

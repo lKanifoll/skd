@@ -110,9 +110,6 @@ public:
 
     InitListFlag = true;
 
-    redisContext* rContext = nullptr;
-    redisReply* rReply = nullptr;
-
     try
     {
       Redis::Client rcli;
@@ -165,12 +162,6 @@ public:
     {
       Message(ml::error, "Redis configuration error: %s\n", e.what());
     }
-
-    if (rReply)
-      freeReplyObject(rReply);
-
-    if (rContext)
-      redisFree(rContext);
 
     // Make delays for Zero-address device, if no other devices present
     if (DeviceList.size() == 1 && DeviceList.front().addr == 0 && DeviceList.front().delay == 0)

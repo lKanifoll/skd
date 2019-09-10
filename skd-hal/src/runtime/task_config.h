@@ -68,6 +68,14 @@ public:
   {
     return UserConfig;
   }
+  void SettingsSetOsdpBusTimeoutMs(size_t val)
+  {
+    UserConfig.OsdpBusTimeoutMs = val;
+  }
+  void SettingsSetOsdpRwDelayTimeoutMs(size_t val)
+  {
+    UserConfig.OsdpRwDelayTimeoutMs = val;
+  }
 
 private:
   TaskConfig() = default;
@@ -105,8 +113,11 @@ private:
     size_t PollZeroDevice = 1;
     size_t ZeroDevicePollInterval = 10;
     size_t OsdpBusTimeoutMs = 0;
-    size_t OsdpBusBaudrate = 0;
+    size_t OsdpBusBaudrate = 115200;
     size_t OsdpRwDelayTimeoutMs = 200;
+    bool DefaultOsdpBusTimeoutMs = true;
+    bool DefaultOsdpBusBaudrate = true;
+    bool DefaultOsdpRwDelayTimeoutMs = true;
   } UserConfig;
 
   friend class EntryPoint<TaskConfig>;

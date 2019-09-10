@@ -71,6 +71,26 @@ public:
     }
   }
 
+  void HSET(const std::string& key, const std::string& field, const std::string& value)
+  {
+    redisReply* rReply = nullptr;
+    try
+    {
+      if (!(rReply = reinterpret_cast<redisReply*>(
+                redisCommand(Context, "HSET %s %s %s", key.c_str(), field.c_str(), value.c_str()))))
+        throw std::runtime_error("Can't execute redis command: " + std::string(strerror(errno)));
+      if (REDIS_REPLY_ERROR == rReply->type)
+        throw std::runtime_error(rReply->str);
+      freeReplyObject(rReply);
+    }
+    catch (std::exception& e)
+    {
+      if (rReply)
+        freeReplyObject(rReply);
+      throw;
+    }
+  }
+
   template <typename __Fn> void KEYS(const std::string& pattern, __Fn fn)
   {
     redisReply* rReply = nullptr;
