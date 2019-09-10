@@ -114,7 +114,7 @@ protected:
     {
       try
       {
-        size_t configValue = 0;
+        int configValue = -1;
         std::string configKey = "baudrate-line" + std::to_string(RootEntry::Instance()->Settings().ChannelId);
         Redis::Client rcli;
         rcli.SELECT(6);
@@ -122,10 +122,10 @@ protected:
         rcli.HGETALL("osdp-config", [&](const std::string& key, const std::string& val) {
           if (key == configKey)
             configValue = std::stoi(val);
-          return configValue > 0;
+          return configValue >= 0;
         });
 
-        if (configValue)
+        if (configValue >= 0)
           baudrate = configValue;
         else
           rcli.HSET("osdp-config", configKey, std::to_string(baudrate));
@@ -160,7 +160,7 @@ protected:
       {
         try
         {
-          size_t configValue = 0;
+          int configValue = -1;
           std::string configKey = "interval-line" + std::to_string(RootEntry::Instance()->Settings().ChannelId);
           Redis::Client rcli;
           rcli.SELECT(6);
@@ -168,10 +168,10 @@ protected:
           rcli.HGETALL("osdp-config", [&](const std::string& key, const std::string& val) {
             if (key == configKey)
               configValue = std::stoi(val);
-            return configValue > 0;
+            return configValue >= 0;
           });
 
-          if (configValue)
+          if (configValue >= 0)
             busTimeoutMs = configValue;
           else
             rcli.HSET("osdp-config", configKey, std::to_string(busTimeoutMs));
@@ -191,7 +191,7 @@ protected:
       {
         try
         {
-          size_t configValue = 0;
+          int configValue = -1;
           std::string configKey = "err-time-line" + std::to_string(RootEntry::Instance()->Settings().ChannelId);
           Redis::Client rcli;
           rcli.SELECT(6);
@@ -199,10 +199,10 @@ protected:
           rcli.HGETALL("osdp-config", [&](const std::string& key, const std::string& val) {
             if (key == configKey)
               configValue = std::stoi(val);
-            return configValue > 0;
+            return configValue >= 0;
           });
 
-          if (configValue)
+          if (configValue >= 0)
             rwDelayTimeoutMs = configValue;
           else
             rcli.HSET("osdp-config", configKey, std::to_string(rwDelayTimeoutMs));
