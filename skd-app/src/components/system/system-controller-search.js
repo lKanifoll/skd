@@ -3,6 +3,7 @@ import m from 'mithril'
 import AuthService from '../../services/auth'
 import Util from '../../util'
 import Status from '../status'
+import InfoModel from '../../models/info'
 
 export default class SystemControllerSearch {
   constructor() {
@@ -11,6 +12,8 @@ export default class SystemControllerSearch {
     this.timer_ = null
     this.status_ = new Status()
     this.searchStatus_ = 'STOPPED'
+    this.manualIp_ = ''
+    this.manualSearch_ = false
   }
 
   oncreate() {
@@ -152,12 +155,59 @@ export default class SystemControllerSearch {
       })
   }
 
+  onManuaSearch(address) {
+    if (this.found_.find(ctl => ctl.address === address)) { return }
+
+    this.manualSearch_ = true
+
+    m.request({
+      method: 'GET',
+      url: 'https://' + address + '/api/v1/serial',
+      deserialize: req => req
+    })
+      .then(serial => {
+        this.found_.push({ serial, address })
+        this.manualSearch_ = false
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/controller_search' }) }
+        this.status_.error = `Не удалось связаться с контроллером ${address}: ${err.message}`
+        this.manualSearch_ = false
+        m.redraw()
+      })
+  }
+
   view() {
     return m('.container-fluid', [
       m('.card.shadow', [
-        m('.card-header', m('h4', 'Поиск контроллеров')),
+        m('.card-header', m('h4', 'Добавление контроллеров')),
         m('.card-body', [
           m('#system_controller_search_status'),
+
+          // Manual add
+          m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-2', [
+            m('form.form-inline.my-1', {
+              onsubmit: event => { event.preventDefault(); this.onManuaSearch(this.manualIp_) }
+            }, [
+              m('.input-group', [
+                m('.input-group-prepend', m('span.input-group-text', 'Указать адрес вручную:')),
+                m('input.form-control', {
+                  type: 'text',
+                  value: this.manualIp_,
+                  oninput: m.withAttr('value', value => {
+                    this.manualIp_ = value
+                  })
+                }),
+                m('.input-group-append', m('button.btn.btn-outline-success', {
+                  type: 'submit',
+                  disabled: this.searchStatus_ !== 'STOPPED' || this.manualSearch_
+                }, m('i.fa.fa-plus')))
+              ]) // input-group
+            ]), // form
+          ]),
+
+          // Search results table
           m('table.table.table-hover.table-borderless.table-sm', [
             m('thead', m('tr', [
               m('th', '#'),
@@ -194,13 +244,16 @@ export default class SystemControllerSearch {
             ]) // tbody
           ]), // table
 
+          // Search control buttons
           m('button.btn.btn-outline-dark.mr-2', {
+            type: 'button',
             disabled: this.searchStatus_ !== 'STOPPED',
             onclick: () => { this.onStartSearch() }
           },
           this.searchStatus_ === 'STOPPED' ? m('i.fa.fa-search.mr-2') : m('.spinner-grow.spinner-grow-sm.mr-2'),
           'Начать поиск'),
           m('button.btn.btn-outline-danger', {
+            type: 'button',
             disabled: this.searchStatus_ === 'STOPPED',
             onclick: () => { this.onStopSearch() }
           }, m('i.fa.fa-times.mr-2'), 'Остановить поиск')

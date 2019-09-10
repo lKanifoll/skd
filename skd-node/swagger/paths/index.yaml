@@ -122,3 +122,5 @@
   $ref: './vpn-slave-sync.yaml'
 /osdp:
   $ref: './osdp.yaml'
+/serial:
+  $ref: './serial.yaml'
