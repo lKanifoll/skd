@@ -125,7 +125,7 @@ export default class AdminNetwork {
   view() {
     return m('.container', [
       m('#admin_network_status'),
-      m('form.card', {
+      m('form.card.shadow', {
         style: 'max-width: 720px',
         onsubmit: () => { this.setConfig(); return false }
       }, [

@@ -55,7 +55,7 @@ export default class DeviceSearch {
         // Search params
         m('.col-auto.mb-4', [
 
-          m('.card', [
+          m('.card.shadow', [
             m('.card-header', m('h4', 'Параметры поиска')),
             // Interfaces parameters
             m('ul.list-group.list-group-flush', [
@@ -75,7 +75,7 @@ export default class DeviceSearch {
 
         // Search results
         m('.col-auto', [
-          m('.card', { style: 'min-width: 720px' }, [
+          m('.card.shadow', { style: 'min-width: 720px' }, [
             m('.card-header', m('h4', 'Результаты последнего поиска')),
             m('.card-body', [
               m('table.table.table-hover.text-center#search_results', { device_table: true }, [

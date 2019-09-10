@@ -169,7 +169,7 @@ export default class AdminDateTime {
   view() {
     return m('.container', [
       m('#admin_date_time_status'),
-      m('.card', { style: 'max-width: 720px' }, [
+      m('.card.shadow', { style: 'max-width: 720px' }, [
         m('.card-header', [
           m('span.h5', 'Настройки даты/времени'),
           m('button.btn.btn-outline-dark.btn-sm.float-right', {
@@ -202,7 +202,7 @@ export default class AdminDateTime {
           ]),
 
           // Time
-          m('.form-group.row', { style: this.dtStyle_ }, [
+          m('.form-group.row', [
             m('.col-sm-3.col-form-label', { for: 'time_input' }, 'Время'),
             m('.col-sm-9', [
               m('input.form-control#time_input', {

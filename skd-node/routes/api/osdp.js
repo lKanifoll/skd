@@ -26,6 +26,12 @@ router.get('/', (_req, res) => {
       return
     }
 
+    if (!config) {
+      log.error(`No osdp config found in db!`)
+      res.status(500).json({ success: false, message: 'Configuration is not present in data base' })
+      return
+    }
+
     Object.keys(config).forEach(key => {
       const value = Number.parseInt(config[key], 10)
       if (Number.isNaN(value)) {

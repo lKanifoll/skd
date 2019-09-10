@@ -11,6 +11,7 @@ import SystemOsdpUpdate from '../components/system/system-osdp-update'
 import SystemCertificate from '../components/system/system-certificate'
 import SystemLog from '../components/system/system-log'
 import SystemSync from '../components/system/system-sync'
+import SystemOsdp from '../components/system/system-osdp'
 
 const menus = [
   { path: 'info', name: 'О системе' },
@@ -20,7 +21,8 @@ const menus = [
   { path: 'firmware_update', name: 'Обновление' },
   { path: 'certificate', name: 'SSL сертификаты' },
   { path: 'log', name: 'Системный журнал' },
-  { path: 'sync', name: 'Синхронизация данных' }
+  { path: 'sync', name: 'Синхронизация данных' },
+  { path: 'osdp', name: 'Настройки OSDP' }
 ]
 
 export default class ControllerConfigView {
@@ -59,7 +61,11 @@ export default class ControllerConfigView {
       case 'sync':
         submenu = m('.container', m(SystemSync))
         path = 'sync'
-        break;
+        break
+      case 'osdp':
+        submenu = m('.container', m(SystemOsdp))
+        path = 'osdp'
+        break
       default: submenu = m(SystemInfo); path = 'info'
     }
 

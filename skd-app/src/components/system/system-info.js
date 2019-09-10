@@ -19,7 +19,6 @@ export default class Admin {
         const ctx = vnode.dom.getContext('2d')
         this.chart_ = new Chart(ctx, {
           type: 'horizontalBar',
-          // title: 'Загрузка системы',
           data: {
             labels: ['CPU', 'RAM'],
             datasets: [{
@@ -86,7 +85,7 @@ export default class Admin {
 
     m.mount(document.getElementById('info_card_container'), {
       view: () => {
-        return m('.card', [
+        return m('.card.shadow', [
           m('.card-header', [
             m('span.h5', 'О системе'),
             m('button.btn.btn-outline-dark.float-right', { onclick: () => this.update() }, m('i.fa.fa-refresh')),
