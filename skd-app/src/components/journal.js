@@ -39,6 +39,8 @@ export default class Journal {
     this.status_ = new Status()
     this.from_ = DateTime.local().startOf('day')
     this.to_ = DateTime.local().endOf('day')
+    this.searchCursor_ = ''
+    this.searchCount_ = 0
 
     this.selectedRow_ = null
     this.onClick_ = event => {
@@ -46,6 +48,10 @@ export default class Journal {
         this.selectedRow_ = null
         m.redraw()
       }
+    }
+
+    this.onScrollCb_ = event => {
+      this.onScroll(event)
     }
   }
 
@@ -65,13 +71,14 @@ export default class Journal {
     const to = sessionStorage.getItem('journal_to')
     if (to !== null) { this.to_ = DateTime.fromMillis(parseInt(to, 10)) }
 
-    if (this.audit_) { this.auditEvents_ = AuditEventModel.getCached() }
-    if (this.access_) { this.accessEvents_ = AccessEventModel.getCached() }
+    // if (this.audit_) { this.auditEvents_ = AuditEventModel.getCached() }
+    this.accessEvents_ = AccessEventModel.getCached()
     this.mergeEvents()
   }
 
   oncreate() {
-    if (!AuthService.token) { return m.route.set('/login') }
+    if (!AuthService.token) { return m.route.set('/login', { redirect: '/journal' }) }
+    window.addEventListener('scroll', this.onScrollCb_)
 
     document.getElementById('search_btn').focus()
 
@@ -84,11 +91,12 @@ export default class Journal {
   }
 
   onupdate() {
-    if (!AuthService.token) { return m.route.set('/login') }
+    if (!AuthService.token) { return m.route.set('/login', { redirect: '/journal' }) }
   }
 
   onremove() {
     document.body.removeEventListener('click', this.onClick_)
+    window.removeEventListener('scroll', this.onScrollCb_)
     listener.unsubscribe('access', this.onAccessEvent_)
     listener.unsubscribe('audit', this.onAuditEvent_)
     listener.unsubscribe('error', this.onListenerError_)
@@ -200,27 +208,41 @@ export default class Journal {
     }
   }
 
-  async searchForEvents() {
-    this.status_.clear()
+  onScroll() {
+    if (window.scrollY + window.innerHeight >= document.body.clientHeight) {
+      if (!this.searchDisabled_ && this.searchCursor_) { this.searchDisabled_ = true; this.searchForEvents() }
+    }
+  }
+
+  async onStartSearch() {
+    this.searchCursor_ = ''
     this.events_ = []
     this.auditEvents_ = []
     this.accessEvents_ = []
-    this.searchDisabled_ = true
     this.selectedRow_ = null
+    this.status_.clear()
+    this.searchCount_ = 0
+
+    this.searchCount_ = await AccessEventModel.count(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()))
+
+    return this.searchForEvents()
+  }
+
+  async searchForEvents() {
+    this.searchDisabled_ = true
 
     const element = document.getElementById('search_btn')
     try {
       m.render(element, m('span.spinner-grow.spinner-grow-sm'))
 
-      if (this.audit_) {
-        const events = await AuditEventModel.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()))
-        this.auditEvents_ = events
-      }
+      // if (this.audit_) {
+      //   const events = await AuditEventModel.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()))
+      //   this.auditEvents_ = events
+      // }
 
-      if (this.access_) {
-        const events = await AccessEventModel.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()))
-        this.accessEvents_ = events
-      }
+      const res = await AccessEventModel.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()), this.searchCursor_)
+      Array.prototype.push.apply(this.accessEvents_, res.events)
+      this.searchCursor_ = res.cursor
 
       this.mergeEvents()
     } catch (err) {
@@ -320,7 +342,7 @@ export default class Journal {
 
       // Journal controls
       m('.navbar.bg-light.mb-4.align-middle', [
-        m('form.form-inline', { onsubmit: event => { event.preventDefault(); this.searchForEvents() } }, [
+        m('form.form-inline', { onsubmit: event => { event.preventDefault(); this.onStartSearch() } }, [
           this.flags_.map(flag => {
             return m('.custom-control.custom-switch.my-1.mr-4', [
               m('input', {
@@ -400,6 +422,8 @@ export default class Journal {
             disabled: this.buttonsDisabled_ || this.deleteDisabled_,
             onclick: () => { this.deleteEvents() }
           }, m('i.fa.fa-trash')),
+
+          m('label', 'Найдено: ' + this.searchCount_)
 
         ]), // form
       ]),

@@ -11,6 +11,7 @@ import AuthService from '../services/auth'
 import { DateTime } from 'luxon'
 
 const CACHE_APPEND_SIZE_LIMIT = 1000
+const DEFAULT_PAGE_SIZE = 100
 
 let cache = []
 let latestTime = new Date(0)
@@ -47,17 +48,16 @@ class AccessEventModel {
    * Load access events occured in time interval (clears cache)
    * @param  {Date} from - time to get events from (inclusive)
    * @param  {Date} [to] - time to get events to (inclusive)
-   * @param  {integer} [limit] - max returned events limit
+   * @param  {string} [cursor] - events search cursor
    * @return {Promise<AccessEventModel[]>}      promise with found events array
    */
-  static find(from, to, limit) {
+  static find(from, to, cursor) {
     return new Promise((resolve, reject) => {
       cache = []
       latestTime = new Date(0)
 
-      const req = { from: from.getTime() }
+      const req = { from: from.getTime(), page_size: DEFAULT_PAGE_SIZE, cursor: cursor || '' }
       if (to) { req.to = to.getTime() }
-      if (limit) { req.limit = limit }
       m.request({
         method: 'GET',
         url: `/api/v1/access_events`,
@@ -65,15 +65,16 @@ class AccessEventModel {
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-        .then(events => {
-          cache = events.map(event => {
+        .then(res => {
+          const events = res.events.map(event => {
             const model = new AccessEventModel(event)
             if (latestTime < model.date_time) {
               latestTime = model.date_time
             }
+            cache.push(model)
             return model
           })
-          resolve(cache)
+          resolve({ events, cursor: res.cursor || '' })
         })
         .catch(err => reject(err))
     })

@@ -14,10 +14,11 @@ router.get('/', (req, res) => {
     to = new Date(req.query.to).getTime()
   }
   log.debug(`Getting events from ${from.toLocaleString()} to ${to}`)
-  req.EventModel.findByTimeInterval(from.getTime(), to, req.query.limit)
-    .then(events => {
-      log.debug(`Sending ${events.length} events`)
-      res.status(200).json(events.map(event => event.json()))
+  req.EventModel.findByTimeInterval(from.getTime(), to, req.query.page_size, req.query.cursor || '')
+    .then(search => {
+      log.debug(`Sending ${search.events.length} events`)
+      search.events = search.events.map(event => event.json())
+      res.status(200).json(search)
     })
     .catch(err => {
       log.error(`Error getting events by time interval: ${err.message}`)

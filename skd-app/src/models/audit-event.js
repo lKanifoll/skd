@@ -60,17 +60,16 @@ class AuditEventModel {
    * Load audit events occured in time interval (clears cache)
    * @param  {Date} from - time to get events from (inclusive)
    * @param  {Date} [to] - time to get events to (inclusive)
-   * @param  {integer} [limit] - max returned events limit
+   * @param  {string} [cursor] - events search cursor
    * @return {Promise<AuditEventModel[]>}      promise with found events array
    */
-  static find(from, to, limit) {
+  static find(from, to, cursor) {
     return new Promise((resolve, reject) => {
       cache = []
       latestTime = new Date(0)
 
-      const req = { from: from.getTime() }
+      const req = { from: from.getTime(), cursor: cursor || '' }
       if (to) { req.to = to.getTime() }
-      if (limit) { req.limit = limit }
       m.request({
         method: 'GET',
         url: `/api/v1/audit_events`,
@@ -78,15 +77,15 @@ class AuditEventModel {
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-        .then(events => {
-          cache = events.map(event => {
+        .then(res => {
+          const events = res.forEach(event => {
             const model = new AuditEventModel(event)
             if (latestTime < model.date_time) {
               latestTime = model.date_time
             }
-            return model
+            cache.push(model)
           })
-          resolve(cache)
+          resolve({ events, cursor: res.cursor || '' })
         })
         .catch(err => reject(err))
     })

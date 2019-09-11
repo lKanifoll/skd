@@ -63,7 +63,7 @@ class EventModel {
           for (let i = 1; i < res.length; ++i) {
             events.push(res[i])
           }
-          resolve({ cursor: res[0], events })
+          resolve({ cursor: res[res.length - 1] || '', events })
         })
       } else {
         reject(new Error(`'event/read-page.lua' sha1 was not found`))
@@ -71,7 +71,7 @@ class EventModel {
     })
 
     if (search.events.length) {
-      search.events = await EventModel.readList(search.events)
+      search.events = await this.readList(search.events)
     }
 
     search.page_size = pageSize
@@ -86,8 +86,17 @@ class EventModel {
    * @param  {integer} [limit] - max returned events limit
    * @return {Promise<EventModel[]>}      promise with found events
    */
-  static findByTimeInterval(from, to, limit) {
-    return Util.readZscoreModels(db, `${this.TYPE}_event:`, this.TYPE, from, to, limit, this, `${this.TYPE} event`)
+  static async findByTimeInterval(from, to, pageSize, cursor) {
+    if (!cursor) {
+      const events = await Util.readZscoreModels(db, `${this.TYPE}_event:`, this.TYPE, from, to, pageSize + 1, this, `${this.TYPE} event`)
+      if (events.length < pageSize + 1) { return { events, cursor: '' } }
+       else {
+         events.length -= 1
+         return { events, cursor: events[events.length - 1].uuid }
+       }
+    } else {
+      return await this.readPage(from, pageSize, cursor)
+    }
   }
 
   /**

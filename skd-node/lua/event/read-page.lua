@@ -9,25 +9,38 @@
 -- ARGV[3] - cursor event UUID or nil
 -- Returns {<found_events>..., <cursor>}
 --------------------------------------------------------------------------------
-local key = KEYS[1]..'_event'
+local key = KEYS[1]
 local from = tonumber(ARGV[1])
 local pageSize = tonumber(ARGV[2])
 local cursor = ARGV[3]
 
 local rank = 0
-if cursor ~= nil then rank = redis.call('zrevrank', key, cursor) end
-local events = redis.call('zrevrange', key, rank, rank + pageSize)
-if #events == 0 then return { nil } end
+if cursor ~= '' then rank = redis.call('zrevrank', key, cursor) end
 
-local pageEnd = #events - 1
+if rank == false or rank == nil then return { '' } end
+
+local events = redis.call('zrevrange', key, rank, rank + pageSize)
+local eventsSize = #events
+if eventsSize == 0 then return { '' } end
+
+local pageEnd = eventsSize - 1
+if eventsSize < pageSize + 1 then pageEnd = eventsSize end
 while pageEnd ~= 0 do
-  local score = redis.call('zscore', key, events[pageEnd])
-  if score < from then pageEnd = pageEnd - 1 else break end
+  local score = tonumber(redis.call('zscore', key, events[pageEnd]))
+  if score < from then
+    events[pageEnd] = nil
+    pageEnd = pageEnd - 1
+  else
+    break
+  end
 end
 
-if pageEnd == 0 then return { nil } end
+if pageEnd == 0 then return { '' } end
 
 -- Last search results
-if #events < pageSize + 1 then return { unpack(events), nil } end
+if pageEnd < pageSize then
+  events[pageEnd + 1] = ''
+  return { unpack(events) }
+end
 
-return unpack(events)
+return { unpack(events) }

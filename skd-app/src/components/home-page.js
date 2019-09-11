@@ -29,9 +29,9 @@ export default class HomePage {
     this.onUpdateWeekAccess()
     this.onUpdateDayAccess()
 
-    AccessEventModel.find(new Date(DateTime.local().minus({ month: 1 }).startOf('day').toMillis()), null, 40)
-      .then(events => {
-        events = events.filter(event => event.event_class !== 'Запрос')
+    AccessEventModel.find(new Date(DateTime.local().minus({ month: 1 }).startOf('day').toMillis()))
+      .then(res => {
+        const events = res.events.filter(event => event.event_class !== 'Запрос')
         if (events.length) {
           this.createLastAccess(events)
         }
@@ -53,7 +53,7 @@ export default class HomePage {
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
-        this.status_.error = `Ошибка при загрузке данных ${err.message}`
+        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
   }
 

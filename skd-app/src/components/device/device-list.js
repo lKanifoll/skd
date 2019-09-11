@@ -285,7 +285,7 @@ export default class DeviceList {
               m('td.align-middle', device.name),
               m('td.align-middle', device.vendor),
               m('td.align-middle', device.subdevices.length),
-              device.subdevices.find(sub => sub.error_status) === undefined ?
+              device.subdevices.find(sub => sub.error_status && sub.access_point) === undefined ?
                 m('td.align-middle', m('i.fa.fa-circle.text-success')):
                 m('td.align-middle', m('.spinner-grow.spinner-grow-sm.text-danger')),
               m('td.align-middle', [
