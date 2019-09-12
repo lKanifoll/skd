@@ -302,7 +302,7 @@ export default class Journal {
     try {
       m.render(element, m('span.spinner-grow.spinner-grow-sm'))
       if (this.allChecked_) {
-        for (let event of events) {
+        for (let event of this.events_) {
           await event.delete()
         }
         this.onEventsTypeChanged()
@@ -312,11 +312,11 @@ export default class Journal {
         return
       }
 
-      for (let event of events) {
-        if (event.checked) { await event.delete }
+      for (let event of this.events_) {
+        if (event.checked) { await event.delete() }
       }
       this.clearSearch()
-      this.onEventsTypeChanged()
+      this.onStartSearch()
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
       this.status_.error = `Ошибка во время удаления событий: ${err.message}`
