@@ -21,6 +21,12 @@ export default class TimePicker {
     this.setHoursMode()
   }
 
+  onupdate(vnode) {
+    if (!this.dt_.equals(vnode.attrs.date_time)) {
+      this.dt_ = vnode.attrs.date_time
+    }
+  }
+
   setMinutesMode() {
     this.mode_ = 'minutes'
     const clock = document.getElementById(`clock_${this.id_}`)
@@ -135,6 +141,12 @@ export default class TimePicker {
     })
   }
 
+  onNow() {
+    const now = DateTime.local()
+    this.dt_ = this.dt_.set({ hour: now.hour, minute: now.minute })
+    this.onSelected_(this.dt_)
+  }
+
   view() {
     return m('time_picker', [
       m('.card.text-white.border-0', { onwheel: event => {
@@ -163,6 +175,10 @@ export default class TimePicker {
           } }, m('i.fa.fa-caret-right')),
         ]),
         m('.card-body', m(`.clock#clock_${this.id_}`)),
+        m('button.btn.btn-block.btn-outline-dark', {
+          type: 'button',
+          onclick: () => this.onNow()
+        }, 'Сейчас')
       ])
     ])
   }

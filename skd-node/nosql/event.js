@@ -52,6 +52,13 @@ class EventModel {
     return Util.readModels(db, events.map(uuid => `${this.TYPE}_event:${uuid}`), this, `${this.TYPE} event`)
   }
 
+  /**
+   * Read events search result page
+   * @param  {number}  from     - UTC unix timestamp in milliseconds to search from
+   * @param  {number}  pageSize - max events in page
+   * @param  {string}  cursor   - points to next event UUID to proceed search from
+   * @return {Promise}          promise with search results
+   */
   static async readPage(from, pageSize, cursor) {
     const search = await new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('event/read-page.lua')
@@ -63,7 +70,7 @@ class EventModel {
           for (let i = 1; i < res.length; ++i) {
             events.push(res[i])
           }
-          resolve({ cursor: res[0], events })
+          resolve({ cursor: res[res.length - 1] || '', events })
         })
       } else {
         reject(new Error(`'event/read-page.lua' sha1 was not found`))
@@ -71,7 +78,7 @@ class EventModel {
     })
 
     if (search.events.length) {
-      search.events = await EventModel.readList(search.events)
+      search.events = await this.readList(search.events)
     }
 
     search.page_size = pageSize
@@ -81,13 +88,23 @@ class EventModel {
 
   /**
    * Find events happened in specified time interval
-   * @param  {number} from     - UTC unix timestamp in milliseconds to search from (inclusive)
-   * @param  {number} to       - UTC unix timestamp in milliseconds to search to (inclusive)
-   * @param  {integer} [limit] - max returned events limit
+   * @param  {number} from      - UTC unix timestamp in milliseconds to search from (inclusive)
+   * @param  {number} to        - UTC unix timestamp in milliseconds to search to (inclusive)
+   * @param  {number} pageSize  - maximum amount of found events to be returned
+   * @param  {string} [cursor]  - event UUID to proceed search from
    * @return {Promise<EventModel[]>}      promise with found events
    */
-  static findByTimeInterval(from, to, limit) {
-    return Util.readZscoreModels(db, `${this.TYPE}_event:`, this.TYPE, from, to, limit, this, `${this.TYPE} event`)
+  static async findByTimeInterval(from, to, pageSize, cursor) {
+    if (!cursor) {
+      const events = await Util.readZscoreModels(db, `${this.TYPE}_event:`, this.TYPE, from, to, pageSize + 1, this, `${this.TYPE} event`)
+      if (events.length < pageSize + 1) { return { events, cursor: '' } }
+       else {
+         events.length -= 1
+         return { events, cursor: events[events.length - 1].uuid }
+       }
+    } else {
+      return await this.readPage(from, pageSize, cursor)
+    }
   }
 
   /**

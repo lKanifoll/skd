@@ -15,7 +15,6 @@ const row = ['date_time_string', 'type', 'href', 'author_link']
 
 export default class Journal {
   constructor() {
-    this.audit_ = true
     this.access_ = true
     this.autoUpdate_ = false
     this.buttonsDisabled_ = false
@@ -23,22 +22,19 @@ export default class Journal {
     this.searchDisabled_ = false
     this.deleteDisabled_ = false
 
-    this.flags_ = [
-      { id: 'show_audit_events', name: 'Аудит', key: 'audit_', onclick: () => { this.onAuditToggle() } },
-      { id: 'show_access_events', name: 'Доступ', key: 'access_', onclick: () => { this.onAccessToggle() } },
-      { id: 'show_auto_update', name: 'Авто обновление', key: 'autoUpdate_', onclick: () => { this.toggleAutoUpdate() } }
-    ]
-
     this.onAuditEvent_ = message => this.onAuditEvent(message)
     this.onAccessEvent_ = message => this.onAccessEvent(message)
     this.onListenerError_ = err => this.status_.error = `Ошибка при получении событий: ${err.message}`
     this.onListenerConnect_ = () => this.status_.success = `Соединение установлено`
+
     this.events_ = []
-    this.auditEvents_ = []
     this.accessEvents_ = []
+    this.auditEvents_ = []
     this.status_ = new Status()
     this.from_ = DateTime.local().startOf('day')
     this.to_ = DateTime.local().endOf('day')
+    this.searchCursor_ = ''
+    this.searchCount_ = 0
 
     this.selectedRow_ = null
     this.onClick_ = event => {
@@ -46,6 +42,10 @@ export default class Journal {
         this.selectedRow_ = null
         m.redraw()
       }
+    }
+
+    this.onScrollCb_ = event => {
+      this.onScroll(event)
     }
   }
 
@@ -55,8 +55,6 @@ export default class Journal {
       this.autoUpdate_ = !(flag === 'true')
       this.toggleAutoUpdate()
     }
-    flag = sessionStorage.getItem('journal_audit')
-    if (flag !== null) { this.audit_ = (flag === 'true') }
     flag = sessionStorage.getItem('journal_access')
     if (flag !== null) { this.access_ = (flag === 'true') }
 
@@ -65,17 +63,28 @@ export default class Journal {
     const to = sessionStorage.getItem('journal_to')
     if (to !== null) { this.to_ = DateTime.fromMillis(parseInt(to, 10)) }
 
-    if (this.audit_) { this.auditEvents_ = AuditEventModel.getCached() }
-    if (this.access_) { this.accessEvents_ = AccessEventModel.getCached() }
-    this.mergeEvents()
+    if (this.access_) {
+      this.accessEvents_ = AccessEventModel.getCached()
+      this.events_ = this.accessEvents_
+      this.searchCount_ = AccessEventModel.last_count
+      this.searchCursor_ = AccessEventModel.last_cursor
+    }
+    else {
+      this.auditEvents_ = AuditEventModel.getCached()
+      this.events_ = this.auditEvents_
+      this.searchCount_ = AuditEventModel.last_count
+      this.searchCursor_ = AuditEventModel.last_cursor
+    }
   }
 
   oncreate() {
-    if (!AuthService.token) { return m.route.set('/login') }
+    if (!AuthService.token) { return m.route.set('/login', { redirect: '/journal' }) }
+
+    window.addEventListener('scroll', this.onScrollCb_)
+    document.body.addEventListener('click', this.onClick_)
 
     document.getElementById('search_btn').focus()
 
-    document.body.addEventListener('click', this.onClick_)
     const element = document.getElementById('journal_status_container')
     if (element) { m.mount(element, this.status_) }
 
@@ -84,37 +93,52 @@ export default class Journal {
   }
 
   onupdate() {
-    if (!AuthService.token) { return m.route.set('/login') }
+    if (!AuthService.token) { return m.route.set('/login', { redirect: '/journal' }) }
   }
 
   onremove() {
     document.body.removeEventListener('click', this.onClick_)
+    window.removeEventListener('scroll', this.onScrollCb_)
     listener.unsubscribe('access', this.onAccessEvent_)
     listener.unsubscribe('audit', this.onAuditEvent_)
     listener.unsubscribe('error', this.onListenerError_)
     listener.unsubscribe('connect', this.onListenerConnect_)
   }
 
-  onAuditToggle() {
-    this.audit_ = !this.audit_
-    sessionStorage.setItem('journal_audit', this.audit_.toString())
-    if (!this.audit_) {
-      this.events_ = this.events_.filter(event => !(event instanceof AuditEventModel))
-    } else {
-      if (this.access_) { this.mergeEvents() }
-      else { this.events_ = this.auditEvents_ }
+  onAccessEvent(message) {
+    let event
+    try {
+      event = new AccessEventModel(JSON.parse(message))
+    } catch (err) {
+      return this.status_.error = `Ошибка при обработке события: ${err.message}`
     }
+
+    if (this.events_ > 1000) { this.events_.pop() }
+    this.events_.unshift(event)
+    this.searchCount_ = this.events_.length
+
+    if (this.selectedRow_ === null) { this.selectedRow_ = 0 }
+    else { if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 } }
+
+    m.redraw()
   }
 
-  onAccessToggle() {
-    this.access_ = !this.access_
-    sessionStorage.setItem('journal_access', this.access_.toString())
-    if (!this.access_) {
-      this.events_ = this.events_.filter(event => !(event instanceof AccessEventModel))
-    } else {
-      if (this.audit_) { this.mergeEvents() }
-      else { this.events_ = this.accessEvents_ }
+  onAuditEvent(message) {
+    let event
+    try {
+      event = new AuditEventModel(JSON.parse(message))
+    } catch (err) {
+      return this.status_.error = `Ошибка при обработке события: ${err.message}`
     }
+
+    if (this.events_ > 1000) { this.events_.pop() }
+    this.events_.unshift(event)
+    this.searchCount_ = this.events_.length
+
+    if (this.selectedRow_ === null) { this.selectedRow_ = 0 }
+    else { if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 } }
+
+    m.redraw()
   }
 
   mergeEvents() {
@@ -141,88 +165,108 @@ export default class Journal {
     }
   }
 
-  onAccessEvent(message) {
-    if (!this.access_) { return }
-
-    let event
-    try {
-      event = new AccessEventModel(JSON.parse(message))
-    } catch (err) {
-      return this.status_.error = `Ошибка при обработке события: ${err.message}`
-    }
-
-    AccessEventModel.addToCache(event)
-    if (this.events_.size >= 1000) { this.events_.pop() }
-    this.events_.unshift(event)
-
-    if (this.selectedRow_ === null) { this.selectedRow_ = 0 }
-    else { if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 } }
-
-    m.redraw()
-  }
-
-  onAuditEvent(message) {
-    if (!this.audit_) { return }
-
-    let event
-    try {
-      event = new AuditEventModel(JSON.parse(message))
-    } catch (err) {
-      return this.status_.error = `Ошибка при обработке события: ${err.message}`
-    }
-
-    AuditEventModel.addToCache(event)
-    if (this.events_.size >= 1000) { this.events_.pop() }
-    this.events_.unshift(event)
-
-    if (this.selectedRow_ === null) { this.selectedRow_ = 0 }
-    else { if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 } }
-
-    m.redraw()
-  }
-
   toggleAutoUpdate() {
     this.autoUpdate_ = !this.autoUpdate_
     sessionStorage.setItem('journal_auto_update', this.autoUpdate_.toString())
     if (this.autoUpdate_) {
       this.status_.clear()
-      listener.subscribe('access', this.onAccessEvent_)
-      listener.subscribe('audit', this.onAuditEvent_)
-      listener.subscribe('error', this.onListenerError_)
-      listener.subscribe('connect', this.onListenerConnect_)
       this.buttonsDisabled_ = true
+      const ts = new Date(DateTime.local().startOf('day').toMillis())
+      this.searchCursor_ = ''
+      AccessEventModel.find(ts)
+        .then(() => {
+          this.accessEvents_ = AccessEventModel.getCached()
+          return AuditEventModel.find(ts)
+        })
+        .then(() => {
+          this.auditEvents_ = AuditEventModel.getCached()
+          this.mergeEvents()
+          this.searchCount_ = this.events_.length
+          listener.subscribe('access', this.onAccessEvent_)
+          listener.subscribe('audit', this.onAuditEvent_)
+          listener.subscribe('error', this.onListenerError_)
+          listener.subscribe('connect', this.onListenerConnect_)
+        })
+        .catch(err => {
+          if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
+          this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
+          this.autoUpdate_ = false
+          m.redraw()
+        })
     } else {
       listener.unsubscribe('access', this.onAccessEvent_)
       listener.unsubscribe('audit', this.onAuditEvent_)
       listener.unsubscribe('error', this.onListenerError_)
       listener.unsubscribe('connect', this.onListenerConnect_)
       this.buttonsDisabled_ = false
+      this.status_.clear()
+      this.onEventsTypeChanged()
     }
   }
 
+  onScroll() {
+    if (window.scrollY + window.innerHeight >= document.body.clientHeight) {
+      if (!this.searchDisabled_ && this.searchCursor_) { this.searchDisabled_ = true; this.searchForEvents() }
+    }
+  }
+
+  onEventsTypeChanged() {
+    this.searchCursor_ = ''
+    this.accessEvents_ = AccessEventModel.getCached()
+    this.auditEvents_ = AuditEventModel.getCached()
+    if (this.access_) {
+      this.events_ = this.accessEvents_
+      this.searchCount_ = AccessEventModel.last_count
+      this.searchCursor_ = AccessEventModel.last_cursor
+    } else {
+      this.events_ = this.auditEvents_
+      this.searchCount_ = AuditEventModel.last_count
+      this.searchCursor_ = AuditEventModel.last_cursor
+    }
+    sessionStorage.setItem('journal_access', this.access_.toString())
+  }
+
+  async onStartSearch() {
+    this.clearSearch()
+
+    const now = DateTime.local()
+    if (this.from_ > now) { this.from_ = now.startOf('day') }
+    if (this.to_ > now.endOf('day')) { this.to_ = now.endOf('day') }
+    if (this.from_ > this.to_) { this.to_ = now.endOf('day') }
+
+    try {
+      if (this.access_) {
+        this.searchCount_ = await AccessEventModel.count(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()))
+      } else {
+        this.searchCount_ = await AuditEventModel.count(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()))
+      }
+      await this.searchForEvents()
+    } catch (err) {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
+      this.status_.error = `Ошибка во время поиска событий: ${err.message}`
+    }
+
+    m.redraw()
+  }
+
   async searchForEvents() {
-    this.status_.clear()
-    this.events_ = []
-    this.auditEvents_ = []
-    this.accessEvents_ = []
     this.searchDisabled_ = true
-    this.selectedRow_ = null
 
     const element = document.getElementById('search_btn')
     try {
       m.render(element, m('span.spinner-grow.spinner-grow-sm'))
 
-      if (this.audit_) {
-        const events = await AuditEventModel.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()))
-        this.auditEvents_ = events
-      }
-
       if (this.access_) {
-        const events = await AccessEventModel.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()))
-        this.accessEvents_ = events
+        const res = await AccessEventModel.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()), this.searchCursor_)
+        this.accessEvents_ = AccessEventModel.getCached()
+        this.searchCursor_ = res.cursor
+        this.events_ = this.accessEvents_
+      } else {
+        const res = await AuditEventModel.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()), this.searchCursor_)
+        this.auditEvents_ = AuditEventModel.getCached()
+        this.searchCursor_ = res.cursor
+        this.events_ = this.auditEvents_
       }
-
-      this.mergeEvents()
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
       this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
@@ -230,6 +274,23 @@ export default class Journal {
     m.render(element, m('i.fa.fa-search'))
     this.searchDisabled_ = false
     m.redraw()
+  }
+
+  clearSearch() {
+    this.searchCursor_ = ''
+    this.selectedRow_ = null
+    this.status_.clear()
+    this.searchCount_ = 0
+
+    if (this.access_) {
+      AccessEventModel.clearCache()
+      this.accessEvents_ = AccessEventModel.getCached()
+      this.events_ = this.accessEvents_
+    } else {
+      AuditEventModel.clearCache()
+      this.auditEvents_ = AuditEventModel.getCached()
+      this.events_ = this.auditEvents_
+    }
   }
 
   async deleteEvents() {
@@ -241,27 +302,21 @@ export default class Journal {
     try {
       m.render(element, m('span.spinner-grow.spinner-grow-sm'))
       if (this.allChecked_) {
-        if (this.audit_) { AuditEventModel.clearCache() }
-        if (this.access_) { AccessEventModel.clearCache() }
-        const promises = this.events_.map(event => event.delete())
-        this.events_ = []
-        await Promise.all(promises)
+        for (let event of this.events_) {
+          await event.delete()
+        }
+        this.onEventsTypeChanged()
         this.deleteDisabled_ = false
         m.render(element, m('i.fa.fa-trash'))
         m.redraw()
         return
       }
 
-      const promises = []
-      this.events_ = this.events_.filter(event => {
-        if (!event.checked) {
-          return true
-        } else {
-          promises.push(event.delete())
-          return false
-        }
-      })
-      await Promise.all(promises)
+      for (let event of this.events_) {
+        if (event.checked) { await event.delete() }
+      }
+      this.clearSearch()
+      this.onStartSearch()
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
       this.status_.error = `Ошибка во время удаления событий: ${err.message}`
@@ -286,31 +341,38 @@ export default class Journal {
         ])),
         headers.map(header => m('th', { key: `header_${header}` }, header))
       ])), // thead
-      m('tbody', this.events_.map((event, idx) => {
-        if (this.selectedRow_ === idx) {
-          return m('tr', { class: event.row_class, key: event.uuid }, m('td', { colspan: 6 }, m(EventCard, { event })))
-        } else {
-          return m('tr', {
-            key: event.uuid,
-            class: event.row_class,
-            onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
-          }, [
-            m('td', {
-              onclick: clEvent => { event.checked = !event.checked; clEvent.stopPropagation() }
-            }, m('.custom-control.custom-checkbox', [
-              m('input.custom-control-input', {
-                id: `custom_check_${event.uuid}`,
-                type: 'checkbox',
-                checked: event.checked || this.allChecked_,
-                onclick: () => { event.checked = !event.checked }
-              }),
-              m('label.custom-control-label', { for: `custom_check_${event.uuid}` })
-            ])),
-            m('th.text-center', idx + 1),
-            row.map(col => m('td', event[col]))
-          ])
-        }
-      })) // tbody
+      m('tbody', [
+        this.events_.map((event, idx) => {
+          if (this.selectedRow_ === idx) {
+            return m('tr', {
+              class: event.row_class,
+              key: event.uuid
+            }, m('td', { colspan: 6 }, m(EventCard, { event, on_close_cb: () => { this.selectedRow_ = null } })))
+          } else {
+            return m('tr', {
+              key: event.uuid,
+              class: event.row_class,
+              onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
+            }, [
+              m('td', {
+                onclick: clEvent => { event.checked = !event.checked; clEvent.stopPropagation() }
+              }, m('.custom-control.custom-checkbox', [
+                m('input.custom-control-input', {
+                  id: `custom_check_${event.uuid}`,
+                  type: 'checkbox',
+                  checked: event.checked || this.allChecked_,
+                  onclick: () => { event.checked = !event.checked }
+                }),
+                m('label.custom-control-label', { for: `custom_check_${event.uuid}` })
+              ])),
+              m('th.text-center', this.searchCount_ - idx),
+              row.map(col => m('td', event[col]))
+            ])
+          }
+        }), // map
+        this.searchDisabled_ && !this.autoUpdate_ ?
+          m('tr.text-center', m('td', { colspan: 6 }, m('.spinner-border.spinner-border-sm'))) : null
+      ]) // tbody
     ]) // table
   }
 
@@ -320,22 +382,52 @@ export default class Journal {
 
       // Journal controls
       m('.navbar.bg-light.mb-4.align-middle', [
-        m('form.form-inline', { onsubmit: event => { event.preventDefault(); this.searchForEvents() } }, [
-          this.flags_.map(flag => {
-            return m('.custom-control.custom-switch.my-1.mr-4', [
-              m('input', {
-                type: 'checkbox',
-                class: 'custom-control-input',
-                id: flag.id,
-                checked: this[flag.key],
-                onclick: flag.onclick
-              }),
-              m('label.custom-control-label', { for: flag.id }, flag.name),
-            ])
-          }),
+        m('form.form-inline', { onsubmit: event => { event.preventDefault(); this.onStartSearch() } }, [
+
+          // Auto update
+          m('.custom-control.custom-switch.my-3.mr-4', [
+            m('input', {
+              type: 'checkbox',
+              class: 'custom-control-input',
+              id: 'auto_update_check',
+              checked: this.autoUpdate_,
+              onclick: () => { this.toggleAutoUpdate() }
+            }),
+            m('label.custom-control-label', { for: 'auto_update_check' }, 'Авто обновление'),
+          ]),
+
+          // Access events radio
+          m('.custom-control.custom-radio.custom-control-inline.my-2.mr-4', { style: this.autoUpdate_ ? 'display: none' : '' }, [
+            m('input.custom-control-input', {
+              type: 'radio',
+              id: 'access_radio',
+              checked: this.access_,
+              onchange: event => {
+                if (event.target.checked) { this.access_ = true }
+                else { this.access_ =false }
+                this.onEventsTypeChanged()
+              }
+            }),
+            m('label.custom-control-label', { for: 'access_radio' }, 'Доступ'),
+          ]),
+
+          // Audit events radio
+          m('.custom-control.custom-radio.custom-control-inline.my-2.mr-4', { style: this.autoUpdate_ ? 'display: none' : '' }, [
+            m('input.custom-control-input', {
+              type: 'radio',
+              id: 'audit_radio',
+              checked: !this.access_,
+              onchange: event => {
+                if (event.target.checked) { this.access_ = false }
+                else { this.access_ = true }
+                this.onEventsTypeChanged()
+              }
+            }),
+            m('label.custom-control-label', { for: 'audit_radio' }, 'Аудит'),
+          ]),
 
           // Date from
-          m('.input-group', [
+          m('.input-group', { style: this.autoUpdate_ ? 'display: none' : '' }, [
             m('.input-group-prepend', m('span.input-group-text', 'с')),
             m('.dropdown#from_date', [
               m('input.form-control', {
@@ -355,14 +447,14 @@ export default class Journal {
                 on_selected_cb: dt => {
                   this.from_ = dt
                   sessionStorage.setItem('journal_from', this.from_.toMillis())
-                  jquery('#from_date').dropdown('hide')
+                  this.clearSearch()
                 }
               }))
             ])
           ]),
 
           // Date to
-          m('.input-group.mr-2', [
+          m('.input-group.mr-2', { style: this.autoUpdate_ ? 'display: none' : '' }, [
             m('.input-group-prepend', m('span.input-group-text', 'по')),
             m('.dropdown#to_date', [
               m('input.form-control', {
@@ -383,7 +475,7 @@ export default class Journal {
                   on_selected_cb: dt => {
                     this.to_ = dt
                     sessionStorage.setItem('journal_to', this.to_.toMillis())
-                    jquery('#to_date').dropdown('hide')
+                    this.clearSearch()
                   }
                 })
               ])
@@ -391,15 +483,17 @@ export default class Journal {
           ]),
 
           // Control buttons
-          m('button#search_btn.btn.btn-outline-primary.mr-2.my-2', {
-            type: 'submit',
-            disabled: this.buttonsDisabled_ || this.searchDisabled_,
-          }, m('i.fa.fa-search')),
-          m('button#delete_btn.btn.btn-outline-danger.my-2.mr-4', {
-            type: 'button',
-            disabled: this.buttonsDisabled_ || this.deleteDisabled_,
-            onclick: () => { this.deleteEvents() }
-          }, m('i.fa.fa-trash')),
+          m('div', { style: this.autoUpdate_ ? 'display: none' : '' }, [
+            m('button#search_btn.btn.btn-outline-primary.mr-2.my-2', {
+              type: 'submit',
+              disabled: this.buttonsDisabled_ || this.searchDisabled_,
+            }, m('i.fa.fa-search')),
+            m('button#delete_btn.btn.btn-outline-danger.my-2.mr-4', {
+              type: 'button',
+              disabled: this.buttonsDisabled_ || this.deleteDisabled_,
+              onclick: () => { this.deleteEvents() }
+            }, m('i.fa.fa-trash'))
+          ])
 
         ]), // form
       ]),

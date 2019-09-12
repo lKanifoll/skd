@@ -127,7 +127,7 @@ export default class SystemControllerSearch {
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/controller_search' }) }
         this.status_.error = `Ошибка при остановки поиска: ${err.message}`
       })
   }

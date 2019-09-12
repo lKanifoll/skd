@@ -9,10 +9,10 @@ required:
 properties:
   baudrate-line1:
     type: integer
-    enum: [9600, 14400, 19200, 38400, 57600, 115200]
+    enum: [9600, 19200, 38400, 57600, 115200]
   baudrate-line2:
     type: integer
-    enum: [9600, 14400, 19200, 38400, 57600, 115200]
+    enum: [9600, 19200, 38400, 57600, 115200]
   interval-line1:
     type: integer
     min: 0

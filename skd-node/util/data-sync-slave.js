@@ -236,7 +236,11 @@ class DataSyncSlave {
       case 'HAND_SHAKE':
         if (this.stage_ === 'WAITING_MASTER') {
           this.stage_ = 'HAND_SHAKE'
-          this.client_.publish(resTopic, JSON.stringify({ stage: 'HAND_SHAKE' }), { qos: 2 })
+          if (cmd.master === config.serial) {
+            this.onError(this.stage_, `Trying to sync with myself! Aborting...`)
+          } else {
+            this.client_.publish(resTopic, JSON.stringify({ stage: 'HAND_SHAKE' }), { qos: 2 })
+          }
         } else {
           log.warn(`Got HAND_SHAKE during ${this.stage_} from ${cmd.master}, ignoring...`)
         }

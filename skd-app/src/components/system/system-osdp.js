@@ -4,7 +4,7 @@ import AuthService from '../../services/auth'
 import Util from '../../util'
 import Status from '../status'
 
-const bods = [9600, 14400, 19200, 38400, 57600, 115200]
+const bods = [9600, 19200, 38400, 57600, 115200]
 
 export default class SystemOsdp {
   constructor() {
@@ -106,9 +106,11 @@ export default class SystemOsdp {
         ])),
         m('.card-body', [
 
+          m('.card-title', m('h5', 'Линия 1')),
+
           // Boudrate 1
           m('.form-group.row', [
-            m('label.col-sm-4.col-form-label', 'Скорость линии 1'),
+            m('label.col-sm-4.col-form-label', 'Скорость'),
             m('.col-sm-8', [
               m('select.custom-select#baudrate-line1_input', {
                 value: this.config_['baudrate-line1'],
@@ -121,24 +123,9 @@ export default class SystemOsdp {
             ])
           ]),
 
-          // Boudrate 2
-          m('.form-group.row', [
-            m('label.col-sm-4.col-form-label', 'Скорость линии 2'),
-            m('.col-sm-8', [
-              m('select.custom-select#baudrate-line2_input', {
-                value: this.config_['baudrate-line2'],
-                oninput: m.withAttr('value', value => {
-                  this.config_['baudrate-line2'] = Number.parseInt(value, 10)
-                })
-              }, bods.map(bod => {
-                return m('option', { value: bod, selected: this.config_['baudrate-line2'] == bod }, bod)
-              }))
-            ])
-          ]),
-
           // Interval 1
           m('.form-group.row', [
-            m('label.col-sm-4.col-form-label', { for: 'interval-line1_input' }, 'Интревал опроса линии 1'),
+            m('label.col-sm-4.col-form-label', { for: 'interval-line1_input' }, 'Интревал опроса'),
             m('.col-sm-8', [
               m('input.form-control#interval-line1_input', {
                 type: 'text',
@@ -152,25 +139,9 @@ export default class SystemOsdp {
             ])
           ]),
 
-          // Interval 2
-          m('.form-group.row', [
-            m('label.col-sm-4.col-form-label', { for: 'interval-line2_input' }, 'Интревал опроса линии 2'),
-            m('.col-sm-8', [
-              m('input.form-control#interval-line2_input', {
-                type: 'text',
-                value: this.config_['interval-line2'],
-                oninput: event => {
-                  this.config_['interval-line2'] = event.target.value
-                  event.target.classList.remove('is-invalid')
-                }
-              }),
-              m('.invalid-feedback', 'Введите неотрицательное число')
-            ])
-          ]),
-
           // Error 1
           m('.form-group.row', [
-            m('label.col-sm-4.col-form-label', { for: 'err-time-line1_input' }, 'Таймаут ответа на линии 1'),
+            m('label.col-sm-4.col-form-label', { for: 'err-time-line1_input' }, 'Таймаут ответа'),
             m('.col-sm-8', [
               m('input.form-control#err-time-line1_input', {
                 type: 'text',
@@ -184,9 +155,42 @@ export default class SystemOsdp {
             ])
           ]),
 
+          m('.card-title', m('h5', 'Линия 2')),
+
+          // Boudrate 2
+          m('.form-group.row', [
+            m('label.col-sm-4.col-form-label', 'Скорость'),
+            m('.col-sm-8', [
+              m('select.custom-select#baudrate-line2_input', {
+                value: this.config_['baudrate-line2'],
+                oninput: m.withAttr('value', value => {
+                  this.config_['baudrate-line2'] = Number.parseInt(value, 10)
+                })
+              }, bods.map(bod => {
+                return m('option', { value: bod, selected: this.config_['baudrate-line2'] == bod }, bod)
+              }))
+            ])
+          ]),
+
+          // Interval 2
+          m('.form-group.row', [
+            m('label.col-sm-4.col-form-label', { for: 'interval-line2_input' }, 'Интревал опроса'),
+            m('.col-sm-8', [
+              m('input.form-control#interval-line2_input', {
+                type: 'text',
+                value: this.config_['interval-line2'],
+                oninput: event => {
+                  this.config_['interval-line2'] = event.target.value
+                  event.target.classList.remove('is-invalid')
+                }
+              }),
+              m('.invalid-feedback', 'Введите неотрицательное число')
+            ])
+          ]),
+
           // Error 2
           m('.form-group.row', [
-            m('label.col-sm-4.col-form-label', { for: 'err-time-line2_input' }, 'Таймаут ответа на линии 2'),
+            m('label.col-sm-4.col-form-label', { for: 'err-time-line2_input' }, 'Таймаут ответа'),
             m('.col-sm-8', [
               m('input.form-control#err-time-line2_input', {
                 type: 'text',

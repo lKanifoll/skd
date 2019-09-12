@@ -11,9 +11,11 @@ import AuthService from '../services/auth'
 import { DateTime } from 'luxon'
 
 const CACHE_APPEND_SIZE_LIMIT = 1000
+const DEFAULT_PAGE_SIZE = 100
 
 let cache = []
-let latestTime = new Date(0)
+let lastCount = 0
+let lastCursor = ''
 
 /**
  * @class AuditEventModel represents audit event model
@@ -34,6 +36,9 @@ class AuditEventModel {
    * @property {string} author_name - event author short description
    */
 
+   static get last_count() { return lastCount }
+   static get last_cursor() { return lastCursor }
+
    /**
     * Get access count events occured in time interval (clears cache)
     * @param  {Date} from - time to get events from (inclusive)
@@ -51,7 +56,7 @@ class AuditEventModel {
          headers: { 'Authorization': `Bearer ${AuthService.token}` },
          extract: Util.extractor
        })
-       .then(res => resolve(res.count))
+       .then(res => { lastCount = res.count; resolve(res.count) })
        .catch(err => reject(err))
      })
    }
@@ -60,17 +65,15 @@ class AuditEventModel {
    * Load audit events occured in time interval (clears cache)
    * @param  {Date} from - time to get events from (inclusive)
    * @param  {Date} [to] - time to get events to (inclusive)
-   * @param  {integer} [limit] - max returned events limit
+   * @param  {string} [cursor] - events search cursor
    * @return {Promise<AuditEventModel[]>}      promise with found events array
    */
-  static find(from, to, limit) {
+  static find(from, to, cursor) {
     return new Promise((resolve, reject) => {
-      cache = []
-      latestTime = new Date(0)
+      if (!cursor) { cache = [] }
 
-      const req = { from: from.getTime() }
+      const req = { from: from.getTime(), cursor: cursor || '', page_size: DEFAULT_PAGE_SIZE }
       if (to) { req.to = to.getTime() }
-      if (limit) { req.limit = limit }
       m.request({
         method: 'GET',
         url: `/api/v1/audit_events`,
@@ -78,56 +81,16 @@ class AuditEventModel {
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-        .then(events => {
-          cache = events.map(event => {
+        .then(res => {
+          const events = res.events.map(event => {
             const model = new AuditEventModel(event)
-            if (latestTime < model.date_time) {
-              latestTime = model.date_time
-            }
+            cache.push(model)
             return model
           })
-          resolve(cache)
+          lastCursor = res.cursor || ''
+          resolve({ events, cursor: lastCursor })
         })
         .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Load events and add then to already cached
-   * @param  {Date} from       - time to get events from (inclusive)
-   * @param  {Date} [to]       - time to get events to (inclusive)
-   * @param  {integer} [limit] - max returned events limit
-   * @return {Promise<AuditEventModel[]>}      promise with newly found and cached events
-   */
-  static findMore(from, to, limit) {
-    return new Promise((resolve, reject) => {
-      const req = { from: from.getTime() }
-      if (to) { req.to = to.getTime() }
-      if (limit) { req.limit = limit }
-
-      m.request({
-        method: 'GET',
-        url: `/api/v1/audit_events`,
-        data: req,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(events => {
-        const models = events.map(event => new AuditEventModel(event))
-        models.reverse().forEach(model => {
-          if (latestTime < model.date_time) {
-            latestTime = model.date_time
-          }
-          if (!cache.some(event => event.uuid === model.uuid)) {
-            cache.unshift(model)
-            while (cache.length > CACHE_APPEND_SIZE_LIMIT) {
-              cache.pop()
-            }
-          }
-        })
-        resolve(cache)
-      })
-      .catch(err => reject(err))
     })
   }
 
@@ -143,14 +106,6 @@ class AuditEventModel {
       cache.pop()
     }
     cache.unshift(event)
-  }
-
-  /**
-   * Get latest event time
-   * @return {Date} latest event time
-   */
-  static getLatestCachedTime() {
-    return new Date(latestTime)
   }
 
   /**

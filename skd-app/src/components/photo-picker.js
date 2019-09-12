@@ -9,13 +9,13 @@ const HEIGHT = 240
 function drawImageProp(ctx, image) {
   ctx.fillStyle = '#FFFFFF'
   ctx.fillRect(0, 0, WIDTH, HEIGHT)
-  if (image.width === WIDTH && image.height === HEIGHT) { return ctx.drawImage(image, 0, 0, WIDTH, HEIGHT) }
+  if (image.width <= WIDTH && image.height <= HEIGHT) { return ctx.drawImage(image, 0, 0, WIDTH, HEIGHT) }
 
   let x = 0
   let y = 0
   let width = WIDTH
   let height = HEIGHT
-  if (image.width >= image.height) {
+  if (image.width/WIDTH >= image.height/HEIGHT) {
     height = image.height*WIDTH/image.width
     y = (HEIGHT - height)/2
   } else {

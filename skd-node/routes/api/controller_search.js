@@ -23,7 +23,7 @@ client.on('response', (headers, _statusCode, rinfo) => {
       if (searchResults.find(ctl => ctl.address === rinfo.address) !== undefined) { return }
       const info = xml.parse(body, { parseTrueNumberOnly: true }).root.device
       // Skip ourselves
-      if (info.serialNumber === config.serial) { return }
+      if (info.serialNumber == config.serial) { return }
       log.info(`Found SKD controller ${info.friendlyName}:${info.serialNumber}`)
       searchResults.push({
         address: rinfo.address,

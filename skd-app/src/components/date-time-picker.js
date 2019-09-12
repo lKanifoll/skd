@@ -23,10 +23,12 @@ export default class DateTimePicker {
 
   onDateSelected(dt) {
     this.dt_ = this.dt_.set({ year: dt.year, month: dt.month, day: dt.day })
+    this.onSelected_(this.dt_);
   }
 
   onTimeSelected(dt) {
     this.dt_ = this.dt_.set({ hour: dt.hour, minute: dt.minute, second: dt.second, millisecond: dt.millisecond })
+    this.onSelected_(this.dt_);
   }
 
   view() {
@@ -42,11 +44,7 @@ export default class DateTimePicker {
           this.mode_ === 'date' ?
             m(DatePicker, { date_time: this.dt_, on_selected_cb: dt => { this.onDateSelected(dt) } }) :
             m(TimePicker, { date_time: this.dt_, on_selected_cb: dt => { this.onTimeSelected(dt) } })
-        ]),
-        m('button.btn.btn-block.btn-outline-dark', {
-          type: 'button',
-          onclick: () => { this.onSelected_(this.dt_); this.mode_ = 'date' }
-        }, 'Установить')
+        ])
       ])
     ])
   }
