@@ -14,13 +14,17 @@ const CACHE_APPEND_SIZE_LIMIT = 1000
 const DEFAULT_PAGE_SIZE = 100
 
 let cache = []
-let latestTime = new Date(0)
+let lastCount = 0
+let lastCursor = ''
 
 /**
  * @class AccessEventModel represents access event model
  * @alias AccessEventModel
  */
 class AccessEventModel {
+
+  static get last_count() { return lastCount }
+  static get last_cursor() { return lastCursor }
 
   /**
    * Get access count events occured in time interval (clears cache)
@@ -39,7 +43,7 @@ class AccessEventModel {
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(res => resolve(res.count))
+      .then(res => { lastCount = res.count; resolve(res.count) })
       .catch(err => reject(err))
     })
   }
@@ -53,8 +57,7 @@ class AccessEventModel {
    */
   static find(from, to, cursor) {
     return new Promise((resolve, reject) => {
-      cache = []
-      latestTime = new Date(0)
+      if (!cursor) { cache = [] }
 
       const req = { from: from.getTime(), page_size: DEFAULT_PAGE_SIZE, cursor: cursor || '' }
       if (to) { req.to = to.getTime() }
@@ -68,52 +71,13 @@ class AccessEventModel {
         .then(res => {
           const events = res.events.map(event => {
             const model = new AccessEventModel(event)
-            if (latestTime < model.date_time) {
-              latestTime = model.date_time
-            }
             cache.push(model)
             return model
           })
-          resolve({ events, cursor: res.cursor || '' })
+          lastCursor = res.cursor || ''
+          resolve({ events, cursor: lastCursor })
         })
         .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Load events and add then to already cached
-   * @param  {Date} from - time to get events from (inclusive)
-   * @param  {Date} [to] - time to get events to (inclusive)
-   * @return {Promise<AuditEventModel[]>}      promise with newly found and cached events
-   */
-  static findMore(from, to) {
-    return new Promise((resolve, reject) => {
-      const req = { from: from.getTime() }
-      if (to) { req.to = to.getTime() }
-
-      m.request({
-        method: 'GET',
-        url: `/api/v1/access_events`,
-        data: req,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(events => {
-        const models = events.map(event => new AccessEventModel(event))
-        models.reverse().forEach(model => {
-          if (latestTime < model.date_time) {
-            latestTime = model.date_time
-          }
-          if (!cache.some(event => event.uuid === model.uuid)) {
-            cache.unshift(model)
-            while (cache.length > CACHE_APPEND_SIZE_LIMIT) {
-              cache.pop()
-            }
-          }
-        })
-        resolve(cache)
-      })
-      .catch(err => reject(err))
     })
   }
 
@@ -129,14 +93,6 @@ class AccessEventModel {
       cache.pop()
     }
     cache.unshift(event)
-  }
-
-  /**
-   * Get latest event time
-   * @return {Date} latest event time
-   */
-  static getLatestCachedTime() {
-    return new Date(latestTime)
   }
 
   /**

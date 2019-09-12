@@ -52,6 +52,13 @@ class EventModel {
     return Util.readModels(db, events.map(uuid => `${this.TYPE}_event:${uuid}`), this, `${this.TYPE} event`)
   }
 
+  /**
+   * Read events search result page
+   * @param  {number}  from     - UTC unix timestamp in milliseconds to search from
+   * @param  {number}  pageSize - max events in page
+   * @param  {string}  cursor   - points to next event UUID to proceed search from
+   * @return {Promise}          promise with search results
+   */
   static async readPage(from, pageSize, cursor) {
     const search = await new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('event/read-page.lua')
@@ -81,9 +88,10 @@ class EventModel {
 
   /**
    * Find events happened in specified time interval
-   * @param  {number} from     - UTC unix timestamp in milliseconds to search from (inclusive)
-   * @param  {number} to       - UTC unix timestamp in milliseconds to search to (inclusive)
-   * @param  {integer} [limit] - max returned events limit
+   * @param  {number} from      - UTC unix timestamp in milliseconds to search from (inclusive)
+   * @param  {number} to        - UTC unix timestamp in milliseconds to search to (inclusive)
+   * @param  {number} pageSize  - maximum amount of found events to be returned
+   * @param  {string} [cursor]  - event UUID to proceed search from
    * @return {Promise<EventModel[]>}      promise with found events
    */
   static async findByTimeInterval(from, to, pageSize, cursor) {

@@ -8,6 +8,7 @@ export default class EventCard {
     this.event_ = vnode.attrs.event
     this.bgClass_ = vnode.attrs.theme === 'dark' ? 'bg-dark' : 'shadow'
     this.textClass_ = vnode.attrs.theme === 'dark' ? 'text-white' : ''
+    this.onCloseCb_ = vnode.attrs.on_close_cb
     this.imageNode_ = null
   }
 
@@ -16,12 +17,14 @@ export default class EventCard {
     this.event_ = vnode.attrs.event
     this.bgClass_ = vnode.attrs.theme === 'dark' ? 'bg-dark' : 'shadow'
     this.textClass_ = vnode.attrs.theme === 'dark' ? 'text-white' : ''
+    this.onCloseCb_ = vnode.attrs.on_close_cb
     this.loadData()
   }
 
   onupdate(vnode) {
     this.bgClass_ = vnode.attrs.theme === 'dark' ? 'bg-dark' : 'shadow'
     this.textClass_ = vnode.attrs.theme === 'dark' ? 'text-white' : ''
+    this.onCloseCb_ = vnode.attrs.on_close_cb
     if (vnode.attrs.event && this.event_ !== vnode.attrs.event) {
       this.event_ = vnode.attrs.event || this.event_
       this.loadData()
@@ -71,9 +74,9 @@ export default class EventCard {
     return m('#event_card_' + this.event_.uuid, { key: 'event_card_' + this.event_.uuid }, [
       m(`canvas#${this.event_.uuid}_event_image_canvas`, { style: 'display: none;', width: 320, height: 240 }),
       m('.card.py-1', { class: this.bgClass_ }, [
-        m('.row.no-gutters.d-flex.align-items-center', [
-          m(`.col-auto.mx-1#${this.event_.uuid}_event_image_container`, this.imageNode_),
-          m('.col-auto', [
+        m('.row.no-gutters.d-flex', [
+          m(`.col-auto.align-items-center.mx-1.my-2#${this.event_.uuid}_event_image_container`, this.imageNode_),
+          m('.col-auto.align-items-center', [
             m('.card-body', [
               m('h5.card-title.font-weight-bold', { class: this.event_.textClass_ }, this.event_.type.toLocaleUpperCase()),
               m('table.table.table-borderless.table-sm', { style: 'max-height: 240px' }, [
@@ -87,7 +90,12 @@ export default class EventCard {
                 ])
               ]) // talbe
             ]) // card-body
-          ])
+          ]),
+          this.onCloseCb_ ?
+            m('.col.d-flex.align-items-end.justify-content-end', m('button.btn.btn-outline-dark.btn-sm.mr-1', {
+              type: 'button',
+              onclick: event => { event.stopPropagation(); this.onCloseCb_();  }
+            }, m('i.fa.fa-compress'))) : null
         ]) // row
       ]) // card
     ])

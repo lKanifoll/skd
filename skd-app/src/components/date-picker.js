@@ -15,8 +15,20 @@ export default class DateTimePicker {
     this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
   }
 
+  onupdate(vnode) {
+    if (!this.dt_.equals(vnode.attrs.date_time)) {
+      this.dt_ = vnode.attrs.date_time
+    }
+  }
+
   set date_time(dt) {
     this.dt_ = dt
+  }
+
+  onToday() {
+    const now = DateTime.local()
+    this.dt_ = this.dt_.set({ year: now.year, month: now.month, day: now.day })
+    this.onSelected_(this.dt_)
   }
 
   view() {
@@ -75,7 +87,11 @@ export default class DateTimePicker {
             m('tbody', rows.map(row => m('tr', row)))
           ])
         ]) // card-body
-      ]) // card
+      ]), // card
+      m('button.btn.btn-block.btn-outline-dark', {
+        type: 'button',
+        onclick: () => this.onToday()
+      }, 'Сегодня')
     ])
   }
 }
