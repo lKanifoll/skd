@@ -3,6 +3,19 @@ const validator = require('validator')
 const intel = require('intel')
 const path = require('path')
 const ImageModel = require(path.join(__dirname, '../../nosql/image'))
+const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
+const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+
+const sendAuditEvent = (employee, user) => {
+  EventSender.sendEvent({
+    reason: EventSender.EVENT_TYPE_MODIFY_DATA,
+    object_type: StaffModel.TYPE,
+    object_id: employee.uuid,
+    object_name: employee.full_name,
+    author_id: user.login,
+    author_name: user.login
+  })
+}
 
 /**
  * Get existing image
@@ -51,6 +64,11 @@ router.post('/', (req, res) => {
   const image = new ImageModel(req.body)
   image.create()
     .then(() => {
+      // Generate audit event
+      StaffModel.findById(req.body.uuid)
+        .then(employee => sendAuditEvent(employee, req.user))
+        .catch(err => log.error(`Error getting image owner to send audit event: ${err.message}`))
+
       log.info(`Successfully added new image ${req.body.uuid} of size ${req.body.image_data.length}`)
       res.status(201).json({ success: true, message: 'OK' })
     })
@@ -76,7 +94,14 @@ router.put('/:uuid', (req, res) => {
 
   log.debug(`Updating image ${req.params.uuid} by new data of size ${req.body.image_data.length}`)
   ImageModel.updateData(req.params.uuid, req.body.image_data)
-    .then(() => {
+    .then(modified => {
+      if (modified) {
+        // Generate audit event
+        StaffModel.findById(req.params.uuid)
+          .then(employee => sendAuditEvent(employee, req.user))
+          .catch(err => log.error(`Error getting image owner to send audit event: ${err.message}`))
+      }
+
       log.info(`Successfully updated image ${req.params.uuid}`)
       res.status(200).json({ success: true, message: 'OK' })
     })
@@ -104,6 +129,11 @@ router.delete('/:uuid', (req, res) => {
 
   ImageModel.deleteById(req.params.uuid)
     .then(() => {
+      // Generate audit event
+      StaffModel.findById(req.params.uuid)
+        .then(employee => { if (employee) { sendAuditEvent(employee, req.user) } })
+        .catch(err => log.error(`Error getting image owner to send audit event: ${err.message}`))
+
       log.info(`Successfully deleted image ${req.params.uuid}`)
       res.status(200).json({ success: true, message: 'OK' })
     })

@@ -81,11 +81,11 @@ export default class DeviceSearch {
               m('table.table.table-hover.text-center#search_results', { device_table: true }, [
                 m('thead', [
                   m('tr', { onclick: () => { this.selectedRow_ = null } }, [
-                    m('th', { scope: 'col' }, '#'),
-                    m('th', { scope: 'col' }, 'Адрес'),
-                    m('th', { scope: 'col' }, 'Описание'),
-                    m('th', { scope: 'col' }, 'Периферия'),
-                    m('th', { scope: 'clo' }, 'Добавить')
+                    m('th', '#'),
+                    m('th', 'Адрес'),
+                    m('th', 'Описание'),
+                    m('th', 'Периферия'),
+                    m('th', 'Добавить')
                   ])
                 ]),
                 m('tbody', [
@@ -120,7 +120,7 @@ export default class DeviceSearch {
                         style: 'cursor: pointer',
                         onclick: event => { this.selectedRow_ = idx; event.stopPropagation() }
                       }, [
-                        m('th.align-middle', { scope: 'row' }, idx + 1),
+                        m('th.align-middle', idx + 1),
                         m('td.align-middle', device.address),
                         m('td.align-middle', device.vendor),
                         m('td.align-middle', device.subdevices.length),
@@ -442,6 +442,7 @@ export default class DeviceSearch {
               id: `${subdev.id}.name`,
               placeholder: 'Введите имя',
               value: subdev.name,
+              readonly: true,
               oninput: m.withAttr('value', value => { subdev.name = value; device.modifyed = true })
             })
           ]),

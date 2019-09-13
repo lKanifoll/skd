@@ -113,7 +113,7 @@ export default class Journal {
       return this.status_.error = `Ошибка при обработке события: ${err.message}`
     }
 
-    if (this.events_ > 1000) { this.events_.pop() }
+    if (this.events_.length > 1000) { this.events_.pop() }
     this.events_.unshift(event)
     this.searchCount_ = this.events_.length
 
@@ -131,7 +131,7 @@ export default class Journal {
       return this.status_.error = `Ошибка при обработке события: ${err.message}`
     }
 
-    if (this.events_ > 1000) { this.events_.pop() }
+    if (this.events_.length > 1000) { this.events_.pop() }
     this.events_.unshift(event)
     this.searchCount_ = this.events_.length
 
@@ -200,7 +200,12 @@ export default class Journal {
       listener.unsubscribe('connect', this.onListenerConnect_)
       this.buttonsDisabled_ = false
       this.status_.clear()
-      this.onEventsTypeChanged()
+      AccessEventModel.clearCache()
+      this.accessEvents_ = AccessEventModel.getCached()
+      AuditEventModel.clearCache()
+      this.auditEvents_ = AuditEventModel.getCached()
+      if (this.access_) { this.events_ = this.accessEvents_ }
+      else { this.events_ = this.auditEvents_ }
     }
   }
 

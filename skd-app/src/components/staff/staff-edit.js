@@ -136,6 +136,10 @@ export default class Employee {
     }
   }
 
+  onremove() {
+    m.mount(document.getElementById('photo_picker_container'), null)
+  }
+
   async loadCards() {
     try {
       this.myCards_ = []
@@ -151,21 +155,26 @@ export default class Employee {
 
   createImage(image) {
     if (!image) { document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника' }
+
     // Configure photo picker
-    m.mount(document.getElementById('photo_picker_container'), { view: () => {
-      return m(PhotoPicker, {
-        photo: image,
-        image_uuid: this.employee_.uuid,
-        on_photo_cb: photo => {
-          this.photo_ = photo
-          document.getElementById('photo_caption').innerText = 'Фото сотрудника'
-        },
-        on_clear_cb: () => {
-          this.photo_ = null
-          document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника'
-        }
-      })
-    } })
+    const picker = document.getElementById('photo_picker_container')
+    m.mount(picker, null)
+    m.mount(picker, {
+      view: () => {
+        return m(PhotoPicker, {
+          photo: image,
+          image_uuid: this.employee_.uuid,
+          on_photo_cb: photo => {
+            this.photo_ = photo
+            document.getElementById('photo_caption').innerText = 'Фото сотрудника'
+          },
+          on_clear_cb: () => {
+            this.photo_ = null
+            document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника'
+          }
+        })
+      },
+    })
   }
 
   validate() {

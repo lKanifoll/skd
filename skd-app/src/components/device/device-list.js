@@ -171,10 +171,12 @@ export default class DeviceList {
   }
 
   onUpdateDevice(device) {
-    device.reload().catch(err => {
-      if (err.status === 401) { m.route.set('/login'); return }
-      this.status_.error = `Не удалось получить данные устройства "${device.name}": ${err.message}`
-    })
+    device.reload()
+      .then(() => m.redraw())
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Не удалось получить данные устройства "${device.name}": ${err.message}`
+      })
   }
 
   createDeviceInput(device) {
@@ -215,6 +217,7 @@ export default class DeviceList {
                 type: 'text',
                 id: `${subdev.id}.name`,
                 value: subdev.name,
+                readonly: true,
                 oninput: m.withAttr('value', value => { subdev.name = value; device.modifyed = true })
               })
             ]),
@@ -248,7 +251,14 @@ export default class DeviceList {
             })),
           ])
         }), // subdevices
-        m('button.btn.btn-outline-dark.float-right.my-2', { onclick: () => { this.selectedDevice_ = null} }, m('i.fa.fa-compress'))
+        m('button.btn.btn-outline-dark.float-right.my-2.ml-1', { onclick: () => { this.selectedDevice_ = null} }, m('i.fa.fa-compress')),
+        m('button.btn.btn-outline-dark.float-right.my-2.mx-1', {
+          type: 'button',
+          onclick: event => {
+            this.onUpdateDevice(device)
+            event.stopPropagation()
+          }
+        }, m('i.fa.fa-refresh')),
       ]) // div
   }
 
@@ -256,13 +266,13 @@ export default class DeviceList {
     return m('table.table.table-hover.text-center', { device_table: true }, [
       m('thead', [
         m('tr', { onclick: () => { this.selectedDevice_ = null} }, [
-          m('th', { scope: 'col' }, '#'),
-          m('th', { scope: 'col' }, 'Адрес'),
-          m('th', { scope: 'col' }, 'Имя'),
-          m('th', { scope: 'col' }, 'Описание'),
-          m('th', { scope: 'col' }, 'Периферия'),
-          m('th', { scope: 'col' }, 'Состояние'),
-          m('th', { scope: 'col' }, ''),
+          m('th', '#'),
+          m('th', 'Адрес'),
+          m('th', 'Имя'),
+          m('th', 'Описание'),
+          m('th', 'Периферия'),
+          m('th', 'Состояние'),
+          m('th', ''),
         ])
       ]),
       m('tbody', [
@@ -289,13 +299,15 @@ export default class DeviceList {
                 m('td.align-middle', m('i.fa.fa-circle.text-success')):
                 m('td.align-middle', m('.spinner-grow.spinner-grow-sm.text-danger')),
               m('td.align-middle', [
-                m('button.btn.btn-outline-dark.btn-sm.mr-2.my-1', {
+                m('button.btn.btn-outline-dark.btn-sm.mx-1.my-1.', {
+                  type: 'button',
                   onclick: event => {
                     this.onUpdateDevice(device)
                     event.stopPropagation()
                   }
                 }, m('i.fa.fa-refresh')),
-                m('button.btn.btn-outline-danger.btn-sm', {
+                m('button.btn.btn-outline-danger.btn-sm.mx-1', {
+                  type: 'button',
                   onclick: event => {
                     this.onDeleteDevice(device)
                     event.stopPropagation()
@@ -311,7 +323,7 @@ export default class DeviceList {
   }
 
   createControllerCard(controller, devices) {
-    return m('.card.mb-4.shadow', { key: 'card_' + controller }, [
+    return m('.card.mb-4.shadow', { key: 'card_' + controller, style: 'min-width: 700px' }, [
       m('.card-header', [
         m('h5', [
           controller === this.info_.serial ?

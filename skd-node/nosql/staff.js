@@ -345,8 +345,12 @@ class StaffModel {
           if (res) {
             if (res === 'ok') {
               this.token_.update(update.token_)
+              // Check data was modified
+              this.dataModified_ = Object.keys(update.data_).some(key => update.data_[key] !== this.data_[key])
+              // Replicate
               replicator.replicate('staff/update.lua', [this.uuid, this.name_search_key, update.name_search_key], [tokenCardsStr, updateStr, tokenStr])
                 .catch(err => log.error(`Error sending 'staff/update.lua' for replication: ${err.message}`))
+              // Return success
               resolve()
             } else {
               reject(new RequestError(400, res[1]))

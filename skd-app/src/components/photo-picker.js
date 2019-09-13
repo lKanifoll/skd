@@ -2,6 +2,7 @@
 import m from 'mithril'
 import ImageModel from '../models/image'
 import NoPhotoImage from '../../images/no-photo.jpg'
+import genUuid from 'uuid/v1'
 
 const WIDTH = 320
 const HEIGHT = 240
@@ -34,6 +35,8 @@ export default class PhotoPicker {
     this.onClear_ = vnode.attrs.on_clear_cb || (() => {})
 
     this.fallBackPhoto_ = vnode.attrs.photo || null
+
+    this.tracks_ = []
   }
 
   clearStatus() {
@@ -52,7 +55,7 @@ export default class PhotoPicker {
   createWebcamView() {
     return [
       m('.d-flex.justify-content-center', [
-        m('video#webcam.mb-1.ml-1.mr-1', {
+        m('video#webcam_view.mb-1.ml-1.mr-1', {
           autoplay: true,
           width: '320px',
           height: '240px',
@@ -74,6 +77,11 @@ export default class PhotoPicker {
     if (this.photo_ !== null) {
       this.showPhoto(this.photo_)
     }
+  }
+
+  onremove() {
+    this.tracks_.forEach(track => track.stop())
+    this.tracks_ = []
   }
 
   showPhoto(photo) {
@@ -143,8 +151,13 @@ export default class PhotoPicker {
     this.clearStatus()
     navigator.mediaDevices.getUserMedia({ video: true })
       .then(stream => {
-        const video = document.querySelector('video')
-        if (video) { video.srcObject = stream }
+        const video = document.getElementById('webcam_view')
+        if (video) {
+          this.tracks_ = stream.getTracks().slice(0)
+          video.srcObject = stream
+        } else {
+          stream.getTracks().forEach(track => track.stop())
+        }
       })
       .catch(_err => {
         this.error = 'Ошибка просмотра веб камеры'
@@ -164,7 +177,7 @@ export default class PhotoPicker {
   }
 
   view() {
-    return m('photo_picker.mb-4', [
+    return m('photo_picker.mb-4#' + genUuid(), [
       m('#photo_status_container'),
       m('#photo_container', [
         this.createWebcamView()

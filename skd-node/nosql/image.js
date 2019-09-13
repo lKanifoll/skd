@@ -122,7 +122,7 @@ class ImageModel {
    * Update image data
    * @param  {string} uuid       - image UUID
    * @param  {string} image_data - image encoded in Base64
-   * @return {Promise}            empty promise
+   * @return {Promise<boolean>}            promise with flag indicating if image was actually modified
    */
   static async updateData(uuid, image_data) {
     const sha = LuaLoader.getScriptSha('image/update.lua')
@@ -143,7 +143,7 @@ class ImageModel {
     // If image is the same, skip updating it
     if (oldHash === newHash) {
       log.debug(`New image data is the same as old for ${uuid}, skipping rewriting data`)
-      return
+      return false
     }
 
     if (oldPath && oldPath !== newPath) {
@@ -167,6 +167,8 @@ class ImageModel {
 
     replicator.replicate('image/update.lua', [uuid, rev_id], [newPath, newHash, image_data])
       .catch(err => log.error(`Error replicating 'image/update.lua': ${err.message}`))
+
+    return true
   }
 
   /**
@@ -288,7 +290,7 @@ class ImageModel {
     }
 
     if (Array.isArray(res) && res[0] === 'error') {
-      throw new RequestError(400, res[0])
+      throw new RequestError(400, res[1])
     }
 
     try {
