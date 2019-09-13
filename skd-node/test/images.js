@@ -27,6 +27,7 @@ describe('images', () => {
   before(done => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
+      db.hmset('staff:' + uuid, 'uuid', uuid)
       done()
     })
   })

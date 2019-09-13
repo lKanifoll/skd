@@ -36,7 +36,7 @@ const testEvent1 = {
   "uuid": "58eded3d-f58e-487f-9d8d-7d3d0db56265"
 }
 
-const testEvent3 = {
+const testEvent2 = {
   "type": "DELETE",
   "object_type": "staff",
   "object_id": "ccfa32d0-17fb-11e9-8e6c-17e0493cbd93",
@@ -47,7 +47,7 @@ const testEvent3 = {
   "uuid": "a825f996-fe73-48b9-accb-9c2f4c835340"
 }
 
-const events = [testEvent, testEvent1, testEvent3]
+const events = [testEvent, testEvent1, testEvent2]
 
 const writeEvent = event => {
   return new Promise(resolve => {
@@ -86,8 +86,8 @@ describe('audit_events', () => {
     .then(() => { done() })
   })
 
-  it('should get audit events count in time interval on /api/v1/audit_events/count?from=<unix_time>&to=<unix_time>&page_size=100 GET', done => {
-    chai.request(server).get(`/api/v1/audit_events/count?from=1547561500000&to=1547561823000&page_size=100`).end((err, res) => {
+  it('should get audit events count in time interval on /api/v1/audit_events/count?from=<unix_time>&to=<unix_time> GET', done => {
+    chai.request(server).get(`/api/v1/audit_events/count?from=1547561500000&to=1547561823000`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -100,17 +100,20 @@ describe('audit_events', () => {
   })
 
   it('should get audit events in time interval in reverse order on /api/v1/audit_events?from=<unix_time>&to=<unix_time>&page_size=1 GET', done => {
-    chai.request(server).get(`/api/v1/audit_events?from=1547561500000&to=1547561823000&limit=2&page_size=1`).end((err, res) => {
+    chai.request(server).get(`/api/v1/audit_events?from=1547561500000&to=1547561823000&page_size=1`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
       res.should.json
-      res.body.should.be.a('array')
-      res.body.length.should.equal(2)
-      res.body[0].should.be.a('object')
-      res.body[0].should.deep.equal(testEvent1)
-      res.body[1].should.be.a('object')
-      res.body[1].should.deep.equal(testEvent)
+      res.body.should.be.a('object')
+      res.body.should.have.property('cursor')
+      res.body.cursor.should.be.a('string')
+      res.body.cursor.should.be.equal(testEvent.uuid)
+      res.body.should.have.property('events')
+      res.body.events.should.be.a('array')
+      res.body.events.length.should.equal(1)
+      res.body.events[0].should.be.a('object')
+      res.body.events[0].should.deep.equal(testEvent1)
       done()
     })
   })
@@ -128,7 +131,7 @@ describe('audit_events', () => {
   })
 
   it('should delete audit event by UUID on /api/v1/audit_events/<UUID> DELETE', done => {
-    chai.request(server).delete(`/api/v1/audit_events/${testEvent3.uuid}`).end((err, res) => {
+    chai.request(server).delete(`/api/v1/audit_events/${testEvent2.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -141,7 +144,7 @@ describe('audit_events', () => {
   })
 
   it('should return not found error on /api/v1/audit_events/<deleted_event_UUID> GET', done => {
-    chai.request(server).get(`/api/v1/audit_events/${testEvent3.uuid}`).end((err, res) => {
+    chai.request(server).get(`/api/v1/audit_events/${testEvent2.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(404)
@@ -172,8 +175,10 @@ describe('audit_events', () => {
       should.exist(res)
       res.should.have.status(200)
       res.should.json
-      res.body.should.be.a('array')
-      res.body.length.should.equal(0)
+      res.body.should.be.a('object')
+      res.body.should.have.property('events')
+      res.body.events.should.be.a('array')
+      res.body.events.length.should.equal(0)
       done()
     })
   })

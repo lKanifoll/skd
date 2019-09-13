@@ -25,6 +25,7 @@ if eventsSize == 0 then return { '' } end
 
 local pageEnd = eventsSize - 1
 if eventsSize < pageSize + 1 then pageEnd = eventsSize end
+
 while pageEnd ~= 0 do
   local score = tonumber(redis.call('zscore', key, events[pageEnd]))
   if score < from then

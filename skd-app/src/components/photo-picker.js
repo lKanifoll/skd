@@ -37,6 +37,7 @@ export default class PhotoPicker {
     this.fallBackPhoto_ = vnode.attrs.photo || null
 
     this.tracks_ = []
+    this.removed_ = false
   }
 
   clearStatus() {
@@ -77,11 +78,13 @@ export default class PhotoPicker {
     if (this.photo_ !== null) {
       this.showPhoto(this.photo_)
     }
+    this.removed_ = false
   }
 
   onremove() {
     this.tracks_.forEach(track => track.stop())
     this.tracks_ = []
+    this.removed_ = true
   }
 
   showPhoto(photo) {
@@ -152,12 +155,9 @@ export default class PhotoPicker {
     navigator.mediaDevices.getUserMedia({ video: true })
       .then(stream => {
         const video = document.getElementById('webcam_view')
-        if (video) {
-          this.tracks_ = stream.getTracks().slice(0)
-          video.srcObject = stream
-        } else {
-          stream.getTracks().forEach(track => track.stop())
-        }
+        if (video) { video.srcObject = stream }
+        if (this.removed_) { stream.getTracks().forEach(track => track.stop()) }
+        else { this.tracks_ = stream.getTracks().slice(0)}
       })
       .catch(_err => {
         this.error = 'Ошибка просмотра веб камеры'

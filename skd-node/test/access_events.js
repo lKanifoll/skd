@@ -89,8 +89,8 @@ describe('access_events', () => {
     .then(() => { done() })
   })
 
-  it('should get access events count in time interval on /api/v1/access_events/count?from=<unix_time>&to=<unix_time>&page_size=100 GET', done => {
-    chai.request(server).get(`/api/v1/access_events/count?from=1547561500000&to=1547561823000&page_size=100`).end((err, res) => {
+  it('should get access events count in time interval on /api/v1/access_events/count?from=<unix_time>&to=<unix_time> GET', done => {
+    chai.request(server).get(`/api/v1/access_events/count?from=1547561500000&to=1547561823000`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -108,12 +108,13 @@ describe('access_events', () => {
       should.exist(res)
       res.should.have.status(200)
       res.should.json
-      res.body.should.be.a('array')
-      res.body.length.should.equal(2)
-      res.body[0].should.be.a('object')
-      res.body[0].should.deep.equal(testEvent1)
-      res.body[1].should.be.a('object')
-      res.body[1].should.deep.equal(testEvent)
+      res.body.should.be.a('object')
+      res.body.should.have.property('events')
+      res.body.events.length.should.equal(2)
+      res.body.events[0].should.be.a('object')
+      res.body.events[0].should.deep.equal(testEvent1)
+      res.body.events[1].should.be.a('object')
+      res.body.events[1].should.deep.equal(testEvent)
       done()
     })
   })
@@ -175,8 +176,9 @@ describe('access_events', () => {
       should.exist(res)
       res.should.have.status(200)
       res.should.json
-      res.body.should.be.a('array')
-      res.body.length.should.equal(0)
+      res.body.should.be.a('object')
+      res.body.should.have.property('events')
+      res.body.events.length.should.equal(0)
       done()
     })
   })

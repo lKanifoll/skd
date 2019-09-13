@@ -67,7 +67,7 @@ class EventModel {
           if (err) { return reject(new Error(`Error reading ${this.TYPE} events page: ${err}`)) }
 
           const events = []
-          for (let i = 1; i < res.length; ++i) {
+          for (let i = 0; i < res.length - 1; ++i) {
             events.push(res[i])
           }
           resolve({ cursor: res[res.length - 1] || '', events })
@@ -97,11 +97,13 @@ class EventModel {
   static async findByTimeInterval(from, to, pageSize, cursor) {
     if (!cursor) {
       const events = await Util.readZscoreModels(db, `${this.TYPE}_event:`, this.TYPE, from, to, pageSize + 1, this, `${this.TYPE} event`)
-      if (events.length < pageSize + 1) { return { events, cursor: '' } }
-       else {
-         events.length -= 1
-         return { events, cursor: events[events.length - 1].uuid }
-       }
+      if (events.length < pageSize + 1) {
+        return { events, cursor: '' }
+      } else {
+        cursor = events[events.length - 1].uuid
+        events.length -= 1
+        return { events, cursor }
+      }
     } else {
       return await this.readPage(from, pageSize, cursor)
     }
