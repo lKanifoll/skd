@@ -9,8 +9,10 @@ const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
 const genUuid = require('uuid/v1')
+const path = require('path')
 const EventEmitter = require('events')
-const LuaLoader = require('./lua-loader')
+const LuaLoader = require(path.join(__dirname, './lua-loader'))
+const pinger = require(path.join(__dirname, './pinger'))
 
 const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000
 
@@ -449,9 +451,11 @@ class Replicator extends EventEmitter {
             command.args = JSON.parse(command.args)
             command.controller = config.serial
             command.vpn_members = vpnMembers
-            this.sendRetry(command, results[1])
+
+            const receivers = results[1].filter(rcv => pinger.isAvailable(rcv))
+            this.sendRetry(command, receivers)
           }
-        })
+        }) // exec
       })
     })
   }

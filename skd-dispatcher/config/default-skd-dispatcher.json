@@ -3,6 +3,7 @@
   "mqtt_server": "mqtt://localhost",
   "replica_cmd": "/replica/DISPATCHER/commands",
   "replica_res": "/replica/DISPATCHER/responses",
+  "replica_ping": "/replica/DISPATCHER/ping",
   "audit_events_topic": "/events/audit",
   "access_events_topic": "/events/access",
   "hardware_events_topic": "/events/hardware",
