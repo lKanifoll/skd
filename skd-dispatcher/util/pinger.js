@@ -61,7 +61,7 @@ class Pinger {
    * Send ping
    */
   sendPing() {
-    client.publish(config.replica_ping, JSON.stringify({ type: 'PING', controller: config.serial }), { qos: 0 })
+    client.publish(config.replica_ping, JSON.stringify({ type: 'PING', controller: config.serial }), { qos: 2 })
   }
 
   /**
