@@ -15,7 +15,7 @@ const AccessEvent = require(path.join(__dirname, './access-event'))
 const models = [
   CardModel, DirectoryModel, AuthUserModel, DeviceModel,
   ScheduleModel, AccessPointModel, AccessProfileModel, StaffPropertyModel,
-  ImageModel, StaffModel
+  StaffModel, ImageModel
 ]
 const events = [AuditEvent, AccessEvent]
 
