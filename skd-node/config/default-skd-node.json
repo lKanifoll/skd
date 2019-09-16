@@ -30,6 +30,7 @@
   "mqtt_server": "mqtt://localhost",
   "replica_cmd": "/replica/REST/commands",
   "replica_res": "/replica/REST/responses",
+  "replica_ping": "/replica/REST/ping",
   "data_sync_cmd": "/replica/sync/commands",
   "data_sync_res": "/replica/sync/responses",
   "events_replica": "/replica/DISPATCHER/commands",

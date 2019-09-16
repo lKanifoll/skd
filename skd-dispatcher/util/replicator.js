@@ -8,8 +8,10 @@ const mqtt = require('mqtt')
 const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
-const LuaLoader = require('./lua-loader')
+const path = require('path')
+const LuaLoader = require(path.join(__dirname, './lua-loader'))
 const EventEmitter = require('events')
+const pinger = require(path.join(__dirname, './pinger'))
 
 const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000
 
@@ -236,9 +238,12 @@ class Replicator extends EventEmitter {
           if (err) { return log.error(`Error getting event from replication queue: ${err}`) }
           if (res === null) { return } // Event does not exit though do not need to be replicated
 
+          // Check if receivers available
+          const receivers = res[2].filter(rcv => pinger.isAvailable(rcv))
+          if (!receivers.length) { return }
+
           const timestamp = res[0]
           const event_type = res[1]
-          const receivers = res[2]
           const data = res[3]
           const event = {}
           for (let i = 0; i < data.length; i += 2) {
