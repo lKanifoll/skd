@@ -89,6 +89,7 @@ const serial = require(path.join(__dirname, 'routes/api/serial'))
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
 const ImageModel = require(path.join(__dirname, './nosql/image'))
+const DeviceModel = require(path.join(__dirname, './nosql/device'))
 const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
 const replicator = require(path.join(__dirname, './util/replicator'))
 const SwaggerGenerator = require(path.join(__dirname, './util/swagger-generator'))
@@ -224,6 +225,7 @@ async function startServer() {
 
     // Default auth user
     AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
+    DeviceModel.createDefault().catch(err => log.error(`Error creating default device: ${err.message}`))
 
     let srv
     let redirHttp

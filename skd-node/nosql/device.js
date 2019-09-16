@@ -173,6 +173,29 @@ class DeviceModel {
   }
 
   /**
+   * Create default (on-board) device with address /0
+   * @return {Promise} empty pormise
+   */
+  static createDefault() {
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('device/create-default.lua')
+      if (sha) {
+        const uuid = config.default_device_uuid
+        db.evalsha(sha, 2, uuid, config.serial, err => {
+          if (err) { return reject(new Error(`Error creating default device as ${uuid}: ${err}`)) }
+          replicator.replicate('device/create-default.lua', [uuid, config.serial], [])
+            .catch(err => log.error(`Error replicating 'device/create-default.lua': ${err.message}`))
+
+          log.info(`Successfully created default device ${uuid}`)
+          resolve()
+        })
+      } else {
+        reject(new Error(`'device/create-default.lua' script not present in db`))
+      }
+    })
+  }
+
+  /**
    * Constructs DeviceModel object
    * @param {DeviceModel.DeviceParameters} data - device parameters
    */
@@ -331,6 +354,8 @@ class DeviceModel {
    * @return {Promise} empty promise or error
    */
   delete() {
+    if (this.address === '/0') { return Promise.reject(new Error(409, `On-board device can't be deleted!`)) }
+
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('device/delete.lua')
       if (sha) {

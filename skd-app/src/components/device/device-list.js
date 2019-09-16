@@ -182,7 +182,7 @@ export default class DeviceList {
   createDeviceInput(device) {
     return m('div', [
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Имя')),
+          m('.input-group-prepend', m('span.input-group-text', 'Описание')),
           m('input.form-control', {
             type: 'text',
             id: `${device.uuid}.dev_name`,
@@ -199,10 +199,10 @@ export default class DeviceList {
           })
         ]),
         m('.input-group.mb-3', [
-          m('.input-group-prepend', m('span.input-group-text', 'Описание')),
+          m('.input-group-prepend', m('span.input-group-text', 'Модель')),
           m('input.form-control', {
             type: 'text',
-            value: device.address,
+            value: device.vendor,
             readonly: true
           })
         ]),
@@ -268,8 +268,8 @@ export default class DeviceList {
         m('tr', { onclick: () => { this.selectedDevice_ = null} }, [
           m('th', '#'),
           m('th', 'Адрес'),
-          m('th', 'Имя'),
           m('th', 'Описание'),
+          m('th', 'Модель'),
           m('th', 'Периферия'),
           m('th', 'Состояние'),
           m('th', ''),

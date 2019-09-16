@@ -30,7 +30,6 @@ params.rev_id = 0
 local subdevs = params.subdevices
 
 redis.call('rpush', 'devices_all', uuid)
-redis.call('sort', 'devices_all', 'alpha')
 
 params.subdevices = nil
 redis.call('set', 'device_search:'..KEYS[2]..':'..params.address, uuid)
