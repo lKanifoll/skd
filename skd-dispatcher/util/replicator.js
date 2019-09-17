@@ -14,6 +14,7 @@ const EventEmitter = require('events')
 const pinger = require(path.join(__dirname, './pinger'))
 
 const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000
+const MAX_REPLICATIONS = config.max_replications_sends
 
 const db = redis.createClient(config.redis_replica_queue)
 const log = intel.getLogger('DISPATCHER.REPLICA')
@@ -74,6 +75,8 @@ class Replicator extends EventEmitter {
      * @type {number}
      */
     this.timer_ = null
+
+    this.replicaCursor_ = 0
   }
 
   /**
@@ -88,6 +91,7 @@ class Replicator extends EventEmitter {
     if (!this.add_ || !this.get_ || !this.remove_) { log.error(`Error loading replication scripts!`) }
 
     this.updateVpnMembers()
+    this.replicaCursor_ = 0
 
     if (this.client_) { this.client_.end() }
     this.client_ = mqtt.connect(config.mqtt_server)
@@ -123,8 +127,8 @@ class Replicator extends EventEmitter {
       }
     })
 
-    clearInterval(this.timer_)
-    this.timer_ = setInterval(() => this.onRetryTimer(), RETRY_TIMEOUT)
+    clearTimeout(this.timer_)
+    this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
   }
 
   /**
@@ -223,44 +227,82 @@ class Replicator extends EventEmitter {
     })
   }
 
+  getRetryWindow() {
+    return new Promise((resolve, reject) => {
+      db.lrange('commands_queue', this.replicaCursor_, this.replicaCursor_ + MAX_REPLICATIONS - 1, (err, res) => {
+        if (err) { reject(new Error(`Error getting retry queue: ${err}`)) } else { resolve(res) }
+      })
+    })
+  }
+
+  getRetryData(commandId) {
+    return new Promise((resolve, reject) => {
+      db.evalsha(this.get_, 1, commandId, (err, res) => {
+        if (err) { reject(new Error(`Error getting event ${commandId} from replication queue: ${err}`)) }
+        resolve(res)
+      })
+    })
+  }
+
   /**
    * Replication command retry timer callback
    */
-  onRetryTimer() {
-    if (!this.get_) { return log.error(`Can't send replica retry: get script not loaded!`) }
+  async onRetryTimer() {
+    if (!this.get_) {
+      log.error(`Can't send replica retry: get script not loaded!`)
+      this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
+      return
+    }
 
-    db.lrange('commands_queue', 0, -1, (err, res) => {
-      if (err) { return log.error(`Error getting retry queue: ${err}`) }
+    try {
+      const ids = await this.getRetryWindow()
 
-      const ids = res
-      ids.forEach(uuid => {
-        db.evalsha(this.get_, 1, uuid, (err, res) => {
-          if (err) { return log.error(`Error getting event from replication queue: ${err}`) }
-          if (res === null) { return } // Event does not exit though do not need to be replicated
+      // Nothing to replicate
+      if (!ids.length) {
+        this.replicaCursor_ = 0
+        this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
+        return
+      }
 
-          // Check if receivers available
-          const receivers = res[2].filter(rcv => pinger.isAvailable(rcv))
-          if (!receivers.length) { return }
+      log.verbose(`Got replication window: ${this.replicaCursor_} - ${this.replicaCursor_ + MAX_REPLICATIONS - 1}, length: ${ids.length}`)
 
-          const timestamp = res[0]
-          const event_type = res[1]
-          const data = res[3]
-          const event = {}
-          for (let i = 0; i < data.length; i += 2) {
-            event[data[i]] = data[i+1]
-          }
-          const command = {
-            req_id: uuid,
-            controller: config.serial,
-            timestamp,
-            event,
-            event_type,
-            vpn_members: vpnMembers
-          }
-          this.sendRetry(command, receivers)
-        })
-      })
-    })
+      let sends = 0
+      for (let id of ids) {
+        const res = await this.getRetryData(id)
+        if (res === null) { continue } // Event does not exist though do not need to be replicated
+
+        ++this.replicaCursor_
+
+        // Check if receivers available
+        const receivers = res[2].filter(rcv => pinger.isAvailable(rcv))
+        if (!receivers.length) { continue }
+
+        const timestamp = res[0]
+        const event_type = res[1]
+        const data = res[3]
+        const event = {}
+        for (let i = 0; i < data.length; i += 2) {
+          event[data[i]] = data[i+1]
+        }
+        const command = {
+          req_id: id,
+          controller: config.serial,
+          timestamp,
+          event,
+          event_type,
+          vpn_members: vpnMembers
+        }
+        this.sendRetry(command, receivers)
+        sends += receivers.length
+
+        if (sends > MAX_REPLICATIONS) { break }
+      }
+      const timeout = sends < MAX_REPLICATIONS/2 ? 0 : RETRY_TIMEOUT
+      this.timer_ = setTimeout(() => this.onRetryTimer(), timeout)
+    } catch (err) {
+      log.error(`Replication retry error: ${err.message}`)
+      this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
+    }
   }
 
   /**

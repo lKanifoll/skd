@@ -225,7 +225,7 @@ async function startServer() {
 
     // Default auth user
     AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
-    DeviceModel.createDefault().catch(err => log.error(`Error creating default device: ${err.message}`))
+    // DeviceModel.createDefault().catch(err => log.error(`Error creating default device: ${err.message}`))
 
     let srv
     let redirHttp

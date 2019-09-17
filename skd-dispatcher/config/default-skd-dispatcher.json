@@ -22,5 +22,6 @@
     "db": 5
   },
 
-  "replication_retry_timeout_sec": 5
+  "replication_retry_timeout_sec": 5,
+  "max_replications_sends": 300
 }
