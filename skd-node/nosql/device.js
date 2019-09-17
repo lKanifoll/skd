@@ -354,8 +354,6 @@ class DeviceModel {
    * @return {Promise} empty promise or error
    */
   delete() {
-    if (this.address === '/0') { return Promise.reject(new Error(409, `On-board device can't be deleted!`)) }
-
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('device/delete.lua')
       if (sha) {

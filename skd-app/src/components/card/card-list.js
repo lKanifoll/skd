@@ -144,10 +144,7 @@ class CardList {
   onDeleteCard(card) {
     this.status_.clear()
     card.delete()
-      .then(() => {
-        this.status_.success = `Карта ${card.code} успешно удалена`
-        m.redraw()
-      })
+      .then(() => m.redraw())
       .catch(err => {
         this.status_.error = `Ошибка при удалении карты: ${err.message}`
       })

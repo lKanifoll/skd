@@ -204,7 +204,6 @@ class CardModel {
         extract: Util.extractor
       })
         .then(() => {
-          CardModel.addToLoaded(this)
           this.deleted_ = false
           resolve(this)
         })

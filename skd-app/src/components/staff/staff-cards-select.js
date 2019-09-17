@@ -133,7 +133,7 @@ export default class StaffCardsSelect {
           m('button.btn.btn-outline-danger.mr-2', { type: 'button', onclick: () => this.onToggleListen() }, m('i.fa.fa-power-off')):
           m('button.btn.btn-outline-success.mr-2', { type: 'button', onclick: () => this.onToggleListen() }, m('i.fa.fa-power-off')),
         m('select.custom-select', {
-          value: '',
+          value: this.point_ ? this.point_.uuid : '',
           oninput: m.withAttr('value', value => {
             if (!value) { return this.point_ = null }
             this.point_ = this.points_.find(point => point.uuid === value)

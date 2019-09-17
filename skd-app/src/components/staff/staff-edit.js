@@ -441,8 +441,6 @@ export default class Employee {
               on_error_cb: message => this.status_.error = message,
               on_card_add_cb: card => this.onAttachCard(card)
             }),
-            // m('.card-body', [
-            // ]),
             this.createCardsView(),
           ])
         ]),

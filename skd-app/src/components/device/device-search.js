@@ -12,8 +12,8 @@ for (let i = 1; i < 127; ++i) { addrs.push(i) }
 export default class DeviceSearch {
   constructor() {
     this.search_ = true
-    this.useIf1_ = false
-    this.useIf2_ = false
+    this.useIf1_ = true
+    this.useIf2_ = true
 
     this.if1_ = {
       start_addr: null,

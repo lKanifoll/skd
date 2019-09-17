@@ -165,10 +165,12 @@ class CardAdd {
         .then(() => {
           this.newCards_ = this.newCards_.filter(item => item.code !== card.code)
           if (!this.newCards_.length) { this.status_.success = `Все карты успешно добавлены` }
+          m.redraw()
         })
         .catch(err => {
           if (err.status === 401) { return m.route.set('/login', { redirect: '/cards/add' }) }
-          this.status_.error = `Не удалось добавить карту: ${card.code}`
+          this.status_.error = `Не удалось добавить карту ${card.code}: ${err.message}`
+          m.redraw()
         })
     })
   }
