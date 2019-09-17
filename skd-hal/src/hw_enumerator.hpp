@@ -302,7 +302,7 @@ public:
     Mqtt.OnConnectCallback = 0;
   };
 
-  void Init(size_t startAddr = 0x01, size_t stopAddr = 0x7E)
+  void Init(size_t startAddr = 0x01, size_t stopAddr = 0x7E, bool touchZeroDevice = true)
   {
     std::list<Device> localDeviceList;
 
@@ -313,6 +313,14 @@ public:
 
     if (stopAddr > 0x7F)
       stopAddr = 0x7F;
+
+    if (touchZeroDevice)
+    {
+      Device newDevice;
+      newDevice.addr = 0;
+      newDevice.delay = 10;
+      localDeviceList.push_back(newDevice);
+    }
 
     if (startAddr <= stopAddr)
     {

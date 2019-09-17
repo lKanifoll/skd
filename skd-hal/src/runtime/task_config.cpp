@@ -69,7 +69,7 @@ const char* TaskConfig::Usage() const
           HELP_STR("-r, --retries NUM             set max number of command retries [def: 2]")
           HELP_STR("-L, --max-link-errors NUM     set max number of errors for update link status [def: 3]")
           HELP_STR("-t, --bus-timeout MS          set OSDP bus timeout, ms [def: 0]")
-          HELP_STR("-b, --bus-baudrate BAUDRATE   set OSDP bus baudrate")
+          HELP_STR("-b, --bus-baudrate BAUDRATE   set OSDP bus baudrate [def: 115200]")
           HELP_STR("-T, --rw-delay-timeout MS     set OSDP read/write timeout, ms [def: 200]")
           HELP_STR("-z, --disable-zero-device     disable polling for on-board STM32")
           HELP_STR("-Z, --zero-device-poll-interval")

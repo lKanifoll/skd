@@ -83,9 +83,25 @@
             1,
             2
           ],
-          "name": "Internal OSDP Proxy Controller",
+          "name": "STR20",
           "config": {
-            "subdevices": []
+            "subdevices": [
+              {
+                "address": "/input/0",
+                "type": "input",
+                "name": "SENS 1"
+              },
+              {
+                "address": "/input/1",
+                "type": "input",
+                "name": "SENS2 1"
+              },
+              {
+                "address": "/enclosure",
+                "type": "enclosure",
+                "name": "Enclosure"
+              }
+            ]
           }
         },
         {
@@ -95,7 +111,7 @@
             1,
             2
           ],
-          "name": "OSDP-Wiegand Converter",
+          "name": "STR1-AP",
           "config": {
             "subdevices": [
               {
@@ -151,7 +167,7 @@
               {
                 "address": "/enclosure",
                 "type": "enclosure",
-                "name": "ENCLOSURE"
+                "name": "Enclosure"
               }
             ]
           },
@@ -321,7 +337,7 @@
             1,
             2
           ],
-          "name": "OSDP-Wiegand Converter (bootloader)",
+          "name": "STR1-AP (bootloader)",
           "config": {
             "subdevices": []
           }

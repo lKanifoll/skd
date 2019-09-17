@@ -167,7 +167,10 @@ int GetDeviceAddressByString(const std::string& addr)
 //-------------------------------------------------------------------------------------------------
 std::string MakeDeviceAddressString(int addr)
 {
-  return "/" + std::to_string(RootEntry::Instance()->Settings().ChannelId) + "/" + std::to_string(addr);
+  if (addr > 0)
+    return "/" + std::to_string(RootEntry::Instance()->Settings().ChannelId) + "/" + std::to_string(addr);
+  else
+    return "/0";
 }
 
 //-------------------------------------------------------------------------------------------------

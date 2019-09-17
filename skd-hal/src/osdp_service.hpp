@@ -247,15 +247,18 @@ protected:
     if (OsdpDeviceStatus.PollStatus[addr])
       return false;
 
-    auto SendReportRequest = [&](CmdType cmd) {
+    auto SendReportRequest = [&](CmdType cmd, const std::string& data = "") {
       Packet newPacket;
       newPacket.Header().ADDR = addr;
       newPacket.Header().CTRL.CRC = 1;
       newPacket += {static_cast<char>(cmd)};
+      newPacket += data;
+      newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       Actions.List.push_back(Action(newPacket));
     };
 
+    SendReportRequest(CmdType::ID, {0x00});
     SendReportRequest(CmdType::LSTAT);
     SendReportRequest(CmdType::ISTAT);
     return OsdpDeviceStatus.PollStatus[addr] = true;
