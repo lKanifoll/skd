@@ -83,7 +83,7 @@
             1,
             2
           ],
-          "name": "STR20",
+          "name": "STR20-IP",
           "config": {
             "subdevices": [
               {
@@ -94,7 +94,7 @@
               {
                 "address": "/input/1",
                 "type": "input",
-                "name": "SENS2 1"
+                "name": "SENS 2"
               },
               {
                 "address": "/enclosure",
