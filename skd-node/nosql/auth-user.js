@@ -53,6 +53,12 @@ class AuthUserModel {
   static get TYPE() { return 'auth_users' }
 
   /**
+   * Models list key in db
+   * @type {string}
+   */
+  static get LIST_KEY() { return 'auth_users_all' }
+
+  /**
    * Creates default authorization user, if there are no users in db
    * @return {Promise} empty promise
    */

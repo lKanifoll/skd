@@ -227,6 +227,10 @@ class Replicator extends EventEmitter {
     })
   }
 
+  /**
+   * Get retry queue window
+   * @return {Promise<string[]>} promise with replication commands ids from retry window
+   */
   getRetryWindow() {
     return new Promise((resolve, reject) => {
       db.lrange('commands_queue', this.replicaCursor_, this.replicaCursor_ + MAX_REPLICATIONS - 1, (err, res) => {
@@ -235,6 +239,11 @@ class Replicator extends EventEmitter {
     })
   }
 
+  /**
+   * Get retry command data
+   * @param  {string} commandId - command id (UUID)
+   * @return {Promise<string[]>}           command data
+   */
   getRetryData(commandId) {
     return new Promise((resolve, reject) => {
       db.evalsha(this.get_, 1, commandId, (err, res) => {
@@ -272,7 +281,7 @@ class Replicator extends EventEmitter {
         try {
           res = await this.getRetryData(id)
         } catch (err) {
-          log.error(`Error gettign evnt ${id} repliction data: ${err.message}, skipping retry`)
+          log.error(`Error gettign event ${id} repliction data: ${err.message}, skipping retry`)
           continue
         }
 

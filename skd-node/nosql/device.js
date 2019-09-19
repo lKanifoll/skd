@@ -130,6 +130,12 @@ class DeviceModel {
   static get TYPE() { return 'devices' }
 
   /**
+   * Models list key in db
+   * @type {string}
+   */
+  static get LIST_KEY() { return 'devices_all' }
+
+  /**
    * Get all devices
    * @return {Promise<string[]>} - devices UUIDs list
    */

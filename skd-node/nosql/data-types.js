@@ -42,6 +42,10 @@ class DataTypes {
     return DATA_MODEL_KEYS
   }
 
+  static get DATA_MODELS() {
+    return models
+  }
+
   static get EVENT_MODEL_MAP() {
     return EVENT_MODEL_MAP
   }

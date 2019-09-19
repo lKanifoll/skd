@@ -51,6 +51,12 @@ class ScheduleModel {
   static get TYPE() { return 'schedules' }
 
   /**
+   * Models list key in db
+   * @type {string}
+   */
+  static get LIST_KEY() { return 'schedules_all' }
+
+  /**
    * Get all schedules UUIDs
    * @return {Promise<string[]>} - schedules UUIDs list
    */

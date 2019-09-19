@@ -52,6 +52,12 @@ class ImageModel {
    static get TYPE() { return 'images' }
 
    /**
+    * Models list key in db
+    * @type {string}
+    */
+   static get LIST_KEY() { return 'staff_all' }
+
+   /**
     * Images files directory
     * @type {string}
     */

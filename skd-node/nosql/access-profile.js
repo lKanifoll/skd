@@ -46,6 +46,12 @@ class AccessProfileModel {
    static get TYPE() { return 'access_profiles' }
 
    /**
+    * Model list key in db
+    * @type {string}
+    */
+   static get LIST_KEY() { return 'access_profiles_all' }
+
+   /**
     * Get all access profiles UUIDs
     * @return {Promise<string[]>} - access profiles UUIDs list
     */

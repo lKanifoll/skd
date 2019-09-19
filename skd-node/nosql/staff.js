@@ -58,6 +58,12 @@ class StaffModel {
    static get TYPE() { return 'staff' }
 
    /**
+    * Models list key in db
+    * @type {string}
+    */
+   static get LIST_KEY() { return 'staff_all' }
+
+   /**
     * Get staff count
     * @return {Promise<number>} promise with staff count
     */

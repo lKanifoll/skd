@@ -84,6 +84,12 @@ class AccessPointModel {
    static get TYPE() { return 'access_points' }
 
    /**
+    * Model list key in db
+    * @type {string}
+    */
+   static get LIST_KEY() { return 'access_points_all' }
+
+   /**
     * Get all access points UUIDs
     * @return {Promise<string[]>} - access points UUIDs list
     */

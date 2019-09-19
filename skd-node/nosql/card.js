@@ -75,6 +75,12 @@ class CardModel {
   static get SEARCH_CHUNK_SIZE() { return 100 }
 
   /**
+   * Models list key in db
+   * @type {string}
+   */
+  static get LIST_KEY() { return 'cards_all' }
+
+  /**
    * Get overall cards count
    * @return {Promise<number>} promise with overall cards count
    */

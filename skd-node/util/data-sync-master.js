@@ -26,6 +26,8 @@ class DataSyncMaster {
     this.nextModel_ = 0
     this.slaveSerial_ = ''
     this.lastError_ = ''
+    this.objectsCount_ = 0
+    this.sentCount_ = 0
 
     this.timer_ = null
     this.handshakeTimer_ = null
@@ -55,6 +57,8 @@ class DataSyncMaster {
 
   get sync_end_ts() { return this.endTs_ }
 
+  get progress() { return Math.floor(this.sentCount_*100/this.objectsCount_) }
+
   start(serial) {
     if (this.stage_ !== 'STOPPED') {
       log.error(`Can't start syncing ${serial}: Busy with syncing ${this.slaveSerial_}`)
@@ -67,11 +71,14 @@ class DataSyncMaster {
     this.stage_ = 'HAND_SHAKE'
     this.slaveSerial_ = serial
     this.lastError_ = ''
+    this.sentCount_ = 0
+    this.objectsCount_ = 0
 
     this.client_ = mqtt.connect(config.mqtt_server)
     this.client_.on('error', err => log.error(`MQTT error: ${err.message}`))
     this.client_.on('connect', () => {
       log.debug(`Successfully connected to MQTT server`)
+      if (!this.client_) { return }
       this.client_.subscribe(resTopic + '/' + serial, err => {
         if (err) { log.error(`Error subscribing to ${resTopic + '/' + serial}: ${err.message}`) }
       }, { qos: 2 })
@@ -84,9 +91,19 @@ class DataSyncMaster {
       }
     })
 
-    this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
-    this.handshakeTimer_ = setInterval(() => { this.onHandshakeTimer() }, 3000)
-    this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial }), { qos: 2 })
+    this.calculateSyncObjects()
+      .then(count => {
+        log.info(`Starting syncing ${count} objects`)
+        this.objectsCount_ = count
+        this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
+        this.handshakeTimer_ = setInterval(() => { this.onHandshakeTimer() }, 3000)
+        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial }), { qos: 2 })
+      })
+      .catch(err => {
+        this.lastError_ = err.message
+        log.error(err.message)
+        this.stop()
+      })
   }
 
   stop() {
@@ -104,6 +121,7 @@ class DataSyncMaster {
     this.handshakeTimer_ = null
     this.stage_ = 'STOPPED'
     this.endTs_ = Date.now()
+    this.progress_ = 0
   }
 
   onSyncEnd() {
@@ -111,6 +129,34 @@ class DataSyncMaster {
     this.client_ = null
     this.stage_ = 'STOPPED'
     this.endTs_ = Date.now()
+    this.progress_ = 100
+  }
+
+  calculateSyncObjects() {
+    return new Promise((resolve, reject) => {
+      const multi = db.multi()
+      DataTypes.DATA_MODELS.forEach(Model => {
+        if (Model.TYPE === 'devices') {
+          multi.select(config.redis_config.db)
+          multi.llen(Model.LIST_KEY)
+          multi.select(config.redis_main.db)
+        } else {
+          multi.llen(Model.LIST_KEY)
+        }
+      })
+      multi.select(config.redis_journal.db)
+      DataTypes.EVENT_MODEL_KEYS.forEach(type => {
+        multi.zcount(type, '-inf', '+inf')
+      })
+      multi.select(config.redis_main.db)
+      multi.exec((err, res) => {
+        log.debug(`${JSON.stringify(res)}`)
+        if (err) { return reject(new Error(`Error calculating sync objects count: ${err}`)) }
+        resolve(res.reduce((acc, value) => {
+          return typeof value === 'number' ? acc + value : acc
+        }))
+      })
+    })
   }
 
   onHandshakeTimer() {
@@ -156,6 +202,9 @@ class DataSyncMaster {
           next_idx: this.nextIdx_,
           master: config.serial
         }), { qos: 2 })
+
+        this.sentCount_ += inc
+        if (this.sentCount_ > this.objectsCount_) { this.sentCount_ = this.objectsCount_ }
       })
       .catch(err => {
         this.lastError_ = `Error reading "${this.Model_.TYPE}" models list: ${err.message}`
@@ -193,6 +242,9 @@ class DataSyncMaster {
           next_idx: this.nextIdx_,
           master: config.serial
         }), { qos: 2 })
+
+        this.sentCount_ += 100
+        if (this.sentCount_ > this.objectsCount_) { this.sentCount_ = this.objectsCount_ }
       })
       .catch(err => {
         log.error(`Error reading "${this.Model_.TYPE}" events list: ${err.message}`)
@@ -223,7 +275,7 @@ class DataSyncMaster {
       this.lastError_ = `Error occured during stage "${res.stage}": ${res.error}`
       log.error(this.lastError_)
       log.error(`Sync failed`)
-      this.onSyncEnd()
+      this.stop()
       return
     }
 

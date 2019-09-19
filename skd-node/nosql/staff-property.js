@@ -81,6 +81,12 @@ class StaffPropertyModel {
   }
 
   /**
+   * Models list key in db
+   * @type {string}
+   */
+  static get LIST_KEY() { return 'staff_propeties_all' }
+
+  /**
    * Get all staff properties UUIDs
    * @return {Promise<string[]>} - staff properties UUIDs list
    */

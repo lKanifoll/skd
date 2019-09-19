@@ -13,6 +13,7 @@ export default class SystemVpn {
     // Master
     this.statusTimer_ = null
     this.masterStage_ = 'STOPPED'
+    this.masterProgress_ = 0
     this.masterError_ = ''
     this.syncSlave_ = ''
     this.lastMasterTs_ = ''
@@ -66,6 +67,7 @@ export default class SystemVpn {
       this.masterStage_ = res.stage
       this.masterError_ = res.error
       this.syncSlave_ = res.controller
+      this.masterProgress_ = res.progress
 
       if (res.controller && this.members_.find(serial => serial === res.controller) === undefined) {
         this.members_.push(res.controller)
@@ -202,7 +204,9 @@ export default class SystemVpn {
       return m('span.text-success.font-weight-bold', 'Синхронизация успешно завершена' + this.lastMasterTs_)
     }
 
-    return m('span.text-primary.font-weight-bold', 'Синхронизация: стадия ' + this.masterStage_)
+    return m('.progress', m('.progress-bar.progress-bar-striped', {
+      style: `width: ${this.masterProgress_}%`, role: 'progressbar'
+    }, `${this.masterProgress_}% синхронизировано: стадия ` + this.masterStage_))
   }
 
   createSlaveStatus() {

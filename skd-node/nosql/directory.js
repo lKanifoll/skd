@@ -43,6 +43,12 @@ class DirectoryModel {
   static get TYPE() { return 'directories' }
 
   /**
+   * Models list key in db
+   * @type {string}
+   */
+  static get LIST_KEY() { return 'directories_all' }
+
+  /**
    * Get all direcrories
    * @return {Promise<string[]>} - directories list
    */

@@ -11,6 +11,9 @@ const log = intel.getLogger('REST.API.VPN')
 const db = redis.createClient(config.redis_replica_queue)
 db.on('error', err => log.error(`Redis error: ${err}`))
 
+/**
+ * Get VPN members list
+ */
 router.get('/members', (_req, res) => {
   db.lrange('vpn_members', 0, -1, (err, results) => {
     if (err) {
@@ -24,11 +27,15 @@ router.get('/members', (_req, res) => {
   })
 })
 
+/**
+ * Get sync master status
+ */
 router.get('/master/status', (_req, res) => {
   const ret = {
     stage: dataSyncMaster.stage,
     controller: dataSyncMaster.slave_serial,
-    error: dataSyncMaster.last_error
+    error: dataSyncMaster.last_error,
+    progress: dataSyncMaster.progress
   }
   if (dataSyncMaster.sync_end_ts) {
     ret.last_sync_end_timestamp_ms = dataSyncMaster.sync_end_ts
@@ -37,6 +44,9 @@ router.get('/master/status', (_req, res) => {
   res.status(200).json(ret)
 })
 
+/**
+ * Get sync slave status
+ */
 router.get('/slave/status', (_req, res) => {
   const ret = {
     stage: dataSyncSlave.stage,
@@ -50,6 +60,10 @@ router.get('/slave/status', (_req, res) => {
   res.status(200).json(ret)
 })
 
+
+/**
+ * Start syncing with controller
+ */
 router.post('/master/sync/:serial/start', (req, res) => {
   if (req.params.serial === config.serial) {
     const message = `Synchronization makes scence only with another controller`
@@ -69,6 +83,9 @@ router.post('/master/sync/:serial/start', (req, res) => {
   res.status(200).json({ success: true, message: 'OK' })
 })
 
+/**
+ * Stop syncing with controller
+ */
 router.post('/master/sync/:serial/stop', (req, res) => {
   log.info(`Stopping sync with ${req.params.serial}`)
   dataSyncMaster.stop()
@@ -92,6 +109,9 @@ router.post('/slave/sync/stop', (_req, res) => {
   res.status(200).json({ success: true, message: 'OK' })
 })
 
+/**
+ * Delete controller from vpn members
+ */
 router.delete('/:serial', (req, res) => {
   if (dataSyncSlave.stage !== 'STOPPED' || dataSyncMaster.stage !== 'STOPPED') {
     log.error(`Can't delete vpn member during synchronization`)
