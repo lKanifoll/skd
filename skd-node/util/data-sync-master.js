@@ -85,7 +85,7 @@ class DataSyncMaster {
     })
 
     this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
-    this.handshakeTimer_ = setInterval(() => { this.onHandshakeTimer() }, 1000)
+    this.handshakeTimer_ = setInterval(() => { this.onHandshakeTimer() }, 3000)
     this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial }), { qos: 2 })
   }
 
@@ -217,11 +217,21 @@ class DataSyncMaster {
   onResponse(res) {
     log.debug(`Received ${res.stage} stage response`)
 
+    if (this.stage_ === 'STOPPED') { return } // Skip unexpected responses
+
     if (res.error) {
       this.lastError_ = `Error occured during stage "${res.stage}": ${res.error}`
       log.error(this.lastError_)
       log.error(`Sync failed`)
       this.onSyncEnd()
+      return
+    }
+
+    if (res.master !== config.serial) {
+      this.lastError_ = `Контроллер уже в процессе синхнронзации с другим контроллером (${res.master})`
+      log.error(this.lastError_)
+      log.error(`Sync failed`)
+      this.stop()
       return
     }
 
@@ -248,30 +258,30 @@ class DataSyncMaster {
         this.nextModel_ = 0
         this.startModelSync()
         this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
-        break;
+        break
       case 'DATA_SYNC':
         clearTimeout(this.timer_)
         this.onDataSyncResponse()
         this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
-        break;
+        break
       case 'DATA_SYNC_END':
         clearTimeout(this.timer_)
         this.stage_ = 'EVENTS_SYNC'
         this.nextModel_ = 0
         this.startModelSync()
         this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
-        break;
+        break
       case 'EVENTS_SYNC':
         clearTimeout(this.timer_)
         this.onEventsSyncResponse()
         this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
-       break;
+       break
       case 'SYNC_END':
         clearTimeout(this.timer_)
         this.timer_ = null
         log.info('Syncing completed')
         this.onSyncEnd()
-        break;
+        break
     }
   }
 }

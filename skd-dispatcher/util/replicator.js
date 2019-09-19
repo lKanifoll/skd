@@ -119,7 +119,7 @@ class Replicator extends EventEmitter {
           case cmdTopic:
           case retryTopic: this.onReplica(data); break;
           case resTopic: this.onResponse(data); break;
-          case vpnMembersTopic: log.debug(`Got vpn members update command!`); this.updateVpnMembers(); break;
+          case vpnMembersTopic: log.info(`Got vpn members update command!`); this.updateVpnMembers(); break;
           default: break;
         }
       } catch (err) {

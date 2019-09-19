@@ -13,19 +13,23 @@ local replica = ARGV[1] == 'r'
 
 redis.call('select', 4)
 
-redis.call('lrem', 'vpn_members', 1, serial)
+redis.call('lrem', 'vpn_members', 0, serial)
 redis.call('rpush', 'vpn_members', serial)
 
 if replica then
   local queue = redis.call('lrange', 'commands_queue', 0, -1)
   for i, v in ipairs(queue) do
-    redis.call('rpush', 'command:'..v..'receivers', serial)
+    local key = 'command:'..v..'receivers'
+    redis.call('lrem', key, 1, serial)
+    redis.call('rpush', key, serial)
   end
 
   redis.call('select', 5)
   queue = redis.call('lrange', 'commands_queue', 0, -1)
   for i, v in ipairs(queue) do
-    redis.call('rpush', 'command:'..v..'receivers', serial)
+    local key = 'command:'..v..'receivers'
+    redis.call('lrem', key, 1, serial)
+    redis.call('rpush', key, serial)
   end
 end
 

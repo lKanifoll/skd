@@ -24,14 +24,18 @@ class DataSyncSlave {
     this.timer_ = null
     this.lastError_ = ''
     this.endTs_ = 0
+    this.lastMaster_ = ''
 
     replicator.on('controllerRemovedfromVpn', serial => {
       if (this.masterSerial_ === serial) {
         this.masterSerial_ = ''
         this.lastError_ = ''
         this.endTs_ = 0
+        this.lastMaster_ = ''
       }
     })
+
+    this.init()
   }
 
   get stage() { return this.stage_ }
@@ -42,18 +46,11 @@ class DataSyncSlave {
 
   get sync_end_ts() { return this.endTs_ }
 
-  start() {
-    log.info(`Starting syncing data`)
+  init() {
+    log.info(`Initializing data sync slave`)
 
-    if (this.stage_ !== 'STOPPED') {
-      this.stop()
-    }
-
-    replicator.setIgnoreMode()
-    this.stage_ = 'WAITING_MASTER'
+    this.stage_ = 'STOPPED'
     this.masterSerial_ = ''
-    this.lastError_ = ''
-    this.timer_ = setTimeout(() => { this.onCmdTimeout() }, TIMEOUT)
 
     // Configure MQTT client
     this.client_ = mqtt.connect(config.mqtt_server)
@@ -77,11 +74,6 @@ class DataSyncSlave {
     clearTimeout(this.timer_)
     this.timer_ = null
 
-    if (this.client_) {
-      this.client_.end()
-      this.client_ = null
-    }
-
     if (this.stage_ !== 'SYNC_END' && !this.lastError_) {
       this.lastError_ = 'Синхронизация принудительно остановлена пользователем'
     }
@@ -89,10 +81,12 @@ class DataSyncSlave {
     this.endTs_ = Date.now()
 
     replicator.unsetIgnoreMode()
+    this.masterSerial_ = ''
   }
 
   onCmdTimeout() {
     this.timer_ = null
+    if (this.stage_ === 'STOPPED') { return }
     this.lastError_ = 'Истекло время ожидания мастера'
     this.stop()
   }
@@ -141,11 +135,11 @@ class DataSyncSlave {
         this.removeImages()
           .then(() => {
             log.info('Successfully deleted all data from database')
-            this.client_.publish(resTopic, JSON.stringify({ stage: 'CLEANUP' }), { qos: 2 })
+            this.client_.publish(resTopic, JSON.stringify({ stage: 'CLEANUP', master: this.masterSerial_ }), { qos: 2 })
           })
           .catch(err => {
             log.error(`Error cleaning images directory: ${err.message}`)
-            this.client_.publish(resTopic, JSON.stringify({ stage: 'CLEANUP' }), { qos: 2 })
+            this.client_.publish(resTopic, JSON.stringify({ stage: 'CLEANUP', master: this.masterSerial_ }), { qos: 2 })
           })
       }
     })
@@ -167,7 +161,7 @@ class DataSyncSlave {
         this.onError('VPN_MEMBERS', message)
       } else {
         replicator.updateVpnMembers()
-        this.client_.publish(resTopic, JSON.stringify({ stage: 'VPN_MEMBERS' }), { qos: 2 })
+        this.client_.publish(resTopic, JSON.stringify({ stage: 'VPN_MEMBERS', master: this.masterSerial_ }), { qos: 2 })
       }
     })
   }
@@ -190,7 +184,12 @@ class DataSyncSlave {
 
     Promise.all(promises)
       .then(() => {
-        this.client_.publish(resTopic, JSON.stringify({ stage: 'DATA_SYNC', next_idx: cmd.next_idx, data_type: cmd.data_type }), { qos: 2 })
+        this.client_.publish(resTopic, JSON.stringify({
+          stage: 'DATA_SYNC',
+          next_idx: cmd.next_idx,
+          data_type: cmd.data_type,
+          master: this.masterSerial_
+        }), { qos: 2 })
       })
       .catch(err => {
         log.error(`Error writing sync data to db: ${err.message}`)
@@ -212,7 +211,12 @@ class DataSyncSlave {
 
     Promise.all(promises)
       .then(() => {
-        this.client_.publish(resTopic, JSON.stringify({ stage: 'EVENTS_SYNC', next_idx: cmd.next_idx, data_type: cmd.data_type }), { qos: 2 })
+        this.client_.publish(resTopic, JSON.stringify({
+          stage: 'EVENTS_SYNC',
+          next_idx: cmd.next_idx,
+          data_type: cmd.data_type,
+          master: this.masterSerial_
+        }), { qos: 2 })
       })
       .catch(err => {
         log.error(`Error writing sync data to db: ${err.message}`)
@@ -234,12 +238,16 @@ class DataSyncSlave {
 
     switch (cmd.stage) {
       case 'HAND_SHAKE':
-        if (this.stage_ === 'WAITING_MASTER') {
+        if (this.stage_ === 'STOPPED') {
           this.stage_ = 'HAND_SHAKE'
           if (cmd.master === config.serial) {
             this.onError(this.stage_, `Trying to sync with myself! Aborting...`)
           } else {
-            this.client_.publish(resTopic, JSON.stringify({ stage: 'HAND_SHAKE' }), { qos: 2 })
+            replicator.setIgnoreMode()
+            this.lastError_ = ''
+            this.masterSerial_ = cmd.master
+            this.lastMaster_ = cmd.master
+            this.client_.publish(resTopic, JSON.stringify({ stage: 'HAND_SHAKE', master: this.masterSerial_ }), { qos: 2 })
           }
         } else {
           log.warn(`Got HAND_SHAKE during ${this.stage_} from ${cmd.master}, ignoring...`)
@@ -260,7 +268,7 @@ class DataSyncSlave {
         break;
       case 'DATA_SYNC_END':
         this.stage_ = 'DATA_SYNC_END'
-        this.client_.publish(resTopic, JSON.stringify({ stage: 'DATA_SYNC_END' }), { qos: 2 })
+        this.client_.publish(resTopic, JSON.stringify({ stage: 'DATA_SYNC_END', master: this.masterSerial_ }), { qos: 2 })
         break;
       case 'EVENTS_SYNC':
         this.stage_ = 'EVENTS_SYNC'
@@ -268,7 +276,7 @@ class DataSyncSlave {
         break;
       case 'SYNC_END':
         this.stage_ = 'SYNC_END'
-        this.client_.publish(resTopic, JSON.stringify({ stage: 'SYNC_END' }), { qos: 2 }, () => {
+        this.client_.publish(resTopic, JSON.stringify({ stage: 'SYNC_END', master: this.masterSerial_ }), { qos: 2 }, () => {
           log.info(`Successfully synced data`)
           replicator.onDevicesUpdate()
           this.stop()
@@ -280,7 +288,7 @@ class DataSyncSlave {
 
   onError(stage, message) {
     this.lastError_ = message
-    this.client_.publish(resTopic, JSON.stringify({ stage, error: message }), { qos: 2 })
+    this.client_.publish(resTopic, JSON.stringify({ stage, error: message, master: this.masterSerial_ }), { qos: 2 })
     log.error(`Sync failed, stopping`)
     this.stop()
   }

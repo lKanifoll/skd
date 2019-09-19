@@ -21,7 +21,7 @@ const menus = [
   { path: 'firmware_update', name: 'Обновление' },
   { path: 'certificate', name: 'SSL сертификаты' },
   { path: 'log', name: 'Системный журнал' },
-  { path: 'sync', name: 'Синхронизация данных' },
+  // { path: 'sync', name: 'Синхронизация данных' },
   { path: 'osdp', name: 'Настройки OSDP' }
 ]
 

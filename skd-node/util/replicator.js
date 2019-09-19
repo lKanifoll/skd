@@ -284,6 +284,7 @@ class Replicator extends EventEmitter {
     if (vpnMembers.find(ctl => ctl === serial) === undefined) {
       vpnMembers.push(serial)
       vpnMembers.sort()
+      this.client_.publish(vpnMembersTopic, JSON.stringify({ add: serial }), { qos: 2 })
     }
   }
 
@@ -303,6 +304,7 @@ class Replicator extends EventEmitter {
       vpnMembers.length = 0
       Array.prototype.push.apply(vpnMembers, update)
     }
+    this.client_.publish(vpnMembersTopic, JSON.stringify({ remove: serial }), { qos: 2 })
   }
 
   /**
@@ -446,7 +448,7 @@ class Replicator extends EventEmitter {
           if (results[0] === null) { return }
 
           const command = results[0]
-          if (Date.now() - command.timestamp >= 5000) {
+          if (Date.now() - command.timestamp >= RETRY_TIMEOUT) {
             command.keys = JSON.parse(command.keys)
             command.args = JSON.parse(command.args)
             command.controller = config.serial
