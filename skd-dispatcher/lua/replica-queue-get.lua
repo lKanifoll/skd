@@ -9,14 +9,17 @@
 --------------------------------------------------------------------------------
 
 local uuid = KEYS[1]
-local receiversKey = 'command:'..uuid..':receivers'
+local key = 'command:'..uuid
+local receiversKey = key..':receivers'
 
 redis.call('select', 5)
 
-local res = redis.call('hmget', 'command:'..uuid, 'ts', 'type')
+if redis.call('exists', key) == 0 then redis.call('lrem', 'commands_queue', 1, uuid) return nil end
+
+local res = redis.call('hmget', key, 'ts', 'type')
 
 if res[1] == nil or res[2] == nil then
-  redis.call('del', receiversKey, 'command:'..uuid)
+  redis.call('del', receiversKey, key)
   redis.call('lrem', 'commands_queue', 1, uuid)
   return nil
 end
@@ -26,7 +29,7 @@ local event = redis.call('hgetall', res[2]..'_event:'..uuid)
 
 redis.call('select', 5)
 if #event == 0 then
-  redis.call('del', receiversKey, 'command:'..uuid)
+  redis.call('del', receiversKey, key)
   redis.call('lrem', 'commands_queue', 1, uuid)
   return nil
 end

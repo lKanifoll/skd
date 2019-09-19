@@ -171,7 +171,7 @@ class Replicator extends EventEmitter {
         if (err) { return reject(new Error(`Error writing to recording queue: ${err}`)) }
 
         this.client_.publish(cmdTopic, JSON.stringify(cmd), { qos: 2 })
-        log.verbose(`Sending event replication command for ${event.uuid} at ${Date.now()}`)
+        log.verbose(`Sending event replication command for ${type} event ${event.uuid} at ${Date.now()}`)
         resolve()
       })
     })
@@ -268,7 +268,14 @@ class Replicator extends EventEmitter {
 
       let sends = 0
       for (let id of ids) {
-        const res = await this.getRetryData(id)
+        let res
+        try {
+          res = await this.getRetryData(id)
+        } catch (err) {
+          log.error(`Error gettign evnt ${id} repliction data: ${err.message}, skipping retry`)
+          continue
+        }
+
         if (res === null) { continue } // Event does not exist though do not need to be replicated
 
         ++this.replicaCursor_
