@@ -14,7 +14,11 @@ local receiversKey = key..':receivers'
 
 redis.call('select', 5)
 
-if redis.call('exists', key) == 0 then redis.call('lrem', 'commands_queue', 1, uuid) return nil end
+if redis.call('exists', key) == 0 then
+  redis.call('del', receiversKey)
+  redis.call('lrem', 'commands_queue', 1, uuid)
+  return nil
+end
 
 local res = redis.call('hmget', key, 'ts', 'type')
 

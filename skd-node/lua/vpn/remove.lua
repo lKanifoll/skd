@@ -16,7 +16,7 @@ redis.call('lrem', 'vpn_members', 1, serial)
 -- Remove controller from replication queues
 local queue = redis.call('lrange', 'commands_queue', 0, -1)
 for i, uuid in ipairs(queue) do
-  local key = 'command:'..uuid..'receivers'
+  local key = 'command:'..uuid..':receivers'
   redis.call('lrem', key, 0, serial)
   local left = redis.call('llen', key)
   if left == 0 then
@@ -28,7 +28,7 @@ end
 redis.call('select', 5)
 local queue = redis.call('lrange', 'commands_queue', 0, -1)
 for i, uuid in ipairs(queue) do
-  local key = 'command:'..uuid..'receivers'
+  local key = 'command:'..uuid..':receivers'
   redis.call('lrem', key, 0, serial)
   local left = redis.call('llen', key)
   if left == 0 then
