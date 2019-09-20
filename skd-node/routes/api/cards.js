@@ -29,7 +29,8 @@ router.get('/', (req, res) => {
 
   log.verbose(`Getting cards page ${req.query.page} of size ${req.query.page_size}`)
 
-  CardModel.readPage(req.query.page, req.query.page_size).then(cards => {
+  CardModel.readPage(req.query.page, req.query.page_size)
+    .then(cards => {
       log.debug(`Sending ${cards.length} cards`)
       res.status(200).json(cards.map(card => card.json()))
     }).catch(err => {

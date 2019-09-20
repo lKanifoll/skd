@@ -132,8 +132,8 @@ describe('staff', () => {
     })
   })
 
-  it('should search for staff by *<surname>*<name>*<second_name>* on /api/v1/staff GET with appropriate search query', done => {
-    chai.request(server).get(`/api/v1/staff/`).query({ surname: 'mocha_test' }).end((err, res) => {
+  it('should search for staff by *<surname>*<name>*<second_name>* on /api/v1/staff/search GET with appropriate search query', done => {
+    chai.request(server).get(`/api/v1/staff/search`).query({ surname: 'mocha_test' }).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -144,8 +144,8 @@ describe('staff', () => {
     })
   })
 
-  it('should search for staff by *<name>* on /api/v1/staff GET with appropriate search query', done => {
-    chai.request(server).get(`/api/v1/staff/`).query({ name: 'name' }).end((err, res) => {
+  it('should search for staff by *<name>* on /api/v1/staff/search GET with appropriate search query', done => {
+    chai.request(server).get(`/api/v1/staff/search`).query({ name: 'name' }).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -186,7 +186,7 @@ describe('staff', () => {
   })
 
   it('should get employee on /api/v1/staff GET', done => {
-    chai.request(server).get('/api/v1/staff/').end((err, res) => {
+    chai.request(server).get('/api/v1/staff').query({ page: 1, page_size: 1 }).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

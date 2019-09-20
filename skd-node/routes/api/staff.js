@@ -20,12 +20,27 @@ const sendAuditEvent = (reason, employee, user) => {
 }
 
 /**
- * Get all staff
+ * Get staff by pages
  */
 router.get('/', (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.GET')
 
-  log.debug('Getting all existing staff')
+  StaffModel.readPage(req.query.page, req.query.page_size)
+    .then(staff => {
+      res.status(200).json(staff.map(employee => employee.json()))
+    })
+    .catch(err => {
+      log.error(err.message)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Search for staff
+ */
+router.get('/search', (req, res) => {
+  const log = intel.getLogger('REST.API.STAFF.SEARCH')
+
   let promise = null
   const search = req.query
   if (search.department || search.surname || search.name || search.second_name) {
@@ -45,6 +60,10 @@ router.get('/', (req, res) => {
     })
 })
 
+
+/**
+ * Get staff count
+ */
 router.get('/count', (_req, res) => {
   const log = intel.getLogger(`REST.API.STAFF.GET.COUNT`)
   log.debug('Getting staff count')

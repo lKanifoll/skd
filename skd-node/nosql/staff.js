@@ -102,6 +102,18 @@ class StaffModel {
   }
 
   /**
+   * Read page of employees of full staff list
+   * @param  {number}  id   - page id
+   * @param  {number}  size - page size
+   * @return {Promise<StaffModel[]>}      promise with read models array
+   */
+  static async readPage(id, size) {
+    const staff = await Util.readModelsPage(db, id, size, StaffModel.LIST_KEY, 'staff:', StaffModel, 'staff')
+    await Promise.all(staff.map(employee => employee.readAccessToken()))
+    return staff
+  }
+
+  /**
    * Find employee with specified UUID from staff
    * @param  {string} uuid - employee's UUID
    * @returns {Promise<StaffModel|null>}      found employee or null
@@ -118,10 +130,12 @@ class StaffModel {
 
   /**
    * Search for staff by SNS
-   * @param {Object} options             - search parameters
-   * @param {string} options.surname     - employee surname prefix
-   * @param {string} options.name        - employee name prefix
-   * @param {string} options.second_name - employee second name prefix
+   * @param {Object} options              - search parameters
+   * @param {string} options.surname      - employee surname prefix
+   * @param {string} options.name         - employee name prefix
+   * @param {string} options.second_name  - employee second name prefix
+   * @param {number} options.cursor       - search cursor
+   * @param {page_size} options.page_size - search results page size
    * @return {Promise<StaffModel[]>}         promise with found StaffModel array or error
    */
   static async search(options) {

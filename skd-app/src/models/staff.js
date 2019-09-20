@@ -69,7 +69,7 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: '/api/v1/staff',
+        url: '/api/v1/staff/search',
         timeout: 600000,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
@@ -99,7 +99,7 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: '/api/v1/staff',
+        url: '/api/v1/staff/search',
         timeout: 600000,
         data: options,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },

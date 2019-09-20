@@ -1,0 +1,22 @@
+get:
+  description: "Returns staff list.
+                Search properties can be: name, second_name, surname.
+                In this case search will be by pattern \\\x3csurname\x3e\\\x2a\\\x3cname\x3e\\\x2a\\\x3csecond_name\x3e\\\x2a.
+                If no search parameters specified, all employees will be returned"
+  parameters:
+    $ref: '../definitions/staff.yaml#/search_parameters'
+  responses:
+    200:
+      description: Successfully returned list of staff
+      schema:
+        type: array
+        items:
+          $ref: '../definitions/staff.yaml#/staff'
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'

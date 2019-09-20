@@ -7,7 +7,7 @@
 -- KEYS[2] - id to start from
 -- KEYS[3] - data analyzation chunk size
 -- KEYS[4] - max search results count
--- Returns nil if card already exists, 'ok' on success
+-- Returns { <search_cursor>, <code>, <code>, ... }
 --------------------------------------------------------------------------------
 
 local query = KEYS[1]
@@ -16,14 +16,15 @@ local chunkSize = tonumber(KEYS[3])
 local maxSize = tonumber(KEYS[4])
 
 local found = {}
+local foundSize = 0
 local cards = redis.call('lrange', 'cards_all', start, start + chunkSize)
 
 if #cards == 0 then return cjson.encode({ 0, found }) end
 
 local cursor = start
 for i, v in ipairs(cards) do
-  if string.find(v, query) ~= nil then table.insert(found, v) end
-  if #found == maxSize then
+  if string.find(v, query) ~= nil then table.insert(found, v) foundSize = foundSize + 1 end
+  if foundSize == maxSize then
     cursor = cursor + i
     break
   end
