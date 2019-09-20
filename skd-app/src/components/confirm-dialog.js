@@ -25,15 +25,15 @@ export default class ConfirmDialog {
       return m('')
     }
 
-    return m('div', { class: 'modal fade', id: this.id_, tabindex: '-1', role: 'dialog', 'aria-hidden': 'true', 'aria-labelledby': 'modTitle' },
-      m('div', { class: 'modal-dialog modal-dialog-centered', role: 'document' },
-        m('div', { class: 'modal-content' }, [
-          m('div', { class: 'modal-header' }, [
-            m('h5', { class: 'modal-title', id: 'modTitle' }, this.question_),
+    return m('.modal.fade', { id: this.id_, tabindex: '-1', role: 'dialog', 'aria-hidden': 'true', 'aria-labelledby': this.id_ + '_modTitle' },
+      m('.modal-dialog.modal-dialog-centered', { role: 'document' },
+        m('.modal-content', [
+          m('.modal-header', [
+            m('h5.modal-title', { id: this.id_ + '_modTitle' }, this.question_),
           ]),
-          m('div', { class: 'modal-footer' }, [
-            m('button', { type: 'button', class: 'btn btn-outline-secondary', 'data-dismiss': 'modal'}, 'Отмена'),
-            m('button', { type: 'button', class: 'btn btn-outline-danger', onclick: () => { this.pass() } }, 'Да')
+          m('.modal-footer', [
+            m('button.btn.btn-outline-secondary', { type: 'button', 'data-dismiss': 'modal', 'data-target': this.id }, 'Отмена'),
+            m('button.btn.btn-outline-danger', { type: 'button', onclick: () => { this.pass() } }, 'Да')
           ])
         ])
       )

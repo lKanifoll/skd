@@ -55,7 +55,7 @@ export default class SystemSync {
       extract: Util.extractor
     })
     .catch(err => {
-      if (err.status === 401) { return m.route.set('/login')  }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' })  }
       this.status_.error = `Ошибка при запуске синхронизации: ${err.message}`
       m.redraw()
     })
@@ -69,7 +69,7 @@ export default class SystemSync {
       extract: Util.extractor
     })
     .catch(err => {
-      if (err.status === 401) { return m.route.set('/login')  }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' })  }
       this.status_.error = `Ошибка при остановке синхронизации: ${err.message}`
       m.redraw()
     })

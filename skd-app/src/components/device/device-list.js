@@ -209,7 +209,7 @@ export default class DeviceList {
         m('.card-title.my-2.font-weight-bold', 'Периферия'),
         device.subdevices.map(subdev => {
           let statusClass = 'text-secondary'
-          if (subdev.access_point) { subdev.error_status ? statusClass = 'text-dager' : statusClass = 'text-success' }
+          if (subdev.access_point) { subdev.error_status ? statusClass = 'text-danger' : statusClass = 'text-success' }
           return m('.form-row.align-items-center', [
             m('.col-auto.mb-1', m('i.fa.fa-circle', { class: subdev.error_status ? 'text-danger' : 'text-success' })),
             m('.col-lg.mb-1', [

@@ -7,12 +7,18 @@ get:
         type: object
         required:
           - stage
+          - progress
           - error
           - controller
         properties:
           stage:
             type: string
-            enum: [STOPPED, HAND_SHAKE, WAITING_MASTER, CLEANUP, DATA_SYNC, DATA_SYNC_END, EVENTS_SYNC, SYNC_END]
+            enum: [STOPPED, HAND_SHAKE, CLEANUP, DATA_SYNC, DATA_SYNC_END, EVENTS_SYNC, SYNC_END]
+          progress:
+            type: integer
+            min: 0
+            max: 100
+            description: Synchronization progress in percentage
           error:
             description: In case of error occured during last sync process, this field will contain error description
             type: string

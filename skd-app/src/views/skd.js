@@ -21,7 +21,7 @@ export default class SkdView {
         { path: 'access_points', name: 'Точки прохода' },
         { path: 'device_list', name: 'Устройства' },
         { path: 'auth_users', name: 'Профили входа' },
-        { path: 'controller_search', name: 'Управление кластером' },
+        { path: 'cluster', name: 'Управление кластером' },
       ]
     } else {
       menus = [
@@ -55,9 +55,9 @@ export default class SkdView {
         submenu = m(SystemAuthUsers)
         path = 'auth_users'
         break
-      case 'controller_search':
+      case 'cluster':
         submenu = m('div', m(SystemVpn), m('br'), m(SystemControllerSearch))
-        path = 'controller_search'
+        path = 'cluster'
         break
       default: submenu = m(AdminDirectories); path = 'directories'
     }

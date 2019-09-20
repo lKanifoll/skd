@@ -3,7 +3,6 @@ import m from 'mithril'
 import AuthService from '../../services/auth'
 import Util from '../../util'
 import Status from '../status'
-import InfoModel from '../../models/info'
 
 export default class SystemControllerSearch {
   constructor() {
@@ -49,7 +48,7 @@ export default class SystemControllerSearch {
       m.redraw()
     })
     .catch(err => {
-      if (err.status === 401) { return m.route.set('/login') }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
       this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
       m.redraw()
     })
@@ -67,7 +66,7 @@ export default class SystemControllerSearch {
       m.redraw()
     })
     .catch(err => {
-      if (err.status === 401) { return m.route.set('/login') }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
       this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       m.redraw()
     })
@@ -85,7 +84,7 @@ export default class SystemControllerSearch {
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
         m.redraw()
       })
@@ -107,7 +106,7 @@ export default class SystemControllerSearch {
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
         this.status_.error = `Ошибка при старте поиска: ${err.message}`
         this.searchStatus_ = 'STOPPED'
         m.redraw()
@@ -148,7 +147,7 @@ export default class SystemControllerSearch {
         if (element) { element.removeAttribute('disabled') }
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
         this.status_.error = `Ошибка при получение ключа VPN: ${err.message}`
         element = document.getElementById(device.address + '_add_btn')
         if (element) { element.removeAttribute('disabled') }
@@ -179,7 +178,7 @@ export default class SystemControllerSearch {
 
   view() {
     return m('.container-fluid', [
-      m('.card.shadow', [
+      m('.card.shadow', { style: 'min-width: 720px' }, [
         m('.card-header', m('h4', 'Добавление контроллеров')),
         m('.card-body', [
           m('#system_controller_search_status'),

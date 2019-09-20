@@ -5,7 +5,7 @@ post:
       name: action
       type: string
       required: true
-      enum: [start, stop]
+      enum: [stop]
   responses:
     200:
       description: Successfully started/stopped data synchronization

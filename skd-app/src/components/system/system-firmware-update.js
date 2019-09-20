@@ -127,8 +127,8 @@ export default class SystemFirmwareUpdate {
 
       m('.mt-2', [
         this.progress_ !== null ?
-          m('.progress.mb-4', m(`.progress-bar.progress-bar-striped.progress-bar-animated`,
-            { style: `width: ${this.progress_}%`, class: this.updateError_ ? 'bg-danger' : this.progress_ === 100 ? 'bg-success': '' },
+          m('.progress.mb-4', m(`.progress-bar.progress-bar-striped`,
+            { style: `width: ${this.progress_}%`, class: this.updateError_ ? 'bg-danger' : this.progress_ === 100 ? 'bg-success': 'progress-bar-animated' },
             `${this.progress_}%`)):
           m(''),
         m('.input-group.mb-2', [

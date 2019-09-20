@@ -2,6 +2,7 @@ import m from 'mithril'
 import AuthService from '../../services/auth'
 import Util from '../../util'
 import Status from '../status'
+import ConfirmDialog from '../confirm-dialog'
 import { DateTime } from 'luxon'
 
 export default class SystemVpn {
@@ -23,6 +24,9 @@ export default class SystemVpn {
     this.syncMaster_ = ''
     this.slaveError_ = ''
     this.lastSlaveTs_ = ''
+    this.slaveProgress_ = 0
+
+    this.confirmDialog_ = null
   }
 
   oncreate() {
@@ -50,7 +54,7 @@ export default class SystemVpn {
       m.redraw()
     })
     .catch(err => {
-      if (err.status === 401) { return m.route.set('/login') }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
       this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
       m.redraw()
     })
@@ -99,6 +103,7 @@ export default class SystemVpn {
       this.slaveStage_ = res.stage
       this.syncMaster_ = res.controller
       this.slaveError_ = res.error
+      this.slaveProgress_ = res.progress
 
       if (res.last_sync_end_timestamp_ms) {
         this.lastSlaveTs_ = DateTime.fromMillis(res.last_sync_end_timestamp_ms).toFormat(' dd.MM.yyyy в HH:mm:ss')
@@ -122,7 +127,7 @@ export default class SystemVpn {
       extract: Util.extractor
     })
     .catch(err => {
-      if (err.status === 401) { return m.route.set('/login')  }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' })  }
       this.status_.error = `Ошибка при запуске синхронизации: ${err.message}`
       m.redraw()
     })
@@ -138,7 +143,7 @@ export default class SystemVpn {
     .then(() => {
     })
     .catch(err => {
-      if (err.status === 401) { return m.route.set('/login') }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
       this.status_.error = `Ошибка при остановке синхронизации: ${err.message}`
       m.redraw()
     })
@@ -154,7 +159,7 @@ export default class SystemVpn {
     .then(() => {
     })
     .catch(err => {
-      if (err.status === 401) { return m.route.set('/login')  }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' })  }
       this.status_.error = `Ошибка при запуске синхронизации: ${err.message}`
       m.redraw()
     })
@@ -168,7 +173,7 @@ export default class SystemVpn {
       extract: Util.extractor
     })
     .catch(err => {
-      if (err.status === 401) { return m.route.set('/login')  }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' })  }
       this.status_.error = `Ошибка при остановке синхронизации: ${err.message}`
       m.redraw()
     })
@@ -186,7 +191,7 @@ export default class SystemVpn {
       m.redraw()
     })
     .catch(err => {
-      if (err.status === 401) { return m.route.set('/login')  }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' })  }
       this.status_.error = `Ошибка при удалении контроллера ${serial}: ${err.message}`
     })
   }
@@ -204,7 +209,7 @@ export default class SystemVpn {
       return m('span.text-success.font-weight-bold', 'Синхронизация успешно завершена' + this.lastMasterTs_)
     }
 
-    return m('.progress', m('.progress-bar.progress-bar-striped', {
+    return m('.progress', m('.progress-bar.progress-bar-striped.progress-bar-animated', {
       style: `width: ${this.masterProgress_}%`, role: 'progressbar'
     }, `${this.masterProgress_}% синхронизировано: стадия ` + this.masterStage_))
   }
@@ -221,17 +226,35 @@ export default class SystemVpn {
       return 'Синхронизация не запущена'
     }
 
-    return m('span.text-primary.font-weight-bold', 'Синхронизация: стадия ' + this.slaveStage_)
+    return m('.progress', m('.progress-bar.progress-bar-striped.progress-bar-animated', {
+      style: `width: ${this.slaveProgress_}%`, role: 'progressbar'
+    }, `${this.slaveProgress_}% синхронизировано: стадия ` + this.slaveStage_))
   }
 
   createMasterButton(serial) {
     if (this.masterStage_ === 'STOPPED' || this.syncSlave_ !== serial) {
       return m('button.btn.btn-sm.btn-outline-dark', {
-        onclick: () => { this.onMasterSyncData(serial) }
+        onclick: () => {
+          m.mount(document.getElementById('confirm_dialog'), { view: () => {
+            return m(ConfirmDialog, {
+              question: 'Все данные на контроллере ' + serial + ' будут перезаписаны. Вы уверены, что хотите продолжить?',
+              id: 'confirm_sync_' + serial,
+              on_confirm_cb: () => { this.onMasterSyncData(serial) }
+            })
+          } })
+        }
       }, 'Синхронизировать данные')
     } else {
       return m('button.btn.btn-sm.btn-outline-danger', {
-        onclick: () => { this.onMasterSyncStop(serial) }
+        onclick: () => {
+          m.mount(document.getElementById('confirm_dialog'), { view: () => {
+            return m(ConfirmDialog, {
+              question: 'Не все данные скопированы. Вы уверены, что хотите прервать синхронизацию?',
+              id: 'confirm_sync_stop_' + serial,
+              on_confirm_cb: () => { this.onMasterSyncStop(serial) }
+            })
+          } })
+        }
       }, 'Остановить синхронизацию')
     }
   }
@@ -248,7 +271,7 @@ export default class SystemVpn {
 
   view() {
     return m('.container-fluid', [
-      m('.card.shadow', [
+      m('.card.shadow', { style: 'min-width: 720px' }, [
         m('.card-header', m('h4', 'Контроллеры в кластере')),
         m('.card-body', [
           m('#system_vpn_status'),
@@ -268,7 +291,15 @@ export default class SystemVpn {
                       m('td.align-middle', this.createMasterStatus(serial)),
                       m('td.align-middle', this.createMasterButton(serial)),
                       m('td.align-middle', m('button.btn.btn-sm.btn-outline-danger', {
-                        onclick: () => { this.onDeleteFromVpn(serial) },
+                        onclick: () => {
+                          m.mount(document.getElementById('confirm_dialog'), { view: () => {
+                            return m(ConfirmDialog, {
+                              question: 'Контроллер ' + serial + ' будет удалён из кластера. Продолжить?',
+                              id: 'confirm_delete_' + serial,
+                              on_confirm_cb: () => { this.onDeleteFromVpn(serial) }
+                            })
+                          } })
+                        },
                         disabled: this.masterStage_ !== 'STOPPED' || this.slaveStage_ !== 'STOPPED'
                       }, 'Удалить из кластера'))
                     ]
@@ -277,7 +308,9 @@ export default class SystemVpn {
             ]) // tbody
           ]) // table
         ]) // card-body
-      ]) // card
+      ]), // card
+
+      m('#confirm_dialog')
     ])
   }
 }

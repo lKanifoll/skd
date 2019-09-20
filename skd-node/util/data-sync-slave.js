@@ -24,7 +24,8 @@ class DataSyncSlave {
     this.timer_ = null
     this.lastError_ = ''
     this.endTs_ = 0
-    this.lastMaster_ = ''
+    this.lastMaster_ = '',
+    this.progress_ = 0
 
     replicator.on('controllerRemovedfromVpn', serial => {
       if (this.masterSerial_ === serial) {
@@ -40,11 +41,13 @@ class DataSyncSlave {
 
   get stage() { return this.stage_ }
 
-  get master_serial() { return this.masterSerial_ }
+  get master_serial() { return this.masterSerial_ || this.lastMaster_ }
 
   get last_error() { return this.lastError_ }
 
   get sync_end_ts() { return this.endTs_ }
+
+  get progress() { return this.progress_ }
 
   init() {
     log.info(`Initializing data sync slave`)
@@ -82,6 +85,7 @@ class DataSyncSlave {
 
     replicator.unsetIgnoreMode()
     this.masterSerial_ = ''
+    this.progress_ = 0
   }
 
   onCmdTimeout() {
@@ -225,7 +229,13 @@ class DataSyncSlave {
   }
 
   onCommand(cmd) {
-    log.info(`Got ${cmd.stage} stage command`)
+    log.info(`Got ${cmd.stage} stage command with progress ${cmd.progress} from ${cmd.master}`)
+
+    // Sync stopped by user
+    if (!this.masterSerial_ && cmd.stage !== 'HAND_SHAKE') {
+      this.client_.publish(resTopic, JSON.stringify({ stage: 'STOPPED', master: cmd.master }, { qos: 2 }))
+      return
+    }
 
     // Check master is our master
     if (this.masterSerial_ && this.masterSerial_ !== cmd.master) {
@@ -235,6 +245,7 @@ class DataSyncSlave {
 
     clearTimeout(this.timer_)
     this.timer_ = setTimeout(() => { this.onCmdTimeout() }, TIMEOUT)
+    this.progress_ = cmd.progress
 
     switch (cmd.stage) {
       case 'HAND_SHAKE':
@@ -252,28 +263,28 @@ class DataSyncSlave {
         } else {
           log.warn(`Got HAND_SHAKE during ${this.stage_} from ${cmd.master}, ignoring...`)
         }
-        break;
+        break
       case 'CLEANUP':
         this.stage_ = 'CLEANUP'
         this.masterSerial_ = cmd.master
         this.onCleanDb()
-        break;
+        break
       case 'VPN_MEMBERS':
         this.stage_ = 'VPN_MEMBERS'
         this.onSetVpnMembers(cmd.vpn_members)
-        break;
+        break
       case 'DATA_SYNC':
         this.stage_ = 'DATA_SYNC'
         this.onDataSync(cmd)
-        break;
+        break
       case 'DATA_SYNC_END':
         this.stage_ = 'DATA_SYNC_END'
         this.client_.publish(resTopic, JSON.stringify({ stage: 'DATA_SYNC_END', master: this.masterSerial_ }), { qos: 2 })
-        break;
+        break
       case 'EVENTS_SYNC':
         this.stage_ = 'EVENTS_SYNC'
         this.onEventsSync(cmd)
-        break;
+        break
       case 'SYNC_END':
         this.stage_ = 'SYNC_END'
         this.client_.publish(resTopic, JSON.stringify({ stage: 'SYNC_END', master: this.masterSerial_ }), { qos: 2 }, () => {
@@ -281,7 +292,11 @@ class DataSyncSlave {
           replicator.onDevicesUpdate()
           this.stop()
         })
-        break;
+        break
+      case 'STOPPED':
+        log.warn(`Got stop command from master ${cmd.master} before sync end! Stopping on stage ${this.stage_} - ${cmd.process}% sync`)
+        this.stop()
+        break
       default: log.error(`Unexpected command: ${JSON.stringify(cmd)}`)
     }
   }

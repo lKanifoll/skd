@@ -51,7 +51,8 @@ router.get('/slave/status', (_req, res) => {
   const ret = {
     stage: dataSyncSlave.stage,
     error: dataSyncSlave.last_error,
-    controller: dataSyncSlave.master_serial
+    controller: dataSyncSlave.master_serial,
+    progress: dataSyncSlave.progress
   }
   if (dataSyncSlave.sync_end_ts) {
     ret.last_sync_end_timestamp_ms = dataSyncSlave.sync_end_ts
@@ -92,18 +93,9 @@ router.post('/master/sync/:serial/stop', (req, res) => {
   res.status(200).json({ success: true, message: 'OK' })
 })
 
-router.post('/slave/sync/start', (_req, res) => {
-  if (dataSyncSlave.stage !== 'STOPPED') {
-    log.error(`Error starting slave synchronization: already in progress`)
-    res.status(409).json({ success: false, message: 'Synchronization is already in progress' })
-    return
-  }
-
-  log.info(`Starting receiving synchronization`)
-  dataSyncSlave.start()
-  res.status(200).json({ success: true, message: 'OK' })
-})
-
+/**
+ * Stop getting synchroinzation data
+ */
 router.post('/slave/sync/stop', (_req, res) => {
   dataSyncSlave.stop()
   res.status(200).json({ success: true, message: 'OK' })

@@ -97,7 +97,7 @@ class DataSyncMaster {
         this.objectsCount_ = count
         this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
         this.handshakeTimer_ = setInterval(() => { this.onHandshakeTimer() }, 3000)
-        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial }), { qos: 2 })
+        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial, progress: 0 }), { qos: 2 })
       })
       .catch(err => {
         this.lastError_ = err.message
@@ -108,7 +108,9 @@ class DataSyncMaster {
 
   stop() {
     if (this.client_) {
-      this.client_.end()
+      const client = this.client_
+      const message = JSON.stringify({ stage: 'STOPPED', master: config.serial, progress: this.progress })
+      this.client_.publish(this.cmdTopic_, message, { qos: 2 }, () => client.end())
       this.client_ = null
     }
     if (this.stage_ !== 'STOPPED' && !this.lastError_) {
@@ -161,7 +163,7 @@ class DataSyncMaster {
 
   onHandshakeTimer() {
     log.warn(`Retrying handshake with ${this.slaveSerial_}`)
-    this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial }), { qos: 2 })
+    this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial, progress: this.progress }), { qos: 2 })
   }
 
   onResponseTimeout() {
@@ -200,7 +202,8 @@ class DataSyncMaster {
           data,
           revisions,
           next_idx: this.nextIdx_,
-          master: config.serial
+          master: config.serial,
+          progress: this.progress
         }), { qos: 2 })
 
         this.sentCount_ += inc
@@ -220,7 +223,7 @@ class DataSyncMaster {
       if (this.nextModel_ >= DataTypes.DATA_MODEL_KEYS.length - 1) {
         log.info(`All data synced, starting events sync`)
         this.stage_ = 'DATA_SYNC_END'
-        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial }), { qos: 2 })
+        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial, progress: this.progress }), { qos: 2 })
         return
       }
       ++this.nextModel_
@@ -240,7 +243,8 @@ class DataSyncMaster {
           data_type: this.Model_.TYPE,
           data,
           next_idx: this.nextIdx_,
-          master: config.serial
+          master: config.serial,
+          progress: this.progress
         }), { qos: 2 })
 
         this.sentCount_ += 100
@@ -258,7 +262,7 @@ class DataSyncMaster {
       if (this.nextModel_ >= DataTypes.EVENT_MODEL_KEYS.length - 1) {
         log.info(`All events synced`)
         this.stage_ = 'SYNC_END'
-        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial }), { qos: 2 })
+        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial, progress: this.progress }), { qos: 2 })
         return
       }
       ++this.nextModel_
@@ -292,7 +296,7 @@ class DataSyncMaster {
         clearInterval(this.handshakeTimer_)
         this.handshakeTimer_ = null
         this.stage_ = 'CLEANUP'
-        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial }), { qos: 2 })
+        this.client_.publish(this.cmdTopic_, JSON.stringify({ stage: this.stage_, master: config.serial, progress: this.progress }), { qos: 2 })
         break;
       case 'CLEANUP':
         clearTimeout(this.timer_)
@@ -301,7 +305,8 @@ class DataSyncMaster {
         this.client_.publish(this.cmdTopic_, JSON.stringify({
           stage: 'VPN_MEMBERS',
           vpn_members: replicator.vpn_members,
-          master: config.serial
+          master: config.serial,
+          progress: this.progress
         }), { qos: 2 })
         break;
       case 'VPN_MEMBERS':
@@ -333,6 +338,11 @@ class DataSyncMaster {
         this.timer_ = null
         log.info('Syncing completed')
         this.onSyncEnd()
+        break
+      case 'STOPPED':
+        this.lastError_ = 'Синхронизация принудительно остановлена'
+        log.error(`Sync stopped on slave side`)
+        this.stop()
         break
     }
   }

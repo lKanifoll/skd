@@ -60,10 +60,6 @@ export default class CardEdit {
       })
   }
 
-  createConfirmDialog() {
-
-  }
-
   view() {
     // Input fields
     const components = this.fields_.map(field => {
@@ -102,7 +98,7 @@ export default class CardEdit {
         components,
         m('br'),
         m('button.btn.btn-outline-dark', { type: 'submit' }, 'Сохранить'),
-        m('button.btn.btn-outline-danger.float-right', { 'data-toggle': 'modal', 'data-target': '#delBtn',
+        m('button.btn.btn-outline-danger.float-right', { type: 'button', 'data-toggle': 'modal', 'data-target': '#delBtn',
         onclick: () => {
           this.deleteDialog_ = m(ConfirmDialog, {
             id: 'delBtn',
