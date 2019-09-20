@@ -83,7 +83,7 @@ export default class DeviceSearch {
                   m('tr', { onclick: () => { this.selectedRow_ = null } }, [
                     m('th', '#'),
                     m('th', 'Адрес'),
-                    m('th', 'Описание'),
+                    m('th', 'Модель'),
                     m('th', 'Периферия'),
                     m('th', 'Добавить')
                   ])
@@ -409,10 +409,10 @@ export default class DeviceSearch {
   createDeviceForm(device, added) {
     return [ m('fieldset', { disabled: this.search_ || added }, [
       m('.input-group', [
-        m('.input-group-prepend.mb-1', m('.input-group-text', 'Имя')),
+        m('.input-group-prepend.mb-1', m('.input-group-text', 'Описание')),
         m('input.form-control', {
           type: 'text',
-          placeholder: 'Введите имя',
+          placeholder: 'Введите описание',
           value: device.name,
           oninput: m.withAttr('value', value => { device.name = value })
         })
@@ -426,7 +426,7 @@ export default class DeviceSearch {
         })
       ]),
       m('.input-group', [
-        m('.input-group-prepend.mb-2', m('.input-group-text', 'Описание')),
+        m('.input-group-prepend.mb-2', m('.input-group-text', 'Модель')),
         m('input.form-control', {
           type: 'text',
           value: device.vendor,
