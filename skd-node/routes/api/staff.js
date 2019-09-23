@@ -41,21 +41,13 @@ router.get('/', (req, res) => {
 router.get('/search', (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.SEARCH')
 
-  let promise = null
-  const search = req.query
-  if (search.department || search.surname || search.name || search.second_name) {
-    log.debug(`Searching for staff by query: ${JSON.stringify(search)}`)
-    promise = StaffModel.search(search)
-  } else {
-    promise = StaffModel.readAll()
-  }
-
-  promise
-    .then(staff => {
-      log.debug(`Sending ${staff.length} employees`)
-      res.status(200).json(staff.map(employee => { return employee.json() }))
+  StaffModel.search(req.query)
+    .then(search => {
+      log.debug(`Found ${search.staff.length} employees`)
+      search.staff = search.staff.map(employee => employee.json())
+      res.status(200).json(search)
     }).catch(err => {
-      log.error(`Error processing request: ${err.message}`)
+      log.error(`Error searching for staff: ${err.message}`)
       res.status(500).json({ success: false, message: err.message })
     })
 })

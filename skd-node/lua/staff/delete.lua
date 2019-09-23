@@ -3,7 +3,6 @@
 --------------------------------------------------------------------------------
 -- Deletes specified employee. All KEYS and ARGV are strings
 -- KEYS[1] - employee UUID
--- KEYS[2] - SNS search key
 -- Returns 'ok' or nil if employee does not exist
 --------------------------------------------------------------------------------
 
@@ -38,6 +37,6 @@ for i, v in ipairs(redis.call('lrange', 'auth_users_all', 0, -1)) do
 end
 
 redis.call('lrem', 'staff_all', 1, uuid)
-redis.call('del', staffKey, tokenKey, KEYS[2], 'image:'..uuid, tokenKey..':apb')
+redis.call('del', staffKey, tokenKey, 'image:'..uuid, tokenKey..':apb')
 
 return 'ok'

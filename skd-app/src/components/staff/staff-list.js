@@ -5,30 +5,46 @@ import AccessProfileModel from '../../models/access-profile'
 import StaffPropertiesModel from '../../models/staff-property'
 import Status from '../status'
 
+const MAX_PAGES = 7
+
 class StaffList {
   constructor() {
-    this.staff_ = StaffModel.getLoaded()
     this.profiles_ = []
-    this.search_ = { surname: '', name: '', second_name: '' }
+    this.search_ = ''
     this.allChecked_ = false
     this.tableProps_ = []
     this.status_ = new Status()
+    this.staff_ = []
+    this.searchMode_ = false
+
+    this.pages_ = []
+    this.prev_ = []
+    this.next_ = []
+    this.page_ = 1
+    this.pagesCount_ = 1
+    this.staffCount_ = 0
+    this.loading_ = false
   }
 
-  set searching(searching) {
-    const button = document.getElementById('search_button')
-    if (searching) {
-      button.setAttribute('disabled', 'disabled')
-      m.render(button, m('span.spinner-grow.spinner-grow-sm', { role: 'status' }))
-    } else {
-      button.removeAttribute('disabled')
-      m.render(button, m('i.fa.fa-search'))
-    }
-  }
+  // set searching(searching) {
+  //   const button = document.getElementById('search_button')
+  //   if (searching) {
+  //     button.setAttribute('disabled', 'disabled')
+  //     m.render(button, m('span.spinner-grow.spinner-grow-sm', { role: 'status' }))
+  //   } else {
+  //     button.removeAttribute('disabled')
+  //     m.render(button, m('i.fa.fa-search'))
+  //   }
+  // }
 
   oncreate() {
     m.mount(document.getElementById('staff_list_status'), this.status_)
-    document.getElementById('surname').focus()
+    document.getElementById('fio_search_input').focus()
+
+    // Get previos watched page
+    const page = sessionStorage.getItem('staff_list_page')
+    if (page) { this.page_ = parseInt(page, 10) }
+    else { this.page_ = 1 }
 
     AccessProfileModel.loadAll()
       .then(profiles => {
@@ -37,6 +53,10 @@ class StaffList {
       })
       .then(props => {
         this.tableProps_ = props.filter(prop => prop.show_in_search && !prop.default)
+        return this.loadStaffCount()
+      })
+      .then(() => {
+        this.loadStaff(this.page_)
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -44,31 +64,111 @@ class StaffList {
       })
   }
 
-  onStartSearch() {
-    this.status_.clear()
+  async loadStaffCount() {
+    const count = await StaffModel.count()
+    this.staffCount_ = count
+    this.pagesCount_ = Math.ceil(this.staffCount_/StaffModel.PAGE_SIZE)
+    if (this.page_ > this.pagesCount_) { this.page_ = this.pagesCount_ }
+    m.redraw()
+  }
 
+  async loadStaff(page = 1) {
+    if (this.search_) { return this.onSearch() }
+
+    if (this.pages_[page]) { return }
+    try {
+      this.loading_ = true
+      this.status_.clear()
+      await this.loadStaffCount()
+
+      this.pages_[page] = await StaffModel.loadPage(page)
+
+      this.loading_ = false
+      m.redraw()
+    } catch (err) {
+      if (err.status === 401) { return m.route.set('/login') }
+      this.status_.error = `Не удалось загрузить данные: ${err.message}`
+      this.loading_ = false
+      this.pages_[page] = []
+      m.redraw()
+    }
+  }
+
+  onFirstPage() {
+    this.page_ = 1
+    this.onPageSelected(this.page_)
+  }
+
+  onLastPage() {
+    this.page_ = this.pagesCount_
+    this.onPageSelected(this.page_)
+  }
+
+  onPrevPage() {
+    if (this.page_ <= 1) { return }
+    --this.page_
+    this.onPageSelected(this.page_)
+  }
+
+  onNextPage() {
+    if (this.page_ >= this.pagesCount_) { return }
+    ++this.page_
+    this.onPageSelected(this.page_)
+  }
+
+  async onPageSelected(page) {
+    this.page_ = page
+    await this.loadStaff(page)
+    this.staff_ = this.pages_[this.page_].slice(0)
+    this.prev_ = []
+    this.next_ = []
+    if (page > 1) {
+      await this.loadStaff(this.page_ - 1)
+      this.prev_ = this.pages_[this.page_ - 1].slice(0)
+    }
+    if (page < this.pagesCount_) {
+      await this.loadStaff(this.page_ + 1)
+      this.next_ = this.pages_[this.page_ + 1].slice(0)
+    }
+    this.pageOffset_ = 0
+    this.startIdx_ = (this.page_ - 1)*StaffModel.PAGE_SIZE + 1
+    m.redraw()
+  }
+
+  async onStartSearch() {
+    this.status_.clear()
     this.staff_ = []
-    this.searching = true
-    let search = {}
-    search = {
-      surname: this.search_.surname,
-      name: this.search_.name,
-      second_name: this.search_.second_name
+    this.pages_ = []
+    this.page_ = 1
+
+    if (!this.search_) {
+      await this.loadStaff(1)
+      this.staff_ = this.pages_[1].slice(0)
+      return
     }
 
-    StaffModel.search(search)
-      .then(staff => {
-        this.staff_ = staff
-        if (staff.length === 0) {
-          this.success = "Ничего не найдено"
-        }
-        this.searching = false
-      }).catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Ошибка поиска: ${err.message}`
-        this.staff_ = []
-        this.searching = false
-      })
+    this.loading_ = true
+    const [surname, name] = this.search_.split(' ')
+    const search = {
+      surname: surname,
+      name: name
+    }
+
+    try {
+      const res = await StaffModel.search(search)
+      this.staff_ = res.staff
+      this.staffCount_ = res.count
+      this.pagesCount_ = Math.ceil(res.count/StaffModel.PAGE_SIZE)
+    } catch {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
+      this.status_.error = `Ошибка поиска: ${err.message}`
+    }
+
+    this.loading_ = false
+  }
+
+  onSearch(page) {
+
   }
 
   getProfileName(profileUuid) {
@@ -91,7 +191,6 @@ class StaffList {
     .then(() => {
       this.success = `Все отмеченные пользователи успешно удалены`
     })
-    this.staff_ = StaffModel.getLoaded()
   }
 
   createStaffTable() {
@@ -138,55 +237,100 @@ class StaffList {
     ])
   }
 
-  createSnsSearch() {
-    return [
-      m('.col-auto', [
-        m('label', { for: 'surname', class: 'sr-only' }, 'Фамилия'),
-        m('input.form-control.mb-2', {
-          type: 'search',
-          id: 'surname',
-          placeholder: 'Фамилия',
-          autofocus: true,
-          value: this.search_.surname,
-          oninput: m.withAttr('value', value => { this.search_.surname = value })
-        })
-      ]),
-      m('.col-auto', [
-        m('label', { for: 'name', class: 'sr-only' }, 'Имя'),
-        m('input.form-control.mb-2', {
-          type: 'search',
-          id: 'name',
-          placeholder: 'Имя',
-          value: this.search_.name,
-          oninput: m.withAttr('value', value => { this.search_.name = value })
-        })
-      ]),
-      m('.col-auto', [
-        m('label', { for: 'second_name', class: 'sr-only' }, 'Отчество'),
-        m('input.form-control.mb-2', {
-          type: 'search',
-          placeholder: 'Отчество',
-          value: this.search_.second_name,
-          oninput: m.withAttr('value', value => { this.search_.second_name = value })
-        })
-      ]),
-      // Search button
-      m('.col-auto', m('button.btn.btn-outline-success.mb-2', {
-        type: 'submit',
-        id: 'search_button',
-      }, m('i.fa.fa-search')))
-    ]
-  }
-
   view() {
+    const pages = []
+    if (this.pagesCount_ <= MAX_PAGES) {
+      for (let i = 0; i < this.pagesCount_; ++i) {
+        pages.push(i + 1)
+      }
+    } else {
+      if (this.page_ <= (MAX_PAGES-1)/2) {
+        for (let i = 0; i < MAX_PAGES; ++i) {
+          pages.push(i + 1)
+        }
+      } else if (this.page_ >= this.pagesCount_ - (MAX_PAGES-1)/2) {
+        for (let i = 0; i < MAX_PAGES; ++i) {
+          pages.push(i + this.pagesCount_ - MAX_PAGES + 1)
+        }
+      } else {
+        for (let i = 0; i < MAX_PAGES; ++i) {
+          pages.push(i + this.page_ - (MAX_PAGES-1)/2)
+        }
+      }
+    }
+
     return m('staff_list', [
       m('#staff_list_status'),
+
       // Staff search form
       m('.navbar.bg-light.mb-4', [
-        m('form.form-row.mt-2', {
-          onsubmit: event => { event.preventDefault(); this.onStartSearch(); return false }
-        }, this.createSnsSearch())
+        m('form.form-row.mt-2.flex-grow-1', {
+          onsubmit: event => { event.preventDefault(); this.onStartSearch() }
+        }, [
+          m('.col-md-5',[
+            m('input.form-control#fio_search_input.flex-grow-1.mb-2', {
+              type: 'search',
+              value: this.search,
+              placeholder: 'Поиск по фамилии и/или имени',
+              oninput: m.withAttr('value', value => this.search_ = value)
+            })
+          ]),
+
+          // Search button
+          m('.col-sm-7', [
+            this.loading_ ?
+              m('button.btn.btn-outline-success.mb-2', {
+                type: 'submit',
+                id: 'search_button',
+              }, m('.spinner-grow.spinner-grow-sm')):
+              m('button.btn.btn-outline-success.mb-2', {
+                type: 'submit',
+                id: 'search_button',
+              }, m('i.fa.fa-search'))
+          ])
+        ])
       ]),
+
+      // Pagination
+      m('nav', [
+        m('div', [
+          m('ul.pagination.justify-content-center', [
+            m('li.page-item', { class: this.page_ === 1 ? 'disabled' : '' }, m('a.page-link', {
+              href: '#',
+              disabled: this.page_ === 1,
+              onclick: event => { event.preventDefault(); this.onFirstPage() }
+            }, m('i.fa.fa-angle-double-left'))),
+            m('li.page-item', { class: this.page_ === 1 ? 'disabled' : '' }, m('a.page-link', {
+              href: '#',
+              disabled: this.page_ === 1,
+              onclick: event => { event.preventDefault(); this.onPrevPage() }
+            }, m('i.fa.fa-angle-left'))),
+            pages.map(page => {
+              let cls = ''
+              if (page === this.page_ ||
+                (this.pageOffset_ < 0 && page === this.page_ - 1 && !this.loading_) ||
+                (this.pageOffset_ > 0 && page === this.page_ + 1 && !this.loading_)) {
+                  cls = 'active'
+              }
+              if (this.searchMode_ && !this.pages_[page]) { cls += ' disabled' }
+              return m('li.page-item', { class: cls }, m('a.page-link', {
+                href: '#',
+                onclick: event => { event.preventDefault(); this.onPageSelected(page) }
+              }, page))
+            }),
+            m('li.page-item', { class: this.page_ === this.pagesCount_ ? 'disabled' : '' }, m('a.page-link', {
+              href: '#',
+              onclick: event => { event.preventDefault(); this.onNextPage() }
+            }, m('i.fa.fa-angle-right'))),
+            this.searchMode_ && this.pages_.length <= this.pagesCount_ ? null :
+              m('li.page-item', { class: this.page_ === this.pagesCount_ ? 'disabled' : '' }, m('a.page-link', {
+                href: '#',
+                onclick: event => { event.preventDefault(); this.onLastPage() }
+              }, m('i.fa.fa-angle-double-right')))
+          ]), //ul
+        ])
+      ]), // nav
+
       // Found staff table
       this.createStaffTable()
     ])

@@ -2,6 +2,7 @@
 import m from 'mithril'
 import ImageModel from '../models/image'
 import NoPhotoImage from '../../images/no-photo.jpg'
+import AccessEventModel from '../models/access-event'
 
 export default class EventCard {
   constructor(vnode) {
@@ -56,7 +57,11 @@ export default class EventCard {
 
   loadData() {
     if (!this.event_ || !this.event_.user_uuid) {
-      this.imageNode_ = null
+      if (this.event_ instanceof AccessEventModel) {
+        this.imageNode_ = m('img.card-img', { src: NoPhotoImage })
+      } else {        
+        this.imageNode_ = null
+      }
       return
     }
 

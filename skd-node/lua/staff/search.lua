@@ -5,31 +5,39 @@
 -- Expects all parameters as strings
 -- KEYS[1] - surname search query
 -- KEYS[2] - name search query
--- KEYS[3] - second name search query
--- KEYS[4] - id to start from
--- KEYS[5] - data analyzation chunk size
--- KEYS[6] - max search results count
+-- KEYS[3] - id to start from
+-- KEYS[4] - data analyzation chunk size
+-- KEYS[5] - max search results count
 -- Returns { <search_cursor>, <uuid>, <uuid>, ... }
 --------------------------------------------------------------------------------
 
-local name = KEYS[1]
-local surname = KEYS[2]
-local secondName = KEYS[3]
-local start = tonumber(KEYS[4])
-local chunkSize = tonumber(KEYS[5])
-local maxSize = tonumber(KEYS[6])
+local surnameQuery = KEYS[1]
+local nameQuery = KEYS[2]
+local start = tonumber(KEYS[3])
+local chunkSize = tonumber(KEYS[4])
+local maxSize = tonumber(KEYS[5])
 
 local found = {}
-local staff = redis.call('lrange', 'cards_all', start, start + chunkSize)
+local staff = redis.call('lrange', 'staff_all', start, start + chunkSize)
 
-if #staff == 0 then return cjson.encode({ 0, found }) end
+if #staff == 0 then return { 0 } end
+
+local function checkSurnameOrName(surname, name)
+  return string.find(surname, surnameQuery) ~= nil or string.find(name, surnameQuery) ~= nil
+end
+
+local function checkSurnameAndName(surname, name)
+  return string.find(surname, surnameQuery) ~= nil and string.find(name, nameQuery) ~= nil
+end
+
+local checkFn
+if nameQuery ~= '' and nameQuery ~= nil then checkFn = checkSurnameAndName else checkFn = checkSurnameOrName end
 
 local cursor = start
+local foundSize = 0
 for i, v in ipairs(staff) do
-  local key = 'staff:'..v
-
-  local e = redis.call('hmget', key, 'surname', 'name', 'second_name' )
-  if string.find(e[1]..'_'..e[2]..'_'..e[3], name) ~= nil then
+  local e = redis.call('hmget', 'staff:'..v, 'surname', 'name')
+  if checkFn(e[1], e[2]) then
     table.insert(found, v)
     foundSize = foundSize + 1
   end
@@ -40,8 +48,8 @@ for i, v in ipairs(staff) do
   end
 end
 
-if cursor == start then cursor = cursor + #cards end
+if cursor == start then cursor = cursor + #staff end
 
-if cursor >= redis.call('llen', 'cards_all') then cursor = 0 end
+if cursor >= redis.call('llen', 'staff_all') then cursor = 0 end
 
-return { 0, unpack(found) }
+return { cursor, unpack(found) }

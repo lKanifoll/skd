@@ -276,6 +276,7 @@ class Replicator extends EventEmitter {
       log.verbose(`Got replication window: ${this.replicaCursor_} - ${this.replicaCursor_ + MAX_REPLICATIONS - 1}, length: ${ids.length}`)
 
       let sends = 0
+      const now = Date.now()
       for (let id of ids) {
         let res
         try {
@@ -285,7 +286,8 @@ class Replicator extends EventEmitter {
           continue
         }
 
-        if (res === null) { continue } // Event does not exist though do not need to be replicated
+        // Event does not need to be resent if it does not exist or too recent
+        if (res === null || (now - parseInt(res[0], 10) < RETRY_TIMEOUT)) { continue }
 
         ++this.replicaCursor_
 

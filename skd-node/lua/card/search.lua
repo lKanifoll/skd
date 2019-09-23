@@ -19,7 +19,7 @@ local found = {}
 local foundSize = 0
 local cards = redis.call('lrange', 'cards_all', start, start + chunkSize)
 
-if #cards == 0 then return cjson.encode({ 0, found }) end
+if #cards == 0 then return { 0, unpack(found) } end
 
 local cursor = start
 for i, v in ipairs(cards) do

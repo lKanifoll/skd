@@ -4,7 +4,6 @@
 -- Checks employee for existance and if it does not exist - creates new
 -- Expects all KEYS and ARGS as strings
 -- KEYS[1] - employee UUID
--- KEYS[2] - employee SNS search key
 -- ARGV[1] - employee data as JSON string
 -- ARGV[2] - token data as JSON string
 -- Returns nil if employee already exists, 'ok' if operation succeeded,
@@ -56,9 +55,5 @@ end
 redis.call('rpush', 'staff_all', uuid)
 redis.call('hmset', staffKey, unpack(staffArgs))
 redis.call('hmset', tokenKey, unpack(tokenArgs))
-
--- Create search keys to use for scan
-local nameSearchKey = KEYS[2]
-redis.call('set', nameSearchKey, uuid)
 
 return 'ok'

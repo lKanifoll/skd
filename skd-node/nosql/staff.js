@@ -64,6 +64,12 @@ class StaffModel {
    static get LIST_KEY() { return 'staff_all' }
 
    /**
+    * Search read buffer size
+    * @type {number}
+    */
+   static get SEARCH_CHUNK_SIZE() { return 100 }
+
+   /**
     * Get staff count
     * @return {Promise<number>} promise with staff count
     */
@@ -133,57 +139,75 @@ class StaffModel {
    * @param {Object} options              - search parameters
    * @param {string} options.surname      - employee surname prefix
    * @param {string} options.name         - employee name prefix
-   * @param {string} options.second_name  - employee second name prefix
-   * @param {number} options.cursor       - search cursor
+   * @param {number} [options.cursor]     - search cursor
    * @param {page_size} options.page_size - search results page size
    * @return {Promise<StaffModel[]>}         promise with found StaffModel array or error
    */
   static async search(options) {
-    let match = ''
-    const staff = []
+    options.name = options.name || ''
 
-    // Setup scan match pattern
-    let surname = '', name = '', secondName = ''
-    if (options.surname) {
-      surname = options.surname.toLocaleLowerCase()
-    }
-    if (options.name) {
-      name = options.name.toLocaleLowerCase()
-    }
-    if (options.second_name) {
-      secondName = options.second_name.toLocaleLowerCase()
-    }
-    match = `staff_sns_*${surname}*_*${name}*_*${secondName}*_*`
+    if (options.cursor === undefined) {
+      //First search with counting all results
+      const sha = LuaLoader.getScriptSha('staff/search-count.lua')
+      if (!sha) { throw new Error(`'staff/search-count.lua' script is not present in db`) }
 
-    const search = await new Promise((resolve, reject) => {
-      // Scan with pattern
-      Util.scan(db, '0', match, staff, (err, res) => {
-        if (err) {
-          reject(new Error(`Error scanning db: ${err}`))
-        } else {
+      let start = 0
+      let cursor = 0
+      let count = 0
+      const found = []
+      for (;;) {
+        const ret = await new Promise((resolve, reject) => {
+          db.evalsha(sha, 5, options.surname, options.name, start, StaffModel.SEARCH_CHUNK_SIZE, options.page_size - found.length, (err, res) => {
+            if (err) { return reject(new Error(`Error executing counting script: ${err}`)) }
+            resolve(res)
+          })
+        })
+
+        start = ret[0]
+        if (start === 0) { break } // no staff left to count
+
+        count += ret[1]
+        if (ret[2] !== 0)  { cursor = ret[2] }
+
+        for (let i = 3; i < ret.length; ++i) {
+          found.push(ret[i])
+        }
+      }
+
+      log.verbose(`Search by "${options.surname} ${options.name}" count: ${count}, first results count: ${found.length}`)
+
+      return {
+        count,
+        cursor: count == found.length ? 0 : cursor,
+        staff: found.length ? await StaffModel.readList(found) : []
+      }
+    }
+
+    // Next search results
+    const sha = LuaLoader.getScriptSha('staff/search.lua')
+    if (!sha) { throw new Error(`'staff/search.lua' script is not present in db`) }
+
+    const found = []
+    for(;;) {
+      const ret = await new Promise((resolve, reject) => {
+        db.evalsha(sha, 5, options.surname, options.name, options.cursor, StaffModel.SEARCH_CHUNK_SIZE, options.page_size - found.length, (err, res) => {
+          if (err) { return reject(new Error(`Error executing staff search script: ${err}`)) }
           resolve(res)
-        }
+        })
       })
-    })
 
-    const multi = db.multi()
-    search.forEach(found => {
-      multi.get(found, err => {
-        if (err) { log.error(`Error getting search key-value: ${err}`)}
-      })
-    })
+      options.cursor = ret[0]
+      for (let i = 1; i < ret.length; ++i) {
+        found.push(ret[i])
+      }
 
-    const uuids = await new Promise((resolve, reject) => {
-      multi.exec((err, result) => {
-        if (err) {
-          reject(new Error(`Error getting search uuids: ${err}`))
-        } else {
-          resolve(result)
-        }
-      })
-    })
+      if (options.cursor === 0 || found.length === options.page_size) { break }
+    }
 
-    return StaffModel.readStaffData(uuids.map(uuid => { return `staff:${uuid}`}))
+    return {
+      cursor: options.cursor,
+      staff: found.length ? await StaffModel.readStaffData(found.map(uuid => `staff:${uuid}`)) : []
+    }
   }
 
   /**
@@ -281,8 +305,6 @@ class StaffModel {
   get name() { return this.data_.name }
   /** @type {string} */
   get full_name() { return `${this.data_.surname} ${this.data_.name} ${this.data_.second_name}` }
-  /** @type {string} */
-  get name_search_key() { return `staff_sns_${this.data_.surname.toLocaleLowerCase()}_${this.data_.name.toLocaleLowerCase()}_${this.data_.second_name.toLocaleLowerCase()}_${this.uuid}` }
   /** @type {boolean} */
   get data_modified() { return this.dataModified_ }
   /** @type {boolean} */
@@ -305,12 +327,11 @@ class StaffModel {
       if (sha) {
         const dataStr = JSON.stringify(this.data_)
         const tokenStr = JSON.stringify(this.token_.json())
-        db.evalsha(sha, 2, this.uuid, this.name_search_key,
-                        dataStr, tokenStr, (err, res) => {
+        db.evalsha(sha, 1, this.uuid, dataStr, tokenStr, (err, res) => {
           if (err) { reject(new Error(`Error creating employee ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
-              replicator.replicate('staff/create.lua', [this.uuid, this.name_search_key], [dataStr, tokenStr])
+              replicator.replicate('staff/create.lua', [this.uuid], [dataStr, tokenStr])
                 .catch(err => log.error(`Error sending 'staff/create.lua' command for replication: ${err.message}`))
               resolve()
             } else {
@@ -358,9 +379,7 @@ class StaffModel {
         const tokenStr = JSON.stringify(update.token_.json())
         const updateStr = JSON.stringify(update.data_)
 
-        db.evalsha(sha, 3, this.uuid, this.name_search_key,
-                        update.name_search_key, tokenCardsStr,
-                        updateStr, tokenStr, (err, res) => {
+        db.evalsha(sha, 1, this.uuid, tokenCardsStr, updateStr, tokenStr, (err, res) => {
           if (err) { reject(new Error(`Error updating employee ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
@@ -368,7 +387,7 @@ class StaffModel {
               // Check data was modified
               this.dataModified_ = Object.keys(update.data_).some(key => update.data_[key] !== this.data_[key])
               // Replicate
-              replicator.replicate('staff/update.lua', [this.uuid, this.name_search_key, update.name_search_key], [tokenCardsStr, updateStr, tokenStr])
+              replicator.replicate('staff/update.lua', [this.uuid], [tokenCardsStr, updateStr, tokenStr])
                 .catch(err => log.error(`Error sending 'staff/update.lua' for replication: ${err.message}`))
               // Return success
               resolve()
@@ -393,10 +412,10 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff/delete.lua')
       if (sha) {
-        db.evalsha(sha, 2, this.uuid, this.name_search_key, (err, res) => {
+        db.evalsha(sha, 1, this.uuid, (err, res) => {
           if (err) { reject(new Error(`Error deleting employee ${this.uuid}: ${err}`)); return }
           if (res) {
-            replicator.replicate('staff/delete.lua', [this.uuid, this.name_search_key], [])
+            replicator.replicate('staff/delete.lua', [this.uuid], [])
               .catch(err => log.error(`Error sending 'staff/delete.lua' command for replication: ${err.message}`))
             resolve()
           } else {

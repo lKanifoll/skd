@@ -27,10 +27,11 @@ export default class CardEdit {
     CardModel.load(code)
       .then(card => {
         this.card_ = card
-        return StaffModel.load(card.user_uuid)
+        if (card.user_uuid) { return StaffModel.load(card.user_uuid) }
+        else return null
       })
       .then(employee => {
-        this.card_.user_name = m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)
+        if (employee) { this.card_.user_name = m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name) }
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }

@@ -57,7 +57,7 @@ class EventsHandlerImpl extends EventsHandler {
       if (sha) {
         this.journalDb_.evalsha(sha, 1, event.uuid, type, JSON.stringify(event), (err, res) => {
           if (err) { this.log_.error(`Error creating ${type} event ${event.uuid}: ${err}`); return }
-          if (!res) { this.log_.error(`${type} event ${event.uuid} already exists`); return }
+          if (!res) { this.log_.warn(`${type} event ${event.uuid} already exists`); return }
           resolve()
         })
       } else {

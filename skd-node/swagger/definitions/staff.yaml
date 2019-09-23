@@ -80,17 +80,25 @@ staff:
       required: true
 search_parameters:
   - in: query
+    name: surname
+    type: string
+    minLength: 1
+    description: Employee surname search parameter
+    required: true
+  - in: query
     name: name
     type: string
     description: Employee name search parameter
     required: false
   - in: query
-    name: second_name
-    type: string
-    description: Employee second name search parameter
-    required: false
+    name: page_size
+    type: integer
+    min: 1
+    max: 50
+    description: Maximum number of search results to be returned
   - in: query
-    name: surname
-    type: string
-    description: Employee surname search parameter
+    name: cursor
+    type: integer
+    min: 0
     required: false
+    description: Cursor to proceed search from

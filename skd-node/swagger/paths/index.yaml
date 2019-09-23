@@ -2,6 +2,8 @@
   $ref: './staff.yaml'
 /staff/count:
   $ref: './staff-count.yaml'
+/staff/search:
+  $ref: './staff-search.yaml'
 /staff/{uuid}:
   $ref: './staff-uuid.yaml'
 /cards:

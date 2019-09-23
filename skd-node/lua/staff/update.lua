@@ -3,8 +3,6 @@
 --------------------------------------------------------------------------------
 -- Record employee data. All KEYS and ARGV are strings
 -- KEYS[1] - employee UUID
--- KEYS[2] - old SNS search key
--- KEYS[3] - new SNS search key
 -- ARGV[1] - old cards array as JSON string
 -- ARGV[2] - employee new parameters
 -- ARGV[3] - token new parameters
@@ -52,10 +50,6 @@ if replica then
 else
   tokenParams.rev_id = rev_id + 1
 end
-
--- Update search keys
-redis.call('del', KEYS[2])
-redis.call('set', KEYS[3], uuid)
 
 -- Record staff data
 local args = {}

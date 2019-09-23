@@ -80,7 +80,7 @@ class CardList {
     if (this.searchMode_) { return this.onCardSearch(page) }
 
     // Skip if in cache
-    if (!force, this.pages_[page]) { return }
+    if (!force && this.pages_[page]) { return }
     try {
       this.loading_ = true
       this.status_.clear()
@@ -138,6 +138,11 @@ class CardList {
     }
     this.pageOffset_ = 0
     this.startIdx_ = (this.page_ - 1)*CardModel.PAGE_SIZE + 1
+
+    if (!this.searchMode_) {
+      sessionStorage.setItem('cards_list_page', this.page_.toString())
+    }
+
     m.redraw()
   }
 
