@@ -56,6 +56,10 @@ int main(int argc, char** argv)
     exit(1);
   }
 
+  /* Elementary software watchdog
+   */
+  int WatchDog = 0;
+
   /* Init serial port
    */
   Json::Value jsonSerialPortConfig = jsonChannelConfig.get("serialPort", Json::Value());
@@ -96,12 +100,6 @@ int main(int argc, char** argv)
   auto& OsdpTopLayerReader = OsdpServiceLayer;
   auto& OsdpTopLayerWriter = OsdpServiceLayer;
 
-  //DeviceSearchEnumerator DeviceSearchEnum;
-
-  const int MODE_POLL = 0;
-  const int MODE_SEARCH = 1;
-  int MODE = MODE_POLL;
-
   /* This function parses incoming OSDP packets and
    * sends a POLL packet to the next OSDP device
    */
@@ -117,64 +115,17 @@ int main(int argc, char** argv)
     }
 
     UpdateStatistics(packet);
+    WatchDog = 0;
 
-    // Parse received packet
-    switch (MODE)
-    {
-    case MODE_SEARCH:
-    {
-      /*size_t delay = DeviceSearchEnum.GetCurrDevice().Delay + RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
-      if (delay)
-        std::this_thread::sleep_for(std::chrono::milliseconds(delay));*/
+    // Programmable delay
+    size_t delay = DevicePollEnum.GetCurrDevice().Delay + RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
+    if (delay)
+      std::this_thread::sleep_for(std::chrono::milliseconds(delay));
 
-      MODE = MODE_POLL;
-
-      break;
-    }
-    case MODE_POLL:
-    default:
-    {
-      size_t delay = DevicePollEnum.GetCurrDevice().Delay + RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
-      if (delay)
-        std::this_thread::sleep_for(std::chrono::milliseconds(delay));
-
-      /*if (!DeviceSearchEnum.Empty())
-        MODE = MODE_SEARCH;*/
-
-      break;
-    }
-    }
-
-    // Send new packet
-    switch (MODE)
-    {
-    case MODE_SEARCH:
-    {
-      /* Send an ID packet to the next device
-       */
-      /*Osdp::Packet OutputPacket = DeviceSearchEnum.GetNextIdPacket();
-
-      if (OutputPacket)
-      {
-        Message(ml::debug, "Search send %u\n", OutputPacket.Header().ADDR);
-        OsdpTopLayerWriter.WriteData(OutputPacket);
-        break;
-      }*/
-
-      MODE = MODE_POLL;
-      Message(ml::debug, "Switch to POLL mode\n");
-    }
-    case MODE_POLL:
-    default:
-    {
-      /* Send a POLL packet to the next OSDP device in the hardware configuration
-       */
-      Osdp::Packet OutputPacket = DevicePollEnum.GetNextPollPacket();
-      OsdpTopLayerWriter.WriteData(OutputPacket);
-
-      break;
-    }
-    }
+    /* Send a POLL packet to the next OSDP device in the hardware configuration
+     */
+    Osdp::Packet OutputPacket = DevicePollEnum.GetNextPollPacket();
+    OsdpTopLayerWriter.WriteData(OutputPacket);
   });
 
   /* Send a POLL packet to the first OSDP device in the hardware configuration
@@ -184,7 +135,14 @@ int main(int argc, char** argv)
 
   while (RootEntry::Instance()->TaskOn())
   {
-    std::this_thread::sleep_for(std::chrono::seconds(1));
+    auto delay = std::chrono::milliseconds(RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs + 100);
+    std::this_thread::sleep_for(delay);
+
+    if (++WatchDog > 10)
+    {
+      Message(ml::error, "Main cycle is not active too long\n", WatchDog);
+      exit(1);
+    }
   }
 
   SerialPortInst.Stop();

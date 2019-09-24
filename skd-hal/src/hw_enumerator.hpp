@@ -303,7 +303,7 @@ public:
     Mqtt.OnConnectCallback = 0;
   };
 
-  void Init(size_t startAddr = 0x01, size_t stopAddr = 0x7E, const std::list<std::size_t>& baudrates = {0},
+  void Init(size_t startAddr = 0x01, size_t stopAddr = 0x7E, std::list<std::size_t> baudrates = {0},
             bool touchZeroDevice = true)
   {
     std::list<Device> localDeviceList;
@@ -323,6 +323,9 @@ public:
       newDevice.Delay = 0;
       localDeviceList.push_back(newDevice);
     }
+
+    if (baudrates.empty())
+      baudrates.push_back(0);
 
     for (auto x : baudrates)
     {
@@ -432,7 +435,13 @@ protected:
             LastSearch.StartAddr = message[ifName.c_str()]["start_addr"].asInt();
             LastSearch.StopAddr = message[ifName.c_str()]["stop_addr"].asInt();
 
-            this->Init(LastSearch.StartAddr, LastSearch.StopAddr);
+            std::list<std::size_t> baudrates;
+            for (auto x : message[ifName.c_str()]["baudrates"])
+            {
+              baudrates.push_back(x.asInt());
+            }
+
+            this->Init(LastSearch.StartAddr, LastSearch.StopAddr, baudrates);
           }
           SendStatus();
         }

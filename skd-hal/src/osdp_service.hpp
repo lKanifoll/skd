@@ -74,7 +74,7 @@ protected:
     using ParserType = std::function<void(const Packet&)>;
     Packet packet;
     ParserType parser;
-    bool HighPriority; // If true, then send this packet
+    bool HighPriority;
 
     Action(Packet __packet, ParserType __parser = nullptr)
       : packet(__packet)
@@ -112,7 +112,7 @@ protected:
 protected:
   /** @brief OSDP bus baudrate configurator
    */
-  void SetOsdpBusBaudrate(size_t localBaudrate = 0)
+  void SetOsdpBusBaudrate(size_t localBaudrate = 0, bool highPriorityCmd = false)
   {
     size_t baudrate = localBaudrate ? localBaudrate : RootEntry::Instance()->Settings().OsdpBusBaudrate;
 
@@ -153,7 +153,9 @@ protected:
     newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
-    Actions.List.push_back(Action(newPacket));
+    Action action(newPacket);
+    action.HighPriority = highPriorityCmd;
+    Actions.List.push_back(action);
 
     RootEntry::Instance()->UserData.CurrOsdpBusBaudrate = baudrate;
   }
@@ -223,6 +225,25 @@ protected:
       }
     }
     RootEntry::Instance()->SettingsSetOsdpRwDelayTimeoutMs(rwDelayTimeoutMs);
+  }
+
+  /** @brief OSDP device comm settings setter
+   */
+  void SetOsdpDeviceBaudrate(int addr, int baudrate, bool highPriorityCmd = false)
+  {
+    const char* br = reinterpret_cast<const char*>(&baudrate);
+    Packet newPacket;
+    newPacket.Header().ADDR = addr;
+    newPacket.Header().CTRL.CRC = 1;
+    newPacket += {static_cast<unsigned char>(CmdType::COMSET)};
+    newPacket += {0};
+    newPacket += {br[0], br[1], br[2], br[3]};
+    newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+    std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+    Action action(newPacket);
+    action.HighPriority = highPriorityCmd;
+    Actions.List.push_back(action);
   }
 
   /** @brief OSDP devices status checker
@@ -543,6 +564,30 @@ protected:
           if (replyString.size())
           {
             Message(ml::trace, "Send OSDP config reply: %s\n", replyString.c_str());
+            Mqtt.publish(nullptr, ConfigReplyTopic.c_str(), replyString.size(), replyString.c_str(), 1 /*QoS*/);
+          }
+        }
+        else if (type == "OSDP-device")
+        {
+          int addr = GetDeviceAddressByString(message["address"].asString());
+          if (addr < 0)
+          {
+            return;
+          }
+
+          Message(ml::trace, "Get OSDP-device config command\n");
+
+          SetOsdpBusBaudrate(message["curr-baudrate"].asInt(), true);
+          SetOsdpDeviceBaudrate(addr, message["new-baudrate"].asInt(), true);
+          SetOsdpBusBaudrate(0, true);
+
+          Json::Value reply;
+          reply["req_id"] = message["req_id"];
+          reply["success"] = true;
+          const std::string replyString = reply.toStyledString();
+          if (replyString.size())
+          {
+            Message(ml::trace, "Send OSDP-device config reply: %s\n", replyString.c_str());
             Mqtt.publish(nullptr, ConfigReplyTopic.c_str(), replyString.size(), replyString.c_str(), 1 /*QoS*/);
           }
         }

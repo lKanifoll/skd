@@ -184,6 +184,7 @@ public:
       Json::Value newEvent;
       newEvent["timestamp"] = std::to_string(GetTimestampMs());
       newEvent["type"] = "FOUND";
+      newEvent["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
       newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
       newEvent["device"]["vendor"] = devDesc["vendor"];
       newEvent["device"]["hw_uuid"] = devDesc["hw_uuid"];
