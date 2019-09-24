@@ -96,7 +96,7 @@ int main(int argc, char** argv)
   auto& OsdpTopLayerReader = OsdpServiceLayer;
   auto& OsdpTopLayerWriter = OsdpServiceLayer;
 
-  DeviceSearchEnumerator DeviceSearchEnum;
+  //DeviceSearchEnumerator DeviceSearchEnum;
 
   const int MODE_POLL = 0;
   const int MODE_SEARCH = 1;
@@ -116,14 +116,16 @@ int main(int argc, char** argv)
       return;
     }
 
+    UpdateStatistics(packet);
+
     // Parse received packet
     switch (MODE)
     {
     case MODE_SEARCH:
     {
-      size_t delay = DeviceSearchEnum.GetCurrDevice().delay + RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
+      /*size_t delay = DeviceSearchEnum.GetCurrDevice().Delay + RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
       if (delay)
-        std::this_thread::sleep_for(std::chrono::milliseconds(delay));
+        std::this_thread::sleep_for(std::chrono::milliseconds(delay));*/
 
       MODE = MODE_POLL;
 
@@ -132,14 +134,12 @@ int main(int argc, char** argv)
     case MODE_POLL:
     default:
     {
-      UpdateStatistics(packet);
-
-      size_t delay = DevicePollEnum.GetCurrDevice().delay + RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
+      size_t delay = DevicePollEnum.GetCurrDevice().Delay + RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
       if (delay)
         std::this_thread::sleep_for(std::chrono::milliseconds(delay));
 
-      if (!DeviceSearchEnum.Empty())
-        MODE = MODE_SEARCH;
+      /*if (!DeviceSearchEnum.Empty())
+        MODE = MODE_SEARCH;*/
 
       break;
     }
@@ -152,14 +152,14 @@ int main(int argc, char** argv)
     {
       /* Send an ID packet to the next device
        */
-      Osdp::Packet OutputPacket = DeviceSearchEnum.GetNextIdPacket();
+      /*Osdp::Packet OutputPacket = DeviceSearchEnum.GetNextIdPacket();
 
       if (OutputPacket)
       {
         Message(ml::debug, "Search send %u\n", OutputPacket.Header().ADDR);
         OsdpTopLayerWriter.WriteData(OutputPacket);
         break;
-      }
+      }*/
 
       MODE = MODE_POLL;
       Message(ml::debug, "Switch to POLL mode\n");

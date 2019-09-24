@@ -50,8 +50,9 @@ protected:
   {
     std::list<Packet> List;
     std::mutex Mutex;
-    size_t LastActionCounter;
-  } OutputPackets = {};
+    size_t IncompleteCounter;
+    bool Paused;
+  } Actions = {};
 
 private:
   Base(Base&&) = delete;
@@ -73,25 +74,28 @@ public:
      */
     if (!packet.CtrlPrms().OutOfFlow)
     {
-      std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-      if (OutputPackets.LastActionCounter)
+      std::lock_guard<std::mutex> lk(Actions.Mutex);
+      if (!Actions.Paused && Actions.IncompleteCounter)
       {
         if (!IsValidAnswer(packet))
         {
           Message(ml::warning, "Last command execution failed\n");
-          const Packet& LastSendPacket = OutputPackets.List.front();
-          if (OutputPackets.LastActionCounter > LastSendPacket.CtrlPrms().RetryCounter)
+          const Packet& LastSendPacket = Actions.List.front();
+          if (Actions.IncompleteCounter > LastSendPacket.CtrlPrms().RetryCounter)
           {
-            Message(ml::warning, "Too many retries. Delete the command\n");
-            OutputPackets.LastActionCounter = 0;
-            OutputPackets.List.pop_front();
+            if (LastSendPacket.CtrlPrms().RetryCounter)
+            {
+              Message(ml::warning, "Too many retries. Delete the command\n");
+            }
+            Actions.IncompleteCounter = 0;
+            Actions.List.pop_front();
           }
         }
         else
         {
           Message(ml::debug, "Last command execution complete\n");
-          OutputPackets.LastActionCounter = 0;
-          OutputPackets.List.pop_front();
+          Actions.IncompleteCounter = 0;
+          Actions.List.pop_front();
         }
       }
     }
@@ -372,21 +376,26 @@ public:
     if (!ExternalWriterCallback)
       return;
 
+    /* Pause a current action if we have an incoming non-polling packet
+     */
+    if (Actions.Paused = packet.CMND() != static_cast<unsigned char>(CmdType::POLL))
+      return ExternalWriterCallback(packet);
+
     /* Send the own command or the incoming packet
      */
-    if (OutputPackets.LastActionCounter ||
+    if (Actions.IncompleteCounter ||
         packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 1))
     {
-      std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-      if (!OutputPackets.List.empty())
+      std::lock_guard<std::mutex> lk(Actions.Mutex);
+      if (!Actions.List.empty())
       {
-        Packet& outPacket = OutputPackets.List.front();
-        if (Message(ml::debug, OutputPackets.LastActionCounter ? "Resend last command: " : "Send new command: "))
+        Packet& outPacket = Actions.List.front();
+        if (Message(ml::debug, Actions.IncompleteCounter ? "Resend last command: " : "Send new command: "))
         {
           outPacket.print();
         }
         PollReqWatcher.Reset(packet.Header().ADDR);
-        OutputPackets.LastActionCounter++;
+        Actions.IncompleteCounter++;
         return ExternalWriterCallback(outPacket);
       }
     }
@@ -440,8 +449,8 @@ protected:
             newPacket += {0x01, 0x01, 0x01, 0x02, 0x02};
             newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
-            std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-            OutputPackets.List.push_back(newPacket);
+            std::lock_guard<std::mutex> lk(Actions.Mutex);
+            Actions.List.push_back(newPacket);
           }
           else if (type == "RED LED ON")
           {
@@ -455,8 +464,8 @@ protected:
             newPacket += {0x01, 0x01, 0x01, 0x01, 0x01};
             newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
-            std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-            OutputPackets.List.push_back(newPacket);
+            std::lock_guard<std::mutex> lk(Actions.Mutex);
+            Actions.List.push_back(newPacket);
           }
           else
           {
@@ -476,8 +485,8 @@ protected:
             newPacket += {outNum, 0x02, 0x00, 0x00};
             newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
-            std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-            OutputPackets.List.push_back(newPacket);
+            std::lock_guard<std::mutex> lk(Actions.Mutex);
+            Actions.List.push_back(newPacket);
           }
           else if (type == "CLOSE")
           {
@@ -488,8 +497,8 @@ protected:
             newPacket += {outNum, 0x01, 0x00, 0x00};
             newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
-            std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-            OutputPackets.List.push_back(newPacket);
+            std::lock_guard<std::mutex> lk(Actions.Mutex);
+            Actions.List.push_back(newPacket);
           }
           else
           {

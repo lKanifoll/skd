@@ -74,6 +74,7 @@ protected:
     using ParserType = std::function<void(const Packet&)>;
     Packet packet;
     ParserType parser;
+    bool HighPriority; // If true, then send this packet
 
     Action(Packet __packet, ParserType __parser = nullptr)
       : packet(__packet)
@@ -86,9 +87,15 @@ protected:
   {
     std::list<Action> List;
     std::recursive_mutex Mutex;
-    size_t LastActionCounter;
+    size_t IncompleteCounter;
+    bool Paused;
 
     std::vector<std::shared_ptr<Task::Template::Manager>> TaskList;
+
+    bool HighPrioritySend()
+    {
+      return !List.empty() && List.front().HighPriority;
+    }
   } Actions = {};
 
   std::function<void(const Packet&)> ParseAnswerHandler(std::shared_ptr<Task::Template::Manager> task)
@@ -105,12 +112,12 @@ protected:
 protected:
   /** @brief OSDP bus baudrate configurator
    */
-  void SetOsdpBusBaudrate()
+  void SetOsdpBusBaudrate(size_t localBaudrate = 0)
   {
-    size_t baudrate = RootEntry::Instance()->Settings().OsdpBusBaudrate;
+    size_t baudrate = localBaudrate ? localBaudrate : RootEntry::Instance()->Settings().OsdpBusBaudrate;
 
     // If there is no this parameter in command line parameters
-    if (RootEntry::Instance()->Settings().DefaultOsdpBusBaudrate)
+    if (!localBaudrate && RootEntry::Instance()->Settings().DefaultOsdpBusBaudrate)
     {
       try
       {
@@ -147,6 +154,8 @@ protected:
 
     std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
     Actions.List.push_back(Action(newPacket));
+
+    RootEntry::Instance()->UserData.CurrOsdpBusBaudrate = baudrate;
   }
 
   /** @brief OSDP bus timings configurator
@@ -324,7 +333,7 @@ protected:
     };
 
     DeviceEnum.ForEach([&](const DevicePollEnumerator::Device& device) {
-      if (-1 != addr && device.addr != addr)
+      if (-1 != addr && device.Addr != addr)
         return;
 
       for (auto& x : device.Info.Subdevices)
@@ -415,6 +424,13 @@ protected:
       Mqtt.publish(nullptr, MkdUpdateEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
     }
   }
+
+  struct
+  {
+    DeviceSearchEnumerator Enum;
+    size_t Delay;
+    bool FixBaudrate;
+  } DeviceSearch = {};
 
 protected:
   void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
@@ -568,19 +584,23 @@ public:
     if (!packet.CtrlPrms().OutOfFlow)
     {
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
-      if (Actions.LastActionCounter)
+      if (!Actions.Paused && Actions.IncompleteCounter)
       {
         if (!IsValidAnswer(packet))
         {
           Message(ml::debug, "Last command execution failed\n");
           const Packet& LastSendPacket = Actions.List.front().packet;
-          if (Actions.LastActionCounter > LastSendPacket.CtrlPrms().RetryCounter)
+          if (Actions.IncompleteCounter > LastSendPacket.CtrlPrms().RetryCounter)
           {
             if (Actions.List.front().parser)
+            {
               Actions.List.front().parser(packet);
-
-            Message(ml::debug, "Too many retries. Delete the command\n");
-            Actions.LastActionCounter = 0;
+            }
+            if (LastSendPacket.CtrlPrms().RetryCounter)
+            {
+              Message(ml::debug, "Too many retries. Delete the command\n");
+            }
+            Actions.IncompleteCounter = 0;
             Actions.List.pop_front();
           }
         }
@@ -590,7 +610,7 @@ public:
             Actions.List.front().parser(packet);
 
           Message(ml::trace, "Last command execution complete\n");
-          Actions.LastActionCounter = 0;
+          Actions.IncompleteCounter = 0;
           Actions.List.pop_front();
         }
       }
@@ -702,21 +722,60 @@ public:
       }
     }
 
+    /* Pause a current action if we have an incoming non-polling packet
+     */
+    if (Actions.Paused = packet.CMND() != static_cast<unsigned char>(CmdType::POLL))
+      return ExternalWriterCallback(packet);
+
+    if (!DeviceSearch.Enum.Empty())
+    {
+      if (Actions.List.empty())
+      {
+        Action action(DeviceSearch.Enum.GetNextIdPacket());
+        if (action.packet)
+        {
+          auto baudrrate = DeviceSearch.Enum.GetCurrDevice().Baudrate;
+
+          if (baudrrate && (baudrrate != RootEntry::Instance()->UserData.CurrOsdpBusBaudrate))
+          {
+            Message(ml::warning, "Change Baudrate\n");
+            DeviceSearch.FixBaudrate = true;
+            SetOsdpBusBaudrate(baudrrate);
+          }
+
+          // Send this packet with high priority if we have a changed baudrate
+          action.HighPriority = DeviceSearch.FixBaudrate;
+
+          std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+          Actions.List.push_back(action);
+        }
+      }
+    }
+    else
+    {
+      if (DeviceSearch.FixBaudrate)
+      {
+        Message(ml::warning, "Restore Baudrate\n");
+        DeviceSearch.FixBaudrate = false;
+        SetOsdpBusBaudrate();
+      }
+    }
+
     /* Send the own command or the incoming packet
      */
-    if (Actions.LastActionCounter ||
+    if (Actions.IncompleteCounter || Actions.HighPrioritySend() ||
         packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 2))
     {
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       if (!Actions.List.empty())
       {
         Packet& outPacket = Actions.List.front().packet;
-        if (Message(ml::debug, Actions.LastActionCounter ? "Resend last command: " : "Send new command: "))
+        if (Message(ml::debug, Actions.IncompleteCounter ? "Resend last command: " : "Send new command: "))
         {
           outPacket.print();
         }
         PollReqWatcher.Reset(packet.Header().ADDR);
-        Actions.LastActionCounter++;
+        Actions.IncompleteCounter++;
         return ExternalWriterCallback(outPacket);
       }
     }

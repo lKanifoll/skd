@@ -77,6 +77,11 @@ public:
     UserConfig.OsdpRwDelayTimeoutMs = val;
   }
 
+  struct
+  {
+    size_t CurrOsdpBusBaudrate;
+  } UserData = {};
+
 private:
   TaskConfig() = default;
   ~TaskConfig() = default;

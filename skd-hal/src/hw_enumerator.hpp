@@ -30,9 +30,9 @@ class DevicePollEnumerator
 public:
   struct Device
   {
-    int addr = -1;
-    int delay = 0;
-    uint64_t timepoint = 0;
+    int Addr = -1;
+    int Delay = 0;
+    uint64_t Timepoint = 0;
 
     struct
     {
@@ -64,7 +64,7 @@ public:
     if (RootEntry::Instance()->Settings().PollZeroDevice)
     {
       Device newDevice;
-      newDevice.addr = 0;
+      newDevice.Addr = 0;
       localDeviceList.push_back(newDevice);
     }
 
@@ -79,12 +79,12 @@ public:
           Device newDevice;
 
           if (!jsonDevList[idx]["addr"].empty() && jsonDevList[idx]["addr"].isInt())
-            newDevice.addr = jsonDevList[idx]["addr"].asInt();
+            newDevice.Addr = jsonDevList[idx]["addr"].asInt();
 
           if (!jsonDevList[idx]["delay"].empty() && jsonDevList[idx]["delay"].isInt())
-            newDevice.delay = jsonDevList[idx]["delay"].asInt();
+            newDevice.Delay = jsonDevList[idx]["delay"].asInt();
 
-          if (newDevice.addr >= 0 && newDevice.addr <= 0x7F)
+          if (newDevice.Addr >= 0 && newDevice.Addr <= 0x7F)
             localDeviceList.push_back(newDevice);
         }
         catch (std::exception& e)
@@ -104,7 +104,7 @@ public:
     if (RootEntry::Instance()->Settings().PollZeroDevice)
     {
       Device newDevice;
-      newDevice.addr = 0;
+      newDevice.Addr = 0;
       localDeviceList.push_back(newDevice);
     }
 
@@ -140,8 +140,8 @@ public:
           return false;
 
         Message(ml::info, "Device id = %s\n", newDevice.Info.Address.c_str());
-        newDevice.addr = res;
-        newDevice.delay = 0;
+        newDevice.Addr = res;
+        newDevice.Delay = 0;
 
         rcli.LRANGE("device_subdevs_all:" + newDevice.Info.Uuid, 0, -1, [&](const std::string& id) {
           Message(ml::info, "Subdevice id = %s\n", id.c_str());
@@ -149,7 +149,7 @@ public:
           return false;
         });
 
-        if (newDevice.addr >= 0 && newDevice.addr <= 0x7F)
+        if (newDevice.Addr >= 0 && newDevice.Addr <= 0x7F)
           localDeviceList.push_back(newDevice);
 
         return false;
@@ -164,8 +164,8 @@ public:
     }
 
     // Make delays for Zero-address device, if no other devices present
-    if (DeviceList.size() == 1 && DeviceList.front().addr == 0 && DeviceList.front().delay == 0)
-      DeviceList.front().delay = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
+    if (DeviceList.size() == 1 && DeviceList.front().Addr == 0 && DeviceList.front().Delay == 0)
+      DeviceList.front().Delay = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
   }
 
   bool Empty() const
@@ -200,13 +200,13 @@ public:
 
     {
       auto& device = DeviceList.front();
-      if (DeviceList.size() > 1 && device.addr == 0 && device.delay == 0)
+      if (DeviceList.size() > 1 && device.Addr == 0 && device.Delay == 0)
       {
         auto interval = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
         auto timepoint = Osdp::GetTickCountMs();
-        if (timepoint - device.timepoint > interval)
+        if (timepoint - device.Timepoint > interval)
         {
-          device.timepoint = timepoint;
+          device.Timepoint = timepoint;
         }
         else
         {
@@ -218,7 +218,7 @@ public:
     const Device& device = GetCurrDevice();
 
     Osdp::Packet packet;
-    packet.Header().ADDR = device.addr;
+    packet.Header().ADDR = device.Addr;
     packet.Header().CTRL.CRC = 1;
     packet += {static_cast<unsigned char>(Osdp::CmdType::POLL)};
 
@@ -283,8 +283,9 @@ class DeviceSearchEnumerator
 public:
   struct Device
   {
-    int addr = -1;
-    int delay = 0;
+    int Addr = -1;
+    int Delay = 0;
+    size_t Baudrate = 0;
   };
 
 public:
@@ -302,7 +303,8 @@ public:
     Mqtt.OnConnectCallback = 0;
   };
 
-  void Init(size_t startAddr = 0x01, size_t stopAddr = 0x7E, bool touchZeroDevice = true)
+  void Init(size_t startAddr = 0x01, size_t stopAddr = 0x7E, const std::list<std::size_t>& baudrates = {0},
+            bool touchZeroDevice = true)
   {
     std::list<Device> localDeviceList;
 
@@ -317,19 +319,23 @@ public:
     if (touchZeroDevice)
     {
       Device newDevice;
-      newDevice.addr = 0;
-      newDevice.delay = 10;
+      newDevice.Addr = 0;
+      newDevice.Delay = 0;
       localDeviceList.push_back(newDevice);
     }
 
-    if (startAddr <= stopAddr)
+    for (auto x : baudrates)
     {
-      for (size_t i = startAddr; i <= stopAddr; i++)
+      if (startAddr <= stopAddr)
       {
-        Device newDevice;
-        newDevice.addr = i;
-        newDevice.delay = 100;
-        localDeviceList.push_back(newDevice);
+        for (size_t i = startAddr; i <= stopAddr; i++)
+        {
+          Device newDevice;
+          newDevice.Addr = i;
+          newDevice.Delay = 0;
+          newDevice.Baudrate = x;
+          localDeviceList.push_back(newDevice);
+        }
       }
     }
 
@@ -375,7 +381,7 @@ public:
     const Device& device = GetCurrDevice();
 
     Osdp::Packet packet;
-    packet.Header().ADDR = device.addr;
+    packet.Header().ADDR = device.Addr;
     packet.Header().CTRL.CRC = 1;
     packet += {static_cast<unsigned char>(Osdp::CmdType::ID)};
     return packet;
