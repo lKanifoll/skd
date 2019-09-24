@@ -24,18 +24,10 @@ class StaffList {
     this.pagesCount_ = 1
     this.staffCount_ = 0
     this.loading_ = false
+    this.searchCursor_ = 0
+    this.startIdx_ = 1
+    this.pageOffset_ = 0
   }
-
-  // set searching(searching) {
-  //   const button = document.getElementById('search_button')
-  //   if (searching) {
-  //     button.setAttribute('disabled', 'disabled')
-  //     m.render(button, m('span.spinner-grow.spinner-grow-sm', { role: 'status' }))
-  //   } else {
-  //     button.removeAttribute('disabled')
-  //     m.render(button, m('i.fa.fa-search'))
-  //   }
-  // }
 
   oncreate() {
     m.mount(document.getElementById('staff_list_status'), this.status_)
@@ -53,13 +45,10 @@ class StaffList {
       })
       .then(props => {
         this.tableProps_ = props.filter(prop => prop.show_in_search && !prop.default)
-        return this.loadStaffCount()
-      })
-      .then(() => {
-        this.loadStaff(this.page_)
+        return this.onPageSelected(this.page_)
       })
       .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/staff'}) }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
   }
@@ -73,7 +62,7 @@ class StaffList {
   }
 
   async loadStaff(page = 1) {
-    if (this.search_) { return this.onSearch() }
+    if (this.searchMode_) { return this.onSearch(page) }
 
     if (this.pages_[page]) { return }
     try {
@@ -86,7 +75,7 @@ class StaffList {
       this.loading_ = false
       m.redraw()
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login') }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff'}) }
       this.status_.error = `Не удалось загрузить данные: ${err.message}`
       this.loading_ = false
       this.pages_[page] = []
@@ -132,6 +121,11 @@ class StaffList {
     }
     this.pageOffset_ = 0
     this.startIdx_ = (this.page_ - 1)*StaffModel.PAGE_SIZE + 1
+
+    if (!this.searchMode_) {
+      sessionStorage.setItem('staff_list_page', this.page_.toString())
+    }
+
     m.redraw()
   }
 
@@ -141,9 +135,13 @@ class StaffList {
     this.pages_ = []
     this.page_ = 1
 
+    this.searchMode_ = !!this.search_
+
     if (!this.search_) {
       await this.loadStaff(1)
       this.staff_ = this.pages_[1].slice(0)
+      this.startIdx_ = 1
+      this.pageOffset_ = 0
       return
     }
 
@@ -156,10 +154,14 @@ class StaffList {
 
     try {
       const res = await StaffModel.search(search)
-      this.staff_ = res.staff
+      this.staff_ = res.staff.slice(0)
       this.staffCount_ = res.count
+      this.searchCursor_ = res.cursor
       this.pagesCount_ = Math.ceil(res.count/StaffModel.PAGE_SIZE)
-    } catch {
+      this.pages_[1] = res.staff
+      this.startIdx_ = 1
+      this.pageOffset_ = 0
+    } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
       this.status_.error = `Ошибка поиска: ${err.message}`
     }
@@ -167,8 +169,89 @@ class StaffList {
     this.loading_ = false
   }
 
-  onSearch(page) {
+  async onSearch(page) {
+    if (this.pages_[page]) {
+      return
+    }
 
+    const [surname, name] = this.search_.split(' ')
+    const search = {
+      surname: surname,
+      name: name,
+      cursor: this.searchCursor_
+    }
+
+    this.loading_ = true
+    const res = await StaffModel.search(search)
+    this.pages_[page] = res.staff
+    this.searchCursor_ = res.cursor
+
+    this.loading_ = false
+    m.redraw()
+  }
+
+  async onTableScroll(event) {
+    if (this.loading_ || this.searching_) { return }
+
+    if (event.deltaY > 0) {
+      // Forward
+      if (this.pageOffset_ === 0) {
+        this.staff_ = this.pages_[this.page_].slice(0)
+        await this.loadStaff(this.page_ + 1)
+        this.next_ = this.pages_[this.page_ + 1].slice(0)
+        if (this.page_ > 1) {
+          this.prev_ = this.pages_[this.page_ - 1].slice(0)
+        } else {
+          this.prev_ = []
+        }
+      } else if (this.pageOffset_ === StaffModel.PAGE_SIZE) {
+        if (this.page_ === this.pagesCount_) { return }
+        this.prev_ = this.pages_[this.page_].slice(0)
+        ++this.page_
+        await this.loadStaff(this.page_)
+        this.staff_ = this.pages_[this.page_].slice(0)
+        await this.loadStaff(this.page_ + 1)
+        this.next_ = this.pages_[this.page_ + 1].slice(0)
+        this.pageOffset_ = 0
+      }
+
+      if (this.next_.length) {
+        ++this.startIdx_
+        ++this.pageOffset_
+        this.prev_.push(this.staff_.shift())
+        this.staff_.push(this.next_.shift())
+      }
+      m.redraw()
+    } else {
+      // Backward
+      if (this.pageOffset_ === 0) {
+        this.staff_ = this.pages_[this.page_].slice(0)
+        if (this.page_ < this.pagesCount_) {
+          await this.loadStaff(this.page_ + 1)
+          this.next_ = this.pages_[this.page_ + 1].slice(0)
+        } else {
+          this.next_ = []
+        }
+        if (this.page_ === 1) { this.prev_ = []; return }
+        await this.loadStaff(this.page_ - 1)
+        this.prev_ = this.pages_[this.page_ - 1].slice(0)
+      } else if (this.pageOffset_ === -1*StaffModel.PAGE_SIZE) {
+        --this.page_
+        this.pageOffset_ = 0
+        await this.loadStaff(this.page_)
+        this.staff_ = this.pages_[this.page_].slice(0)
+        if (this.page_ == 1) { this.prev_ = []; return }
+        await this.loadStaff(this.page_ - 1)
+        this.prev_ = this.pages_[this.page_ - 1].slice(0)
+      }
+
+      if (this.prev_.length) {
+        --this.startIdx_
+        --this.pageOffset_
+        this.staff_.unshift(this.prev_.pop())
+        if (this.staff_.length > StaffModel.PAGE_SIZE) { this.next_.unshift(this.staff_.pop()) }
+      }
+    }
   }
 
   getProfileName(profileUuid) {
@@ -178,23 +261,20 @@ class StaffList {
   }
 
   onDeleteSelected() {
-    if (this.allChecked_) {
-      StaffModel.clearLoaded()
-    }
-
     this.status_.clear()
     Promise.all(this.staff_.map(employee => {
       if (employee.checked || this.allChecked_) {
         employee.delete()
       }
     }))
-    .then(() => {
-      this.success = `Все отмеченные пользователи успешно удалены`
+    .catch(err => {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
+      this.status_.error = `Ошибка при удалении работника: ${err.message}`
     })
   }
 
   createStaffTable() {
-    return m('staff_table', [
+    return m('staff_table', { onwheel: event => this.onTableScroll(event) }, [
       m('.form-inline.mb-2', [
         m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-success', { type: 'button', onclick: () => m.route.set('/staff/add') }, m('i.fa.fa-plus'))),
         m('.form-group', m('button.btn.btn-sm.btn-outline-danger', { type: 'button', onclick: () => { this.onDeleteSelected() } }, m('i.fa.fa-trash')))
@@ -212,27 +292,32 @@ class StaffList {
             return m('th', { key: `thead_${idx}`, scope: 'col' }, item.display_name)
           })]
         )),
-        m('tbody', this.staff_.map((employee, idx) => {
-          return m('tr', {
-            key: `${employee.uuid}`,
-            scope: 'row',
-            class: employee.checked || this.allChecked_ ? 'table-warning' : '',
-            onclick: () => { employee.checked = !employee.checked }
-          }, [
-            m('td.align-middle', m('.custom-control.custom-checkbox', m('input.custom-control-input', {
-              type: 'checkbox',
-              id: employee.uuid + '_check',
-              checked: employee.checked || this.allChecked_,
+        m('tbody', [
+          this.staff_.map((employee, idx) => {
+            return m('tr', {
+              key: `${employee.uuid}`,
+              scope: 'row',
+              class: employee.deleted ? 'table-danger' : employee.checked || this.allChecked_ ? 'table-warning' : '',
               onclick: () => { employee.checked = !employee.checked }
-            }), m('label.custom-control-label', { for: employee.uuid + '_check' }))),
-            m('td.align-middle.text-right', idx + 1),
-            m('td.align-middle', m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
-            m('td.align-middle', this.getProfileName(employee.access_profile)),
-            this.tableProps_.map(prop => {
-              return m('td.align-middle', employee.getProperty(prop.name))
-            })
-          ])
-        }))
+            }, [
+              m('td.align-middle', m('.custom-control.custom-checkbox', m('input.custom-control-input', {
+                type: 'checkbox',
+                id: employee.uuid + '_check',
+                checked: employee.checked || this.allChecked_,
+                onclick: () => { employee.checked = !employee.checked }
+              }), m('label.custom-control-label', { for: employee.uuid + '_check' }))),
+              m('td.align-middle.text-right', idx + this.startIdx_),
+              m('td.align-middle', m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
+              m('td.align-middle', this.getProfileName(employee.access_profile)),
+              this.tableProps_.map(prop => {
+                return m('td.align-middle', employee.getProperty(prop.name))
+              })
+            ])
+          }),
+          this.loading_ ?
+            m('tr', m('td.text-center', { colspan: 9 }, m('.spinner-border.spinner-border-sm'))):
+            m('tr', m('td.text-center.font-weight-bold', { colspan: 9 }, 'Всего человек: ' + this.staffCount_))
+        ]) // tbody
       ]) // table
     ])
   }
@@ -272,7 +357,10 @@ class StaffList {
               type: 'search',
               value: this.search,
               placeholder: 'Поиск по фамилии и/или имени',
-              oninput: m.withAttr('value', value => this.search_ = value)
+              oninput: m.withAttr('value', value => {
+                this.search_ = value
+                if (!this.loading_) { this.onStartSearch() }
+              })
             })
           ]),
 

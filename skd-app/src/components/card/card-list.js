@@ -307,19 +307,20 @@ class CardList {
             placeholder: 'Поиск',
             value: this.searchQuery_,
             oninput: event => {
-              if (this.searchMode_) {
-                this.searchCursor_ = 0
-                this.searchMode_ = false
-                this.pages_ = []
-                this.cards_ = []
-                this.page_ = 1
-                this.pagesCount_ = 0
-                this.cardsCount_ = 0
-              }
               this.searchQuery_ = event.target.value
               if (!this.validateSearchQuery()) {
                 event.target.classList.add('is-invalid')
               } else {
+                if (!this.loading_) {
+                  this.searchCursor_ = 0
+                  this.searchMode_ = false
+                  this.pages_ = []
+                  this.cards_ = []
+                  this.page_ = 1
+                  this.pagesCount_ = 0
+                  this.cardsCount_ = 0
+                  this.onCardSearch()
+                }
                 event.target.classList.remove('is-invalid')
               }
             }

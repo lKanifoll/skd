@@ -115,6 +115,7 @@ class StaffModel {
       page_size: StaffModel.PAGE_SIZE
     }
     if (options.name) { query.name = options.name }
+    if (options.cursor) { query.cursor = options.cursor }
 
     return new Promise((resolve, reject) => {
       m.request({
@@ -154,6 +155,7 @@ class StaffModel {
    */
   constructor(data) {
     this.checked_ = false
+    this.deleted_ = false
 
     this.data_ = data || {
       uuid: genUuid(),
@@ -187,6 +189,8 @@ class StaffModel {
   get cards() { return this.data_.cards }
   /** @type {boolean} */
   get checked() { return this.checked_ }
+  /** @type {boolean} */
+  get deleted() { return this.deleted_ }
 
   /** @type {string} */
   set uuid(newValue) { this.data_.uuid = newValue }
@@ -246,7 +250,7 @@ class StaffModel {
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       }).then(() => {
-        StaffModel.addToLoaded(this)
+        this.deleted_ = false
         resolve()
       }).catch(err => reject(err))
     })
@@ -274,7 +278,8 @@ class StaffModel {
    * @return {Promise} empty promise or error
    */
   delete() {
-    loadedStaff = loadedStaff.filter(employee => employee.uuid !== this.uuid)
+    if (this.deleted_) { return Promise.resolve() }
+
     return new Promise((resolve, reject) => {
       m.request({
         method: 'DELETE',
@@ -282,7 +287,7 @@ class StaffModel {
         timeout: 600000,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
-      }).then(() => resolve()).catch(err => reject(err))
+      }).then(() => { this.deleted_ = true; resolve() }).catch(err => reject(err))
     })
   }
 

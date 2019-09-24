@@ -152,7 +152,7 @@ class StaffModel {
       if (!sha) { throw new Error(`'staff/search-count.lua' script is not present in db`) }
 
       let start = 0
-      let cursor = 0
+      options.cursor = 0
       let count = 0
       const found = []
       for (;;) {
@@ -167,7 +167,7 @@ class StaffModel {
         if (start === 0) { break } // no staff left to count
 
         count += ret[1]
-        if (ret[2] !== 0)  { cursor = ret[2] }
+        if (ret[2] !== 0)  { options.cursor = ret[2] }
 
         for (let i = 3; i < ret.length; ++i) {
           found.push(ret[i])
@@ -178,7 +178,7 @@ class StaffModel {
 
       return {
         count,
-        cursor: count == found.length ? 0 : cursor,
+        cursor: count == found.length ? 0 : options.cursor,
         staff: found.length ? await StaffModel.readList(found) : []
       }
     }

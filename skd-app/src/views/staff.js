@@ -8,7 +8,7 @@ export default {
     return m('staff_view', [
       m(Navigation, { path: 'staff' }),
       m('br'),
-      m('div', { class: 'container' }, m(StaffList))
+      m('.container-fluid', m(StaffList))
     ])
   }
 }

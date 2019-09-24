@@ -15,8 +15,8 @@
 local surnameQuery = KEYS[1]
 local nameQuery = KEYS[2]
 local start = KEYS[3]
-local chunkSize = tonumber(KEYS[3])
-local maxSize = tonumber(KEYS[4])
+local chunkSize = tonumber(KEYS[4])
+local maxSize = tonumber(KEYS[5])
 
 local cursor = 0
 local count = 0
