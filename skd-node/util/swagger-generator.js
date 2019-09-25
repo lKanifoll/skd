@@ -26,28 +26,6 @@ const staffInternal = [
   }
 ]
 
-const staffSearch = [
-  {
-    in: 'query',
-    name: 'name',
-    type: 'string',
-    description: 'Employee name search parameter',
-    required: false
-  }, {
-    in: 'query',
-    name: 'second_name',
-    type: 'string',
-    description: 'Employee second name search parameter',
-    required: false
-  }, {
-    in: 'query',
-    name: 'surname',
-    type: 'string',
-    description: 'Employee surname search parameter',
-    required: false
-  }
-]
-
 function propsToDsc(props, obj) {
   props.forEach(prop => {
     obj[prop.name] = {}
@@ -87,7 +65,7 @@ class SwaggerGenerator {
     }
 
     try {
-      const dmp = yaml.dump({ staff: staff, search_parameters: staffSearch })
+      const dmp = yaml.dump({ staff: staff })
       fs.writeFileSync(path.join(basePath, 'definitions/staff.yaml'), dmp)
       log.info(`Successfully generated staff swagger definition`)
     } catch (err) {

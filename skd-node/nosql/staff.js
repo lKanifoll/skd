@@ -139,8 +139,8 @@ class StaffModel {
    * @param {Object} options              - search parameters
    * @param {string} options.surname      - employee surname prefix
    * @param {string} options.name         - employee name prefix
+   * @param {number} options.page_size    - search results page size
    * @param {number} [options.cursor]     - search cursor
-   * @param {page_size} options.page_size - search results page size
    * @return {Promise<StaffModel[]>}         promise with found StaffModel array or error
    */
   static async search(options) {

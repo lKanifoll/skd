@@ -111,7 +111,6 @@ class StaffModel {
   static search(options) {
     const query = {
       surname: options.surname,
-      page: options.page || 1,
       page_size: StaffModel.PAGE_SIZE
     }
     if (options.name) { query.name = options.name }

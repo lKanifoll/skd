@@ -135,9 +135,9 @@ class StaffList {
     this.pages_ = []
     this.page_ = 1
 
-    this.searchMode_ = !!this.search_
+    this.searchMode_ = !!this.search_.trim()
 
-    if (!this.search_) {
+    if (!this.search_.trim()) {
       await this.loadStaff(1)
       this.staff_ = this.pages_[1].slice(0)
       this.startIdx_ = 1
@@ -146,7 +146,7 @@ class StaffList {
     }
 
     this.loading_ = true
-    const [surname, name] = this.search_.split(' ')
+    const [surname, name] = this.search_.trim().split(' ')
     const search = {
       surname: surname,
       name: name
@@ -167,6 +167,7 @@ class StaffList {
     }
 
     this.loading_ = false
+    m.redraw()
   }
 
   async onSearch(page) {
@@ -267,6 +268,7 @@ class StaffList {
         employee.delete()
       }
     }))
+    .then(() => m.redraw())
     .catch(err => {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
       this.status_.error = `Ошибка при удалении работника: ${err.message}`
@@ -355,7 +357,7 @@ class StaffList {
           m('.col-md-5',[
             m('input.form-control#fio_search_input.flex-grow-1.mb-2', {
               type: 'search',
-              value: this.search,
+              value: this.search_,
               placeholder: 'Поиск по фамилии и/или имени',
               oninput: m.withAttr('value', value => {
                 this.search_ = value

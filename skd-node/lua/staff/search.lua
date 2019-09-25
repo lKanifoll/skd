@@ -40,11 +40,11 @@ for i, v in ipairs(staff) do
   if checkFn(e[1], e[2]) then
     table.insert(found, v)
     foundSize = foundSize + 1
-  end
 
-  if foundSize == maxSize then
-    cursor = cursor + i
-    break
+    if foundSize == maxSize then
+      cursor = cursor + i
+      break
+    end
   end
 end
 

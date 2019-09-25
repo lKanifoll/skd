@@ -51,9 +51,8 @@ staff:
     birthday:
       show_in_search: false
       type: string
-      display_name: День рождения
-      value_directory: Даты 2019
       required: false
+      display_name: День рождения
     age:
       show_in_search: true
       type: integer
@@ -78,27 +77,3 @@ staff:
       items:
         type: integer
       required: true
-search_parameters:
-  - in: query
-    name: surname
-    type: string
-    minLength: 1
-    description: Employee surname search parameter
-    required: true
-  - in: query
-    name: name
-    type: string
-    description: Employee name search parameter
-    required: false
-  - in: query
-    name: page_size
-    type: integer
-    min: 1
-    max: 50
-    description: Maximum number of search results to be returned
-  - in: query
-    name: cursor
-    type: integer
-    min: 0
-    required: false
-    description: Cursor to proceed search from

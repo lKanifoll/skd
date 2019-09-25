@@ -3,7 +3,7 @@ const request = require('request')
 const fs = require('fs')
 
 const count = 10000
-const host = '172.16.30.88'
+const host = '172.16.28.86'
 let token = ''
 
 function auth() {

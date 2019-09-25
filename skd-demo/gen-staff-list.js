@@ -59,10 +59,13 @@ const surnames = [
   "Чикольба", "Желиба", "Кулибаба", "Негода", "Майборода", "Легойда"
 ]
 
-const positions = ["Кочегар", "Плотник", "Программист", "Слесарь", "Сантехник", "Инженер", "Охранник", "Директор", "Физик"]
-const departments = [
-  "Департамент разработки", "Бухгалтерия", "Горячий цех", "Монтажная бригада", "Чёрная Меза", "Служба безопасности"
-]
+// const positions = ["Кочегар", "Плотник", "Программист", "Слесарь", "Сантехник", "Инженер", "Охранник", "Директор", "Физик"]
+const positions = ["Бухгалтер", "Сантехник", "Курьер", "Руководитель", "Помощник"]
+// const departments = [
+//   "Департамент разработки", "Бухгалтерия", "Горячий цех", "Монтажная бригада", "Чёрная Меза", "Служба безопасности"
+// ]
+const departments = ["Развитие", "Продажи", "Производство", "Управление", "Отдел разработок"]
+
 const ages = [28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42]
 const cities = ["Москва", "Саратов", "Ростов", "Анадырь", "Тула", "Воронеж", "Волгодонск", "Сочи"]
 
@@ -75,17 +78,17 @@ function generate(count) {
       name: '',
       second_name: '',
       surname: '',
-      city: '',
-      age: 33,
+      Gorod: '',
+      // age: 33,
       department: '',
-      position: '',
+      Dolzhnost: '',
       access_profile: '',
       access_point: '',
       cards: []
     }
 
     let uuid = genUuid()
-    while (uuid === employee.uuid) {
+    while (staff.length && uuid === staff[staff.length - 1].uuid) {
       uuid = genUuid()
     }
     employee.uuid = uuid
@@ -93,9 +96,9 @@ function generate(count) {
     employee.surname = surnames[Math.floor(Math.random()*surnames.length)]
     employee.second_name = surnames[Math.floor(Math.random()*surnames.length)] + 'ич'
     employee.department = departments[Math.floor(Math.random()*departments.length)]
-    employee.position = positions[Math.floor(Math.random()*positions.length)]
-    employee.city = cities[Math.floor(Math.random()*cities.length)]
-    employee.age = ages[Math.floor(Math.random()*ages.length)]
+    employee.Dolzhnost = positions[Math.floor(Math.random()*positions.length)]
+    employee.Gorod = cities[Math.floor(Math.random()*cities.length)]
+    // employee.age = ages[Math.floor(Math.random()*ages.length)]
 
     staff.push(employee)
   }

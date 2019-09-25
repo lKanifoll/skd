@@ -3,7 +3,30 @@ get:
                 Search properties can be: surname, name.
                 If no search parameters specified, all employees will be returned"
   parameters:
-    $ref: '../definitions/staff.yaml#/search_parameters'
+    - in: query
+      name: surname
+      type: string
+      minLength: 1
+      description: Employee surname search parameter
+      required: true
+    - in: query
+      name: name
+      type: string
+      description: Employee name search parameter
+      required: false
+    - in: query
+      name: page_size
+      type: integer
+      min: 1
+      max: 50
+      description: Maximum number of search results to be returned
+      required: true
+    - in: query
+      name: cursor
+      type: integer
+      min: 0
+      required: false
+      description: Cursor to proceed search from
   responses:
     200:
       description: Successfully returned list of staff
