@@ -3,12 +3,13 @@
 --------------------------------------------------------------------------------
 -- Searches for staff by substring in surname and/or name and gives first page of found values
 -- Expects all parameters as strings
--- Expects all parameters as strings
 -- KEYS[1] - surname search query
 -- KEYS[2] - name search query
 -- KEYS[3] - id to start from
 -- KEYS[4] - data analyzation chunk size
 -- KEYS[5] - max search results count
+-- ARGV[1] - filter property name
+-- ARGV[2] - filter property value
 -- Returns { <next_search_id>, <search_count>, <cursor_to_load_next_search_results_from>, {<found_elements>} }
 --------------------------------------------------------------------------------
 
@@ -17,8 +18,9 @@ local nameQuery = KEYS[2]
 local start = KEYS[3]
 local chunkSize = tonumber(KEYS[4])
 local maxSize = tonumber(KEYS[5])
+local filterProp = ARGV[1]
+local filter = ARGV[2]
 
-local cursor = 0
 local count = 0
 local cursor = 0
 local found = {}
@@ -37,16 +39,29 @@ end
 local checkFn
 if nameQuery ~= '' and nameQuery ~= nil then checkFn = checkSurnameAndName else checkFn = checkSurnameOrName end
 
-for i, v in ipairs(staff) do
-  local e = redis.call('hmget', 'staff:'..v, 'surname', 'name')
-  if checkFn(e[1], e[2]) then
-    count = count + 1
-    if #found < maxSize then
-      table.insert(found, v)
-      cursor = start + i
+if filterProp ~= nil then
+  for i, v in ipairs(staff) do
+    local e = redis.call('hmget', 'staff:'..v, 'surname', 'name', filterProp)
+    if checkFn(e[1], e[2]) and filter == e[3] then
+      count = count + 1
+      if count < maxSize then
+        table.insert(found, v)
+        cursor = start + i
+      end
     end
-  end
-end -- for
+  end -- for
+else
+  for i, v in ipairs(staff) do
+    local e = redis.call('hmget', 'staff:'..v, 'surname', 'name')
+    if checkFn(e[1], e[2]) then
+      count = count + 1
+      if count < maxSize then
+        table.insert(found, v)
+        cursor = start + i
+      end
+    end
+  end -- for
+end
 
 local next = start + #staff
 

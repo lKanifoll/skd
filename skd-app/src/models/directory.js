@@ -40,23 +40,32 @@ class DirectoryModel {
     })
   }
 
+  /**
+   * Load directory by name
+   * @param  {string} name - directory name
+   * @return {Promise<DirectoryModel>}      promise with loaded directory model instance
+   */
   static load(name) {
-    m.request({
-      method: 'GET',
-      url: `/api/v1/directories/${name}`,
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
-      extract: Util.extractor
-    })
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/directories/${name}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
       .then(dir => {
         const model = new DirectoryModel(dir)
         model.origin_ = `/api/v1/directories/${model.name}`
         resolve(model)
       })
-      .catch(err => {
-        reject(err)
-      })
+      .catch(err => reject(err))
+    })
   }
 
+  /**
+   * Create new DirectoryModel instance
+   * @param {DirectoryModel.parameters} data - raw directory data
+   */
   constructor(data) {
     if (data) {
       this.data_ = data

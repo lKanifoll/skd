@@ -3,6 +3,7 @@ import m from 'mithril'
 import StaffModel from '../../models/staff'
 import AccessProfileModel from '../../models/access-profile'
 import StaffPropertiesModel from '../../models/staff-property'
+import DirectoryModel from '../../models/directory'
 import Status from '../status'
 
 const MAX_PAGES = 7
@@ -16,6 +17,11 @@ class StaffList {
     this.status_ = new Status()
     this.staff_ = []
     this.searchMode_ = false
+    this.directories_ = []
+    this.filters_ = []
+    this.filterProp_ = null
+    this.filterDirectory_ = null
+    this.filterValue_ = ''
 
     this.pages_ = []
     this.prev_ = []
@@ -45,6 +51,11 @@ class StaffList {
       })
       .then(props => {
         this.tableProps_ = props.filter(prop => prop.show_in_search && !prop.default)
+        this.filters_ = this.tableProps_.filter(prop => prop.type === "directory_entry")
+        return this.loadDirectories(this.filters_.map(filter => filter.value_directory))
+      })
+      .then(directories => {
+        this.directories_ = directories
         return this.onPageSelected(this.page_)
       })
       .catch(err => {
@@ -59,6 +70,14 @@ class StaffList {
     this.pagesCount_ = Math.ceil(this.staffCount_/StaffModel.PAGE_SIZE)
     if (this.page_ > this.pagesCount_) { this.page_ = this.pagesCount_ }
     m.redraw()
+  }
+
+  async loadDirectories(directories) {
+    const dirs = []
+    for (let dir of directories) {
+      dirs.push(await DirectoryModel.load(dir))
+    }
+    return dirs
   }
 
   async loadStaff(page = 1) {
@@ -151,6 +170,12 @@ class StaffList {
       surname: surname,
       name: name
     }
+    if (this.filterProp_) {
+      search.filter = {
+        staff_property_name: this.filterProp_.name,
+        staff_property_value: this.filterValue_
+      }
+    }
 
     try {
       const res = await StaffModel.search(search)
@@ -180,6 +205,13 @@ class StaffList {
       surname: surname,
       name: name,
       cursor: this.searchCursor_
+    }
+
+    if (this.filterProp_) {
+      search.filter = {
+        staff_property_name: this.filterProp_.name,
+        staff_property_value: this.filterValue_
+      }
     }
 
     this.loading_ = true
@@ -324,6 +356,62 @@ class StaffList {
     ])
   }
 
+  createNavbar() {
+    return m('.navbar.bg-light.mb-4', [
+      m('form.form-row.mt-2.flex-grow-1', {
+        onsubmit: event => { event.preventDefault(); this.onStartSearch() }
+      }, [
+        m('.col-md-5',[
+          m('input.form-control#fio_search_input.flex-grow-1.mb-2', {
+            type: 'search',
+            value: this.search_,
+            placeholder: 'Поиск по фамилии и/или имени',
+            oninput: m.withAttr('value', value => {
+              this.search_ = value
+              if (!this.loading_) { this.onStartSearch() }
+            })
+          })
+        ]),
+
+        // Search button
+        m('.col-sm-7', [
+          m('select.custom-select.mr-2.mb-2', {
+            style: { width: 'auto' },
+            value: this.filterProp_ ? this.filterProp_.name : '',
+            oninput: m.withAttr('value', value => {
+              if (!value) { this.filterProp_ = null; return }
+              this.filterProp_ = this.filters_.find(filter => filter.name === value)
+              this.filterDirectory_ = this.directories_.find(dir => dir.name === this.filterProp_.value_directory)
+              this.filterValue_ = this.filterDirectory_.values[0]
+            })
+          }, [
+            m('option', { value: '', selected: !!this.filterProp_ }, 'Без фильтра'),
+            this.filters_.map(filter => m('option', { value: filter.name, selected: this.filterProp_ && this.filterProp_.name === filter.name }, filter.display_name))
+          ]),
+
+          this.filterProp_ ?
+            m('select.custom-select.mr-2.mb-2', {
+              style: { width: 'auto' },
+              value: this.filterValue_,
+              oninput: m.withAttr('value', value => this.filterValue_ = value)
+            }, this.filterDirectory_.values.map(dirValue => {
+              return m('option', { value: dirValue, selected: this.filterValue_ === dirValue }, dirValue)
+            })) : null,
+
+          this.loading_ ?
+            m('button.btn.btn-outline-success.mb-2', {
+              type: 'submit',
+              id: 'search_button',
+            }, m('.spinner-grow.spinner-grow-sm')):
+            m('button.btn.btn-outline-success.mb-2', {
+              type: 'submit',
+              id: 'search_button',
+            }, m('i.fa.fa-search'))
+        ]),
+      ]) // form
+    ]) // navbar
+  }
+
   view() {
     const pages = []
     if (this.pagesCount_ <= MAX_PAGES) {
@@ -350,36 +438,7 @@ class StaffList {
       m('#staff_list_status'),
 
       // Staff search form
-      m('.navbar.bg-light.mb-4', [
-        m('form.form-row.mt-2.flex-grow-1', {
-          onsubmit: event => { event.preventDefault(); this.onStartSearch() }
-        }, [
-          m('.col-md-5',[
-            m('input.form-control#fio_search_input.flex-grow-1.mb-2', {
-              type: 'search',
-              value: this.search_,
-              placeholder: 'Поиск по фамилии и/или имени',
-              oninput: m.withAttr('value', value => {
-                this.search_ = value
-                if (!this.loading_) { this.onStartSearch() }
-              })
-            })
-          ]),
-
-          // Search button
-          m('.col-sm-7', [
-            this.loading_ ?
-              m('button.btn.btn-outline-success.mb-2', {
-                type: 'submit',
-                id: 'search_button',
-              }, m('.spinner-grow.spinner-grow-sm')):
-              m('button.btn.btn-outline-success.mb-2', {
-                type: 'submit',
-                id: 'search_button',
-              }, m('i.fa.fa-search'))
-          ])
-        ])
-      ]),
+      this.createNavbar(),
 
       // Pagination
       m('nav', [

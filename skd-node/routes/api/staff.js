@@ -25,7 +25,7 @@ const sendAuditEvent = (reason, employee, user) => {
 router.get('/', (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.GET')
 
-  StaffModel.readPage(req.query.page, req.query.page_size)
+  StaffModel.readPage(req.query.page, req.query.page_size, req.query.filter)
     .then(staff => {
       res.status(200).json(staff.map(employee => employee.json()))
     })
@@ -154,7 +154,6 @@ router.put('/:uuid', (req, res) => {
         sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, employee, req.user)
       }
       if (employee.data_modified) {
-        log.warn(`Sending audit modify data`)
         sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, employee, req.user)
       }
 

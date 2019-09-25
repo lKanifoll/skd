@@ -1,7 +1,4 @@
 get:
-  description: "Returns staff list.
-                Search properties can be: surname, name.
-                If no search parameters specified, all employees will be returned"
   parameters:
     - in: query
       name: surname
@@ -27,6 +24,21 @@ get:
       min: 0
       required: false
       description: Cursor to proceed search from
+    - in: query
+      name: filter
+      schema:
+        type: object
+        required:
+          - staff_property_name
+          - staff_property_value
+        properties:
+          staff_property_name:
+            type: string
+            minLength: 1
+          staff_property_value:
+            type: string
+            minLength: 1
+      required: false
   responses:
     200:
       description: Successfully returned list of staff

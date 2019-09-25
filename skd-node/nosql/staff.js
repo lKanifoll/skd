@@ -50,6 +50,13 @@ class StaffModel {
    * @property {Number[]} cards - array of attached cards codes ({@link module:nosql/card})
    */
 
+  /**
+   * @typedef StaffModel.StaffFilter
+   * @type {object}
+   * @property {string} staff_property_name
+   * @property {string} staff_property_value
+   */
+
    /**
     * Audit events object type
     * @type {String}
@@ -109,12 +116,23 @@ class StaffModel {
 
   /**
    * Read page of employees of full staff list
-   * @param  {number}  id   - page id
-   * @param  {number}  size - page size
+   * @param  {number}  id                      - page id
+   * @param  {number}  size                    - page size
+   * @param  {StaffModel.StaffFilter} [filter] - staff filter
    * @return {Promise<StaffModel[]>}      promise with read models array
    */
-  static async readPage(id, size) {
+  static async readPage(id, size, filter) {
     const staff = await Util.readModelsPage(db, id, size, StaffModel.LIST_KEY, 'staff:', StaffModel, 'staff')
+    if (filter) {
+      staff = staff.filter(employee => employee[filter.staff_property_name] == filter.staff_property_value)
+      while (staff.length < size) {
+        const read = await Util.readModelsPage(db, ++id, size, StaffModel.LIST_KEY, 'staff:', StaffModel, 'staff')
+        for (let i = 0; i < read.length || staff.length < size; ++i) {
+          staff.push(read[i])
+        }
+        if (read.length < size) { break }
+      }
+    }
     await Promise.all(staff.map(employee => employee.readAccessToken()))
     return staff
   }
@@ -136,11 +154,12 @@ class StaffModel {
 
   /**
    * Search for staff by SNS
-   * @param {Object} options              - search parameters
-   * @param {string} options.surname      - employee surname prefix
-   * @param {string} options.name         - employee name prefix
-   * @param {number} options.page_size    - search results page size
-   * @param {number} [options.cursor]     - search cursor
+   * @param {Object} options                         - search parameters
+   * @param {string} options.surname                 - employee surname prefix
+   * @param {string} options.name                    - employee name prefix
+   * @param {number} options.page_size               - search results page size
+   * @param {number} [options.cursor]                - search cursor
+   * @param {StaffModel.StaffFilter} [filter]  - search filter by staff property
    * @return {Promise<StaffModel[]>}         promise with found StaffModel array or error
    */
   static async search(options) {
@@ -157,10 +176,19 @@ class StaffModel {
       const found = []
       for (;;) {
         const ret = await new Promise((resolve, reject) => {
-          db.evalsha(sha, 5, options.surname, options.name, start, StaffModel.SEARCH_CHUNK_SIZE, options.page_size - found.length, (err, res) => {
-            if (err) { return reject(new Error(`Error executing counting script: ${err}`)) }
-            resolve(res)
-          })
+          if (options.filter) {
+            db.evalsha(sha, 5, options.surname, options.name, start, StaffModel.SEARCH_CHUNK_SIZE, options.page_size - found.length,
+                       options.filter.staff_property_name, options.filter.staff_property_value, (err, res) => {
+                if (err) { return reject(new Error(`Error executing counting script: ${err}`)) }
+                resolve(res)
+            })
+          } else {
+            db.evalsha(sha, 5, options.surname, options.name, start, StaffModel.SEARCH_CHUNK_SIZE,
+                       options.page_size - found.length, (err, res) => {
+                if (err) { return reject(new Error(`Error executing counting script: ${err}`)) }
+                resolve(res)
+            })
+          }
         })
 
         start = ret[0]
@@ -190,10 +218,19 @@ class StaffModel {
     const found = []
     for(;;) {
       const ret = await new Promise((resolve, reject) => {
-        db.evalsha(sha, 5, options.surname, options.name, options.cursor, StaffModel.SEARCH_CHUNK_SIZE, options.page_size - found.length, (err, res) => {
-          if (err) { return reject(new Error(`Error executing staff search script: ${err}`)) }
-          resolve(res)
-        })
+        if (options.filter) {
+          db.evalsha(sha, 5, options.surname, options.name, options.cursor, StaffModel.SEARCH_CHUNK_SIZE, options.page_size - found.length,
+                     options.filter.staff_property_name, options.filter.staff_property_value, (err, res) => {
+            if (err) { return reject(new Error(`Error executing staff search script: ${err}`)) }
+            resolve(res)
+          })
+        } else {
+          db.evalsha(sha, 5, options.surname, options.name, options.cursor, StaffModel.SEARCH_CHUNK_SIZE,
+                     options.page_size - found.length, (err, res) => {
+            if (err) { return reject(new Error(`Error executing staff search script: ${err}`)) }
+            resolve(res)
+          })
+        }
       })
 
       options.cursor = ret[0]

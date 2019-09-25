@@ -75,11 +75,7 @@ class StaffModel {
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-        .then(data => {
-          const employee = new StaffModel(data)
-          StaffModel.addToLoaded(employee)
-          resolve(employee)
-        })
+        .then(data => resolve(new StaffModel(data)))
         .catch(err => reject(err))
     })
   }
@@ -115,6 +111,7 @@ class StaffModel {
     }
     if (options.name) { query.name = options.name }
     if (options.cursor) { query.cursor = options.cursor }
+    if (options.filter) { query.filter = options.filter }
 
     return new Promise((resolve, reject) => {
       m.request({
