@@ -41,6 +41,12 @@ router.get('/', (req, res) => {
 router.get('/search', (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.SEARCH')
 
+  if (!req.query.surname && !req.query.name && !req.query.filter) {
+    log.error(`No search parameters in request query: ${JSON.stringify(req.query)}`)
+    res.status(400).json({ success: false, message: 'At least one of search parameters (surname, name or filter) should be in request' })
+    return
+  }
+
   StaffModel.search(req.query)
     .then(search => {
       log.debug(`Found ${search.staff.length} employees`)
@@ -56,11 +62,11 @@ router.get('/search', (req, res) => {
 /**
  * Get staff count
  */
-router.get('/count', (_req, res) => {
+router.get('/count', (req, res) => {
   const log = intel.getLogger(`REST.API.STAFF.GET.COUNT`)
   log.debug('Getting staff count')
 
-  StaffModel.count()
+  StaffModel.count(req.query.filter)
     .then(count => res.status(200).json({ count }))
     .catch(err => {
       const message = `Error getting staff count: ${err.message}`

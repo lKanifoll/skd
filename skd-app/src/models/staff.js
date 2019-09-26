@@ -48,11 +48,12 @@ class StaffModel {
    * Count staff count
    * @return {Promise<number>} promise with staff count
    */
-  static count() {
+  static count(filter) {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
         url: `/api/v1/staff/count`,
+        data: filter ? { filter } : undefined,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })

@@ -65,7 +65,7 @@ class StaffList {
   }
 
   async loadStaffCount() {
-    const count = await StaffModel.count()
+    const count = await StaffModel.count(this.filterProp_ ? { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ } : null)
     this.staffCount_ = count
     this.pagesCount_ = Math.ceil(this.staffCount_/StaffModel.PAGE_SIZE)
     if (this.page_ > this.pagesCount_) { this.page_ = this.pagesCount_ }
@@ -87,7 +87,7 @@ class StaffList {
     try {
       this.loading_ = true
       this.status_.clear()
-      await this.loadStaffCount()
+      if (page === 1 || this.staffCount_ === 0) { await this.loadStaffCount() }
 
       this.pages_[page] = await StaffModel.loadPage(page)
 
@@ -154,9 +154,9 @@ class StaffList {
     this.pages_ = []
     this.page_ = 1
 
-    this.searchMode_ = !!this.search_.trim()
+    this.searchMode_ = !!this.search_.trim() || !!this.filterProp_
 
-    if (!this.search_.trim()) {
+    if (!this.searchMode_) {
       await this.loadStaff(1)
       this.staff_ = this.pages_[1].slice(0)
       this.startIdx_ = 1
@@ -224,11 +224,12 @@ class StaffList {
   }
 
   async onTableScroll(event) {
-    if (this.loading_ || this.searching_) { return }
+    if (this.loading_) { return }
 
     if (event.deltaY > 0) {
       // Forward
       if (this.pageOffset_ === 0) {
+        if (this.page_ === this.pagesCount_) { return }
         this.staff_ = this.pages_[this.page_].slice(0)
         await this.loadStaff(this.page_ + 1)
         this.next_ = this.pages_[this.page_ + 1].slice(0)
@@ -379,10 +380,11 @@ class StaffList {
             style: { width: 'auto' },
             value: this.filterProp_ ? this.filterProp_.name : '',
             oninput: m.withAttr('value', value => {
-              if (!value) { this.filterProp_ = null; return }
+              if (!value) { this.filterProp_ = null; if (!this.loading_) { this.onStartSearch() }; return }
               this.filterProp_ = this.filters_.find(filter => filter.name === value)
               this.filterDirectory_ = this.directories_.find(dir => dir.name === this.filterProp_.value_directory)
               this.filterValue_ = this.filterDirectory_.values[0]
+              if (!this.loading_) { this.onStartSearch() }
             })
           }, [
             m('option', { value: '', selected: !!this.filterProp_ }, 'Без фильтра'),
@@ -393,10 +395,16 @@ class StaffList {
             m('select.custom-select.mr-2.mb-2', {
               style: { width: 'auto' },
               value: this.filterValue_,
-              oninput: m.withAttr('value', value => this.filterValue_ = value)
-            }, this.filterDirectory_.values.map(dirValue => {
-              return m('option', { value: dirValue, selected: this.filterValue_ === dirValue }, dirValue)
-            })) : null,
+              oninput: m.withAttr('value', value => {
+                this.filterValue_ = value
+                if (!this.loading_) { this.onStartSearch() }
+              })
+            }, [
+              m('option', { value: '', selected: this.filterValue_ === '' }, ''),
+              this.filterDirectory_.values.map(dirValue => {
+                return m('option', { value: dirValue, selected: this.filterValue_ === dirValue }, dirValue)
+              })
+            ]) : null,
 
           this.loading_ ?
             m('button.btn.btn-outline-success.mb-2', {

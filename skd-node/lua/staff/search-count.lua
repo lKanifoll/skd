@@ -28,6 +28,11 @@ local found = {}
 local staff = redis.call('lrange', 'staff_all', start, start + chunkSize)
 if #staff == 0 then return { 0 } end
 
+if surnameQuery == '' then
+  surnameQuery = nameQuery
+  nameQuery = ''
+end
+
 local function checkSurnameOrName(surname, name)
   return string.find(surname, surnameQuery) ~= nil or string.find(name, surnameQuery) ~= nil
 end
@@ -37,14 +42,27 @@ local function checkSurnameAndName(surname, name)
 end
 
 local checkFn
-if nameQuery ~= '' and nameQuery ~= nil then checkFn = checkSurnameAndName else checkFn = checkSurnameOrName end
+if nameQuery ~= '' then checkFn = checkSurnameAndName else checkFn = checkSurnameOrName end
 
-if filterProp ~= nil then
+if filterProp ~= nil and surnameQuery ~= '' then
   for i, v in ipairs(staff) do
     local e = redis.call('hmget', 'staff:'..v, 'surname', 'name', filterProp)
+    if e[3] == false then e[3] = '' end
     if checkFn(e[1], e[2]) and filter == e[3] then
       count = count + 1
-      if count < maxSize then
+      if count <= maxSize then
+        table.insert(found, v)
+        cursor = start + i
+      end
+    end
+  end -- for
+elseif filterProp ~= nil and surnameQuery == '' then
+  for i, v in ipairs(staff) do
+    local e = redis.call('hget', 'staff:'..v, filterProp)
+    if e == false then e = '' end
+    if filter == e then
+      count = count + 1
+      if count <= maxSize then
         table.insert(found, v)
         cursor = start + i
       end
@@ -55,7 +73,7 @@ else
     local e = redis.call('hmget', 'staff:'..v, 'surname', 'name')
     if checkFn(e[1], e[2]) then
       count = count + 1
-      if count < maxSize then
+      if count <= maxSize then
         table.insert(found, v)
         cursor = start + i
       end

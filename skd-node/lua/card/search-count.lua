@@ -26,7 +26,7 @@ if #cards == 0 then return { 0 } end
 for i, v in ipairs(cards) do
   if string.find(v, query) ~= nil then
     count = count + 1
-    if #found < maxSize then
+    if count <= maxSize then
       table.insert(found, v)
       cursor = start + i
     end

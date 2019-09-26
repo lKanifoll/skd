@@ -78,10 +78,30 @@ class StaffModel {
 
    /**
     * Get staff count
+    * @param  {StaffModel.StaffFilter} [filter] - count filtered staff
     * @return {Promise<number>} promise with staff count
     */
-   static count() {
-     return Util.countModels(db, 'staff_all')
+   static async count(filter) {
+     if (!filter) { return Util.countModels(db, 'staff_all') }
+
+     const sha = LuaLoader.getScriptSha('staff/filter-count.lua')
+     if (!sha) { throw new Error(`'staff/filter-count.lua' script is not present in db`) }
+
+     let count = 0
+     let cursor = 0
+     for (;;) {
+       const res = await new Promise((resolve, reject) => {
+         db.evalsha(sha, 5, filter.staff_property_name, filter.staff_property_value,
+                    cursor, StaffModel.SEARCH_CHUNK_SIZE, 0, (err, res) => {
+           if (err) { return reject(new Error(`Error executing filter-count script: ${err}`)) }
+           resolve(res)
+         })
+       })
+
+       cursor = res[0]
+       if (cursor == 0) { return count }
+       count += parseInt(res[1], 10)
+     }
    }
 
    /**
@@ -118,21 +138,10 @@ class StaffModel {
    * Read page of employees of full staff list
    * @param  {number}  id                      - page id
    * @param  {number}  size                    - page size
-   * @param  {StaffModel.StaffFilter} [filter] - staff filter
    * @return {Promise<StaffModel[]>}      promise with read models array
    */
-  static async readPage(id, size, filter) {
+  static async readPage(id, size) {
     const staff = await Util.readModelsPage(db, id, size, StaffModel.LIST_KEY, 'staff:', StaffModel, 'staff')
-    if (filter) {
-      staff = staff.filter(employee => employee[filter.staff_property_name] == filter.staff_property_value)
-      while (staff.length < size) {
-        const read = await Util.readModelsPage(db, ++id, size, StaffModel.LIST_KEY, 'staff:', StaffModel, 'staff')
-        for (let i = 0; i < read.length || staff.length < size; ++i) {
-          staff.push(read[i])
-        }
-        if (read.length < size) { break }
-      }
-    }
     await Promise.all(staff.map(employee => employee.readAccessToken()))
     return staff
   }
@@ -163,6 +172,7 @@ class StaffModel {
    * @return {Promise<StaffModel[]>}         promise with found StaffModel array or error
    */
   static async search(options) {
+    options.surname = options.surname || ''
     options.name = options.name || ''
 
     if (options.cursor === undefined) {
@@ -202,7 +212,7 @@ class StaffModel {
         }
       }
 
-      log.verbose(`Search by "${options.surname} ${options.name}" count: ${count}, first results count: ${found.length}`)
+      log.verbose(`Search by "${options.surname} ${options.name}", filter: ${JSON.stringify(options.filter)} count: ${count}, first results count: ${found.length}`)
 
       return {
         count,

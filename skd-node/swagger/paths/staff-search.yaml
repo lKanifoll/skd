@@ -3,9 +3,8 @@ get:
     - in: query
       name: surname
       type: string
-      minLength: 1
       description: Employee surname search parameter
-      required: true
+      required: false
     - in: query
       name: name
       type: string
@@ -27,17 +26,7 @@ get:
     - in: query
       name: filter
       schema:
-        type: object
-        required:
-          - staff_property_name
-          - staff_property_value
-        properties:
-          staff_property_name:
-            type: string
-            minLength: 1
-          staff_property_value:
-            type: string
-            minLength: 1
+        $ref: '../definitions/staff-filter.yaml'
       required: false
   responses:
     200:

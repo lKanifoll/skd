@@ -12,7 +12,7 @@
 -- Returns { <next_search_id>, <search_count>, <cursor_to_load_next_search_results_from>, {<found_elements>} }
 --------------------------------------------------------------------------------
 
-local prop = KYES[1]
+local prop = KEYS[1]
 local filter = KEYS[2]
 local start = KEYS[3]
 local chunkSize = tonumber(KEYS[4])
@@ -28,7 +28,7 @@ if #staff == 0 then return { 0 } end
 for i, v in ipairs(staff) do
   if filter == redis.call('hget', 'staff:'..v, prop) then
     count = count + 1
-    if #filtered < maxSize then
+    if count < maxSize then
       table.insert(filtered, v)
       cursor = start + i
     end
@@ -36,4 +36,4 @@ for i, v in ipairs(staff) do
 end -- for
 
 local next = start + #staff
-return { next, count, cursor, unpack(found) }
+return { next, count, cursor, unpack(filtered) }
