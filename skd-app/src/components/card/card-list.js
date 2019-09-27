@@ -111,18 +111,20 @@ class CardList {
   }
 
   onPrevPage() {
-    if (this.page_ <= 1) { return }
+    if (this.loading_ || this.searching_ || this.page_ <= 1) { return }
     --this.page_
     this.onPageSelected(this.page_)
   }
 
   onNextPage() {
-    if (this.page_ >= this.pagesCount_) { return }
+    if (this.loading_ || this.searching_ || this.page_ >= this.pagesCount_) { return }
     ++this.page_
     this.onPageSelected(this.page_)
   }
 
   async onPageSelected(page) {
+    if (this.loading_ || this.searching_) { return }
+    
     this.page_ = page
     await this.loadCards(page)
     this.cards_ = this.pages_[this.page_].slice(0)

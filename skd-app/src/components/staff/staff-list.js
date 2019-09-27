@@ -5,6 +5,8 @@ import AccessProfileModel from '../../models/access-profile'
 import StaffPropertiesModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import Status from '../status'
+import ConfirmDialog from '../confirm-dialog'
+import StaffFloatingImage from './staff-floating-image'
 
 const MAX_PAGES = 7
 
@@ -33,6 +35,8 @@ class StaffList {
     this.searchCursor_ = 0
     this.startIdx_ = 1
     this.pageOffset_ = 0
+
+    this.imageTimer_ = null
   }
 
   oncreate() {
@@ -62,6 +66,12 @@ class StaffList {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/staff'}) }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
+  }
+
+  onremove() {
+    const e = document.getElementById('staff_list_confirm_dialog')
+    if (e) { m.mount(e, null) }
+    clearTimeout(his.imageTimer_)
   }
 
   async loadStaffCount() {
@@ -113,18 +123,20 @@ class StaffList {
   }
 
   onPrevPage() {
-    if (this.page_ <= 1) { return }
+    if (this.loading_ || this.page_ <= 1) { return }
     --this.page_
     this.onPageSelected(this.page_)
   }
 
   onNextPage() {
-    if (this.page_ >= this.pagesCount_) { return }
+    if (this.loading_ || this.page_ >= this.pagesCount_) { return }
     ++this.page_
     this.onPageSelected(this.page_)
   }
 
   async onPageSelected(page) {
+    if (this.loading_) { return }
+
     this.page_ = page
     await this.loadStaff(page)
     this.staff_ = this.pages_[this.page_].slice(0)
@@ -215,6 +227,7 @@ class StaffList {
     }
 
     this.loading_ = true
+    m.redraw()
     const res = await StaffModel.search(search)
     this.pages_[page] = res.staff
     this.searchCursor_ = res.cursor
@@ -295,6 +308,24 @@ class StaffList {
   }
 
   onDeleteSelected() {
+    const e = document.getElementById('staff_list_confirm_dialog')
+    if (!e) { return }
+
+    const count = this.staff_.reduce((acc, employee) => employee.checked || this.allChecked_ ? ++acc : acc, 0)
+    if (!count) { return }
+
+    m.mount(e, {
+      view: () => {
+        return m(ConfirmDialog, {
+          id: 'del_staff_list',
+          question: `Вы действительно хотите удалть ${count} сотрудника(ов)?`,
+          on_confirm_cb: () => this.deleteSelected()
+        })
+      }
+    })
+  }
+
+  deleteSelected() {
     this.status_.clear()
     Promise.all(this.staff_.map(employee => {
       if (employee.checked || this.allChecked_) {
@@ -306,6 +337,49 @@ class StaffList {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
       this.status_.error = `Ошибка при удалении работника: ${err.message}`
     })
+  }
+
+  onEmployeeEnter(employee) {
+    clearTimeout(this.imageTimer_)
+    
+    this.imageTimer_ = setTimeout(() => {
+      if (this.imageLink_) {
+        // Clear old photo
+        const element = document.getElementById(this.imageLink_)
+        if (!element) { return }
+        m.mount(element, null)
+        this.imageLink_ = ''
+      }
+
+      const element = document.getElementById('staff_link_' + employee.uuid)
+      if (!element) { return }
+      const rect = element.getBoundingClientRect()
+      m.render(element, null)
+      m.mount(element, {
+        view: () => {
+          return [
+            m('span', employee.full_name),
+            m('.shadow-lg.floating-image', { style: { top: `${rect.top + 30}px`, left: element.left } }, m(StaffFloatingImage, { employee }))
+          ]
+        }
+      })
+      this.imageLink_ = 'staff_link_' + employee.uuid
+      m.redraw()
+    }, 1000)
+  }
+
+  onEmployeeLeave(employee) {
+    clearTimeout(this.imageTimer_)
+    this.imageTimer_ = null
+    if (!this.imageLink_) { return }
+
+    const link = 'staff_link_' + employee.uuid
+    const element = document.getElementById(link)
+    if (!element) { return }
+    m.mount(element, null)
+    m.render(element, employee.full_name)
+    if (link === this.imageLink_) { this.imageLink_ = '' }
+    m.redraw()
   }
 
   createStaffTable() {
@@ -342,7 +416,10 @@ class StaffList {
                 onclick: () => { employee.checked = !employee.checked }
               }), m('label.custom-control-label', { for: employee.uuid + '_check' }))),
               m('td.align-middle.text-right', idx + this.startIdx_),
-              m('td.align-middle', m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
+              m('td.align-middle', {
+                onmouseenter: () => this.onEmployeeEnter(employee),
+                onmouseleave: () => this.onEmployeeLeave(employee)
+              }, m(`a[href=/staff/${employee.uuid}]#staff_link_${employee.uuid}`, { oncreate: m.route.link }, employee.full_name)),
               m('td.align-middle', this.getProfileName(employee.access_profile)),
               this.tableProps_.map(prop => {
                 return m('td.align-middle', employee.getProperty(prop.name))
@@ -489,8 +566,10 @@ class StaffList {
       ]), // nav
 
       // Found staff table
-      this.createStaffTable()
-    ])
+      this.createStaffTable(),
+
+      m('#staff_list_confirm_dialog')
+    ]) // staff_list
   }
 }
 

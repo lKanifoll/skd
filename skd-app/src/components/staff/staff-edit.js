@@ -402,7 +402,7 @@ export default class Employee {
     return m('ul.mb-1.list-group.list-group-flush', [
       this.myCards_.map(card => {
         return m('li', { key: `card#${card.code}`, class: 'list-group-item' },
-          m(`a[href=/cards/${card.code}]`, { class: 'align-middle', oncreate: m.route.link }, card.description),
+          m(`a[href=/card/${card.code}]`, { class: 'align-middle', oncreate: m.route.link }, card.description),
           m('button.btn.btn-outline-danger.btn-sm.float-right', { type: 'button', onclick: () => { this.onDetachCard(card) } }, m('i.fa.fa-trash'))
         )
       })
