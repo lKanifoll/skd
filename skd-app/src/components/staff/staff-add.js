@@ -108,7 +108,7 @@ export default class StaffForm {
     this.employee_.create()
       .then(() => {
         this.status_.success = m(
-          `a[href=/staff/${this.employee_.uuid}]`,
+          `a[href=/employee/${this.employee_.uuid}]`,
           { oncreate: m.route.link },
           `Сотрудник ${this.employee_.full_name} успешно добавлен`
         )

@@ -148,7 +148,7 @@ export default class Employee {
       }
       m.redraw()
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/' + this.employee_.uuid }) }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/employee/' + this.employee_.uuid }) }
       this.status_.error = `Не удалось загрузить данные карт пользователя: ${err.message}`
     }
   }
@@ -241,7 +241,7 @@ export default class Employee {
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/' + this.employee_.uuid }) }
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/employee/' + this.employee_.uuid }) }
         this.status_.error = `Ошибка при сохранинии данных: ${err.message}`
       })
   }

@@ -5,7 +5,7 @@ import CardList from '../components/card/card-list'
 import CardForm from '../components/card/card-add'
 import Navigation from '../components/navigation'
 
-let menus = [
+const menus = [
   { path: 'list', name: 'Поиск' },
   { path: 'add', name: 'Добавление' }
 ]
@@ -27,7 +27,7 @@ export default class CardsView {
         submenu = m('.container-fluid', m(CardForm))
         path = 'add'
         break
-      default: submenu = m(CardList); path = 'list'
+      default: submenu = m('.container-fluid', m(CardList)); path = 'list'
     }
 
     return m('admin_view', [

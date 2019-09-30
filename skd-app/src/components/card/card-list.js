@@ -124,7 +124,7 @@ class CardList {
 
   async onPageSelected(page) {
     if (this.loading_ || this.searching_) { return }
-    
+
     this.page_ = page
     await this.loadCards(page)
     this.cards_ = this.pages_[this.page_].slice(0)
@@ -383,7 +383,7 @@ class CardList {
           this.cards_.map((card, idx) => {
             let user = null
             if (validator.isUUID(card.user_uuid)) {
-              user = m('td', m(`a[href=/staff/${card.user_uuid}]`, { oncreate: m.route.link }, card.user_name))
+              user = m('td', m(`a[href=/employee/${card.user_uuid}]`, { oncreate: m.route.link }, card.user_name))
             } else {
               user = m('td', 'не привязана')
             }

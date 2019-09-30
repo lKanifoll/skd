@@ -54,7 +54,7 @@ export default class AdminAuthUsers {
           if (found) {
             user.full_name = found.full_name
             m.render(document.getElementById(`${user.login}_staff_link`),
-              m('a.card-link', { href: '/staff/' + user.user, oncreate: m.route.link }, m('.card-link'), user.full_name)
+              m('a.card-link', { href: '/employee/' + user.user, oncreate: m.route.link }, m('.card-link'), user.full_name)
             )
           }
         })

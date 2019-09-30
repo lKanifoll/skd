@@ -224,7 +224,7 @@ export default class HomePage {
           m('.card.shadow', [
             m('.card-header', m('h5', 'Быстрый доступ')),
             m('.list-group', [
-              m('a.list-group-item.list-group-item-action', { href: '/staff/add', oncreate: m.route.link }, m('i.fa.fa-user.mr-2'), m('span', 'Добавить сотрудника')),
+              m('a.list-group-item.list-group-item-action', { href: '/employee/add', oncreate: m.route.link }, m('i.fa.fa-user.mr-2'), m('span', 'Добавить сотрудника')),
               m('a.list-group-item.list-group-item-action', { href: '/skd/dictionaries', oncreate: m.route.link }, m('i.fa.fa-book.mr-2'), 'Справочники'),
               m('a.list-group-item.list-group-item-action', { href: '/admin/schedules', oncreate: m.route.link }, m('i.fa.fa-calendar.mr-2'), 'Расписания'),
               m('a.list-group-item.list-group-item-action', { href: '/skd/auth_users', oncreate: m.route.link }, m('i.fa.fa-sign-in.mr-2'), 'Профили входа'),

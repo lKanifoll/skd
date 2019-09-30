@@ -353,18 +353,18 @@ class StaffList {
 
       const element = document.getElementById('staff_link_' + employee.uuid)
       if (!element) { return }
+      const rect = element.getBoundingClientRect()
       m.render(element, null)
       m.mount(element, {
         view: () => {
-          const rect = element.getBoundingClientRect()
-          let top = `${rect.top + 30}px`
-          if (rect.top + 300 > window.innerHeight) {
-            top = `${window.innerHeight - 300}px`
+          let top = rect.bottom
+          if (top + 300 > window.innerHeight) {
+            top = window.innerHeight - 310
           }
           return [
             m('span', employee.full_name),
             m('.floating-image.shadow-lg.p-2', {
-              style: { top, left: element.left }
+              style: { top: top + 'px' }
             }, m(StaffFloatingImage, { employee }))
           ]
         }
@@ -391,7 +391,7 @@ class StaffList {
   createStaffTable() {
     return m('staff_table', { onwheel: event => this.onTableScroll(event) }, [
       m('.form-inline.mb-2', [
-        m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-success', { type: 'button', onclick: () => m.route.set('/staff/add') }, m('i.fa.fa-plus'))),
+        m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-success', { type: 'button', onclick: () => m.route.set('/employee/add') }, m('i.fa.fa-plus'))),
         m('.form-group', m('button.btn.btn-sm.btn-outline-danger', { type: 'button', onclick: () => { this.onDeleteSelected() } }, m('i.fa.fa-trash')))
       ]),
       m('table.table.table-hover.table-sm', [
@@ -425,7 +425,7 @@ class StaffList {
               m('td.align-middle', {
                 onmouseenter: () => this.onEmployeeEnter(employee),
                 onmouseleave: () => this.onEmployeeLeave(employee)
-              }, m(`a[href=/staff/${employee.uuid}]#staff_link_${employee.uuid}`, { oncreate: m.route.link }, employee.full_name)),
+              }, m(`a[href=/employee/${employee.uuid}]#staff_link_${employee.uuid}`, { oncreate: m.route.link }, employee.full_name)),
               m('td.align-middle', this.getProfileName(employee.access_profile)),
               this.tableProps_.map(prop => {
                 return m('td.align-middle', employee.getProperty(prop.name))
