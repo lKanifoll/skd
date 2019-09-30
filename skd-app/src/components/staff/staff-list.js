@@ -71,7 +71,7 @@ class StaffList {
   onremove() {
     const e = document.getElementById('staff_list_confirm_dialog')
     if (e) { m.mount(e, null) }
-    clearTimeout(his.imageTimer_)
+    clearTimeout(this.imageTimer_)
   }
 
   async loadStaffCount() {
@@ -341,7 +341,7 @@ class StaffList {
 
   onEmployeeEnter(employee) {
     clearTimeout(this.imageTimer_)
-    
+
     this.imageTimer_ = setTimeout(() => {
       if (this.imageLink_) {
         // Clear old photo
@@ -353,19 +353,25 @@ class StaffList {
 
       const element = document.getElementById('staff_link_' + employee.uuid)
       if (!element) { return }
-      const rect = element.getBoundingClientRect()
       m.render(element, null)
       m.mount(element, {
         view: () => {
+          const rect = element.getBoundingClientRect()
+          let top = `${rect.top + 30}px`
+          if (rect.top + 300 > window.innerHeight) {
+            top = `${window.innerHeight - 300}px`
+          }
           return [
             m('span', employee.full_name),
-            m('.shadow-lg.floating-image', { style: { top: `${rect.top + 30}px`, left: element.left } }, m(StaffFloatingImage, { employee }))
+            m('.floating-image.shadow-lg.p-2', {
+              style: { top, left: element.left }
+            }, m(StaffFloatingImage, { employee }))
           ]
         }
       })
       this.imageLink_ = 'staff_link_' + employee.uuid
       m.redraw()
-    }, 1000)
+    }, 800)
   }
 
   onEmployeeLeave(employee) {
@@ -451,7 +457,7 @@ class StaffList {
           })
         ]),
 
-        // Search button
+        // Filter select
         m('.col-sm-7', [
           m('select.custom-select.mr-2.mb-2', {
             style: { width: 'auto' },
@@ -465,7 +471,7 @@ class StaffList {
             })
           }, [
             m('option', { value: '', selected: !!this.filterProp_ }, 'Без фильтра'),
-            this.filters_.map(filter => m('option', { value: filter.name, selected: this.filterProp_ && this.filterProp_.name === filter.name }, filter.display_name))
+            this.filters_.map(filter => m('option', { value: filter.name, selected: this.filterProp_ && this.filterProp_.name === filter.name }, filter.display_name)),
           ]),
 
           this.filterProp_ ?

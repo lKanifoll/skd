@@ -62,6 +62,10 @@ export default class StaffForm {
       })
   }
 
+  onremove() {
+    m.mount(document.getElementById('photo_picker_container'), null)
+  }
+
   validate() {
     let valid = true
     for (let prop of this.props_) {

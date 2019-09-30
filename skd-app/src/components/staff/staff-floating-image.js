@@ -9,6 +9,7 @@ export default class StaffFloatingImage {
     this.employee_ = null
     this.image_ = null
     this.id_ = genUuid()
+    this.image_ = null
   }
 
   oncreate(vnode) {
@@ -35,25 +36,20 @@ export default class StaffFloatingImage {
           const canvas = document.getElementById('staff_floating_image_canvas_' + this.id_)
           if (!canvas) { return m.redraw() }
           canvas.getContext('2d').drawImage(img, 0, 0, 320, 240)
-          const element = document.getElementById('staff_floating_image_'+ this.id_)
-          if (!element) { return m.redraw() }
-          element.setAttribute('src', canvas.toDataURL())
+          this.image_ = m('img', { src: canvas.toDataURL(), style: 'animation: image-float 1s 1;' }),
           m.redraw()
         }
       })
       .catch(_err => {
         this.loading_ = false
-        const element = document.getElementById('staff_floating_image_'+ this.id_)
-        if (!element) { return }
-        element.setAttribute('src', NoPhotoImage)
+        this.image_ = m('img', { src: NoPhotoImage, style: 'animation: image-float 1s 1;' }),
         m.redraw()
       })
   }
 
   view() {
     return [
-      this.loading_ ? m('.spinner-border') : null,
-      m('img#staff_floating_image_' + this.id_),
+      this.loading_ ? m('.spinner-border.spinner-border-lg.text-dark') : this.image_,
       m('canvas#staff_floating_image_canvas_' + this.id_, { width: 320, height: 240, style: 'display: none' })
     ]
   }
