@@ -307,7 +307,7 @@ protected:
 
     int addr = packet.Header().ADDR;
 
-    if (0 == addr || addr >= OsdpDeviceStatus.MaxAddr)
+    if (0 > addr || addr >= OsdpDeviceStatus.MaxAddr)
       return;
 
     if (!packet && IsLinkOk(addr))
@@ -317,6 +317,12 @@ protected:
       {
         Message(ml::info, "Device %d is offline\n", addr);
         SendLinkStatusNotification(addr);
+
+        if (0 == addr)
+        {
+          Message(ml::error, "OSDP-proxy device is offline\n");
+          exit(2);
+        }
       }
     }
 
