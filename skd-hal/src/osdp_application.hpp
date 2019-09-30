@@ -468,6 +468,23 @@ protected:
             std::lock_guard<std::mutex> lk(Actions.Mutex);
             Actions.List.push_back(newPacket);
           }
+          else if (type == "BUZZER ON")
+          {
+            char toneCode = 2;
+            char onTime = message["data"]["on_time"].asInt();
+            char offTime = message["data"]["off_time"].asInt();
+            char count = message["data"]["count"].asInt();
+            Packet newPacket;
+            newPacket.Header().ADDR = iAddr;
+            newPacket.Header().CTRL.CRC = 1;
+            newPacket += {static_cast<unsigned char>(CmdType::BUZ)};
+            newPacket += {readerNum, toneCode};
+            newPacket += {onTime, offTime, count};
+            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+            std::lock_guard<std::mutex> lk(Actions.Mutex);
+            Actions.List.push_back(newPacket);
+          }
           else
           {
             Message(ml::debug, "Temporary unsupported command type [%s]\n", type.c_str());
