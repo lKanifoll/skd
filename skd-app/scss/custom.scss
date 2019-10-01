@@ -36,17 +36,11 @@
 }
 
 @keyframes image-float {
-  from {
-    height: 0%;
-    width: 0%;
-  }
-  to {
-    height: 100%;
-    width: 100%;
-  }
+  from { height: 0%; width: 0%; }
+  to { height: 100%; width: 100%; }
 }
 
 .floating-image {
-  position: absolute;
+  position: fixed;
   background: white;
 }

@@ -37,6 +37,7 @@ class StaffList {
     this.pageOffset_ = 0
 
     this.imageTimer_ = null
+    this.floatingEmployee_ = null
   }
 
   oncreate() {
@@ -342,49 +343,49 @@ class StaffList {
   onEmployeeEnter(employee) {
     clearTimeout(this.imageTimer_)
 
+    if (this.floatingEmployee_ === employee) { return }
+
     this.imageTimer_ = setTimeout(() => {
-      if (this.imageLink_) {
+      if (this.floatingEmployee_) {
         // Clear old photo
-        const element = document.getElementById(this.imageLink_)
-        if (!element) { return }
-        m.mount(element, null)
-        this.imageLink_ = ''
+        this.onEmployeeLeave()
       }
 
-      const element = document.getElementById('staff_link_' + employee.uuid)
-      if (!element) { return }
-      const rect = element.getBoundingClientRect()
-      m.render(element, null)
-      m.mount(element, {
+      this.floatingEmployee_ = employee
+      const container = document.getElementById('staff_cell_' + employee.uuid)
+      if (!container) { return }
+      m.render(container, null)
+      m.mount(container, {
         view: () => {
-          let top = rect.bottom
-          if (top + 300 > window.innerHeight) {
-            top = window.innerHeight - 310
+          let top
+          let left
+          const element = document.getElementById('staff_cell_' + employee.uuid)
+          if (element) {
+            const rect = element.getBoundingClientRect()
+            top = `${rect.bottom}px`
+            left = `${rect.left}px`
+            if (rect.bottom + 280 > window.innerHeight) { top = `${window.innerHeight - 290}px` }
           }
           return [
-            m('span', employee.full_name),
-            m('.floating-image.shadow-lg.p-2', {
-              style: { top: top + 'px' }
-            }, m(StaffFloatingImage, { employee }))
+            m(`a[href=/employee/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name),
+            m('.floating-image.shadow-lg.p-2', { style: { top, left } }, m(StaffFloatingImage, { employee }))
           ]
         }
       })
-      this.imageLink_ = 'staff_link_' + employee.uuid
       m.redraw()
     }, 800)
   }
 
-  onEmployeeLeave(employee) {
+  onEmployeeLeave() {
     clearTimeout(this.imageTimer_)
     this.imageTimer_ = null
-    if (!this.imageLink_) { return }
+    if (!this.floatingEmployee_) { return }
 
-    const link = 'staff_link_' + employee.uuid
-    const element = document.getElementById(link)
+    const element = document.getElementById('staff_cell_' + this.floatingEmployee_.uuid)
     if (!element) { return }
     m.mount(element, null)
-    m.render(element, employee.full_name)
-    if (link === this.imageLink_) { this.imageLink_ = '' }
+    m.render(element, m(`a[href=/employee/${this.floatingEmployee_.uuid}]#staff_link_${this.floatingEmployee_.uuid}`, { oncreate: m.route.link }, this.floatingEmployee_.full_name))
+    this.floatingEmployee_ = null
     m.redraw()
   }
 
@@ -422,13 +423,13 @@ class StaffList {
                 onclick: () => { employee.checked = !employee.checked }
               }), m('label.custom-control-label', { for: employee.uuid + '_check' }))),
               m('td.align-middle.text-right', idx + this.startIdx_),
-              m('td.align-middle', {
+              m('td.align-middle#staff_cell_' + employee.uuid, {
                 onmouseenter: () => this.onEmployeeEnter(employee),
-                onmouseleave: () => this.onEmployeeLeave(employee)
-              }, m(`a[href=/employee/${employee.uuid}]#staff_link_${employee.uuid}`, { oncreate: m.route.link }, employee.full_name)),
+                onmouseleave: () => this.onEmployeeLeave()
+              }, m(`a[href=/employee/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
               m('td.align-middle', this.getProfileName(employee.access_profile)),
               this.tableProps_.map(prop => {
-                return m('td.align-middle', employee.getProperty(prop.name))
+                return m('td.align-middle', { key: prop.name }, employee.getProperty(prop.name))
               })
             ])
           }),
