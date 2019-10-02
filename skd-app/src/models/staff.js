@@ -319,6 +319,12 @@ class StaffModel {
       return false
     }
   }
+
+  /**
+   * JSON representation of employee data
+   * @return {object} - employee as JSON
+   */
+  json() { return this.data_ }
 }
 
 export default StaffModel

@@ -20,7 +20,7 @@ export default {
         path = 'search'
         break
       case 'export':
-        submenu = m('.container', m(StaffExport))
+        submenu = m('.container-fluid', m(StaffExport))
         path = 'export'
         break
       default: submenu = m('.container-fluid', m(StaffList)); path = 'search'
