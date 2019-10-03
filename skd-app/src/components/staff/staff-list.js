@@ -312,7 +312,11 @@ class StaffList {
     const e = document.getElementById('staff_list_confirm_dialog')
     if (!e) { return }
 
-    const count = this.staff_.reduce((acc, employee) => employee.checked || this.allChecked_ ? ++acc : acc, 0)
+    let count = 0
+    for (let page = 1; page < this.pages_.length; ++page) {
+      if (!this.pages_[page]) { continue }
+      count += this.pages_[page].reduce((acc, employee) => this.allChecked_ || employee.checked ? ++acc : acc, 0)
+    }
     if (!count) { return }
 
     m.mount(e, {
@@ -326,18 +330,57 @@ class StaffList {
     })
   }
 
-  deleteSelected() {
+  async deleteSelected() {
     this.status_.clear()
-    Promise.all(this.staff_.map(employee => {
-      if (employee.checked || this.allChecked_) {
-        employee.delete()
+    this.loading_ = true
+
+    try {
+      for (let page = 1; page < this.pages_.length; ++page) {
+        if (!this.pages_[page]) { continue }
+        for (let employee of this.pages_[page]) {
+          if (this.allChecked_ || employee.checked) {
+            await employee.delete()
+            m.redraw()
+          }
+        }
       }
-    }))
-    .then(() => m.redraw())
-    .catch(err => {
+      if (this.allChecked_) { this.pages_ = [] }
+      m.redraw()
+    } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
       this.status_.error = `Ошибка при удалении работника: ${err.message}`
-    })
+      m.redraw()
+    }
+
+    this.loading_ = false
+  }
+
+  onExport() {
+    if (this.allChecked_) {
+      if (this.staffCount_ === 0) { return }
+
+      if (this.searchMode_) {
+        const [surname, name] = this.search_.trim().split(' ')
+        const search = { surname, name }
+        if (this.filterProp_) {
+          search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
+        }
+        return m.route.set('/staff/export', { search })
+      } else { return m.route.set('/staff/export') }
+    } else {
+      const staff = []
+      // Get list of selected staff
+      for (let page of this.pages_) {
+        if (!page) { continue }
+        for (let employee of page) {
+          if (employee.checked) { staff.push(employee.uuid) }
+        }
+      }
+
+      if (!staff.length) { return }
+
+      m.route.set('/staff/export', { staff_list: staff })
+    }
   }
 
   onEmployeeEnter(employee) {
@@ -393,7 +436,8 @@ class StaffList {
     return m('staff_table', { onwheel: event => this.onTableScroll(event) }, [
       m('.form-inline.mb-2', [
         m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-success', { type: 'button', onclick: () => m.route.set('/employee/add') }, m('i.fa.fa-plus'))),
-        m('.form-group', m('button.btn.btn-sm.btn-outline-danger', { type: 'button', onclick: () => { this.onDeleteSelected() } }, m('i.fa.fa-trash')))
+        m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-dark', { type: 'button', onclick: () => this.onExport() }, m('i.fa.fa-download'))),
+        m('.form-group', m('button.btn.btn-sm.btn-outline-danger', { type: 'button', onclick: () => this.onDeleteSelected() }, m('i.fa.fa-trash')))
       ]),
       m('table.table.table-hover.table-sm', [
         m('thead.thead-dark', m('tr', [
