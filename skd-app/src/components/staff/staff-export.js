@@ -241,7 +241,7 @@ export default class StaffExport {
           m('.progress-bar.progress-bar-striped', {
             role: 'progressbar',
             style: `width: ${this.progress_}%`,
-            class: this.progress_ >= 100 ? 'bg-success' : ''
+            class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
           })
         ]) : null,
 

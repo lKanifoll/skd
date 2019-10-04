@@ -269,7 +269,6 @@ class StaffList {
         this.prev_.push(this.staff_.shift())
         this.staff_.push(this.next_.shift())
       }
-      m.redraw()
     } else {
       // Backward
       if (this.pageOffset_ === 0) {
@@ -300,6 +299,8 @@ class StaffList {
         if (this.staff_.length > StaffModel.PAGE_SIZE) { this.next_.unshift(this.staff_.pop()) }
       }
     }
+
+    m.redraw()
   }
 
   getProfileName(profileUuid) {
@@ -383,38 +384,36 @@ class StaffList {
     }
   }
 
-  onEmployeeEnter(employee) {
-    clearTimeout(this.imageTimer_)
+  createFloatingImage() {
+    if (!this.floatingEmployee_) { return m('') }
 
+    let top
+    let left
+    const element = document.getElementById('staff_cell_' + this.floatingEmployee_.uuid)
+    if (element) {
+      const rect = element.getBoundingClientRect()
+      top = `${rect.bottom}px`
+      left = `${rect.left}px`
+      if (rect.bottom + 280 > window.innerHeight) { top = `${window.innerHeight - 290}px` }
+    }
+    return [
+      m(`a[href=/this.floatingEmployee_/${this.floatingEmployee_.uuid}]`, { oncreate: m.route.link }, this.floatingEmployee_.full_name),
+      m('.floating-image.shadow-lg.p-2', { style: { top, left } }, m(StaffFloatingImage, { employee: this.floatingEmployee_ }))
+    ]
+  }
+
+  onEmployeeEnter(employee) {
     if (this.floatingEmployee_ === employee) { return }
 
-    this.imageTimer_ = setTimeout(() => {
-      if (this.floatingEmployee_) {
-        // Clear old photo
-        this.onEmployeeLeave()
-      }
+    clearTimeout(this.imageTimer_)
+    if (this.floatingEmployee_) {
+      // Clear old photo
+      this.onEmployeeLeave()
+    }
+    this.floatingEmployee_ = employee
 
-      this.floatingEmployee_ = employee
-      const container = document.getElementById('staff_cell_' + employee.uuid)
-      if (!container) { return }
-      m.render(container, null)
-      m.mount(container, {
-        view: () => {
-          let top
-          let left
-          const element = document.getElementById('staff_cell_' + employee.uuid)
-          if (element) {
-            const rect = element.getBoundingClientRect()
-            top = `${rect.bottom}px`
-            left = `${rect.left}px`
-            if (rect.bottom + 280 > window.innerHeight) { top = `${window.innerHeight - 290}px` }
-          }
-          return [
-            m(`a[href=/employee/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name),
-            m('.floating-image.shadow-lg.p-2', { style: { top, left } }, m(StaffFloatingImage, { employee }))
-          ]
-        }
-      })
+    this.imageTimer_ = setTimeout(() => {
+      this.drawFloating_ = true
       m.redraw()
     }, 800)
   }
@@ -422,18 +421,15 @@ class StaffList {
   onEmployeeLeave() {
     clearTimeout(this.imageTimer_)
     this.imageTimer_ = null
+    this.drawFloating_ = false
     if (!this.floatingEmployee_) { return }
 
-    const element = document.getElementById('staff_cell_' + this.floatingEmployee_.uuid)
-    if (!element) { return }
-    m.mount(element, null)
-    m.render(element, m(`a[href=/employee/${this.floatingEmployee_.uuid}]#staff_link_${this.floatingEmployee_.uuid}`, { oncreate: m.route.link }, this.floatingEmployee_.full_name))
     this.floatingEmployee_ = null
     m.redraw()
   }
 
   createStaffTable() {
-    return m('staff_table', { onwheel: event => this.onTableScroll(event) }, [
+    return m('div', { onwheel: event => { this.onTableScroll(event); event.preventDefault() } }, [
       m('.form-inline.mb-2', [
         m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-success', { type: 'button', onclick: () => m.route.set('/employee/add') }, m('i.fa.fa-plus'))),
         m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-dark', { type: 'button', onclick: () => this.onExport() }, m('i.fa.fa-download'))),
@@ -441,14 +437,14 @@ class StaffList {
       ]),
       m('table.table.table-hover.table-sm', [
         m('thead.thead-dark', m('tr', [
-          m('th', { scope: 'col' }, m('.custom-control.custom-checkbox', m('input.custom-control-input', {
+          m('th', m('.custom-control.custom-checkbox', m('input.custom-control-input', {
             type: 'checkbox',
             id: 'staff_all_check',
             checked: this.allChecked_,
             onclick: () => { this.allChecked_ = !this.allChecked_ }
           }), m('label.custom-control-label', { for: 'staff_all_check' }))),
           ['#', { display_name: 'ФИО' }, { display_name: 'Профиль доступа' }].concat(this.tableProps_).map((item, idx) => {
-            if (idx === 0) { return m('th.text-right', { key: `thead_${idx}`, scope: 'col' }, item) }
+            if (idx === 0) { return m('th.text-right', { key: `thead_${idx}` }, item) }
             return m('th', { key: `thead_${idx}`, scope: 'col' }, item.display_name)
           })]
         )),
@@ -456,7 +452,6 @@ class StaffList {
           this.staff_.map((employee, idx) => {
             return m('tr', {
               key: `${employee.uuid}`,
-              scope: 'row',
               class: employee.deleted ? 'table-danger' : employee.checked || this.allChecked_ ? 'table-warning' : '',
               onclick: () => { employee.checked = !employee.checked }
             }, [
@@ -470,7 +465,7 @@ class StaffList {
               m('td.align-middle#staff_cell_' + employee.uuid, {
                 onmouseenter: () => this.onEmployeeEnter(employee),
                 onmouseleave: () => this.onEmployeeLeave()
-              }, m(`a[href=/employee/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
+              }, this.drawFloating_ && this.floatingEmployee_ === employee ? this.createFloatingImage() : m(`a[href=/employee/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
               m('td.align-middle', this.getProfileName(employee.access_profile)),
               this.tableProps_.map(prop => {
                 return m('td.align-middle', { key: prop.name }, employee.getProperty(prop.name))
@@ -598,7 +593,7 @@ class StaffList {
                   cls = 'active'
               }
               if (this.searchMode_ && !this.pages_[page]) { cls += ' disabled' }
-              return m('li.page-item', { class: cls }, m('a.page-link', {
+              return m('li.page-item', { class: cls, key: page }, m('a.page-link', {
                 href: '#',
                 onclick: event => { event.preventDefault(); this.onPageSelected(page) }
               }, page))
