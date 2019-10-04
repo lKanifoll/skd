@@ -133,6 +133,7 @@ protected:
           {
             Message(ml::debug, "CmdCheckFirmwareCompatibility failed\n");
             Status.ErrorStatus = "Checking the firmware compatibility failed"_locale;
+            CmdGoToApp();
             return;
           }
 
