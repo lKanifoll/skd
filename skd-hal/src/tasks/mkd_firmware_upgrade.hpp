@@ -126,6 +126,17 @@ protected:
           }
 
           Status.Progress += 1;
+          Status.Stage = "Checking the firmware compatibility"_locale;
+
+          Message(ml::debug, "Checking the firmware compatibility\n");
+          if (!CmdCheckFirmwareCompatibility(UpdateFilename))
+          {
+            Message(ml::debug, "CmdCheckFirmwareCompatibility failed\n");
+            Status.ErrorStatus = "Checking the firmware compatibility failed"_locale;
+            return;
+          }
+
+          Status.Progress += 2;
           Status.Stage = "Erasing the memory"_locale;
 
           if (CmdEraseMemory())
@@ -245,6 +256,82 @@ private:
     return true;
   }
 
+  bool CmdCheckFirmwareCompatibility(const std::string& filename)
+  {
+    int DeviceModelVersion = -1;
+    int FirmwareModelVersion = -1;
+
+    {
+      Packet packet;
+      packet.Header().ADDR = Address;
+      packet.Header().CTRL.CRC = 1;
+      packet += {static_cast<char>(Osdp::CmdType::ID)};
+      packet += {0};
+      packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+      SendCommand(packet);
+      packet = ReceiveAnswer(5000);
+
+      if (static_cast<unsigned char>(Osdp::RepType::PDID) != packet.REPLY())
+        return false;
+
+      auto data = packet.DATA();
+      Message(ml::debug, "model number: %hhu, model version: %hhu\n", data[3], data[4]);
+      DeviceModelVersion = data[4];
+    }
+
+    try
+    {
+      size_t SearchingTailSize = 512;
+      std::string BinaryFileTail;
+      BinaryFileTail.reserve(SearchingTailSize);
+
+      std::ifstream infile(filename);
+      infile.seekg(0, std::ios_base::end);
+      infile.seekg(static_cast<size_t>(infile.tellg()) - SearchingTailSize, std::ios_base::beg);
+
+      std::string line;
+      while (std::getline(infile, line))
+      {
+        auto index = [](int value) { return 1 + value * 2; };
+        auto len = [](int value) { return value * 2; };
+
+        uint8_t recLen = std::stoi(line.substr(index(0), len(1)), nullptr, 16);
+        uint8_t recTyp = std::stoi(line.substr(index(3), len(1)), nullptr, 16);
+        switch (recTyp)
+        {
+        case 0x00:
+        {
+          for (int i = 0; i < recLen; i++)
+          {
+            if (char data = std::stoi(line.substr(index(4 + i), len(1)), nullptr, 16))
+            {
+              BinaryFileTail += data;
+            }
+          }
+        }
+        break;
+        }
+      }
+
+      auto res = BinaryFileTail.find("MODEL_VERSION=");
+      if (std::string::npos != res)
+      {
+        sscanf(BinaryFileTail.c_str() + res, "MODEL_VERSION=%d;", &FirmwareModelVersion);
+        if (DeviceModelVersion == FirmwareModelVersion && DeviceModelVersion > 0)
+        {
+          return true;
+        }
+      }
+    }
+    catch (std::exception& e)
+    {
+      Message(ml::error, "error: %s\n", e.what());
+    }
+
+    return false;
+  }
+
   bool CmdUpdateFirmwareStart(uint16_t baseAddr)
   {
     Packet packet;
@@ -253,7 +340,7 @@ private:
     packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_BOOT_FW_START)};
     packet += {static_cast<char>(baseAddr), static_cast<char>(baseAddr >> 8)};
 
-    if (Message(ml::debug, "fw:"))
+    if (Message(ml::trace, "fw:"))
     {
       packet.print();
     }
@@ -273,7 +360,7 @@ private:
     packet += {static_cast<char>(size), static_cast<char>(size >> 8)};
     packet.append(data, size);
 
-    if (Message(ml::debug, "fw:"))
+    if (Message(ml::trace, "fw:"))
     {
       packet.print();
     }

@@ -140,7 +140,7 @@ int main(int argc, char** argv)
 
     if (++WatchDog > 10)
     {
-      Message(ml::error, "Main cycle is not active too long\n", WatchDog);
+      Message(ml::error, "Main cycle is not active too long\n");
       exit(1);
     }
   }

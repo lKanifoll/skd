@@ -86,6 +86,10 @@ public:
     m.rus = "Проверка версии загрузчика";
     AddMessage(m);
 
+    m.eng = "Checking the firmware compatibility";
+    m.rus = "Проверка совместимости файла обновления";
+    AddMessage(m);
+
     m.eng = "Erasing the memory";
     m.rus = "Стирание памяти";
     AddMessage(m);
@@ -108,6 +112,10 @@ public:
 
     m.eng = "Checking the bootloader version failed";
     m.rus = "Ошибка проверки версии загрузчика";
+    AddMessage(m);
+
+    m.eng = "Checking the firmware compatibility failed";
+    m.rus = "Ошибка совместимости файла обновления";
     AddMessage(m);
 
     m.eng = "Erasing the memory failed";
