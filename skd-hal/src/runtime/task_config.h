@@ -80,6 +80,7 @@ public:
   struct
   {
     size_t CurrOsdpBusBaudrate;
+    size_t ClearOsdpAppLayerCache;
   } UserData = {};
 
 private:

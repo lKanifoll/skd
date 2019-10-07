@@ -370,6 +370,12 @@ private:
 
     bool CheckEventChange(int devAddr, int subdevAddr, unsigned char osdpData, std::vector<std::vector<int>>& cache)
     {
+      if (RootEntry::Instance()->UserData.ClearOsdpAppLayerCache)
+      {
+        RootEntry::Instance()->UserData.ClearOsdpAppLayerCache = false;
+        ClearCache();
+      }
+
       try
       {
         auto& devData = cache.at(devAddr);
@@ -388,6 +394,13 @@ private:
         Message(ml::warning, "excp: %s\n", e.what());
       }
       return true;
+    }
+
+    void ClearCache()
+    {
+      ISTATRDataCache = std::vector<std::vector<int>>{SizeofAddressMap, std::vector<int>(SizeofDataMap, -1)};
+      OSTATRDataCache = std::vector<std::vector<int>>{SizeofAddressMap, std::vector<int>(SizeofDataMap, -1)};
+      RSTATRDataCache = std::vector<std::vector<int>>{SizeofAddressMap, std::vector<int>(SizeofDataMap, -1)};
     }
   } EventsFiler;
 }; // namespace Osdp

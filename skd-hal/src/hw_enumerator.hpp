@@ -18,6 +18,7 @@
 #include <jsoncpp/json/json.h>
 
 #include <list>
+#include <map>
 #include <mutex>
 #include <set>
 #include <string>
@@ -100,18 +101,12 @@ public:
 
   void Init()
   {
-    std::list<Device> localDeviceList;
-    if (RootEntry::Instance()->Settings().PollZeroDevice)
-    {
-      Device newDevice;
-      newDevice.Addr = 0;
-      localDeviceList.push_back(newDevice);
-    }
-
     InitListFlag = true;
 
     try
     {
+      std::map<int, Device> localDeviceMap;
+
       Redis::Client rcli;
       rcli.SELECT(1);
 
@@ -150,10 +145,31 @@ public:
         });
 
         if (newDevice.Addr >= 0 && newDevice.Addr <= 0x7F)
-          localDeviceList.push_back(newDevice);
+          localDeviceMap[newDevice.Addr] = newDevice;
 
         return false;
       });
+
+      if (RootEntry::Instance()->Settings().PollZeroDevice)
+      {
+        if (localDeviceMap.end() == localDeviceMap.find(0))
+        {
+          Device newDevice;
+          newDevice.Addr = 0;
+          localDeviceMap[newDevice.Addr] = newDevice;
+        }
+      }
+      else
+      {
+        if (localDeviceMap.end() != localDeviceMap.find(0))
+        {
+          localDeviceMap.erase(0);
+        }
+      }
+
+      std::list<Device> localDeviceList;
+      for (auto& x : localDeviceMap)
+        localDeviceList.push_back(x.second);
 
       std::lock_guard<std::mutex> lk(DeviceListMutex);
       std::swap(localDeviceList, DeviceList);

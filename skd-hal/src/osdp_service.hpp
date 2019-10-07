@@ -338,11 +338,11 @@ protected:
       }
     }
   }
-  void SendLinkStatusNotification(int addr = -1 /*-1 all devices*/)
+  void SendLinkStatusNotification(int address = -1 /*-1 all devices*/)
   {
     auto IsLinkOk = [&](int addr) { return LinkStatus.ErrCnt[addr] < LinkStatus.MaxErr; };
 
-    auto SendStatusEvent = [&](const std::string& subdev, const std::string& status,
+    auto SendStatusEvent = [&](int addr, const std::string& subdev, const std::string& status,
                                const std::string& description = "") {
       Json::Value newEvent;
       newEvent["type"] = "STATUS";
@@ -360,16 +360,13 @@ protected:
     };
 
     DeviceEnum.ForEach([&](const DevicePollEnumerator::Device& device) {
-      if (-1 != addr && device.Addr != addr)
+      if (-1 != address && device.Addr != address)
         return;
 
-      for (auto& x : device.Info.Subdevices)
-      {
-        if (IsLinkOk(addr))
-          SendStatusEvent(x, "OK");
-        else
-          SendStatusEvent(x, "ERROR", "Lost connection with the device"_locale);
-      }
+      if (IsLinkOk(device.Addr))
+        SendStatusEvent(device.Addr, "/link", "OK");
+      else
+        SendStatusEvent(device.Addr, "/link", "ERROR", "Lost connection with the device"_locale);
     });
   }
   struct
@@ -472,6 +469,7 @@ protected:
         {
           Message(ml::trace, "Get STATUS command\n");
           SendLinkStatusNotification();
+          RootEntry::Instance()->UserData.ClearOsdpAppLayerCache = true;
           for (int i = 0; i < OsdpDeviceStatus.MaxAddr; i++)
             OsdpDeviceStatus.PollStatus[i] = false;
         }
