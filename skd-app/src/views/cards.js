@@ -4,12 +4,14 @@ import SideMenu from '../components/side-menu'
 import CardList from '../components/card/card-list'
 import CardForm from '../components/card/card-add'
 import CardExport from '../components/card/card-export'
+import CardImport from '../components/card/card-import'
 import Navigation from '../components/navigation'
 
 const menus = [
   { path: 'list', name: 'Поиск' },
   { path: 'add', name: 'Добавление' },
-  { path: 'export', name: 'Экспорт' }
+  { path: 'export', name: 'Экспорт' },
+  { path: 'import', name: 'Импорт' }
 ]
 
 export default class CardsView {
@@ -32,6 +34,10 @@ export default class CardsView {
       case 'export':
         submenu = m('.container-fluid', m(CardExport))
         path = 'export'
+        break
+      case 'import':
+        submenu = m('.container-fluid', m(CardImport))
+        path = 'import'
         break
       default: submenu = m('.container-fluid', m(CardList)); path = 'list'
     }
