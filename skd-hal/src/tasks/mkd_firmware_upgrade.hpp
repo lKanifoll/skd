@@ -149,6 +149,7 @@ protected:
           {
             Message(ml::warning, "CmdEraseMemory failed\n");
             Status.ErrorStatus = "Erasing the memory failed"_locale;
+            CmdGoToApp();
             return;
           }
 
@@ -249,7 +250,7 @@ private:
     SendCommand(packet);
     packet = ReceiveAnswer(5000);
 
-    if (static_cast<unsigned char>(Osdp::RepType::KIRILLOV_BOOT_VER) != packet.REPLY())
+    if (!IsValidAnswer(packet) || static_cast<unsigned char>(Osdp::RepType::KIRILLOV_BOOT_VER) != packet.REPLY())
       return false;
 
     auto data = packet.DATA();
@@ -273,7 +274,7 @@ private:
       SendCommand(packet);
       packet = ReceiveAnswer(5000);
 
-      if (static_cast<unsigned char>(Osdp::RepType::PDID) != packet.REPLY())
+      if (!IsValidAnswer(packet) || static_cast<unsigned char>(Osdp::RepType::PDID) != packet.REPLY())
         return false;
 
       auto data = packet.DATA();

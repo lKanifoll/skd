@@ -22,6 +22,7 @@
 #include <list>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include <cinttypes>
 #include <cstring>
@@ -243,6 +244,9 @@ public:
 
       for (size_t i = 0; i < packet.SizeofDATA(); i++)
       {
+        if (!EventsFiler.CheckEventChange(packet.Header().ADDR, i, DATA[i], EventsFiler.ISTATRDataCache))
+          continue;
+
         const std::string subdev_type = "input";
         const std::string subdev = "/input/" + std::to_string(i);
         if (0 == DATA[i])
@@ -277,6 +281,9 @@ public:
 
       for (size_t i = 0; i < packet.SizeofDATA(); i++)
       {
+        if (!EventsFiler.CheckEventChange(packet.Header().ADDR, i, DATA[i], EventsFiler.OSTATRDataCache))
+          continue;
+
         const std::string subdev = "/output/" + std::to_string(i);
         if (0 == DATA[i])
           SendStatusEvent(packet.Header().ADDR, subdev, "OK", "Output is inactive");
@@ -292,8 +299,11 @@ public:
       if (Message(ml::info, "[%hhu] Reader Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      /*for (size_t i = 0; i < packet.SizeofDATA(); i++)
+      for (size_t i = 0; i < packet.SizeofDATA(); i++)
       {
+        if (!EventsFiler.CheckEventChange(packet.Header().ADDR, i, DATA[i], EventsFiler.RSTATRDataCache))
+          continue;
+
         const std::string subdev = "/OSDP/RSTATR/" + std::to_string(i);
         if (0 == DATA[i])
           SendStatusEvent(packet.Header().ADDR, subdev, "OK");
@@ -303,7 +313,7 @@ public:
           SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Tamper is detected"_locale);
         else
           SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Unknown state"_locale);
-      }*/
+      }
     }
     break;
     default:
@@ -350,6 +360,36 @@ private:
 
 private:
   std::function<void(Packet&& dref)> ExternalParserCallback = nullptr;
+  struct
+  {
+    const size_t SizeofAddressMap = 128;
+    const size_t SizeofDataMap = 128;
+    std::vector<std::vector<int>> ISTATRDataCache{SizeofAddressMap, std::vector<int>(SizeofDataMap, -1)};
+    std::vector<std::vector<int>> OSTATRDataCache{SizeofAddressMap, std::vector<int>(SizeofDataMap, -1)};
+    std::vector<std::vector<int>> RSTATRDataCache{SizeofAddressMap, std::vector<int>(SizeofDataMap, -1)};
+
+    bool CheckEventChange(int devAddr, int subdevAddr, unsigned char osdpData, std::vector<std::vector<int>>& cache)
+    {
+      try
+      {
+        auto& devData = cache.at(devAddr);
+        auto& subdevData = devData.at(subdevAddr);
+
+        if (osdpData != subdevData)
+        {
+          subdevData = osdpData;
+          return true;
+        }
+
+        return false;
+      }
+      catch (std::exception& e)
+      {
+        Message(ml::warning, "excp: %s\n", e.what());
+      }
+      return true;
+    }
+  } EventsFiler;
 }; // namespace Osdp
 
 //-------------------------------------------------------------------------------------------------
@@ -530,7 +570,7 @@ protected:
       }
       catch (std::exception& e)
       {
-        Message(ml::error, "Error: %s\n", e.what());
+        Message(ml::error, "excp: %s\n", e.what());
       }
     }
   }
