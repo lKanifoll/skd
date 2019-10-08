@@ -1,4 +1,6 @@
 get:
+  tags:
+    - OSDP
   description: Get OSDP configuration
   responses:
     200:
@@ -10,6 +12,8 @@ get:
       schema:
         $ref: '../definitions/status.yaml'
 post:
+  tags:
+    - OSDP
   description: Set new OSDP configuration
   parameters:
     - in: body

@@ -1,4 +1,6 @@
 get:
+  tags:
+    - staff
   description: Returns staff count
   parameters:
     - in: query

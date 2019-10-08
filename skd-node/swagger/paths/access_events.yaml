@@ -1,4 +1,6 @@
 get:
+  tags:
+    - events
   description: Return access events in specified interval sorted by timestamp in reverse order
   parameters:
   - name: from
@@ -40,6 +42,8 @@ get:
         $ref: '../definitions/status.yaml'
 
 delete:
+  tags:
+    - events
   description: Deletes events in specified time interval
   parameters:
   - name: from

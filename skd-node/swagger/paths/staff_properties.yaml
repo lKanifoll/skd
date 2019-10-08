@@ -1,4 +1,6 @@
 get:
+  tags:
+    - staff
   description: Returns all registered staff properties
   parameters: []
   responses:
@@ -14,6 +16,8 @@ get:
         $ref: '../definitions/status.yaml'
 
 post:
+  tags:
+    - staff
   description: Register new staff properties
   parameters:
   - name: properties

@@ -1,4 +1,6 @@
 get:
+  tags:
+    - "access profiles"
   definitions: Get specified access profile
   parameters:
   - in: path
@@ -23,6 +25,8 @@ get:
       schema:
         $ref: '../definitions/status.yaml'
 put:
+  tags:
+    - "access profiles"
   description: Modify access profile
   parameters:
   - in: path
@@ -53,6 +57,8 @@ put:
         $ref: '../definitions/status.yaml'
 
 delete:
+  tags:
+    - "access profiles"
   description: Delete access profile
   parameters:
   - in: path

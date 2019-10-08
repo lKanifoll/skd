@@ -1,4 +1,6 @@
 get:
+  tags:
+    - events
   description: Returns access event with specified UUID
   parameters:
   - name: uuid
@@ -24,6 +26,8 @@ get:
       schema:
         $ref: '../definitions/status.yaml'
 delete:
+  tags:
+    - events
   description: Deletes specified event
   parameters:
   - name: uuid

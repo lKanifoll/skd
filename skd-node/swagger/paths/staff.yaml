@@ -1,4 +1,6 @@
 get:
+  tags:
+    - staff
   description: Returns staff page
   parameters:
     - in: query
@@ -44,6 +46,8 @@ get:
       schema:
         $ref: '../definitions/status.yaml'
 post:
+  tags:
+    - staff
   description: Add new employee to staff
   parameters:
   - in: body

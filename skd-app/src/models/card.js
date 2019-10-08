@@ -178,6 +178,14 @@ class CardModel {
   set comment(value) { this.comment_ = value }
 
   /**
+   * Is card data valid
+   * @return {Boolean} is card data valid
+   */
+  isValid() {
+     return (this.code && this.privilege_ !== null)
+  }
+
+  /**
    * Convert to JSON object
    * @return {object} JSON card representation sutable for server requests
    */

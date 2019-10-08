@@ -1,4 +1,6 @@
 get:
+  tags:
+    - "access points"
   definitions: Get specified access point
   parameters:
   - in: path
@@ -19,6 +21,8 @@ get:
       schema:
         $ref: '../definitions/status.yaml'
 delete:
+  tags:
+    - "access points"
   description: Delete access point
   parameters:
     - in: path

@@ -1,4 +1,6 @@
 get:
+  tags:
+    - cluster
   description: Get controllers search results
   responses:
     200:
@@ -28,6 +30,8 @@ get:
             model:
               type: string
 post:
+  tags:
+    - cluster
   description: Start/stop controllers search
   parameters:
     - in: body

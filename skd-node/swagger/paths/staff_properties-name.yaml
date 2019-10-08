@@ -1,4 +1,6 @@
 get:
+  tags:
+    - staff
   description: Get staff property by name
   parameters:
   - in: path
@@ -20,6 +22,8 @@ get:
         $ref: '../definitions/status.yaml'
 
 put:
+  tags:
+    - staff
   description: Update staff property data
   parameters:
   - name: name
@@ -50,6 +54,8 @@ put:
         $ref: '../definitions/status.yaml'
 
 delete:
+  tags:
+    - staff
   description: Delete staff property by name
   parameters:
   - in: path

@@ -1,4 +1,6 @@
 get:
+  tags:
+    - schedules
   description: Returns schedule with specified UUID
   parameters:
   - name: uuid
@@ -25,6 +27,8 @@ get:
         $ref: '../definitions/status.yaml'
 
 put:
+  tags:
+    - schedules
   description: Updates schedule data
   parameters:
   - name: uuid
@@ -56,6 +60,8 @@ put:
         $ref: '../definitions/status.yaml'
 
 delete:
+  tags:
+    - schedules
   description: Delete specified schedule
   parameters:
   - name: uuid

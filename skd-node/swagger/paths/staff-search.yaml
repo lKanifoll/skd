@@ -1,4 +1,6 @@
 get:
+  tags:
+    - staff
   parameters:
     - in: query
       name: surname

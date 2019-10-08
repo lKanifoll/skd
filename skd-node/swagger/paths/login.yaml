@@ -1,4 +1,6 @@
 post:
+  tags:
+    - authorization
   description: Loggs in and returns auth JWT
   parameters:
     - in: body

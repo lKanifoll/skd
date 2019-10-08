@@ -1,4 +1,6 @@
 get:
+  tags:
+    - directories
   description: Returns list of directories
   parameters: []
   responses:
@@ -14,6 +16,8 @@ get:
         $ref: '../definitions/status.yaml'
 
 post:
+  tags:
+    - directories
   description: Add new directory
   parameters:
   - in: body

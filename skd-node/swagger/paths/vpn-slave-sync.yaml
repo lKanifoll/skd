@@ -1,4 +1,6 @@
 post:
+  tags:
+    - vpn
   description: Start/stop data synchronization from another controller
   parameters:
     - in: path

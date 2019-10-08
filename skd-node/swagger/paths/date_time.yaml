@@ -1,4 +1,6 @@
 get:
+  tags:
+    - configuration
   description: Get current date/time and timezone
   responses:
     200:
@@ -11,6 +13,8 @@ get:
         $ref: '../definitions/status.yaml'
 
 post:
+  tags:
+    - configuration
   description: Set current date/time and timezone
   parameters:
   - in: body

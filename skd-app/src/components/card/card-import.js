@@ -4,30 +4,51 @@ import Status from '../status'
 import CardModel from '../../models/card'
 import { DateTime } from 'luxon'
 
-const params = ['code', 'privilege', 'comment']
-
 export default class CardImport {
   constructor() {
-    this.format_ = 'JSON'
+    this.format_ = 'CSV'
     this.file_ = null
     this.loading_ = false
     this.status_ = new Status()
     this.progress_ = 0
-    this.ignorePresent_ = true
-    this.defaultPrivilege_ = '1'
-    this.defaultComment_ = ''
+    this.replacePresent_ = true
+    this.importCols_ = []
+    this.params_ = []
+    this.importData_ = []
+    this.delimeter_ = ';'
+    this.stop_ = false
   }
 
   oninit() {
-    this.defaultComment_ = `Импортирована ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`
+    this.params_ = [
+      {
+        name: 'code',
+        display_name: 'Код',
+        mapping: -1
+      },
+      {
+        name: 'privilege',
+        display_name: 'Уровень привилегий',
+        mapping: -1,
+        default: 1
+      },
+      {
+        name: 'comment',
+        display_name: 'Описание',
+        mapping: -1,
+        default: `Импортирована ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`
+      }
+    ]
   }
 
   oncreate() {
     m.mount(document.getElementById('card_import_status'), this.status_)
+    this.stop_ = false
   }
 
   onremove() {
     m.mount(document.getElementById('card_import_status'), null)
+    this.stop_ = true
   }
 
   readImportFile() {
@@ -39,38 +60,43 @@ export default class CardImport {
     })
   }
 
-  async createCards(cards) {
-    let created = 0
-    this.progress_ = 1
-
-    for(let i = 0; i < cards.length; ++i) {
-      try {
-        const card = new CardModel(cards[i])
-        await card.create()
-        ++created
-      } catch (err) {
-        if (err.status === 409 && this.ignorePresent_) { continue }
-        throw err
+  async importCard(card) {
+    let imported = false
+    try {
+      await card.create()
+      imported = true
+    } catch (err) {
+      if (err.status === 409) {
+        if (this.replacePresent_) {
+          const old = await CardModel.load(card.code)
+          card.user_uuid = old.user_uuid
+          await card.save()
+          card.replaced = true
+          imported = true
+        }
+        return imported
       }
-      this.progress_ = Math.round(i*100/cards.length) || 1
-      m.redraw()
+      throw err
     }
 
-    return created
+    return imported
   }
 
-  async onImport() {
+  async onUpload() {
     if (!this.file_) { return }
 
     this.loading_ = true
     try {
       let data = await this.readImportFile()
       if (this.format_ === 'JSON') {
-        const cards = JSON.parse(data)
-        const created = await this.createCards(cards)
-        this.status_.success = `Успешно добавлено карт: ${created}`
+        this.importData_ = JSON.parse(data)
       } else {
-
+        const header = data.split('\n', 1)[0]
+        this.importCols_ = header.split(this.delimeter_)
+        for (let i = 0; i < this.importCols_.length && i < this.params_.length; ++i) {
+          this.params_[i].mapping = i
+        }
+        this.importData_ = data.split('\n')
       }
     } catch (err) {
       this.status_.error = `Ошибка при чтении файла импорта: ${err.message}`
@@ -79,21 +105,119 @@ export default class CardImport {
     m.redraw()
   }
 
-  createImportTable() {
+  async onImport() {
+    // Validate default parameters
+    if (Number.isNaN(parseInt(this.params_[1].default, 10))) { return }
+    this.status_.clear()
 
+    this.loading_ = true
+    let imported = 0
+    let replaced = 0
+    this.progress_ = 1
+
+    try {
+      if (this.format_ === 'JSON') {
+        for(let i = 0; i < this.importData_.length; ++i) {
+          const card = new CardModel(this.importData_[i])
+          if (await this.importCard(card)) { ++imported }
+          if (card.replaced) { ++replaced }
+          this.progress_ = Math.round(i*100/this.importData_.length) || 1
+          m.redraw()
+          if (this.stop_) { return }
+        }
+      } else {
+        for (let i = 0; i < this.importData_.length; ++i) {
+          const data = this.importData_[i].split(this.delimeter_)
+          const card = new CardModel()
+          this.params_.forEach(param => {
+            if (param.mapping > -1) { card[param.name] = data[param.mapping] }
+            else { card[param.name] = param.default }
+          })
+          if (!card.code) { continue }
+          if (card.privilege === null) { card.privilege = this.params_[1].default }
+          if (!card.comment) { card.comment = this.params_[2].default }
+
+          if (await this.importCard(card)) { ++imported }
+          if (card.replaced) { ++replaced }
+          this.progress_ = Math.round(i*100/this.importData_.length) || 1
+          m.redraw()
+          if (this.stop_) { return }
+        }
+      }
+      this.progress_ = 100
+      this.status_.success = `Успешно импортировано карт: ${imported}, из них заменено: ${replaced}`
+    } catch (err) {
+      this.status_.error = `Ошибка во время импорта: ${err.message}`
+    }
+
+    this.loading_ = false
+  }
+
+  createParamsConfig() {
+    return m('.mb-4', [
+      // Default parameters values
+      m('h5.card-title', 'Параметры по-умолчанию (если значение не указано либо неверно)'),
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Уровень привилегий')),
+        m('input.form-control', {
+          type: 'text',
+          placeholder: 'Укажите уровень привилегий',
+          value: this.params_[1].default,
+          disabled: this.loading_,
+          oninput: event => {
+             const value = parseInt(event.target.value, 10)
+             if (Number.isNaN(value)) {
+               this.params_[1].default = event.target.value
+               event.target.classList.add('is-invalid')
+             } else {
+               this.params_[1].default = value
+               event.target.classList.remove('is-invalid')
+             }
+          }
+        }),
+        m('.invalid-feedback', 'Введите целое число')
+      ]),
+
+      m('.input-group.mb-4', [
+        m('.input-group-prepend', m('span.input-group-text', 'Описание')),
+        m('input.form-control', {
+          type: 'text',
+          placeholder: 'Укажите описание карты',
+          value: this.params_[2].default,
+          disabled: this.loading_,
+          oninput: m.withAttr('value', value => this.params_[2].default = value)
+        })
+      ]),
+
+      // Parameters accordance
+      m('h5.card-title', 'Соответствие параметров'),
+      this.params_.map(param => {
+        return m('.input-group.mb-1', { key: param.name }, [
+          m('.input-group-prepend', m('span.input-group-text', param.display_name)),
+          m('select.custom-select', {
+            value: param.mapping,
+            disabled: this.loading_,
+            oninput: m.withAttr('value', value => param.mapping = parseInt(value, 10))
+          }, [
+            m('option', { value: -1, selected: param.mapping === -1 }),
+            this.importCols_.map((col, idx) => m('option', { value: idx, key: col, selected: param.mapping === idx }, col + ' (поле ' + (idx + 1) + ')'))
+          ])
+        ])
+      })
+    ])
   }
 
   view() {
     return m('card_import', [
       m('#card_import_status'),
       m('nav.navbar.navbar-ligth.bg-light.mb-4', [
-        m('form.form-inline.my-2', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+        m('form.form-inline.my-2', { onsubmit: event => { event.preventDefault(); this.onUpload() } }, [
 
           // Select format
           m('select.custom-select.mr-2', {
             value: this.format_,
             disabled: this.loading_,
-            oninput: m.withAttr('value', value => this.format_ = value)
+            oninput: m.withAttr('value', value => { this.format_ = value; this.file_ = null })
           }, [
             m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON'),
             m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV')
@@ -119,62 +243,40 @@ export default class CardImport {
           m('.custom-control.custom-checkbox.mr-2', [
             m('input.custom-control-input', {
               type: 'checkbox',
-              checked: this.ignorePresent_,
+              checked: this.replacePresent_,
               disabled: this.loading_
             }),
             m('label.custom-control-label', {
-              onclick: () => { this.ignorePresent_ = !this.ignorePresent_ },
+              onclick: () => { this.replacePresent_ = !this.replacePresent_ },
               disabled: this.loading_
-            }, 'Игнорировать существующие')
+            }, 'Заменять существующие')
           ]),
 
           m('button.btn.btn-outline-dark', { type: 'submit', disabled: !this.file_ || this.loading_ }, m('i.fa.fa-upload'))
         ]) // form
       ]), // nav
 
-      // Default parameters values
-      m('ul.list-group.list-group-flush.mb-2', [
-        m('li.list-group-item', m('h5', 'Параметры по-умолчанию')),
-        m('li.list-group-item', m('.input-group', [
-          m('.input-group-prepend', m('span.input-group-text', 'Уровень привилегий')),
-          m('input.form-control', {
-            type: 'text',
-            value: this.defaultPrivilege_,
-            oninput: event => {
-              this.defaultPrivilege_ = parseInt(event.target.value, 10)
-            }
-          })
-        ])),
-        m('li.list-group-item', m('.input-group', [
-          m('.input-group-prepend', m('span.input-group-text', 'Описание')),
-          m('input.form-control', {
-            type: 'text',
-            value: this.defaultComment_,
-            oninput: m.withAttr('value', value => this.defaultComment_ = value)
-          })
-        ]))
-      ]),
+      m('.card.shadow', [
+        m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
 
-      // Parameters accordance
-      m('ul.list-group.list-group-flush.mb-2', [
-        m('li.list-group-item', m('h5', 'Соответствие параметров')),
-        params.map(param => {
-          return m('li.list-group-item', m('.input-group', [
-            m('.input-group-prepend', m('span.input-group-text', param)),
-            m('select.custom-select')
-          ]))
-        })
-      ]),
+          this.format_ !== 'JSON' ? this.createParamsConfig() : null,
 
-      // Progress bar
-      this.progress_ ?
-        m('.progress', [
-          m('.progress-bar.progress-bar-striped', {
-            role: 'progressbar',
-            style: `width: ${this.progress_}%`,
-            class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
-          }, `${this.progress_}%`)
-        ]) : null,
+          // Progress bar
+          this.progress_ ?
+            m('.progress.mb-4', [
+              m('.progress-bar.progress-bar-striped', {
+                role: 'progressbar',
+                style: `width: ${this.progress_}%`,
+                class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
+              }, `${this.progress_}%`)
+            ]) : null,
+
+          m('button.btn.btn-outline-dark', {
+            type: 'submit',
+            disabled: !this.importData_.length || this.loading_
+          }, 'Импротировать')
+        ]) // card-body
+      ]), // card
 
     ]) // card_import
   }

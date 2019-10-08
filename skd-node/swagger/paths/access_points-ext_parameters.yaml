@@ -1,4 +1,6 @@
 get:
+  tags:
+    - "access points"
   description: Returns access points extended parameters description
   responses:
     200:

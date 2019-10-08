@@ -1,4 +1,6 @@
 get:
+  tags:
+    - OSDP
   description: Get OSDP device update status
   responses:
     200:
@@ -13,6 +15,8 @@ get:
             enum: [STARTED, STOPPED]
 
 post:
+  tags:
+    - OSDP
   consumes:
     - multipart/form-data
   parameters:

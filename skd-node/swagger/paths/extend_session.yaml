@@ -1,4 +1,6 @@
 post:
+  tags:
+    - authorization
   description: Extends current user session
   parameters: []
   responses:

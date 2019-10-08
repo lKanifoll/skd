@@ -1,4 +1,6 @@
 post:
+  tags:
+    - devices
   description: Save device from search results to the system
   parameters:
     - in: body

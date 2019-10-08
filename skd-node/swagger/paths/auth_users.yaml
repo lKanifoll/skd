@@ -1,4 +1,6 @@
 get:
+  tags:
+    - authorization
   description: Get all authorization users
   responses:
     200:
@@ -13,6 +15,8 @@ get:
         $ref: '../definitions/status.yaml'
 
 post:
+  tags:
+    - authorization
   description: Add new authorization user
   parameters:
     - in: body

@@ -1,4 +1,6 @@
 get:
+  tags:
+    - "access points"
   description: Returns all access points in system
   parameters: []
   responses:

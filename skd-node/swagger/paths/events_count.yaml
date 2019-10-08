@@ -1,4 +1,6 @@
 get:
+  tags:
+    - events
   description: Return events count in specified interval
   parameters:
   - name: from

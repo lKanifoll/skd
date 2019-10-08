@@ -1,4 +1,6 @@
 get:
+  tags:
+    - devices
   description: Get last or current search results
   responses:
     200:
@@ -11,6 +13,8 @@ get:
         $ref: '../definitions/status.yaml'
 
 post:
+  tags:
+    - devices
   description: Send search command
   parameters:
     - in: body

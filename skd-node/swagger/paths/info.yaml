@@ -1,4 +1,6 @@
 get:
+  tags:
+    - info
   description: Get controller info
   responses:
     200:

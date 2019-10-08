@@ -1,4 +1,6 @@
 post:
+  tags:
+    - "access points"
   description: Add new single-side access point
   parameters:
   - in: body

@@ -1,4 +1,6 @@
 get:
+  tags:
+    - configuration
   description: Get network configuration
   responses:
     200:
@@ -11,6 +13,8 @@ get:
         $ref: '../definitions/status.yaml'
 
 post:
+  tags:
+    - configuration
   description: Set new network configuration
   parameters:
     - in: body

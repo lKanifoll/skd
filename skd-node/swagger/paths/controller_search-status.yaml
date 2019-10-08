@@ -1,4 +1,6 @@
 get:
+  tags:
+    - cluster
   description: Get controllers search status
   responses:
     200:

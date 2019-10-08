@@ -1,4 +1,6 @@
 get:
+  tags:
+    - vpn
   description: Get VPN share string
   parameters:
     - in: query
@@ -17,6 +19,8 @@ get:
             type: string
 
 post:
+  tags:
+    - vpn
   description: Share other controller's VPN
   parameters:
     - in: body

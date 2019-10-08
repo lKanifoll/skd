@@ -1,4 +1,6 @@
 get:
+  tags:
+    - schedules
   description: Returns all existing schedules
   parameters: []
   responses:
@@ -14,6 +16,8 @@ get:
         $ref: '../definitions/status.yaml'
 
 post:
+  tags:
+    - schedules
   description: Creates new schedule on server
   parameters:
   - name: schedule
