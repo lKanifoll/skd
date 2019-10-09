@@ -4,10 +4,12 @@ import Navigation from '../components/navigation'
 import StaffList from '../components/staff/staff-list'
 import SideMenu from '../components/side-menu'
 import StaffExport from '../components/staff/staff-export'
+import StaffImport from '../components/staff/staff-import'
 
 const menus = [
   { path: 'search', name: 'Поиск' },
-  { path: 'export', name: 'Экспорт' }
+  { path: 'export', name: 'Экспорт' },
+  { path: 'import', name: 'Импорт' }
 ]
 
 export default {
@@ -22,6 +24,10 @@ export default {
       case 'export':
         submenu = m('.container-fluid', m(StaffExport))
         path = 'export'
+        break
+      case 'import':
+        submenu = m('.container-fluid', m(StaffImport))
+        path = 'import'
         break
       default: submenu = m('.container-fluid', m(StaffList)); path = 'search'
     }

@@ -25,14 +25,12 @@ export default class CardImport {
         name: 'code',
         display_name: 'Код',
         mapping: -1
-      },
-      {
+      }, {
         name: 'privilege',
         display_name: 'Уровень привилегий',
         mapping: -1,
         default: 1
-      },
-      {
+      }, {
         name: 'comment',
         display_name: 'Описание',
         mapping: -1,
@@ -42,13 +40,13 @@ export default class CardImport {
   }
 
   oncreate() {
-    m.mount(document.getElementById('card_import_status'), this.status_)
     this.stop_ = false
+    m.mount(document.getElementById('card_import_status'), this.status_)
   }
 
   onremove() {
-    m.mount(document.getElementById('card_import_status'), null)
     this.stop_ = true
+    m.mount(document.getElementById('card_import_status'), null)
   }
 
   readImportFile() {
@@ -210,21 +208,32 @@ export default class CardImport {
   view() {
     return m('card_import', [
       m('#card_import_status'),
-      m('nav.navbar.navbar-ligth.bg-light.mb-4', [
-        m('form.form-inline.my-2', { onsubmit: event => { event.preventDefault(); this.onUpload() } }, [
+      m('nav.navbar.navbar-ligth.bg-light.mb-4.shadow', [
+        m('form.form-inline.mt-2', { onsubmit: event => { event.preventDefault(); this.onUpload() } }, [
 
           // Select format
-          m('select.custom-select.mr-2', {
+          m('select.custom-select.mr-2.mb-2', {
             value: this.format_,
             disabled: this.loading_,
             oninput: m.withAttr('value', value => { this.format_ = value; this.file_ = null })
           }, [
-            m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON'),
-            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV')
+            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV'),
+            m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON')
           ]),
 
+          this.format_ === 'CSV' ?
+            // Choose delitmeter
+            m('select.custom-select.mr-2.mb-2', {
+              value: this.delimeter_,
+              oninput: m.withAttr('value', value => this.delimeter_ = value)
+            }, [
+              m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
+              m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
+              m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
+            ]) : null,
+
           // Browse file
-          m('.input-group.mr-2', { style: 'width: 500px' }, [
+          m('.input-group.mr-2.mb-2', { style: 'width: 500px' }, [
             m('.custom-file', [
               m('input.custom-file-input#import_file_input', {
                 type: 'file',
@@ -240,7 +249,7 @@ export default class CardImport {
             ])
           ]),
 
-          m('.custom-control.custom-checkbox.mr-2', [
+          m('.custom-control.custom-checkbox.mr-2.mb-2', [
             m('input.custom-control-input', {
               type: 'checkbox',
               checked: this.replacePresent_,
@@ -252,7 +261,7 @@ export default class CardImport {
             }, 'Заменять существующие')
           ]),
 
-          m('button.btn.btn-outline-dark', { type: 'submit', disabled: !this.file_ || this.loading_ }, m('i.fa.fa-upload'))
+          m('button.btn.btn-outline-dark.mb-2', { type: 'submit', disabled: !this.file_ || this.loading_ }, m('i.fa.fa-upload'))
         ]) // form
       ]), // nav
 

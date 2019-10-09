@@ -193,7 +193,7 @@ export default class StaffExport {
       m('#staff_export_status'),
 
       m('nav.navbar.navbar-light.bg-light.mb-2', [
-        m('form.form-inline', {
+        m('form.form-inline.my-2', {
           onsubmit: event => { event.preventDefault(); this.onExport() },
         }, [
           m('select.custom-select', {

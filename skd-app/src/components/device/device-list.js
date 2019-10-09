@@ -36,7 +36,7 @@ export default class DeviceList {
 
     return m('device_list', [
       // Navigation
-      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-4', [
+      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-4.shadow', [
         // Controllers select
         m('.input-group.col-lg-3.my-2', [
           m('select.custom-select', {

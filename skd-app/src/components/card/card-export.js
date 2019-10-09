@@ -106,7 +106,7 @@ export default class CardExport {
     return m('cards_export', [
       m('#cards_export_status'),
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
-        m('form.form-inline', { onsubmit: event => { event.preventDefault(); this.onExport() } }, [
+        m('form.form-inline.my-2', { onsubmit: event => { event.preventDefault(); this.onExport() } }, [
           m('select.custom-select', {
             value: this.format_,
             oninput: m.withAttr('value', value => this.format_ = value),
