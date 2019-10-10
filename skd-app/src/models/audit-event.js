@@ -193,6 +193,10 @@ class AuditEventModel {
     }
 
     switch(this.data_.object_type) {
+      case 'staff':
+        return m('a', { href: '/employee/' + this.data_.object_id, oncreate: m.route.link }, this.object_name)
+      case 'cards':
+        return m('a', { href: '/card/' + this.data_.object_id, oncreate: m.route.link }, this.object_name)
       case 'devices':
         return m('a', { href: '/skd/device_list', oncreate: m.route.link }, this.object_name)
       case 'access_points':

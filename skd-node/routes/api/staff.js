@@ -207,7 +207,7 @@ router.delete('/:uuid', (req, res) => {
         author_id: req.user.login,
         author_name: req.user.login
       })
-      res.status(200).json({ success: true })
+      res.status(200).json({ success: true, message: 'OK' })
     }).catch(err => {
       log.error(`Error deleting employee ${req.params.uuid}: ${err.message}`)
       res.status(500).json({ success: false, message: err.message })

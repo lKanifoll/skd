@@ -78,7 +78,7 @@ class StaffList {
   async loadStaffCount() {
     const count = await StaffModel.count(this.filterProp_ ? { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ } : null)
     this.staffCount_ = count
-    this.pagesCount_ = Math.ceil(this.staffCount_/StaffModel.PAGE_SIZE)
+    this.pagesCount_ = Math.ceil(this.staffCount_/StaffModel.PAGE_SIZE) || 1
     if (this.page_ > this.pagesCount_) { this.page_ = this.pagesCount_ }
     m.redraw()
   }
@@ -140,7 +140,7 @@ class StaffList {
 
     this.page_ = page
     await this.loadStaff(page)
-    this.staff_ = this.pages_[this.page_].slice(0)
+    this.staff_ = this.pages_[this.page_].slice(0) || []
     this.prev_ = []
     this.next_ = []
     if (page > 1) {
@@ -171,7 +171,7 @@ class StaffList {
 
     if (!this.searchMode_) {
       await this.loadStaff(1)
-      this.staff_ = this.pages_[1].slice(0)
+      this.staff_ = this.pages_[1].slice(0) || []
       this.startIdx_ = 1
       this.pageOffset_ = 0
       return
@@ -195,7 +195,7 @@ class StaffList {
       this.staff_ = res.staff.slice(0)
       this.staffCount_ = res.count
       this.searchCursor_ = res.cursor
-      this.pagesCount_ = Math.ceil(res.count/StaffModel.PAGE_SIZE)
+      this.pagesCount_ = Math.ceil(res.count/StaffModel.PAGE_SIZE) || 1
       this.pages_[1] = res.staff
       this.startIdx_ = 1
       this.pageOffset_ = 0
@@ -314,9 +314,12 @@ class StaffList {
     if (!e) { return }
 
     let count = 0
-    for (let page = 1; page < this.pages_.length; ++page) {
-      if (!this.pages_[page]) { continue }
-      count += this.pages_[page].reduce((acc, employee) => this.allChecked_ || employee.checked ? ++acc : acc, 0)
+    if (this.allChecked_) { count = this.staffCount_ }
+    else {
+      for (let page of this.pages_) {
+        if (!page) { continue }
+        count += page.reduce((acc, employee) => employee.checked ? ++acc : acc, 0)
+      }
     }
     if (!count) { return }
 
@@ -336,16 +339,31 @@ class StaffList {
     this.loading_ = true
 
     try {
-      for (let page = 1; page < this.pages_.length; ++page) {
-        if (!this.pages_[page]) { continue }
-        for (let employee of this.pages_[page]) {
-          if (this.allChecked_ || employee.checked) {
+      if (this.allChecked_) {
+        for (;;) {
+          await this.onStartSearch()
+          this.loading_ = true
+          if (!this.pages_[1].length) { break }
+          for (let employee of this.pages_[1]) {
             await employee.delete()
             m.redraw()
           }
         }
+
+        this.pages_ = []
+        await this.onStartSearch()
+        this.allChecked_ = false
+      } else {
+        for (let page = 1; page < this.pages_.length; ++page) {
+          if (!this.pages_[page]) { continue }
+          for (let employee of this.pages_[page]) {
+            if (employee.checked) {
+              await employee.delete()
+              m.redraw()
+            }
+          }
+        }
       }
-      if (this.allChecked_) { this.pages_ = [] }
       m.redraw()
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
@@ -397,7 +415,7 @@ class StaffList {
       if (rect.bottom + 280 > window.innerHeight) { top = `${window.innerHeight - 290}px` }
     }
     return [
-      m(`a[href=/this.floatingEmployee_/${this.floatingEmployee_.uuid}]`, { oncreate: m.route.link }, this.floatingEmployee_.full_name),
+      m(`a[href=/employee/${this.floatingEmployee_.uuid}]`, { oncreate: m.route.link }, this.floatingEmployee_.full_name),
       m('.floating-image.shadow-lg.p-2', { style: { top, left } }, m(StaffFloatingImage, { employee: this.floatingEmployee_ }))
     ]
   }

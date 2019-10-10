@@ -262,7 +262,6 @@ class StaffModel {
       return m.request({
         method: 'PUT',
         url: `/api/v1/staff/${this.uuid}`,
-        timeout: 600000,
         data: this.data_,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
@@ -281,7 +280,6 @@ class StaffModel {
       m.request({
         method: 'DELETE',
         url: `/api/v1/staff/${this.uuid}`,
-        timeout: 600000,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       }).then(() => { this.deleted_ = true; resolve() }).catch(err => reject(err))

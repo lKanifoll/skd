@@ -38,6 +38,8 @@ delete:
   responses:
     200:
       description: Successfully deleted specified event
+      schema:
+        $ref: '../definitions/status.yaml'
     404:
       description: Specified event was not found
       schema:

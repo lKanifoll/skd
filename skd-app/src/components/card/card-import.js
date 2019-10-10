@@ -94,7 +94,7 @@ export default class CardImport {
         for (let i = 0; i < this.importCols_.length && i < this.params_.length; ++i) {
           this.params_[i].mapping = i
         }
-        this.importData_ = data.split('\n')
+        this.importData_ = data.split('\n').filter(line => line.length)
       }
     } catch (err) {
       this.status_.error = `Ошибка при чтении файла импорта: ${err.message}`
@@ -261,7 +261,7 @@ export default class CardImport {
             }, 'Заменять существующие')
           ]),
 
-          m('button.btn.btn-outline-dark.mb-2', { type: 'submit', disabled: !this.file_ || this.loading_ }, m('i.fa.fa-upload'))
+          m('button.btn.btn-outline-dark.mb-2', { type: 'submit', disabled: !this.file_ || this.loading_ }, 'Проанализировать данные')
         ]) // form
       ]), // nav
 

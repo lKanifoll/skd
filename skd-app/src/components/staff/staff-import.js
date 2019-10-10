@@ -22,6 +22,9 @@ export default class StaffImport {
     this.generateUuid_ = true
     this.checkSn_ = true
     this.progress_ = 0
+    this.replacePresent_ = true
+    this.appendDicts_ = true
+    this.skipHeader_ = true
   }
 
   oncreate() {
@@ -71,13 +74,14 @@ export default class StaffImport {
         for (let i = 0; i < this.importCols_.length - 1 && i < this.props_.length; ++i) {
           this.props_[i].mapping = i + 1
         }
-        this.importData_ = data.split('\n')
+        this.importData_ = data.split('\n').filter(line => line.length)
       }
     } catch (err) {
       this.status_.error = `Ошибка при загрузке файла импорта: ${err.message}`
     }
 
     this.loading_ = false
+    m.redraw()
   }
 
   validateDefaultParams() {
@@ -119,7 +123,7 @@ export default class StaffImport {
 
   async importEmployee(employee) {
     try {
-      await employee.save()
+      await employee.create()
       return true
     } catch (err) {
       if (err.status === 409) { return false }
@@ -130,6 +134,8 @@ export default class StaffImport {
   async onImport() {
     if (!this.validateDefaultParams()) { return }
     this.status_.clear()
+
+    this.progress_ = 1
 
     try {
       if (this.format_ === 'JSON') {
@@ -144,25 +150,65 @@ export default class StaffImport {
       let imported = 0
 
       // CSV
-      for (let i = 0; i < this.importData_.length; ++i) {
+      for (let i = this.skipHeader_ ? 1 : 0; i < this.importData_.length; ++i) {
         const employee = new StaffModel()
         const params = this.importData_[i].split(this.delimeter_)
 
         // UUID
-        employee.uuid = this.generateUuid_ ? genUuid() : params[this.importCols_[this.uuidMapping_]]
-        this.props_.forEach(prop => {
-          if (prop.mapping > -1) { employee.setProperty(prop.name, param[prop.mapping]) }
-          else { employee.setProperty(prop.name, prop.import_default) }
-        })
+        employee.uuid = this.generateUuid_ ? genUuid() : params[this.uuidMapping_]
+        // Dynamic props
+        for (let prop of this.props_) {
+          if (prop.mapping > -1) {
+            let value = params[prop.mapping]
+            switch (prop.type) {
+              case 'directory_entry': value = await this.handleDictProp(prop, value); break
+              case 'integer': value = parseInt(value); if (value === null || Number.isNaN(value)) { value = '' }; break
+            }
 
-        if (await this.importEmployee()) { ++imported }
+            if (value === '') { value = prop.import_default }
+
+            employee.setProperty(prop.name, value)
+          }
+          else { employee.setProperty(prop.name, prop.import_default) }
+        }
+
+        if (await this.importEmployee(employee)) { ++imported }
         this.progress_ = Math.round(i*100/this.importData_.length) || 1
       }
 
       this.progress_ = 100
-      this.status_.success_ = `Успешно импротировано челове: ${imported}`
+      this.status_.success = `Успешно импротировано человек: ${imported}`
     } catch (err) {
       this.status_.error = `Ошибка во время импрота ${err.message}`
+    }
+
+    m.redraw()
+  }
+
+  async handleDictProp(prop, value) {
+    if (value === '' || value === null || value === undefined) { return prop.import_default }
+
+    if (prop.type === 'directory_entry') {
+      const dir = this.dirs_.find(dir => dir.name === prop.value_directory)
+      if (!dir) { return prop.import_default }
+
+      // Have value in dictionary
+      if (dir.values.find(item => item === value)) {
+        return value
+      }
+
+      // Append value to dictionary
+      if (this.appendDicts_) {
+        if (dir.value_type === 'integer') {
+          value = parseInt(value, 10)
+          if (value === null || Number.isNaN(value)) { return prop.import_default }
+        }
+        dir.values.push(value)
+        await dir.save()
+        return value
+      }
+
+      return prop.import_default
     }
   }
 
@@ -220,6 +266,17 @@ export default class StaffImport {
       // Default parameters values
       m('h5.card-title', 'Параметры по-умолчанию (если значение не указано либо неверно)'),
       this.props_.map(prop => prop.default ? null : this.createPropInput(prop)),
+      m('.card-subtitle.mt-2.text-muted', 'Действия со справочниками'),
+      m('.input-group.mt-2', [
+        m('.input-group-prepend', m('span.input-group-text', 'Обработка новых занчений')),
+        m('select.custom-select', {
+          value: this.appendDicts_,
+          oninput: m.withAttr('value', value => this.appendDicts_ = value === 'true')
+        }, [
+          m('option', { value: true, selected: this.appendDicts_ }, 'Добавлять новые значения'),
+          m('option', { value: false, selected: !this.appendDicts_ }, 'Заменять значениями по-умолчанию')
+        ])
+      ]),
 
       // Parameters accordance
       m('h5.card-title.mt-4', 'Соответствие параметров'),
@@ -268,6 +325,11 @@ export default class StaffImport {
 
       // Duplicates
       m('h5.card-title.mt-4', 'Анализ дубликатов'),
+      // Replace duplicates data
+      m('.custom-control.custom-checkbox.mb-1', [
+        m('input.custom-control-input', { type: 'checkbox', checked: this.replacePresent_ }),
+        m('label.custom-control-label', { onclick: () => { this.replacePresent_ = !this.replacePresent_ } }, 'Заменять существующие')
+      ]),
       // Surname and name
       m('.custom-control.custom-checkbox.mb-1', [
         m('input.custom-control-input', { type: 'checkbox', checked: this.checkSn_ }),
@@ -334,7 +396,7 @@ export default class StaffImport {
             ])
           ]),
 
-          m('button.btn.btn-outline-dark.mb-2', { type: 'submit', disabled: !this.file_ || this.loading_ }, m('i.fa.fa-upload'))
+          m('button.btn.btn-outline-dark.mb-2', { type: 'submit', disabled: !this.file_ || this.loading_ }, 'Проанализировать данные')
         ]) // form
       ]), // nav
 
@@ -353,7 +415,14 @@ export default class StaffImport {
               }, `${this.progress_}%`)
             ]) : null,
 
-          m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.importData_.length }, 'Импротировать')
+          m('.form-inline', [
+            this.format_ === 'CSV' ?
+              m('.custom-control.custom-checkbox.mr-2', [
+                m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
+                m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
+              ]) : null,
+            m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.importData_.length }, 'Импротировать')
+          ])
         ]) // card-body
       ]) // card
     ])

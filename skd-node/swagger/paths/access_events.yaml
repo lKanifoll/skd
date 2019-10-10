@@ -59,6 +59,8 @@ delete:
   responses:
     200:
       description: Successfully deleted specified events
+      schema:
+        $ref: '../definitions/status.yaml'
     400:
       description: Invalid parameters
       schema:
