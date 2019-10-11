@@ -19,6 +19,7 @@
 
 #include <jsoncpp/json/json.h>
 
+#include <algorithm>
 #include <list>
 #include <mutex>
 #include <string>
@@ -521,12 +522,60 @@ protected:
             std::lock_guard<std::mutex> lk(Actions.Mutex);
             Actions.List.push_back(newPacket);
           }
-          else if (type == "BUZZER ON")
+          else if (type == "LED CONTROL")
           {
-            char toneCode = 2;
-            char onTime = message["data"]["on_time"].asInt();
-            char offTime = message["data"]["off_time"].asInt();
+            auto ColorCode = [](const Json::Value& jval) -> int {
+              if (jval.isString())
+              {
+                std::string scode = jval.asString();
+                std::transform(scode.begin(), scode.end(), scode.begin(),
+                               [](unsigned char c) { return std::tolower(c); });
+                return scode == "red" ? 1 : scode == "green" ? 2 : scode == "amber" ? 3 : scode == "blue" ? 4 : 0;
+              }
+              return jval.asInt();
+            };
+
+            auto OsdpTime = [](int ms) { return (ms + 99) / 100; };
+
+            char ledNum = message["data"]["led_num"].asInt();
+            char permOnTime = OsdpTime(message["data"]["permanent"]["on_time"].asInt());
+            char permOffTime = OsdpTime(message["data"]["permanent"]["off_time"].asInt());
+            char permOnColor = ColorCode(message["data"]["permanent"]["on_color"]);
+            char permOffColor = ColorCode(message["data"]["permanent"]["off_color"]);
+
+            char tempOnTime = OsdpTime(message["data"]["temporary"]["on_time"].asInt());
+            char tempOffTime = OsdpTime(message["data"]["temporary"]["off_time"].asInt());
+            char tempOnColor = ColorCode(message["data"]["temporary"]["on_color"]);
+            char tempOffColor = ColorCode(message["data"]["temporary"]["off_color"]);
+            uint16_t tempTime = OsdpTime(message["data"]["temporary"]["time"].asInt());
+
+            char* tempTimeB = reinterpret_cast<char*>(&tempTime);
+
+            char permControlCode = message["data"]["permanent"].isNull() ? 0 : 1;
+            char tempControlCode = message["data"]["temporary"].isNull() ? 0 : tempTime ? 2 : 1;
+
+            Packet newPacket;
+            newPacket.Header().ADDR = iAddr;
+            newPacket.Header().CTRL.CRC = 1;
+            newPacket += {static_cast<unsigned char>(CmdType::LED)};
+            newPacket += {readerNum, ledNum};
+            newPacket +=
+                {tempControlCode, tempOnTime, tempOffTime, tempOnColor, tempOffColor, tempTimeB[0], tempTimeB[1]};
+            newPacket += {permControlCode, permOnTime, permOffTime, permOnColor, permOffColor};
+            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+            std::lock_guard<std::mutex> lk(Actions.Mutex);
+            Actions.List.push_back(newPacket);
+          }
+          else if (type == "BUZZER CONTROL")
+          {
+            auto OsdpTime = [](int ms) { return (ms + 99) / 100; };
+
+            char toneCode = message["data"]["tone"].isNull() ? 2 : message["data"]["tone"].asInt();
+            char onTime = OsdpTime(message["data"]["on_time"].asInt());
+            char offTime = OsdpTime(message["data"]["off_time"].asInt());
             char count = message["data"]["count"].asInt();
+
             Packet newPacket;
             newPacket.Header().ADDR = iAddr;
             newPacket.Header().CTRL.CRC = 1;
@@ -566,6 +615,31 @@ protected:
             newPacket.Header().CTRL.CRC = 1;
             newPacket += {static_cast<unsigned char>(CmdType::OUT)};
             newPacket += {outNum, 0x01, 0x00, 0x00};
+            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+            std::lock_guard<std::mutex> lk(Actions.Mutex);
+            Actions.List.push_back(newPacket);
+          }
+          else if (type == "OUT CONTROL")
+          {
+            bool state = message["data"]["state"].asBool();
+            bool temporary = message["data"]["temporary"].asBool();
+            bool prev_op_complete = message["data"]["prev_op_complete"].asBool();
+            int time_ms = message["data"]["time"].asInt();
+
+            uint16_t osdpTime = (time_ms + 99) / 100;
+            char* osdpTimeB = reinterpret_cast<char*>(&osdpTime);
+
+            char osdpCode =
+                temporary ? state ? 0x05 : 0x06 : prev_op_complete ? state ? 0x04 : 0x03 : state ? 0x02 : 0x01;
+
+            Packet newPacket;
+            newPacket.Header().ADDR = iAddr;
+            newPacket.Header().CTRL.CRC = 1;
+            newPacket += {static_cast<unsigned char>(CmdType::OUT)};
+            newPacket += {outNum};
+            newPacket += {osdpCode};
+            newPacket += {osdpTimeB[0], osdpTimeB[1]};
             newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
             std::lock_guard<std::mutex> lk(Actions.Mutex);
