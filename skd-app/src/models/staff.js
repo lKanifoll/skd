@@ -292,6 +292,11 @@ class StaffModel {
    * @see CardModel
    */
   addCard(card) {
+    if (typeof card === 'number') {
+      this.data_.cards.push(card)
+      return
+    }
+
     this.data_.cards.push(card.code)
     card.user_uuid = this.uuid
   }
@@ -301,7 +306,10 @@ class StaffModel {
    * @param  {CardModel} card - card to remove
    */
   removeCard(card) {
-    this.data_.cards = this.data_.cards.filter(code => { return code !== card.code })
+    if (typeof card === 'number') {
+      this.data_.cards = this.data_.cards.filter(code => code !== card)
+    }
+    this.data_.cards = this.data_.cards.filter(code => code !== card.code)
     card.user_uuid = ''
   }
 
