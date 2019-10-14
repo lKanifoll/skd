@@ -137,7 +137,7 @@ public:
           Json::Value newEvent;
           newEvent["timestamp"] = std::to_string(GetTimestampMs());
           newEvent["type"] = "CARD READ";
-          newEvent["data"] = static_cast<Json::Value::UInt64>(cardCode);
+          newEvent["data"] = std::to_string(cardCode);
           newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
           newEvent["subdev_addr"] = "/reader/" + std::to_string(readerNumber);
           newEvent["subdev_type"] = "reader";
@@ -160,6 +160,9 @@ public:
           break;
         case 37:
           NewMqttEvent = CardReadEvt(Wiegand::_37bit::GetFullCode(cardData));
+          break;
+        case 56:
+          NewMqttEvent = CardReadEvt(Wiegand::_56bit::GetFullCode(cardData));
           break;
         default:
           Message(ml::debug, "Temporary unsupported bitCount [%hu]\n", bitCount);
@@ -227,13 +230,15 @@ public:
       if (Message(ml::info, "[%hhu] Input Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      auto SendInputEvent = [&](const std::string& subdev_type, const std::string& subdev, const std::string& event) {
+      auto SendInputEvent = [&](const std::string& subdev, bool state, const std::string& error = "") {
         Json::Value newEvent;
         newEvent["timestamp"] = std::to_string(GetTimestampMs());
-        newEvent["type"] = event;
+        newEvent["type"] = "DISCRETE INPUT EVENT";
         newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
         newEvent["subdev_addr"] = subdev;
-        newEvent["subdev_type"] = subdev_type;
+        newEvent["subdev_type"] = "input";
+        newEvent["data"]["state"] = state;
+        newEvent["data"]["error"] = error;
 
         const std::string NewMqttEvent = newEvent.toStyledString();
         if (NewMqttEvent.size())
@@ -248,27 +253,26 @@ public:
         if (!EventsFiler.CheckEventChange(packet.Header().ADDR, i, DATA[i], EventsFiler.ISTATRDataCache))
           continue;
 
-        const std::string subdev_type = "input";
         const std::string subdev = "/input/" + std::to_string(i);
         if (0 == DATA[i])
         {
           SendStatusEvent(packet.Header().ADDR, subdev, "OK");
-          SendInputEvent(subdev_type, subdev, "INACTIVE");
+          SendInputEvent(subdev, false);
         }
         else if (1 == DATA[i])
         {
           SendStatusEvent(packet.Header().ADDR, subdev, "OK");
-          SendInputEvent(subdev_type, subdev, "ACTIVE");
+          SendInputEvent(subdev, true);
         }
         else if (2 == DATA[i])
         {
           SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Short Circuit"_locale);
-          SendInputEvent(subdev_type, subdev, "SHORT CIRCUIT");
+          SendInputEvent(subdev, true, "SHORT CIRCUIT");
         }
         else if (3 == DATA[i])
         {
           SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Line Break"_locale);
-          SendInputEvent(subdev_type, subdev, "LINE BREAK");
+          SendInputEvent(subdev, false, "LINE BREAK");
         }
         else
           SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Unknown state"_locale);
