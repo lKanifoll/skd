@@ -24,7 +24,57 @@ class AccessPointReader {
     this.configDb_.on('error', err => { log.error(`Redis config db error: ${err}`) })
   }
 
-  async read(uuid) {
+  /**
+   * Get access point UUID by device address
+   * @param  {string}  controller - device controller serial
+   * @param  {string}  devAddr    - device address on controller
+   * @param  {string}  subdevAddr - subdevice address on device
+   * @return {Promise<[string, object]>}            promise with device UUID and access point data
+   */
+  async getAccessPointByDevice(controller, devAddr, subdevAddr) {
+    let devUuid = await this.findDeviceByAddr(controller, devAddr)
+    if (!devUuid) { return null }
+
+    return new Promise((resolve, reject) => {
+      this.configDb_.hget(`device_subdev:${devUuid}:${subdevAddr}`, 'access_point', (err, res) => {
+        if (err) { reject(new Error(`Error getting access point for subdevice ${subdevAddr} of device ${devUuid}: ${err}`)); return }
+        resolve(res)
+      })
+    })
+  }
+
+  /**
+   * Find device by it's address
+   * @param  {string} controller - device controller serial
+   * @param  {string} devAddr    - device address on controller
+   * @return {Promise<object>}            device data
+   */
+  findDeviceByAddr(controller, devAddr) {
+    return new Promise((resolve, reject) => {
+      this.configDb_.get(`device_search:${controller}:${devAddr}`, (err, res) => {
+        if (err) { reject(new Error(`Error getting device ${controller}:${devAddr}: ${err}`)); return }
+
+        if (res) {
+          resolve(res)
+        } else {
+          this.log_.warn(`Device ${controller}:${devAddr} was not found in db!`)
+          resolve(null)
+        }
+      })
+    })
+  }
+
+  async readByDevice(controller, devAddr, subdevAddr) {
+    const uuid = await this.getAccessPointByDevice(controller, devAddr, subdevAddr)
+    if (!uuid) {
+      this.log_.warn(`Subdevice ${devAddr}:${subdevAddr} is not attached to any access point`)
+      return null
+    }
+
+    return this.readById(uuid)
+  }
+
+  async readById(uuid) {
     if (!validator.isUUID(uuid)) { throw new Error(`Invalid access point UUID: ${uuid}`) }
 
     const point = await new Promise((resolve, reject) => {
@@ -36,8 +86,8 @@ class AccessPointReader {
 
     let subdevices = []
     switch(point.type) {
-      case 'single': subdevices = ['reader', 'lock', 'open_sensor']; break
-      case 'double': subdevices = ['side_a_reader', 'side_b_reader', 'lock', 'open_sensor']; break
+      case 'single': subdevices = ['reader', 'lock', 'button', 'remote_button', 'open_sensor']; break
+      case 'double': subdevices = ['side_a_reader', 'side_b_reader', 'remote_button', 'lock', 'open_sensor']; break
       case 'turnstile': subdevices = ['side_a_reader', 'side_b_reader', 'side_a_lock', 'side_b_lock',
                                       'side_a_open_sensor', 'side_a_open_sensor']; break
     }
@@ -95,16 +145,21 @@ module.exports = function(RED) {
     const apReader = new AccessPointReader(config, log)
 
     node.on('input', msg => {
-      log.debug(`Reading access point ${msg.payload.access_response.access_point_uuid} (${msg.payload.access_response.access_point_name}) data`)
-      apReader.read(msg.payload.access_response.access_point_uuid)
+      log.debug(`Reading access point ${msg.payload.access_point_uuid} data`) // (${msg.payload.access_response.access_point_name})
+
+      let promise = msg.payload.access_point_uuid ?
+        apReader.read(msg.payload.access_point_uuid) :
+        apReader.readByDevice(config.serial, msg.payload.device_addr, msg.payload.subdev_addr)
+
+      promise
         .then(point => {
-          msg.payload.access_point = point
+          if (point) { msg.payload.access_point = point }
           msg.delay = parseInt(point.close_timeout, 10)*1000 || extParams.close_timeout*1000
           log.debug(`Successfully read access point ${point.uuid}`)
           node.send(msg)
         })
         .catch(err => {
-          const message = `Error reading access point ${msg.payload.access_response.access_point_uuid} (${msg.payload.access_response.access_point_name}): ${err.message}`
+          const message = `Error reading access point ${msg.payload.access_point_uuid}: ${err.message}`
           log.error(message)
           node.error(message)
         })

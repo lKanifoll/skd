@@ -9,6 +9,7 @@
 import m from 'mithril'
 import AuthService from '../services/auth'
 import Util from '../util'
+import validator from 'validator'
 
 /**
  * @class CardModel implementes access card
@@ -19,7 +20,7 @@ class CardModel {
   /**
    * @typedef CardModel.CardParameters
    * @type {object}
-   * @property {number} code      - card code
+   * @property {string} code      - card code
    * @property {number} privilege - card access privilege
    * @property {string} comment   - card description string
    * @property {string} user_uuid - card user
@@ -128,7 +129,7 @@ class CardModel {
   constructor(data) {
     this.deleted_ = false
     if (data) {
-      this.code_ = parseInt(data.code, 10)
+      this.code_ = data.code
       this.privilege_ = data.privilege
       this.comment_ = data.comment
       this.userUuid_ = data.user_uuid
@@ -164,14 +165,13 @@ class CardModel {
   set user_uuid(value) { this.userUuid_ = value }
   /** @type {number} */
   set code(value) {
-    const code = parseInt(value, 10)
-    if (isNaN(code)) { this.code_ = null }
-    else { this.code_ = code }
+    if (!validator.isNumeric(value, { no_symbols: true })) { this.code_ = null }
+    else { this.code_ = value }
   }
   /** @type {number} */
   set privilege(value) {
     const privilege = parseInt(value, 10)
-    if (isNaN(privilege)) { this.privilege_ = null }
+    if (Number.isNaN(privilege)) { this.privilege_ = null }
     else { this.privilege_ = privilege }
   }
   /** @type {string} */

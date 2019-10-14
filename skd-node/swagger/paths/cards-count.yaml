@@ -9,7 +9,7 @@ get:
         type: object
         properties:
           count:
-            type: number
+            type: integer
             required: true
     500:
       description: Something went wrong. It seems there is a bug on server

@@ -113,7 +113,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       })
     })
     let userTs = parseInt(tsStr, 10)
-    if (isNaN(userTs)) { userTs = 0 }
+    if (Number.isNaN(userTs)) { userTs = 0 }
 
     if (personalAccessPoint && personalAccessPoint === apUuid) {
       this.log_.info(`Access by private access point ${apUuid}`)

@@ -1,6 +1,40 @@
+/**
+ * @module node-red-contrib-skd/skd-access-request
+ * SKD access request creator module
+ */
 const redis = require('redis')
 
+/**
+ * @typedef AccessRequest
+ * @alias AccessRequest
+ * @type {object}
+ * @property {string} req_id                 - request UUID
+ * @property {number} timestamp              - request timestamp
+ * @property {string} reason                 - access event reason
+ * @property {stirng} type                   - access event type
+ * @property {string} user_uuid              - request cause user UUID
+ * @property {string} user_name              - request cause user full name
+ * @property {string} card_code              - request cause card code
+ * @property {number} card_privilege         - request cause card privilege
+ * @property {string} device_uuid            - device that activated request generation UUID
+ * @property {string} from                   - territory from which access requested
+ * @property {string} to                     - territory to which access requested
+ * @property {string} access_point_uuid      - access point through which access requested UUID
+ * @property {string} access_point_name      - access point through which access requested name
+ * @property {number} access_point_privilege - access point through which access requested privilege
+ */
+
+/**
+ * @class AccessRequestCreator implements access request generator
+ * @alias AccessRequestCreator
+ */
 class AccessRequestCreator {
+
+  /**
+   * Create new access request creator instance
+   * @param {object} config - executor configuration
+   * @param {AccessRequest} log    - logger
+   */
   constructor(config, log) {
     this.config_ = config
     this.log_ = log
@@ -11,6 +45,12 @@ class AccessRequestCreator {
     this.configDb_.on('error', err => { this.log_.error(`Config db error: ${err}`) })
   }
 
+  /**
+   * Create new access request
+   * @param  {object}  event     - card read event
+   * @param  {string}  requestId - request id as UUID
+   * @return {Promise<AccessRequest|null>}           new access request or null if it can't be generated
+   */
   async createAccessRequest(event, requestId) {
     this.log_.debug(`Handling CARD READ event for card ${event.data} on ${event.device_addr}:${event.subdev_addr}`)
 
@@ -77,6 +117,12 @@ class AccessRequestCreator {
     return null
   }
 
+  /**
+   * Find device by it's address
+   * @param  {string} controller - device controller serial
+   * @param  {string} devAddr    - device address on controller
+   * @return {Promise<object>}            device data
+   */
   findDeviceByAddr(controller, devAddr) {
     return new Promise((resolve, reject) => {
       this.configDb_.get(`device_search:${this.config_.serial}:${devAddr}`, (err, res) => {
@@ -92,6 +138,12 @@ class AccessRequestCreator {
     })
   }
 
+  /**
+   * Get access point data by device and subdevice addresses
+   * @param  {string}  devUuid    - device UUID
+   * @param  {string}  subdevAddr - subdevice address
+   * @return {Promise<object>}            access point data
+   */
   async getAccessPoint(devUuid, subdevAddr) {
     const uuid = await new Promise((resolve, reject) => {
       this.configDb_.hget(`device_subdev:${devUuid}:${subdevAddr}`, 'access_point', (err, res) => {
@@ -113,6 +165,13 @@ class AccessRequestCreator {
     return ap
   }
 
+  /**
+   * Get device UUID and corresponding access point data
+   * @param  {string}  controller - device controller serial
+   * @param  {string}  devAddr    - device address on controller
+   * @param  {string}  subdevAddr - subdevice address on device
+   * @return {Promise<[string, object]>}            promise with device UUID and access point data
+   */
   async getDeviceAndAccessPoint(controller, devAddr, subdevAddr) {
     const uuid = await this.findDeviceByAddr(controller, devAddr)
     if (uuid === null) { return [null, null] }
@@ -121,6 +180,11 @@ class AccessRequestCreator {
     return [uuid, ap]
   }
 
+  /**
+   * Get card owner
+   * @param  {string}  code - card code
+   * @return {Promise<object>}      user data
+   */
   async getCardUser(code) {
     // Get card data
     const ret = { uuid: '', name: '', privilege: 0 }
@@ -149,6 +213,9 @@ class AccessRequestCreator {
     return ret
   }
 
+  /**
+   * Close database connections
+   */
   closeDbConnections() {
     this.mainDb_.quit()
     this.configDb_.quit()

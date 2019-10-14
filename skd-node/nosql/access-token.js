@@ -64,13 +64,10 @@ class AccessTokenModel {
       // Convert attached cards to cards array
       Object.keys(this.data_).forEach(key => {
         if(key.includes('card:')) {
-          const code = parseInt(this.data_[key], 10)
-          if (!isNaN(code)) { this.data_.cards.push(code) }
+          this.data_.cards.push(this.data_[key])
           delete this.data_[key]
         }
       })
-    } else {
-      this.data_.cards = data.cards.map(card => { return parseInt(card, 10) })
     }
   }
 

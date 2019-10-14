@@ -222,8 +222,8 @@ class CardList {
   }
 
   validateSearchQuery() {
-    const code = parseInt(this.searchQuery_, 10)
-    if (this.searchQuery_ && (!code || Number.isNaN(code))) {
+    const code = this.searchQuery_
+    if (this.searchQuery_ && (!code || !validator.isNumeric(code, { no_symbols: true }))) {
       return false
     }
 
@@ -303,10 +303,11 @@ class CardList {
 
       // Controls
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-3', [
-        m('form.form-inline.my-2.mr-2', { onsubmit: event => { event.preventDefault(); this.onCardSearch() } }, [
-          m('input.form-control.mr-2', {
+        m('form.form-inline.mt-2.mr-2', { onsubmit: event => { event.preventDefault(); this.onCardSearch() } }, [
+          m('input.form-control.mr-2.mb-2', {
             type: 'search',
             placeholder: 'Поиск',
+            style: 'min-width: 350px',
             value: this.searchQuery_,
             oninput: event => {
               this.searchQuery_ = event.target.value
@@ -328,8 +329,8 @@ class CardList {
             }
           }),
           this.searching_ || this.loading_ ?
-            m('button.btn.btn-outline-success.mr-2', { type: 'submit', disabled: true }, m('.spinner-grow.spinner-grow-sm')):
-            m('button.btn.btn-outline-success.mr-2', { type: 'submit', disabled: false }, m('i.fa.fa-search')),
+            m('button.btn.btn-outline-success.mr-2.mb-2', { type: 'submit', disabled: true }, m('.spinner-grow.spinner-grow-sm')):
+            m('button.btn.btn-outline-success.mr-2.mb-2', { type: 'submit', disabled: false }, m('i.fa.fa-search')),
         ]), // form
       ]),
 

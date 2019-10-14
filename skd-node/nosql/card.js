@@ -166,11 +166,11 @@ class CardModel {
         start = ret[0]
         if (start === 0) { break } // no cards left to count
 
-        count += ret[1]
+        count += parseInt(ret[1], 10)
         if (ret[2] !== 0)  { cursor = ret[2] }
 
         for (let i = 3; i < ret.length; ++i) {
-          found.push(parseInt(ret[i], 10))
+          found.push(ret[i])
         }
       }
 
@@ -196,9 +196,9 @@ class CardModel {
         })
       })
 
-      cursor = ret[0]
+      cursor = parseInt(ret[0], 10)
       for (let i = 1; i < ret.length; ++i) {
-        found.push(parseInt(ret[i], 10))
+        found.push(ret[i])
       }
 
       if (cursor === 0 || found.length === pageSize) { break }
@@ -286,7 +286,7 @@ class CardModel {
    */
   constructor(options) {
     this.data_ = options
-    this.data_.code = parseInt(this.data_.code)
+    this.data_.code = this.data_.code
     this.data_.privilege = parseInt(this.data_.privilege)
     if (!this.data_.user_uuid) { this.data_.user_uuid = '' }
     if (!this.data_.comment) { this.data_.comment = '' }
