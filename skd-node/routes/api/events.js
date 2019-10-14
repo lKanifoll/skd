@@ -95,7 +95,7 @@ router.delete('/', (req, res) => {
   req.EventModel.deleteByTimeInterval(from.getTime(), to.getTime())
     .then(number => {
       log.info(`Successfully deleted ${number} events`)
-      res.status(200).json({ success: true })
+      res.status(200).json({ success: true, message: 'OK' })
     })
     .catch(err => {
       log.error(`Error deleting events from ${from.toLocaleString()} to ${to.toLocaleString()}: ${err.message}`)
@@ -115,7 +115,7 @@ router.delete('/:uuid', (req, res) => {
       if (event) {
         return event.delete().then(() => {
           log.debug(`Event ${req.params.uuid} successfully deleted`)
-          res.status(200).json({ success: true })
+          res.status(200).json({ success: true, message: 'OK' })
         })
       } else {
         res.status(404).json({ success: false, message: `Audit event ${req.params.uuid} does not exist` })

@@ -1,4 +1,6 @@
 get:
+  tags:
+    - configuration
   description: Returns available timezones with their offsets
   responses:
     200:

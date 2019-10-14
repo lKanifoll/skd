@@ -1,4 +1,6 @@
 get:
+  tags:
+    - directories
   description: Get specified directory by name
   parameters:
   - name: name
@@ -24,6 +26,8 @@ get:
         $ref: '../definitions/status.yaml'
 
 put:
+  tags:
+    - directories
   description: Update specified directory data
   parameters:
   - name: name
@@ -54,6 +58,8 @@ put:
         $ref: '../definitions/status.yaml'
 
 delete:
+  tags:
+    - directories
   description: Delete specified directory data
   parameters:
   - name: name

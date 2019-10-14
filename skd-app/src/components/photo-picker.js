@@ -66,7 +66,7 @@ export default class PhotoPicker {
       m('#photo_btn.d-flex.justify-content-center.mb-2', [
         m('button.btn.btn-outline-dark.btn-block', {
           type: 'button',
-          onclick: () => { this.takePhoto(document.getElementById('webcam')) },
+          onclick: () => { this.takePhoto(document.getElementById('webcam_view')) },
           style: 'width: 320px'
         }, m('i.fa.fa-camera'))
       ])

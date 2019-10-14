@@ -1,4 +1,6 @@
 get:
+  tags:
+    - info
   description: Get controller serial number
   responses:
     200:

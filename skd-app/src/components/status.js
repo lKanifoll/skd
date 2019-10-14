@@ -9,6 +9,11 @@ export default class Status {
     this.message_ = ''
   }
 
+  onremove() {
+    const e = document.getElementById(this.id_)
+    if (e) { m.mount(e, null) }
+  }
+
   update() {
     const e = document.getElementById(this.id_)
     if (!e) { return }
@@ -41,7 +46,7 @@ export default class Status {
   clear() {
     if (this.message_) {
       this.message_ = ''
-      m.mount(document.getElementById(this.id_), null)
+      this.onremove()
     }
   }
 

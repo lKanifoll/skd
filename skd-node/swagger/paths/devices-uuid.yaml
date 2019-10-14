@@ -1,4 +1,6 @@
 get:
+  tags:
+    - devices
   description: Get device by UUID
   parameters:
   - in: path
@@ -23,6 +25,8 @@ get:
       schema:
         $ref: '../definitions/status.yaml'
 put:
+  tags:
+    - devices
   description: Modify device data
   parameters:
   - in: path
@@ -53,6 +57,8 @@ put:
         $ref: '../definitions/status.yaml'
 
 delete:
+  tags:
+    - devices
   description: Deletes device with specified UUID
   parameters:
   - in: path

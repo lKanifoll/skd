@@ -148,7 +148,7 @@ export default class Employee {
       }
       m.redraw()
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/' + this.employee_.uuid }) }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/employee/' + this.employee_.uuid }) }
       this.status_.error = `Не удалось загрузить данные карт пользователя: ${err.message}`
     }
   }
@@ -241,7 +241,7 @@ export default class Employee {
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/' + this.employee_.uuid }) }
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/employee/' + this.employee_.uuid }) }
         this.status_.error = `Ошибка при сохранинии данных: ${err.message}`
       })
   }
@@ -402,7 +402,7 @@ export default class Employee {
     return m('ul.mb-1.list-group.list-group-flush', [
       this.myCards_.map(card => {
         return m('li', { key: `card#${card.code}`, class: 'list-group-item' },
-          m(`a[href=/cards/${card.code}]`, { class: 'align-middle', oncreate: m.route.link }, card.description),
+          m(`a[href=/card/${card.code}]`, { class: 'align-middle', oncreate: m.route.link }, card.description),
           m('button.btn.btn-outline-danger.btn-sm.float-right', { type: 'button', onclick: () => { this.onDetachCard(card) } }, m('i.fa.fa-trash'))
         )
       })

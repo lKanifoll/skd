@@ -1,0 +1,163 @@
+'use strict'
+import m from 'mithril'
+import CardModel from '../../models/card'
+import Status from '../status'
+import { DateTime } from 'luxon'
+
+export default class CardExport {
+  constructor() {
+    this.format_ = 'JSON'
+    this.delimeter_ = ';'
+    this.writeHeader_ = true
+    this.exporting_ = false
+    this.cardsCount_ = 0
+    this.status_ = new Status()
+    this.progress_ = 0
+  }
+
+  oncreate() {
+    m.mount(document.getElementById('cards_export_status'), this.status_)
+
+    CardModel.count()
+      .then(count => {
+        this.cardsCount_ = count
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/cards/export' }) }
+        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+      })
+  }
+
+  loadCardPage(page) {
+    return CardModel.loadPage(page)
+  }
+
+  async generateJSON() {
+    let page = 0
+    const cards = []
+    let next = []
+    const pages = this.cardsCount_/CardModel.PAGE_SIZE
+
+    this.progress_ = 1
+    do {
+      next = await CardModel.loadPage(++page)
+      Array.prototype.push.apply(cards, next.map(card => { return { code: card.code, privilege: card.privilege, comment: card.comment } } ))
+      this.progress_ = Math.ceil(page*100/pages) - 1 || 1
+      m.redraw()
+    } while(next.length)
+
+    return JSON.stringify(cards)
+  }
+
+  async generateCSV() {
+    let page = 0
+    const rows = ['\uFEFF']
+    let next = []
+    const pages = this.cardsCount_/CardModel.PAGE_SIZE
+
+    if (this.writeHeader_) {
+      rows.push(['code', 'privilege', 'comment'].join(this.delimeter_) + '\n')
+    }
+
+    this.progress_ = 1
+    do {
+      next = await CardModel.loadPage(++page)
+      Array.prototype.push.apply(rows, next.map(card => `${card.code}${this.delimeter_}${card.privilege}${this.delimeter_}${card.comment}\n` ))
+      this.progress_ = Math.ceil(page*100/pages) - 1 || 1
+      m.redraw()
+    } while(next.length)
+
+    return rows
+  }
+
+  async onExport() {
+    this.exporting_ = true
+
+    try {
+      let file
+      if (this.format_ === 'JSON') {
+        file = new Blob([await this.generateJSON()])
+      } else {
+        const rows = await this.generateCSV()
+        file = new Blob(rows, { endings: 'native', type: 'binary' })
+      }
+
+      const url = window.URL.createObjectURL(file)
+      const link = document.createElement('a')
+      link.href = url
+      const ext = this.format_ === 'JSON' ? '.json' : '.csv'
+      link.download = 'cards_export_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + ext
+      document.body.append(link)
+      link.click()
+      setImmediate(() => {
+        document.body.removeChild(link)
+        window.URL.revokeObjectURL(url)
+      })
+    } catch (err) {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/export' }) }
+      this.status_.error = `Ошибка во время экспорта: ${err.message}`
+    }
+
+    this.exporting_ = false
+  }
+
+  view() {
+    return m('cards_export', [
+      m('#cards_export_status'),
+      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
+        m('form.form-inline.my-2', { onsubmit: event => { event.preventDefault(); this.onExport() } }, [
+          m('select.custom-select', {
+            value: this.format_,
+            oninput: m.withAttr('value', value => this.format_ = value),
+            disabled: this.exporting_
+          }, [
+            m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON'),
+            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV')
+          ]),
+
+          this.format_ === 'CSV' ?
+          [
+            // Choose delitmeter
+            m('select.custom-select.mx-2', {
+              value: this.delimeter_,
+              oninput: m.withAttr('value', value => this.delimeter_ = value)
+            }, [
+              m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
+              m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
+              m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
+            ]),
+
+            // Write header?
+            m('.custom-control.custom-checkbox', [
+              m('input.custom-control-input', {
+                type: 'checkbox',
+                checked: this.writeHeader_,
+                disabled: this.exporting_
+              }),
+              m('label.custom-control-label', {
+                onclick: () => { this.writeHeader_ = !this.writeHeader_ },
+                disabled: this.exporting_
+              }, 'Записывать заголовок')
+            ])
+          ] : null,
+
+          m('button.btn.btn-outline-dark.ml-2', { type: 'submit', disabled: this.exporting_ }, m('i.fa.fa-download'))
+
+        ]) // form
+      ]), // nav
+
+      // Progress bar
+      this.progress_ ?
+        m('.progress', [
+          m('.progress-bar.progress-bar-striped', {
+            role: 'progressbar',
+            style: `width: ${this.progress_}%`,
+            class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
+          })
+        ]) : null,
+
+      m('h5.text-center.font-weight-bold', `Всего карт: ${this.cardsCount_}`)
+    ])
+  }
+}

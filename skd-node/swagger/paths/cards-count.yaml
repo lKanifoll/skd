@@ -1,4 +1,6 @@
 get:
+  tags:
+    - cards
   description: Get cards overall count
   responses:
     200:

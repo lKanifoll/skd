@@ -1,4 +1,6 @@
 post:
+  tags:
+    - commands
   description: Execute command
   parameters:
   - in: path

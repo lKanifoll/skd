@@ -297,7 +297,7 @@ export default class AccessPointList {
   view() {
     return m('div', { class: this.tableView_ ? 'container' : 'container-fluid' }, [
       m('#ap_list_status_container'),
-      m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4', [
+      m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.shadow', [
         this.tableView_ ?
           m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-table')):
           m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-bars')),

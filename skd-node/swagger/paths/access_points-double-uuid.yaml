@@ -1,4 +1,6 @@
 put:
+  tags:
+    - "access points"
   description: Modify double-side access point data
   parameters:
   - in: path

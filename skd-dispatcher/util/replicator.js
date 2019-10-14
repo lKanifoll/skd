@@ -266,6 +266,8 @@ class Replicator extends EventEmitter {
     try {
       const ids = await this.getRetryWindow()
 
+      log.verbose(`Got replication window: ${this.replicaCursor_} - ${this.replicaCursor_ + MAX_REPLICATIONS - 1}, length: ${ids.length}`)
+
       // Nothing to replicate
       if (!ids.length) {
         this.replicaCursor_ = 0
@@ -273,9 +275,8 @@ class Replicator extends EventEmitter {
         return
       }
 
-      log.verbose(`Got replication window: ${this.replicaCursor_} - ${this.replicaCursor_ + MAX_REPLICATIONS - 1}, length: ${ids.length}`)
-
       let sends = 0
+      const now = Date.now()
       for (let id of ids) {
         let res
         try {
@@ -285,9 +286,10 @@ class Replicator extends EventEmitter {
           continue
         }
 
-        if (res === null) { continue } // Event does not exist though do not need to be replicated
-
         ++this.replicaCursor_
+
+        // Event does not need to be resent if it does not exist or too recent
+        if (res === null || (now - parseInt(res[0], 10) < RETRY_TIMEOUT)) { continue }
 
         // Check if receivers available
         const receivers = res[2].filter(rcv => pinger.isAvailable(rcv))

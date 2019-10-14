@@ -15,7 +15,7 @@ export default class AdminDirectories {
 
   view() {
     return m('admin_directories', [
-      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
+      m('nav.navbar.navbar-light.bg-light.shadow', [
         m('.input-group.col-sm-3.my-2', [
           m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
           m('input.form-control#directory_search_input', {
@@ -64,7 +64,7 @@ export default class AdminDirectories {
         this.dirs_ = this.loadedDirs_
       })
       .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/directories' }) }
         this.status_.error = `Не удалось загрузить справочники: ${err.message}`
       })
   }
@@ -84,7 +84,7 @@ export default class AdminDirectories {
         }))
       })
       .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/directories' }) }
 
         this.status_.error = `Не удалось создать справочник: ${err.message}`
         this.newDir_ = new DirectoryModel(this.newDir_.data_)
@@ -100,7 +100,7 @@ export default class AdminDirectories {
     dir.delete()
       .then(() => this.dirs_ = this.dirs_.filter(item => dir.name !== item.name))
       .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/directories' }) }
         this.status_.error = err.message
       })
   }
@@ -121,7 +121,7 @@ export default class AdminDirectories {
             dir.save()
               .then(() => { this.setDirView(idx) })
               .catch(err => {
-                if (err.status === 401) { m.route.set('/login'); return }
+                if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/directories' }) }
                 this.status_.error = `Не удалось сохранить справочник "${dir.name}": ${err.message}`
               })
           }

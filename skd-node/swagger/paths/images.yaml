@@ -1,4 +1,6 @@
 post:
+  tags:
+    - images
   description: Save new image
   parameters:
   - in: body

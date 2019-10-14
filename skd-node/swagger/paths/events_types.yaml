@@ -1,4 +1,6 @@
 get:
+  tags:
+    - events
   description: Get available events types list
   responses:
     200:

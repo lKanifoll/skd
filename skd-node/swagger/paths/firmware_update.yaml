@@ -1,4 +1,6 @@
 get:
+  tags:
+    - firmware
   description: Get firmware update status
   responses:
     200:
@@ -23,6 +25,8 @@ get:
             description: If error occured during update
             type: string
 post:
+  tags:
+    - firmware
   consumes:
     - multipart/form-data
   parameters:

@@ -26,23 +26,36 @@ testCards = [
 ]
 
 const testEmployee = {
-  'uuid': uuid(),
-  'name': 'mocha_test_name',
-  'second_name': 'mocha_test_second_name',
-  'surname': 'mocha_test_surname',
-  'access_profile': 'mocha_test_access_profile',
-  'access_point': '',
-  'cards': [111111, 222222, 333333]
+  uuid: uuid(),
+  name: 'Петр',
+  second_name: 'Семенович',
+  surname: 'Сидоров',
+  position: 'Инженер',
+  access_profile: 'mocha_test_access_profile',
+  access_point: '',
+  cards: [111111, 222222, 333333]
+}
+
+const testEmployee2 = {
+  uuid: uuid(),
+  name: 'Семён',
+  second_name: 'Семенович',
+  surname: 'Сидоров',
+  position: 'Бухгалтер',
+  access_profile: 'mocha_test_access_profile',
+  access_point: '',
+  cards: []
 }
 
 const modifiedEmployee = {
-  'uuid': testEmployee.uuid,
-  'name': 'mocha_test_name_modified',
-  'second_name': 'mocha_test_second_name_modified',
-  'surname': 'mocha_test_surname_modified',
-  'access_profile': 'mocha_test_access_profile_modified',
-  'access_point': 'mocha_test_access_point_modified',
-  'cards': [111111, 999999]
+  uuid: testEmployee.uuid,
+  name: 'Петр_modified',
+  second_name: 'Семенович_modified',
+  surname: 'Сидоров_modified',
+  position: 'Инженер',
+  access_profile: 'mocha_test_access_profile_modified',
+  access_point: 'mocha_test_access_point_modified',
+  cards: [111111, 999999]
 }
 
 // Get dynamic staff parameters
@@ -54,9 +67,11 @@ Object.keys(props).forEach(key => {
   const prop = props[key]
   if (prop.type === 'integer') {
     testEmployee[key] = 123
+    testEmployee2[key] = 123
     modifiedEmployee[key] = 321
   } else {
-    testEmployee[key] = 'test_string'
+    if (!(key in testEmployee)) { testEmployee[key] = 'test_string' }
+    if (!(key in testEmployee2)) { testEmployee2[key] = 'test_string' }
     modifiedEmployee[key] = 'updated_test_string'
   }
 })
@@ -117,6 +132,19 @@ describe('staff', () => {
     })
   })
 
+  it('should add new employee on /api/v1/staff POST', done => {
+    chai.request(server).post('/api/v1/staff').send(testEmployee2).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(201)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
   it('should get employee on /api/v1/staff/<uuid> GET', done => {
     chai.request(server).get(`/api/v1/staff/${testEmployee.uuid}`).end((err, res) => {
       should.not.exist(err)
@@ -132,26 +160,58 @@ describe('staff', () => {
     })
   })
 
-  it('should search for staff by *<surname>*<name>*<second_name>* on /api/v1/staff GET with appropriate search query', done => {
-    chai.request(server).get(`/api/v1/staff/`).query({ surname: 'mocha_test' }).end((err, res) => {
+  it('should search for staff by surname on /api/v1/staff/search GET with appropriate search query', done => {
+    chai.request(server).get(`/api/v1/staff/search`).query({ surname: 'Сидо', page_size: 10 }).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
       res.should.json
-      res.body.should.be.a('array')
-      res.body[0].should.deep.equal(testEmployee)
+      res.body.should.be.a('object')
+      res.body.should.have.property('count')
+      res.body.count.should.equal(2)
+      res.body.should.have.property('staff')
+      res.body.staff.should.be.a('array')
+      res.body.staff.length.should.equal(2)
+      res.body.staff[0].should.deep.equal(testEmployee)
+      res.body.staff[1].should.deep.equal(testEmployee2)
       done()
     })
   })
 
-  it('should search for staff by *<name>* on /api/v1/staff GET with appropriate search query', done => {
-    chai.request(server).get(`/api/v1/staff/`).query({ name: 'name' }).end((err, res) => {
+  it('should search for staff by surname and filter on /api/v1/staff/search GET with appropriate search query', done => {
+    chai.request(server).get(`/api/v1/staff/search`).query({
+      surname: 'Сидо',
+      page_size: 10,
+      filter: { staff_property_name: 'position', staff_property_value: 'Бухгалтер' }
+    }).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
       res.should.json
-      res.body.should.be.a('array')
-      res.body[0].should.deep.equal(testEmployee)
+      res.body.should.be.a('object')
+      res.body.should.have.property('count')
+      res.body.count.should.equal(1)
+      res.body.should.have.property('staff')
+      res.body.staff.should.be.a('array')
+      res.body.staff.length.should.equal(1)
+      res.body.staff[0].should.deep.equal(testEmployee2)
+      done()
+    })
+  })
+
+  it('should search for staff by surname and name on /api/v1/staff/search GET with appropriate search query', done => {
+    chai.request(server).get(`/api/v1/staff/search`).query({ surname: 'Сидо', name: 'Пет', page_size: 10 }).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('count')
+      res.body.count.should.equal(1)
+      res.body.should.have.property('staff')
+      res.body.staff.should.be.a('array')
+      res.body.staff.length.should.equal(1)
+      res.body.staff[0].should.deep.equal(testEmployee)
       done()
     })
   })
@@ -186,7 +246,7 @@ describe('staff', () => {
   })
 
   it('should get employee on /api/v1/staff GET', done => {
-    chai.request(server).get('/api/v1/staff/').end((err, res) => {
+    chai.request(server).get('/api/v1/staff').query({ page: 1, page_size: 1 }).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -208,7 +268,7 @@ describe('staff', () => {
       res.should.json
       res.body.should.be.a('object')
       res.body.should.have.property('count')
-      res.body.count.should.equal(1)
+      res.body.count.should.equal(2)
       done()
     })
   })

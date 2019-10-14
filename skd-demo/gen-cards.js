@@ -1,8 +1,8 @@
 process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = 0
 const request = require('request')
 
-const count = 10000
-const host = '172.16.30.88'
+const count = 7000
+const host = '172.16.30.43'
 let token = ''
 
 function auth() {
@@ -24,7 +24,7 @@ function auth() {
 
 async function createCards() {
   for (let i = 0; i < count; ++i) {
-    const code = 9000001 + i
+    const code = 9003001 + i
     console.log(`Sending card #${i+1}`)
     await new Promise(resolve => {
       const post = request.post({

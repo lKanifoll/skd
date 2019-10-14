@@ -27,10 +27,11 @@ export default class CardEdit {
     CardModel.load(code)
       .then(card => {
         this.card_ = card
-        return StaffModel.load(card.user_uuid)
+        if (card.user_uuid) { return StaffModel.load(card.user_uuid) }
+        else return null
       })
       .then(employee => {
-        this.card_.user_name = m(`a[href=/staff/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)
+        if (employee) { this.card_.user_name = m(`a[href=/employee/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name) }
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -82,7 +83,7 @@ export default class CardEdit {
     if (this.card_.user_uuid) {
       components.push(m('.input-group', [
         m('.input-group-prepend', m('span.input-group-text#user', 'Пользователь')),
-        m(`a[href=/staff/${this.card_.user_uuid}]`, {
+        m(`a[href=/employee/${this.card_.user_uuid}]`, {
           class: 'form-control',
           'aria-label': 'Пользователь',
           'aria-describedby': 'Пользователь',
@@ -103,7 +104,7 @@ export default class CardEdit {
           this.deleteDialog_ = m(ConfirmDialog, {
             id: 'delBtn',
             question: `Вы действительно хотите удалить карту #${this.card_.code}?`,
-            on_confirm_cb: () => { this.onDeleteCard() }
+            on_confirm_cb: () => this.onDeleteCard()
           })
         } }, 'Удалить' ),
         this.deleteDialog_

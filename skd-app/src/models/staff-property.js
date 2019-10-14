@@ -94,13 +94,15 @@ class StaffPropertyModel {
    * @param {object} [data] - property parameters
    */
   constructor(data) {
-    this.data_ = data || {
-      name: '',
-      display_name: '',
-      type: 'string',
-      required: false,
-      default: false,
-      show_in_search: false
+    data = data || {}
+    this.data_ = {
+      name: data.name || '',
+      display_name: data.display_name || '',
+      type: data.type || 'string',
+      required: data.required || false,
+      default: data.default || false,
+      show_in_search: data.show_in_search || false,
+      value_directory: data.value_directory || ''
     }
 
     this.modified_ = false

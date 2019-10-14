@@ -1,4 +1,6 @@
 get:
+  tags:
+    - vpn
   description: Get VPN members list
   responses:
     200:

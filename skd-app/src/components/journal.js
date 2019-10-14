@@ -13,6 +13,8 @@ import { DateTime } from 'luxon'
 const headers = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
 const row = ['date_time_string', 'type', 'href', 'author_link']
 
+const MAX_AUTO_UPDATE_EVENTS = 300
+
 export default class Journal {
   constructor() {
     this.access_ = true
@@ -113,7 +115,7 @@ export default class Journal {
       return this.status_.error = `Ошибка при обработке события: ${err.message}`
     }
 
-    if (this.events_.length > 1000) { this.events_.pop() }
+    if (this.events_.length > MAX_AUTO_UPDATE_EVENTS) { this.events_.pop() }
     this.events_.unshift(event)
     this.searchCount_ = this.events_.length
 
@@ -131,7 +133,7 @@ export default class Journal {
       return this.status_.error = `Ошибка при обработке события: ${err.message}`
     }
 
-    if (this.events_.length > 1000) { this.events_.pop() }
+    if (this.events_.length > MAX_AUTO_UPDATE_EVENTS) { this.events_.pop() }
     this.events_.unshift(event)
     this.searchCount_ = this.events_.length
 
@@ -236,7 +238,6 @@ export default class Journal {
 
     const now = DateTime.local()
     if (this.from_ > now) { this.from_ = now.startOf('day') }
-    if (this.to_ > now.endOf('day')) { this.to_ = now.endOf('day') }
     if (this.from_ > this.to_) { this.to_ = now.endOf('day') }
 
     try {
@@ -387,7 +388,7 @@ export default class Journal {
 
       // Journal controls
       m('.navbar.bg-light.mb-4.align-middle', [
-        m('form.form-inline', { onsubmit: event => { event.preventDefault(); this.onStartSearch() } }, [
+        m('form.form-inline.flex-grow-1', { onsubmit: event => { event.preventDefault(); this.onStartSearch() } }, [
 
           // Auto update
           m('.custom-control.custom-switch.my-3.mr-4', [
@@ -432,17 +433,18 @@ export default class Journal {
           ]),
 
           // Date from
-          m('.input-group', { style: this.autoUpdate_ ? 'display: none' : '' }, [
+          m('.input-group', { style: this.autoUpdate_ ? 'display: none' : 'width: 300px' }, [
             m('.input-group-prepend', m('span.input-group-text', 'с')),
-            m('.dropdown#from_date', [
+            m('.dropdown#from_date.flex-grow-1', [
               m('input.form-control', {
                 type: 'text',
                 disabled: this.buttonsDisabled_ || this.searchDisabled_,
-                value: this.from_.toFormat('DDD HH:mm', { locale: 'ru' }),
+                value: this.from_.toFormat('DDD t'),
                 oninput: event => { event.stopPropagation() },
                 'data-toggle': 'dropdown',
                 'aria-expanded': false,
-                readonly: true
+                readonly: true,
+                style: { width: '100%' }
               }),
               m('.dropdown-menu.py-0', {
                 type: 'button',
@@ -459,17 +461,18 @@ export default class Journal {
           ]),
 
           // Date to
-          m('.input-group.mr-2', { style: this.autoUpdate_ ? 'display: none' : '' }, [
+          m('.input-group.mr-2', { style: this.autoUpdate_ ? 'display: none' : 'width: 300px' }, [
             m('.input-group-prepend', m('span.input-group-text', 'по')),
-            m('.dropdown#to_date', [
+            m('.dropdown#to_date.flex-grow-1', [
               m('input.form-control', {
                 type: 'text',
                 disabled: this.buttonsDisabled_ || this.searchDisabled_,
-                value: this.to_.toFormat('DDD HH:mm', { locale: 'ru' }),
+                value: this.to_.toFormat('DDD t'),
                 oninput: event => { event.stopPropagation() },
                 'data-toggle': 'dropdown',
                 'aria-expanded': false,
-                readonly: true
+                readonly: true,
+                style: { width: '100%' }
               }),
               m('.dropdown-menu.py-0', {
                 type: 'button',

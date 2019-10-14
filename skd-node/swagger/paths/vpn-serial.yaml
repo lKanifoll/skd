@@ -1,4 +1,6 @@
 delete:
+  tags:
+    - vpn
   description: Remove controller from cluster
   parameters:
     - in: path

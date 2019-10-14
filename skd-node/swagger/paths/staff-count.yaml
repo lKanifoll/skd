@@ -1,5 +1,13 @@
 get:
+  tags:
+    - staff
   description: Returns staff count
+  parameters:
+    - in: query
+      name: filter
+      schema:
+        $ref: '../definitions/staff-filter.yaml'
+      required: false
   responses:
     200:
       schema:

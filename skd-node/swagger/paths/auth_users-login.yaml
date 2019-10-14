@@ -1,4 +1,6 @@
 get:
+  tags:
+    - authorization
   description: Get authorization user
   parameters:
     - in: path
@@ -20,6 +22,8 @@ get:
         $ref: '../definitions/status.yaml'
 
 put:
+  tags:
+    - authorization
   description: Udate authorization user data
   parameters:
     - in: path
@@ -43,6 +47,8 @@ put:
         $ref: '../definitions/status.yaml'
 
 delete:
+  tags:
+    - authorization
   description: Delete authorization user
   parameters:
     - in: path

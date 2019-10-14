@@ -188,7 +188,7 @@ class AccessEventModel {
   /** @type {string} */
   get access_point_name() { return this.data_.access_point_name + ` (${this.createMoveDirection()})` }
   /** @type {string} */
-  get user_link() { return `/staff/${this.data_.user_uuid}` }
+  get user_link() { return `/employee/${this.data_.user_uuid}` }
   /** @type {boolean} */
   get checked() { return this.checked_ }
   /** @type {string} */

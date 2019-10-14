@@ -1,4 +1,6 @@
 get:
+  tags:
+    - vpn
   description: Get synchronization master status
   responses:
     200:

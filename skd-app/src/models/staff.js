@@ -39,6 +39,30 @@ class StaffModel {
   }
 
   /**
+   * Loading/searching page size
+   * @type {number}
+   */
+  static get PAGE_SIZE() { return 15 }
+
+  /**
+   * Count staff count
+   * @return {Promise<number>} promise with staff count
+   */
+  static count(filter) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/staff/count`,
+        data: filter ? { filter } : undefined,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(res => resolve(res.count))
+        .catch(err => reject(err))
+    })
+  }
+
+  /**
    * Load employee from server by UUID and add it to loaded list
    * @param  {string} uuid - employee UUID
    * @return {Promise<StaffModel>}      Promise with loaded employee or error
@@ -52,65 +76,56 @@ class StaffModel {
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-        .then(data => {
-          const employee = new StaffModel(data)
-          StaffModel.addToLoaded(employee)
-          resolve(employee)
-        })
+        .then(data => resolve(new StaffModel(data)))
         .catch(err => reject(err))
     })
   }
 
   /**
-   * Load all staff from server and update loaded list
-   * @return {Promise<array<StaffModel>>} Promise with staff array or error
+   * Load staff page from server
+   * @return {Promise<StaffModel[]>} Promise with staff array or error
    */
-  static loadAll() {
+  static loadPage(page) {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
         url: '/api/v1/staff',
         timeout: 600000,
+        data: { page, page_size: StaffModel.PAGE_SIZE },
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(data => {
-        loadedStaff = []
-        data.forEach(person => {
-          loadedStaff.push(new StaffModel(person))
-        })
-        resolve(loadedStaff)
-      })
-      .catch(err => {
-        reject(err)
-      })
+      .then(data => resolve(data.map(employee => new StaffModel(employee))))
+      .catch(err => reject(err))
     })
   }
 
   /**
    * Search for staff matching the pattern: surname*name*second_name*
    * @param  {object} options - search parameters
-   * @return {array<StaffModel>}         array of found employees
+   * @return {Promise<StaffModel[]>}         array of found employees
    */
   static search(options) {
-    if (!(options.surname || options.name || options.second_name)) {
-      return StaffModel.loadAll()
+    const query = {
+      surname: options.surname,
+      page_size: StaffModel.PAGE_SIZE
     }
+    if (options.name) { query.name = options.name }
+    if (options.cursor) { query.cursor = options.cursor }
+    if (options.filter) { query.filter = options.filter }
+
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: '/api/v1/staff',
+        url: '/api/v1/staff/search',
         timeout: 600000,
-        data: options,
+        data: query,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
       .then(res => {
-        loadedStaff = []
-        res.forEach(employee => {
-          loadedStaff.push(new StaffModel(employee))
-        })
-        resolve(loadedStaff)
+        res.staff = res.staff.map(employee => new StaffModel(employee))
+        resolve(res)
       })
       .catch(err => reject(err))
     })
@@ -137,6 +152,7 @@ class StaffModel {
    */
   constructor(data) {
     this.checked_ = false
+    this.deleted_ = false
 
     this.data_ = data || {
       uuid: genUuid(),
@@ -170,6 +186,8 @@ class StaffModel {
   get cards() { return this.data_.cards }
   /** @type {boolean} */
   get checked() { return this.checked_ }
+  /** @type {boolean} */
+  get deleted() { return this.deleted_ }
 
   /** @type {string} */
   set uuid(newValue) { this.data_.uuid = newValue }
@@ -207,6 +225,15 @@ class StaffModel {
   }
 
   /**
+   * Check if employee has specified property
+   * @param  {string}  name - property name
+   * @return {Boolean}      has or not
+   */
+  hasProperty(name) {
+    return name in this.data_
+  }
+
+  /**
    * Delete property
    * @param  {string} name - property name
    */
@@ -229,7 +256,7 @@ class StaffModel {
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       }).then(() => {
-        StaffModel.addToLoaded(this)
+        this.deleted_ = false
         resolve()
       }).catch(err => reject(err))
     })
@@ -244,7 +271,6 @@ class StaffModel {
       return m.request({
         method: 'PUT',
         url: `/api/v1/staff/${this.uuid}`,
-        timeout: 600000,
         data: this.data_,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
@@ -257,15 +283,15 @@ class StaffModel {
    * @return {Promise} empty promise or error
    */
   delete() {
-    loadedStaff = loadedStaff.filter(employee => employee.uuid !== this.uuid)
+    if (this.deleted_) { return Promise.resolve() }
+
     return new Promise((resolve, reject) => {
       m.request({
         method: 'DELETE',
         url: `/api/v1/staff/${this.uuid}`,
-        timeout: 600000,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
-      }).then(() => resolve()).catch(err => reject(err))
+      }).then(() => { this.deleted_ = true; resolve() }).catch(err => reject(err))
     })
   }
 
@@ -275,6 +301,11 @@ class StaffModel {
    * @see CardModel
    */
   addCard(card) {
+    if (typeof card === 'number') {
+      this.data_.cards.push(card)
+      return
+    }
+
     this.data_.cards.push(card.code)
     card.user_uuid = this.uuid
   }
@@ -284,7 +315,10 @@ class StaffModel {
    * @param  {CardModel} card - card to remove
    */
   removeCard(card) {
-    this.data_.cards = this.data_.cards.filter(code => { return code !== card.code })
+    if (typeof card === 'number') {
+      this.data_.cards = this.data_.cards.filter(code => code !== card)
+    }
+    this.data_.cards = this.data_.cards.filter(code => code !== card.code)
     card.user_uuid = ''
   }
 
@@ -300,6 +334,12 @@ class StaffModel {
       return false
     }
   }
+
+  /**
+   * JSON representation of employee data
+   * @return {object} - employee as JSON
+   */
+  json() { return this.data_ }
 }
 
 export default StaffModel

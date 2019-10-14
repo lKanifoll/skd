@@ -1,4 +1,6 @@
 get:
+  tags:
+    - certificate
   description: Get CA root or server certificate
   parameters:
     - name: type

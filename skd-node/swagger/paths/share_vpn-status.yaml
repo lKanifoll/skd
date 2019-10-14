@@ -1,4 +1,6 @@
 get:
+  tags:
+    - vpn
   description: Get current VPN connection status
   responses:
     200:

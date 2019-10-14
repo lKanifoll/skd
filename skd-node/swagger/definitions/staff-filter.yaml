@@ -1,0 +1,12 @@
+type: object
+description: Filter staff by staff property
+required:
+  - staff_property_name
+  - staff_property_value
+properties:
+  staff_property_name:
+    type: string
+    minLength: 1
+  staff_property_value:
+    type: string
+    minLength: 1

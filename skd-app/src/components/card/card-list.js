@@ -80,7 +80,7 @@ class CardList {
     if (this.searchMode_) { return this.onCardSearch(page) }
 
     // Skip if in cache
-    if (!force, this.pages_[page]) { return }
+    if (!force && this.pages_[page]) { return }
     try {
       this.loading_ = true
       this.status_.clear()
@@ -111,18 +111,20 @@ class CardList {
   }
 
   onPrevPage() {
-    if (this.page_ <= 1) { return }
+    if (this.loading_ || this.searching_ || this.page_ <= 1) { return }
     --this.page_
     this.onPageSelected(this.page_)
   }
 
   onNextPage() {
-    if (this.page_ >= this.pagesCount_) { return }
+    if (this.loading_ || this.searching_ || this.page_ >= this.pagesCount_) { return }
     ++this.page_
     this.onPageSelected(this.page_)
   }
 
   async onPageSelected(page) {
+    if (this.loading_ || this.searching_) { return }
+
     this.page_ = page
     await this.loadCards(page)
     this.cards_ = this.pages_[this.page_].slice(0)
@@ -138,6 +140,11 @@ class CardList {
     }
     this.pageOffset_ = 0
     this.startIdx_ = (this.page_ - 1)*CardModel.PAGE_SIZE + 1
+
+    if (!this.searchMode_) {
+      sessionStorage.setItem('cards_list_page', this.page_.toString())
+    }
+
     m.redraw()
   }
 
@@ -302,19 +309,20 @@ class CardList {
             placeholder: 'Поиск',
             value: this.searchQuery_,
             oninput: event => {
-              if (this.searchMode_) {
-                this.searchCursor_ = 0
-                this.searchMode_ = false
-                this.pages_ = []
-                this.cards_ = []
-                this.page_ = 1
-                this.pagesCount_ = 0
-                this.cardsCount_ = 0
-              }
               this.searchQuery_ = event.target.value
               if (!this.validateSearchQuery()) {
                 event.target.classList.add('is-invalid')
               } else {
+                if (!this.loading_) {
+                  this.searchCursor_ = 0
+                  this.searchMode_ = false
+                  this.pages_ = []
+                  this.cards_ = []
+                  this.page_ = 1
+                  this.pagesCount_ = 0
+                  this.cardsCount_ = 0
+                  this.onCardSearch()
+                }
                 event.target.classList.remove('is-invalid')
               }
             }
@@ -375,7 +383,7 @@ class CardList {
           this.cards_.map((card, idx) => {
             let user = null
             if (validator.isUUID(card.user_uuid)) {
-              user = m('td', m(`a[href=/staff/${card.user_uuid}]`, { oncreate: m.route.link }, card.user_name))
+              user = m('td', m(`a[href=/employee/${card.user_uuid}]`, { oncreate: m.route.link }, card.user_name))
             } else {
               user = m('td', 'не привязана')
             }

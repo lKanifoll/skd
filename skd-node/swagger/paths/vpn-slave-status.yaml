@@ -1,4 +1,6 @@
 get:
+  tags:
+    - vpn
   description: Get synchronization slave status
   responses:
     200:

@@ -1,4 +1,6 @@
 get:
+  tags:
+    - devices
   description: Get current device search status
   responses:
     200:
