@@ -150,11 +150,22 @@ export default class StaffImport {
      */
     this.cardsMapping_ = -1
 
+    /**
+     * On component removing stop flag
+     * @type {boolean}
+     */
     this.stop_ = false
+
+    /**
+     * Input file encoding
+     * @type {String}
+     */
+    this.encoding_ = 'UTF-8'
   }
 
   oncreate() {
     m.mount(document.getElementById('staff_import_status'), this.status_)
+    this.stop_ = false
     DirectoryModel.loadAll()
       .then(dirs => {
         this.dirs_ = dirs
@@ -191,7 +202,7 @@ export default class StaffImport {
       const reader = new FileReader()
       reader.onloadend = event => resolve(event.target.result)
       reader.onerror = () => reject(reader.error)
-      reader.readAsText(this.file_)
+      reader.readAsText(this.file_, this.encoding_)
     })
   }
 
@@ -279,18 +290,55 @@ export default class StaffImport {
     this.status_.clear()
 
     this.progress_ = 1
+    let imported = 0
 
     try {
       if (this.format_ === 'JSON') {
-        // let imported = 0
+        for (let i = 0; i < this.importData_.length; ++i) {
+          if (this.stop_) { return }
+
+          const employee = new StaffModel(this.importData_[i])
+
+          // Handle dynamic props
+          for (let prop of this.props_) {
+            if (!employee.hasProperty(prop.name)) {
+              employee.setProperty(prop.name, prop.import_default)
+            } else {
+              switch (prop.type) {
+                case 'directory_entry':
+                  const value = await this.handleDictProp(prop, employee.getProperty(prop.name))
+                  employee.setProperty(prop.name, value)
+                  break
+                case 'integer':
+                  if (!Number.isInteger(employee.getProperty(prop.name))) { employee.setProperty(prop.import_default) }
+                  break
+              }
+
+              if (prop.required && employee.getProperty(prop.name) === '') {
+                employee.setProperty(prop.name, prop.import_default)
+              }
+            }
+          }
+          // Access profile
+          employee.access_profile = await this.handleAccessProfile(employee.access_profile)
+          // Personal access point not imported
+          employee.access_point = ''
+          // Cards
+          const cards = await this.handleCards(employee.cards)
+          cards.forEach(card => employee.addCard(card))
+
+          if (await this.importEmployee(employee)) { ++imported }
+          this.progress_ = Math.round(i*100/this.importData_.length) || 1
+        }
+
+        this.progress_ = 100
+        this.status_.success = `Успешно импротировано человек: ${imported}`
 
         return
       }
 
       // Invalid UUID configuration
       if (!this.generateUuid_ && this.uuidMapping_ === -1) { return }
-
-      let imported = 0
 
       // CSV
       for (let i = this.skipHeader_ ? 1 : 0; i < this.importData_.length; ++i) {
@@ -479,27 +527,11 @@ export default class StaffImport {
     }
   }
 
-  createParamsConfig() {
-    return m('.mb-4', [
-      // Default parameters values
-      m('h5.card-title', 'Параметры по-умолчанию (если значение не указано либо неверно)'),
-      this.props_.map(prop => prop.default ? null : this.createPropInput(prop)),
-      // Access profile
-      m('.input-group.mb-4', [
-        m('.input-group-prepend', m('span.input-group-text', 'Профиль доступа')),
-        m('select.custom-select', {
-          value: this.defaultProfile_ ? this.defaultProfile_.uuid : '',
-          oninput: m.withAttr('value', value => this.defaultProfile_ = this.profiles_.find(profile => profile.uuid === value) || null)
-        }, [
-          m('option', { value: '', selected: !this.defaultProfile_ }),
-          this.profiles_.map(profile => {
-            return m('option', { value: profile.uuid, selected: this.defaultProfile_ === profile, key: profile.uuid }, profile.name)
-          })
-        ])
-      ]),
-
+  createNewValuesConfig() {
+    return m('', [
       // Handle unknown values
       m('h5.card-title', 'Обработка новых значений'),
+
       // Directories
       m('.input-group.mt-2', [
         m('.input-group-prepend', m('span.input-group-text', 'Справочники')),
@@ -535,6 +567,35 @@ export default class StaffImport {
           m('option', { value: true, selected: this.createCards_ }, 'Добавлять новые карты в систему')
         ])
       ]),
+    ])
+  }
+
+  createDefaultValuesConfig() {
+    return [
+      // Default parameters values
+      m('h5.card-title', 'Параметры по-умолчанию (если значение не указано либо неверно)'),
+      this.props_.map(prop => prop.default ? null : this.createPropInput(prop)),
+      // Access profile
+      m('.input-group.mb-4', [
+        m('.input-group-prepend', m('span.input-group-text', 'Профиль доступа')),
+        m('select.custom-select', {
+          value: this.defaultProfile_ ? this.defaultProfile_.uuid : '',
+          oninput: m.withAttr('value', value => this.defaultProfile_ = this.profiles_.find(profile => profile.uuid === value) || null)
+        }, [
+          m('option', { value: '', selected: !this.defaultProfile_ }),
+          this.profiles_.map(profile => {
+            return m('option', { value: profile.uuid, selected: this.defaultProfile_ === profile, key: profile.uuid }, profile.name)
+          })
+        ])
+      ])
+    ]
+  }
+
+  createParamsConfig() {
+    return m('.mb-4', [
+
+      this.createDefaultValuesConfig(),
+      this.createNewValuesConfig(),
 
       // Parameters accordance
       m('h5.card-title.mt-4', 'Соответствие параметров'),
@@ -613,11 +674,6 @@ export default class StaffImport {
 
       // Duplicates
       m('h5.card-title.mt-4', 'Анализ дубликатов'),
-      // Replace duplicates data
-      m('.custom-control.custom-checkbox.mb-1', [
-        m('input.custom-control-input', { type: 'checkbox', checked: this.replacePresent_ }),
-        m('label.custom-control-label', { onclick: () => { this.replacePresent_ = !this.replacePresent_ } }, 'Заменять существующие')
-      ]),
       // Surname and name
       m('.custom-control.custom-checkbox.mb-1', [
         m('input.custom-control-input', { type: 'checkbox', checked: this.checkSn_ }),
@@ -644,7 +700,7 @@ export default class StaffImport {
   view() {
     return m('staff_import', [
       m('#staff_import_status'),
-      m('nav.navbar.navbar-light.bg-light.mb-4.shadow', [
+      m('nav.navbar.navbar-light.bg-light.mb-4.shadow', { style: 'min-width: 550px' }, [
         m('form.form-inline.mt-2', { onsubmit: event => { event.preventDefault(); this.onUpload() } }, [
 
           // Select format
@@ -666,6 +722,15 @@ export default class StaffImport {
               m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
               m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
             ]) : null,
+
+          // Choose encoding
+          m('select.custom-select.mr-2.mb-2', {
+            value: this.encoding_,
+            oninput: m.withAttr('value', value => this.encoding_ = value)
+          }, [
+            m('option', { value: 'UTF-8', selected: this.encoding_ === 'UTF-8' }, 'кодировка UTF-8'),
+            m('option', { value: 'CP1251', selected: this.encoding_ === 'CP1251' }, 'кодировка CP1251')
+          ]),
 
           // Browse file
           m('.input-group.mr-2.mb-2', { style: 'width: 500px' }, [
@@ -691,7 +756,7 @@ export default class StaffImport {
       // Parameters card
       m('.card.shadow', [
         m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
-          this.format_ === 'CSV' ? this.createParamsConfig() : null,
+          this.format_ === 'CSV' ? this.createParamsConfig() : m('.mb-4', this.createDefaultValuesConfig(), this.createNewValuesConfig()),
 
           // Progress bar
           this.progress_ ?
@@ -709,6 +774,11 @@ export default class StaffImport {
                 m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
                 m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
               ]) : null,
+            // Replace duplicates data
+            m('.custom-control.custom-checkbox.mr-2', [
+              m('input.custom-control-input', { type: 'checkbox', checked: this.replacePresent_ }),
+              m('label.custom-control-label', { onclick: () => { this.replacePresent_ = !this.replacePresent_ } }, 'Заменять существующие')
+            ]),
             m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.importData_.length }, 'Импротировать')
           ])
         ]) // card-body

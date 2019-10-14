@@ -225,6 +225,15 @@ class StaffModel {
   }
 
   /**
+   * Check if employee has specified property
+   * @param  {string}  name - property name
+   * @return {Boolean}      has or not
+   */
+  hasProperty(name) {
+    return name in this.data_
+  }
+
+  /**
    * Delete property
    * @param  {string} name - property name
    */

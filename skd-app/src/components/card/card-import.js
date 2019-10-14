@@ -2,6 +2,7 @@
 import m from 'mithril'
 import Status from '../status'
 import CardModel from '../../models/card'
+import Papa from 'papaparse'
 import { DateTime } from 'luxon'
 
 export default class CardImport {
@@ -17,6 +18,8 @@ export default class CardImport {
     this.importData_ = []
     this.delimeter_ = ';'
     this.stop_ = false
+    this.encoding_ = 'UTF-8'
+    this.skipHeader_ = true
   }
 
   oninit() {
@@ -54,7 +57,7 @@ export default class CardImport {
       const reader = new FileReader()
       reader.onloadend = event => resolve(event.target.result)
       reader.onerror = () => reject(reader.error)
-      reader.readAsText(this.file_)
+      reader.readAsText(this.file_, this.encoding_)
     })
   }
 
@@ -89,12 +92,11 @@ export default class CardImport {
       if (this.format_ === 'JSON') {
         this.importData_ = JSON.parse(data)
       } else {
-        const header = data.split('\n', 1)[0]
-        this.importCols_ = header.split(this.delimeter_)
+        this.importData_ = Papa.parse(data, { delimeter: this.delimeter_, skipEmptyLines: true }).data
+        this.importCols_ = this.importData_[0]
         for (let i = 0; i < this.importCols_.length && i < this.params_.length; ++i) {
           this.params_[i].mapping = i
         }
-        this.importData_ = data.split('\n').filter(line => line.length)
       }
     } catch (err) {
       this.status_.error = `Ошибка при чтении файла импорта: ${err.message}`
@@ -232,6 +234,15 @@ export default class CardImport {
               m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
             ]) : null,
 
+          // Choose encoding
+          m('select.custom-select.mr-2.mb-2', {
+            value: this.encoding_,
+            oninput: m.withAttr('value', value => this.encoding_ = value)
+          }, [
+            m('option', { value: 'UTF-8', selected: this.encoding_ === 'UTF-8' }, 'кодировка UTF-8'),
+            m('option', { value: 'CP1251', selected: this.encoding_ === 'CP1251' }, 'кодировка CP1251')
+          ]),
+
           // Browse file
           m('.input-group.mr-2.mb-2', { style: 'width: 500px' }, [
             m('.custom-file', [
@@ -247,18 +258,6 @@ export default class CardImport {
                 style: 'justify-content: left'
               }, this.file_ ? this.file_.name : 'Файл импорта не выбран')
             ])
-          ]),
-
-          m('.custom-control.custom-checkbox.mr-2.mb-2', [
-            m('input.custom-control-input', {
-              type: 'checkbox',
-              checked: this.replacePresent_,
-              disabled: this.loading_
-            }),
-            m('label.custom-control-label', {
-              onclick: () => { this.replacePresent_ = !this.replacePresent_ },
-              disabled: this.loading_
-            }, 'Заменять существующие')
           ]),
 
           m('button.btn.btn-outline-dark.mb-2', { type: 'submit', disabled: !this.file_ || this.loading_ }, 'Проанализировать данные')
@@ -280,10 +279,28 @@ export default class CardImport {
               }, `${this.progress_}%`)
             ]) : null,
 
-          m('button.btn.btn-outline-dark', {
-            type: 'submit',
-            disabled: !this.importData_.length || this.loading_
-          }, 'Импротировать')
+          m('.form-inline', [
+            this.format_ === 'CSV' ?
+              m('.custom-control.custom-checkbox.mr-2', [
+                m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
+                m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
+              ]) : null,
+            m('.custom-control.custom-checkbox.mr-2', [
+              m('input.custom-control-input', {
+                type: 'checkbox',
+                checked: this.replacePresent_,
+                disabled: this.loading_
+              }),
+              m('label.custom-control-label', {
+                onclick: () => { this.replacePresent_ = !this.replacePresent_ },
+                disabled: this.loading_
+              }, 'Заменять существующие')
+            ]),
+            m('button.btn.btn-outline-dark', {
+              type: 'submit',
+              disabled: !this.importData_.length || this.loading_
+            }, 'Импротировать')
+          ])
         ]) // card-body
       ]), // card
 
