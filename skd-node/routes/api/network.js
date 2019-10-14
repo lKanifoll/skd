@@ -42,10 +42,12 @@ router.get('/', (_req, res) => {
 
       const servers = []
       buff.toString().split('\n').forEach(str => {
-         const idx = str.indexOf('nameserver')
-         if (idx !== -1) {
-           servers.push(str.substr(idx + 11).trim())
-         }
+        if (str.charAt(0) === '#') { return } // skip comments
+
+        const idx = str.indexOf('nameserver')
+        if (idx !== -1) {
+          servers.push(str.substr(idx + 11).trim())
+        }
       })
 
       const ret = {

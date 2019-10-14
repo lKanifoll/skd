@@ -19,10 +19,10 @@ const log = intel.getLogger('TEST.STAFF')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
 testCards = [
-  { code: 111111, privilege: 1, user_uuid: '', comment: 'test_card' },
-  { code: 222222, privilege: 1, user_uuid: '', comment: 'test_card' },
-  { code: 333333, privilege: 1, user_uuid: '', comment: 'test_card' },
-  { code: 999999, privilege: 1, user_uuid: '', comment: 'test_card' }
+  { code: '111111', privilege: 1, user_uuid: '', comment: 'test_card' },
+  { code: '222222', privilege: 1, user_uuid: '', comment: 'test_card' },
+  { code: '333333', privilege: 1, user_uuid: '', comment: 'test_card' },
+  { code: '999999', privilege: 1, user_uuid: '', comment: 'test_card' }
 ]
 
 const testEmployee = {
@@ -33,7 +33,7 @@ const testEmployee = {
   position: 'Инженер',
   access_profile: 'mocha_test_access_profile',
   access_point: '',
-  cards: [111111, 222222, 333333]
+  cards: ['111111', '222222', '333333']
 }
 
 const testEmployee2 = {
@@ -55,7 +55,7 @@ const modifiedEmployee = {
   position: 'Инженер',
   access_profile: 'mocha_test_access_profile_modified',
   access_point: 'mocha_test_access_point_modified',
-  cards: [111111, 999999]
+  cards: ['111111', '999999']
 }
 
 // Get dynamic staff parameters
@@ -103,7 +103,7 @@ describe('staff', () => {
   })
 
   it('should return 400 error on /api/v1/staff POST with employee that has non-existent cards', done => {
-    testEmployee.cards.push(555555)
+    testEmployee.cards.push('555555')
     chai.request(server).post('/api/v1/staff').send(testEmployee).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -217,7 +217,7 @@ describe('staff', () => {
   })
 
   it('should return 400 error on /api/v1/staff/<uuid> PUT with employee that has non-existent card(s)', done => {
-    modifiedEmployee.cards.push(555555)
+    modifiedEmployee.cards.push('555555')
     chai.request(server).put(`/api/v1/staff/${testEmployee.uuid}`).send(modifiedEmployee).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -227,7 +227,7 @@ describe('staff', () => {
       res.body.should.have.property('success')
       res.body.success.should.equal(false)
 
-      modifiedEmployee.cards.pop(555555)
+      modifiedEmployee.cards.pop('555555')
       done()
     })
   })

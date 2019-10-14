@@ -5,6 +5,7 @@ import AccessEventModel from '../../models/access-event'
 import AccessPointFactory from '../../models/access-point/access-points-factory'
 import jquery from 'jquery'
 import listener from '../../services/sse-listener'
+import validator from 'validator'
 
 const MAX_CARDS_IN_LIST = 8
 
@@ -81,18 +82,17 @@ export default class StaffCardsSelect {
   }
 
   async onAddCard() {
-    const code = parseInt(this.cardCode_)
-    if (Number.isNaN(code)) { return }
+    if (!validator.isNumeric(this.cardCode_, { no_symbols: true })) { return }
     try {
-      const card = await CardModel.load(code)
+      const card = await CardModel.load(this.cardCode_)
       this.cards_ = this.cards_.filter(item => item.code !== card.code)
       this.onCardAdd_(card)
       this.cardCode_ = ''
       m.redraw()
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
-      if (err.status === 404) { return this.onError_(`Карты с кодом ${code} не существует`) }
-      this.onError_(`Ошибка при добавлении карты ${code}: ${err.message}`)
+      if (err.status === 404) { return this.onError_(`Карты с кодом ${this.cardCode_} не существует`) }
+      this.onError_(`Ошибка при добавлении карты ${this.cardCode_}: ${err.message}`)
     }
   }
 
@@ -162,8 +162,7 @@ export default class StaffCardsSelect {
                 oninput: event => {
                   this.cardCode_ = event.target.value
                   if (!this.cardCode_) { this.loadCards() }
-                  const code = parseInt(this.cardCode_)
-                  if (!this.cardsCount_ && Number.isNaN(code)) {
+                  if (!this.cardsCount_ && !validator.isNumeric(this.cardCode_, { no_symbols: true })) {
                     event.target.classList.add('is-invalid')
                   } else {
                     event.target.classList.remove('is-invalid')

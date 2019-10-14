@@ -75,5 +75,5 @@ staff:
     cards:
       type: array
       items:
-        type: integer
+        type: string
       required: true

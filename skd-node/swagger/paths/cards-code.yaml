@@ -6,7 +6,7 @@ get:
   - name: code
     in: path
     required: true
-    type: integer
+    type: string
   responses:
     200:
       description: Successfully got card with specified code

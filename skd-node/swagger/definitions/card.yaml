@@ -4,7 +4,7 @@ required:
 - privilege
 properties:
   code:
-    type: integer
+    type: string
   privilege:
     type: integer
   user_uuid:

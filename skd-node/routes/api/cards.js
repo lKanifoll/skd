@@ -128,7 +128,7 @@ router.put('/:code', (req, res) => {
   const log = intel.getLogger(`REST.API.CARD.PUT.${req.params.code}`)
   log.debug(`Updating card ${req.params.code} with: ${JSON.stringify(req.body)}`)
 
-  if (parseInt(req.params.code) !== req.body.code) {
+  if (req.params.code !== req.body.code) {
     const message = `Card code from params ${req.params.code} does not match code from db ${req.body.code}`
     log.error(message)
     res.status(400).send({ success: false, message: message })

@@ -16,51 +16,51 @@ const log = intel.getLogger('TEST.CARDS')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
 const testCard = {
-  'code': 999999,
-  'privilege': 1,
-  'user_uuid': '',
-  'comment': 'macha test card'
+  code: '999999',
+  privilege: 1,
+  user_uuid: '',
+  comment: 'macha test card'
 }
 
 const cards = [
   {
-    code: 111999,
+    code: '111999',
     privilege: 1,
     comment: 'card: 111999',
     user_uuid: ''
   },
   {
-    code: 222999,
+    code: '222999',
     privilege: 1,
     comment: 'card: 222999',
     user_uuid: ''
   },
   {
-    code: 333999,
+    code: '333999',
     privilege: 1,
     comment: 'card: 333999',
     user_uuid: ''
   },
   {
-    code: 444999,
+    code: '444999',
     privilege: 1,
     comment: 'card: 444999',
     user_uuid: ''
   },
   {
-    code: 555999,
+    code: '555999',
     privilege: 1,
     comment: 'card: 555999',
     user_uuid: ''
   },
   {
-    code: 666999,
+    code: '666999',
     privilege: 1,
     comment: 'card: 666999',
     user_uuid: ''
   },
   {
-    code: 777777,
+    code: '777777',
     privilege: 1,
     comment: 'card: 777777',
     user_uuid: ''
