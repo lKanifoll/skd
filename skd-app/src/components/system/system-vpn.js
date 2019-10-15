@@ -49,7 +49,7 @@ export default class SystemVpn {
     })
     .then(res => {
       this.members_ = res.vpn_members
-      this.members_.sort()
+      this.members_.sort((a, b) => a.serial < b.serial ? -1 : 1)
       this.self_ = res.self
       m.redraw()
     })
@@ -73,9 +73,9 @@ export default class SystemVpn {
       this.syncSlave_ = res.controller
       this.masterProgress_ = res.progress
 
-      if (res.controller && this.members_.find(serial => serial === res.controller) === undefined) {
-        this.members_.push(res.controller)
-        this.members_.sort()
+      if (res.controller && this.members_.find(member => member.serial === res.controller) === undefined) {
+        this.members_.push({ serial: res.controller, address: '' })
+        this.members_.sort((a, b) => a.serial < b.serial ? -1 : 1)
       }
 
       if (res.last_sync_end_timestamp_ms) {
@@ -187,7 +187,7 @@ export default class SystemVpn {
       extract: Util.extractor
     })
     .then(() => {
-      this.members_ = this.members_.filter(item => item !== serial)
+      this.members_ = this.members_.filter(item => item.serial !== serial)
       m.redraw()
     })
     .catch(err => {
@@ -277,26 +277,28 @@ export default class SystemVpn {
           m('#system_vpn_status'),
           m('table.table', [
             m('tbody', [
-              this.members_.map((serial, idx) => {
-                const isSelf = serial === this.self_
+              this.members_.map((member, idx) => {
+                const isSelf = member.serial === this.self_
                 return m('tr', { class: isSelf ? 'table-success' : '' }, [
                   m('th.align-middle', idx + 1),
                   isSelf ? [
-                      m('td.align-middle', m('i.fa.fa-home.text-success.mr-1'), serial),
+                    m('td.align-middle', m('a', { href: `${window.location.protocol}//${member.address}` }, member.address)),
+                      m('td.align-middle', member.serial, m('i.fa.fa-home.text-success.ml-1')),
                       m('td.align-middle', this.createSlaveStatus()),
                       m('td.align-middle', this.createSlaveButtons()),
                       m('td.align-middle')
                     ]: [
-                      m('td.align-middle', serial),
-                      m('td.align-middle', this.createMasterStatus(serial)),
-                      m('td.align-middle', this.createMasterButton(serial)),
+                      m('td.align-middle', m('a', { href: `${window.location.protocol}//${member.address}`}, member.address)),
+                      m('td.align-middle', member.serial),
+                      m('td.align-middle', this.createMasterStatus(member.serial)),
+                      m('td.align-middle', this.createMasterButton(member.serial)),
                       m('td.align-middle', m('button.btn.btn-sm.btn-outline-danger', {
                         onclick: () => {
                           m.mount(document.getElementById('confirm_dialog'), { view: () => {
                             return m(ConfirmDialog, {
-                              question: 'Контроллер ' + serial + ' будет удалён из кластера. Продолжить?',
-                              id: 'confirm_delete_' + serial,
-                              on_confirm_cb: () => { this.onDeleteFromVpn(serial) }
+                              question: 'Контроллер ' + member.serial + ' будет удалён из кластера. Продолжить?',
+                              id: 'confirm_delete_' + member.serial,
+                              on_confirm_cb: () => { this.onDeleteFromVpn(member.serial) }
                             })
                           } })
                         },

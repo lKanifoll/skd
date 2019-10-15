@@ -9,20 +9,34 @@ const replicator = require(path.join(__dirname, '../../util/replicator'))
 
 const log = intel.getLogger('REST.API.VPN')
 const db = redis.createClient(config.redis_replica_queue)
+const privateDb = redis.createClient(config.redis_private)
 db.on('error', err => log.error(`Redis error: ${err}`))
+privateDb.on('error', err => log.error(`Redis error: ${err}`))
 
 /**
  * Get VPN members list
  */
 router.get('/members', (_req, res) => {
-  db.lrange('vpn_members', 0, -1, (err, results) => {
+  privateDb.hgetall('p2p-config', (err, result) => {
     if (err) {
-      const message = `Error reading vpn_members from db: ${err}`
+      const message = `Error reading p2p config from db: ${err}`
       log.error(message)
       res.status(500).json({ success: false, message })
     } else {
-      results.push(config.serial)
-      res.status(200).json({ vpn_members: results, self: config.serial })
+      const ret = []
+      try {
+        Object.keys(result).forEach(key => {
+          const serial = key.split('_', 1)[0]
+          const data = JSON.parse(result[key])
+          ret.push({ serial, address: data.Address})
+        })
+
+        res.status(200).json({ vpn_members: ret, self: config.serial })
+      } catch (err) {
+        const message = `Error parsing p2p config db: ${err.message}`
+        log.error(message)
+        res.status(500).json({ success: false, message })
+      }
     }
   })
 })

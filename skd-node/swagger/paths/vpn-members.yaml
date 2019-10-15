@@ -12,9 +12,20 @@ get:
           - self
         properties:
           vpn_members:
+            description: Array of vpn members data (serial code and IP address)
             type: array
             items:
-              type: string
+              type: object
+              required:
+                - serial
+                - address
+              properties:
+                serial:
+                  type: string
+                  description: Controller serial
+                address:
+                  type: string
+                  description: Controller current IP address
           self:
             type: string
             description: This controller serial
