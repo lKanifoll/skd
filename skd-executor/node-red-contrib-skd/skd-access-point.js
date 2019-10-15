@@ -104,7 +104,7 @@ class AccessPointReader {
 
       const [devUuid, subdevAddr] = subdevice.split(':', 2)
       point[id] = { device_uuid: devUuid, subdev_addr: subdevAddr }
-      multi.hmget(`device_subdev:${subdevice}`, 'address', 'type', (err, res) => {
+      multi.hget(`device_subdev:${subdevice}`, 'type', (err, res) => {
         if (err) { return this.log_.error(`Error getting device ${devUuid} subdevice ${subdevAddr} data: ${err}`) }
         point[id].type = res
       })
@@ -144,25 +144,29 @@ module.exports = function(RED) {
     const log = node.context().global.getLogger('EXECUTOR.ACCESS_POINT')
     const apReader = new AccessPointReader(config, log)
 
-    node.on('input', msg => {
-      log.debug(`Reading access point ${msg.payload.access_point_uuid} data`) // (${msg.payload.access_response.access_point_name})
+    node.on('input', async msg => {
+      try {
+        const uuid = msg.payload.access_point_uuid
+        const name = msg.payload.access_request ? msg.payload.access_request.access_point_name : ''
+        if (uuid) { log.debug(`Reading access point ${uuid} ${name} data`) }
+        else { log.debug(`Reading access point by device: ${msg.payload.device_addr}:${msg.payload.subdev_addr}`) }
 
-      let promise = msg.payload.access_point_uuid ?
-        apReader.read(msg.payload.access_point_uuid) :
-        apReader.readByDevice(config.serial, msg.payload.device_addr, msg.payload.subdev_addr)
+        let point = msg.payload.access_point_uuid ?
+          await apReader.read(msg.payload.access_point_uuid) :
+          await apReader.readByDevice(config.serial, msg.payload.device_addr, msg.payload.subdev_addr)
 
-      promise
-        .then(point => {
-          if (point) { msg.payload.access_point = point }
+        if (point) {
           msg.delay = parseInt(point.close_timeout, 10)*1000 || extParams.close_timeout*1000
-          log.debug(`Successfully read access point ${point.uuid}`)
-          node.send(msg)
-        })
-        .catch(err => {
-          const message = `Error reading access point ${msg.payload.access_point_uuid}: ${err.message}`
-          log.error(message)
-          node.error(message)
-        })
+          msg.payload.access_point = point
+          log.debug(`Successfully read access point ${point.uuid} "${point.name}"`)
+        }
+
+        node.send(msg)
+      } catch (err) {
+        const message = `Error reading access point ${msg.payload.access_point_uuid}: ${err.message}`
+        log.error(message)
+        node.error(message)
+      }
     })
 
     node.on('close', () => {
