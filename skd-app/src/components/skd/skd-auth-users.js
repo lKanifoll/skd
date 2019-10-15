@@ -8,7 +8,7 @@ import ImageModel from '../../models/image'
 import AuthService from '../../services/auth'
 import NoPhotoImage from '../../../images/no-photo.jpg'
 
-export default class AdminAuthUsers {
+export default class SkdAuthUsers {
   constructor() {
     this.users_ = []
     this.status_ = new Status()

@@ -5,7 +5,7 @@ import Util from '../../util'
 import AuthService from '../../services/auth'
 import Status from '../status'
 
-export default class AdminDateTime {
+export default class ControllerDateTime {
   constructor() {
     this.config_ = {}
     this.zones_ = []

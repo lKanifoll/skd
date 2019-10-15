@@ -216,6 +216,7 @@ class DeviceModel {
       } else {
         this.subdevices_ = []
       }
+      this.data_.baudrate = data.baudrate ? parseInt(data.baudrate, 10) : 115200
     } else {
       /**
        * Raw device data
@@ -226,7 +227,8 @@ class DeviceModel {
         uuid: uuid(),
         name: '',
         controller: null,
-        address: null
+        address: null,
+        baudrate: 115200
       }
       this.subdevices_ = []
     }

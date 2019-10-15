@@ -4,7 +4,7 @@ import AuthService from '../../services/auth'
 import Util from '../../util'
 import Status from '../status'
 
-export default class SystemControllerSearch {
+export default class SkdControllerSearch {
   constructor() {
     this.found_ = []
     this.vpnMembers_ = []

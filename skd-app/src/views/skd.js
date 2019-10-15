@@ -2,10 +2,10 @@
 import m from 'mithril'
 import Navigation from '../components/navigation'
 import SideMenu from '../components/side-menu'
-import SystemAuthUsers from '../components/system/system-auth-users'
+import SkdAuthUsers from '../components/skd/skd-auth-users'
 import DeviceList from '../components/device/device-list'
-import SystemControllerSearch from '../components/system/system-controller-search'
-import SystemVpn from '../components/system/system-vpn'
+import SkdControllerSearch from '../components/skd/skd-controller-search'
+import SkdVpn from '../components/skd/skd-vpn'
 import AdminDirectories from '../components/admin/admin-directories'
 import AdminStaffProps from '../components/admin/admin-staff-pops'
 import AccessPointList from '../components/access-point/access-point-list'
@@ -52,11 +52,11 @@ export default class SkdView {
         path = 'device_list'
         break
       case 'auth_users':
-        submenu = m(SystemAuthUsers)
+        submenu = m(SkdAuthUsers)
         path = 'auth_users'
         break
       case 'cluster':
-        submenu = m('div', m(SystemVpn), m('br'), m(SystemControllerSearch))
+        submenu = m('div', m(SkdVpn), m('br'), m(SkdControllerSearch))
         path = 'cluster'
         break
       default: submenu = m(AdminDirectories); path = 'directories'

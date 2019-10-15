@@ -4,7 +4,7 @@ import Chart from 'chart.js'
 import InfoModel from '../../models/info'
 import Status from '../status'
 
-export default class Admin {
+export default class ControllerInfo {
   constructor() {
     this.chart_ = null
     this.info_ = null
@@ -93,27 +93,27 @@ export default class Admin {
           m('.card-body',[
             m('table.table.table-striped', m('tbody', [
               m('tr', [
-                m('th', { scope: 'row' }, 'Серийный номер'),
+                m('th', 'Серийный номер'),
                 m('td', this.info_.serial)
               ]),
               m('tr', [
-                m('th', { scope: 'row' }, 'Версия прошивки'),
+                m('th', 'Версия прошивки'),
                 m('td', this.info_.version.main)
               ]),
               m('tr', [
-                m('th', { scope: 'row' }, 'Текущее время'),
+                m('th', 'Текущее время'),
                 m('td', this.info_.current_date_time_string)
               ]),
               m('tr', [
-                m('th', { scope: 'row' }, 'Описание CPU'),
+                m('th', 'Описание CPU'),
                 m('td', this.info_.cpu_description)
               ]),
               m('tr', [
-                m('th', { scope: 'row' }, 'Всего RAM'),
+                m('th', 'Всего RAM'),
                 m('td', `${Math.floor(this.info_.memory_total/1024/1024)} Мб`)
               ]),
               m('tr', [
-                m('th', { scope: 'row' }, 'Описание REST API'),
+                m('th', 'Описание REST API'),
                 m('td', m('a', {
                   href: '/api-docs/ui',
                   onclick: event => { event.preventDefault(); window.open('/api-docs/ui') }

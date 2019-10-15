@@ -6,7 +6,7 @@ import Status from '../status'
 import InfoModel from '../../models/info'
 import DeviceModel from '../../models/device'
 
-export default class SystemOsdpUpdate {
+export default class ControllerOsdpUpdate {
   constructor() {
     this.status_ = new Status()
     this.info_ = null

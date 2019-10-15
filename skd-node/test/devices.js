@@ -22,6 +22,7 @@ const testDevice = {
   controller: config.serial,
   address: '0x21',
   name: 'reader 0x21',
+  baudrate: 115200,
   subdevices: [{
     name: 'reader 0x1',
     type: 'reader',
@@ -35,6 +36,7 @@ const update = {
   controller: config.serial,
   address: '0x21',
   name: 'controller on toilet door',
+  baudrate: 115200,
   subdevices: [{
     name: 'my lovely reader 0x1',
     type: 'reader',

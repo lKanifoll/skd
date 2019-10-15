@@ -4,7 +4,7 @@ import Status from '../status'
 import Util from '../../util'
 import AuthService from '../../services/auth'
 
-export default class AdminNetwork {
+export default class ControllerNetwork {
   constructor() {
     this.config_ = {}
     this.status_ = new Status()

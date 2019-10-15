@@ -6,7 +6,7 @@ import Status from '../status'
 import InfoModel from '../../models/info'
 import jquery from 'jquery'
 
-export default class SystemFirmwareUpdate {
+export default class ControllerFirmwareUpdate {
   constructor() {
     this.status_ = new Status()
     this.updateStatus_ = 'STARTED'

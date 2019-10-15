@@ -4,7 +4,7 @@ import listener from '../../services/sse-listener'
 import Status from '../status'
 import { DateTime } from 'luxon'
 
-export default class SystemLog {
+export default class ControllerSystemLog {
   constructor() {
     this.status_ = new Status()
     this.logs_ = []

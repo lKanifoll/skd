@@ -24,12 +24,14 @@ let searchStatus = 'STOPPED'
 const testDevice = {
   address: 'test0x1',
   vendor: 'Test vendor',
+  baudrate: 115200,
   subdevices: [{ address: '1', type: 'reader' }, { address: '2', type: 'lock' }]
 }
 
 const testDevice2 = {
   address: 'test0x2',
   vendor: 'Test vendor',
+  baudrate: 115200,
   subdevices: [{ address: '1', type: 'reader' }, { address: '2', type: 'lock' }]
 }
 
@@ -39,6 +41,7 @@ const savedDevice = {
   address: 'test0x1',
   vendor: 'Test vendor',
   controller: config.serial,
+  baudrate: 115200,
   subdevices: [{
     address: '1',
     type: 'reader',
@@ -172,6 +175,7 @@ describe('device_search', () => {
           address: savedDevice.address,
           uuid: savedDevice.uuid,
           name: savedDevice.name,
+          baudrate: 115200,
           subdevices: [{ address: '1', name: 'dev1' }]
         })
         .end((err, res) => {
@@ -200,7 +204,7 @@ describe('device_search', () => {
 
   it('should not saved device with conflicting UUID on /api/v1/device_search/save POST', done => {
     chai.request(server).post('/api/v1/device_search/save')
-        .send({ address: savedDevice.address, uuid: genUuid(), name: savedDevice.name, subdevices: [] })
+        .send({ address: savedDevice.address, uuid: genUuid(), name: savedDevice.name, baudrate: 115200, subdevices: [] })
         .end((err, res) => {
           should.not.exist(err)
           should.exist(res)

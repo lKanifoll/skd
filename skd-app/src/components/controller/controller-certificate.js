@@ -4,7 +4,7 @@ import Status from '../status'
 import AuthService from '../../services/auth'
 import Util from '../../util'
 
-export default class SystemCertificate {
+export default class ControllerCertificate {
   constructor() {
     this.status_ = new Status()
     this.loading_ = false

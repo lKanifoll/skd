@@ -6,37 +6,55 @@ const path = require('path')
 const dataSyncMaster = require(path.join(__dirname, '../../util/data-sync-master'))
 const dataSyncSlave = require(path.join(__dirname, '../../util/data-sync-slave'))
 const replicator = require(path.join(__dirname, '../../util/replicator'))
+const pinger = require(path.join(__dirname, '../../util/pinger'))
 
 const log = intel.getLogger('REST.API.VPN')
 const db = redis.createClient(config.redis_replica_queue)
-const privateDb = redis.createClient(config.redis_private)
 db.on('error', err => log.error(`Redis error: ${err}`))
-privateDb.on('error', err => log.error(`Redis error: ${err}`))
 
 /**
  * Get VPN members list
  */
 router.get('/members', (_req, res) => {
-  privateDb.hgetall('p2p-config', (err, result) => {
+  let serials = []
+  let p2p = {}
+
+  const multi = db.multi()
+  multi.lrange('vpn_members', 0, -1, (err, res) => {
+    if (err) { return log.error(`Error reading vpn members: ${err}`) }
+    serials = res
+    serials.push(config.serial)
+  })
+  multi.select(config.redis_private.db)
+  multi.hgetall('p2p-config', (err, res) => {
+    if (err) { return log.error(`Error reading p2p config from db: ${err}`) }
+    p2p = res
+  })
+  multi.select(config.redis_replica_queue.db)
+
+  multi.exec(err => {
     if (err) {
-      const message = `Error reading p2p config from db: ${err}`
+      const message = `Error getting vpn members from db: ${err}`
       log.error(message)
       res.status(500).json({ success: false, message })
-    } else {
-      const ret = []
-      try {
-        Object.keys(result).forEach(key => {
-          const serial = key.split('_', 1)[0]
-          const data = JSON.parse(result[key])
-          ret.push({ serial, address: data.Address})
-        })
+      return
+    }
 
-        res.status(200).json({ vpn_members: ret, self: config.serial })
-      } catch (err) {
-        const message = `Error parsing p2p config db: ${err.message}`
-        log.error(message)
-        res.status(500).json({ success: false, message })
-      }
+    const ret = []
+    try {
+      Object.keys(p2p).forEach(key => {
+        const serial = key.split('_', 1)[0]
+        if (!serials.find(item => item === serial)) { return }
+
+        const data = JSON.parse(p2p[key])
+        ret.push({ serial, address: data.Address, online: pinger.isAvailable(serial) || config.serial === serial })
+      })
+
+      res.status(200).json({ vpn_members: ret, self: config.serial })
+    } catch (err) {
+      const message = `Error parsing p2p config db: ${err.message}`
+      log.error(message)
+      res.status(500).json({ success: false, message })
     }
   })
 })

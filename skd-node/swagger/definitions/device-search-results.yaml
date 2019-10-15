@@ -11,6 +11,9 @@ items:
       minLength: 1
     vendor:
       type: string
+    baudrate:
+      type: integer
+      enum: [9600, 19200, 38400, 57600, 115200]
     subdevices:
       type: array
       items:

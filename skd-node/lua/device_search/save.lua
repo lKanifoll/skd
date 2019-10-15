@@ -7,7 +7,8 @@
 -- ARGV[1] - controller id
 -- ARGV[2] - device user parameters
 -- ARGV[3] - subdevices parameters
--- Returns 'ok' if operation succeeded and saving device parameters, null if device with specified address
+-- Returns {'ok', <current_device_baudrate>, <new_device_params>} if operation
+-- succeeded and saving device parameters, null if device with specified address
 -- does not exist and {<error_code>, <description>} if error occured
 --------------------------------------------------------------------------------
 
@@ -34,6 +35,7 @@ for i = 1, #data, 2 do
   params[data[i]] = data[i+1]
 end
 params.timestamp = nil
+local oldBaudrate = params.baudrate
 -- Set user defined properties
 for k, v in pairs(cjson.decode(ARGV[2])) do
   params[k] = v
@@ -62,4 +64,4 @@ for i, sub in ipairs(redis.call('lrange', subsKey, 0, -1)) do
 end
 params.subdevices = subdevs
 
-return { 'ok', cjson.encode(params) }
+return { 'ok', oldBaudrate, cjson.encode(params) }

@@ -19,6 +19,7 @@ get:
               required:
                 - serial
                 - address
+                - online
               properties:
                 serial:
                   type: string
@@ -26,6 +27,9 @@ get:
                 address:
                   type: string
                   description: Controller current IP address
+                online:
+                  type: boolean
+                  description: Controller is online in VPN network
           self:
             type: string
             description: This controller serial

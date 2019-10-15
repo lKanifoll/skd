@@ -33,7 +33,14 @@ post:
             required:
               - start_addr
               - stop_addr
+              - baudrates
             properties:
+              baudrates:
+                type: array
+                minItems: 1
+                items:
+                  type: integer
+                  enum: [9600, 19200, 38400, 57600, 115200]
               start_addr:
                 type: integer
                 minimum: 1
@@ -50,7 +57,13 @@ post:
             required:
               - start_addr
               - stop_addr
+              - baudrates
             properties:
+              baudrates:
+                type: array
+                items:
+                  type: integer
+                  enum: [9600, 19200, 38400, 57600, 115200]
               start_addr:
                 type: integer
                 minimum: 1

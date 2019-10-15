@@ -74,7 +74,7 @@ export default class SystemVpn {
       this.masterProgress_ = res.progress
 
       if (res.controller && this.members_.find(member => member.serial === res.controller) === undefined) {
-        this.members_.push({ serial: res.controller, address: '' })
+        this.members_.push({ serial: res.controller, address: '', online: true })
         this.members_.sort((a, b) => a.serial < b.serial ? -1 : 1)
       }
 
@@ -282,29 +282,31 @@ export default class SystemVpn {
                 return m('tr', { class: isSelf ? 'table-success' : '' }, [
                   m('th.align-middle', idx + 1),
                   isSelf ? [
+                    m('td.align-middle', m('i.fa.fa-circle.text-success')),
                     m('td.align-middle', m('a', { href: `${window.location.protocol}//${member.address}` }, member.address)),
-                      m('td.align-middle', member.serial, m('i.fa.fa-home.text-success.ml-1')),
-                      m('td.align-middle', this.createSlaveStatus()),
-                      m('td.align-middle', this.createSlaveButtons()),
-                      m('td.align-middle')
-                    ]: [
-                      m('td.align-middle', m('a', { href: `${window.location.protocol}//${member.address}`}, member.address)),
-                      m('td.align-middle', member.serial),
-                      m('td.align-middle', this.createMasterStatus(member.serial)),
-                      m('td.align-middle', this.createMasterButton(member.serial)),
-                      m('td.align-middle', m('button.btn.btn-sm.btn-outline-danger', {
-                        onclick: () => {
-                          m.mount(document.getElementById('confirm_dialog'), { view: () => {
-                            return m(ConfirmDialog, {
-                              question: 'Контроллер ' + member.serial + ' будет удалён из кластера. Продолжить?',
-                              id: 'confirm_delete_' + member.serial,
-                              on_confirm_cb: () => { this.onDeleteFromVpn(member.serial) }
-                            })
-                          } })
-                        },
-                        disabled: this.masterStage_ !== 'STOPPED' || this.slaveStage_ !== 'STOPPED'
-                      }, 'Удалить из кластера'))
-                    ]
+                    m('td.align-middle', member.serial, m('i.fa.fa-home.text-success.ml-1')),
+                    m('td.align-middle', this.createSlaveStatus()),
+                    m('td.align-middle', this.createSlaveButtons()),
+                    m('td.align-middle')
+                  ]: [
+                    m('td.align-middle', member.online ? m('i.fa.fa-circle.text-success') : m('.spinner-grow.spinner-grow-sm.text-danger')),
+                    m('td.align-middle', m('a', { href: `${window.location.protocol}//${member.address}`}, member.address)),
+                    m('td.align-middle', member.serial),
+                    m('td.align-middle', this.createMasterStatus(member.serial)),
+                    m('td.align-middle', this.createMasterButton(member.serial)),
+                    m('td.align-middle', m('button.btn.btn-sm.btn-outline-danger', {
+                      onclick: () => {
+                        m.mount(document.getElementById('confirm_dialog'), { view: () => {
+                          return m(ConfirmDialog, {
+                            question: 'Контроллер ' + member.serial + ' будет удалён из кластера. Продолжить?',
+                            id: 'confirm_delete_' + member.serial,
+                            on_confirm_cb: () => { this.onDeleteFromVpn(member.serial) }
+                          })
+                        } })
+                      },
+                      disabled: this.masterStage_ !== 'STOPPED' || this.slaveStage_ !== 'STOPPED'
+                    }, 'Удалить из кластера'))
+                  ]
                 ])
               })
             ]) // tbody

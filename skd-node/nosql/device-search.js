@@ -6,6 +6,8 @@ const Util = require(path.join(__dirname, 'util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
+const configurator = require(path.join(__dirname, '../util/configurator'))
+const genUuid = require('uuid/v1')
 
 const log = intel.getLogger('REST.MODEL.DEVICE_SEARCH')
 const db = redis.createClient(config.redis_search)
@@ -86,11 +88,24 @@ class DeviceSearchModel {
 
           if (res[0] === 'ok') {
             // Save device to main db
-            const dataStr = res[1]
+            const oldBaudrate = parseInt(res[1], 10)
+            const dataStr = res[2]
             db.evalsha(createSha, 2, device.uuid, config.serial, dataStr, (err, res) => {
-              if (err) { reject(new Error(`Error adding device with address ${device.address}, as ${device.uuid}: ${err}`)); return }
+              if (err) { return reject(new Error(`Error adding device with address ${device.address}, as ${device.uuid}: ${err}`)) }
 
               if (res === 'ok') {
+                // Configure OSDP speed
+                if (oldBaudrate !== device.baudrate) {
+                  configurator.sendRequest({
+                    req_id: genUuid(),
+                    type: 'OSDP-device',
+                    address: device.address,
+                    'curr-baudrate': oldBaudrate,
+                    'new-baudrate': device.baudrate
+                  })
+                }
+
+                // Replicate device creation
                 replicator.replicate('device/create.lua', [device.uuid, config.serial], [dataStr])
                   .catch(err => log.error(`Error replicating 'device/create.lua': ${err.message}`))
                 resolve()
@@ -110,6 +125,7 @@ class DeviceSearchModel {
 
   constructor(params) {
     this.data_ = params
+    this.data_.baudrate = params.baudrate ? parseInt(params.baudrate, 10) : 115200
     delete this.data_.timestamp
     this.subdevices_ = []
   }
