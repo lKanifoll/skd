@@ -152,7 +152,7 @@ module.exports = function(RED) {
         else { log.debug(`Reading access point by device: ${msg.payload.device_addr}:${msg.payload.subdev_addr}`) }
 
         let point = msg.payload.access_point_uuid ?
-          await apReader.read(msg.payload.access_point_uuid) :
+          await apReader.readById(msg.payload.access_point_uuid) :
           await apReader.readByDevice(config.serial, msg.payload.device_addr, msg.payload.subdev_addr)
 
         if (point) {
