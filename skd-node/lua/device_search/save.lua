@@ -40,6 +40,8 @@ local oldBaudrate = params.baudrate
 for k, v in pairs(cjson.decode(ARGV[2])) do
   params[k] = v
 end
+-- Replace old baudrate with new
+if oldBaudrate ~= tostring(params.baudrate) then redis.call('hset', key, 'baudrate', params.baudrate) end
 
 -- Subdevices parameters
 local inputSubs = cjson.decode(ARGV[3])
