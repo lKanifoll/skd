@@ -21,7 +21,7 @@ const staffInternal = [
   }, {
     name: 'cards',
     type: 'array',
-    items: { type: 'integer' },
+    items: { type: 'string' },
     required: true,
   }
 ]
