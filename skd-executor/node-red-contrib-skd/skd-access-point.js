@@ -89,7 +89,7 @@ class AccessPointReader {
       case 'single': subdevices = ['reader', 'lock', 'button', 'remote_button', 'open_sensor']; break
       case 'double': subdevices = ['side_a_reader', 'side_b_reader', 'remote_button', 'lock', 'open_sensor']; break
       case 'turnstile': subdevices = ['side_a_reader', 'side_b_reader', 'side_a_lock', 'side_b_lock',
-                                      'side_a_open_sensor', 'side_a_open_sensor']; break
+                                      'side_a_open_sensor', 'side_b_open_sensor']; break
     }
 
     await this.readSubdevicesData(point, subdevices)
@@ -149,7 +149,7 @@ module.exports = function(RED) {
         const uuid = msg.payload.access_point_uuid
         const name = msg.payload.access_request ? msg.payload.access_request.access_point_name : ''
         if (uuid) { log.debug(`Reading access point ${uuid} ${name} data`) }
-        else { log.debug(`Reading access point by device: ${msg.payload.device_addr}:${msg.payload.subdev_addr}`) }
+        else { log.debug(`Reading access point by device: ${msg.payload.device_addr}/${msg.payload.subdev_addr}`) }
 
         let point = msg.payload.access_point_uuid ?
           await apReader.readById(msg.payload.access_point_uuid) :
