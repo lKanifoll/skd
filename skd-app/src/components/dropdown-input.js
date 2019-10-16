@@ -31,10 +31,7 @@ export default class DropdownInput {
   onInput(value) {
     this.filtered_.length = 0
     this.value_ = value
-    for (let item of this.values_) {
-      if (item.indexOf(value) !== -1) { this.filtered_.push(item) }
-      if (this.filtered_.length > 9) { break }
-    }
+    this.filtered_ = this.values_.filter(item => item.indexOf(value) !== -1)
     if (this.filtered_.length && value === this.filtered_[0]) {
       this.onInputCb_(value)
     }
@@ -50,12 +47,12 @@ export default class DropdownInput {
         required: this.required_,
         oninput: m.withAttr('value', value => this.onInput(value))
       }),
-      m('.dropdown-menu.p-2', [
+      m('.dropdown-menu.p-2', {
+        style: { 'max-height': '250px', overflow: 'auto' }
+      }, [
         this.filtered_.map(item => m('a.dropdown-item.text-center[href=#]', {
           onclick: event => { event.preventDefault(); this.value_ = item; this.filtered_ = [item]; this.onInputCb_(item) }
-        }, item)),
-        this.filtered_.length < this.values_.length ?
-          m('a.dropdown-item.text-center[href=#].disabled', { onclick: event => event.preventDefault() }, '...') : null
+        }, item))
       ])
     ])
   }

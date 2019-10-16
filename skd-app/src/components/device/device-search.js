@@ -9,7 +9,7 @@ import AuthService from '../../services/auth'
 const addrs = []
 for (let i = 1; i < 127; ++i) { addrs.push(i) }
 
-const bauds = [9600, 19200, 38400, 115200]
+const bauds = [9600, 19200, 38400, 57600, 115200]
 
 export default class DeviceSearch {
   constructor() {
