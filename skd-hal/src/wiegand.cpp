@@ -188,14 +188,14 @@ uint64_t GetFullCode(const uint8_t* data)
 {
   uint64_t res;
   uint8_t* res_b = reinterpret_cast<uint8_t*>(&res);
-  res_b[0] = 0;
-  res_b[1] = data[0];
-  res_b[2] = data[1];
-  res_b[3] = data[2];
-  res_b[4] = data[3];
-  res_b[5] = data[4];
-  res_b[6] = data[5];
-  res_b[7] = data[6];
+  res_b[0] = data[6];
+  res_b[1] = data[5];
+  res_b[2] = data[4];
+  res_b[3] = data[3];
+  res_b[4] = data[2];
+  res_b[5] = data[1];
+  res_b[6] = data[0];
+  res_b[7] = 0;
   return res;
 }
 } // namespace PK2
