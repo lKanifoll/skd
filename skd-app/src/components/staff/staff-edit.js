@@ -14,6 +14,7 @@ import AuthUserModel from '../../models/auth-user'
 import AuthService from '../../services/auth'
 import StaffCardsSelect from './staff-cards-select'
 import CardModel from '../../models/card'
+import DropdownInput from '../dropdown-input'
 
 export default class Employee {
   constructor() {
@@ -280,27 +281,33 @@ export default class Employee {
       if (!dir) { dir = { values: [] } }
       return m('.input-group.mb-2', { key: prop.id }, [
         m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
-        m('select.custom-select', {
-          id: prop.id,
-          value: this.employee_.getProperty(prop.name),
+        // m('select.custom-select', {
+        //   id: prop.id,
+        //   value: this.employee_.getProperty(prop.name),
+        //   required: prop.required,
+        //   oninput: m.withAttr('value', value => {
+        //     if (value === '') {
+        //       this.employee_.deleteProperty(prop.name)
+        //     } else {
+        //       this.employee_.setProperty(prop.name, value)
+        //     }
+        //     document.getElementById(prop.id).classList.remove('is-invalid')
+        //   })
+        // }, [
+        //   dir.values.map(value => {
+        //     return m('option', {
+        //       key: `dir_value_${value}`,
+        //       value: value,
+        //       selected: this.employee_.getProperty(prop.name) === value
+        //     }, value)
+        //   })
+        // ])
+        m(DropdownInput, {
+          values: dir.values,
           required: prop.required,
-          oninput: m.withAttr('value', value => {
-            if (value === '') {
-              delete this.employee_.deleteProperty(prop.name)
-            } else {
-              this.employee_.setProperty(prop.name, value)
-            }
-            document.getElementById(prop.id).classList.remove('is-invalid')
-          })
-        }, [
-          dir.values.map(value => {
-            return m('option', {
-              key: `dir_value_${value}`,
-              value: value,
-              selected: this.employee_.getProperty(prop.name) === value
-            }, value)
-          })
-        ])
+          current_value: this.employee_.getProperty(prop.name),
+          on_input_cb: value => this.employee_.setProperty(prop.name, value)
+        })
       ])
     } else {
       return m('.input-group.mb-2', { key: prop.id }, [

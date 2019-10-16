@@ -41,7 +41,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
 
       // Territory inputs
       m('.input-group.mb-1', [
-        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Территория')),
+        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
         m('input.form-control', {
           id: `${this.point_.uuid}_terra_input`,
           type: 'text',

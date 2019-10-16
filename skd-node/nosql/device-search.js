@@ -91,7 +91,7 @@ class DeviceSearchModel {
             const oldBaudrate = parseInt(res[1], 10)
             const dataStr = res[2]
             db.evalsha(createSha, 2, device.uuid, config.serial, dataStr, (err, res) => {
-              if (err) { return reject(new Error(`Error adding device with address ${device.address}, as ${device.uuid}: ${err}`)) }
+              if (err) { return reject(new Error(`Error adding device with address ${device.address}, as ${device.uuid} (data: ${dataStr}): ${err}`)) }
 
               if (res === 'ok') {
                 // Configure OSDP speed
