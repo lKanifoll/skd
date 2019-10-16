@@ -27,7 +27,7 @@ post:
             minLength: 1
           baudrate:
             type: number
-            enum: [9600, 19200, 38400, 115200]
+            enum: [9600, 19200, 38400, 57600, 115200]
           subdevices:
             description: Subdevices parameters to save
             type: array

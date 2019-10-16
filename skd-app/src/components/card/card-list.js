@@ -38,6 +38,10 @@ class CardList {
     if (page) { this.page_ = parseInt(page, 10) }
     else { this.page_ = 1 }
 
+    if (Number.isNaN(this.page_) || this.page_ < 1) {
+      this.page_ = 1
+    }
+
     this.onPageSelected(this.page_)
   }
 

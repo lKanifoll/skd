@@ -21,6 +21,7 @@ export default class AccessProfileList {
       view: () => {
         return m(AccessProfileEdit, {
           profile: this.newProfile_,
+          access_points: this.points_,
           on_created_cb: () => {
             this.createProfileTagList(this.newProfile_)
             this.profiles_.push(this.newProfile_)

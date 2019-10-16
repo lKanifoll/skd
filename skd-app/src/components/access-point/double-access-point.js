@@ -45,7 +45,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
 
       // Terra
       m('.input-group.mb-1', [
-        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Территория')),
+        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
         m('input.form-control', {
           id: `${this.point_.uuid}_terra_a_input`,
           type: 'text',
@@ -134,7 +134,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
 
       // Terra
       m('.input-group.mb-1', [
-        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Территория')),
+        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
         m('input.form-control', {
           id: `${this.point_.uuid}_terra_b_input`,
           type: 'text',

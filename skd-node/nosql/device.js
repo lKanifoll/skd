@@ -324,6 +324,7 @@ class DeviceModel {
     }
 
     this.data_.rev_id = parseInt(this.data_.rev_id, 10) + 1
+    data.baudrate = this.data_.baudrate
 
     const subdevs = data.subdevices.map(subdev => new SubdeviceModel(subdev, data.uuid))
     for (let sub of this.subdevices_) {

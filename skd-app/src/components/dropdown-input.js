@@ -11,14 +11,14 @@ export default class DropdownInput {
   }
 
   oninit(vnode) {
-    this.values_ = vnode.attrs.values
+    this.values_ = vnode.attrs.values || []
     this.value_ = vnode.attrs.current_value || ''
     this.onInputCb_ = vnode.attrs.on_input_cb || (() => {})
     this.required_ = !!vnode.attrs.required
     if (this.value_) {
       this.filtered_ = this.values_.filter(item => item.indexOf(this.value_) !== -1)
     } else {
-      this.filtered_ = this.values_.slice(0, 10)
+      this.filtered_ = this.values_
     }
   }
 
@@ -29,11 +29,17 @@ export default class DropdownInput {
   }
 
   onInput(value) {
-    this.filtered_.length = 0
+    this.filtered_ = []
     this.value_ = value
-    this.filtered_ = this.values_.filter(item => item.indexOf(value) !== -1)
-    if (this.filtered_.length && value === this.filtered_[0]) {
-      this.onInputCb_(value)
+    if (value) {
+      const lower = value.toLocaleLowerCase()
+      this.filtered_ = this.values_.filter(item => item.toLocaleLowerCase().indexOf(lower) !== -1)
+      if (this.filtered_.length && value === this.filtered_[0]) {
+        this.onInputCb_(value)
+      }
+    } else {
+      this.filtered_ = this.values_
+      if (!this.required_) { this.onInputCb_('') }
     }
   }
 

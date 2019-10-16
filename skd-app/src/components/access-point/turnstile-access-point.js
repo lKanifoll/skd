@@ -60,7 +60,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
 
       // Terra
       m('.input-group.mb-1', [
-        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Территория')),
+        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
         m('input.form-control', {
           id: `${this.point_.uuid}_terra_a_input`,
           type: 'text',
@@ -175,7 +175,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
 
       // Open sensor
       m('.input-group', [
-        m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
+        m('.input-group-prepend', m('span.input-group-text', 'Датчик прохода')),
         m('select.custom-select', {
           id: this.point_.uuid + '_side_a_open_sensor_select',
           class: this.point_.side_a_open_sensor && this.inputs_.find(input => input.id === this.point_.side_a_open_sensor) === undefined ? 'is-invalid' : '',
@@ -212,7 +212,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
 
       // Terra
       m('.input-group.mb-1', [
-        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Территория')),
+        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
         m('input.form-control', {
           id: `${this.point_.uuid}_terra_b_input`,
           type: 'text',
@@ -327,7 +327,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
 
       // Open sensor
       m('.input-group', [
-        m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
+        m('.input-group-prepend', m('span.input-group-text', 'Датчик прохода')),
         m('select.custom-select', {
           id: this.point_.uuid + '_side_b_open_sensor_select',
           class: this.point_.side_b_open_sensor && this.inputs_.find(input => input.id === this.point_.side_b_open_sensor) === undefined ? 'is-invalid' : '',

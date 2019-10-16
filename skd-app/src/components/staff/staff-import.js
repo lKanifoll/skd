@@ -6,6 +6,7 @@ import DirectoryModel from '../../models/directory'
 import AccessProfileModel from '../../models/access-profile'
 import CardModel from '../../models/card'
 import Status from '../status'
+import DropdownInput from '../dropdown-input'
 import genUuid from 'uuid/v1'
 import Papa from 'papaparse'
 import { DateTime } from 'luxon'
@@ -484,24 +485,30 @@ export default class StaffImport {
       if (!dir) { dir = { values: [] } }
       return m('.input-group.mb-1', { key: prop.id }, [
         m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
-        m('select.custom-select#' + prop.id, {
-          value: prop.import_default,
+        // m('select.custom-select#' + prop.id, {
+        //   value: prop.import_default,
+        //   required: prop.required,
+        //   oninput: event => {
+        //     if (event.target.value === '') { prop.import_default = ''}
+        //     else { prop.import_default = event.target.value }
+        //     event.target.classList.remove('is-invalid')
+        //   }
+        // }, [
+        //   prop.required ? null : m('option', { value: '', selected: prop.import_default === '' }),
+        //   dir.values.map(value => {
+        //     return m('option', {
+        //       key: `dir_value_${value}`,
+        //       value: value,
+        //       selected: prop.import_default === value
+        //     }, value)
+        //   })
+        // ])
+        m(DropdownInput, {
+          values: dir.values,
           required: prop.required,
-          oninput: event => {
-            if (event.target.value === '') { prop.import_default = ''}
-            else { prop.import_default = event.target.value }
-            event.target.classList.remove('is-invalid')
-          }
-        }, [
-          prop.required ? null : m('option', { value: '', selected: prop.import_default === '' }),
-          dir.values.map(value => {
-            return m('option', {
-              key: `dir_value_${value}`,
-              value: value,
-              selected: prop.import_default === value
-            }, value)
-          })
-        ])
+          current_value: prop.import_default,
+          on_input_cb: value => prop.import_default = value
+        })
       ])
     } else {
       return m('.input-group.mb-1', { key: prop.id }, [
