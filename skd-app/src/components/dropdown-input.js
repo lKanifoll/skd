@@ -8,6 +8,7 @@ export default class DropdownInput {
     this.filtered_ = []
     this.onInputCb_ = () => {}
     this.required_ = false
+    this.acceptNewValues_ = true
   }
 
   oninit(vnode) {
@@ -15,6 +16,7 @@ export default class DropdownInput {
     this.value_ = vnode.attrs.current_value || ''
     this.onInputCb_ = vnode.attrs.on_input_cb || (() => {})
     this.required_ = !!vnode.attrs.required
+    this.acceptNewValues_ = !!vnode.attrs.accept_new_values
     if (this.value_) {
       this.filtered_ = this.values_.filter(item => item.indexOf(this.value_) !== -1)
     } else {
@@ -34,7 +36,9 @@ export default class DropdownInput {
     if (value) {
       const lower = value.toLocaleLowerCase()
       this.filtered_ = this.values_.filter(item => item.toLocaleLowerCase().indexOf(lower) !== -1)
-      if (this.filtered_.length && value === this.filtered_[0]) {
+      if (this.acceptNewValues_) {
+        this.onInputCb_(value)
+      } else if (this.filtered_.length && value === this.filtered_[0]) {
         this.onInputCb_(value)
       }
     } else {

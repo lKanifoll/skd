@@ -44,6 +44,8 @@ class AbstractAccessPoint {
     this.onCreated_ = vnode.attrs.on_created_cb
     this.onDeleted_ = vnode.attrs.on_delete_callback || (() => {})
     this.onSave_ = vnode.attrs.on_save_callback
+    this.zonesDir_ = vnode.attrs.zones_dir || []
+    this.buildingsDir_ = vnode.attrs.buildings_dir || []
 
     const checkDevice = dev => dev.access_point === '' || dev.access_point === this.point_.uuid
 

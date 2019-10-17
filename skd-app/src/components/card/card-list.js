@@ -61,7 +61,7 @@ class CardList {
   async loadCardsCount() {
     const count = await CardModel.count()
     this.cardsCount_ = count
-    this.pagesCount_ = Math.ceil(this.cardsCount_/CardModel.PAGE_SIZE)
+    this.pagesCount_ = Math.ceil(this.cardsCount_/CardModel.PAGE_SIZE) || 1
     if (this.page_ > this.pagesCount_) { this.page_ = this.pagesCount_ }
     m.redraw()
   }
@@ -259,7 +259,7 @@ class CardList {
       await this.loadUsers(res.cards)
       if ('count' in res) {
         this.cardsCount_ = res.count
-        this.pagesCount_ = Math.ceil(res.count/CardModel.PAGE_SIZE)
+        this.pagesCount_ = Math.ceil(res.count/CardModel.PAGE_SIZE) || 1
         this.page_ = 1
         this.pages_ = []
         this.pages_[1] = res.cards

@@ -1,6 +1,7 @@
 'use strict'
 import m from 'mithril'
 import AbstractAccessPoint from './abstract-access-point'
+import DropdownInput from '../dropdown-input'
 
 export default class SingleAccessPoint extends AbstractAccessPoint {
   constructor(vnode) {
@@ -10,7 +11,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
   oninit(vnode) {
     super.oninit(vnode)
     const split = this.point_.terra.split(':', 3)
-    this.terra_ = split[0] || ''
+    this.zone_ = split[0] || ''
     this.floor_ = split[1] || ''
     this.building_ = split[2] || ''
   }
@@ -41,18 +42,18 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
 
       // Territory inputs
       m('.input-group.mb-1', [
-        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
-        m('input.form-control', {
-          id: `${this.point_.uuid}_terra_input`,
-          type: 'text',
-          value: this.terra_,
-          oninput:event => {
-            this.terra_ = event.target.value
-            this.point_.terra = `${this.terra_}:${this.floor_}:${this.building_}`
+        m('.input-group-prepend', m('span.input-group-text', 'Зона')),
+        m(DropdownInput, {
+          values: this.zonesDir_,
+          current_value: this.zone_,
+          on_input_cb: value => {
+            this.zone_ = value,
+            this.point_.terra = `${this.zone_}:${this.floor_}:${this.building_}`
             if (this.point_.terra === '::') { this.point_.terra = '' }
-          }
+          },
+          accept_new_values: true
         }),
-        m('.input-group-prepend', m('span.input-group-text', 'Этаж')),
+        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Этаж')),
         m('input.form-control', {
           id: `${this.point_.uuid}_floor_input`,
           type: 'text',
@@ -60,22 +61,22 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           oninput: event => {
             const floor = parseInt(event.target.value, 10)
             if (isNaN(floor)) { this.floor_ = '' } else { this.floor_ = floor.toString() }
-            this.point_.terra = `${this.terra_}:${this.floor_}:${this.building_}`
+            this.point_.terra = `${this.zone_}:${this.floor_}:${this.building_}`
             if (this.point_.terra === '::') { this.point_.terra = '' }
             event.target.classList.remove('is-invalid')
           }
         }),
         m('.input-group-prepend', m('span.input-group-text', 'Здание')),
-        m('input.form-control', {
-          id: `${this.point_.uuid}_building_input`,
-          type: 'text',
-          value: this.building_,
-          oninput: m.withAttr('value', value => {
+        m(DropdownInput, {
+          values: this.buildingsDir_,
+          current_value: this.building_,
+          on_input_cb: value => {
             this.building_ = value
-            this.point_.terra = `${this.terra_}:${this.floor_}:${value}`
+            this.point_.terra = `${this.zone_}:${this.floor_}:${value}`
             if (this.point_.terra === '::') { this.point_.terra = '' }
-          })
-        })
+          },
+          accept_new_values: true
+        }),
       ]),
 
       m('h6.card-title.mt-3', 'Устройства:'),

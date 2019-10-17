@@ -16,6 +16,8 @@ function sortNumber(a, b) {
 export default class AccessPointList {
   constructor() {
     this.points_ = []
+    this.zonesDir_ = []
+    this.buildingsDir_ = []
     this.readers_ = []
     this.inputs_ = []
     this.locks_ = []
@@ -34,7 +36,7 @@ export default class AccessPointList {
     this.selectedPoint_ = ''
 
     this.onClick_ = event => {
-      if (this.selectedPoint_ && event.target.closest('[access_points_table]') === null) {
+      if (this.selectedPoint_ && !event.target.closest('[access_points_table]') && !event.target.classList.contains('dropdown-item')) {
         this.selectedPoint_ = ''
         m.redraw()
       }
@@ -55,6 +57,7 @@ export default class AccessPointList {
 
   onAccessPointSaved() {
     this.getFloorsAndBuildings()
+    this.updateZonesAndBuildingsDirs()
     this.loadDevices()
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -88,6 +91,18 @@ export default class AccessPointList {
     if (tv) { this.tableView_ = tv === 'true' }
   }
 
+  updateZonesAndBuildingsDirs() {
+    this.zonesDir_ = []
+    this.buildingsDir_ = []
+    this.points_.forEach(point => {
+      point.tags.forEach(tag => {
+        const [zone, floor, building] = tag.split(':')
+        if (zone && !this.zonesDir_.find(item => item === zone)) { this.zonesDir_.push(zone) }
+        if (building && !this.buildingsDir_.find(item => item === building)) { this.buildingsDir_.push(building) }
+      })
+    })
+  }
+
   oncreate() {
     m.mount(document.getElementById('ap_list_status_container'), this.status_)
     document.getElementById('search_by_name_input').focus()
@@ -101,6 +116,9 @@ export default class AccessPointList {
       })
       .then(points => {
         this.points_ = points
+
+        this.updateZonesAndBuildingsDirs()
+
         if (!points.length) {
           this.status_.success = 'Нет точек прохода'
         }
@@ -184,7 +202,7 @@ export default class AccessPointList {
             m('th', 'Здание'),
             m('th', 'Этаж'),
             m('th', 'Территория А'),
-            m('th', 'АПБ'),
+            m('th', 'ЗК'),
             m('th', 'Территория В'),
           ])
         ]),
@@ -200,6 +218,8 @@ export default class AccessPointList {
                   readers: this.readers_,
                   inputs: this.inputs_,
                   locks: this.locks_,
+                  zones_dir: this.zonesDir_,
+                  buildings_dir: this.buildingsDir_,
                   ext_params: this.apExtParams_,
                   on_save_callback: () => { this.onAccessPointSaved() },
                   on_delete_callback: point => { this.onAccessPointDelete(point) },
@@ -250,9 +270,11 @@ export default class AccessPointList {
                 readers: this.readers_,
                 inputs: this.inputs_,
                 locks: this.locks_,
+                zones_dir: this.zonesDir_,
+                buildings_dir: this.buildingsDir_,
                 ext_params: this.apExtParams_
               })) :
-              m('th.text-center', { scope: 'row', colspan: 9 }, 'Создать новую')
+              m('th.text-center', { colspan: 9 }, 'Создать новую')
           ])
         ]) // tbody
       ]) // table
@@ -268,6 +290,8 @@ export default class AccessPointList {
             readers: this.readers_,
             inputs: this.inputs_,
             locks: this.locks_,
+            zones_dir: this.zonesDir_,
+            buildings_dir: this.buildingsDir_,
             ext_params: this.apExtParams_,
             on_delete_callback: point => { this.onAccessPointDelete(point) },
             on_save_callback: () => { this.onAccessPointSaved() }
@@ -281,6 +305,8 @@ export default class AccessPointList {
         readers: this.readers_,
         inputs: this.inputs_,
         locks: this.locks_,
+        zones_dir: this.zonesDir_,
+        buildings_dir: this.buildingsDir_,
         ext_params: this.apExtParams_
       }))
     ]

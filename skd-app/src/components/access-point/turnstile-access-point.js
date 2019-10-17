@@ -1,6 +1,7 @@
 'use strict'
 import m from 'mithril'
 import AbstractAccessPoint from './abstract-access-point'
+import DropdownInput from '../dropdown-input'
 
 export default class TurnstileAccessPoint extends AbstractAccessPoint {
   constructor(vnode) {
@@ -10,12 +11,12 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
   oninit(vnode) {
     super.oninit(vnode)
     let split = this.point_.side_a_terra.split(':', 3)
-    this.side_a_terra_ = split[0] || ''
+    this.side_a_zone_ = split[0] || ''
     this.side_a_floor_ = split[1] || ''
     this.side_a_building_ = split[2] || ''
 
     split = this.point_.side_b_terra.split(':', 3)
-    this.side_b_terra_ = split[0] || ''
+    this.side_b_zone_ = split[0] || ''
     this.side_b_floor_ = split[1] || ''
     this.side_b_building_ = split[2] || ''
   }
@@ -61,15 +62,14 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       // Terra
       m('.input-group.mb-1', [
         m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
-        m('input.form-control', {
-          id: `${this.point_.uuid}_terra_a_input`,
-          type: 'text',
-          value: this.side_a_terra_,
-          oninput: m.withAttr('value', value => {
-            this.side_a_terra_ = value
+        m(DropdownInput, {
+          values: this.zonesDir_,
+          current_value: this.side_a_zone_,
+          on_input_cb: value => {
+            this.side_a_zone_ = value
             this.point_.side_a_terra = `${value}:${this.side_a_floor_}:${this.side_a_building_}`
             if (this.point_.side_a_terra === '::') { this.point_.side_a_terra = '' }
-          })
+          }
         }),
         m('.input-group-prepend', m('span.input-group-text', 'Этаж')),
         m('input.form-control', {
@@ -79,27 +79,26 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
           oninput: event => {
             const floor = parseInt(event.target.value, 10)
             if (isNaN(floor)) { this.side_a_floor_ = '' } else { this.side_a_floor_ = floor.toString() }
-            this.point_.side_a_terra = `${this.side_a_terra_}:${this.side_a_floor_}:${this.side_a_building_}`
+            this.point_.side_a_terra = `${this.side_a_zone_}:${this.side_a_floor_}:${this.side_a_building_}`
             if (this.point_.side_a_terra === '::') { this.point_.side_a_terra = '' }
           }
         }),
         m('.input-group-prepend', m('span.input-group-text', 'Здание')),
-        m('input.form-control', {
-          id: `${this.point_.uuid}_building_a_input`,
-          type: 'text',
-          value: this.side_a_building_,
-          oninput: m.withAttr('value', value => {
+        m(DropdownInput, {
+          values: this.buildingsDir_,
+          current_value: this.side_a_building_,
+          on_input_cb: value => {
             this.side_a_building_ = value
-            this.point_.side_a_terra = `${this.side_a_terra_}:${this.side_a_floor_}:${value}`
+            this.point_.side_a_terra = `${this.side_a_zone_}:${this.side_a_floor_}:${value}`
             if (this.point_.side_a_terra === '::') { this.point_.side_a_terra = '' }
-          })
+          }
         })
       ]),
 
       // APB
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('.input-group-text', [
-          'АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.side_a_terra.split(':', 1)[0]} -> ${this.point_.side_b_terra.split(':', 1)[0]}`)
+          'Зональный контроль', m('span.font-weight-bold.ml-1', ` ${this.point_.side_a_terra.split(':', 1)[0]} -> ${this.point_.side_b_terra.split(':', 1)[0]}`)
         ])),
         m('select.custom-select', {
           value: this.point_.side_a_apb,
@@ -213,15 +212,14 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       // Terra
       m('.input-group.mb-1', [
         m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
-        m('input.form-control', {
-          id: `${this.point_.uuid}_terra_b_input`,
-          type: 'text',
-          value: this.side_b_terra_,
-          oninput: m.withAttr('value', value => {
-            this.side_b_terra_ = value
+        m(DropdownInput, {
+          values: this.zonesDir_,
+          current_value: this.side_b_zone_,
+          on_input_cb: value => {
+            this.side_b_zone_ = value
             this.point_.side_b_terra = `${value}:${this.side_b_floor_}:${this.side_b_building_}`
             if (this.point_.side_b_terra === '::') { this.point_.side_b_terra = '' }
-          })
+          }
         }),
         m('.input-group-prepend', m('span.input-group-text', 'Этаж')),
         m('input.form-control', {
@@ -231,27 +229,26 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
           oninput: event => {
             const floor = parseInt(event.target.value, 10)
             if (Number.isNaN(floor)) { this.side_b_floor_ = '' } else { this.side_b_floor_ = floor.toString() }
-            this.point_.side_b_terra = `${this.side_b_terra_}:${this.side_b_floor_}:${this.side_b_building_}`
+            this.point_.side_b_terra = `${this.side_b_zone_}:${this.side_b_floor_}:${this.side_b_building_}`
             if (this.point_.side_b_terra === '::') { this.point_.side_b_terra = '' }
           }
         }),
         m('.input-group-prepend', m('span.input-group-text', 'Здание')),
-        m('input.form-control', {
-          id: `${this.point_.uuid}_building_b_input`,
-          type: 'text',
-          value: this.side_b_building_,
-          oninput: m.withAttr('value', value => {
+        m(DropdownInput, {
+          values: this.buildingsDir_,
+          current_value: this.side_b_building_,
+          on_input_cb: value => {
             this.side_b_building_ = value
-            this.point_.side_b_terra = `${this.side_b_terra_}:${this.side_b_floor_}:${value}`
+            this.point_.side_b_terra = `${this.side_b_zone_}:${this.side_b_floor_}:${value}`
             if (this.point_.side_b_terra === '::') { this.point_.side_b_terra = '' }
-          })
+          }
         })
       ]),
 
       // APB
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('.input-group-text', [
-          'АПБ', m('span.font-weight-bold.ml-1', ` ${this.point_.side_b_terra.split(':', 1)[0]} -> ${this.point_.side_a_terra.split(':', 1)[0]}`)
+          'Зональный контроль', m('span.font-weight-bold.ml-1', ` ${this.point_.side_b_terra.split(':', 1)[0]} -> ${this.point_.side_a_terra.split(':', 1)[0]}`)
         ])),
         m('select.custom-select', {
           value: this.point_.side_b_apb,

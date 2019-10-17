@@ -66,16 +66,20 @@ export default class Journal {
     if (to !== null) { this.to_ = DateTime.fromMillis(parseInt(to, 10)) }
 
     if (this.access_) {
-      this.accessEvents_ = AccessEventModel.getCached()
-      this.events_ = this.accessEvents_
-      this.searchCount_ = AccessEventModel.last_count
-      this.searchCursor_ = AccessEventModel.last_cursor
+      if (AccessEventModel.last_count) {
+        this.accessEvents_ = AccessEventModel.getCached()
+        this.events_ = this.accessEvents_
+        this.searchCount_ = AccessEventModel.last_count
+        this.searchCursor_ = AccessEventModel.last_cursor
+      }
     }
     else {
-      this.auditEvents_ = AuditEventModel.getCached()
-      this.events_ = this.auditEvents_
-      this.searchCount_ = AuditEventModel.last_count
-      this.searchCursor_ = AuditEventModel.last_cursor
+      if (AuditEventModel.last_count) {
+        this.auditEvents_ = AuditEventModel.getCached()
+        this.events_ = this.auditEvents_
+        this.searchCount_ = AuditEventModel.last_count
+        this.searchCursor_ = AuditEventModel.last_cursor
+      }
     }
   }
 

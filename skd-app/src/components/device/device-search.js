@@ -424,7 +424,7 @@ export default class DeviceSearch {
       m('button.btn.btn-outline-danger.float-right.my-2.mr-2#del_btn', {
         type: 'button',
         disabled: this.search_,
-        onclick: () => { this.onDeleteDevice(device) }
+        onclick: () => { this.onDeleteDevice(added) }
       }, m('i.fa.fa-trash'))
     :
       m('button.btn.btn-outline-success.float-right.my-2.mr-2#add_btn', {
@@ -496,7 +496,7 @@ export default class DeviceSearch {
                         colspan: 6,
                         class: addedClass
                       }, [
-                        m('.card.shadow', m('.card-body', this.createDeviceForm(device, !!added)))
+                        m('.card.shadow', m('.card-body', this.createDeviceForm(device, added)))
                       ])
                     ])
                   } else {
