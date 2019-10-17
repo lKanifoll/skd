@@ -16,6 +16,11 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
     this.building_ = split[2] || ''
   }
 
+  // onupdate(vnode) {
+  //   super.onupdate(vnode)
+  //   console.log(this.zonesDir_)
+  // }
+
   validate() {
     let ok = super.validate()
 

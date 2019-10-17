@@ -47,7 +47,7 @@ class SingleAccessPointModel extends AbstractAccessPointModel {
   set terra(value) {
     this.data_.terra = value
     this.floor_ = parseFloor(this.terra)
-    this.building_ = this.terra.split(':', 3)[2] || ''
+    this.tags_ = this.terra ? [this.terra] : []
   }
   /** @type {string} */
   set reader(value) { this.data_.reader = value }

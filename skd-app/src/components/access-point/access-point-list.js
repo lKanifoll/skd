@@ -180,6 +180,7 @@ export default class AccessPointList {
     }
 
     this.getFloorsAndBuildings()
+    this.updateZonesAndBuildingsDirs()
 
     this.newPoint_ = AccessPointsFactory.createNew()
     if (this.tableView_) { this.selectedPoint_ = this.newPoint_.uuid }

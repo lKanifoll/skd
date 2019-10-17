@@ -80,6 +80,8 @@ class AbstractAccessPoint {
     if (this.point_.uuid !== vnode.attrs.access_point.uuid) {
       this.oninit(vnode)
     }
+    this.zonesDir_ = vnode.attrs.zones_dir || []
+    this.buildingsDir_ = vnode.attrs.buildings_dir || []
   }
 
   validate() {

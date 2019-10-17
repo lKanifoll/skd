@@ -39,6 +39,12 @@ class TurnstileAccessPoint extends AbstractAccessPoint {
     if (this.side_b_terra) { this.tags_.push(this.side_b_terra) }
   }
 
+  updateTags() {
+    this.tags_ = []
+    if (this.side_a_terra) { this.tags_.push(this.side_a_terra) }
+    if (this.side_b_terra) { this.tags_.push(this.side_b_terra) }
+  }
+
   /** @type {string} */
   get side_a_reader() { return this.data_.side_a_reader }
   /** @type {string} */
@@ -75,12 +81,14 @@ class TurnstileAccessPoint extends AbstractAccessPoint {
     } else {
       this.building_ = this.side_a_terra.split(':', 3)[2] || ''
     }
+    this.updateTags()
   }
   /** @type {string} */
   set side_b_terra(value) {
     this.data_.side_b_terra = value
     this.floor_ = parseFloor(this.side_a_terra) || parseFloor(this.side_b_terra)
     if (!this.side_a_terra) { this.building_ = this.side_b_terra.split(':', 3)[2] || '' }
+    this.updateTags()
   }
   /** @type {boolean} */
   set side_a_apb(value) { this.data_.side_a_apb = value }
