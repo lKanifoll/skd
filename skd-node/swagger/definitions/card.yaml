@@ -2,11 +2,18 @@ type: object
 required:
 - code
 - privilege
+- disposable
+- expire
 properties:
   code:
     type: string
   privilege:
     type: integer
+  disposable:
+    type: boolean
+  expire:
+    type: integer
+    description: Card expiration timestamp
   user_uuid:
     type: string
   comment:

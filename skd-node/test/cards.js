@@ -18,6 +18,8 @@ db.on('error', err => { log.error(`Redis error: ${err}`) })
 const testCard = {
   code: '999999',
   privilege: 1,
+  disposable: false,
+  expire: 1571316736000,
   user_uuid: '',
   comment: 'macha test card'
 }
@@ -27,16 +29,22 @@ const cards = [
     code: '111999',
     privilege: 1,
     comment: 'card: 111999',
+    disposable: true,
+    expire: 1571316736000,
     user_uuid: ''
   },
   {
     code: '222999',
-    privilege: 1,
+    privilege: 2,
+    disposable: false,
+    expire: 1571316736000,
     comment: 'card: 222999',
     user_uuid: ''
   },
   {
     code: '333999',
+    disposable: false,
+    expire: 1571316736000,
     privilege: 1,
     comment: 'card: 333999',
     user_uuid: ''
@@ -44,23 +52,31 @@ const cards = [
   {
     code: '444999',
     privilege: 1,
+    disposable: false,
+    expire: 1571316736000,
     comment: 'card: 444999',
     user_uuid: ''
   },
   {
     code: '555999',
     privilege: 1,
+    disposable: false,
+    expire: 1571316736000,
     comment: 'card: 555999',
     user_uuid: ''
   },
   {
     code: '666999',
     privilege: 1,
+    disposable: false,
+    expire: 1571316736000,
     comment: 'card: 666999',
     user_uuid: ''
   },
   {
     code: '777777',
+    disposable: false,
+    expire: 1571316736000,
     privilege: 1,
     comment: 'card: 777777',
     user_uuid: ''
@@ -77,6 +93,7 @@ describe('cards', () => {
       for (let item of cards) {
         multi.rpush('cards_all', item.code)
         multi.hmset('card:' + item.code, item)
+        multi.hset('card:' + item.code, 'disposable', item.disposable ? '1': '')
       }
       multi.exec(err => {
         if (err) { throw new Error(`Error creating cards before testing: ${err}`) }
@@ -183,6 +200,7 @@ describe('cards', () => {
   it('should modify card on /api/v1/cards/<code> PUT', done => {
     testCard.privilege = 3
     testCard.comment = 'mocha test card modified'
+    testCard.disposable = true
     chai.request(server).put(`/api/v1/cards/${testCard.code}`).send(testCard).end((err, res) => {
       should.not.exist(err)
       should.exist(res)

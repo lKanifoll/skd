@@ -17,6 +17,8 @@ class CardAdd {
     this.point_ = null
     this.listening_ = false
     this.defaultPrivilege_ = 1
+    this.defaultDisposable_ = false
+    this.defaultExpire_ = DateTime.local().plus({ years: 5 })
     this.defaultComment_ = `Добавлена ${Auth.login} ${DateTime.local().toFormat('dd.MM.yyyy')}`
 
     this.onAccess_ = data => {
@@ -99,13 +101,13 @@ class CardAdd {
     }, [
       m('.col-auto', [
         manual ?
-        m('button.btn.btn-outline-success.mr-2.my-1', { type: 'submit' }, m('i.fa.fa-plus')) :
-        m('button.btn.btn-outline-danger.mr-2.my-1', { type: 'button', onclick: () => this.onRemoveCard(card) }, m('i.fa.fa-times')),
+        m('button.btn.btn-outline-success.mr-1.my-1', { type: 'submit' }, m('i.fa.fa-plus')) :
+        m('button.btn.btn-outline-danger.mr-1.my-1', { type: 'button', onclick: () => this.onRemoveCard(card) }, m('i.fa.fa-times')),
       ]),
 
       // Card code
-      m('.col-md-2', [
-        m('input.form-control.mr-2.my-1#card_code_' + id, {
+      m('.col-md-3', [
+        m('input.form-control.mr-1.my-1#card_code_' + id, {
           type: 'text',
           placeholder: 'Код карты',
           value: card.code,
@@ -122,8 +124,8 @@ class CardAdd {
       ]),
 
       // Card privilege
-      m('.col-md-2', [
-        m('input.form-control.mr-2.my-1#card_privilege_' + id, {
+      m('.col-md-1', [
+        m('input.form-control.mr-1.my-1#card_privilege_' + id, {
           type: 'text',
           placeholder: 'Уровень привилегий',
           value: card.privilege,
@@ -135,9 +137,25 @@ class CardAdd {
         m('.invalid-feedback', `Введите число`),
       ]),
 
+      m('.col-auto', [
+        m('select.custom-select.mr-1.my-1#card_disposable_' + id, {
+          value: card.disposable_,
+          oninput: m.withAttr('value', value => card.disposable_ = value === 'true')
+        }, [
+          m('option', { value: 'false', selected: card.disposable_ }, 'Многоразовая'),
+          m('option', { value: 'true', selected: card.disposable_ }, 'Одноразовая')
+        ])
+      ]),
+
+      m('.col-md-2.mr-1.my-1', [
+        m('input.form-control', {
+          type: 'text'
+        })
+      ]),
+
       // Card comment
-      m('.col-md-7', [
-        m('input.form-control.mr-2.my-1#card_comment_' + id, {
+      m('.flex-grow-1', [
+        m('input.form-control.mr-1.my-1#card_comment_' + id, {
           type: 'text',
           placeholder: 'Описание',
           value: card.comment,

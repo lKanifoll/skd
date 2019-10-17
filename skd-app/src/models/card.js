@@ -20,10 +20,12 @@ class CardModel {
   /**
    * @typedef CardModel.CardParameters
    * @type {object}
-   * @property {string} code      - card code
-   * @property {number} privilege - card access privilege
-   * @property {string} comment   - card description string
-   * @property {string} user_uuid - card user
+   * @property {string} code        - card code
+   * @property {number} privilege   - card access privilege
+   * @property {boolean} disposable - disposable card flag
+   * @property {number} expire      - card expiration timestamp
+   * @property {string} [comment]   - card description string
+   * @property {string} user_uuid   - card user
    */
 
    /**
@@ -131,11 +133,15 @@ class CardModel {
     if (data) {
       this.code_ = data.code
       this.privilege_ = data.privilege
+      this.disposable_ = data.disposable
+      this.expire_ = data.expire
       this.comment_ = data.comment
       this.userUuid_ = data.user_uuid
     } else {
       this.code_ = null
       this.privilege_ = null
+      this.disposable_ = false
+      this.expire = 0
       this.comment_ = ''
       this.userUuid_ = ''
     }
@@ -193,6 +199,8 @@ class CardModel {
     return {
       code: this.code_,
       privilege: this.privilege_,
+      disposable: this.disposable_,
+      expire: this.expire_,
       comment: this.comment_,
       user_uuid: this.userUuid_
     }
