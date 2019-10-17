@@ -65,6 +65,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
         m(DropdownInput, {
           values: this.zonesDir_,
           current_value: this.side_a_zone_,
+          accept_new_values: true,
           on_input_cb: value => {
             this.side_a_zone_ = value
             this.point_.side_a_terra = `${value}:${this.side_a_floor_}:${this.side_a_building_}`
@@ -87,6 +88,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
         m(DropdownInput, {
           values: this.buildingsDir_,
           current_value: this.side_a_building_,
+          accept_new_values: true,
           on_input_cb: value => {
             this.side_a_building_ = value
             this.point_.side_a_terra = `${this.side_a_zone_}:${this.side_a_floor_}:${value}`
@@ -215,6 +217,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
         m(DropdownInput, {
           values: this.zonesDir_,
           current_value: this.side_b_zone_,
+          accept_new_values: true,
           on_input_cb: value => {
             this.side_b_zone_ = value
             this.point_.side_b_terra = `${value}:${this.side_b_floor_}:${this.side_b_building_}`
@@ -237,6 +240,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
         m(DropdownInput, {
           values: this.buildingsDir_,
           current_value: this.side_b_building_,
+          accept_new_values: true,
           on_input_cb: value => {
             this.side_b_building_ = value
             this.point_.side_b_terra = `${this.side_b_zone_}:${this.side_b_floor_}:${value}`
