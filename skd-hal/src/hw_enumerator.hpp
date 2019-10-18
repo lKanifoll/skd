@@ -26,7 +26,7 @@
 #include <cstring>
 
 //-------------------------------------------------------------------------------------------------
-class DevicePollEnumerator
+class DeviceEnumerator
 {
 public:
   struct Device
@@ -45,14 +45,14 @@ public:
   };
 
 public:
-  DevicePollEnumerator()
+  DeviceEnumerator()
   {
     Mqtt.subscribe(nullptr, CommandsTopic.c_str());
     Mqtt.OnMessageCallback =
-        std::bind(&DevicePollEnumerator::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
-    Mqtt.OnConnectCallback = std::bind(&DevicePollEnumerator::MqttOnConnectCallback, this);
+        std::bind(&DeviceEnumerator::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
+    Mqtt.OnConnectCallback = std::bind(&DeviceEnumerator::MqttOnConnectCallback, this);
   };
-  virtual ~DevicePollEnumerator()
+  virtual ~DeviceEnumerator()
   {
     Mqtt.unsubscribe(nullptr, CommandsTopic.c_str());
     Mqtt.OnMessageCallback = 0;
@@ -204,6 +204,64 @@ public:
     return DeviceList.front();
   };
 
+  template <typename __cb> void ForEach(__cb cb)
+  {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    for (const auto& x : DeviceList)
+    {
+      cb(x);
+    }
+  }
+
+protected:
+  void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
+  {
+    Message(ml::trace, ">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
+    if (topic == CommandsTopic)
+    {
+      try
+      {
+        std::string type = message["type"].asString();
+        if (type == "RELOAD HAL DEVICE LIST")
+        {
+          this->Init();
+        }
+      }
+      catch (std::exception& e)
+      {
+        Message(ml::error, "Error: %s\n", e.what());
+      }
+    }
+  }
+
+  void MqttOnConnectCallback()
+  {
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+  }
+
+protected:
+  bool InitListFlag = false;
+  std::list<Device> DeviceList;
+  mutable std::mutex DeviceListMutex;
+
+private:
+  DeviceEnumerator(DeviceEnumerator&&) = delete;
+  DeviceEnumerator(const DeviceEnumerator&) = delete;
+  DeviceEnumerator& operator=(DeviceEnumerator&&) = delete;
+  DeviceEnumerator& operator=(const DeviceEnumerator&) = delete;
+
+private:
+  Mqtt::Client Mqtt{Osdp::GetUuid(), true};
+  std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
+};
+
+//-------------------------------------------------------------------------------------------------
+class DevicePollEnumerator : public DeviceEnumerator
+{
+public:
+  DevicePollEnumerator() = default;
+  ~DevicePollEnumerator() = default;
+
   Osdp::Packet GetNextPollPacket()
   {
     if (InitListFlag)
@@ -241,56 +299,11 @@ public:
     return packet;
   };
 
-  template <typename __cb> void ForEach(__cb cb)
-  {
-    std::lock_guard<std::mutex> lk(DeviceListMutex);
-    for (const auto& x : DeviceList)
-    {
-      cb(x);
-    }
-  }
-
-protected:
-  void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
-  {
-    Message(ml::trace, ">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
-    if (topic == CommandsTopic)
-    {
-      try
-      {
-        std::string type = message["type"].asString();
-        if (type == "RELOAD HAL DEVICE LIST")
-        {
-          this->Init();
-        }
-      }
-      catch (std::exception& e)
-      {
-        Message(ml::error, "Error: %s\n", e.what());
-      }
-    }
-  }
-
-  void MqttOnConnectCallback()
-  {
-    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
-  }
-
 private:
   DevicePollEnumerator(DevicePollEnumerator&&) = delete;
   DevicePollEnumerator(const DevicePollEnumerator&) = delete;
   DevicePollEnumerator& operator=(DevicePollEnumerator&&) = delete;
   DevicePollEnumerator& operator=(const DevicePollEnumerator&) = delete;
-
-private:
-  std::list<Device> DeviceList;
-  mutable std::mutex DeviceListMutex;
-
-  bool InitListFlag = false;
-
-  Mqtt::Client Mqtt{Osdp::GetUuid(), true};
-
-  std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
 };
 
 //-------------------------------------------------------------------------------------------------

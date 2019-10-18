@@ -359,7 +359,7 @@ protected:
       }
     };
 
-    DeviceEnum.ForEach([&](const DevicePollEnumerator::Device& device) {
+    DeviceEnum.ForEach([&](const DeviceEnumerator::Device& device) {
       if (-1 != address && device.Addr != address)
         return;
 
@@ -616,7 +616,7 @@ private:
   Base& operator=(Base&&) = delete;
   Base& operator=(const Base&) = delete;
 
-  DevicePollEnumerator DeviceEnum;
+  DeviceEnumerator DeviceEnum;
 };
 
 //-------------------------------------------------------------------------------------------------

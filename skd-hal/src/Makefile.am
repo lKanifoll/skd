@@ -13,6 +13,7 @@ skd_hal_SOURCES = \
   serial_port.hpp \
   osdp_link.hpp \
   osdp_transport.hpp \
+  osdp_io_statistics.hpp \
   osdp_command.hpp \
   osdp_application.hpp \
   osdp_service.hpp \

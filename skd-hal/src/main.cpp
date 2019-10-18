@@ -11,6 +11,7 @@
 #include "hw_enumerator.hpp"
 #include "osdp_application.hpp"
 #include "osdp_command.hpp"
+#include "osdp_io_statistics.hpp"
 #include "osdp_link.hpp"
 #include "osdp_service.hpp"
 #include "osdp_transport.hpp"
@@ -85,9 +86,13 @@ int main(int argc, char** argv)
   Osdp::BindInput(OsdpLinkLayerReader, OsdpTransportLayer);
   Osdp::BindOutput(OsdpTransportLayer, OsdpLinkLayerWriter);
 
+  Osdp::IoStatistics::Common OsdpIoStatisticsLayer;
+  Osdp::BindInput(OsdpTransportLayer, OsdpIoStatisticsLayer);
+  Osdp::BindOutput(OsdpIoStatisticsLayer, OsdpTransportLayer);
+
   Osdp::Command::Common OsdpCommandLayer;
-  Osdp::BindInput(OsdpTransportLayer, OsdpCommandLayer);
-  Osdp::BindOutput(OsdpCommandLayer, OsdpTransportLayer);
+  Osdp::BindInput(OsdpIoStatisticsLayer, OsdpCommandLayer);
+  Osdp::BindOutput(OsdpCommandLayer, OsdpIoStatisticsLayer);
 
   Osdp::Application::Common OsdpApplicationLayer;
   Osdp::BindInput(OsdpCommandLayer, OsdpApplicationLayer);
