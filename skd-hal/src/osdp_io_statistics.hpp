@@ -75,7 +75,7 @@ protected:
     Json::Value JsonArray = Json::Value(Json::arrayValue);
 
     DeviceEnum.ForEach([&](const DeviceEnumerator::Device& device) {
-      if (device.Addr < SizeofCountersArray)
+      if (device.Addr > 0 && device.Addr < SizeofCountersArray)
       {
         Json::Value elem;
         elem["device_addr"] = MakeDeviceAddressString(device.Addr);

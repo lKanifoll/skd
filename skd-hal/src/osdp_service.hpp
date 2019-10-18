@@ -574,7 +574,7 @@ protected:
         else if (type == "OSDP-device")
         {
           int addr = GetDeviceAddressByString(message["address"].asString());
-          if (addr < 0)
+          if (addr <= 0)
           {
             return;
           }
