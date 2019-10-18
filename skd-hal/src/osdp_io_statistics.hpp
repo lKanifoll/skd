@@ -29,6 +29,8 @@ public:
     Mqtt.OnMessageCallback =
         std::bind(&Base::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
     Mqtt.OnConnectCallback = std::bind(&Base::MqttOnConnectCallback, this);
+
+    DeviceEnum.Init();
   };
   virtual ~Base()
   {
@@ -145,7 +147,8 @@ public:
 
   void ParseData(Packet&& packet)
   {
-    IncRxCounter(packet.Header().ADDR);
+    if (packet)
+      IncRxCounter(packet.Header().ADDR);
     if (ExternalParserCallback)
       ExternalParserCallback(std::move(packet));
   }
