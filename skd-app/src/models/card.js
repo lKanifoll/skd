@@ -10,6 +10,7 @@ import m from 'mithril'
 import AuthService from '../services/auth'
 import Util from '../util'
 import validator from 'validator'
+import { DateTime } from 'luxon'
 
 /**
  * @class CardModel implementes access card
@@ -141,7 +142,7 @@ class CardModel {
       this.code_ = null
       this.privilege_ = null
       this.disposable_ = false
-      this.expire = 0
+      this.expire = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
       this.comment_ = ''
       this.userUuid_ = ''
     }
@@ -151,6 +152,10 @@ class CardModel {
   get code() { return this.code_ }
   /** @type {number} */
   get privilege() { return this.privilege_ }
+  /** @type {boolean} */
+  get disposable() { return this.disposable_ }
+  /** @type {number} */
+  get expire() { return this.expire_ }
   /** @type {string} */
   get comment() { return this.comment_ }
   /** @type {string} */
@@ -166,7 +171,6 @@ class CardModel {
   }
   /** @type {boolean} */
   get deleted() { return this.deleted_ }
-
   /** @type {string} */
   set user_uuid(value) { this.userUuid_ = value }
   /** @type {number} */
@@ -179,6 +183,14 @@ class CardModel {
     const privilege = parseInt(value, 10)
     if (Number.isNaN(privilege)) { this.privilege_ = null }
     else { this.privilege_ = privilege }
+  }
+  /** @type {boolean} */
+  set disposable(value) { this.disposable_ = !!value }
+  /** @type {number} */
+  set expire(value) {
+    const expire = parseInt(value, 10)
+    if (Number.isNaN(expire)) { this.expire_ = null }
+    else { this.expire_ = expire }
   }
   /** @type {string} */
   set comment(value) { this.comment_ = value }

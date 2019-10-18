@@ -74,9 +74,10 @@ export default class PhotoPicker {
   }
 
   oncreate() {
-    this.setupWebcam()
     if (this.photo_ !== null) {
       this.showPhoto(this.photo_)
+    } else {
+      this.setupWebcam()      
     }
     this.removed_ = false
   }
