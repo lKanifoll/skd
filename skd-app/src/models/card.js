@@ -135,7 +135,7 @@ class CardModel {
       this.code_ = data.code
       this.privilege_ = data.privilege
       this.disposable_ = data.disposable
-      this.expire_ = data.expire
+      this.expire_ = data.expire || DateTime.local().minus({ years: 1, days: 1, months: 1 }).endOf('day').toMillis()
       this.comment_ = data.comment
       this.userUuid_ = data.user_uuid
     } else {
@@ -171,6 +171,10 @@ class CardModel {
   }
   /** @type {boolean} */
   get deleted() { return this.deleted_ }
+  /** @type {string} */
+  get expire_string() { return DateTime.fromMillis(this.expire).toFormat('до dd.MM.yyyy') }
+
+
   /** @type {string} */
   set user_uuid(value) { this.userUuid_ = value }
   /** @type {number} */

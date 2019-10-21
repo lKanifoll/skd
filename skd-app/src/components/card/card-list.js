@@ -5,7 +5,6 @@ import CardModel from '../../models/card'
 import StaffModel from '../../models/staff'
 import Status from '../status'
 
-const theads = ['Код', 'Уровень', 'Пользователь', 'Описание', '']
 const MAX_PAGES = 7
 
 class CardList {
@@ -382,7 +381,9 @@ class CardList {
       m('table.table.table-hover.table-sm', { onwheel: event => { event.preventDefault(); this.onTableScroll(event) } }, [
         m('thead', { class: 'thead-dark' }, m('tr', [
           m('th.text-right', '#'),
-          theads.map((thead, idx) => { return m('th', { key: `thead#${idx}` }, thead) })
+          ['Код', 'Уровень', 'Тип', 'Время действия', 'Пользователь', 'Описание', ''].map((thead, idx) => {
+            return m('th', { key: `thead#${idx}` }, thead)
+          })
         ])),
         m('tbody', [
           this.cards_.map((card, idx) => {
@@ -396,6 +397,8 @@ class CardList {
               m('td.align-middle.text-right', `${this.startIdx_ + idx}`),
               m('td.align-middle', m(`a[href=/card/${card.code}]`, { oncreate: m.route.link }, card.code)),
               m('td.align-middle', `${card.privilege}`),
+              m('td.align-middle', card.disposable ? 'Одноразовая' : 'Многоразовая'),
+              m('td.align-middle', { class: card.expire < Date.now() ? 'text-danger' : '' }, card.expire_string),
               user,
               m('td.align-middle', `${card.comment}`),
               m('td.align-middle', m('button.btn.btn-outline-danger.btn-sm', {

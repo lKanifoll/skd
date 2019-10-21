@@ -9,18 +9,29 @@ export default class TimeIntervalPicker {
     this.months_ = 0
     this.days_ = 1
     this.onInputCb_ = () => {}
+    this.expire_ = Date.now()
   }
 
   oninit(vnode) {
-    const int = vnode.attrs.interval
-    this.interval_ = (int && int.isValid) ? int.set({ end: int.end.endOf('day') }) : Interval.after(DateTime.local().endOf('day'), { years: 5 })
+    const now = Date.now()
+    const expire = vnode.attrs.expire || now
+    this.expire_ = expire
+    const dt = DateTime.fromMillis(expire).endOf('day')
+    const int = expire < now ?
+      Interval.fromDateTimes(dt.minus({ hours: 1 }), dt) :
+      Interval.fromDateTimes(DateTime.local().endOf('day'), dt)
+
+    this.interval_ = int.isValid ? int : Interval.after(DateTime.local().endOf('day'), { years: 5 })
     this.onInputCb_ = vnode.attrs.on_input_cb || (() => {})
 
     this.calculateUnits()
   }
 
   onupdate(vnode) {
-    this.oninit(vnode)
+    if (vnode.attrs.expire !== this.expire_) {
+      this.oninit(vnode)
+      m.redraw()
+    }
   }
 
   calculateUnits() {
@@ -36,13 +47,21 @@ export default class TimeIntervalPicker {
   }
 
   onInc(unit) {
+    const dt = DateTime.local().endOf('day')
+    if (this.interval_.end < dt) {
+      this.interval_ = Interval.fromDateTimes(DateTime.local(), dt)
+      this.days_ = 0
+      if (unit === 'days') { return this.onInputCb_(this.interval_.end).toMillis() }
+    }
+
     ++this[unit + '_']
 
     const arg = {}
     arg[unit] = 1
 
     this.interval_ = this.interval_.set({ end: this.interval_.end.plus(arg).endOf('day') })
-    this.onInputCb_(this.interval_)
+    this.expire_ = this.interval_.end.toMillis()
+    this.onInputCb_(this.expire_)
     this.calculateUnits()
   }
 
@@ -54,7 +73,8 @@ export default class TimeIntervalPicker {
       arg[unit] = 1
 
       this.interval_ = this.interval_.set({ end: this.interval_.end.minus(arg).endOf('day') })
-      this.onInputCb_(this.interval_)
+      this.expire_ = this.interval_.end.toMillis()
+      this.onInputCb_(this.expire_)
       this.calculateUnits()
     }
   }
@@ -65,6 +85,7 @@ export default class TimeIntervalPicker {
         type: 'text',
         'data-toggle': 'dropdown',
         readonly: true,
+        class: this.interval_.end < DateTime.local() ? 'text-danger' : '',
         value: 'До ' + this.interval_.end.setLocale('ru').toLocaleString({ day: 'numeric', month: 'long', year: 'numeric' })
       }),
       m('.dropdown-menu.p-2', { onclick: event => event.stopPropagation() }, [
@@ -72,7 +93,7 @@ export default class TimeIntervalPicker {
           m('tbody', [
 
             // Years
-            m('tr', { onwheel: event => event.deltaY > 0 ? this.onInc('years') : this.onDec('years') }, [
+            m('tr', { onwheel: event => event.deltaY < 0 ? this.onInc('years') : this.onDec('years') }, [
               m('td.align-middle.text-left', 'Лет'),
               m('td.align-middle.text-center', [
                 m('button.btn.btn-link.text-dark', {
@@ -88,7 +109,7 @@ export default class TimeIntervalPicker {
             ]),
 
             // Months
-            m('tr', { onwheel: event => event.deltaY > 0 ? this.onInc('months') : this.onDec('months') }, [
+            m('tr', { onwheel: event => event.deltaY < 0 ? this.onInc('months') : this.onDec('months') }, [
               m('td.align-middle.text-left', 'Месяцев'),
               m('td.align-middle.text-center', [
                 m('button.btn.btn-link.text-dark', {
@@ -104,22 +125,23 @@ export default class TimeIntervalPicker {
             ]),
 
             // Days
-            m('tr', { onwheel: event => event.deltaY > 0 ? this.onInc('days') : this.onDec('days') }, [
+            m('tr', { onwheel: event => event.deltaY < 0 ? this.onInc('days') : this.onDec('days') }, [
               m('td.align-middle.text-left', 'Дней'),
               m('td.align-middle.text-center', [
                 m('button.btn.btn-link.text-dark', {
                   type: 'button',
                   onclick: () => this.onDec('days'),
                 }, m('i.fa.fa-caret-left')),
-                m('span', this.days_ + 1),
+                m('span', this.interval_.end < DateTime.local() ? 0 : this.days_ + 1),
                 m('button.btn.btn-link.text-dark', {
                   type: 'button',
                   onclick: () => this.onInc('days'),
                 }, m('i.fa.fa-caret-right')),
               ])
             ])
-          ])
-        ])
+          ]) // tbody
+        ]) // table
+
       ])
     ])
   }

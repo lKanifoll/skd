@@ -7,13 +7,15 @@ required:
 properties:
   code:
     type: string
+    minLength: 1
+    pattern: '^[1-9]\d*$'
   privilege:
     type: integer
   disposable:
     type: boolean
   expire:
     type: integer
-    description: Card expiration timestamp
+    description: Card expiration timestamp in milliseconds
   user_uuid:
     type: string
   comment:

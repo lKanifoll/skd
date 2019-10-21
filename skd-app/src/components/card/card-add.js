@@ -6,8 +6,8 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import Status from '../status'
 import sse from '../../services/sse-listener'
 import Auth from '../../services/auth'
-import { DateTime, Interval } from 'luxon'
-import TimeIntervalPicker from '../date-time/time-interval-picker'
+import { DateTime } from 'luxon'
+import ExpireTimePicker from '../date-time/expire-time-picker'
 
 class CardAdd {
   constructor() {
@@ -120,8 +120,9 @@ class CardAdd {
             value: card.code,
             readonly: manual ? false: true,
             oninput: event => {
-              card.code = event.target.value
-              if (manual && this.newCards_.find(item => item.code == event.target.value)) {
+              const value = event.target.value.replace(/^0+/, '')
+              card.code = value
+              if (manual && this.newCards_.find(item => item.code == value)) {
                 event.target.classList.add('is-invalid')
               } else {
                 event.target.classList.remove('is-invalid')
@@ -147,21 +148,22 @@ class CardAdd {
 
         // Disposable
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип карты')),
+          m('.input-group-prepend', m('span.input-group-text', 'Тип')),
           m('select.custom-select#card_disposable_' + id, {
-            value: card.disposable_,
-            oninput: m.withAttr('value', value => card.disposable_ = value === 'true')
+            value: card.disposable,
+            oninput: m.withAttr('value', value => card.disposable = value === 'true')
           }, [
-            m('option', { value: 'false', selected: card.disposable_ }, 'Многоразовая'),
-            m('option', { value: 'true', selected: card.disposable_ }, 'Одноразовая')
+            m('option', { value: 'false', selected: card.disposable }, 'Многоразовая'),
+            m('option', { value: 'true', selected: card.disposable }, 'Одноразовая')
           ])
         ]),
 
+        // Expire
         m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Время действия')),
-          m(TimeIntervalPicker, {
-            interval: Interval.fromDateTimes(DateTime.local(), DateTime.fromMillis(card.expire)),
-            on_input_cb: int => card.expire = int.end.toMillis()
+          m(ExpireTimePicker, {
+            expire: card.expire,
+            on_input_cb: expire => card.expire = expire
           })
         ]),
 
@@ -255,10 +257,10 @@ class CardAdd {
 
         m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Время действия')),
-          m(TimeIntervalPicker, {
-            interval: Interval.fromDateTimes(DateTime.local(), DateTime.fromMillis(this.defaultExpire_)),
-            on_input_cb: int => {
-              this.defaultExpire_ = int.end.toMillis()
+          m(ExpireTimePicker, {
+            expire: this.defaultExpire_,
+            on_input_cb: expire => {
+              this.defaultExpire_ = expire
               this.manualCard_.expire = this.defaultExpire_
             }
           })
