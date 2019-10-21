@@ -18,6 +18,7 @@ local exists = redis.call('exists', cardKey) == 1
 if not replica and not exists then return nil end
 
 local params = cjson.decode(ARGV[1])
+if params.disposable then params.disposable = '1' else params.disposable = '' end
 
 -- On replication, check which revision to take
 local rev_id = tonumber(redis.call('hget', cardKey, 'rev_id'))

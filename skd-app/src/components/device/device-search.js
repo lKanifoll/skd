@@ -16,9 +16,9 @@ export default class DeviceSearch {
     this.search_ = true
     this.useIf1_ = true
     this.useIf2_ = true
-    this.startBaud1_ = bauds[0]
+    this.startBaud1_ = bauds[bauds.length - 1]
     this.stopBaud1_ = bauds[bauds.length - 1]
-    this.startBaud2_ = bauds[0]
+    this.startBaud2_ = bauds[bauds.length - 1]
     this.stopBaud2_ = bauds[bauds.length - 1]
 
     this.if1_ = {

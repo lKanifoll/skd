@@ -10,6 +10,7 @@ import m from 'mithril'
 import AuthService from '../services/auth'
 import Util from '../util'
 import validator from 'validator'
+import { DateTime } from 'luxon'
 
 /**
  * @class CardModel implementes access card
@@ -20,10 +21,12 @@ class CardModel {
   /**
    * @typedef CardModel.CardParameters
    * @type {object}
-   * @property {string} code      - card code
-   * @property {number} privilege - card access privilege
-   * @property {string} comment   - card description string
-   * @property {string} user_uuid - card user
+   * @property {string} code        - card code
+   * @property {number} privilege   - card access privilege
+   * @property {boolean} disposable - disposable card flag
+   * @property {number} expire      - card expiration timestamp
+   * @property {string} [comment]   - card description string
+   * @property {string} user_uuid   - card user
    */
 
    /**
@@ -131,11 +134,15 @@ class CardModel {
     if (data) {
       this.code_ = data.code
       this.privilege_ = data.privilege
+      this.disposable_ = data.disposable
+      this.expire_ = data.expire || DateTime.local().minus({ years: 1, days: 1, months: 1 }).endOf('day').toMillis()
       this.comment_ = data.comment
       this.userUuid_ = data.user_uuid
     } else {
       this.code_ = null
       this.privilege_ = null
+      this.disposable_ = false
+      this.expire = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
       this.comment_ = ''
       this.userUuid_ = ''
     }
@@ -145,6 +152,10 @@ class CardModel {
   get code() { return this.code_ }
   /** @type {number} */
   get privilege() { return this.privilege_ }
+  /** @type {boolean} */
+  get disposable() { return this.disposable_ }
+  /** @type {number} */
+  get expire() { return this.expire_ }
   /** @type {string} */
   get comment() { return this.comment_ }
   /** @type {string} */
@@ -160,6 +171,9 @@ class CardModel {
   }
   /** @type {boolean} */
   get deleted() { return this.deleted_ }
+  /** @type {string} */
+  get expire_string() { return DateTime.fromMillis(this.expire).toFormat('до dd.MM.yyyy') }
+
 
   /** @type {string} */
   set user_uuid(value) { this.userUuid_ = value }
@@ -173,6 +187,14 @@ class CardModel {
     const privilege = parseInt(value, 10)
     if (Number.isNaN(privilege)) { this.privilege_ = null }
     else { this.privilege_ = privilege }
+  }
+  /** @type {boolean} */
+  set disposable(value) { this.disposable_ = !!value }
+  /** @type {number} */
+  set expire(value) {
+    const expire = parseInt(value, 10)
+    if (Number.isNaN(expire)) { this.expire_ = null }
+    else { this.expire_ = expire }
   }
   /** @type {string} */
   set comment(value) { this.comment_ = value }
@@ -193,6 +215,8 @@ class CardModel {
     return {
       code: this.code_,
       privilege: this.privilege_,
+      disposable: this.disposable_,
+      expire: this.expire_,
       comment: this.comment_,
       user_uuid: this.userUuid_
     }

@@ -140,6 +140,7 @@ class AccessEventModel {
       case 'NO CARD USER': this.humanType_ = 'доступ запрещён: карта не привязана к пользователю'; break
       case 'UNKNOWN CARD': this.humanType_ = 'доступ запрещён: неизвестная карта'; break
       case 'LOW CARD PRIVILEGE': this.humanType_ = 'доступ запрещён: низкий уровень привилегий карты'; break
+      case 'CARD EXPIRED': this.humanType_ = 'доступ запрещён: время действия карты истекло'; break
       default: this.humanType_ = this.data_.reason
     }
   }

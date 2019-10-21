@@ -4,25 +4,16 @@ import CardModel from '../../models/card'
 import StaffModel from '../../models/staff'
 import ConfirmDialog from '../confirm-dialog'
 import Status from '../status'
+import ExpireTimePicker from '../date-time/expire-time-picker'
 
 export default class CardEdit {
   constructor() {
     this.card_ = new CardModel()
-    this.card_.user_name = ''
-    this.fields_ = [
-      { prop: 'code', name: 'Код', disabled: true, setValue: () => {} },
-      { prop: 'privilege', name: 'Уровень привилегий', disabled: false, setValue: value => { this.card_.privilege = parseInt(value) } },
-      { prop: 'comment', name: 'Описание', disabled: false, setValue: value => { this.card_.comment = value } }
-    ]
     this.deleteDialog_ = null
-
     this.status_ = new Status()
   }
 
-  oncreate() {
-    m.mount(document.getElementById('card_edit_status'), this.status_)
-    document.getElementById('privilege').focus()
-
+  oninit() {
     const code = m.route.param('code')
     CardModel.load(code)
       .then(card => {
@@ -32,83 +23,131 @@ export default class CardEdit {
       })
       .then(employee => {
         if (employee) { this.card_.user_name = m(`a[href=/employee/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name) }
+        m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/card/' + this.card_.code }) }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
   }
 
+  oncreate() {
+    m.mount(document.getElementById('card_edit_status'), this.status_)
+    document.getElementById('card_privilege').focus()
+  }
+
   onSaveCard() {
+    if (this.card_.privilege === null) { return }
+
     this.status_.clear()
+    m.render(document.getElementById('save_btn'), m('.spinner-grow.spinner-grow-sm'))
+
     this.card_.save()
       .then(() => {
-        this.status_.success = 'Данные карты успешно сохранены'
+        m.render(document.getElementById('save_btn'), 'Сохранить')
       })
       .catch(err => {
         this.status_.error = `Ошибка при сохранении данных: ${err.message}`
+        m.render(document.getElementById('save_btn'), 'Сохранить')
       })
   }
 
   onDeleteCard() {
     this.status_.clear()
+    m.render(document.getElementById('delete_btn'), '.spinner-grow.spinner-grow-sm')
+
     this.card_.delete()
       .then(() => {
         m.route.set('/cards')
       })
       .catch(err => {
+        m.render(document.getElementById('delete_btn'), 'Удалить')
         this.status_.error = `Ошибка удаления карты: ${err.message}`
       })
   }
 
   view() {
-    // Input fields
-    const components = this.fields_.map(field => {
-      return m('.input-group.mb-2', [
-        m('.input-group-prepend', m('span.input-group-text', field.name)),
-        m('input#' + field.prop, {
-          type: 'text',
-          class: 'form-control',
-          placeholder: field.name,
-          'aria-label': field.name,
-          'aria-describedby': field.name,
-          disabled: field.disabled,
-          value: this.card_[field.prop],
-          oninput: m.withAttr('value', field.setValue)
-        })
-      ])
-    })
-
-    // User reference
-    if (this.card_.user_uuid) {
-      components.push(m('.input-group', [
-        m('.input-group-prepend', m('span.input-group-text#user', 'Пользователь')),
-        m(`a[href=/employee/${this.card_.user_uuid}]`, {
-          class: 'form-control',
-          'aria-label': 'Пользователь',
-          'aria-describedby': 'Пользователь',
-          oncreate: m.route.link
-        }, this.card_.user_name)
-      ]))
-    }
-
     return m('card_edit', [
       m('#card_edit_status'),
-      m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onSaveCard(); return false } }, [
-        m('h5.card-title', 'Данные карты'),
-        components,
-        m('br'),
-        m('button.btn.btn-outline-dark', { type: 'submit' }, 'Сохранить'),
-        m('button.btn.btn-outline-danger.float-right', { type: 'button', 'data-toggle': 'modal', 'data-target': '#delBtn',
-        onclick: () => {
-          this.deleteDialog_ = m(ConfirmDialog, {
-            id: 'delBtn',
-            question: `Вы действительно хотите удалить карту #${this.card_.code}?`,
-            on_confirm_cb: () => this.onDeleteCard()
-          })
-        } }, 'Удалить' ),
-        this.deleteDialog_
-      ])
+      m('.card.shadow', { style: 'max-width: 640px' }, [
+        m('.card-header', m('h5', this.card_.code)),
+        m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onSaveCard(); return false } }, [
+
+          // Card privilege
+          m('.input-group.mb-1', [
+            m('.input-group-prepend', m('span.input-group-text', 'Уровень привилегий')),
+            m('input.form-control#card_privilege', {
+              type: 'text',
+              value: this.card_.privilege,
+              oninput: event => {
+                this.card_.privilege = event.target.value
+                if (this.card_.privilege !== null) {
+                  event.target.classList.remove('is-invalid')
+                } else {
+                  event.target.classList.add('is-invalid')
+                }
+              }
+            }),
+            m('.invalid-feedback', `Введите число`),
+          ]),
+
+          // Disposable
+          m('.input-group.mb-1', [
+            m('.input-group-prepend', m('span.input-group-text', 'Тип карты')),
+            m('select.custom-select#card_disposable', {
+              value: this.card_.disposable_,
+              oninput: m.withAttr('value', value => this.card_.disposable = value === 'true')
+            }, [
+              m('option', { value: 'false', selected: this.card_.disposable }, 'Многоразовая'),
+              m('option', { value: 'true', selected: this.card_.disposable }, 'Одноразовая')
+            ])
+          ]),
+
+          m('.input-group.mb-1', [
+            m('.input-group-prepend', m('span.input-group-text', 'Время действия')),
+            m(ExpireTimePicker, {
+              expire: this.card_.expire,
+              on_input_cb: expire => this.card_.expire = expire
+            })
+          ]),
+
+          // Comment
+          m('.input-group', { class: this.card_.user_uuid ? 'mb-1' : 'mb-3' }, [
+            m('.input-group-prepend', m('span.input-group-text', 'Описание')),
+            m('input.form-control#card_comment', {
+              type: 'text',
+              value: this.card_.comment,
+              oninput: m.withAttr('value', value => {
+                this.card_.comment = value
+              })
+            })
+          ]),
+
+          this.card_.user_uuid ?
+            m('.input-group.mb-3', [
+              m('.input-group-prepend', m('span.input-group-text#user', 'Пользователь')),
+              m(`a[href=/employee/${this.card_.user_uuid}]`, {
+                class: 'form-control',
+                'aria-label': 'Пользователь',
+                'aria-describedby': 'Пользователь',
+                oncreate: m.route.link
+              }, this.card_.user_name)
+            ]) : null,
+
+          m('button.btn.btn-outline-dark#save_btn', { type: 'submit' }, 'Сохранить'),
+          m('button.btn.btn-outline-danger#delete_btn.float-right', {
+            type: 'button',
+            onclick: () => {
+              this.deleteDialog_ = m(ConfirmDialog, {
+                id: 'delBtn',
+                question: `Вы действительно хотите удалить карту #${this.card_.code}?`,
+                on_confirm_cb: () => this.onDeleteCard()
+              })
+            }
+          }, 'Удалить' ),
+          this.deleteDialog_
+        ]) // card-body
+      ]) // card
     ])
   }
 }

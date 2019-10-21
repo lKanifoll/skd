@@ -3,8 +3,8 @@ import m from 'mithril'
 import ScheduleModel from '../../models/schedule'
 import { DateTime } from 'luxon'
 import Status from '../status'
-import TimePicker from '../time-picker'
-import DatePicker from '../date-picker'
+import TimePicker from '../date-time/time-picker'
+import DatePicker from '../date-time/date-picker'
 import jquery from 'jquery'
 
 const templates = ['5/2', '5/2 + сокращённая пятница', '2/2', '1/3', '']
