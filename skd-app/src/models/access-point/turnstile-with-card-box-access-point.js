@@ -25,9 +25,9 @@ export default class TurnstileWithCardBoxAccessPointModel extends TurnstileAcces
   /** @type {string} */
   set side_a_card_box_reader(value) { this.data_.side_a_card_box_reader = value }
   /** @type {string} */
-  get side_b_card_box_reader(value) { this.data_.side_b_card_box_reader = value }
+  set side_b_card_box_reader(value) { this.data_.side_b_card_box_reader = value }
   /** @type {string} */
-  get side_a_card_box_lock(value) { this.data_.side_a_card_box_lock = value }
+  set side_a_card_box_lock(value) { this.data_.side_a_card_box_lock = value }
   /** @type {string} */
-  get side_b_card_box_lock(value) { this.data_.side_b_card_box_lock = value }
+  set side_b_card_box_lock(value) { this.data_.side_b_card_box_lock = value }
 }

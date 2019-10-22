@@ -6,6 +6,7 @@ import AbstractAccessPointModel from './abstract-access-point'
 import SingleAccessPointModel from './single-access-point'
 import DoubleAccessPointModel from './double-access-point'
 import TurnstileAccessPointModel from './turnstile-access-point'
+import TurnstileWithCardBoxAccessPointModel from './turnstile-with-card-box-access-point'
 
 /**
  * Create new access point model instance depending on it's type
@@ -69,6 +70,7 @@ class AccessPointsFactory {
       case 'single': return new SingleAccessPointModel()
       case 'double': return new DoubleAccessPointModel()
       case 'turnstile': return new TurnstileAccessPointModel()
+      case 'turnstile_with_card_box': return new TurnstileWithCardBoxAccessPointModel()
       default: return new SingleAccessPointModel()
     }
   }
