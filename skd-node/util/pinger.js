@@ -51,7 +51,6 @@ class Pinger {
       if (ping.type !== 'PING') { return log.warn(`Unexpected ping message: ${message}`) }
       if (ping.controller === config.serial) { return } // Skip ourselves
       this.members_[ping.controller] = Date.now()
-      log.verbose(`Got ping from ${ping.controller}`)
     } catch (err) {
       log.error(`Error handling ping command (${message}): ${err.message}`)
     }
