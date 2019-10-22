@@ -291,7 +291,7 @@ class CardModel {
     this.data_.code = this.data_.code
     this.data_.privilege = parseInt(this.data_.privilege, 10)
     this.data_.disposable = !!options.disposable
-    this.data_.expire = parseInt(options.expire, 10)
+    this.data_.expire = options.expire ? parseInt(options.expire, 10) : 0
     if (!this.data_.user_uuid) { this.data_.user_uuid = '' }
     if (!this.data_.comment) { this.data_.comment = '' }
     this.privilegeModified_ = false

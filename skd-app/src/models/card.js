@@ -134,7 +134,7 @@ class CardModel {
     if (data) {
       this.code_ = data.code
       this.privilege_ = data.privilege
-      this.disposable_ = data.disposable
+      this.disposable_ = !!data.disposable
       this.expire_ = data.expire || DateTime.local().minus({ years: 1, days: 1, months: 1 }).endOf('day').toMillis()
       this.comment_ = data.comment
       this.userUuid_ = data.user_uuid

@@ -144,6 +144,9 @@ export default class CardImport {
             if (param.mapping > -1) { card[param.name] = data[param.mapping] }
             else { card[param.name] = param.default }
           })
+
+          const dispMapping = this.params_[2].mapping
+          if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
           if (!card.code) { continue }
           if (card.privilege === null) { card.privilege = this.params_[1].default }
           if (!card.comment) { card.comment = this.params_[2].default }
