@@ -149,7 +149,7 @@ export default class CardImport {
           if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
           if (!card.code) { continue }
           if (card.privilege === null) { card.privilege = this.params_[1].default }
-          if (!card.comment) { card.comment = this.params_[2].default }
+          if (!card.comment) { card.comment = this.params_[4].default }
 
           if (await this.importCard(card)) { ++imported }
           if (card.replaced) { ++replaced }
