@@ -680,6 +680,7 @@ public:
     {
     case RepType::ACK:
     case RepType::RAW:
+    case RepType::KEYPPAD:
     case RepType::PDID:
     case RepType::LSTATR:
     case RepType::ISTATR:

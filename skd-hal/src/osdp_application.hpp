@@ -180,6 +180,52 @@ public:
       }
     }
     break;
+    case RepType::KEYPPAD:
+    {
+      if (Message(ml::info, "[%hhu] Keypad Data Report, Raw Bit Array: ", packet.Header().ADDR))
+        packet.print();
+
+      const uint8_t readerNumber = DATA[0];
+      const uint8_t keyCount = DATA[1];
+      const char* keyData = reinterpret_cast<const char*>(&DATA[2]);
+
+      std::string keyCode;
+      for (int i = 0; i < keyCount; i++)
+      {
+        switch (keyData[i])
+        {
+        case 0x7F:
+          keyCode += "*";
+          break;
+        case 0x0D:
+          keyCode += "#";
+          break;
+        default:
+          keyCode += keyData[i];
+          break;
+        }
+      }
+      Message(ml::debug, "keyCode: %s\n", keyCode.c_str());
+
+      if (!keyCode.empty())
+      {
+        Json::Value newEvent;
+        newEvent["timestamp"] = std::to_string(GetTimestampMs());
+        newEvent["type"] = "KEY PRESSED";
+        newEvent["data"] = keyCode;
+        newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
+        newEvent["subdev_addr"] = "/reader/" + std::to_string(readerNumber);
+        newEvent["subdev_type"] = "reader";
+
+        std::string NewMqttEvent = newEvent.toStyledString();
+        if (NewMqttEvent.size())
+        {
+          Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+        }
+      }
+    }
+    break;
     case RepType::PDID:
     {
       if (Message(ml::info, "[%hhu] Device Identification Report: ", packet.Header().ADDR))
