@@ -15,10 +15,9 @@ required:
   - side_b_lock
   - side_a_open_sensor
   - side_b_open_sensor
-  - side_a_card_box_reader
   - side_b_card_box_reader
-  - side_a_card_box_lock
   - side_b_card_box_lock
+  - side_b_card_box_sensor
 properties:
   uuid:
     type: string
@@ -39,13 +38,11 @@ properties:
     $ref: '#/subdevice'
   side_b_reader:
     $ref: '#/subdevice'
-  side_a_card_box_reader:
-    $ref: '#/subdevice'
   side_b_card_box_reader:
     $ref: '#/subdevice'
-  side_a_card_box_lock:
-    $ref: '#/subdevice'
   side_b_card_box_lock:
+    $ref: '#/subdevice'
+  side_b_card_box_sensor:
     $ref: '#/subdevice'
   side_a_terra:
     type: string

@@ -23,14 +23,14 @@ client.on('connect', () => {
  * @alias Pinger
  */
 class Pinger {
+  #members_ = {}
+  #timer_ = null
+
   /**
    * Create new pinger instance
    */
   constructor() {
-    this.members_ = {}
-    this.timer_ = null
-
-    client.on('message', (_topic, message) => { this.onPing(message) })
+    client.on('message', (_topic, message) => this.onPing(message))
     this.onCheckTimeout()
   }
 
@@ -39,7 +39,7 @@ class Pinger {
    * @param  {string}  serial - controller serial
    * @return {Boolean}        controller availability flag
    */
-  isAvailable(serial) { return serial in this.members_ }
+  isAvailable(serial) { return serial in this.#members_ }
 
   /**
    * Handle ping from other controllers
@@ -50,7 +50,7 @@ class Pinger {
       const ping = JSON.parse(message)
       if (ping.type !== 'PING') { return log.warn(`Unexpected ping message: ${message}`) }
       if (ping.controller === config.serial) { return } // Skip ourselves
-      this.members_[ping.controller] = Date.now()
+      this.#members_[ping.controller] = Date.now()
     } catch (err) {
       log.error(`Error handling ping command (${message}): ${err.message}`)
     }
@@ -71,23 +71,23 @@ class Pinger {
 
     // Check availability
     const now = Date.now()
-    Object.keys(this.members_).forEach(key => {
-      if (now - this.members_[key] > 60000) {
+    Object.keys(this.#members_).forEach(key => {
+      if (now - this.#members_[key] > 60000) {
         log.warn(`No ping from ${key} for too long! Marking as absent!`)
-        delete this.members_[key]
+        delete this.#members_[key]
       }
     })
 
     const interval = 10000 + Math.floor(Math.random()*10000)
-    this.timer_ = setTimeout(() => this.onCheckTimeout(), interval)
+    this.#timer_ = setTimeout(() => this.onCheckTimeout(), interval)
   }
 
   /**
    * Cleanup pinger resources
    */
   release() {
-    clearTimeout(this.timer_)
-    this.timer_ = null
+    clearTimeout(this.#timer_)
+    this.#timer_ = null
   }
 }
 
