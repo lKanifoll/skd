@@ -91,9 +91,11 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
   }
 
   createApb(side) {
+    const other = side === 'side_a' ? 'side_b' : 'side_a'
+
     return m('.input-group.mb-1', [
       m('.input-group-prepend', m('.input-group-text', [
-        'Зональный контроль', m('span.font-weight-bold.ml-1', ` ${this.point_.side_a_terra.split(':', 1)[0]} -> ${this.point_.side_b_terra.split(':', 1)[0]}`)
+        'Зональный контроль', m('span.font-weight-bold.ml-1', ` ${this.point_[side + '_terra'].split(':', 1)[0]} -> ${this.point_[other + '_terra'].split(':', 1)[0]}`)
       ])),
       m('select.custom-select', {
         value: this.point_[side + '_apb'],

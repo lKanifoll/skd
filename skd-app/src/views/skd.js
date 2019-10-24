@@ -6,8 +6,8 @@ import SkdAuthUsers from '../components/skd/skd-auth-users'
 import DeviceList from '../components/device/device-list'
 import SkdControllerSearch from '../components/skd/skd-controller-search'
 import SkdVpn from '../components/skd/skd-vpn'
-import AdminDirectories from '../components/admin/admin-directories'
-import AdminStaffProps from '../components/admin/admin-staff-pops'
+import SkdDirectories from '../components/skd/skd-directories'
+import SkdStaffProps from '../components/skd/skd-staff-pops'
 import AccessPointList from '../components/access-point/access-point-list'
 import AuthService from '../services/auth'
 
@@ -36,11 +36,11 @@ export default class SkdView {
     let path
     switch (m.route.param('submenu')) {
       case 'directories':
-        submenu = m(AdminDirectories)
+        submenu = m(SkdDirectories)
         path = 'directories'
         break
       case 'staff_properties':
-        submenu = m(AdminStaffProps)
+        submenu = m(SkdStaffProps)
         path = 'staff_properties'
         break
       case 'access_points':
@@ -59,7 +59,7 @@ export default class SkdView {
         submenu = m('div', m(SkdVpn), m('br'), m(SkdControllerSearch))
         path = 'cluster'
         break
-      default: submenu = m(AdminDirectories); path = 'directories'
+      default: submenu = m(SkdDirectories); path = 'directories'
     }
 
     return m('admin_view', [

@@ -202,7 +202,8 @@ const testBoxPoint = {
   side_b_open_sensor: '',
   side_b_card_box_reader: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
   side_b_card_box_lock: `${testDevice2.uuid}:${testDevice2.subdevices[4].address}`,
-  side_b_card_box_sensor: `${testDevice2.uuid}:${testDevice2.subdevices[3].address}`
+  side_b_card_box_sensor: `${testDevice2.uuid}:${testDevice2.subdevices[3].address}`,
+  card_box_type: 'returning'
 }
 
 const updateBoxPoint = {
@@ -223,7 +224,8 @@ const updateBoxPoint = {
   side_b_open_sensor: '',
   side_b_card_box_reader: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
   side_b_card_box_lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
-  side_b_card_box_sensor: ''
+  side_b_card_box_sensor: '',
+  card_box_type: 'taking'
 }
 
 function writeDevice(device) {

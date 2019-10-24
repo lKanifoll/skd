@@ -35,7 +35,7 @@ export default class AccessPointList {
     this.tableView_ = true
     this.selectedPoint_ = ''
 
-    this.onClick_ = event => {
+    this.onMouseDown_ = event => {
       if (this.selectedPoint_ && !event.target.closest('[access_points_table]') && !event.target.classList.contains('dropdown-item')) {
         this.selectedPoint_ = ''
         m.redraw()
@@ -50,7 +50,7 @@ export default class AccessPointList {
 
     this.loadDevices()
       .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
         this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
       })
   }
@@ -60,7 +60,7 @@ export default class AccessPointList {
     this.updateZonesAndBuildingsDirs()
     this.loadDevices()
       .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
         this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
       })
   }
@@ -107,7 +107,7 @@ export default class AccessPointList {
     m.mount(document.getElementById('ap_list_status_container'), this.status_)
     document.getElementById('search_by_name_input').focus()
 
-    document.addEventListener('click', this.onClick_)
+    document.addEventListener('mousedown', this.onMouseDown_)
 
     ApExtParams.load()
       .then(params => {
@@ -128,14 +128,14 @@ export default class AccessPointList {
         return this.loadDevices()
       })
       .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/access_points' }) }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
         m.redraw()
       })
   }
 
   onremove() {
-    document.removeEventListener('click', this.onClick_)
+    document.removeEventListener('mousedown', this.onMouseDown_)
   }
 
   getFloorsAndBuildings() {
@@ -186,13 +186,13 @@ export default class AccessPointList {
     if (this.tableView_) { this.selectedPoint_ = this.newPoint_.uuid }
     this.loadDevices()
       .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
         this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
       })
   }
 
   createPointsTable() {
-    return m('.container', [
+    return m('.container-fluid', [
       m('table.table.table-bordered.shadow', { access_points_table: true } ,[
         m('thead', [
           m('tr', [
@@ -210,7 +210,7 @@ export default class AccessPointList {
         m('tbody', { style: 'cursor: pointer' }, [
           this.filteredPoints_.map((point, idx) => {
             if (this.selectedPoint_ === point.uuid) {
-              return m('tr', [
+              return m('tr', { key: point.uuid }, [
                 m(`td#selected_card_${point.uuid}`, {
                   colspan: 9,
                   oncreate: () => { document.getElementById(`selected_card_${point.uuid}`).scrollIntoView({ behavior: 'smooth', block: 'start' }) }
@@ -240,7 +240,7 @@ export default class AccessPointList {
                 event.stopPropagation()
               }
             }, [
-              m('th', { scope: 'row' }, idx + 1),
+              m('th', idx + 1),
               m('td', point.name),
               m('td', point.human_type),
               m('td', point.privilege),
@@ -258,12 +258,12 @@ export default class AccessPointList {
 
           // New access point
           m('tr', {
-            onclick: () => { this.selectedPoint_ = this.newPoint_.uuid; event.stopPropagation() }
+            onclick: () => this.selectedPoint_ = this.newPoint_.uuid
           }, [
             this.selectedPoint_ === this.newPoint_.uuid ?
               m('td#new_point_card', {
                 colspan: 9,
-                oncreate: () => { document.getElementById('new_point_card').scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+                oncreate: () => { document.getElementById('new_point_card').scrollIntoView({ behavior: 'smooth', block: 'start' }) },
               }, m(this.newPoint_.VIEW_CLASS, {
                 on_type_changed: type => { this.newPoint_ = AccessPointsFactory.createNew(type); this.selectedPoint_ = this.newPoint_.uuid },
                 on_created_cb: () => { this.onAccessPointCreated(); m.redraw() },
@@ -285,7 +285,7 @@ export default class AccessPointList {
   createPointsCards() {
     return [
       this.filteredPoints_.map(point => {
-        return m('.mb-4.col-lg-6', [
+        return m('.mb-4.col-lg-6', { key: point.uuid }, [
           m(point.VIEW_CLASS, {
             access_point: point,
             readers: this.readers_,
@@ -322,7 +322,7 @@ export default class AccessPointList {
   }
 
   view() {
-    return m('div', { class: this.tableView_ ? 'container' : 'container-fluid' }, [
+    return m('.container-fluid', [
       m('#ap_list_status_container'),
       m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.shadow', [
         this.tableView_ ?

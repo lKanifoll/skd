@@ -31,6 +31,9 @@ properties:
     $ref: '#/subdevice'
   side_b_card_box_sensor:
     $ref: '#/subdevice'
+  card_box_type:
+    type: string
+    enum: [taking, returning]
   side_a_terra:
     type: string
   side_b_terra:

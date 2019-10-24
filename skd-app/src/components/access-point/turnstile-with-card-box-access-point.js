@@ -8,6 +8,11 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
     this.cardHolderType_ = 'забора'
   }
 
+  oninit(vnode) {
+    super.oninit(vnode)
+    this.cardHolderType_ = this.point_.card_box_type === 'taking' ? 'забора' : 'возврата'
+  }
+
   onReaderInput(side, event) {
     super.onReaderInput(side, event)
     const value = event.target.value
@@ -22,7 +27,7 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
 
   onOpenSensorInput(side, event) {
     super.onOpenSensorInput(side, event)
-
+    const value = event.target.value
     if (value && this.point_.side_b_card_box_sensor === value) { this.point_.side_b_card_box_sensor = '' }
   }
 
@@ -38,7 +43,7 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
     }
   }
 
-  onCardBoxLockInput(event) {
+  onCardBoxRelayInput(event) {
     const value = event.target.value
     event.target.classList.remove('is-invalid')
 
@@ -48,6 +53,36 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
       if (this.point_.side_a_lock === value) { this.point_.side_a_lock = '' }
       else if (this.point_.side_b_lock === value) { this.point_.side_b_lock = '' }
     }
+  }
+
+  onCardBoxSensorInput(event) {
+    const value = event.target.value
+    event.target.classList.remove('is-invalid')
+
+    this.point_.side_b_card_box_sensor = value
+    this.setControllerFromDevice(value)
+    if (value) {
+      if (this.point_.side_a_open_sensor === value) { this.point_.side_a_open_sensor = '' }
+      else if (this.point_.side_b_open_sensor === value) { this.point_.side_b_open_sensor = '' }
+    }
+  }
+
+  validate() {
+    let ok = super.validate()
+
+    if (this.point_.side_b_card_box_reader && this.readers_.find(reader => reader.id === this.point_.side_b_card_box_reader) === undefined) {
+      return false
+    }
+
+    if (this.point_.side_b_card_box_lock && this.locks_.find(lock => lock.id === this.point_.side_b_card_box_lock) === undefined) {
+      return false
+    }
+
+    if (this.point_.side_b_card_box_sensor && this.inputs_.find(input => input.id === this.point_.side_b_card_box_sensor) === undefined) {
+      return false
+    }
+
+    return ok
   }
 
   createInputs() {
@@ -79,11 +114,14 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Тип')),
         m('select.custom-select', {
-          value: this.cardHolderType_,
-          oninput: m.withAttr('value', value => this.cardHolderType_ = value)
+          value: this.point_.card_box_type,
+          oninput: m.withAttr('value', value => {
+            this.point_.card_box_type = value
+            this.cardHolderType_ = value === 'taking' ? 'забора' : 'возврата'
+          })
         }, [
-          m('option', { value: 'забора', selected: this.cardHolderType_ === 'забора' }, 'с забором карты'),
-          m('option', { value: 'возврата', selected: this.cardHolderType_ === 'возврата' }, 'с возвратом карты')
+          m('option', { value: 'taking', selected: this.point_.card_box_type === 'taking' }, 'с забором карты'),
+          m('option', { value: 'returning', selected: this.point_.card_box_type === 'returning' }, 'с возвратом карты')
         ])
       ]),
 
@@ -110,15 +148,44 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
       // Relay
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Реле ' + this.cardHolderType_)),
-        m('select.custom-select', [
-
-        ])
+        m('select.custom-select', {
+          id: this.point_.uuid + '_side_b_card_box_lock',
+          class: this.point_.side_b_card_box_lock && this.locks_.find(lock => lock.id === this.point_.side_b_card_box_lock) === undefined ? 'is-invalid' : '',
+          value: this.point_.side_b_card_box_lock,
+          oninput: event => this.onCardBoxRelayInput(event)
+        }, [
+          m('option', { value: '', selected: this.point_.side_b_card_box_lock === '' }, ''),
+          this.locks_.map(lock => {
+            if (this.controller_ && lock.controller !== this.controller_) { return null }
+            return m('option', {
+              key: lock.id,
+              value: lock.id,
+              selected: this.point_.side_b_card_box_lock === lock.id
+            }, lock.description)
+          })
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
       ]),
 
       // Sensor
       m('.input-group', [
         m('.input-group-prepend', m('span.input-group-text', 'Датчик ' + this.cardHolderType_ + ' карты')),
-        m('select.custom-select')
+        m('select.custom-select', {
+          id: this.point_.uuid + '_side_b_card_box_sensor',
+          class: this.point_.side_b_card_box_sensor && this.inputs_.find(input => input.id === this.point_.side_b_card_box_sensor) === undefined ? 'is-invalid' : '',
+          oninput: event => this.onCardBoxSensorInput(event)
+        }, [
+          m('option', { value: '', selected: this.point_.side_b_card_box_sensor === '' }, ''),
+          this.inputs_.map(input => {
+            if (this.controller_ && input.controller !== this.controller_) { return null }
+            return m('option', {
+              key: input.id,
+              value: input.id,
+              selected: this.point_.side_b_card_box_sensor === input.id
+            }, input.description)
+          })
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
       ]),
 
       // Card holder
