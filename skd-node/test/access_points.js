@@ -80,7 +80,13 @@ const testDevice2 = {
       address: '0x4',
       type: 'input',
       access_point: ''
-    }
+    },
+    {
+      name: 'lock 0x5',
+      address: '0x5',
+      type: 'lock',
+      access_point: ''
+    },
  ]
 }
 
@@ -176,6 +182,50 @@ const updateTurnstilePoint = {
   side_b_lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
   side_a_open_sensor: '',
   side_b_open_sensor: ''
+}
+
+const testBoxPoint = {
+  uuid: genUuid(),
+  name: 'Проходная',
+  type: 'turnstile_with_card_box',
+  privilege: 1,
+  remote_button: '',
+  side_a_terra: 'Улица',
+  side_b_terra: '1 этаж',
+  side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
+  side_b_reader: `${testDevice2.uuid}:${testDevice2.subdevices[0].address}`,
+  side_a_apb: true,
+  side_b_apb: false,
+  side_a_lock: `${testDevice1.uuid}:${testDevice1.subdevices[2].address}`,
+  side_b_lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
+  side_a_open_sensor: '',
+  side_b_open_sensor: '',
+  side_b_card_box_reader: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
+  side_b_card_box_lock: `${testDevice2.uuid}:${testDevice2.subdevices[4].address}`,
+  side_b_card_box_sensor: `${testDevice2.uuid}:${testDevice2.subdevices[3].address}`,
+  card_box_type: 'returning'
+}
+
+const updateBoxPoint = {
+  uuid: testBoxPoint.uuid,
+  name: 'Проходная',
+  type: 'turnstile_with_card_box',
+  privilege: 1,
+  remote_button: '',
+  side_a_terra: 'Улица',
+  side_b_terra: '1 этаж',
+  side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
+  side_b_reader: `${testDevice2.uuid}:${testDevice2.subdevices[0].address}`,
+  side_a_apb: true,
+  side_b_apb: false,
+  side_a_lock: `${testDevice2.uuid}:${testDevice2.subdevices[4].address}`,
+  side_b_lock: `${testDevice1.uuid}:${testDevice1.subdevices[2].address}`,
+  side_a_open_sensor: '',
+  side_b_open_sensor: '',
+  side_b_card_box_reader: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
+  side_b_card_box_lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
+  side_b_card_box_sensor: '',
+  card_box_type: 'taking'
 }
 
 function writeDevice(device) {
@@ -411,6 +461,72 @@ describe('access_points', () => {
 
   it('should delete turnstile access point on /api/v1/access_points/<UUID> DELETE', done => {
     chai.request(server).delete(`/api/v1/access_points/${testTurnstilePoint.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  // --------------------------- TURNSTILE WITH CARD BOX ACCESS POINT ---------------------------
+
+  it('sould add new turnstile with card box access point on /api/v1/access_points/turnstile_with_card_box POST', done => {
+    chai.request(server).post('/api/v1/access_points/turnstile_with_card_box').send(testBoxPoint).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(201)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('sould get all access points on /api/v1/access_points GET', done => {
+    chai.request(server).get('/api/v1/access_points').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.deep.equal(testBoxPoint)
+      done()
+    })
+  })
+
+  it('should modify turnstile with card box access point on /api/v1/access_points/turnstile_with_card_box/<UUID> PUT', done => {
+    chai.request(server).put(`/api/v1/access_points/turnstile_with_card_box/${testBoxPoint.uuid}`).send(updateBoxPoint).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get access point on /api/v1/access_points/<UUID> GET', done => {
+    chai.request(server).get(`/api/v1/access_points/${updateBoxPoint.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.deep.equal(updateBoxPoint)
+      done()
+    })
+  })
+
+  it('should delete turnstile with card box access point on /api/v1/access_points/<UUID> DELETE', done => {
+    chai.request(server).delete(`/api/v1/access_points/${testBoxPoint.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

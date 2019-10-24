@@ -5,7 +5,7 @@ import DirectoryEdit from '../directory-edit'
 import LongList from '../long-list'
 import Status from '../status'
 
-export default class AdminDirectories {
+export default class SkdDirectories {
   constructor() {
     this.loadedDirs_ = []
     this.dirs_ = []
@@ -15,7 +15,8 @@ export default class AdminDirectories {
 
   view() {
     return m('admin_directories', [
-      m('nav.navbar.navbar-light.bg-light.shadow', [
+      m('#admin_directories_status'),
+      m('nav.navbar.navbar-light.bg-light.shadow.mb-4', [
         m('.input-group.col-sm-3.my-2', [
           m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
           m('input.form-control#directory_search_input', {
@@ -32,18 +33,17 @@ export default class AdminDirectories {
         ])
       ]),
 
-      m('br'),
-
-      m('#admin_directories_status'),
-
       // Existing directories cards
       m('.card-columns', [
         this.dirs_.map((_dir, idx) => {
-          return m(`#id_dir_${idx}`, { key: `dir_${idx}`}, this.createDirView(idx))
+          return m(`#id_dir_${idx}`, { key: `dir_${idx}` }, this.createDirView(idx))
         }),
+        m(DirectoryEdit, {
+          dir: this.newDir_,
+          dirs: this.dirs_,
+          on_save_cb: () => this.createNewDir()
+        })
       ]),
-
-      m('#directory_edit_form'),
 
       m('br')
     ])
@@ -52,11 +52,6 @@ export default class AdminDirectories {
   oncreate() {
     m.mount(document.getElementById('admin_directories_status'), this.status_)
     document.getElementById('directory_search_input').focus()
-
-    m.render(document.getElementById('directory_edit_form'), m(DirectoryEdit, {
-      dir: this.newDir_,
-      on_save_cb: () => { this.createNewDir() }
-    }))
 
     DirectoryModel.loadAll()
       .then(dirs => {
@@ -76,22 +71,12 @@ export default class AdminDirectories {
       .then(() => {
         this.dirs_.push(this.newDir_)
         this.newDir_ = new DirectoryModel()
-        const e = document.getElementById('directory_edit_form')
-        m.render(e, null)
-        m.render(e, m(DirectoryEdit, {
-          dir: this.newDir_,
-          on_save_cb: () => { this.createNewDir() }
-        }))
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/directories' }) }
 
         this.status_.error = `Не удалось создать справочник: ${err.message}`
         this.newDir_ = new DirectoryModel(this.newDir_.data_)
-        m.render(document.getElementById('directory_edit_form'), m(DirectoryEdit, {
-          dir: this.newDir_,
-          on_save_cb: () => { this.createNewDir() }
-        }))
       })
   }
 
@@ -149,9 +134,7 @@ export default class AdminDirectories {
     const e = document.getElementById(`id_dir_${idx}`)
     m.mount(e, null)
     m.mount(e, {
-      view: () => {
-        return this.createDirView(idx)
-      }
+      view: () => this.createDirView(idx)
     })
   }
 }

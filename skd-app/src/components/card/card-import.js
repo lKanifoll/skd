@@ -201,8 +201,8 @@ export default class CardImport {
           value: this.params_[2].default,
           oninput: m.withAttr('value', value => this.params_[2].default = value === 'true')
         }, [
-          m('option', { value: 'false', selected: this.params_[2].default }, 'Многоразовая'),
-          m('option', { value: 'true', selected: this.params_[2].default }, 'Одноразовая')
+          m('option', { value: 'false', selected: this.params_[2].default }, 'Многократная'),
+          m('option', { value: 'true', selected: this.params_[2].default }, 'Однократная')
         ])
       ]),
 

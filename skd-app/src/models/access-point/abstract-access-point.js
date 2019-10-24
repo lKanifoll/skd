@@ -18,6 +18,7 @@ import AbstractAccessPoint from '../../components/access-point/abstract-access-p
 import SingleAccessPoint from '../../components/access-point/single-access-point'
 import DoubleAccessPoint from '../../components/access-point/double-access-point'
 import TurnstileAccessPoint from '../../components/access-point/turnstile-access-point'
+import TurnstileWithCardBoxAccessPoint from '../../components/access-point/turnstile-with-card-box-access-point'
 
 /**
  * @class AbstractAccessPointModel represents common for any access point type implementation
@@ -37,7 +38,8 @@ class AbstractAccessPointModel {
      return [
        { type: 'double', name: 'Двусторонняя' },
        { type: 'single', name: 'Односторонняя' },
-       { type: 'turnstile', name: 'Турникет' }
+       { type: 'turnstile', name: 'Турникет' },
+       { type: 'turnstile_with_card_box', name: 'Турникет с картоприёмником' }
      ]
    }
 
@@ -103,6 +105,7 @@ class AbstractAccessPointModel {
       case 'single': return SingleAccessPoint
       case 'double': return DoubleAccessPoint
       case 'turnstile': return TurnstileAccessPoint
+      case 'turnstile_with_card_box': return TurnstileWithCardBoxAccessPoint
       default: return AbstractAccessPoint
     }
   }
