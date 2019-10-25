@@ -6,6 +6,7 @@ export default class TurnstileWithCardBoxAccessPointModel extends TurnstileAcces
     super(data)
     if (!data) {
       this.data_.type = 'turnstile_with_card_box'
+      this.human_type_ = 'Турникет с картоприёмником'
       this.data_.side_b_card_box_reader = ''
       this.data_.side_b_card_box_lock = ''
       this.data_.side_b_card_box_sensor = ''

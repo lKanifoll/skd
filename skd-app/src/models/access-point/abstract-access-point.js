@@ -89,7 +89,6 @@ class AbstractAccessPointModel {
       uuid: genUuid(),
       name: '',
       privilege: 1,
-      remote_button: '',
     }
 
     const tn = AbstractAccessPointModel.TYPES_NAMES.find(item => item.type === this.type)
@@ -127,9 +126,6 @@ class AbstractAccessPointModel {
   /** @type {integer} */
   get privilege() { return this.data_.privilege }
 
-  /** @type {string} */
-  get remote_button() { return this.data_.remote_button }
-
   /** @type {number} */
   get floor() { return this.floor_ }
 
@@ -144,9 +140,6 @@ class AbstractAccessPointModel {
 
   /** @type {nubmer} */
   set privilege(value) { this.data_.privilege = value }
-
-  /** @type {string} */
-  set remote_button(value) { this.data_.remote_button = value }
 
   getUsedExtParams(extParams) {
     const used = []

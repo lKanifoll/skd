@@ -130,14 +130,15 @@ class CardList {
 
     this.page_ = page
     await this.loadCards(page)
+    if (this.page_ !== page) { await this.loadCards(this.page_) }
     this.cards_ = this.pages_[this.page_].slice(0)
     this.prev_ = []
     this.next_ = []
-    if (page > 1) {
+    if (this.page_ > 1) {
       await this.loadCards(this.page_ - 1)
       this.prev_ = this.pages_[this.page_ - 1].slice(0)
     }
-    if (page < this.pagesCount_) {
+    if (this.page_ < this.pagesCount_) {
       await this.loadCards(this.page_ + 1)
       this.next_ = this.pages_[this.page_ + 1].slice(0)
     }

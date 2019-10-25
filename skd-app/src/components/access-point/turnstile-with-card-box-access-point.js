@@ -89,23 +89,24 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
     return m('', [
       this.createTypeInput(),
       this.createTextFieldsInputs(),
-      m('.mt-1', this.createRemoteButtonSelect()),
       m('h6.card-title.mt-3', 'Сторона А'),
 
       this.createTerra('side_a'),
+      this.createApb('side_a'),
       this.createReader('side_a'),
       this.createLock('side_a'),
       this.createOpenSensor('side_a'),
+      this.createRemoteButton('side_a'),
 
-      this.createApb('side_a'),
 
       m('h6.card-title.mt-3', 'Сторона B'),
 
       this.createTerra('side_b'),
+      this.createApb('side_b'),
       this.createReader('side_b'),
       this.createLock('side_b'),
       this.createOpenSensor('side_b'),
-      this.createApb('side_b'),
+      this.createRemoteButton('side_b'),
 
       // Card box
       m('.card-title.mt-2', m('span.text-muted', 'Картоприёмник')),

@@ -4,7 +4,6 @@ required:
   - type
   - name
   - privilege
-  - remote_button
   - side_a_reader
   - side_b_reader
   - side_a_terra
@@ -19,6 +18,8 @@ required:
   - side_b_card_box_lock
   - side_b_card_box_sensor
   - card_box_type
+  - side_a_remote_button
+  - side_b_remote_button
 properties:
   uuid:
     type: string
@@ -63,6 +64,10 @@ properties:
   side_a_open_sensor:
     $ref: '#/subdevice'
   side_b_open_sensor:
+    $ref: '#/subdevice'
+  side_a_remote_button:
+    $ref: '#/subdevice'
+  side_b_remote_button:
     $ref: '#/subdevice'
   close_timeout:
     type: integer

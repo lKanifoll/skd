@@ -142,7 +142,7 @@ const updateSinglePoint = {
   privilege: 2,
   terra: '1 этаж',
   remote_button: '',
-  reader: `${testDevice2.uuid}:${testDevice1.subdevices[0].address}`,
+  reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
   button: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
   lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
   open_sensor: ''
@@ -153,7 +153,6 @@ const testTurnstilePoint = {
   name: 'Проходная',
   type: 'turnstile',
   privilege: 1,
-  remote_button: '',
   side_a_terra: 'Улица',
   side_b_terra: '1 этаж',
   side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
@@ -163,7 +162,9 @@ const testTurnstilePoint = {
   side_a_lock: `${testDevice1.uuid}:${testDevice1.subdevices[2].address}`,
   side_b_lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
   side_a_open_sensor: '',
-  side_b_open_sensor: ''
+  side_b_open_sensor: '',
+  side_a_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`,
+  side_b_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`
 }
 
 const updateTurnstilePoint = {
@@ -171,7 +172,6 @@ const updateTurnstilePoint = {
   name: 'Проходная',
   type: 'turnstile',
   privilege: 2,
-  remote_button: '',
   side_a_terra: 'Улица',
   side_b_terra: '1 этаж',
   side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
@@ -181,7 +181,9 @@ const updateTurnstilePoint = {
   side_a_lock: `${testDevice1.uuid}:${testDevice1.subdevices[2].address}`,
   side_b_lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
   side_a_open_sensor: '',
-  side_b_open_sensor: ''
+  side_b_open_sensor: '',
+  side_a_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`,
+  side_b_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`
 }
 
 const testBoxPoint = {
@@ -189,7 +191,6 @@ const testBoxPoint = {
   name: 'Проходная',
   type: 'turnstile_with_card_box',
   privilege: 1,
-  remote_button: '',
   side_a_terra: 'Улица',
   side_b_terra: '1 этаж',
   side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
@@ -203,7 +204,9 @@ const testBoxPoint = {
   side_b_card_box_reader: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
   side_b_card_box_lock: `${testDevice2.uuid}:${testDevice2.subdevices[4].address}`,
   side_b_card_box_sensor: `${testDevice2.uuid}:${testDevice2.subdevices[3].address}`,
-  card_box_type: 'returning'
+  card_box_type: 'returning',
+  side_a_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`,
+  side_b_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`
 }
 
 const updateBoxPoint = {
@@ -211,7 +214,6 @@ const updateBoxPoint = {
   name: 'Проходная',
   type: 'turnstile_with_card_box',
   privilege: 1,
-  remote_button: '',
   side_a_terra: 'Улица',
   side_b_terra: '1 этаж',
   side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
@@ -225,7 +227,9 @@ const updateBoxPoint = {
   side_b_card_box_reader: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
   side_b_card_box_lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
   side_b_card_box_sensor: '',
-  card_box_type: 'taking'
+  card_box_type: 'taking',
+  side_a_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`,
+  side_b_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`
 }
 
 function writeDevice(device) {

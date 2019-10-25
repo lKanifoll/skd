@@ -301,13 +301,12 @@ class StaffModel {
    * @see CardModel
    */
   addCard(card) {
-    if (typeof card === 'number') {
+    if (typeof card === 'string') {
       this.data_.cards.push(card)
-      return
+    } else if (card instanceof CardModel) {
+      this.data_.cards.push(card.code)
+      card.user_uuid = this.uuid
     }
-
-    this.data_.cards.push(card.code)
-    card.user_uuid = this.uuid
   }
 
   /**

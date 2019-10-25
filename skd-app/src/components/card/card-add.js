@@ -319,8 +319,8 @@ class CardAdd {
       ]),
 
       m('.row.mb-4', [
+        m('.col-lg-4.mb-2', this.createCardForm(this.manualCard_)),
         this.newCards_.map(card => m('.col-lg-4.mb-2', { key: card.code }, this.createCardForm(card))),
-        m('.col-lg-4', this.createCardForm(this.manualCard_))
       ])
     ])
   }

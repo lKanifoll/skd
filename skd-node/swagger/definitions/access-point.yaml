@@ -4,7 +4,6 @@ required:
   - type
   - name
   - privilege
-  - remote_button
 properties:
   uuid:
     type: string

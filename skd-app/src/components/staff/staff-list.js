@@ -29,7 +29,7 @@ class StaffList {
     this.prev_ = []
     this.next_ = []
     this.page_ = 1
-    this.pagesCount_ = 1
+    this.pagesCount_ = 0
     this.staffCount_ = 0
     this.loading_ = false
     this.searchCursor_ = 0
@@ -48,6 +48,10 @@ class StaffList {
     const page = sessionStorage.getItem('staff_list_page')
     if (page) { this.page_ = parseInt(page, 10) }
     else { this.page_ = 1 }
+
+    if (Number.isNaN(this.page_) || this.page_ < 1) {
+      this.page_ = 1
+    }
 
     AccessProfileModel.loadAll()
       .then(profiles => {
@@ -140,14 +144,15 @@ class StaffList {
 
     this.page_ = page
     await this.loadStaff(page)
-    this.staff_ = this.pages_[this.page_].slice(0) || []
+    if (this.page_ !== page) { await this.loadStaff(this.page_) }
+    this.staff_ = this.pages_[this.page_].slice(0)
     this.prev_ = []
     this.next_ = []
-    if (page > 1) {
+    if (this.page_ > 1) {
       await this.loadStaff(this.page_ - 1)
       this.prev_ = this.pages_[this.page_ - 1].slice(0)
     }
-    if (page < this.pagesCount_) {
+    if (this.page_ < this.pagesCount_) {
       await this.loadStaff(this.page_ + 1)
       this.next_ = this.pages_[this.page_ + 1].slice(0)
     }
