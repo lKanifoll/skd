@@ -67,8 +67,23 @@ router.get('/', (_req, res) => {
           return
         }
 
-        if (stdout.length) { ret.dhcp = true }
-        res.status(200).json(ret)
+        if (stdout.length) {
+          ret.dhcp = true
+          res.status(200).json(ret)
+          return
+        }
+
+        exec(`ip -4 address show dev ${eth0.name} link`, (err, stdout, stderr) => {
+          if (err) {
+            log.error(`Error getting DHCP link flag: ${err.message}, stderr: ${stderr}`)
+            res.status(500).json({ success: false, message: `Error getting interface DHCP flag` })
+            return
+          }
+
+          if (stdout.length) { ret.dhcp = true }
+          res.status(200).json(ret)
+        }) // exec
+
       }) // exec
     }) // readFile
 
