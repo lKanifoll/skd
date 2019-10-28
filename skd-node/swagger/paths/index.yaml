@@ -32,6 +32,10 @@
   $ref: './access_points-turnstile.yaml'
 /access_points/turnstile/{uuid}:
   $ref: './access_points-turnstile-uuid.yaml'
+/access_points/turnstile_with_card_box:
+  $ref: './access_points-turnstile_with_card_box.yaml'
+/access_points/turnstile_with_card_box/{uuid}:
+  $ref: './access_points-turnstile_with_card_box-uuid.yaml'
 /access_points/ext_parameters:
   $ref: './access_points-ext_parameters.yaml'
 /access_points/{uuid}:

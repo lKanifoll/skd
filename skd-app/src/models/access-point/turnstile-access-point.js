@@ -27,6 +27,8 @@ class TurnstileAccessPoint extends AbstractAccessPoint {
       this.data_.side_b_lock = ''
       this.data_.side_a_open_sensor = ''
       this.data_.side_b_open_sensor = ''
+      this.data_.side_a_remote_button = ''
+      this.data_.side_b_remote_button = ''
     }
 
     this.floor_ = parseFloor(this.side_a_terra) || parseFloor(this.side_b_terra)

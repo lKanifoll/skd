@@ -4,7 +4,6 @@ required:
   - type
   - name
   - privilege
-  - remote_button
 properties:
   uuid:
     type: string
@@ -12,7 +11,7 @@ properties:
     maxLength: 36
   type:
     type: string
-    enum: [single, double, turnstile]
+    enum: [single, double, turnstile, turnstile_with_card_box]
   name:
     type: string
     minLength: 1
@@ -25,6 +24,15 @@ properties:
     $ref: '#/subdevice'
   side_b_reader:
     $ref: '#/subdevice'
+  side_b_card_box_reader:
+    $ref: '#/subdevice'
+  side_b_card_box_lock:
+    $ref: '#/subdevice'
+  side_b_card_box_sensor:
+    $ref: '#/subdevice'
+  card_box_type:
+    type: string
+    enum: [taking, returning]
   side_a_terra:
     type: string
   side_b_terra:

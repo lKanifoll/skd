@@ -17,6 +17,7 @@ if redis.call('exists', cardKey) == 1 then return nil end
 local params = cjson.decode(ARGV[1])
 
 params.user_uuid = ''
+if params.disposable then params.disposable = '1' else params.disposable = '' end
 
 params.rev_id = 0
 local args = {}

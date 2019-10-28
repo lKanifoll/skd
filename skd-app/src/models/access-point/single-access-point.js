@@ -22,6 +22,7 @@ class SingleAccessPointModel extends AbstractAccessPointModel {
       this.data_.lock = ''
       this.data_.open_sensor = ''
       this.data_.terra = ''
+      this.data_.remote_button = ''
     }
 
     this.tags_ = this.terra ? [this.terra] : []
@@ -36,6 +37,8 @@ class SingleAccessPointModel extends AbstractAccessPointModel {
   get reader() { return this.data_.reader }
   /** @type {string} */
   get button() { return this.data_.button }
+  /** @type {string} */
+  get remote_button() { return this.data_.remote_button }
   /** @type {string} */
   get lock() { return this.data_.lock }
   /** @type {string} */
@@ -57,6 +60,8 @@ class SingleAccessPointModel extends AbstractAccessPointModel {
   set lock(value) { this.data_.lock = value }
   /** @type {string} */
   set open_sensor(value) { this.data_.open_sensor = value }
+  /** @type {string} */
+  set remote_button(value) { this.data_.remote_button = value }
 }
 
 export default SingleAccessPointModel

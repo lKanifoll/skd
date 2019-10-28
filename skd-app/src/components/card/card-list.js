@@ -5,7 +5,6 @@ import CardModel from '../../models/card'
 import StaffModel from '../../models/staff'
 import Status from '../status'
 
-const theads = ['Код', 'Уровень', 'Пользователь', 'Описание', '']
 const MAX_PAGES = 7
 
 class CardList {
@@ -131,14 +130,15 @@ class CardList {
 
     this.page_ = page
     await this.loadCards(page)
+    if (this.page_ !== page) { await this.loadCards(this.page_) }
     this.cards_ = this.pages_[this.page_].slice(0)
     this.prev_ = []
     this.next_ = []
-    if (page > 1) {
+    if (this.page_ > 1) {
       await this.loadCards(this.page_ - 1)
       this.prev_ = this.pages_[this.page_ - 1].slice(0)
     }
-    if (page < this.pagesCount_) {
+    if (this.page_ < this.pagesCount_) {
       await this.loadCards(this.page_ + 1)
       this.next_ = this.pages_[this.page_ + 1].slice(0)
     }
@@ -382,7 +382,9 @@ class CardList {
       m('table.table.table-hover.table-sm', { onwheel: event => { event.preventDefault(); this.onTableScroll(event) } }, [
         m('thead', { class: 'thead-dark' }, m('tr', [
           m('th.text-right', '#'),
-          theads.map((thead, idx) => { return m('th', { key: `thead#${idx}` }, thead) })
+          ['Код', 'Уровень', 'Тип', 'Время действия', 'Пользователь', 'Описание', ''].map((thead, idx) => {
+            return m('th', { key: `thead#${idx}` }, thead)
+          })
         ])),
         m('tbody', [
           this.cards_.map((card, idx) => {
@@ -396,6 +398,8 @@ class CardList {
               m('td.align-middle.text-right', `${this.startIdx_ + idx}`),
               m('td.align-middle', m(`a[href=/card/${card.code}]`, { oncreate: m.route.link }, card.code)),
               m('td.align-middle', `${card.privilege}`),
+              m('td.align-middle', card.disposable ? 'Однократная' : 'Многократная'),
+              m('td.align-middle', { class: card.expire < Date.now() ? 'text-danger' : '' }, card.expire_string),
               user,
               m('td.align-middle', `${card.comment}`),
               m('td.align-middle', m('button.btn.btn-outline-danger.btn-sm', {

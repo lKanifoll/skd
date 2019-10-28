@@ -1,5 +1,7 @@
 'use strict'
 import m from 'mithril'
+import genUuid from 'uuid/v1'
+import jquery from 'jquery'
 
 export default class DropdownInput {
   constructor() {
@@ -9,6 +11,7 @@ export default class DropdownInput {
     this.onInputCb_ = () => {}
     this.required_ = false
     this.acceptNewValues_ = true
+    this.id_ = genUuid()
   }
 
   oninit(vnode) {
@@ -24,9 +27,16 @@ export default class DropdownInput {
     }
   }
 
+  oncreate() {
+    jquery('#' + this.id_).on('shown.bs.dropdown', () => m.redraw())
+    jquery('#' + this.id_).on('hidden.bs.dropdown', () => m.redraw())
+    jquery('#input_' + this.id_).dropdown()
+  }
+
   onupdate(vnode) {
     if (this.values_ !== vnode.attrs.values) {
       this.oninit(vnode)
+      m.redraw()
     }
   }
 
@@ -48,19 +58,19 @@ export default class DropdownInput {
   }
 
   view() {
-    return m('.dropdown.flex-grow-1', [
-      m('input.form-control', {
+    return m('.dropdown.flex-grow-1#' + this.id_, [
+      m('input.form-control#input_' + this.id_, {
         type: 'text',
         'data-toggle': 'dropdown',
         'aria-expanded': 'false',
         value: this.value_,
         required: this.required_,
-        oninput: m.withAttr('value', value => this.onInput(value))
+        oninput: m.withAttr('value', value => this.onInput(value)),
       }),
       m('.dropdown-menu.p-2', {
         style: { 'max-height': '250px', overflow: 'auto' }
       }, [
-        this.filtered_.map(item => m('a.dropdown-item.text-center[href=#]', {
+        this.filtered_.map(item => m('a.dropdown-item[href=#]', {
           onclick: event => { event.preventDefault(); this.value_ = item; this.filtered_ = [item]; this.onInputCb_(item) }
         }, item))
       ])

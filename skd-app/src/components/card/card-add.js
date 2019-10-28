@@ -7,6 +7,7 @@ import Status from '../status'
 import sse from '../../services/sse-listener'
 import Auth from '../../services/auth'
 import { DateTime } from 'luxon'
+import ExpireTimePicker from '../date-time/expire-time-picker'
 
 class CardAdd {
   constructor() {
@@ -17,6 +18,8 @@ class CardAdd {
     this.point_ = null
     this.listening_ = false
     this.defaultPrivilege_ = 1
+    this.defaultDisposable_ = false
+    this.defaultExpire_ = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
     this.defaultComment_ = `Добавлена ${Auth.login} ${DateTime.local().toFormat('dd.MM.yyyy')}`
 
     this.onAccess_ = data => {
@@ -28,6 +31,11 @@ class CardAdd {
         }
       }
     }
+
+    this.manualCard_.privilege = this.defaultPrivilege_
+    this.manualCard_.disposable = this.defaultDisposable_
+    this.manualCard_.expire = this.defaultExpire_
+    this.manualCard_.comment = this.defaultComment_
   }
 
   oncreate() {
@@ -49,12 +57,14 @@ class CardAdd {
   }
 
   onNewCard(code) {
-    if (this.newCards_.find(card => card.code === code)) { return }
+    if (this.newCards_.find(card => card.code == code)) { return }
 
     this.newCards_.push(new CardModel({
-      code,
+      code: code.toString(),
       privilege: this.defaultPrivilege_,
-      comment: this.defaultComment_
+      disposable: this.defaultDisposable_,
+      expire: this.defaultExpire_,
+      comment: this.defaultComment_,
     }))
     m.redraw()
   }
@@ -87,66 +97,93 @@ class CardAdd {
 
     this.newCards_.push(this.manualCard_)
     this.manualCard_ = new CardModel()
+    this.manualCard_.privilege = this.defaultPrivilege_
+    this.manualCard_.disposable = this.defaultDisposable_
+    this.manualCard_.expire = this.defaultExpire_
+    this.manualCard_.comment = this.defaultComment_
   }
 
   createCardForm(card) {
     const manual = card === this.manualCard_
-    const id = manual ? 'manual_card' : card.code.toString()
+    const id = manual ? 'manual_card' : card.code
     const tag = manual ? 'form' : ''
 
-    return m(tag + '.form-row#add_card_form_' + id, {
+    return m(tag + '.card.shadow#add_card_form_' + id, {
       onsubmit: event => { event.preventDefault(); this.onAddManualCard() }
     }, [
-      m('.col-auto', [
-        manual ?
-        m('button.btn.btn-outline-success.mr-2.my-1', { type: 'submit' }, m('i.fa.fa-plus')) :
-        m('button.btn.btn-outline-danger.mr-2.my-1', { type: 'button', onclick: () => this.onRemoveCard(card) }, m('i.fa.fa-times')),
-      ]),
+      m('.card-body', [
+        // Card code
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Код карты')),
+          m('input.form-control#card_code_' + id, {
+            type: 'text',
+            value: card.code,
+            readonly: manual ? false: true,
+            oninput: event => {
+              const value = event.target.value.replace(/^0+/, '')
+              card.code = value
+              if (manual && this.newCards_.find(item => item.code == value)) {
+                event.target.classList.add('is-invalid')
+              } else {
+                event.target.classList.remove('is-invalid')
+              }
+            }
+          }),
+          m('.invalid-feedback', `Введите уникальное число`),
+        ]),
 
-      // Card code
-      m('.col-md-2', [
-        m('input.form-control.mr-2.my-1#card_code_' + id, {
-          type: 'text',
-          placeholder: 'Код карты',
-          value: card.code,
-          oninput: event => {
-            card.code = event.target.value
-            if (manual && this.newCards_.find(item => item.code == event.target.value)) {
-              event.target.classList.add('is-invalid')
-            } else {
+        // Card privilege
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Уровень привилегий')),
+          m('input.form-control#card_privilege_' + id, {
+            type: 'text',
+            value: card.privilege,
+            oninput: event => {
+              card.privilege = event.target.value
               event.target.classList.remove('is-invalid')
             }
-          }
-        }),
-        m('.invalid-feedback', `Введите уникальное число`),
-      ]),
+          }),
+          m('.invalid-feedback', `Введите число`),
+        ]),
 
-      // Card privilege
-      m('.col-md-2', [
-        m('input.form-control.mr-2.my-1#card_privilege_' + id, {
-          type: 'text',
-          placeholder: 'Уровень привилегий',
-          value: card.privilege,
-          oninput: event => {
-            card.privilege = event.target.value
-            event.target.classList.remove('is-invalid')
-          }
-        }),
-        m('.invalid-feedback', `Введите число`),
-      ]),
+        // Disposable
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Тип')),
+          m('select.custom-select#card_disposable_' + id, {
+            value: card.disposable,
+            oninput: m.withAttr('value', value => card.disposable = value === 'true')
+          }, [
+            m('option', { value: 'false', selected: card.disposable }, 'Многократная'),
+            m('option', { value: 'true', selected: card.disposable }, 'Однократная')
+          ])
+        ]),
 
-      // Card comment
-      m('.col-md-7', [
-        m('input.form-control.mr-2.my-1#card_comment_' + id, {
-          type: 'text',
-          placeholder: 'Описание',
-          value: card.comment,
-          oninput: m.withAttr('value', value => {
-            card.comment = value
+        // Expire
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Время действия')),
+          m(ExpireTimePicker, {
+            expire: card.expire,
+            on_input_cb: expire => card.expire = expire
           })
-        })
-      ])
-    ]) // form
+        ]),
+
+        // Comment
+        m('.input-group.mb-3', [
+          m('.input-group-prepend', m('span.input-group-text', 'Описание')),
+          m('input.form-control#card_comment_' + id, {
+            type: 'text',
+            value: card.comment,
+            oninput: m.withAttr('value', value => {
+              card.comment = value
+            })
+          })
+        ]),
+
+        manual ?
+          m('button.btn.btn-block.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus')) :
+          m('button.btn.btn-block.btn-outline-danger', { type: 'button', onclick: () => this.onRemoveCard(card) }, m('i.fa.fa-times')),
+      ]) // card-body
+    ]) // card
   }
 
   onCardsCreate() {
@@ -175,19 +212,82 @@ class CardAdd {
     })
   }
 
-  view() {
-    return m('#card_add_component', [
-      m('#card_add_status_container'),
+  createApInteractive() {
+    return m('.card.shadow', [
+      m('.card-header', m('h4', 'Интерактивный ввод')),
+      m('form.card-body', {
+        onsubmit: event => { event.preventDefault(); this.listening_ = !this.listening_ }
+      }, [
+        m('.card-title', m('h6', 'Параметры по-умолчанию')),
 
-      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-3', [
-        m('form.form-inline.my-1.flex-grow-1', {
-          onsubmit: event => { event.preventDefault(); this.listening_ = !this.listening_ }
-        }, [
-          this.listening_ ?
-            m('button.btn.btn-outline-danger.mr-2.my-1', { type: 'submit' }, m('i.fa.fa-power-off')) :
-            m('button.btn.btn-outline-success.mr-2.my-1', { type: 'submit' }, m('i.fa.fa-power-off')),
+        // Privilege
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Уровень привилегий')),
+          m('input.form-control#default_privilege', {
+            type: 'text',
+            value: this.defaultPrivilege_,
+            oninput: event => {
+              this.defaultPrivilege_ = event.target.value
+              const value = parseInt(this.defaultPrivilege_, 10)
+              if (Number.isNaN(value)) {
+                event.target.classList.add('is-invalid')
+              } else {
+                this.defaultPrivilege_ = value
+                this.manualCard_.privilege = value
+                event.target.classList.remove('is-invalid')
+              }
+            }
+          })
+        ]),
 
-          m('select.custom-select.mr-4.my-1', {
+        // Disposable
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Тип карты')),
+          m('select.custom-select#card_disposable_default', {
+            value: this.defaultDisposable_,
+            oninput: m.withAttr('value', value => {
+              this.defaultDisposable_ = value === 'true'
+              this.manualCard_.disposable_ = this.defaultDisposable_
+            })
+          }, [
+            m('option', { value: 'false', selected: this.defaultDisposable_ }, 'Многократная'),
+            m('option', { value: 'true', selected: this.defaultDisposable_ }, 'Однократная')
+          ])
+        ]),
+
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Время действия')),
+          m(ExpireTimePicker, {
+            expire: this.defaultExpire_,
+            on_input_cb: expire => {
+              this.defaultExpire_ = expire
+              this.manualCard_.expire = this.defaultExpire_
+            }
+          })
+        ]),
+
+        // Comment
+        m('.input-group.mb-2', [
+          m('.input-group-prepend', m('span.input-group-text', 'Описание')),
+          m('input.form-control#card_comment_default', {
+            type: 'text',
+            value: this.defaultComment_,
+            oninput: m.withAttr('value', value => {
+              this.defaultComment_ = value
+              this.manualCard_.comment = value
+            })
+          })
+        ]),
+
+        m('.card-title', m('h6', 'Получать с точки прохода')),
+
+        m('.input-group', [
+          m('.input-group-prepend', [
+            this.listening_ ?
+              m('button.btn.btn-block.btn-outline-danger', { type: 'submit' }, m('i.fa.fa-power-off')) :
+              m('button.btn.btn-block.btn-outline-success', { type: 'submit' }, m('i.fa.fa-power-off')),
+          ]),
+          m('select.custom-select', {
             value: this.point_ ? this.point_.uuid : '',
             oninput: m.withAttr('value', value => {
               if (!value) { this.point_ = null }
@@ -199,44 +299,29 @@ class CardAdd {
               return m('option', { value: point.uuid, selectd: this.point_ && this.point_.uuid === point.uuid }, point.name)
             })
           ]),
+        ]),
 
-          // Default values
-          m('label.mr-2.my-1', 'Значения по умолчанию:'),
+        m('button.btn.btn-block.btn-outline-dark.mt-4', {
+          type: 'button',
+          style: this.newCards_.length ? '' : 'display: none',
+          onclick: () => this.onCardsCreate()
+        }, 'Сохранить добавленные карты в систему')
+      ]) // card-body
+    ]) // card
+  }
 
-          m('input.form-control.mr-2.my-1#default_privilege', {
-            type: 'text',
-            value: this.defaultPrivilege_,
-            placeholder: 'Уровень привилегий',
-            oninput: event => {
-              this.defaultPrivilege_ = event.target.value
-              const value = parseInt(this.defaultPrivilege_, 10)
-              if (Number.isNaN(value)) {
-                event.target.classList.add('is-invalid')
-              } else {
-                this.defaultPrivilege_ = value
-                event.target.classList.remove('is-invalid')
-              }
-            }
-          }),
+  view() {
+    return m('#card_add_component', [
+      m('#card_add_status_container'),
 
-          m('input.form-control.flex-grow-1#default_comment', {
-            type: 'text',
-            value: this.defaultComment_,
-            placeholder: 'Описание',
-            oninput: event => { this.defaultComment_ = event.target.value }
-          })
-        ]) // form
+      m('.row.mb-4', [
+        m('.col-lg-6', this.createApInteractive()),
       ]),
 
-      m('ul.list-group.list-group-flush.mb-3', [
-        this.newCards_.map(card => {
-          return m('li.list-group-item', { key: card.code }, this.createCardForm(card))
-        }),
-        // Manual add
-        m('li.list-group-item', this.createCardForm(this.manualCard_))
-      ]),
-
-      m('button.btn.btn-outline-success', { type: 'button', onclick: () => { this.onCardsCreate() } }, 'Добавить')
+      m('.row.mb-4', [
+        m('.col-lg-4.mb-2', this.createCardForm(this.manualCard_)),
+        this.newCards_.map(card => m('.col-lg-4.mb-2', { key: card.code }, this.createCardForm(card))),
+      ])
     ])
   }
 }

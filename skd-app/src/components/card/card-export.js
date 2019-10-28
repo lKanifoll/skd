@@ -42,7 +42,9 @@ export default class CardExport {
     this.progress_ = 1
     do {
       next = await CardModel.loadPage(++page)
-      Array.prototype.push.apply(cards, next.map(card => { return { code: card.code, privilege: card.privilege, comment: card.comment } } ))
+      Array.prototype.push.apply(cards, next.map(card => {
+        return { code: card.code, privilege: card.privilege, disposable: card.disposable, expire: card.expire, comment: card.comment }
+      }))
       this.progress_ = Math.ceil(page*100/pages) - 1 || 1
       m.redraw()
     } while(next.length)
@@ -57,13 +59,13 @@ export default class CardExport {
     const pages = this.cardsCount_/CardModel.PAGE_SIZE
 
     if (this.writeHeader_) {
-      rows.push(['code', 'privilege', 'comment'].join(this.delimeter_) + '\n')
+      rows.push(['code', 'privilege', 'disposable', 'expire', 'comment'].join(this.delimeter_) + '\n')
     }
 
     this.progress_ = 1
     do {
       next = await CardModel.loadPage(++page)
-      Array.prototype.push.apply(rows, next.map(card => `${card.code}${this.delimeter_}${card.privilege}${this.delimeter_}${card.comment}\n` ))
+      Array.prototype.push.apply(rows, next.map(card => `${card.code}${this.delimeter_}${card.privilege}${this.delimeter_}${card.disposable}${this.delimeter_}${card.expire}${this.delimeter_}${card.comment}\n` ))
       this.progress_ = Math.ceil(page*100/pages) - 1 || 1
       m.redraw()
     } while(next.length)

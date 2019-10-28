@@ -97,6 +97,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
     }
 
+    // Check if card not expired
+    const expire = await new Promise((resolve, reject) => {
+      this.mainDb_.hget(`card:${cardCode}`, 'expire', (err, res) => {
+        if (err) { reject(new Error(`Error getting card ${cardCode} expiration time: ${err}`)) }
+        else { resolve(parseInt(res || 0, 10)) }
+      })
+    })
+    if (expire < Date.now()) { return { access: false, reason: 'CARD EXPIRED' } }
+
     this.log_.verbose(`Getting user ${userUuid} access permissions`)
     const [profileUuid, personalAccessPoint] = await new Promise((resolve, reject) => {
       this.mainDb_.hmget(`token:${userUuid}`, 'access_profile', 'access_point', (err, res) => {

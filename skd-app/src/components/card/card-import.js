@@ -4,6 +4,7 @@ import Status from '../status'
 import CardModel from '../../models/card'
 import Papa from 'papaparse'
 import { DateTime } from 'luxon'
+import ExpireTimePicker from '../date-time/expire-time-picker'
 
 export default class CardImport {
   constructor() {
@@ -33,6 +34,16 @@ export default class CardImport {
         display_name: 'Уровень привилегий',
         mapping: -1,
         default: 1
+      }, {
+        name: 'disposable',
+        display_name: 'Тип',
+        mapping: -1,
+        default: false
+      }, {
+        name: 'expire',
+        display_name: 'Время действия',
+        mapping: -1,
+        default: DateTime.local().plus({ years: 1 }).endOf('day').toMillis()
       }, {
         name: 'comment',
         display_name: 'Описание',
@@ -126,16 +137,19 @@ export default class CardImport {
           if (this.stop_) { return }
         }
       } else {
-        for (let i = 0; i < this.importData_.length; ++i) {
-          const data = this.importData_[i].split(this.delimeter_)
+        for (let i = this.skipHeader_ ? 1 : 0; i < this.importData_.length; ++i) {
+          const data = this.importData_[i]
           const card = new CardModel()
           this.params_.forEach(param => {
             if (param.mapping > -1) { card[param.name] = data[param.mapping] }
             else { card[param.name] = param.default }
           })
+
+          const dispMapping = this.params_[2].mapping
+          if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
           if (!card.code) { continue }
           if (card.privilege === null) { card.privilege = this.params_[1].default }
-          if (!card.comment) { card.comment = this.params_[2].default }
+          if (!card.comment) { card.comment = this.params_[4].default }
 
           if (await this.importCard(card)) { ++imported }
           if (card.replaced) { ++replaced }
@@ -154,9 +168,11 @@ export default class CardImport {
   }
 
   createParamsConfig() {
-    return m('.mb-4', [
+    return m('.mb-2', [
       // Default parameters values
       m('h5.card-title', 'Параметры по-умолчанию (если значение не указано либо неверно)'),
+
+      // Privilege
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Уровень привилегий')),
         m('input.form-control', {
@@ -178,14 +194,36 @@ export default class CardImport {
         m('.invalid-feedback', 'Введите целое число')
       ]),
 
+      // Disposable
+      m('.input-group.mb-1', [
+        m('input-group-prepend', m('span.input-group-text', 'Тип')),
+        m('select.custom-select', {
+          value: this.params_[2].default,
+          oninput: m.withAttr('value', value => this.params_[2].default = value === 'true')
+        }, [
+          m('option', { value: 'false', selected: this.params_[2].default }, 'Многократная'),
+          m('option', { value: 'true', selected: this.params_[2].default }, 'Однократная')
+        ])
+      ]),
+
+      // Expire
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Время действия')),
+        m(ExpireTimePicker, {
+          expire: this.params_[3].default,
+          on_input_cb: expire => this.params_[3].default = expire
+        })
+      ]),
+
+      // Comment
       m('.input-group.mb-4', [
         m('.input-group-prepend', m('span.input-group-text', 'Описание')),
         m('input.form-control', {
           type: 'text',
           placeholder: 'Укажите описание карты',
-          value: this.params_[2].default,
+          value: this.params_[4].default,
           disabled: this.loading_,
-          oninput: m.withAttr('value', value => this.params_[2].default = value)
+          oninput: m.withAttr('value', value => this.params_[4].default = value)
         })
       ]),
 
@@ -264,14 +302,14 @@ export default class CardImport {
         ]) // form
       ]), // nav
 
-      m('.card.shadow', [
+      m('.card.shadow', { style: 'max-width: 640px' }, [
         m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
 
           this.format_ !== 'JSON' ? this.createParamsConfig() : null,
 
           // Progress bar
           this.progress_ ?
-            m('.progress.mb-4', [
+            m('.progress.mb-2', [
               m('.progress-bar.progress-bar-striped', {
                 role: 'progressbar',
                 style: `width: ${this.progress_}%`,
@@ -281,22 +319,22 @@ export default class CardImport {
 
           m('.form-inline', [
             this.format_ === 'CSV' ?
-              m('.custom-control.custom-checkbox.mr-2', [
+              m('.custom-control.custom-checkbox.mr-2.my-2', [
                 m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
                 m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
               ]) : null,
-            m('.custom-control.custom-checkbox.mr-2', [
+            m('.custom-control.custom-checkbox.mr-2.my-2', [
               m('input.custom-control-input', {
                 type: 'checkbox',
                 checked: this.replacePresent_,
                 disabled: this.loading_
               }),
-              m('label.custom-control-label', {
+              m('label.custom-control-label.my-2', {
                 onclick: () => { this.replacePresent_ = !this.replacePresent_ },
                 disabled: this.loading_
               }, 'Заменять существующие')
             ]),
-            m('button.btn.btn-outline-dark', {
+            m('button.btn.btn-outline-dark.my-2', {
               type: 'submit',
               disabled: !this.importData_.length || this.loading_
             }, 'Импротировать')

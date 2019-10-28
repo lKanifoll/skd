@@ -1,7 +1,7 @@
 put:
   tags:
     - "access points"
-  description: Modify single-side access point data
+  description: Modify turnstile access point data
   parameters:
   - in: path
     name: uuid

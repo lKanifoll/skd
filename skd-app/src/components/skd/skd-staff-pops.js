@@ -7,7 +7,7 @@ import Status from '../status'
 import jquery from 'jquery'
 import cyrillicToTranslit from 'cyrillic-to-translit-js'
 
-export default class AdminStaffProps {
+export default class SkdStaffProps {
   constructor() {
     this.props_ = []
     this.newProps_ = []

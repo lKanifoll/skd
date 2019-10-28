@@ -4,55 +4,29 @@ import DirectoryModel from '../models/directory'
 import genUuid from 'uuid/v1'
 
 export default class DirectoryEdit {
-  constructor(vnode) {
+  constructor() {
+    this.dir_ = new DirectoryModel()
+    this.dirs_ = []
+    this.onSave_ = () => {}
+    this.onCancel_ = () => {}
+    this.editForm_ = false
+    this.id_ = genUuid()
+    this.encoding_ = 'UTF-8'
+  }
+
+  oninit(vnode) {
     this.dir_ = vnode.attrs.dir || new DirectoryModel()
+    this.dirs_ = vnode.attrs.dirs || []
     this.onSave_ = vnode.attrs.on_save_cb || (() => {})
     this.onCancel_ = vnode.attrs.on_cancel_cb || (() => {})
     this.editForm_ = vnode.attrs.edit_form || false
-    this.id_ = genUuid()
   }
 
-  view() {
-    return m('form.card.mb-4', {
-      class: this.editForm_ ? 'shadow-lg' : '',
-      onsubmit: event => { event.preventDefault(); if (this.validate()) { this.onSave_() } }
-    }, [
-      m('.card-header.h5', this.editForm_ ? this.dir_.name : 'Создать новый справочник'),
-      m('.card-body', [
-        m('.form-group', [
-          m('label', { for: `${this.id_}_dir_name` }, 'Название'),
-          m(`input.form-control#${this.id_}_dir_name`, {
-            placeholder: 'Введите название',
-            value: this.dir_.name,
-            oninput: event => {
-              this.dir_.name = event.target.value
-              if (this.dir_.name) {
-                event.target.classList.remove('is-invalid')
-                event.target.classList.add('is-valid')
-              } else {
-                event.target.classList.add('is-invalid')
-                event.target.classList.remove('is-valid')
-              }
-            }
-          }),
-          m('.invalid-feedback', 'Должно быть указано имя'),
-        ]),
-        m('.form-group', [
-          m('label', { for: `${this.id_}_dir_value_type` }, 'Тип значений'),
-          m(`select.custom-select#${this.id_}_dir_value_type`,
-          {
-            value: this.dir_.value_type,
-            oninput: m.withAttr('value', value => this.dir_.value_type = value)
-          }, [
-            m('option', { value: 'string', selected: this.dir_.value_type === 'string' }, 'Строка'),
-            m('option', { value: 'integer', selected: this.dir_.value_type === 'integer' }, 'Целое число')
-          ])
-        ]),
-        m(`#${this.id_}_dir_load_from_file_container`, this.createFileInput()),
-        m(`#${this.id_}_dir_values_container`, this.createValuesInput()),
-        this.createButtons()
-      ])
-    ])
+  onupdate(vnode) {
+    if (vnode.attrs.dir !== this.dir_ || vnode.attrs.dirs !== this.dirs_) {
+      this.oninit(vnode)
+      m.redraw()
+    }
   }
 
   createButtons() {
@@ -64,9 +38,9 @@ export default class DirectoryEdit {
         ])
       ]
     } else {
-      return m('button.btn.btn-outline-dark', {
+      return m('button.btn.btn-outline-success.float-right.mb-2', {
         type: 'submit',
-      }, 'Создать')
+      }, m('i.fa.fa-plus'))
     }
   }
 
@@ -79,14 +53,14 @@ export default class DirectoryEdit {
             Array.prototype.push.apply(this.dir_.values, event.target.result.split('\n'))
             m.render(document.getElementById(`${this.id_}_dir_values_container`), this.createValuesInput())
           }
-          reader.readAsText(files[0], 'utf-8')
+          reader.readAsText(files[0], this.encoding_)
 
           const e = document.getElementById(`${this.id_}_dir_load_from_file_container`)
           m.render(e, null)
           m.render(e, this.createFileInput())
         }
       }) }),
-      m('label.custom-file-label', { for: `${this.id_}_dir_load_from_file` }, 'Загрузить из файла'),
+      m('label.custom-file-label', { for: `${this.id_}_dir_load_from_file`, 'data-browse': 'Выбрать файл словаря' }, 'Загрузить из файла'),
     ])
   }
 
@@ -131,5 +105,65 @@ export default class DirectoryEdit {
     }
 
     return ok
+  }
+
+  view() {
+    return m('form.card.mb-4', {
+      class: this.editForm_ ? 'shadow-lg' : 'shadow-lg',
+      style: this.editForm_ ? '' : 'max-width: 540px',
+      onsubmit: event => { event.preventDefault(); if (this.validate()) { this.onSave_() } }
+    }, [
+      m('.card-header.h5', this.editForm_ ? this.dir_.name : 'Создать новый справочник'),
+      m('.card-body', [
+        // Name
+        m('.form-group', [
+          m('label', { for: `${this.id_}_dir_name` }, 'Название'),
+          m(`input.form-control#${this.id_}_dir_name`, {
+            placeholder: 'Введите название',
+            value: this.dir_.name,
+            oninput: event => {
+              this.dir_.name = event.target.value
+              if (this.dir_.name && this.dirs_.find(dir => dir.name === this.dir_.name) === undefined) {
+                event.target.classList.remove('is-invalid')
+                event.target.classList.add('is-valid')
+              } else {
+                event.target.classList.add('is-invalid')
+                event.target.classList.remove('is-valid')
+              }
+            }
+          }),
+          m('.invalid-feedback', 'Должно быть указано уникальное имя'),
+        ]),
+
+        // Values type
+        m('.form-group', [
+          m('label', { for: `${this.id_}_dir_value_type` }, 'Тип значений'),
+          m(`select.custom-select#${this.id_}_dir_value_type`, {
+            value: this.dir_.value_type,
+            oninput: m.withAttr('value', value => this.dir_.value_type = value)
+          }, [
+            m('option', { value: 'string', selected: this.dir_.value_type === 'string' }, 'Строка'),
+            m('option', { value: 'integer', selected: this.dir_.value_type === 'integer' }, 'Целое число')
+          ])
+        ]),
+
+        // File encoding
+        m('.form-group', [
+          m('label', { for: `${this.id_}_file_encoding` }, 'Кодировка файла'),
+          m('select.custom-select#' + this.id_ + '_file_encoding', {
+            value: this.encoding_,
+            oninput: m.withAttr('value', value => this.encoding_ = value)
+          }, [
+            m('option', { value: 'UTF-8', selected: this.encoding_ === 'UTF-8' }, 'UTF-8'),
+            m('option', { value: 'CP1251', selected: this.encoding_ === 'CP1251' }, 'CP1251')
+          ])
+        ]),
+
+        m(`#${this.id_}_dir_load_from_file_container`, this.createFileInput()),
+
+        m(`#${this.id_}_dir_values_container`, this.createValuesInput()),
+        this.createButtons()
+      ]) // card-body
+    ]) // form.card
   }
 }

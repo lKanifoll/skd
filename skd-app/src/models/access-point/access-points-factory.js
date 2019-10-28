@@ -6,17 +6,19 @@ import AbstractAccessPointModel from './abstract-access-point'
 import SingleAccessPointModel from './single-access-point'
 import DoubleAccessPointModel from './double-access-point'
 import TurnstileAccessPointModel from './turnstile-access-point'
+import TurnstileWithCardBoxAccessPointModel from './turnstile-with-card-box-access-point'
 
 /**
  * Create new access point model instance depending on it's type
  * @param  {string} type - access point type: one of single, double, turnstile
- * @return {SingleAccessPointModel|DoubleAccessPointModel|TurnstileAccessPointModel}      new model instance
+ * @return {SingleAccessPointModel|DoubleAccessPointModel|TurnstileAccessPointModel|TurnstileWithCardBoxAccessPointModel}      new model instance
  */
 function createNew(point) {
   switch (point.type) {
     case 'single': return new SingleAccessPointModel(point)
     case 'double': return new DoubleAccessPointModel(point)
     case 'turnstile': return new TurnstileAccessPointModel(point)
+    case 'turnstile_with_card_box': return new TurnstileWithCardBoxAccessPointModel(point)
     default: return new AbstractAccessPointModel(point)
   }
 }
@@ -62,13 +64,14 @@ class AccessPointsFactory {
   /**
    * Create new access point model instance depending on it's type
    * @param  {string} type - access point type: one of single, double, turnstile
-   * @return {SingleAccessPointModel|DoubleAccessPointModel|TurnstileAccessPointModel}      new model instance
+   * @return {SingleAccessPointModel|DoubleAccessPointModel|TurnstileAccessPointModel|TurnstileWithCardBoxAccessPointModel}      new model instance
    */
   static createNew(type) {
     switch (type) {
       case 'single': return new SingleAccessPointModel()
       case 'double': return new DoubleAccessPointModel()
       case 'turnstile': return new TurnstileAccessPointModel()
+      case 'turnstile_with_card_box': return new TurnstileWithCardBoxAccessPointModel()
       default: return new SingleAccessPointModel()
     }
   }

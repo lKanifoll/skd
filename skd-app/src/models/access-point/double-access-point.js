@@ -25,6 +25,7 @@ class DoubleAccessPointModel extends AbstractAccessPointModel {
       this.data_.side_b_apb = false
       this.data_.lock = ''
       this.data_.open_sensor = ''
+      this.data_.remote_button = ''
     }
 
     this.floor_ = parseFloor(this.side_a_terra) || parseFloor(this.side_b_terra)
@@ -55,6 +56,8 @@ class DoubleAccessPointModel extends AbstractAccessPointModel {
   get side_a_apb() { return this.data_.side_a_apb }
   /** @type {boolean} */
   get side_b_apb() { return this.data_.side_b_apb }
+  /** @type {string} */
+  get remote_button() { return this.data_.remote_button }
   /** @type {string} */
   get lock() { return this.data_.lock }
   /** @type {string} */
@@ -92,6 +95,8 @@ class DoubleAccessPointModel extends AbstractAccessPointModel {
   set lock(value) { this.data_.lock = value }
   /** @type {string} */
   set open_sensor(value) { this.data_.open_sensor = value }
+  /** @type {string} */
+  set remote_button(value) { this.data_.remote_button = value }
 }
 
 export default DoubleAccessPointModel

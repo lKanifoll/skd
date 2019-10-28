@@ -162,11 +162,14 @@ export default class StaffImport {
      * @type {String}
      */
     this.encoding_ = 'UTF-8'
+
+    this.importing_ = false
   }
 
   oncreate() {
     m.mount(document.getElementById('staff_import_status'), this.status_)
     this.stop_ = false
+    this.importing_ = false
     DirectoryModel.loadAll()
       .then(dirs => {
         this.dirs_ = dirs
@@ -292,6 +295,7 @@ export default class StaffImport {
 
     this.progress_ = 1
     let imported = 0
+    this.importing_ = true
 
     try {
       if (this.format_ === 'JSON') {
@@ -387,6 +391,8 @@ export default class StaffImport {
       this.status_.error = `Ошибка во время импрота: ${err.message}`
     }
 
+    this.importing_ = false
+
     m.redraw()
   }
 
@@ -436,8 +442,7 @@ export default class StaffImport {
 
     const ret = []
     for (let code of cards) {
-      code = parseInt(code, 10)
-      if (Number.isNaN(code)) { continue }
+      if (!code) { continue }
       try {
         await CardModel.load(code)
         ret.push(code)
@@ -485,24 +490,6 @@ export default class StaffImport {
       if (!dir) { dir = { values: [] } }
       return m('.input-group.mb-1', { key: prop.id }, [
         m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
-        // m('select.custom-select#' + prop.id, {
-        //   value: prop.import_default,
-        //   required: prop.required,
-        //   oninput: event => {
-        //     if (event.target.value === '') { prop.import_default = ''}
-        //     else { prop.import_default = event.target.value }
-        //     event.target.classList.remove('is-invalid')
-        //   }
-        // }, [
-        //   prop.required ? null : m('option', { value: '', selected: prop.import_default === '' }),
-        //   dir.values.map(value => {
-        //     return m('option', {
-        //       key: `dir_value_${value}`,
-        //       value: value,
-        //       selected: prop.import_default === value
-        //     }, value)
-        //   })
-        // ])
         m(DropdownInput, {
           values: dir.values,
           required: prop.required,
@@ -598,14 +585,10 @@ export default class StaffImport {
     ]
   }
 
-  createParamsConfig() {
-    return m('.mb-4', [
-
-      this.createDefaultValuesConfig(),
-      this.createNewValuesConfig(),
-
+  createAccordanceConfig() {
+    return m('', [
       // Parameters accordance
-      m('h5.card-title.mt-4', 'Соответствие параметров'),
+      m('h5.card-title', 'Соответствие параметров'),
 
       // UUID
       m('.input-group.mb-1', [
@@ -701,7 +684,33 @@ export default class StaffImport {
           return m('option', { key: prop.name, selected: this.dupProp_ === prop, value: prop.name }, `По параметру "${prop.display_name}"`)
         })
       ])
-    ]) // mb-4
+    ])
+  }
+
+  createProgressBar() {
+    return m('.progress.mb-4', [
+      m('.progress-bar.progress-bar-striped', {
+        role: 'progressbar',
+        style: `width: ${this.progress_}%`,
+        class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
+      }, `${this.progress_}%`)
+    ])
+  }
+
+  createImportButton() {
+    return m('.form-inline', [
+      this.format_ === 'CSV' ?
+      m('.custom-control.custom-checkbox.mr-2', [
+        m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
+        m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
+      ]) : null,
+      // Replace duplicates data
+      m('.custom-control.custom-checkbox.mr-2', [
+        m('input.custom-control-input', { type: 'checkbox', checked: this.replacePresent_ }),
+        m('label.custom-control-label', { onclick: () => { this.replacePresent_ = !this.replacePresent_ } }, 'Заменять существующие')
+      ]),
+      m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.importData_.length || this.importing_ }, 'Импротировать')
+    ])
   }
 
   view() {
@@ -760,36 +769,34 @@ export default class StaffImport {
         ]) // form
       ]), // nav
 
-      // Parameters card
-      m('.card.shadow', [
-        m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
-          this.format_ === 'CSV' ? this.createParamsConfig() : m('.mb-4', this.createDefaultValuesConfig(), this.createNewValuesConfig()),
-
-          // Progress bar
-          this.progress_ ?
-            m('.progress.mb-4', [
-              m('.progress-bar.progress-bar-striped', {
-                role: 'progressbar',
-                style: `width: ${this.progress_}%`,
-                class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
-              }, `${this.progress_}%`)
-            ]) : null,
-
-          m('.form-inline', [
+      m('.row', [
+        m('.col-lg-6.mb-2', [
+          m('.card.shadow', [
             this.format_ === 'CSV' ?
-              m('.custom-control.custom-checkbox.mr-2', [
-                m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
-                m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
-              ]) : null,
-            // Replace duplicates data
-            m('.custom-control.custom-checkbox.mr-2', [
-              m('input.custom-control-input', { type: 'checkbox', checked: this.replacePresent_ }),
-              m('label.custom-control-label', { onclick: () => { this.replacePresent_ = !this.replacePresent_ } }, 'Заменять существующие')
-            ]),
-            m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.importData_.length }, 'Импротировать')
+              m('.card-body', [
+                this.createDefaultValuesConfig(),
+                this.createNewValuesConfig()
+              ]) :
+              m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+                this.createDefaultValuesConfig(),
+                this.createNewValuesConfig(),
+                this.progress_ ? this.createProgressBar() : null,
+                m('.mt-4', this.createImportButton())
+              ])
           ])
-        ]) // card-body
-      ]) // card
-    ])
+        ]),
+        this.format_ === 'CSV' ?
+          m('.col-lg-6.mb-2', [
+            // Parameters card
+            m('.card.shadow', [
+              m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+                this.createAccordanceConfig(),
+                this.progress_ ? this.createProgressBar() : null,
+                m('.mt-4', this.createImportButton())
+              ]) // card-body
+            ]) // card
+          ]) : null // col
+      ]) // row
+    ]) // staff_import
   }
 }

@@ -21,14 +21,27 @@ local function getDevicesList()
       redis.call('hget', key, 'side_a_reader'),
       redis.call('hget', key, 'side_b_reader'),
       redis.call('hget', key, 'lock'),
-      redis.call('hget', key, 'open_sensor')
+      redis.call('hget', key, 'open_sensor'),
+      redis.call('hget', key, 'remote_button')
     }
   elseif type == 'single' then
     devices = {
       redis.call('hget', key, 'reader'),
       redis.call('hget', key, 'button'),
       redis.call('hget', key, 'lock'),
-      redis.call('hget', key, 'open_sensor')
+      redis.call('hget', key, 'open_sensor'),
+      redis.call('hget', key, 'remote_button')
+    }
+  elseif type == 'turnstile' then
+    devices = {
+      redis.call('hget', key, 'side_a_reader'),
+      redis.call('hget', key, 'side_b_reader'),
+      redis.call('hget', key, 'side_a_lock'),
+      redis.call('hget', key, 'side_b_lock'),
+      redis.call('hget', key, 'side_a_open_sensor'),
+      redis.call('hget', key, 'side_b_open_sensor'),
+      redis.call('hget', key, 'side_a_remote_button'),
+      redis.call('hget', key, 'side_b_remote_button')
     }
   else
     devices = {
@@ -37,7 +50,12 @@ local function getDevicesList()
       redis.call('hget', key, 'side_a_lock'),
       redis.call('hget', key, 'side_b_lock'),
       redis.call('hget', key, 'side_a_open_sensor'),
-      redis.call('hget', key, 'side_b_open_sensor')
+      redis.call('hget', key, 'side_b_open_sensor'),
+      redis.call('hget', key, 'side_b_card_box_reader'),
+      redis.call('hget', key, 'side_b_card_box_lock'),
+      redis.call('hget', key, 'side_b_card_box_sensor'),
+      redis.call('hget', key, 'side_a_remote_button'),
+      redis.call('hget', key, 'side_b_remote_button')
     }
   end
 
@@ -53,9 +71,11 @@ end
 local devices = getDevicesList()
 redis.call('select', 1)
 for i, v in ipairs(devices) do
-  local id = 'device_subdev:'..v
-  if redis.call('exists', id) == 1 and redis.call('hget', id, 'access_point') == uuid then
-    redis.call('hset', id, 'access_point', '')
+  if v ~= false and v ~= nil then
+    local id = 'device_subdev:'..v
+    if redis.call('exists', id) == 1 and redis.call('hget', id, 'access_point') == uuid then
+      redis.call('hset', id, 'access_point', '')
+    end
   end
 end
 redis.call('select', 0)

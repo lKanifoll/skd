@@ -18,6 +18,7 @@ import AbstractAccessPoint from '../../components/access-point/abstract-access-p
 import SingleAccessPoint from '../../components/access-point/single-access-point'
 import DoubleAccessPoint from '../../components/access-point/double-access-point'
 import TurnstileAccessPoint from '../../components/access-point/turnstile-access-point'
+import TurnstileWithCardBoxAccessPoint from '../../components/access-point/turnstile-with-card-box-access-point'
 
 /**
  * @class AbstractAccessPointModel represents common for any access point type implementation
@@ -37,7 +38,8 @@ class AbstractAccessPointModel {
      return [
        { type: 'double', name: 'Двусторонняя' },
        { type: 'single', name: 'Односторонняя' },
-       { type: 'turnstile', name: 'Турникет' }
+       { type: 'turnstile', name: 'Турникет' },
+       { type: 'turnstile_with_card_box', name: 'Турникет с картоприёмником' }
      ]
    }
 
@@ -87,7 +89,6 @@ class AbstractAccessPointModel {
       uuid: genUuid(),
       name: '',
       privilege: 1,
-      remote_button: '',
     }
 
     const tn = AbstractAccessPointModel.TYPES_NAMES.find(item => item.type === this.type)
@@ -103,6 +104,7 @@ class AbstractAccessPointModel {
       case 'single': return SingleAccessPoint
       case 'double': return DoubleAccessPoint
       case 'turnstile': return TurnstileAccessPoint
+      case 'turnstile_with_card_box': return TurnstileWithCardBoxAccessPoint
       default: return AbstractAccessPoint
     }
   }
@@ -124,9 +126,6 @@ class AbstractAccessPointModel {
   /** @type {integer} */
   get privilege() { return this.data_.privilege }
 
-  /** @type {string} */
-  get remote_button() { return this.data_.remote_button }
-
   /** @type {number} */
   get floor() { return this.floor_ }
 
@@ -141,9 +140,6 @@ class AbstractAccessPointModel {
 
   /** @type {nubmer} */
   set privilege(value) { this.data_.privilege = value }
-
-  /** @type {string} */
-  set remote_button(value) { this.data_.remote_button = value }
 
   getUsedExtParams(extParams) {
     const used = []

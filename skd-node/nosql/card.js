@@ -31,12 +31,14 @@ class CardModel {
   /**
    * @typedef CardModel.CardParameters
    * @type {Object}
-   * @property {number} code      - card code (primary key)
-   * @property {number} privilege - card privilege level
-   * @property {string} user_uuid - user (staff: {@link module:nosql/staff~StaffModel StaffModel}
-   *                                or visitor: {@link module:nosql/visitor~VisitorModel VisitorModel})
-   *                                UUID to whom card attached or empty string
-   * @property {string} comment   - card optional description
+   * @property {string} code        - card code (primary key)
+   * @property {number} privilege   - card privilege level
+   * @property {boolean} disposable - if card disposable flag
+   * @property {number} expire      - card expiration timestamp
+   * @property {string} user_uuid   - user (staff: {@link module:nosql/staff~StaffModel StaffModel}
+   *                                  or visitor: {@link module:nosql/visitor~VisitorModel VisitorModel})
+   *                                  UUID to whom card attached or empty string
+   * @property {string} [comment]   - card optional description
    */
 
   /**
@@ -287,7 +289,9 @@ class CardModel {
   constructor(options) {
     this.data_ = options
     this.data_.code = this.data_.code
-    this.data_.privilege = parseInt(this.data_.privilege)
+    this.data_.privilege = parseInt(this.data_.privilege, 10)
+    this.data_.disposable = !!options.disposable
+    this.data_.expire = options.expire ? parseInt(options.expire, 10) : 0
     if (!this.data_.user_uuid) { this.data_.user_uuid = '' }
     if (!this.data_.comment) { this.data_.comment = '' }
     this.privilegeModified_ = false
@@ -329,7 +333,8 @@ class CardModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/create.lua')
       if (sha) {
-        db.evalsha(sha, 1, this.code.toString(), JSON.stringify(this.data_), (err, res) => {
+        log.warn(`Params: ${JSON.stringify(this.data_)}`)
+        db.evalsha(sha, 1, this.code, JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error creating card ${this.code}: ${err}`)); return }
           if (res === 'ok') {
             replicator.replicate('card/create.lua', [this.code.toString()], [JSON.stringify(this.data_)])
