@@ -136,25 +136,6 @@ export default class StaffForm {
       return m('.form-group.row', [
         m('label.col-md-2.col-form-label', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name),
         m('.col-md-10', [
-          // m('select.form-control', {
-          //   id: prop.id,
-          //   value: this.employee_.getProperty(prop.name),
-          //   oninput: m.withAttr('value', value => {
-          //     if (value === '') {
-          //       this.employee_.deleteProperty(prop.name)
-          //     } else {
-          //       this.employee_.setProperty(prop.name, value)
-          //     }
-          //   })
-          // }, [
-          //   dir.values.map(value => {
-          //     return m('option', {
-          //       key: `dir_value_${value}`,
-          //       value: value,
-          //       selected: this.employee_.getProperty(prop.name) === value
-          //     }, value)
-          //   })
-          // ])
           m(DropdownInput, {
             values: dir.values,
             required: prop.required,

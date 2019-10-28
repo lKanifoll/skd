@@ -204,6 +204,11 @@ export default class Employee {
         }
       }
 
+      if (this.pin_ && this.pin_.length < 4) {
+        valid = false
+        document.getElementById('pin_code_input').classList.add('is-invalid')
+      }
+
       if (!ok) {
         document.getElementById(prop.id).classList.add('is-invalid')
         valid = false
@@ -375,12 +380,16 @@ export default class Employee {
               m('input.form-control', {
                 type: 'password',
                 value: this.pin_,
-                oninput: m.withAttr('value', value => {
+                id: 'pin_code_input',
+                oninput: event => {
+                  const value = event.target.value
                   if (value.length > 8) { return }
+                  event.target.classList.remove('is-invalid')
                   if (validator.isNumeric(value)) { this.pin_ = value; this.employee_.pin = value }
                   else { this.pin_ = ''; this.employee_.pin = '' }
-                })
-              })
+                }
+              }),
+              m('.invalid-feedback', `Пин код должен содержать от 4 до 8 цифр`)
             ])
           ]
         : null,
