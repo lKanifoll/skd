@@ -165,7 +165,14 @@ public:
           NewMqttEvent = CardReadEvt(Wiegand::_56bit::GetFullCode(cardData));
           break;
         default:
-          Message(ml::debug, "Temporary unsupported bitCount [%hu]\n", bitCount);
+          if ((0 == bitCount % 8) && (bitCount <= 64))
+          {
+            NewMqttEvent = CardReadEvt(Wiegand::_x8bit::GetFullCode(cardData, bitCount));
+          }
+          else
+          {
+            Message(ml::debug, "Temporary unsupported bitCount [%hu]\n", bitCount);
+          }
         }
       }
       else
