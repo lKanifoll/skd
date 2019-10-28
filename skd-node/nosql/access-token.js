@@ -116,7 +116,11 @@ class AccessTokenModel {
    * @return {object} token as JSON object
    */
   json() {
-    return this.data_
+    const ret = {}
+
+    Object.keys(this.data_).forEach(key => ret[key] = this.data_[key])
+
+    return ret
   }
 }
 

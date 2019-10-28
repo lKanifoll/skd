@@ -305,11 +305,13 @@ class StaffModel {
         uuid: data.uuid,
         access_point: data.access_point,
         access_profile: data.access_profile,
-        cards: data.cards
+        cards: data.cards,
+        pin: data.pin
       })
-      delete this.data_['access_point']
-      delete this.data_['access_profile']
-      delete this.data_['cards']
+      delete this.data_.access_point
+      delete this.data_.access_profile
+      delete this.data_.cards
+      delete this.data_.pin
     }
 
     Object.keys(this.data_).forEach(key => {

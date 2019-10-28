@@ -36,6 +36,12 @@ for i, v in ipairs(redis.call('lrange', 'auth_users_all', 0, -1)) do
   end
 end
 
+-- Remove pin link
+local pin = redis.call('hget', tokenKey, 'pin')
+if pin ~= false and pin ~= nil then
+  redis.call('lrem', 'pin:'..pin, 0, uuid)
+end
+
 redis.call('lrem', 'staff_all', 1, uuid)
 redis.call('del', staffKey, tokenKey, 'image:'..uuid, tokenKey..':apb')
 

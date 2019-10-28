@@ -19,7 +19,8 @@ local tokenKey = 'token:'..uuid
 redis.call('select', 0)
 
 local replica = ARGV[4] == 'r'
-if not replica and redis.call('exists', staffKey, tokenKey) ~= 2 then
+local exists = redis.call('exists', staffKey, tokenKey) == 2
+if not replica and not exists then
   return nil
 end
 
@@ -74,6 +75,17 @@ for i, v in ipairs(newCards) do
   redis.call('hset', v, 'user_uuid', uuid)
 end
 
+-- Remove old pin link
+local pin = redis.call('hget', tokenKey, 'pin')
+if tokenParams.pin == nil and pin ~= false and pin ~= nil then
+  redis.call('lrem', 'pin:'..pin, 0, uuid)
+end
+
+-- Create pin link
+if tokenParams.pin ~= nil then
+  redis.call('rpush', 'pin:'..tokenParams.pin, uuid)
+end
+
 -- Record token data
 tokenParams.cards = nil
 args = {}
@@ -83,8 +95,7 @@ for k, v in pairs(tokenParams) do
 end
 redis.call('hmset', tokenKey, unpack(args))
 
-if replica then
-  redis.call('lrem', 'staff_all', 1, uuid)
+if replica and not exists then
   redis.call('rpush', 'staff_all', uuid)
 end
 

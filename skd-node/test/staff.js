@@ -16,7 +16,7 @@ const should = chai.should()
 
 const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('TEST.STAFF')
-db.on('error', err => { log.error(`Redis error: ${err}`) })
+db.on('error', err => log.error(`Redis error: ${err}`))
 
 testCards = [
   { code: '111111', privilege: 1, user_uuid: '', comment: 'test_card' },
@@ -75,6 +75,9 @@ Object.keys(props).forEach(key => {
     modifiedEmployee[key] = 'updated_test_string'
   }
 })
+testEmployee.pin = '1233'
+testEmployee2.pin = '4321'
+modifiedEmployee.pin = '2211'
 
 describe('staff', () => {
   before(done => {
@@ -147,6 +150,8 @@ describe('staff', () => {
 
   it('should get employee on /api/v1/staff/<uuid> GET', done => {
     chai.request(server).get(`/api/v1/staff/${testEmployee.uuid}`).end((err, res) => {
+      delete testEmployee.pin
+
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -162,6 +167,9 @@ describe('staff', () => {
 
   it('should search for staff by surname on /api/v1/staff/search GET with appropriate search query', done => {
     chai.request(server).get(`/api/v1/staff/search`).query({ surname: 'Сидо', page_size: 10 }).end((err, res) => {
+      delete testEmployee.pin
+      delete testEmployee2.pin
+
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -172,7 +180,9 @@ describe('staff', () => {
       res.body.should.have.property('staff')
       res.body.staff.should.be.a('array')
       res.body.staff.length.should.equal(2)
+      res.body.staff[0].cards.sort()
       res.body.staff[0].should.deep.equal(testEmployee)
+      res.body.staff[1].cards.sort()
       res.body.staff[1].should.deep.equal(testEmployee2)
       done()
     })
@@ -211,6 +221,7 @@ describe('staff', () => {
       res.body.should.have.property('staff')
       res.body.staff.should.be.a('array')
       res.body.staff.length.should.equal(1)
+      res.body.staff[0].cards.sort()
       res.body.staff[0].should.deep.equal(testEmployee)
       done()
     })
@@ -247,6 +258,8 @@ describe('staff', () => {
 
   it('should get employee on /api/v1/staff GET', done => {
     chai.request(server).get('/api/v1/staff').query({ page: 1, page_size: 1 }).end((err, res) => {
+      delete modifiedEmployee.pin
+
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

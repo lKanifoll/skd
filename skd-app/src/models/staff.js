@@ -13,6 +13,7 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 import AuthService from '../services/auth'
 import Util from '../util'
+import CardModel from './card'
 
 let loadedStaff = []
 
@@ -163,6 +164,8 @@ class StaffModel {
       access_point: '',
       cards: []
     }
+
+    delete this.data_.pin
   }
 
   /** @type {string} */
@@ -205,6 +208,8 @@ class StaffModel {
   set access_point(value) { this.data_.access_point = value }
   /** @type {boolean} */
   set checked(value) { this.checked_ = value }
+  /** @type {string} */
+  set pin(value) { this.data_.pin = value }
 
   /**
    * Get staff property (one of properties defined by user)
@@ -267,6 +272,8 @@ class StaffModel {
    * @return {Promise} Empty promise or error
    */
   save() {
+    if (this.data_.pin === '********' || this.data_.pin === '') { delete this.data_.pin }
+
     return new Promise((resolve, reject) => {
       return m.request({
         method: 'PUT',
