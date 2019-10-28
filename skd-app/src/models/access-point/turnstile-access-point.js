@@ -68,6 +68,10 @@ class TurnstileAccessPoint extends AbstractAccessPoint {
   /** @type {string} */
   get side_b_open_sensor() { return this.data_.side_b_open_sensor }
   /** @type {string} */
+  get side_a_remote_button() { return this.data_.side_a_remote_button }
+  /** @type {string} */
+  get side_b_remote_button() { return this.data_.side_b_remote_button }
+  /** @type {string} */
   get migration_path() { return `${this.side_a_terra} -> ${this.side_b_terra}` }
 
   /** @type {string} */
@@ -104,6 +108,10 @@ class TurnstileAccessPoint extends AbstractAccessPoint {
   set side_a_open_sensor(value) { this.data_.side_a_open_sensor = value }
   /** @type {string} */
   set side_b_open_sensor(value) { this.data_.side_b_open_sensor = value }
+  /** @type {string} */
+  set side_a_remote_button(value) { this.data_.side_a_remote_button = value }
+  /** @type {string} */
+  set side_b_remote_button(value) { this.data_.side_b_remote_button = value }
 }
 
 export default TurnstileAccessPoint
