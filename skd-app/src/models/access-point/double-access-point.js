@@ -27,6 +27,8 @@ class DoubleAccessPointModel extends AbstractAccessPointModel {
       this.data_.open_sensor = ''
       this.data_.remote_button = ''
     }
+    this.data_.side_a_identification_method = this.data_.side_a_identification_method || 'card'
+    this.data_.side_b_identification_method = this.data_.side_b_identification_method || 'card'
 
     this.floor_ = parseFloor(this.side_a_terra) || parseFloor(this.side_b_terra)
     if (this.side_a_terra) {
@@ -64,6 +66,10 @@ class DoubleAccessPointModel extends AbstractAccessPointModel {
   get open_sensor() { return this.data_.open_sensor }
   /** @type {string} */
   get migration_path() { return `${this.side_a_terra} -> ${this.side_b_terra}` }
+  /** @type {string} */
+  get side_a_identification_method() { return this.data_.side_a_identification_method }
+  /** @type {string} */
+  get side_b_identification_method() { return this.data_.side_b_identification_method }
 
   /** @type {string} */
   set side_a_reader(value) { this.data_.side_a_reader = value }
@@ -97,6 +103,10 @@ class DoubleAccessPointModel extends AbstractAccessPointModel {
   set open_sensor(value) { this.data_.open_sensor = value }
   /** @type {string} */
   set remote_button(value) { this.data_.remote_button = value }
+  /** @type {string} */
+  set side_a_identification_method(value) { this.data_.side_a_identification_method = value }
+  /** @type {string} */
+  set side_b_identification_method(value) { this.data_.side_b_identification_method = value }
 }
 
 export default DoubleAccessPointModel

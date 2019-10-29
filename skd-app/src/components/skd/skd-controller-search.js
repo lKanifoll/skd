@@ -217,7 +217,7 @@ export default class SkdControllerSearch {
             ])),
             m('tbody', [
               this.found_.map((dev, idx) => {
-                const known = this.vpnMembers_.find(member => member.serial === dev.serial) !== undefined
+                const known = this.vpnMembers_.find(member => member.serial == dev.serial) !== undefined
                 return m('tr.align-middle', [
                   m('th.align-middle', idx + 1),
                   m('td.align-middle', m('a', {

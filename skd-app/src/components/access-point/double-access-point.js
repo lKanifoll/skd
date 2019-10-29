@@ -113,22 +113,33 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
       ]),
 
       // APB
-      m('.mb-3', [
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('.input-group-text', [
-            'Зональный контроль',
-            m('span.font-weight-bold.ml-1', ` ${this.point_.side_a_terra.split(':', 1)[0]} -> ${this.point_.side_b_terra.split(':', 1)[0]}`)
-          ])),
-          m('select.custom-select', {
-            value: this.point_.side_a_apb,
-            oninput: m.withAttr('value', value => {
-                this.point_.side_a_apb = (value === 'true')
-              })
-            }, [
-              m('option', { value: 'false', selected: !this.point_.side_a_apb }, 'Выключен'),
-              m('option', { value: 'true', selected: this.point_.side_a_apb }, 'Включен')
-            ])
-        ]),
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('.input-group-text', [
+          'Зональный контроль',
+          m('span.font-weight-bold.ml-1', ` ${this.point_.side_a_terra.split(':', 1)[0]} -> ${this.point_.side_b_terra.split(':', 1)[0]}`)
+        ])),
+        m('select.custom-select', {
+          value: this.point_.side_a_apb,
+          oninput: m.withAttr('value', value => {
+            this.point_.side_a_apb = (value === 'true')
+          })
+        }, [
+          m('option', { value: 'false', selected: !this.point_.side_a_apb }, 'Выключен'),
+          m('option', { value: 'true', selected: this.point_.side_a_apb }, 'Включен')
+        ])
+      ]),
+
+      // Identification method
+      m('.input-group.mb-4', [
+        m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
+        m('select.custom-select', {
+          value: this.point_.side_a_identification_method,
+          oninput: m.withAttr('value', value => this.point_.side_a_identification_method = value)
+        }, [
+          m('option', { value: 'card', selected: this.point_.side_a_identification_method === 'card' }, 'по карте'),
+          m('option', { value: 'card_and_pin', selected: this.point_.side_a_identification_method === 'card_and_pin' }, 'по карте и пин коду'),
+          m('option', { value: 'card_or_pin', selected: this.point_.side_a_identification_method === 'card_or_pin' }, 'по карте или пин коду'),
+        ])
       ]),
 
       m('h6.card-title.mt-3', 'Сторона B'),
@@ -202,7 +213,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
       ]),
 
       // APB
-      m('.input-group', [
+      m('.input-group.mb-1', [
         m('.input-group-prepend', m('.input-group-text', [
           'Зональный контроль',
           m('span.font-weight-bold.ml-1', ` ${this.point_.side_b_terra.split(':', 1)[0]} -> ${this.point_.side_a_terra.split(':', 1)[0]}`)
@@ -216,7 +227,20 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
             m('option', { value: 'false', selected: !this.point_.side_b_apb }, 'Выключен'),
             m('option', { value: 'true', selected: this.point_.side_b_apb }, 'Включен')
           ])
-      ])
+      ]),
+
+      // Identification method
+      m('.input-group', [
+        m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
+        m('select.custom-select', {
+          value: this.point_.side_b_identification_method,
+          oninput: m.withAttr('value', value => this.point_.side_b_identification_method = value)
+        }, [
+          m('option', { value: 'card', selected: this.point_.side_b_identification_method === 'card' }, 'по карте'),
+          m('option', { value: 'card_and_pin', selected: this.point_.side_b_identification_method === 'card_and_pin' }, 'по карте и пин коду'),
+          m('option', { value: 'card_or_pin', selected: this.point_.side_b_identification_method === 'card_or_pin' }, 'по карте или пин коду'),
+        ])
+      ]),
     ]) // div
   }
 }

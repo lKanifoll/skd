@@ -261,6 +261,20 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     ])
   }
 
+  createIdentificationMethod(side) {
+    return m('.input-group.mb-4', [
+      m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
+      m('select.custom-select', {
+        value: this.point_[side + '_identification_method'],
+        oninput: m.withAttr('value', value => this.point_[side + '_identification_method'] = value)
+      }, [
+        m('option', { value: 'card', selected: this.point_[side + '_identification_method'] === 'card' }, 'по карте'),
+        m('option', { value: 'card_and_pin', selected: this.point_[side + '_identification_method'] === 'card_and_pin' }, 'по карте и пин коду'),
+        m('option', { value: 'card_or_pin', selected: this.point_[side + '_identification_method'] === 'card_or_pin' }, 'по карте или пин коду'),
+      ])
+    ])
+  }
+
   createInputs() {
     return m('div', [
       this.createTypeInput(),
@@ -274,6 +288,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       this.createLock('side_a'),
       this.createOpenSensor('side_a'),
       this.createRemoteButton('side_a'),
+      this.createIdentificationMethod('side_a'),
 
       m('h6.card-title.mt-3', 'Сторона B'),
 
@@ -283,6 +298,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       this.createLock('side_b'),
       this.createOpenSensor('side_b'),
       this.createRemoteButton('side_b'),
+      this.createIdentificationMethod('side_b')
     ])
   }
 }

@@ -16,6 +16,8 @@ required:
   - side_b_open_sensor
   - side_a_remote_button
   - side_b_remote_button
+  - side_a_identification_method
+  - side_b_identification_method
 properties:
   uuid:
     type: string
@@ -56,6 +58,12 @@ properties:
     $ref: '#/subdevice'
   side_b_remote_button:
     $ref: '#/subdevice'
+  side_a_identification_method:
+    type: string
+    enum: [card, card_and_pin, card_or_pin]
+  side_b_identification_method:
+    type: string
+    enum: [card, card_and_pin, card_or_pin]
   close_timeout:
     type: integer
     min: 3

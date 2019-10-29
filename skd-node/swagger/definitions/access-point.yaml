@@ -59,6 +59,9 @@ properties:
     $ref: '#/subdevice'
   side_b_open_sensor:
     $ref: '#/subdevice'
+  identification_method:
+    type: string
+    enum: [card, card_and_pin, card_or_pin]
   close_timeout:
     type: integer
     min: 3
