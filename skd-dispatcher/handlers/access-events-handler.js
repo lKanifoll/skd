@@ -75,75 +75,81 @@ class AccessEventsHandler extends EventsHandlerImpl {
     })
   }
 
-  async checkHasAccess(userUuid, cardCode, cardPriv, apUuid, timestamp, from, to) {
+  async checkHasAccess(event) { // timestamp, from, to) {
     // Deny access if event is too late
-    if (Date.now() - timestamp > 3000) {
+    if (Date.now() - event.timestamp > 3000) {
       return { access: false, reason: 'REQUEST TIMEOUT' }
     }
 
-    // Check if card exists
-    if (!userUuid) {
-      const exists = await new Promise((resolve, reject) => {
-        this.mainDb_.exists(`card:${cardCode}`, (err, res) => {
-          if (err) { reject(new Error(`Error checking card ${cardCode} for existance: ${err}`)) }
-          else { resolve(res === 1) }
+    if (!event.user_uuid) {
+      if (event.type === 'CARD READ') {
+        // Check if card exists
+        const exists = await new Promise((resolve, reject) => {
+          this.mainDb_.exists(`card:${event.card_code}`, (err, res) => {
+            if (err) { reject(new Error(`Error checking card ${event.card_code} for existance: ${err}`)) }
+            else { resolve(res === 1) }
+          })
         })
-      })
-
-      if (exists) {
-        return { access: false, reason: 'NO CARD USER' }
+        if (exists) {
+          return { access: false, reason: 'NO CARD USER' }
+        } else {
+          return { access: false, reason: 'UNKNOWN CARD' }
+        }
       } else {
-        return { access: false, reason: 'UNKNOWN CARD' }
+        // Bad pin code
+        return { access: false, reason: 'WRONG PIN CODE' }
       }
     }
 
     // Check if card not expired
-    const expire = await new Promise((resolve, reject) => {
-      this.mainDb_.hget(`card:${cardCode}`, 'expire', (err, res) => {
-        if (err) { reject(new Error(`Error getting card ${cardCode} expiration time: ${err}`)) }
-        else { resolve(parseInt(res || 0, 10)) }
+    if (event.type === 'CARD READ') {
+      const expire = await new Promise((resolve, reject) => {
+        this.mainDb_.hget(`card:${event.card_code}`, 'expire', (err, res) => {
+          if (err) { reject(new Error(`Error getting card ${event.card_code} expiration time: ${err}`)) }
+          else { resolve(parseInt(res || 0, 10)) }
+        })
       })
-    })
-    if (expire < Date.now()) { return { access: false, reason: 'CARD EXPIRED' } }
+      if (expire < Date.now()) { return { access: false, reason: 'CARD EXPIRED' } }
+    }
 
-    this.log_.verbose(`Getting user ${userUuid} access permissions`)
+    this.log_.verbose(`Getting user ${event.user_uuid} access permissions`)
     const [profileUuid, personalAccessPoint] = await new Promise((resolve, reject) => {
-      this.mainDb_.hmget(`token:${userUuid}`, 'access_profile', 'access_point', (err, res) => {
-        if (err) { reject(new Error(`Error getting user ${userUuid} profile: ${err}`)) }
+      this.mainDb_.hmget(`token:${event.user_uuid}`, 'access_profile', 'access_point', (err, res) => {
+        if (err) { reject(new Error(`Error getting user ${event.user_uuid} profile: ${err}`)) }
         else { resolve(res) }
       })
     })
 
     this.log_.verbose(`Getting user terra and pass timestamp`)
     const [userTerra, tsStr] = await new Promise((resolve, reject) => {
-      this.mainDb_.hmget(`token:${userUuid}:apb`, 'terra', 'ts', (err, res) => {
-        if (err) { reject(new Error(`Error getting user ${userUuid} terra: ${err}`)) }
+      this.mainDb_.hmget(`token:${event.user_uuid}:apb`, 'terra', 'ts', (err, res) => {
+        if (err) { reject(new Error(`Error getting user ${event.user_uuid} terra: ${err}`)) }
         else { resolve(res) }
       })
     })
     let userTs = parseInt(tsStr, 10)
     if (Number.isNaN(userTs)) { userTs = 0 }
 
-    if (personalAccessPoint && personalAccessPoint === apUuid) {
-      this.log_.info(`Access by private access point ${apUuid}`)
+    if (personalAccessPoint && personalAccessPoint === event.access_point_uuid) {
+      this.log_.info(`Access by private access point ${event.access_point_uuid}`)
       return { access: true, reason: 'ACCESS POINT' }
     }
 
     if (!profileUuid) {
-      this.log_.warn(`No access profile for user ${userUuid}`)
+      this.log_.warn(`No access profile for user ${event.user_uuid}`)
       return { access: false, reason: 'NO PROFILE' }
     }
 
     const accessPoint = await new Promise((resolve, reject) => {
-      this.mainDb_.hgetall(`access_point:${apUuid}`, (err, res) => {
+      this.mainDb_.hgetall(`access_point:${event.access_point_uuid}`, (err, res) => {
         if (err) { reject(new Error(`Error getting access point data: ${err}`)) }
         else { resolve(res) }
       })
     })
 
     // Checking card has privilege to pass this access point
-    if (cardPriv < accessPoint.privilege) {
-      this.log_.warn(`Card ${cardCode} privilege (${cardPriv}) lower than access point ${apUuid} privilege (${accessPoint.privilege})`)
+    if (event.type === 'CARD READ' && event.card_privilege < accessPoint.privilege) {
+      this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
       return { access: false, reason: 'LOW CARD PRIVILEGE' }
     }
 
@@ -152,13 +158,13 @@ class AccessEventsHandler extends EventsHandlerImpl {
       // APB on side A
       if (from == accessPoint.side_a_terra && accessPoint.side_a_apb) {
         if (userTerra !== from || (to && userTerra === to && from !== to)) {
-          this.log_.warn(`Anti passback rule activated for user ${userUuid} through ${apUuid} to ${to}!`)
+          this.log_.warn(`Anti passback rule activated for user ${event.user_uuid} through ${event.access_point_uuid} to ${to}!`)
           return { access: false, reason: 'APB' }
         }
       // APB on side B
       } else if (from === accessPoint.side_b_terra && accessPoint.side_b_apb) {
         if (userTerra !== from || (to && userTerra === to && from !== to)) {
-          this.log_.warn(`Anti passback rule activated for user ${userUuid} through ${apUuid} to ${to}!`)
+          this.log_.warn(`Anti passback rule activated for user ${event.user_uuid} through ${event.access_point_uuid} to ${to}!`)
           return { access: false, reason: 'APB' }
         }
       }
@@ -177,7 +183,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: false, reason: 'NOT IN PROFILE' }
     }
 
-    const scheduleUuid = profilePoints[apUuid]
+    const scheduleUuid = profilePoints[event.access_point_uuid]
     if (!scheduleUuid) {
       return { access: true, reason: 'ACCESS PROFILE' }
     }
@@ -191,6 +197,12 @@ class AccessEventsHandler extends EventsHandlerImpl {
     return { access: true, reason: 'ACCESS PROFILE' }
   }
 
+  /**
+   * Set current user territory
+   * @param {string} uuid      - user UUID
+   * @param {string} terra     - user territory to set
+   * @param {number} timestamp - access timestamp
+   */
   setUserTerra(uuid, terra, timestamp) {
     return new Promise((resolve, reject) => {
       this.mainDb_.hmset(`token:${uuid}:apb`, 'terra', terra, 'ts', timestamp, err => {
@@ -221,8 +233,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return
     }
 
+    const pin = event.pin
+    delete event.pin
     this.recordEvent(event)
 
+    event.pin = pin
     const reply = {
       req_id: event.req_id,
       user_uuid: event.user_uuid,
@@ -239,13 +254,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
     const eventTs = Date.now()
     try {
-      const ret = await this.checkHasAccess(event.user_uuid,
-                                            event.card_code,
-                                            event.card_privilege,
-                                            event.access_point_uuid,
-                                            event.timestamp,
-                                            event.from,
-                                            event.to)
+      const ret = await this.checkHasAccess(event)
       if (ret.access) {
         reply.type = 'ALLOWED'
         reply.reason = ret.reason

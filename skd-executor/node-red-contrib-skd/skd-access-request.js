@@ -45,6 +45,48 @@ class AccessRequestCreator {
     this.configDb_.on('error', err => { this.log_.error(`Config db error: ${err}`) })
   }
 
+  getAccessDirection(event) {
+    const point = event.access_point
+    let from = '', to = ''
+    const active = `${event.device_uuid}:${event.subdev_addr}`
+    switch (point.type) {
+      case 'single':
+        const reader = `${point.reader.device_uuid}:${point.reader.subdev_addr}`
+        from = point.terra
+        to = point.terra
+        if (active !== reader) {
+          throw new Error(`Reader and terra mismatch for access point`)
+        }
+        break
+      case 'double':
+      case 'turnstile':
+        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {
+          from = point.side_a_terra
+          to = point.side_b_terra
+        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active) {
+          from = point.side_b_terra
+          to = point.side_a_terra
+        } else {
+          throw new Error(`Reader and terra mismatch for access point}`)
+        }
+        break
+      case 'turnstile_with_card_box':
+        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {
+          from = point.side_a_terra
+          to = point.side_b_terra
+        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||
+                   `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active) {
+          from = point.side_b_terra
+          to = point.side_a_terra
+        } else {
+          throw new Error(`Reader and terra mismatch for access point}`)
+        }
+        break;
+    }
+
+    return [from, to]
+  }
+
   /**
    * Create new access request
    * @param  {object}  event     - card read event
@@ -52,18 +94,22 @@ class AccessRequestCreator {
    * @return {Promise<AccessRequest|null>}           new access request or null if it can't be generated
    */
   async createAccessRequest(event, requestId) {
-    this.log_.debug(`Handling CARD READ event for card ${event.data} on ${event.device_addr}:${event.subdev_addr}`)
+    const point = event.access_point
+    let user = null
 
-    // Get access point and user UUIDs
-    const [[deviceUuid, point], user] = await Promise.all([
-      this.getDeviceAndAccessPoint(this.config_.serial, event.device_addr, event.subdev_addr),
-      this.getCardUser(event.data)
-    ])
+    if (event.type === 'CARD READ') {
+      this.log_.debug(`Handling CARD READ event for card ${event.data} on ${event.device_addr}:${event.subdev_addr}`)
+      user = await this.getCardUser(event.data)
+    } else {
+      this.log_.debug(`Handling PIN CODE event ${event.pin} on ${event.device_addr}:${event.subdev_addr}`)
+      user = await this.getPinUser(event.pin)
+    }
 
     let ok = true
     if (!user.uuid) {
-      this.log_.warn(`Access request for card ${event.data} with no user`)
+      this.log_.warn(`Access request for ${event.type === 'CARD READ' ? `card ${event.data}` : `pin ${event.pin}`} with no user`)
     }
+
     if (!point) {
       this.log_.warn(`Reader ${this.config_.serial}:${event.device_addr}:${event.subdev_addr} with no access point activated!`)
       ok = false
@@ -71,30 +117,8 @@ class AccessRequestCreator {
 
     if (ok) {
       this.log_.debug(`Got access creds: ${point.uuid} (${point.name}), ${user.uuid} (${user.name})`)
-      let from = '', to = ''
-      const active = `${deviceUuid}:${event.subdev_addr}`
-      switch (point.type) {
-        case 'single':
-          from = point.terra
-          to = point.terra
-          if (active !== point.reader) {
-            throw new Error(`Reader and terra mismatch for access point: ${JSON.stringify(point)}`)
-          }
-          break
-        case 'double':
-        case 'turnstile':
-          if (point.side_a_reader === active) {
-            from = point.side_a_terra
-            to = point.side_b_terra
-          } else if (point.side_b_reader === active) {
-            from = point.side_b_terra
-            to = point.side_a_terra
-          } else {
-            throw new Error(`Reader and terra mismatch for access point: ${JSON.stringify(point)}`)
-          }
-          break
-      }
 
+      const [from, to] = this.getAccessDirection(event)
       const accessRequest = {
         req_id: requestId,
         timestamp: new Date().getTime(),
@@ -102,15 +126,25 @@ class AccessRequestCreator {
         type: 'REQUEST',
         user_uuid: user.uuid,
         user_name: user.name,
-        card_code: event.data,
-        card_privilege: user.privilege,
-        device_uuid: deviceUuid,
+        card_code: '',
+        card_privilege: 0,
+        pin: '',
+        device_uuid: event.device_uuid,
         from: from,
         to: to,
         access_point_uuid: point.uuid,
         access_point_name: `ТП "${point.name}"`,
-        access_point_privilege: point.privilege
+        access_point_privilege: point.privilege,
+        identification_method: event.identification_method
       }
+
+      if (event.type === 'CARD READ') {
+        accessRequest.card_code = event.data
+        accessRequest.card_privilege = user.privilege
+      } else {
+        accessRequest.pin = event.pin
+      }
+
       return accessRequest
     }
 
@@ -201,6 +235,29 @@ class AccessRequestCreator {
 
     if (!ret.uuid) { return { uuid: '', name: '', privilege: 0 } }
 
+    // Get user full name
+    this.log_.verbose(`Getting user ${ret.uuid} full name`)
+    ret.name = await new Promise(resolve => {
+      this.mainDb_.hmget(`staff:${ret.uuid}`, 'surname', 'name', 'second_name', (err, res) => {
+        if (err) { reject(new Error(`Error getting user ${ret.uuid} full name: ${err}`)) }
+        else { resolve(`${res[0]} ${res[1]} ${res[2]}`) }
+      })
+    })
+
+    return ret
+  }
+
+  async getPinUser(pin) {
+    const ret = { uuid: '', name: '' }
+    ret.uuid = await new Promise((resolve, reject) => {
+      this.mainDb_.lrange(`pin:${pin}`, 0, -1, (err, res) => {
+        if (err) { return reject(new Error(`Error getting pin users list: ${err}`)) }
+        if (res.length) { resolve(res[0]) }
+        else { resolve('') }
+      })
+    })
+
+    if (!ret.uuid) { return ret }
     // Get user full name
     this.log_.verbose(`Getting user ${ret.uuid} full name`)
     ret.name = await new Promise(resolve => {

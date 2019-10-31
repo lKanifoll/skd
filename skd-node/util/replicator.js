@@ -185,6 +185,7 @@ class Replicator extends EventEmitter {
    */
   onRemovedFromVpn() {
     const multi = db.multi()
+    multi.del('vpn_members')
     multi.flushdb()
     multi.select(5)
     multi.flushdb()
