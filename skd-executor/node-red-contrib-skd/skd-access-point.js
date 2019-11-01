@@ -11,7 +11,7 @@ const extParams = {
   'reader_activation_light': true,
   'minimal_privilage_to_cancel_apb': 100,
   'out_of_schedule_access_terra': '',
-  'host_mode:': false,
+  'host_mode': false,
 }
 
 class AccessPointReader {
