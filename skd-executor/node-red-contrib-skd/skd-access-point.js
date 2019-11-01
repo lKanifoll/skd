@@ -173,6 +173,17 @@ module.exports = function(RED) {
         if (point) {
           msg.delay = parseInt(point.close_timeout, 10)*1000 || extParams.close_timeout*1000
           msg.payload.access_point = point
+
+          // Create default context if none present
+          const ctxId = 'ap_ctx_' + point.uuid
+          if (!node.context().flow.get(ctxId)) {
+            node.context().flow.set(ctxId, {
+              pin: '',
+              pin_timeout: 0,
+              pin_card: ''
+            })
+          }
+
           log.debug(`Successfully read access point ${point.uuid} "${point.name}"`)
           node.send(msg)
         }

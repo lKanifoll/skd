@@ -229,7 +229,8 @@ class AccessEventModel {
       'Сотрудник': 'staff_link'
     }
 
-    this.data_.card_code ? ret['По карте'] = 'card_link' : ret['По пин коду'] = 'pin_code'
+    if (this.data_.card_code) { ret['По карте'] = 'card_link' }
+    if (this.data_.pin) { ret['По пин коду'] = 'pin_code' }
 
     return ret
   }

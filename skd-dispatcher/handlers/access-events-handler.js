@@ -81,8 +81,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: false, reason: 'REQUEST TIMEOUT' }
     }
 
+    const checkCard = event.type === 'CARD READ' || event.identification_method === 'card_and_pin'
+
     if (!event.user_uuid) {
-      if (event.type === 'CARD READ') {
+      if (checkCard) {
         // Check if card exists
         const exists = await new Promise((resolve, reject) => {
           this.mainDb_.exists(`card:${event.card_code}`, (err, res) => {
@@ -102,7 +104,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     // Check if card not expired
-    if (event.type === 'CARD READ') {
+    if (checkCard) {
       const expire = await new Promise((resolve, reject) => {
         this.mainDb_.hget(`card:${event.card_code}`, 'expire', (err, res) => {
           if (err) { reject(new Error(`Error getting card ${event.card_code} expiration time: ${err}`)) }
@@ -110,6 +112,12 @@ class AccessEventsHandler extends EventsHandlerImpl {
         })
       })
       if (expire < Date.now()) { return { access: false, reason: 'CARD EXPIRED' } }
+    }
+
+    // Check pin code
+    if (event.identification_method === 'card_and_pin' && event.pin !== 'ACCEPTED') {
+      // Bad pin code
+      return { access: false, reason: 'WRONG PIN CODE' }
     }
 
     this.log_.verbose(`Getting user ${event.user_uuid} access permissions`)
@@ -148,7 +156,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     })
 
     // Checking card has privilege to pass this access point
-    if (event.type === 'CARD READ' && event.card_privilege < accessPoint.privilege) {
+    if (checkCard && event.card_privilege < accessPoint.privilege) {
       this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
       return { access: false, reason: 'LOW CARD PRIVILEGE' }
     }
@@ -233,11 +241,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return
     }
 
-    const pin = event.pin
-    delete event.pin
     this.recordEvent(event)
 
-    event.pin = pin
     const reply = {
       req_id: event.req_id,
       user_uuid: event.user_uuid,
@@ -248,7 +253,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
       to: event.to,
       access_point_uuid: event.access_point_uuid,
       access_point_name: event.access_point_name,
-      access_point_privilege: event.access_point_privilege
+      access_point_privilege: event.access_point_privilege,
+      pin: event.pin
     }
 
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
