@@ -104,8 +104,12 @@ class AccessRequestCreator {
       this.log_.debug(`Handling card ${event.card_code} and pin code ${event.pin}`)
       card = event.card_code
       user = await this.getCardUser(card)
-      const users = await this.getPinUsers(event.pin)
-      pinAccepted = !!users.find(item => item.uuid === user.uuid)
+      if (point.pin_code && point.pin_code === event.pin) {
+        pinAccepted = true
+      } else {
+        const users = await this.getPinUsers(event.pin)
+        pinAccepted = !!users.find(item => item.uuid === user.uuid)
+      }
     } else {
       card = event.type === 'CARD READ' ? event.data : null
       if (card) {
@@ -113,7 +117,13 @@ class AccessRequestCreator {
         user = await this.getCardUser(card)
       } else {
         this.log_.debug(`Handling PIN CODE event ${event.pin} on ${event.device_addr}:${event.subdev_addr}`)
-        user = (await this.getPinUsers(event.pin))[0] || { uuid: '', privilege: 0 }
+        if (point.pin_code && point.pin_code == event.pin) {
+          user = { uuid: '', name: '' }
+          pinAccepted = true
+        } else {
+          user = (await this.getPinUsers(event.pin))[0] || { uuid: '', name: '' }
+          pinAccepted = !!user.uuid
+        }
       }
     }
 

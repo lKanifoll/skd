@@ -77,12 +77,12 @@ end
 
 -- Remove old pin link
 local pin = redis.call('hget', tokenKey, 'pin')
-if tokenParams.pin == nil and pin ~= false and pin ~= nil then
+if tokenParams.pin ~= nil and pin ~= false and pin ~= nil and tokenParams.pin ~= pin then
   redis.call('lrem', 'pin:'..pin, 0, uuid)
 end
 
 -- Create pin link
-if tokenParams.pin ~= nil then
+if tokenParams.pin ~= nil and tokenParams.pin ~= pin then
   redis.call('rpush', 'pin:'..tokenParams.pin, uuid)
 end
 

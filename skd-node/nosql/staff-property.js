@@ -193,6 +193,9 @@ class StaffPropertyModel {
   /** @type {String} */
   get type() { return this.data_.type }
 
+  /** @type {number|string|undefined} */
+  get rev_id() { return this.data_.rev_id }
+
   /** @type {String} */
   set type(value) { return this.data_.type = value }
 

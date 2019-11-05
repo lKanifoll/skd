@@ -131,6 +131,7 @@ class AccessEventModel {
       case 'ACCESS REQUEST': this.humanType_ = 'запрос доступа'; break
       case 'ACCESS POINT': this.humanType_ = 'доступ разрешён через личную ТП'; break
       case 'ACCESS PROFILE': this.humanType_ = 'доступ разрешён по профилю'; break
+      case 'PIN CODE': this.humanType_ = 'доступ разрешён по пин коду точки проходу'; break
       case 'REQUEST TIMEOUT': this.humanType_ = 'доступ запрещён: достигнут таймаут запроса'; break
       case 'NO PROFILE': this.humanType_ = 'доступ запрещён: не назначен профиль'; break
       case 'APB': this.humanType_ = 'доступ запрещён: двойной проход'; break

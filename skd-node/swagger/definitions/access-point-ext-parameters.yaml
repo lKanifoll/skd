@@ -10,6 +10,7 @@ required:
   - minimal_privilage_to_cancel_apb
   - out_of_schedule_access_terra
   - host_mode
+  - pin_code
 properties:
   close_timeout:
     type: integer
@@ -49,6 +50,10 @@ properties:
   host_mode:
     type: boolean
     description: Turn on/off host mode
+  pin_code:
+    type: string
+    maxLength: 8
+    description: Use access point pin code to verify access
   descriptions:
     type: array
     items:

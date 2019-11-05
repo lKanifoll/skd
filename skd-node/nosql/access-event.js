@@ -20,6 +20,7 @@ class AccessEventModel extends EventModel
       { reason: 'ACCESS REQUEST', type: 'REQUEST', description: 'Запрос на доступ через точку прохода' },
       { reason: 'ACCESS POINT', type: 'ALLOWED', description: 'Разрешён проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'ALLOWED', description: 'Разрешён проход по профилю доступа' },
+      { reason: 'PIN CODE', type: 'ALLOWED', description: 'Разрешён проход по пин коду точки прохода' },
       { reason: 'REQUEST TIMEOUT', type: 'FORBIDDEN', description: 'Проход запрещён из-за долгой обработки запроса' },
       { reason: 'NO PROFILE', type: 'FORBIDDEN', description: 'Проход запрещён из-за отсутствия профиля доступа' },
       { reason: 'APB', type: 'FORBIDDEN', description: 'Проход запрещён из-за нарушения правил зонального контроля' },

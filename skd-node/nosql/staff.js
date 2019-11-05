@@ -328,12 +328,7 @@ class StaffModel {
    * @returns {Promise} empty promise on success
    */
   setRevision(revision) {
-    return new Promise((resolve, reject) => {
-      db.hset('staff:' + this.uuid, 'rev_id', revision, err => {
-        if (err) { return reject(new Error(`Error setting revision to employee ${this.uuid}: ${err.message}`)) }
-        resolve()
-      })
-    })
+    return this.token_.setRevision(revision)
   }
 
   /**
@@ -342,7 +337,6 @@ class StaffModel {
    */
   async readAccessToken() {
     this.token_ = await Util.readModel(db, `token:${this.uuid}`, AccessTokenModel, 'access token')
-    this.data_.rev_id = this.token_.rev_id
   }
 
   /**
@@ -358,6 +352,8 @@ class StaffModel {
   get data_modified() { return this.dataModified_ }
   /** @type {boolean} */
   get token_modified() { return this.token_.modified }
+  /** @type {number|string|undefined} */
+  get rev_id() { return this.token_.rev_id }
 
   /**
    * Access token
@@ -425,8 +421,8 @@ class StaffModel {
       if (sha) {
         update.token_.rev_id = this.token_.rev_id + 1
         const tokenCardsStr = JSON.stringify(this.token_.cards)
-        const tokenStr = JSON.stringify(update.token_.json())
         const updateStr = JSON.stringify(update.data_)
+        const tokenStr = JSON.stringify(update.token_.json())
 
         db.evalsha(sha, 1, this.uuid, tokenCardsStr, updateStr, tokenStr, (err, res) => {
           if (err) { reject(new Error(`Error updating employee ${this.uuid}: ${err}`)); return }

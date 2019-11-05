@@ -91,6 +91,10 @@ properties:
   host_mode:
     type: boolean
     description: Turn on/off host mode
+  pin_code:
+    type: string
+    maxLength: 8
+    description: Use access point pin code to verify access
 
 subdevice:
   type: string

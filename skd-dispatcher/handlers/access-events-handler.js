@@ -98,8 +98,13 @@ class AccessEventsHandler extends EventsHandlerImpl {
           return { access: false, reason: 'UNKNOWN CARD' }
         }
       } else {
-        // Bad pin code
-        return { access: false, reason: 'WRONG PIN CODE' }
+        // Access poin pin code accepted
+        if (event.pin === 'ACCEPTED') {
+          return { access: true, reason: 'PIN CODE' }
+        } else {
+          // Bad pin code
+          return { access: false, reason: 'WRONG PIN CODE' }
+        }
       }
     }
 
@@ -115,7 +120,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     // Check pin code
-    if (event.identification_method === 'card_and_pin' && event.pin !== 'ACCEPTED') {
+    if (event.pin === 'REJECTED') {
       // Bad pin code
       return { access: false, reason: 'WRONG PIN CODE' }
     }
