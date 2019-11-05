@@ -135,9 +135,15 @@ end
 
 redis.call('select', 0)
 
+local pin = redis.call('hget', key, 'pin_code')
 redis.call('del', key)
-local args = {}
 
+-- Save pin code if present
+if params.pin_code == '********' and pin and pin ~= nil then
+  params.pin_code = pin
+end
+
+local args = {}
 -- Handle boolean values
 if params.side_a_apb ~= nil then
   table.insert(args, 'side_a_apb')
