@@ -102,7 +102,6 @@ properties:
     description: Turn on/off host mode
   pin_code:
     type: string
-    maxLength: 8
     description: Access point pin code
 
 subdevice:

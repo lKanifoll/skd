@@ -1,11 +1,11 @@
 const router = require('express').Router()
-const network = require('network')
 const intel = require('intel')
 const genUuid = require('uuid/v1')
 const { exec } = require('child_process')
 const path = require('path')
 const config = require('config')
 const fs = require('fs')
+const os = require('os')
 const configurator = require(path.join(__dirname, '../../util/configurator'))
 
 const log = intel.getLogger('REST.API.NETWORK')
@@ -16,22 +16,33 @@ const log = intel.getLogger('REST.API.NETWORK')
 router.get('/', (_req, res) => {
   log.verbose(`Getting network configuration`)
 
-  network.get_interfaces_list((err, list) => {
+  const list = os.networkInterfaces()
+  log.verbose(`Got network interfaces: ${JSON.stringify(list)}`)
+
+  const iface = Object.keys(list).find(name => name === config.network_iface_name)
+  const eth0 = iface ? list[iface].find(data => data.family === 'IPv4') : null
+  if (!eth0) {
+    const message = 'No active interfaces found'
+    log.error(message)
+    res.status(500).json({ success: false, message })
+    return
+  }
+
+  // Get default gateway
+  exec(`ip -4 route show default dev ${iface}`, (err, stdout, stderr) => {
     if (err) {
-      const message = `Error getting interfaces list: ${err.message}`
-      log.error(message)
-      res.status(500).json({ success: false, message })
+      log.error(`Error getting default gateway address: ${err.message}, stderr: ${stderr}`)
+      res.status(500).json({ success: false, message: `Error getting static address` })
       return
     }
 
-    log.verbose(`Got network interfaces: ${JSON.stringify(list)}`)
-
-    let eth0 = list.find(iface => iface.name === config.network_iface_name)
-    if (!eth0) {
-      const message = 'No active interfaces found'
-      log.error(message)
-      res.status(500).json({ success: false, message })
-      return
+    eth0.gateway = ''
+    if (stdout) {
+      log.debug(`Got default gateway config: ${stdout}`)
+      const data = stdout.split(' ')
+      if (data[0] === 'default' && data[1] === 'via' && data[2]) {
+        eth0.gateway = data[2]
+      }
     }
 
     fs.readFile('/etc/resolv.conf', (err, buff) => {
@@ -54,16 +65,16 @@ router.get('/', (_req, res) => {
 
       const ret = {
         dhcp: false,
-        address: eth0.ip_address,
+        address: eth0.address,
         netmask: eth0.netmask,
-        gateway: eth0.gateway_ip,
-        mac_address: eth0.mac_address,
+        gateway: eth0.gateway,
+        mac_address: eth0.mac,
         dns1: servers[0],
         dns2: servers[1],
       }
 
       // Check static
-      exec(`ip -4 a l permanent dev ${eth0.name} scope global`, (err, stdout, stderr) => {
+      exec(`ip -4 a l permanent dev ${iface} scope global`, (err, stdout, stderr) => {
         if (err) {
           log.error(`Error getting static address: ${err.message}, stderr: ${stderr}`)
           res.status(500).json({ success: false, message: `Error getting static address` })
@@ -74,8 +85,7 @@ router.get('/', (_req, res) => {
         res.status(200).json(ret)
       }) // exec
     }) // readFile
-
-  }) // get_interfaces_list
+  }) // exec default gateway
 })
 
 /**

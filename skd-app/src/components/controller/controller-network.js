@@ -130,7 +130,8 @@ export default class ControllerNetwork {
         onsubmit: () => { this.setConfig(); return false }
       }, [
         m('.card-header', [ m('span.h5', 'Сетевые настройки'), m('button.btn.btn-outline-dark.btn-sm.float-right', {
-          onclick: () => { this.loadConfig() }
+          type: 'button',
+          onclick: () => this.loadConfig()
         }, m('i.fa.fa-refresh')) ]),
         m('.card-body', [
 
