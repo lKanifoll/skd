@@ -191,8 +191,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
       })
     })
 
-    if (!profilePoints) {
-      this.log_.warn(`No access points in profile ${profileUuid}`)
+    if (!profilePoints || !(event.access_point_uuid in profilePoints)) {
+      this.log_.warn(`Access point ${event.access_point_uuid} (${event.access_point_name}) not in profile ${profileUuid}`)
       return { access: false, reason: 'NOT IN PROFILE' }
     }
 

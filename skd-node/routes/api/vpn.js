@@ -44,10 +44,17 @@ router.get('/members', (_req, res) => {
     try {
       Object.keys(p2p).forEach(key => {
         const serial = key.split('_', 1)[0]
-        if (!serials.find(item => item === serial)) { return }
+        if (!serials.find(item => item === serial)) { return } // Not in VPN members list
 
         const data = JSON.parse(p2p[key])
-        ret.push({ serial, address: data.Address, online: pinger.isAvailable(serial) || config.serial === serial })
+        ret.push({ serial, address: data.Address, online: pinger.isAvailable(serial) || config.serial == serial })
+      })
+
+      // Add VPN members that are not present in p2p list
+      serials.forEach(serial => {
+        if (!ret.find(member => member.serial == serial)) {
+          ret.push({ serial, address: '', online: pinger.isAvailable(serial) })
+        }
       })
 
       res.status(200).json({ vpn_members: ret, self: config.serial })
