@@ -96,95 +96,91 @@ class AccessRequestCreator {
    */
   async createAccessRequest(event, requestId) {
     const point = event.access_point
+    if (!point) {
+      this.log_.warn(`Reader ${this.config_.serial}:${event.device_addr}:${event.subdev_addr} with no access point activated!`)
+      return null
+    }
+
     let user = null
     let pinAccepted = false
     let card = ''
+    let apPinAccepted = false
 
-    if (event.identification_method === 'card_and_pin') {
-      this.log_.debug(`Handling card ${event.card_code} and pin code ${event.pin}`)
-      card = event.card_code
-      user = await this.getCardUser(card)
-      if (point.pin_code && point.pin_code === event.pin) {
-        pinAccepted = true
-      } else {
+    // Access point pin code automatically
+    if (point && point.pin_code && point.pin_code == event.pin) {
+      this.log_.info(`Access point opened by it's pin code`)
+      user = { uuid: '', name: '' }
+      apPinAccepted = true
+    }
+
+    if (!apPinAccepted) {
+      if (event.identification_method === 'card_and_pin') {
+        this.log_.debug(`Handling card ${event.card_code} and pin code ${event.pin}`)
+        card = event.card_code
+        user = await this.getCardUser(card)
         const users = await this.getPinUsers(event.pin)
         pinAccepted = !!users.find(item => item.uuid === user.uuid)
-      }
-    } else {
-      card = event.type === 'CARD READ' ? event.data : null
-      if (card) {
-        this.log_.debug(`Handling CARD READ event for card ${card} on ${event.device_addr}:${event.subdev_addr}`)
-        user = await this.getCardUser(card)
       } else {
-        this.log_.debug(`Handling PIN CODE event ${event.pin} on ${event.device_addr}:${event.subdev_addr}`)
-        if (point.pin_code && point.pin_code == event.pin) {
-          user = { uuid: '', name: '' }
-          pinAccepted = true
+        card = event.type === 'CARD READ' ? event.data : null
+        if (card) {
+          this.log_.debug(`Handling CARD READ event for card ${card} on ${event.device_addr}:${event.subdev_addr}`)
+          user = await this.getCardUser(card)
         } else {
+          this.log_.debug(`Handling PIN CODE event ${event.pin} on ${event.device_addr}:${event.subdev_addr}`)
           user = (await this.getPinUsers(event.pin))[0] || { uuid: '', name: '' }
           pinAccepted = !!user.uuid
         }
       }
     }
 
-    let ok = true
-    if (!user.uuid) {
+    if (!user.uuid && !apPinAccepted) {
       this.log_.warn(`Access request for ${card ? `card ${card}` : `pin ${event.pin}`} with no user`)
     }
 
-    if (!point) {
-      this.log_.warn(`Reader ${this.config_.serial}:${event.device_addr}:${event.subdev_addr} with no access point activated!`)
-      ok = false
+    this.log_.debug(`Got access creds: ${point.uuid} (${point.name}), ${user.uuid} (${user.name})`)
+    const [from, to] = this.getAccessDirection(event)
+    const accessRequest = {
+      req_id: requestId,
+      timestamp: new Date().getTime(),
+      reason: 'ACCESS REQUEST',
+      type: 'REQUEST',
+      user_uuid: user.uuid,
+      user_name: user.name,
+      card_code: '',
+      card_privilege: 0,
+      device_uuid: event.device_uuid,
+      from: from,
+      to: to,
+      access_point_uuid: point.uuid,
+      access_point_name: `ТП "${point.name}"`,
+      access_point_privilege: point.privilege,
+      identification_method: event.identification_method
     }
 
-    if (ok) {
-      this.log_.debug(`Got access creds: ${point.uuid} (${point.name}), ${user.uuid} (${user.name})`)
+    if (apPinAccepted) { accessRequest.pin = 'ACCEPTED'; return accessRequest }
 
-      const [from, to] = this.getAccessDirection(event)
-      const accessRequest = {
-        req_id: requestId,
-        timestamp: new Date().getTime(),
-        reason: 'ACCESS REQUEST',
-        type: 'REQUEST',
-        user_uuid: user.uuid,
-        user_name: user.name,
-        card_code: '',
-        card_privilege: 0,
-        device_uuid: event.device_uuid,
-        from: from,
-        to: to,
-        access_point_uuid: point.uuid,
-        access_point_name: `ТП "${point.name}"`,
-        access_point_privilege: point.privilege,
-        identification_method: event.identification_method
+    switch (event.identification_method) {
+      case 'card_and_pin':
+      accessRequest.card_code = event.card_code
+      accessRequest.card_privilege = user.privilege
+      accessRequest.pin = pinAccepted ? 'ACCEPTED' : 'REJECTED'
+      break
+      case 'card':
+      accessRequest.card_code = event.data
+      accessRequest.card_privilege = user.privilege
+      break
+      case 'card_or_pin':
+      if (event.type === 'CARD READ') {
+        accessRequest.card_code = event.data
+        accessRequest.card_privilege = user.privilege
+      } else {
+        accessRequest.pin = pinAccepted ? 'ACCEPTED' : 'REJECTED'
       }
-
-      switch (event.identification_method) {
-        case 'card_and_pin':
-          accessRequest.card_code = event.card_code
-          accessRequest.card_privilege = user.privilege
-          accessRequest.pin = pinAccepted ? 'ACCEPTED' : 'REJECTED'
-          break
-        case 'card':
-          accessRequest.card_code = event.data
-          accessRequest.card_privilege = user.privilege
-          break
-        case 'card_or_pin':
-          if (event.type === 'CARD READ') {
-            accessRequest.card_code = event.data
-            accessRequest.card_privilege = user.privilege
-          } else {
-            accessRequest.pin = pinAccepted ? 'ACCEPTED' : 'REJECTED'
-          }
-          break
-        default: throw new Error(`Error creating access request from event ${JSON.stringify(event)}: Unsupported identification method ${event.identification_method}`)
-      }
-
-
-      return accessRequest
+      break
+      default: throw new Error(`Error creating access request from event ${JSON.stringify(event)}: Unsupported identification method ${event.identification_method}`)
     }
 
-    return null
+    return accessRequest
   }
 
   /**

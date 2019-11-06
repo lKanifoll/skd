@@ -81,7 +81,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: false, reason: 'REQUEST TIMEOUT' }
     }
 
-    const checkCard = event.type === 'CARD READ' || event.identification_method === 'card_and_pin'
+    const checkCard = event.type === 'CARD READ' || (event.identification_method === 'card_and_pin' && event.card)
 
     if (!event.user_uuid) {
       if (checkCard) {

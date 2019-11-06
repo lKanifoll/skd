@@ -181,7 +181,9 @@ module.exports = function(RED) {
             node.context().flow.set(ctxId, {
               pin: '',
               pin_timeout: 0,
-              pin_card: ''
+              pin_card: '',
+              ap_pin: '',
+              ap_pin_timeout: 0
             })
           }
 
