@@ -71,6 +71,7 @@ router.get('/', (_req, res) => {
         }
 
         ret.dhcp = !stdout.length
+        res.status(200).json(ret)
       }) // exec
     }) // readFile
 
