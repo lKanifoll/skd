@@ -55,7 +55,7 @@ const modifiedEmployee = {
   position: 'Инженер',
   access_profile: 'mocha_test_access_profile_modified',
   access_point: 'mocha_test_access_point_modified',
-  cards: ['111111', '999999']
+  cards: ['111111', '999999'],
 }
 
 // Get dynamic staff parameters
@@ -77,7 +77,7 @@ Object.keys(props).forEach(key => {
 })
 testEmployee.pin = '1233'
 testEmployee2.pin = '4321'
-modifiedEmployee.pin = '2211'
+delete modifiedEmployee.pin
 
 describe('staff', () => {
   before(done => {
@@ -150,7 +150,7 @@ describe('staff', () => {
 
   it('should get employee on /api/v1/staff/<uuid> GET', done => {
     chai.request(server).get(`/api/v1/staff/${testEmployee.uuid}`).end((err, res) => {
-      delete testEmployee.pin
+      testEmployee.pin = '********'
 
       should.not.exist(err)
       should.exist(res)
@@ -167,8 +167,8 @@ describe('staff', () => {
 
   it('should search for staff by surname on /api/v1/staff/search GET with appropriate search query', done => {
     chai.request(server).get(`/api/v1/staff/search`).query({ surname: 'Сидо', page_size: 10 }).end((err, res) => {
-      delete testEmployee.pin
-      delete testEmployee2.pin
+      testEmployee.pin = '********'
+      testEmployee2.pin = '********'
 
       should.not.exist(err)
       should.exist(res)
@@ -258,8 +258,6 @@ describe('staff', () => {
 
   it('should get employee on /api/v1/staff GET', done => {
     chai.request(server).get('/api/v1/staff').query({ page: 1, page_size: 1 }).end((err, res) => {
-      delete modifiedEmployee.pin
-
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

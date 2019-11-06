@@ -263,7 +263,6 @@ export default class Employee {
     this.employee_.save()
       .then(() => {
         card.user_uuid = ''
-        // this.status_.success = `Карта ${card.code} (${card.comment}) отвязана`
         this.myCards_ = this.myCards_.filter(item => item.code !== card.code)
         m.redraw()
       })
@@ -379,17 +378,20 @@ export default class Employee {
               m('.input-group-prepend', m('.input-group-text', 'Пин код')),
               m('input.form-control', {
                 type: 'password',
-                value: this.pin_,
+                value: this.employee_.pin,
                 id: 'pin_code_input',
                 oninput: event => {
                   const value = event.target.value
                   if (value.length > 8) { return }
-                  event.target.classList.remove('is-invalid')
-                  if (validator.isNumeric(value)) { this.pin_ = value; this.employee_.pin = value }
-                  else { this.pin_ = ''; this.employee_.pin = '' }
+                  this.employee_.pin = value
+                  if (value && value.length < 4) {
+                    event.target.classList.add('is-invalid')
+                  } else {
+                    event.target.classList.remove('is-invalid')
+                  }
                 }
               }),
-              m('.invalid-feedback', `Пин код должен содержать от 4 до 8 цифр`)
+              m('.invalid-feedback', `Пин код должен содержать не менее 4 символов`)
             ])
           ]
         : null,

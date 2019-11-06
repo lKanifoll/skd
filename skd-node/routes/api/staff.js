@@ -50,7 +50,7 @@ router.get('/search', (req, res) => {
   StaffModel.search(req.query)
     .then(search => {
       log.debug(`Found ${search.staff.length} employees`)
-      search.staff = search.staff.map(employee => { const data = employee.json(); delete data.pin; return data })
+      search.staff = search.staff.map(employee => { const data = employee.json(); data.pin = data.pin ? '********' : ''; return data })
       res.status(200).json(search)
     }).catch(err => {
       log.error(`Error searching for staff: ${err.message}`)
@@ -93,7 +93,7 @@ router.get('/:uuid', (req, res) => {
     .then(employee => {
       if (employee) {
         const data = employee.json()
-        delete data.pin
+        data.pin = data.pin ? '********' : ''
         res.status(200).json(data)
       } else {
         throw new RequestError(404, `Employee with UUID ${req.params.uuid} was not found`)

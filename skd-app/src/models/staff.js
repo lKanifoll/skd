@@ -164,8 +164,6 @@ class StaffModel {
       access_point: '',
       cards: []
     }
-
-    delete this.data_.pin
   }
 
   /** @type {string} */
@@ -191,6 +189,8 @@ class StaffModel {
   get checked() { return this.checked_ }
   /** @type {boolean} */
   get deleted() { return this.deleted_ }
+  /** @type {string} */
+  get pin() { return this.data_.pin }
 
   /** @type {string} */
   set uuid(newValue) { this.data_.uuid = newValue }
@@ -272,8 +272,6 @@ class StaffModel {
    * @return {Promise} Empty promise or error
    */
   save() {
-    if (this.data_.pin === '********' || this.data_.pin === '') { delete this.data_.pin }
-
     return new Promise((resolve, reject) => {
       return m.request({
         method: 'PUT',

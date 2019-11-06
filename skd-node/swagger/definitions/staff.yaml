@@ -79,6 +79,4 @@ staff:
       required: true
     pin:
       type: string
-      minLength: 4
-      maxLength: 8
-      pattern: '^[0-9]+$'
+      description: "Personal employee pin code. Value '********' has special meaning: Pin code set on GET, save previous pin code on POST"

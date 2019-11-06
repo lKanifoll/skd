@@ -38,7 +38,7 @@ end
 
 -- Remove pin link
 local pin = redis.call('hget', tokenKey, 'pin')
-if pin ~= false and pin ~= nil then
+if pin ~= false and pin ~= nil and pin ~= '' then
   redis.call('lrem', 'pin:'..pin, 0, uuid)
 end
 

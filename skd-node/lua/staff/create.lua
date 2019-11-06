@@ -47,7 +47,7 @@ for i, v in ipairs(cards) do
 end
 
 -- Create pin link
-if tokenParams.pin ~= nil then
+if tokenParams.pin ~= nil and tokenParams.pin ~= '' then
   redis.call('rpush', 'pin:'..tokenParams.pin, uuid)
 end
 
