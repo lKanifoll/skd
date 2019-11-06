@@ -24,6 +24,8 @@ router.get('/', (_req, res) => {
       return
     }
 
+    log.verbose(`Got network interfaces: ${JSON.stringify(list)}`)
+
     let eth0 = list.find(iface => iface.name === config.network_iface_name)
     if (!eth0) {
       const message = 'No active interfaces found'
@@ -60,34 +62,19 @@ router.get('/', (_req, res) => {
         dns2: servers[1],
       }
 
-      exec(`ip -4 address show dev ${eth0.name} dynamic`, (err, stdout, stderr) => {
+      // Check static
+      exec(`ip -4 a l permanent dev ${eth0.name} scope global`, (err, stdout, stderr) => {
         if (err) {
-          log.error(`Error getting DHCP flag: ${err.message}, stderr: ${stderr}`)
-          res.status(500).json({ success: false, message: `Error getting interface DHCP flag` })
+          log.error(`Error getting static address: ${err.message}, stderr: ${stderr}`)
+          res.status(500).json({ success: false, message: `Error getting static address` })
           return
         }
 
-        if (stdout.length) {
-          ret.dhcp = true
-          res.status(200).json(ret)
-          return
-        }
-
-        exec(`ip -4 address show dev ${eth0.name} link`, (err, stdout, stderr) => {
-          if (err) {
-            log.error(`Error getting DHCP link flag: ${err.message}, stderr: ${stderr}`)
-            res.status(500).json({ success: false, message: `Error getting interface DHCP flag` })
-            return
-          }
-
-          if (stdout.length) { ret.dhcp = true }
-          res.status(200).json(ret)
-        }) // exec
-
+        ret.dhcp = !stdout.length
       }) // exec
     }) // readFile
 
-  })
+  }) // get_interfaces_list
 })
 
 /**
