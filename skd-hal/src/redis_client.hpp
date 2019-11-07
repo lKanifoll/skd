@@ -30,7 +30,7 @@ namespace Redis
 class Client
 {
 public:
-  Client(const char* ip = "127.0.0.1", int port = 6379, const struct timeval tv = {1, 0})
+  Client(const char* ip = "localhost", int port = 6379, const struct timeval tv = {1, 0})
   {
     try
     {

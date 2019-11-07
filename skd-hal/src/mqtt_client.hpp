@@ -38,8 +38,9 @@ class Client : public mosqpp::mosquittopp
   };
 
 public:
-  Client(const std::string& id = "", bool localAsync = false, const std::string& host = "127.0.0.1")
-    : mosquittopp(id.c_str())
+  Client(const std::string& id = "", bool localAsync = false, const std::string& host = "localhost", int port = 1883,
+         int keepalive = 5)
+    : mosquittopp(("Hal:Mqtt:" + id).c_str())
     , IsLocalAsyncMode(localAsync)
   {
     if (0 == EntryPoint<LibInitCtr>::Instance()->val.fetch_add(1))
@@ -49,7 +50,7 @@ public:
 
     if (IsLocalAsyncMode)
     {
-      connect_async(host.c_str());
+      connect_async(host.c_str(), port, keepalive);
       loop_start();
     }
   }
