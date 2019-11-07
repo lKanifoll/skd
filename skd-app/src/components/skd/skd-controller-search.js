@@ -143,6 +143,7 @@ export default class SkdControllerSearch {
     })
       .then(res => {
         window.open(window.location.protocol + '//' + device.address + '/#!/share_vpn/' + res.connection_string)
+        this.vpnMembers_.push({ serial: device.serial })
         element = document.getElementById(device.address + '_add_btn')
         if (element) { element.removeAttribute('disabled') }
       })
@@ -217,7 +218,7 @@ export default class SkdControllerSearch {
             ])),
             m('tbody', [
               this.found_.map((dev, idx) => {
-                const known = this.vpnMembers_.find(member => member.serial === dev.serial) !== undefined
+                const known = this.vpnMembers_.find(member => member.serial == dev.serial) !== undefined
                 return m('tr.align-middle', [
                   m('th.align-middle', idx + 1),
                   m('td.align-middle', m('a', {
@@ -234,7 +235,7 @@ export default class SkdControllerSearch {
                     known ? m('button.btn.btn-outline-success', { disabled: true }, 'Добавлен в сеть') :
                     m('button.btn.btn-outline-warning', {
                       id: dev.address + '_add_btn',
-                      onclick: () => { this.onAddToVpn(dev) }
+                      onclick: () => this.onAddToVpn(dev)
                     } ,'Добавить в сеть')
                   ])
                 ])

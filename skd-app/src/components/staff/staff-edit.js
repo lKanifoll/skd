@@ -15,11 +15,11 @@ import AuthService from '../../services/auth'
 import StaffCardsSelect from './staff-cards-select'
 import CardModel from '../../models/card'
 import DropdownInput from '../dropdown-input'
+import validator from 'validator'
 
 export default class Employee {
   constructor() {
     this.employee_ = new StaffModel()
-    this.freeCards_ = []
     this.myCards_ = []
     this.selectedCard_ = null
     this.deleteDialog_ = m('div')
@@ -30,6 +30,7 @@ export default class Employee {
     this.authUsers_ = []
     this.authUser_ = null
     this.clearAuthUser_ = null
+    this.pin_ = ''
   }
 
   oncreate() {
@@ -203,6 +204,11 @@ export default class Employee {
         }
       }
 
+      if (this.pin_ && this.pin_.length < 4) {
+        valid = false
+        document.getElementById('pin_code_input').classList.add('is-invalid')
+      }
+
       if (!ok) {
         document.getElementById(prop.id).classList.add('is-invalid')
         valid = false
@@ -215,6 +221,8 @@ export default class Employee {
   onSaveEmployee() {
     this.status_.clear()
     if (!this.validate()) { return }
+
+    m.render(document.getElementById('save_employee_btn'), m('.spinner-grow.spinner-grow-sm'))
     this.employee_.save()
       .then(() => {
         if (this.photo_ !== null) {
@@ -238,12 +246,14 @@ export default class Employee {
       })
       .then(() => {
         this.clearAuthUser_ = this.authUser_
-        this.status_.success = `Данные сохранены`
+        m.render(document.getElementById('save_employee_btn'), m('i.fa.fa-save'))
+        this.pin_ = ''
         m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/employee/' + this.employee_.uuid }) }
         this.status_.error = `Ошибка при сохранинии данных: ${err.message}`
+        m.render(document.getElementById('save_employee_btn'), m('i.fa.fa-save'))
       })
   }
 
@@ -253,7 +263,6 @@ export default class Employee {
     this.employee_.save()
       .then(() => {
         card.user_uuid = ''
-        this.status_.success = `Карта ${card.code} (${card.comment}) отвязана`
         this.myCards_ = this.myCards_.filter(item => item.code !== card.code)
         m.redraw()
       })
@@ -281,27 +290,6 @@ export default class Employee {
       if (!dir) { dir = { values: [] } }
       return m('.input-group.mb-2', { key: prop.id }, [
         m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
-        // m('select.custom-select', {
-        //   id: prop.id,
-        //   value: this.employee_.getProperty(prop.name),
-        //   required: prop.required,
-        //   oninput: m.withAttr('value', value => {
-        //     if (value === '') {
-        //       this.employee_.deleteProperty(prop.name)
-        //     } else {
-        //       this.employee_.setProperty(prop.name, value)
-        //     }
-        //     document.getElementById(prop.id).classList.remove('is-invalid')
-        //   })
-        // }, [
-        //   dir.values.map(value => {
-        //     return m('option', {
-        //       key: `dir_value_${value}`,
-        //       value: value,
-        //       selected: this.employee_.getProperty(prop.name) === value
-        //     }, value)
-        //   })
-        // ])
         m(DropdownInput, {
           values: dir.values,
           required: prop.required,
@@ -334,51 +322,80 @@ export default class Employee {
   }
 
   createEmployeeView() {
-    return m('form', {
+    return m('form.card.shadow', {
+      style: 'max-width: 720px',
       onsubmit: event => { event.preventDefault(); this.onSaveEmployee() }
     }, [
-      m('#staff_edit_status_container'),
-      this.props_.map(prop => this.createPropInput(prop)),
-      m('.input-group.mb-2#select_access_profile_container'),
-      m('.input-group.mb-2#select_access_point_container'),
+      m('.card-header.d-flex.align-items-center', [
+        m('h4.flex-grow-1', 'Личные данные сотрудника'),
+        // Control buttons
+        m('.float-right', [
+          m('button.btn.btn-outline-dark.mr-2#save_employee_btn', { type: 'submit' }, m('i.fa.fa-save')),
+          m('button.btn.btn-outline-danger#delete_employee_btn', {
+            type: 'button',
+            'data-toggle': 'modal',
+            'data-target': '#deleteDialog',
+            onclick: () => {
+              this.deleteDialog_ = m(ConfirmDialog, {
+                question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
+                on_confirm_cb: () => this.onDeleteEmployee(),
+                id: 'deleteDialog'
+              })
+            }
+          }, m('i.fa.fa-trash')),
+        ]) // buttons
+      ]),
+      m('.card-body', [
+        this.props_.map(prop => this.createPropInput(prop)),
+        m('.input-group.mt-4.mb-2#select_access_profile_container'),
+        m('.input-group.mb-2#select_access_point_container'),
 
-      // Authorization user
-      AuthService.role === 'admin' ?
-        m('.input-group.mb-4', [
-          m('.input-group-prepend', m('.input-group-text', 'Пользователь для входа в систему')),
-          m('select.custom-select', {
-            value: this.authUser_ ? this.authUser_.login : '',
-            oninput: m.withAttr('value', value => {
-              const found = this.authUsers_.find(user => user.login === value)
-              if (found) { this.authUser_ = found } else { this.authUser_ = null }
-            })
-          }, [
-            m('option', { value: '', selected: !!this.authUser_ }),
-            this.authUsers_.map(user => {
-              return m('option', {
-                value: user.login,
-                selected: this.authUser_ && this.authUser_.login === user.login
-              }, user.login)
-            })
-          ])
-        ])
-      :
-        m(''),
+        // Authorization user
+        AuthService.role === 'admin' ?
+          [
+            // Auth user
+            m('.input-group.mb-2', [
+              m('.input-group-prepend', m('.input-group-text', 'Пользователь для входа в систему')),
+              m('select.custom-select', {
+                value: this.authUser_ ? this.authUser_.login : '',
+                oninput: m.withAttr('value', value => {
+                  const found = this.authUsers_.find(user => user.login === value)
+                  if (found) { this.authUser_ = found } else { this.authUser_ = null }
+                })
+              }, [
+                m('option', { value: '', selected: !!this.authUser_ }),
+                this.authUsers_.map(user => {
+                  return m('option', {
+                    value: user.login,
+                    selected: this.authUser_ && this.authUser_.login === user.login
+                  }, user.login)
+                })
+              ])
+            ]),
 
-      // Control buttons
-      m('button.btn.btn-outline-success.mr-2', { type: 'submit' }, 'Сохранить'),
-      m('button.btn.btn-outline-danger', {
-        type: 'button',
-        'data-toggle': 'modal',
-        'data-target': '#deleteDialog',
-        onclick: () => {
-          this.deleteDialog_ = m(ConfirmDialog, {
-            question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
-            on_confirm_cb: () => { this.confirmDelete() },
-            id: 'deleteDialog'
-          })
-        }
-      }, 'Удалить сотрудника'),
+            // Pin code
+            m('.input-group', [
+              m('.input-group-prepend', m('.input-group-text', 'Пин код')),
+              m('input.form-control', {
+                type: 'password',
+                value: this.employee_.pin,
+                id: 'pin_code_input',
+                oninput: event => {
+                  const value = event.target.value
+                  if (value.length > 8) { return }
+                  this.employee_.pin = value
+                  if (value && value.length < 4) {
+                    event.target.classList.add('is-invalid')
+                  } else {
+                    event.target.classList.remove('is-invalid')
+                  }
+                }
+              }),
+              m('.invalid-feedback', `Пин код должен содержать не менее 4 символов`)
+            ])
+          ]
+        : null,
+      ]) // card-body
     ])
   }
 
@@ -409,14 +426,17 @@ export default class Employee {
     return m('ul.mb-1.list-group.list-group-flush', [
       this.myCards_.map(card => {
         return m('li', { key: `card#${card.code}`, class: 'list-group-item' },
-          m(`a[href=/card/${card.code}]`, { class: 'align-middle', oncreate: m.route.link }, card.description),
+          m(`a[href=/card/${card.code}].mr-2`, { class: 'align-middle', oncreate: m.route.link }, card.description),
           m('button.btn.btn-outline-danger.btn-sm.float-right', { type: 'button', onclick: () => { this.onDetachCard(card) } }, m('i.fa.fa-trash'))
         )
       })
     ])
   }
 
-  confirmDelete() {
+  onDeleteEmployee() {
+    this.status_.clear()
+
+    m.render(document.getElementById('delete_employee_btn'), m('.spinner-grow.spinner-grow-sm'))
     this.employee_.delete()
       .then(() => {
         m.route.set('/staff')
@@ -424,6 +444,8 @@ export default class Employee {
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка при удалении сотрудника: ${err.message}`
+        const e = document.getElementById('delete_employee_btn')
+        if (e) { m.render(e, m('i.fa.fa-trasg')) }
       })
   }
 
@@ -437,28 +459,34 @@ export default class Employee {
 
   view() {
     return m('employee_edit', [
+      m('#staff_edit_status_container'),
       m('.row', [
-        m('.col-sm-3.text-center', { style: 'min-width: 330px' }, [
-          m('h4#photo_caption', 'Фото сотрудника'),
-          m('#photo_picker_container.mb-4'),
+        m('.col-auto.text-center', { style: 'min-width: 330px' }, [
+          // Photo
+          m('.card.shadow.mb-4', [
+            m('.card-header', m('h4#photo_caption', 'Фото сотрудника')),
+            m('.card-body', [
+              m('#photo_picker_container'),
+            ]) // card-body
+          ]), // card
+
           // Cards
-          m('.card', [
-            m('.card-header', m('h5', 'Управление картами')),
+          m('.card.shadow.mb-4', [
+            m('.card-header', m('h4', 'Управление картами')),
             m(StaffCardsSelect, {
               on_error_cb: message => this.status_.error = message,
               on_card_add_cb: card => this.onAttachCard(card)
             }),
             this.createCardsView(),
-          ])
-        ]),
+          ]) // card
+        ]), // col
 
-        m('.col-lg-9', { style: 'max-width: 1080px' }, [
-          m('h4', 'Личные данные сотрудника'),
+        m('.col-lg', [
           this.createEmployeeView(),
           this.deleteDialog_
         ])
 
-      ])
+      ]) // row
     ])
   }
 }

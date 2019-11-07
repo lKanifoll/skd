@@ -59,7 +59,7 @@ export default class EventCard {
     if (!this.event_ || !this.event_.user_uuid) {
       if (this.event_ instanceof AccessEventModel) {
         this.imageNode_ = m('img.card-img', { src: NoPhotoImage })
-      } else {        
+      } else {
         this.imageNode_ = null
       }
       return
@@ -79,9 +79,9 @@ export default class EventCard {
     return m('#event_card_' + this.event_.uuid, { key: 'event_card_' + this.event_.uuid }, [
       m(`canvas#${this.event_.uuid}_event_image_canvas`, { style: 'display: none;', width: 320, height: 240 }),
       m('.card.py-1', { class: this.bgClass_ }, [
-        m('.row.no-gutters.d-flex', [
-          m(`.col-auto.align-items-center.mx-1.my-2#${this.event_.uuid}_event_image_container`, this.imageNode_),
-          m('.col-auto.align-items-center', [
+        m('.row.no-gutters', [
+          m(`.col-auto.d-flex.align-items-center.mx-1.my-2#${this.event_.uuid}_event_image_container`, this.imageNode_),
+          m('.col-auto', [
             m('.card-body', [
               m('h5.card-title.font-weight-bold', { class: this.event_.textClass_ }, this.event_.type.toLocaleUpperCase()),
               m('table.table.table-borderless.table-sm', { style: 'max-height: 240px' }, [

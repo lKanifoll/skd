@@ -120,22 +120,30 @@ else
 end
 
 for i, v in ipairs(oldDevices) do
-  local id = 'device_subdev:'..v
-  if v ~= '' and redis.call('exists', id) == 1 and redis.call('hget', id, 'access_point') == uuid then
-    redis.call('hset', id, 'access_point', '')
+  if v ~= false and v ~= nil then
+    local id = 'device_subdev:'..v
+    if v ~= '' and redis.call('exists', id) == 1 and redis.call('hget', id, 'access_point') == uuid then
+      redis.call('hset', id, 'access_point', '')
+    end
   end
 end
 
 -- Attach new devices
 for i, v in ipairs(newDevices) do
-  redis.call('hset', 'device_subdev:'..v, 'access_point', uuid)
+  if v ~= false and v ~= nil then redis.call('hset', 'device_subdev:'..v, 'access_point', uuid) end
 end
 
 redis.call('select', 0)
 
+local pin = redis.call('hget', key, 'pin_code')
 redis.call('del', key)
-local args = {}
 
+-- Save pin code if present
+if params.pin_code == '********' and pin and pin ~= nil then
+  params.pin_code = pin
+end
+
+local args = {}
 -- Handle boolean values
 if params.side_a_apb ~= nil then
   table.insert(args, 'side_a_apb')

@@ -135,6 +135,9 @@ class DirectoryModel {
   /** @type {String[]|Number[]} */
   get values() { return this.data_.values }
 
+  /** @type {number|string|undefined} */
+  get rev_id() { return this.data_.rev_id }
+
   /**
    * Set directory data replication revision
    * @param {number|string} revision - directory revision

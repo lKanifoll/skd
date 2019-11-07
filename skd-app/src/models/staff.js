@@ -13,6 +13,7 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 import AuthService from '../services/auth'
 import Util from '../util'
+import CardModel from './card'
 
 let loadedStaff = []
 
@@ -188,6 +189,8 @@ class StaffModel {
   get checked() { return this.checked_ }
   /** @type {boolean} */
   get deleted() { return this.deleted_ }
+  /** @type {string} */
+  get pin() { return this.data_.pin }
 
   /** @type {string} */
   set uuid(newValue) { this.data_.uuid = newValue }
@@ -205,6 +208,8 @@ class StaffModel {
   set access_point(value) { this.data_.access_point = value }
   /** @type {boolean} */
   set checked(value) { this.checked_ = value }
+  /** @type {string} */
+  set pin(value) { this.data_.pin = value }
 
   /**
    * Get staff property (one of properties defined by user)

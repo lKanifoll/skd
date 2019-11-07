@@ -151,7 +151,7 @@ export default class StaffCardsSelect {
         m('form.flex-grow-1', { onsubmit: event => { event.preventDefault(); this.onAddCard() } }, [
           m('.input-group', [
             m('.input-group-prepend', m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus'))),
-            m('.dropdown#cards_select_dropdown.flex-grow-1', [
+            m('.dropup#cards_select_dropdown.flex-grow-1', [
               m('input.form-control#cards_select_input', {
                 type: 'text',
                 'data-toggle': 'dropdown',
@@ -172,7 +172,7 @@ export default class StaffCardsSelect {
                   }
                 }
               }),
-              m('.dropdown-menu#cards_select_dropdown_menu', { type: 'button' }, [
+              m('.dropdown-menu.shadow#cards_select_dropdown_menu', { type: 'button' }, [
                 this.cards_.map(card => {
                   return m('a.dropdown-item[href=#]', {
                     class: card.user_uuid ? 'disabled' : '',

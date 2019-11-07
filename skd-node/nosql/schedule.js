@@ -213,6 +213,9 @@ class ScheduleModel {
   /** @type {number} */
   set start_year(value) { this.data_.start_year = value }
 
+  /** @type {number|string|undefined} */
+  get rev_id() { return this.data_.rev_id }
+
   /**
    * Set data replication revision
    * @param {number|string} revision - schedule revision

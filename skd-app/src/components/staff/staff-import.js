@@ -688,7 +688,7 @@ export default class StaffImport {
   }
 
   createProgressBar() {
-    return m('.progress.mb-4', [
+    return m('.progress', [
       m('.progress-bar.progress-bar-striped', {
         role: 'progressbar',
         style: `width: ${this.progress_}%`,
@@ -780,7 +780,7 @@ export default class StaffImport {
               m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
                 this.createDefaultValuesConfig(),
                 this.createNewValuesConfig(),
-                this.progress_ ? this.createProgressBar() : null,
+                this.progress_ ? m('.mt-4', this.createProgressBar()) : null,
                 m('.mt-4', this.createImportButton())
               ])
           ])
@@ -791,7 +791,7 @@ export default class StaffImport {
             m('.card.shadow', [
               m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
                 this.createAccordanceConfig(),
-                this.progress_ ? this.createProgressBar() : null,
+                this.progress_ ? m('.mt-4', this.createProgressBar()) : null,
                 m('.mt-4', this.createImportButton())
               ]) // card-body
             ]) // card

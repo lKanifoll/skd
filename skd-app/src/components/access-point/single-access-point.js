@@ -79,6 +79,19 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
         }),
       ]),
 
+      // Identification method
+      m('.input-group', [
+        m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
+        m('select.custom-select', {
+          value: this.point_.identification_method,
+          oninput: m.withAttr('value', value => this.point_.identification_method = value)
+        }, [
+          m('option', { value: 'card', selected: this.point_.identification_method === 'card' }, 'по карте'),
+          m('option', { value: 'card_and_pin', selected: this.point_.identification_method === 'card_and_pin' }, 'по карте и пин коду'),
+          m('option', { value: 'card_or_pin', selected: this.point_.identification_method === 'card_or_pin' }, 'по карте или пин коду'),
+        ])
+      ]),
+
       m('h6.card-title.mt-3', 'Устройства:'),
 
       // Reader select

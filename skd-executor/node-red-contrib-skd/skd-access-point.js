@@ -11,7 +11,8 @@ const extParams = {
   'reader_activation_light': true,
   'minimal_privilage_to_cancel_apb': 100,
   'out_of_schedule_access_terra': '',
-  'host_mode:': false,
+  'host_mode': false,
+  'pin_code': ''
 }
 
 class AccessPointReader {
@@ -31,10 +32,7 @@ class AccessPointReader {
    * @param  {string}  subdevAddr - subdevice address on device
    * @return {Promise<[string, object]>}            promise with device UUID and access point data
    */
-  async getAccessPointByDevice(controller, devAddr, subdevAddr) {
-    let devUuid = await this.findDeviceByAddr(controller, devAddr)
-    if (!devUuid) { return null }
-
+  async getAccessPointByDevice(devUuid, subdevAddr) {
     return new Promise((resolve, reject) => {
       this.configDb_.hget(`device_subdev:${devUuid}:${subdevAddr}`, 'access_point', (err, res) => {
         if (err) { reject(new Error(`Error getting access point for subdevice ${subdevAddr} of device ${devUuid}: ${err}`)); return }
@@ -64,10 +62,10 @@ class AccessPointReader {
     })
   }
 
-  async readByDevice(controller, devAddr, subdevAddr) {
-    const uuid = await this.getAccessPointByDevice(controller, devAddr, subdevAddr)
+  async readByDevice(devUuid, subdevAddr) {
+    const uuid = await this.getAccessPointByDevice(devUuid, subdevAddr)
     if (!uuid) {
-      this.log_.warn(`Subdevice ${devAddr}:${subdevAddr} is not attached to any access point`)
+      this.log_.warn(`Subdevice ${devUuid}:${subdevAddr} is not attached to any access point`)
       return null
     }
 
@@ -98,6 +96,12 @@ class AccessPointReader {
     }
 
     await this.readSubdevicesData(point, subdevices)
+
+    // Set extended parameters
+    Object.entries(extParams).forEach(([key, value]) => {
+      if (!(key in point)) { point[key] = value }
+    })
+
     return point
   }
 
@@ -156,17 +160,36 @@ module.exports = function(RED) {
         if (uuid) { log.debug(`Reading access point ${uuid} ${name} data`) }
         else { log.debug(`Reading access point by device: ${msg.payload.device_addr}/${msg.payload.subdev_addr}`) }
 
-        let point = msg.payload.access_point_uuid ?
-          await apReader.readById(msg.payload.access_point_uuid) :
-          await apReader.readByDevice(config.serial, msg.payload.device_addr, msg.payload.subdev_addr)
+        let point = null
+        if (msg.payload.access_point_uuid) {
+          point = await apReader.readById(msg.payload.access_point_uuid)
+        } else {
+          const devUuid = await apReader.findDeviceByAddr(config.serial, msg.payload.device_addr)
+          if (devUuid) {
+            msg.payload.device_uuid = devUuid
+            point = await apReader.readByDevice(devUuid, msg.payload.subdev_addr)
+          }
+        }
 
         if (point) {
           msg.delay = parseInt(point.close_timeout, 10)*1000 || extParams.close_timeout*1000
           msg.payload.access_point = point
-          log.debug(`Successfully read access point ${point.uuid} "${point.name}"`)
-        }
 
-        node.send(msg)
+          // Create default context if none present
+          const ctxId = 'ap_ctx_' + point.uuid
+          if (!node.context().flow.get(ctxId)) {
+            node.context().flow.set(ctxId, {
+              pin: '',
+              pin_timeout: 0,
+              pin_card: '',
+              ap_pin: '',
+              ap_pin_timeout: 0
+            })
+          }
+
+          log.debug(`Successfully read access point ${point.uuid} "${point.name}"`)
+          node.send(msg)
+        }
       } catch (err) {
         const message = `Error reading access point ${msg.payload.access_point_uuid}: ${err.message}`
         log.error(message)

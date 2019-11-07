@@ -261,6 +261,8 @@ class DeviceModel {
    * @type {string}
    */
   get access_point() { return this.data_.access_point }
+  /** @type {number|string|undefined} */
+  get rev_id() { return this.data_.rev_id }
 
   /**
    * Create device in db

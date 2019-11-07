@@ -151,6 +151,8 @@ class AccessProfileModel {
   get name() { return this.data_.name }
   /** @type {object[]} */
   get access_points() { return this.access_points_ }
+  /** @type {number|string|undefined} */
+  get rev_id() { return this.data_.rev_id }
 
   /**
    * Set data replication revision

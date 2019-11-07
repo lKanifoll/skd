@@ -65,13 +65,12 @@ client.on('message', (_topic, message) => {
         log.info(`Successfully connected to VPN`)
         clearTimeout(connTimer)
         connTimer = null
-        // Start data sync slave
-        dataSyncSlave.start()
       }
       status = event.status
       error = event.error_status || ''
     }
   } catch (err) {
+    error = `Error handling VPN status: ${err.message}`
     log.error(`Error processing VPN event: ${err.message}`)
   }
 })

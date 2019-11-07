@@ -188,14 +188,24 @@ class DataSyncMaster {
   }
 
   sendNextDataChunk() {
-    const inc = this.Model_.TYPE === 'images' ? 5 : 100
+    const inc = this.Model_.TYPE === 'images' ? 10 : 200
     const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + inc)
-    log.debug(`Sending ${list.length} ${this.Model_.TYPE} of ${Math.round(this.models_.length - this.nextIdx_)}`)
     this.Model_.readList(list)
       .then(models => {
+        log.debug(`Sending ${list.length} ${this.Model_.TYPE} of ${Math.round(this.models_.length - this.nextIdx_)}`)
         this.nextIdx_ += list.length
+
+        if (!models.length) {
+          // Next DATA_SYNC
+          this.sentCount_ += inc;
+          clearTimeout(this.timer_)
+          this.onDataSyncResponse()
+          this.timer_ = setTimeout(() => { this.onResponseTimeout() }, TIMEOUT)
+          return
+        }
+
         const revisions = []
-        const data = models.map(model => { revisions.push(model.data_.rev_id); return model.json() })
+        const data = models.map(model => { revisions.push(model.rev_id); return model.json() })
         this.client_.publish(this.cmdTopic_, JSON.stringify({
           stage: this.stage_,
           data_type: this.Model_.TYPE,
@@ -232,7 +242,7 @@ class DataSyncMaster {
   }
 
   sendNextEventsChunk() {
-    const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + 100)
+    const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + 200)
     log.debug(`Sending ${list.length} ${this.Model_.TYPE} events of ${Math.round(this.models_.length - this.nextIdx_)}`)
     this.Model_.readList(list)
       .then(models => {

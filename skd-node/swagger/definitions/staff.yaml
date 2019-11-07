@@ -77,3 +77,6 @@ staff:
       items:
         type: string
       required: true
+    pin:
+      type: string
+      description: "Personal employee pin code. Value '********' has special meaning: Pin code set on GET, save previous pin code on POST"

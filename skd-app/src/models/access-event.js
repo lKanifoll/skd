@@ -131,6 +131,7 @@ class AccessEventModel {
       case 'ACCESS REQUEST': this.humanType_ = 'запрос доступа'; break
       case 'ACCESS POINT': this.humanType_ = 'доступ разрешён через личную ТП'; break
       case 'ACCESS PROFILE': this.humanType_ = 'доступ разрешён по профилю'; break
+      case 'PIN CODE': this.humanType_ = 'доступ разрешён по пин коду точки прохода'; break
       case 'REQUEST TIMEOUT': this.humanType_ = 'доступ запрещён: достигнут таймаут запроса'; break
       case 'NO PROFILE': this.humanType_ = 'доступ запрещён: не назначен профиль'; break
       case 'APB': this.humanType_ = 'доступ запрещён: двойной проход'; break
@@ -141,6 +142,7 @@ class AccessEventModel {
       case 'UNKNOWN CARD': this.humanType_ = 'доступ запрещён: неизвестная карта'; break
       case 'LOW CARD PRIVILEGE': this.humanType_ = 'доступ запрещён: низкий уровень привилегий карты'; break
       case 'CARD EXPIRED': this.humanType_ = 'доступ запрещён: время действия карты истекло'; break
+      case 'WRONG PIN CODE': this.humanType_ = 'доступ запрещён: неверный пин код'; break
       default: this.humanType_ = this.data_.reason
     }
   }
@@ -192,7 +194,7 @@ class AccessEventModel {
   get user_link() { return `/employee/${this.data_.user_uuid}` }
   /** @type {boolean} */
   get checked() { return this.checked_ }
-  /** @type {string} */
+  /** @type {object} */
   get author_link() {
     if (this.user_name) {
       return m('span', [
@@ -221,14 +223,20 @@ class AccessEventModel {
   }
   /** @type {object} */
   get description_map() {
-    return {
+    const ret = {
       'Время': 'time_string',
       'Дата': 'date_string',
       'Куда': 'href',
-      'Сотрудник': 'staff_link',
-      'По карте': 'card_link'
+      'Сотрудник': 'staff_link'
     }
+
+    if (this.data_.card_code) { ret['По карте'] = 'card_link' }
+    if (this.data_.pin) { ret['По пин коду'] = 'pin_code' }
+
+    return ret
   }
+  /** @type {string} */
+  get pin_code() { return '********' }
 
   /** @type {boolean} */
   set checked(value) { this.checked_ = value }

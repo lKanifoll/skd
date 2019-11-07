@@ -103,7 +103,9 @@ const testDoublePoint = {
   side_a_apb: true,
   side_b_apb: false,
   lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
-  open_sensor: ''
+  open_sensor: '',
+  side_a_identification_method: 'card',
+  side_b_identification_method: 'card_and_pin'
 }
 
 const updateDoublePoint = {
@@ -119,7 +121,9 @@ const updateDoublePoint = {
   side_a_apb: false,
   side_b_apb: true,
   lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
-  open_sensor: `${testDevice2.uuid}:${testDevice2.subdevices[3].address}`
+  open_sensor: `${testDevice2.uuid}:${testDevice2.subdevices[3].address}`,
+  side_a_identification_method: 'card_or_pin',
+  side_b_identification_method: 'card'
 }
 
 const testSinglePoint = {
@@ -132,7 +136,8 @@ const testSinglePoint = {
   reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
   button: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
   lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
-  open_sensor: `${testDevice1.uuid}:${testDevice1.subdevices[4].address}`
+  open_sensor: `${testDevice1.uuid}:${testDevice1.subdevices[4].address}`,
+  identification_method: 'card'
 }
 
 const updateSinglePoint = {
@@ -145,7 +150,8 @@ const updateSinglePoint = {
   reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
   button: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
   lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
-  open_sensor: ''
+  open_sensor: '',
+  identification_method: 'card_and_pin'
 }
 
 const testTurnstilePoint = {
@@ -164,7 +170,9 @@ const testTurnstilePoint = {
   side_a_open_sensor: '',
   side_b_open_sensor: '',
   side_a_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`,
-  side_b_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`
+  side_b_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`,
+  side_a_identification_method: 'card_or_pin',
+  side_b_identification_method: 'card'
 }
 
 const updateTurnstilePoint = {
@@ -183,7 +191,9 @@ const updateTurnstilePoint = {
   side_a_open_sensor: '',
   side_b_open_sensor: '',
   side_a_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`,
-  side_b_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`
+  side_b_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`,
+  side_a_identification_method: 'card_or_pin',
+  side_b_identification_method: 'card_and_pin'
 }
 
 const testBoxPoint = {
@@ -206,7 +216,9 @@ const testBoxPoint = {
   side_b_card_box_sensor: `${testDevice2.uuid}:${testDevice2.subdevices[3].address}`,
   card_box_type: 'returning',
   side_a_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`,
-  side_b_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`
+  side_b_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`,
+  side_a_identification_method: 'card_or_pin',
+  side_b_identification_method: 'card'
 }
 
 const updateBoxPoint = {
@@ -229,7 +241,9 @@ const updateBoxPoint = {
   side_b_card_box_sensor: '',
   card_box_type: 'taking',
   side_a_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`,
-  side_b_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`
+  side_b_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`,
+  side_a_identification_method: 'card_or_pin',
+  side_b_identification_method: 'card_and_pin'
 }
 
 function writeDevice(device) {

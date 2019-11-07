@@ -24,6 +24,7 @@ class SingleAccessPointModel extends AbstractAccessPointModel {
       this.data_.terra = ''
       this.data_.remote_button = ''
     }
+    this.data_.identification_method = this.data_.identification_method || 'card'
 
     this.tags_ = this.terra ? [this.terra] : []
 
@@ -45,6 +46,8 @@ class SingleAccessPointModel extends AbstractAccessPointModel {
   get open_sensor() { return this.data_.open_sensor }
   /** @type {string} */
   get migration_path() { return `${this.terra} -> ${this.terra}` }
+  /** @type {string} */
+  get identification_method() { return this.data_.identification_method }
 
   /** @type {string} */
   set terra(value) {
@@ -62,6 +65,8 @@ class SingleAccessPointModel extends AbstractAccessPointModel {
   set open_sensor(value) { this.data_.open_sensor = value }
   /** @type {string} */
   set remote_button(value) { this.data_.remote_button = value }
+  /** @type {string} */
+  set identification_method(value) { this.data_.identification_method = value }
 }
 
 export default SingleAccessPointModel

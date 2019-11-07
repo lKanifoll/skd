@@ -46,6 +46,11 @@ for i, v in ipairs(cards) do
   redis.call('hset', v, 'user_uuid', uuid)
 end
 
+-- Create pin link
+if tokenParams.pin ~= nil and tokenParams.pin ~= '' then
+  redis.call('rpush', 'pin:'..tokenParams.pin, uuid)
+end
+
 local tokenArgs = {}
 for k, v in pairs(tokenParams) do
   table.insert(tokenArgs, k)

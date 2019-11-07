@@ -310,6 +310,8 @@ class CardModel {
   get comment() { return this.data_.comment }
   /** @type {bool} */
   get privilege_modified() { return this.privilegeModified_ }
+  /** @type {number|string|undefined} */
+  get rev_id() { return this.data_.rev_id }
 
   /**
    * Set card data replication revision

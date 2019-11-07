@@ -36,7 +36,8 @@ const extParams = [
   { name: 'reader_activation_light', type: 'boolean', default_value: true, description: 'Световая индикация срабатывания считывателя' },
   { name: 'minimal_privilage_to_cancel_apb', type: 'integer', default_value: 100, description: 'Минимальный уровень привилегий для отмены АПБ' },
   { name: 'out_of_schedule_access_terra', type: 'string', default_value: '', description: 'Территория на которую разрешён проход вне расписания' },
-  { name: 'host_mode:', type: 'boolean', default_value: false, description: 'Режим хозяина' },
+  { name: 'host_mode', type: 'boolean', default_value: false, description: 'Режим хозяина' },
+  { name: 'pin_code', type: 'string', default_value: '', description: 'Пин код точки прохода' }
 ]
 
 {
@@ -165,6 +166,8 @@ class AccessPointModel {
   get uuid() { return this.data_.uuid }
   /** @type {string} */
   get name() { return this.data_.name }
+  /** @type {number|string|undefined} */
+  get rev_id() { return this.data_.rev_id }
 
   /**
    * array of attached devices UUIDs

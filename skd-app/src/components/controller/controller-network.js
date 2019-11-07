@@ -130,9 +130,17 @@ export default class ControllerNetwork {
         onsubmit: () => { this.setConfig(); return false }
       }, [
         m('.card-header', [ m('span.h5', 'Сетевые настройки'), m('button.btn.btn-outline-dark.btn-sm.float-right', {
-          onclick: () => { this.loadConfig() }
+          type: 'button',
+          onclick: () => this.loadConfig()
         }, m('i.fa.fa-refresh')) ]),
         m('.card-body', [
+          // Link local warning
+          this.config_.dhcp && this.config_.address.indexOf('169.254') === 0 ?
+            m('.alert.alert-warning.alert-dismissible.fade.show[role=alert]', [
+              'Динамический адрес не был получен, рекомендуется установить статический!',
+              m('button.close', { type: 'button', 'data-dismiss': 'alert' }, m('i.fa.fa-times'))
+            ])
+            : null,
 
           // DHCP
           m('.form-group.row', [

@@ -26,7 +26,11 @@ router.get('/', (_req, res) => {
 
   AccessPointModel.readAll()
     .then(points => {
-      res.status(200).json(points.map(point => { return point.json() }))
+      res.status(200).json(points.map(point => {
+        const data = point.json()
+        if (data.pin_code) { data.pin_code = '********' }
+        return data
+      }))
     })
     .catch(err => {
       log.error(`Error reading access points data from db: ${err}`)
@@ -57,7 +61,9 @@ router.get('/:uuid', (req, res) => {
   AccessPointModel.findById(req.params.uuid)
     .then(point => {
       if (point) {
-        res.status(200).json(point.json())
+        const data = point.json()
+        if (data.pin_code) { data.pin_code = '********' }
+        res.status(200).json(data)
       } else {
         res.status(404).json({ success: false, message: `Access point with UUID ${req.params.uuid} does not exist` })
       }

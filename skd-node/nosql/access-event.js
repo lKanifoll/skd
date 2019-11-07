@@ -20,16 +20,18 @@ class AccessEventModel extends EventModel
       { reason: 'ACCESS REQUEST', type: 'REQUEST', description: 'Запрос на доступ через точку прохода' },
       { reason: 'ACCESS POINT', type: 'ALLOWED', description: 'Разрешён проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'ALLOWED', description: 'Разрешён проход по профилю доступа' },
+      { reason: 'PIN CODE', type: 'ALLOWED', description: 'Разрешён проход по пин коду точки прохода' },
       { reason: 'REQUEST TIMEOUT', type: 'FORBIDDEN', description: 'Проход запрещён из-за долгой обработки запроса' },
       { reason: 'NO PROFILE', type: 'FORBIDDEN', description: 'Проход запрещён из-за отсутствия профиля доступа' },
-      { reason: 'APB', type: 'FORBIDDEN', description: 'Сработала система блокировки двойного прохода' },
+      { reason: 'APB', type: 'FORBIDDEN', description: 'Проход запрещён из-за нарушения правил зонального контроля' },
       { reason: 'NOT IN PROFILE', type: 'FORBIDDEN', description: 'Проход запрещён из-за нехватки прав доступа' },
       { reason: 'NO SCHEDULE', type: 'FORBIDDEN', description: 'Проход запрещён из-за отсутствия расписания' },
       { reason: 'NOT IN SCHEDULE', type: 'FORBIDDEN', description: 'Проход запрещён из-за попытки доступа вне расписания' },
       { reason: 'NO CARD USER', type: 'FORBIDDEN', description: 'Проход запрещён для карты не привязанной к пользователю' },
       { reason: 'UNKNOWN CARD', type: 'FORBIDDEN', description: 'Проход запрещён для неизвестной карты' },
       { reason: 'LOW CARD PRIVILEGE', type: 'FORBIDDEN', description: 'Проход запрещён из-за низких привилегий карты' },
-      { reason: 'CARD EXPIRED', type: 'FORBIDDEN', description: 'Проход запрещён из-за окончания срока действия карты' }
+      { reason: 'CARD EXPIRED', type: 'FORBIDDEN', description: 'Проход запрещён из-за окончания срока действия карты' },
+      { reason: 'WRONG PIN CODE', type: 'FORBIDDEN', description: 'Проход запрещён из-за неверного пин кода' }
     ]
   }
 

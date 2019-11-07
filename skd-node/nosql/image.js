@@ -74,7 +74,7 @@ class ImageModel {
    /**
     * Read list of images
     * @param  {string[]} images - images UUIDs list
-    * @return {Promise<ScheduleModel[]>}       promise with read models array
+    * @return {Promise<ImageModel[]>}       promise with read models array
     */
    static async readList(images) {
      let models = await Util.readModels(db, images.map(uuid => `image:${uuid}`), ImageModel, 'image')
@@ -258,6 +258,9 @@ class ImageModel {
 
   /** @type {string} */
   set path(value) { this.path_ = value }
+
+  /** @type {number|string|undefined} */
+  get rev_id() { return this.data_.rev_id }
 
   /**
    * Set image data replication revision

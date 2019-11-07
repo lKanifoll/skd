@@ -87,6 +87,8 @@ class AccessTokenModel {
   get modified() { return this.modified_ }
   /** @type {number} */
   get rev_id() { return parseInt(this.data_.rev_id, 10) }
+  /** @type {string} */
+  get pin() { return this.data_.pin }
 
   /** @type {string} */
   set access_point(value) { this.data_.access_point = value }
@@ -112,11 +114,29 @@ class AccessTokenModel {
   }
 
   /**
+   * Set data replication revision
+   * @param {number|string} revision - access point revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('token:' + this.uuid, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to access token ${this.uuid}: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
+
+  /**
    * Get token JSON representation
    * @return {object} token as JSON object
    */
   json() {
-    return this.data_
+    const ret = {}
+
+    Object.keys(this.data_).forEach(key => ret[key] = this.data_[key])
+
+    return ret
   }
 }
 

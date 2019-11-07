@@ -118,7 +118,7 @@ class CardAdd {
           m('input.form-control#card_code_' + id, {
             type: 'text',
             value: card.code,
-            readonly: manual ? false: true,
+            readonly: manual ? false : true,
             oninput: event => {
               const value = event.target.value.replace(/^0+/, '')
               card.code = value

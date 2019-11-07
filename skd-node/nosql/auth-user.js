@@ -246,6 +246,8 @@ class AuthUserModel {
   get role() { return this.data_.role }
   /** @type {string} */
   get user() { return this.data_.user }
+  /** @type {number|string|undefined} */
+  get rev_id() { return this.data_.rev_id }
 
   /** @type {string} */
   set password(value) { this.data_.password = value }
