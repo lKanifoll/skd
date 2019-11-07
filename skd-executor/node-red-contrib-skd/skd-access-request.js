@@ -107,7 +107,7 @@ class AccessRequestCreator {
     let apPinAccepted = false
 
     // Access point pin code automatically
-    if (point && point.pin_code && point.pin_code == event.pin) {
+    if (point && point.pin_code && point.pin_code == event.access_point_pin) {
       this.log_.info(`Access point opened by it's pin code`)
       user = { uuid: '', name: '' }
       apPinAccepted = true

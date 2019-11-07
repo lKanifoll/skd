@@ -22,7 +22,9 @@ router.get('/', (_req, res) => {
   const iface = Object.keys(list).find(name => name === config.network_iface_name)
   let eth0 = iface ? list[iface].find(data => data.family === 'IPv4' && data.address.indexOf('169.254.') !== 0) : null
   // Link local ?
-  eth0 = eth0 ? eth0 : list[iface].find(data => data.family === 'IPv4')
+  if (!eth0 && iface) {
+    eth0 = list[iface].find(data => data.family === 'IPv4')
+  }
 
   if (!eth0) {
     const message = 'No active interfaces found'

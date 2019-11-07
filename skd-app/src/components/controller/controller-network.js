@@ -134,6 +134,13 @@ export default class ControllerNetwork {
           onclick: () => this.loadConfig()
         }, m('i.fa.fa-refresh')) ]),
         m('.card-body', [
+          // Link local warning
+          this.config_.dhcp && this.config_.address.indexOf('169.254') === 0 ?
+            m('.alert.alert-warning.alert-dismissible.fade.show[role=alert]', [
+              'Динамический адрес не был получен, рекомендуется установить статический!',
+              m('button.close', { type: 'button', 'data-dismiss': 'alert' }, m('i.fa.fa-times'))
+            ])
+            : null,
 
           // DHCP
           m('.form-group.row', [
