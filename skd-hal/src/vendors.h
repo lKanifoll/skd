@@ -43,10 +43,6 @@ public:
    */
   Json::Value MakeDeviceDescription(const unsigned char* osdp_PDID);
 
-protected:
-  std::string MakeDeviceVendorString(const unsigned char* osdp_PDID, const std::string& vendorDesc,
-                                     const std::string& deviceDesc);
-
 private:
   using VendorCode_t = size_t;
   std::map<VendorCode_t, Json::Value> VendorsMap;

@@ -66,50 +66,6 @@ int OsdpIdParser::Init(const std::string& configFilename)
   return 0;
 }
 
-std::string OsdpIdParser::MakeDeviceVendorString(const unsigned char* osdp_PDID, const std::string& vendorDesc,
-                                                 const std::string& deviceDesc)
-{
-  const uint8_t* vendorCode = &osdp_PDID[0];
-  const uint8_t modelNumber = osdp_PDID[3];
-  const uint8_t version = osdp_PDID[4];
-  const uint32_t SerialNumber = osdp_PDID[5] | (osdp_PDID[6] << 8) | (osdp_PDID[7] << 16) | (osdp_PDID[8] << 24);
-  const uint8_t fwMajor = osdp_PDID[9];
-  const uint8_t fwMinor = osdp_PDID[10];
-  const uint8_t fwBuild = osdp_PDID[11];
-
-  std::stringstream ss;
-
-  if (vendorDesc.size())
-  {
-    ss << vendorDesc;
-  }
-  else
-  {
-    ss << "Undefined vendor";
-    ss << "(" << std::hex << std::uppercase;
-    ss << std::setw(2) << std::setfill('0') << +vendorCode[0] << ":";
-    ss << std::setw(2) << std::setfill('0') << +vendorCode[1] << ":";
-    ss << std::setw(2) << std::setfill('0') << +vendorCode[2] << ")";
-  }
-
-  ss << ", ";
-
-  if (deviceDesc.size())
-  {
-    ss << deviceDesc;
-  }
-  else
-  {
-    ss << "Undefined device";
-    ss << " (" << std::dec << std::nouppercase << +modelNumber << "." << +version << ")";
-  }
-
-  ss << ", ";
-  ss << "s/n:" << SerialNumber << ", ver:" << +fwMajor << "." << +fwMinor << "." << +fwBuild;
-
-  return ss.str();
-}
-
 Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
 {
   Json::Value desc;
@@ -189,7 +145,51 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
     }
   }
 
-  desc["vendor"] = MakeDeviceVendorString(osdp_PDID, vendorDesc, deviceDesc);
+  Json::Value vendor;
+
+  vendor["name"] = [&]() -> std::string {
+    if (vendorDesc.size())
+      return vendorDesc;
+
+    const uint8_t* vendorCode = &osdp_PDID[0];
+    std::stringstream ss;
+    ss << "Undefined vendor";
+    ss << " (" << std::hex << std::uppercase;
+    ss << std::setw(2) << std::setfill('0') << +vendorCode[0] << ":";
+    ss << std::setw(2) << std::setfill('0') << +vendorCode[1] << ":";
+    ss << std::setw(2) << std::setfill('0') << +vendorCode[2] << ")";
+    return ss.str();
+  }();
+
+  vendor["model"] = [&]() -> std::string {
+    std::stringstream ss;
+    ss << (deviceDesc.size() ? deviceDesc : "Undefined device");
+    ss << " (" << std::dec << std::nouppercase << +modelNumber << "." << +modelVersion << ")";
+    return ss.str();
+  }();
+
+  vendor["sn"] = [&]() -> std::string {
+    // If it is on-board OSDP controller return own serial number
+    if (modelNumber == 0)
+    {
+      return RootEntry::Instance()->Settings().MachineId;
+    }
+
+    const uint32_t SerialNumber = osdp_PDID[5] | (osdp_PDID[6] << 8) | (osdp_PDID[7] << 16) | (osdp_PDID[8] << 24);
+    return std::to_string(SerialNumber);
+  }();
+
+  vendor["sw"] = [&]() -> std::string {
+    const uint8_t fwMajor = osdp_PDID[9];
+    const uint8_t fwMinor = osdp_PDID[10];
+    const uint8_t fwBuild = osdp_PDID[11];
+    return std::to_string(fwMajor) + "." + std::to_string(fwMinor) + "." + std::to_string(fwBuild);
+  }();
+
+  vendor["string"] = vendor["name"].asString() + ", " + vendor["model"].asString() + ", " +
+                     "s/n:" + vendor["sn"].asString() + ", ver:" + vendor["sw"].asString();
+
+  desc["vendor"] = vendor;
 
   return desc;
 }

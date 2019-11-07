@@ -244,7 +244,11 @@ public:
       newEvent["type"] = "FOUND";
       newEvent["device"]["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
       newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
-      newEvent["device"]["vendor"] = devDesc["vendor"];
+      newEvent["device"]["vendor"] = devDesc["vendor"]["string"];
+      newEvent["device"]["vendor_name"] = devDesc["vendor"]["name"];
+      newEvent["device"]["model_name"] = devDesc["vendor"]["model"];
+      newEvent["device"]["serial_num"] = devDesc["vendor"]["sn"];
+      newEvent["device"]["sw_ver"] = devDesc["vendor"]["sw"];
       newEvent["device"]["hw_uuid"] = devDesc["hw_uuid"];
       newEvent["device"]["subdevices"] = devDesc["subdevices"];
 
