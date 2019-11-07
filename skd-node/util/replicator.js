@@ -14,7 +14,8 @@ const EventEmitter = require('events')
 const LuaLoader = require(path.join(__dirname, './lua-loader'))
 const pinger = require(path.join(__dirname, './pinger'))
 
-const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000
+const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000 || 5000
+const MAX_REPLICATION_SENDS = config.max_replications_sends || 300
 
 const db = redis.createClient(config.redis_replica_queue)
 const log = intel.getLogger('REST.REPLICA')
@@ -141,8 +142,8 @@ class Replicator extends EventEmitter {
       }
     })
 
-    clearInterval(this.timer_)
-    this.timer_ = setInterval(() => this.onRetryTimer(), RETRY_TIMEOUT)
+    clearTimeout(this.timer_)
+    this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
   }
 
   /**
@@ -415,52 +416,88 @@ class Replicator extends EventEmitter {
    * @param  {object} command     - replication command
    * @param  {string[]} receivers - controllers serials to send to
    */
-  sendRetry(command, receivers) {
-    receivers.forEach(receiver => {
+  async sendRetry(command, receivers) {
+    for (let receiver of receivers) {
       log.debug(`Sending replication retry to ${receiver}`)
-      command.retry = true
-      this.client_.publish(cmdTopic + '/' + receiver, JSON.stringify(command), { qos: 2 })
-    })
+      await new Promise(resolve => {
+        command.retry = true
+        this.client_.publish(cmdTopic + '/' + receiver, JSON.stringify(command), { qos: 2 }, resolve)
+      })
+    }
   }
 
   /**
    * Replication command retry timer callback
    */
-  onRetryTimer() {
-    if (this.ignoreMode_) { return }
+  async onRetryTimer() {
+    this.timer_ = null
 
-    db.lrange('commands_queue', 0, -1, (err, res) => {
-      if (err) { return log.error(`Error getting retry queue: ${err}`) }
+    if (this.ignoreMode_) {
+      this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
+      return
+    }
 
-      const ids = res
-      ids.forEach(uuid => {
-        const multi = db.multi()
-        multi.hgetall('command:' + uuid)
-        multi.lrange('command:' + uuid + ':receivers', 0, -1)
-        multi.exec((err, results) => {
-          if (err) { return log.error(`Error getting command data: ${err}`) }
-          for (res of results) {
-            if (res instanceof redis.RedisError) {
-              log.error(`Error getting command data: ${res}`)
-              return
-            }
-          }
-
-          if (results[0] === null) { return }
-
-          const command = results[0]
-          if (Date.now() - command.timestamp >= RETRY_TIMEOUT) {
-            command.keys = JSON.parse(command.keys)
-            command.args = JSON.parse(command.args)
-            command.controller = config.serial
-            command.vpn_members = vpnMembers
-
-            const receivers = results[1].filter(rcv => pinger.isAvailable(rcv))
-            this.sendRetry(command, receivers)
-          }
-        }) // exec
+    try {
+      const ids = await new Promise((resolve, reject) => {
+        db.lrange('commands_queue', 0, -1, (err, res) => {
+          if (err) { return reject(new Error(`Error getting retry queue: ${err}`)) }
+          resolve(res)
+        })
       })
-    })
+
+      let sent = 0
+      for (let uuid of ids) {
+        const multi = db.multi()
+        let command = null
+        let receivers = []
+
+        multi.hgetall('command:' + uuid, (_err, res) => command = res)
+        multi.lrange('command:' + uuid + ':receivers', 0, -1, (_err, res) => receivers = res)
+
+        try {
+          await new Promise((resolve, reject) => {
+            multi.exec((err, results) => {
+              if (err) { return reject(new Error(`Error getting command ${uuid} data: ${err}`)) }
+
+              for (let res of results) {
+                if (res instanceof redis.RedisError) {
+                  return reject(new Error(`Error getting command ${uuid} data: ${res}`))
+                }
+              }
+
+              resolve()
+            }) // exec
+          }) // promise
+        } catch (err) {
+          log.error(err.message)
+          continue
+        }
+
+        if (command === null) { continue }
+
+        if (Date.now() - command.timestamp >= RETRY_TIMEOUT) {
+          command.keys = JSON.parse(command.keys)
+          command.args = JSON.parse(command.args)
+          command.controller = config.serial
+          command.vpn_members = vpnMembers
+
+          receivers = receivers.filter(rcv => pinger.isAvailable(rcv))
+
+          if (!this.client_) { return }
+
+          if (receivers.length) {
+            await this.sendRetry(command, receivers)
+            sent += receivers.length
+            if (sent > MAX_REPLICATION_SENDS) { break }
+          }
+        }
+      } // for
+    } catch (err) {
+      log.error(`Error sending replication retries: ${err.message}`)
+    }
+
+    if (!this.client_) { return }
+    this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
   }
 
   /**

@@ -219,12 +219,14 @@ class Replicator extends EventEmitter {
    * @param  {object} command     - replication command
    * @param  {string[]} receivers - controllers serials to send to
    */
-  sendRetry(command, receivers) {
-    receivers.forEach(receiver => {
-      log.debug(`Sending replication retry to ${receiver}`)
-      command.retry = true
-      this.client_.publish(cmdTopic + '/' + receiver, JSON.stringify(command), { qos: 2 })
-    })
+  async sendRetry(command, receivers) {
+    for (let receiver of receivers) {
+      await new Promise(resolve => {
+        log.debug(`Sending replication retry to ${receiver}`)
+        command.retry = true
+        this.client_.publish(cmdTopic + '/' + receiver, JSON.stringify(command), { qos: 2 }, resolve)
+      })
+    }
   }
 
   /**
@@ -266,7 +268,7 @@ class Replicator extends EventEmitter {
     try {
       const ids = await this.getRetryWindow()
 
-      log.verbose(`Got replication window: ${this.replicaCursor_} - ${this.replicaCursor_ + MAX_REPLICATIONS - 1}, length: ${ids.length}`)
+      // log.verbose(`Got replication window: ${this.replicaCursor_} - ${this.replicaCursor_ + MAX_REPLICATIONS - 1}, length: ${ids.length}`)
 
       // Nothing to replicate
       if (!ids.length) {
@@ -282,7 +284,7 @@ class Replicator extends EventEmitter {
         try {
           res = await this.getRetryData(id)
         } catch (err) {
-          log.error(`Error gettign event ${id} repliction data: ${err.message}, skipping retry`)
+          log.error(`Error getting event ${id} repliction data: ${err.message}, skipping retry`)
           continue
         }
 
@@ -310,7 +312,7 @@ class Replicator extends EventEmitter {
           event_type,
           vpn_members: vpnMembers
         }
-        this.sendRetry(command, receivers)
+        await this.sendRetry(command, receivers)
         sends += receivers.length
 
         if (sends > MAX_REPLICATIONS) { break }

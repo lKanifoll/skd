@@ -26,6 +26,7 @@
   "events_cleanup_count": 100,
   "events_cleanup_timeout_min": 10,
   "replication_retry_timeout_sec": 5,
+  "max_replications_sends": 300,
   "images_path": "",
   "default_device_uuid": "88cebcae-2645-45fc-9329-9addda563ad8",
 
