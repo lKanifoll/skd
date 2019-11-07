@@ -5,15 +5,23 @@
 -- KEYS[1] - event UUID
 -- ARGV[1] - event type
 -- ARGV[2] - event data as JSON string
+-- ARGV[3] - replace existing event flag ('r' to replace)
 -- Returns nil if event already exists, 'ok' if operation succeeded
 --------------------------------------------------------------------------------
 
 local uuid = KEYS[1]
 local type = ARGV[1]
+local replace = ARGV[3] == 'r'
 local key = type..'_event:'..uuid
 
 redis.call('select', 2)
-if redis.call('exists', key) == 1 then return nil end
+if redis.call('exists', key) == 1 then
+  if replace then
+    redis.call('del', key)
+  else
+    return nil
+  end
+end
 
 local params = cjson.decode(ARGV[2])
 

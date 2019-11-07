@@ -36,26 +36,27 @@ class EventsHandlerImpl extends EventsHandler {
    * @param  {object} event - event data
    */
   onReplica(event) {
-    this.recordEvent(event, true)
+    this.recordEvent(event, event.type !== 'REQUEST', true)
   }
 
   /**
    * Record event to data base
-   * @param  {object}  event               - event data
-   * @param  {Boolean} [fromReplica=false] - event got from replication flag
+   * @param  {object}  event                    - event data
+   * @param  {boolean} [replaceExisting=true]   - replace event with the same UUID
+   * @param  {Boolean} [fromReplica=false]      - event got from replication flag
    * @return {Promise}                     empty promise
    */
-  async recordEvent(event, fromReplica = false) {
+  async recordEvent(event, replaceExisting = false, fromReplica = false) {
     const type = this.TYPE
+    event.uuid = event.uuid ? event.uuid : genUuid()
     if (!fromReplica) {
-      event.uuid = genUuid()
       replicator.replicate(type, event).catch(err => this.log_.error(`Error replicating ${type} event: ${err.message}`))
     }
 
     await new Promise(resolve => {
       const sha = LuaLoader.getScriptSha('event-create.lua')
       if (sha) {
-        this.journalDb_.evalsha(sha, 1, event.uuid, type, JSON.stringify(event), (err, res) => {
+        this.journalDb_.evalsha(sha, 1, event.uuid, type, JSON.stringify(event), replaceExisting ? 'r': '', (err, res) => {
           if (err) { this.log_.error(`Error creating ${type} event ${event.uuid} (${JSON.stringify(event)}): ${err}`); return }
           if (!res) { this.log_.warn(`${type} event ${event.uuid} already exists`); return }
           resolve()

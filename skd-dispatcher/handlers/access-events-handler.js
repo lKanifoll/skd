@@ -8,7 +8,24 @@ const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
 const commandsTopic = '/' + config.serial + config.access_commands_topic
 
+/**
+ * @class AccessEventsHandler implements handler for access events
+ * @extends EventsHandlerImpl
+ * @alias AccessEventsHandler
+ */
 class AccessEventsHandler extends EventsHandlerImpl {
+
+  /**
+   * @typedef AccessCheckResult
+   * @type {object}
+   * @property {boolean} access - access allowed or not
+   * @property {string} reason - access check result reason
+   */
+
+  /**
+   * Create new instance of AccessEventsHandler
+   * @param {object} mqttClient - mqtt client
+   */
   constructor(mqttClient) {
     super(intel.getLogger('DISPATCHER.EVENT.ACCESS'))
     this.mqttClient_ = mqttClient
@@ -17,8 +34,14 @@ class AccessEventsHandler extends EventsHandlerImpl {
     this.mainDb_.on('error', err => { this.log_.error(`Main db error: ${err}`) })
   }
 
+  /** @type {string} */
   get TYPE() { return 'access' }
 
+  /**
+   * Check that acess is in schedule
+   * @param  {string} uuid - schedule UUID
+   * @return {Promise<boolean>}      yes or no
+   */
   checkInSchedule(uuid) {
     const multi = this.mainDb_.multi()
     const now = DateTime.local()
@@ -75,6 +98,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
     })
   }
 
+  /**
+   * Check if user access allowed
+   * @param  {AccessEvent}  event - access event
+   * @return {AccessEventsHandler.AccessCheckResult}       access check result
+   */
   async checkHasAccess(event) { // timestamp, from, to) {
     // Deny access if event is too late
     if (Date.now() - event.timestamp > 3000) {
@@ -225,6 +253,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
     })
   }
 
+  /**
+   * Handle event replication
+   * @param  {AccessEvent} event - access event
+   */
   onReplica(event) {
     // Update user APB data
     if (event.type === 'ALLOWED') {
@@ -240,6 +272,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
     super.onReplica(event)
   }
 
+  /**
+   * Handle new access event
+   * @param  {AccessEvent}  event - event to handle
+   * @return {Promise}       empty promise on success
+   */
   async handleEvent(event) {
     if (!event.access_point_uuid || !event.timestamp) {
       this.log_.error(`Invalid access event: ${JSON.stringify(event)}`)
@@ -249,6 +286,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
     this.recordEvent(event)
 
     const reply = {
+      uuid: event.uuid,
+      request_ts: event.timestamp,
       req_id: event.req_id,
       user_uuid: event.user_uuid,
       user_name: event.user_name,
@@ -288,7 +327,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (err) { this.log_.error(`Error sending access command (${message}): ${err}`) }
     })
 
-    this.recordEvent(reply)
+    this.recordEvent(reply, true)
   }
 }
 

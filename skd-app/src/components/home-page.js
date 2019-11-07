@@ -177,8 +177,7 @@ export default class HomePage {
     const now = DateTime.local()
     while (cursor < end) {
       const dayEnd = cursor.endOf('day')
-      let count = await AccessEventModel.count(new Date(cursor.toMillis()), new Date(dayEnd.toMillis()))
-      count = Math.round(count/2)
+      const count = await AccessEventModel.count(new Date(cursor.toMillis()), new Date(dayEnd.toMillis()))
       labels.push(cursor.weekdayLong)
       data.push(count)
       now.hasSame(cursor, 'week') ? colors.push('rgba(15, 150, 200, 0.4)') : colors.push('rgba(150, 150, 150, 0.4)')
@@ -202,8 +201,7 @@ export default class HomePage {
     let allCount = 0
     while (cursor <= end) {
       const hourEnd = cursor.endOf('hour')
-      let count = await AccessEventModel.count(new Date(cursor.toMillis()), new Date(hourEnd.toMillis()))
-      count = Math.round(count/2)
+      const count = await AccessEventModel.count(new Date(cursor.toMillis()), new Date(hourEnd.toMillis()))
       labels.push(cursor.toFormat('HH:mm'))
       data.push(count)
       now.hasSame(cursor, 'day') ? colors.push('rgba(15, 150, 200, 0.4)') : colors.push('rgba(150, 150, 150, 0.4)')
