@@ -16,7 +16,7 @@ export default class DeviceList {
     this.selectedDevice_ = null
     this.info_ = {}
 
-    this.onClick_ = event => {
+    this.onMouseDown_ = event => {
       if (this.selectedDevice_ !== null && event.target.closest('[device_table]') === null) {
         this.selectedDevice_ = null
         m.redraw()
@@ -79,14 +79,14 @@ export default class DeviceList {
   }
 
   onremove() {
-    document.body.removeEventListener('click', this.onClick_)
+    document.body.removeEventListener('mousedown', this.onMouseDown_)
   }
 
   oncreate() {
     m.mount(document.getElementById('device_list_status'), this.status_)
 
     // Close opened device card
-    document.body.addEventListener('click', this.onClick_)
+    document.body.addEventListener('mousedown', this.onMouseDown_)
 
     InfoModel.load()
       .then(info => {
@@ -180,7 +180,7 @@ export default class DeviceList {
   }
 
   createDeviceInput(device) {
-    return m('div', [
+    return m('', [
         m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Описание')),
           m('input.form-control', {
@@ -208,6 +208,8 @@ export default class DeviceList {
         ]),
         m('.card-title.my-2.font-weight-bold', 'Периферия'),
         device.subdevices.map(subdev => {
+          if (subdev.type === 'enclosure') { return }
+
           let statusClass = 'text-secondary'
           if (subdev.access_point) { subdev.error_status ? statusClass = 'text-danger' : statusClass = 'text-success' }
           return m('.form-row.align-items-center', [
@@ -251,7 +253,7 @@ export default class DeviceList {
             })),
           ])
         }), // subdevices
-        m('button.btn.btn-outline-dark.float-right.my-2.ml-1', { onclick: () => { this.selectedDevice_ = null} }, m('i.fa.fa-compress')),
+        m('button.btn.btn-outline-dark.float-right.my-2.ml-1', { onclick: () => this.selectedDevice_ = null }, m('i.fa.fa-compress')),
         m('button.btn.btn-outline-dark.float-right.my-2.mx-1', {
           type: 'button',
           onclick: event => {
@@ -265,8 +267,7 @@ export default class DeviceList {
   createDevicesTable(devices) {
     return m('table.table.table-hover.text-center', { device_table: true }, [
       m('thead', [
-        m('tr', { onclick: () => { this.selectedDevice_ = null} }, [
-          m('th', '#'),
+        m('tr', { onclick: () => this.selectedDevice_ = null }, [
           m('th', 'Адрес'),
           m('th', 'Описание'),
           m('th', 'Модель'),
@@ -274,13 +275,13 @@ export default class DeviceList {
           m('th', 'Состояние'),
           m('th', ''),
         ])
-      ]),
+      ]), // thead
       m('tbody', [
-        devices.map((device, idx) => {
+        devices.map(device => {
           if (this.selectedDevice_ === device.uuid) {
             return m('td.text-left', {
               colspan: 7,
-              key: 'td' + device.uuid,
+              key: 'td_' + device.uuid,
               class: device.modifyed ? 'table-warning' : '',
             }, m('.card.shadow', m('.card-body', this.createDeviceInput(device))))
           } else {
@@ -290,7 +291,6 @@ export default class DeviceList {
               style: 'cursor: pointer',
               onclick: event => { this.selectedDevice_ = device.uuid; event.stopPropagation() }
             }, [
-              m('th.align-middle', { scope: 'row' }, idx + 1),
               m('td.align-middle', device.address),
               m('td.align-middle', device.name),
               m('td.align-middle', device.vendor),
@@ -326,14 +326,9 @@ export default class DeviceList {
     return m('.card.mb-4.shadow', { key: 'card_' + controller, style: 'min-width: 700px' }, [
       m('.card-header', [
         m('h5', [
-          controller === this.info_.serial ?
-            m('i.fa.fa-home.mr-1.text-success') :
-            m(''),
-          `Контроллер ${controller}`,
-          m('button', {
-            class: 'btn btn-outline-dark float-right btn-sm',
-            onclick: () => { this.onSaveModifiedDevices(devices) }
-          }, 'Сохранить')
+          controller === this.info_.serial ? m('i.fa.fa-home.mr-1.text-success') : null,
+          `Сегмент контроллера ${controller}`,
+          m('button.btn.btn-outline-dark.float-right.btn-sm', { onclick: () => this.onSaveModifiedDevices(devices) }, 'Сохранить')
         ]),
       ]),
       m('.card-body', this.createDevicesTable(devices))

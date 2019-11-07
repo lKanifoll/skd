@@ -121,8 +121,8 @@ class AccessEventModel {
     this.textClass_ = ''
 
     switch (this.data_.type) {
-      case 'REQUEST': this.rowClass_ = 'table-primary'; this.textClass_ = 'text-primary'; this.eventClass_ = 'Запрос'; break
-      case 'ALLOWED': this.rowClass_ = 'table-success'; this.textClass_ = 'text-success'; this.eventClass_ = 'Разрешено'; break
+      case 'REQUEST': this.rowClass_ = ''; this.textClass_ = 'text-primary'; this.eventClass_ = 'Запрос'; break
+      case 'ALLOWED': this.rowClass_ = ''; this.textClass_ = 'text-success'; this.eventClass_ = 'Разрешено'; break
       case 'FORBIDDEN': this.rowClass_ = 'table-danger'; this.textClass_ = 'text-danger'; this.eventClass_ = 'Запрещено'; break
       default: this.rowClass_ = 'table-light'
     }
