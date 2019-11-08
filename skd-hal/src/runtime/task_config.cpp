@@ -73,7 +73,7 @@ const char* TaskConfig::Usage() const
           HELP_STR("-T, --rw-delay-timeout MS     set OSDP read/write timeout, ms [def: 200]")
           HELP_STR("-z, --disable-zero-device     disable polling for on-board STM32")
           HELP_STR("-Z, --zero-device-poll-interval")
-          HELP_STR("                              set the polling interval for on-board STM32, ms [def: 100]")
+          HELP_STR("                              set the polling interval for on-board STM32, ms [def: 10]")
           HELP_STR("    --mkd-fw-dec FILENAME     set MKD firmware package decoder")
           HELP_STR("    --locale LANG             set locale settings (eng, rus) [def: eng]")
           HELP_STR("    --stats                   print statistics")

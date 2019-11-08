@@ -265,7 +265,7 @@ public:
       if (Message(ml::info, "[%hhu] Local Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      const std::string subdev = "/enclosure";
+      const std::string subdev = "/tamper";
       if (0 == DATA[0] && 0 == DATA[1])
       {
         SendStatusEvent(packet.Header().ADDR, subdev, "OK");

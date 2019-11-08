@@ -97,9 +97,14 @@
                 "name": "SENS 2"
               },
               {
-                "address": "/enclosure",
-                "type": "enclosure",
-                "name": "Enclosure"
+                "address": "/tamper",
+                "type": "tamper",
+                "name": "Tamper"
+              },
+              {
+                "address": "/link",
+                "type": "link",
+                "name": "Link"
               }
             ]
           }
@@ -165,9 +170,14 @@
                 "name": "DOOR 2"
               },
               {
-                "address": "/enclosure",
-                "type": "enclosure",
-                "name": "Enclosure"
+                "address": "/tamper",
+                "type": "tamper",
+                "name": "Tamper"
+              },
+              {
+                "address": "/link",
+                "type": "link",
+                "name": "Link"
               }
             ]
           },

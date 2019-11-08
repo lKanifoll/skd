@@ -161,10 +161,7 @@ public:
       }
       else
       {
-        if (localDeviceMap.end() != localDeviceMap.find(0))
-        {
-          localDeviceMap.erase(0);
-        }
+        localDeviceMap.erase(0);
       }
 
       std::list<Device> localDeviceList;
