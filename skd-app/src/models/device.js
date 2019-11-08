@@ -23,6 +23,7 @@ class DeviceModel {
    * @property {string} address                                     - device bus address
    * @property {string} name                                        - device name
    * @property {string} controller                                  - device host
+   * @property {string} [model_name]                                - device model name
    * @property {string} [vendor]                                    - vendor specific string
    * @property {number} baudrate                                    - device baudrate
    * @property {SubdeviceModel.SubdeviceParameters[]} [subdevices]  - device subdevices array
@@ -102,6 +103,8 @@ class DeviceModel {
   get baudrate() { return this.data_.baudrate }
   /** @type {boolean} */
   get modifyed() { return this.modifyed_ }
+  /** @type {string} */
+  get model_name() { return this.data_.model_name }
 
   /** @type {string} */
   set name(value) { this.data_.name = value }

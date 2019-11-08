@@ -258,8 +258,8 @@ class AccessRequestCreator {
       this.mainDb_.hmget(`card:${code}`, 'user_uuid', 'privilege', (err, res) => {
         if (err) { reject(new Error(`Error getting card data from redis: ${err}`)) }
         else {
-          ret.uuid = res[0]
-          ret.privilege = res[1]
+          ret.uuid = res[0] || ''
+          ret.privilege = res[1] || 0
           resolve()
         }
       })

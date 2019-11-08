@@ -198,8 +198,16 @@ export default class DeviceList {
             readonly: true
           })
         ]),
-        m('.input-group.mb-3', [
+        m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Модель')),
+          m('input.form-control', {
+            type: 'text',
+            value: device.model_name,
+            readonly: true
+          })
+        ]),
+        m('.input-group.mb-3', [
+          m('.input-group-prepend', m('span.input-group-text', 'Описание приозводителя')),
           m('input.form-control', {
             type: 'text',
             value: device.vendor,
@@ -271,6 +279,7 @@ export default class DeviceList {
           m('th', 'Адрес'),
           m('th', 'Описание'),
           m('th', 'Модель'),
+          m('th', 'Описание производителя'),
           m('th', 'Периферия'),
           m('th', 'Состояние'),
           m('th', ''),
@@ -293,6 +302,7 @@ export default class DeviceList {
             }, [
               m('td.align-middle', device.address),
               m('td.align-middle', device.name),
+              m('td.align-middle', device.model_name),
               m('td.align-middle', device.vendor),
               m('td.align-middle', device.subdevices.length),
               device.subdevices.find(sub => sub.error_status && sub.access_point) === undefined ?

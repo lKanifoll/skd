@@ -29,6 +29,7 @@ export default class EventCard {
     if (vnode.attrs.event && this.event_ !== vnode.attrs.event) {
       this.event_ = vnode.attrs.event || this.event_
       this.loadData()
+      m.redraw()
     }
   }
 

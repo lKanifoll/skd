@@ -374,6 +374,14 @@ export default class DeviceSearch {
         m('.input-group-prepend.mb-1', m('.input-group-text', 'Модель')),
         m('input.form-control', {
           type: 'text',
+          value: device.model_name,
+          readonly: true
+        })
+      ]),
+      m('.input-group', [
+        m('.input-group-prepend.mb-1', m('.input-group-text', 'Описание производителя')),
+        m('input.form-control', {
+          type: 'text',
           value: device.vendor,
           readonly: true
         })
