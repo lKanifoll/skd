@@ -253,6 +253,9 @@ protected:
     if (addr >= OsdpDeviceStatus.MaxAddr || OsdpDeviceStatus.PollStatus[addr])
       return false;
 
+    if (!OsdpDeviceStatus.GoodIncomingPacket[addr])
+      return false;
+
     auto SendReportRequest = [&](CmdType cmd, const std::string& data = "") {
       Packet newPacket;
       newPacket.Header().ADDR = addr;
@@ -277,6 +280,9 @@ protected:
     if (OsdpDeviceStatus.PollStatus[addr])
       return false;
 
+    if (!OsdpDeviceStatus.GoodIncomingPacket[addr])
+      return false;
+
     auto SendReportRequest = [&](CmdType cmd, const std::string& data = "") {
       Packet newPacket;
       newPacket.Header().ADDR = addr;
@@ -297,6 +303,7 @@ protected:
   {
     const int MaxAddr = 0x7F;
     bool PollStatus[0x7F /*MaxAddr*/] = {};
+    bool GoodIncomingPacket[0x7F /*MaxAddr*/] = {};
   } OsdpDeviceStatus;
 
   /** @brief Link status checker
@@ -335,6 +342,11 @@ protected:
       {
         Message(ml::info, "Device %d is online\n", addr);
         SendLinkStatusNotification(addr);
+      }
+
+      if (!OsdpDeviceStatus.GoodIncomingPacket[addr])
+      {
+        OsdpDeviceStatus.GoodIncomingPacket[addr] = true;
       }
     }
   }
@@ -471,7 +483,10 @@ protected:
           SendLinkStatusNotification();
           RootEntry::Instance()->UserData.ClearOsdpAppLayerCache = true;
           for (int i = 0; i < OsdpDeviceStatus.MaxAddr; i++)
+          {
             OsdpDeviceStatus.PollStatus[i] = false;
+            OsdpDeviceStatus.GoodIncomingPacket[i] = false;
+          }
         }
       }
       catch (std::exception& e)
