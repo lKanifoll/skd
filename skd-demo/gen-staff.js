@@ -2,15 +2,15 @@ process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = 0
 const request = require('request')
 const fs = require('fs')
 
-const count = 10000
-const host = '172.16.28.86'
+const count = 100000
+const host = '172.16.30.15'
 let token = ''
 
 function auth() {
   return new Promise(resolve => {
     const login = request.post({
       url: 'https://' + host + '/api/v1/login',
-      json: { login: 'super', password: 'abc12345' }
+      json: { login: 'admin', password: 'abc12345' }
     })
     login.on('error', err => console.error(err.message))
     login.on('response', res => {

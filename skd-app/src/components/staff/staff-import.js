@@ -378,8 +378,10 @@ export default class StaffImport {
         cards.forEach(card => employee.addCard(card))
 
         // Check for duplicates
-        const dupUuid = await this.findDuplicate(employee)
-        if (dupUuid) { employee.uuid = dupUuid }
+        if (this.checkSn_ || this.dupProp_) {
+          const dupUuid = await this.findDuplicate(employee)
+          if (dupUuid) { employee.uuid = dupUuid }
+        }
 
         if (await this.importEmployee(employee)) { ++imported }
         this.progress_ = Math.round(i*100/this.importData_.length) || 1
@@ -664,10 +666,17 @@ export default class StaffImport {
 
       // Duplicates
       m('h5.card-title.mt-4', 'Анализ дубликатов'),
-      // Surname and name
-      m('.custom-control.custom-checkbox.mb-1', [
-        m('input.custom-control-input', { type: 'checkbox', checked: this.checkSn_ }),
-        m('label.custom-control-label', { onclick: () => { this.checkSn_ = !this.checkSn_ } }, 'По ФИО')
+      m('.form-inline', [
+        // By UUID
+        m('.custom-control.custom-checkbox.mb-1.mr-2', [
+          m('input.custom-control-input', { type: 'checkbox', disabled: true, checked: true }),
+          m('label.custom-control-label', 'По UUID')
+        ]),
+        // Surname and name
+        m('.custom-control.custom-checkbox.mb-1', [
+          m('input.custom-control-input', { type: 'checkbox', checked: this.checkSn_ }),
+          m('label.custom-control-label', { onclick: () => { this.checkSn_ = !this.checkSn_ } }, 'По ФИО')
+        ])
       ]),
       // Property
       m('select.custom-select', {

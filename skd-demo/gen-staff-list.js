@@ -79,8 +79,8 @@ function generate(count) {
       second_name: '',
       surname: '',
       Gorod: '',
-      // age: 33,
-      department: '',
+      // Vozrast: age,
+      Otdel: '',
       Dolzhnost: '',
       access_profile: '',
       access_point: '',
@@ -113,4 +113,4 @@ function makeList(count) {
   })
 }
 
-makeList(10000)
+makeList(100000)
