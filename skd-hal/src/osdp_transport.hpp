@@ -54,7 +54,7 @@ private:
   Base& operator=(const Base&) = delete;
 
 protected:
-  static int constexpr SizeofAddressMap = 256;
+  static const int SizeofAddressMap = 256;
 
   struct
   {
@@ -320,7 +320,7 @@ private:
     int RecvCounter = 0;
 
     const size_t& RwDelayTimeoutMs = RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs;
-    const int IncomingExceptionDelayMs = 50;
+    const int IncomingExceptionDelayMs = RwDelayTimeoutMs / 10 + 1;
 
     int OutputAddress;
   } SyncData;
@@ -451,7 +451,7 @@ private:
     bool StartWrite = false;
 
     const size_t& RwDelayTimeoutMs = RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs;
-    const int IncomingExceptionDelayMs = 20;
+    const int IncomingExceptionDelayMs = RwDelayTimeoutMs / 10 + 1;
 
     int OutputAddress;
   } SyncData;

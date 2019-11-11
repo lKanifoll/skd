@@ -183,8 +183,12 @@ public:
 
   bool Empty() const
   {
-    std::lock_guard<std::mutex> lk(DeviceListMutex);
     return DeviceList.empty();
+  }
+
+  int Size() const
+  {
+    return DeviceList.size();
   }
 
   const Device& GetCurrDevice() const
@@ -259,7 +263,7 @@ public:
   DevicePollEnumerator() = default;
   ~DevicePollEnumerator() = default;
 
-  Osdp::Packet GetNextPollPacket()
+  const Device& GetNextPollDevice()
   {
     if (InitListFlag)
       InitListFlag = false;
@@ -267,33 +271,24 @@ public:
       GetNextDevice();
 
     if (Empty())
-      return Osdp::Packet();
+      throw std::logic_error("Device poll list is empty");
 
+    auto& device = DeviceList.front();
+    if (DeviceList.size() > 1 && device.Addr == 0 && device.Delay == 0)
     {
-      auto& device = DeviceList.front();
-      if (DeviceList.size() > 1 && device.Addr == 0 && device.Delay == 0)
+      auto interval = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
+      auto timepoint = Osdp::GetTickCountMs();
+      if (timepoint - device.Timepoint > interval)
       {
-        auto interval = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
-        auto timepoint = Osdp::GetTickCountMs();
-        if (timepoint - device.Timepoint > interval)
-        {
-          device.Timepoint = timepoint;
-        }
-        else
-        {
-          GetNextDevice();
-        }
+        device.Timepoint = timepoint;
+      }
+      else
+      {
+        GetNextDevice();
       }
     }
 
-    const Device& device = GetCurrDevice();
-
-    Osdp::Packet packet;
-    packet.Header().ADDR = device.Addr;
-    packet.Header().CTRL.CRC = 1;
-    packet += {static_cast<unsigned char>(Osdp::CmdType::POLL)};
-
-    return packet;
+    return GetCurrDevice();
   };
 
 private:

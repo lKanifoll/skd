@@ -43,7 +43,7 @@ private:
   Base& operator=(const Base&) = delete;
 
 protected:
-  static int constexpr SizeofAddressMap = 256;
+  static const int SizeofAddressMap = 256;
 
   struct
   {
