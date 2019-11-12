@@ -52,9 +52,19 @@ public:
      */
     bool OutOfFlow;
 
-    /** @brief The number of send packet retries
-     */
-    size_t RetryCounter;
+    struct
+    {
+      /** @brief The number of send packet retries
+       */
+      size_t RetryCounter;
+    } Out;
+
+    struct
+    {
+      /** @brief The request code for replies
+       */
+      unsigned char RequestCode;
+    } In;
   };
 
   struct _PacketHeader : public PacketHeader
@@ -177,7 +187,7 @@ public:
     {
       printf("%02X ", x);
     }
-    printf(" | ctrlprms(oof = %d)\n", CtrlPrmsData.OutOfFlow);
+    printf(" | ctrlprms(oof = %d, rc = %02X)\n", CtrlPrmsData.OutOfFlow, CtrlPrmsData.In.RequestCode);
   }
 
   template <typename _T> auto lookup(_T __t) const -> decltype(__t(std::string::c_str(), std::string::size()))

@@ -34,20 +34,7 @@ public:
 
 protected:
   DevicePollEnumerator DevicePollEnum;
-
-  static const int SizeofAddressMap = 256;
-
-  struct DeviceState
-  {
-    size_t RxErrCounter;
-    bool FailState;
-  };
-
-  struct
-  {
-    const int MaxErrCounter = 1;
-    std::array<DeviceState, SizeofAddressMap> Device;
-  } State = {};
+  LinkWatcher DevLinkWatcher;
 
 private:
   Base(Base&&) = delete;
@@ -65,6 +52,9 @@ public:
 
   void ParseData(Packet&& packet)
   {
+    if (!ExternalParserCallback)
+      return;
+
     if (!packet.CtrlPrms().OutOfFlow)
     {
       // Programmable delay
@@ -74,27 +64,9 @@ public:
       }
     }
 
-    if (packet)
-    {
-      if (State.Device[packet.Header().ADDR].RxErrCounter)
-      {
-        State.Device[packet.Header().ADDR].RxErrCounter = 0;
-        State.Device[packet.Header().ADDR].FailState = false;
-      }
-    }
-    else
-    {
-      if (!State.Device[packet.Header().ADDR].FailState)
-      {
-        if (++State.Device[packet.Header().ADDR].RxErrCounter > State.MaxErrCounter)
-        {
-          State.Device[packet.Header().ADDR].FailState = true;
-        }
-      }
-    }
+    DevLinkWatcher.Check(packet, 1);
 
-    if (ExternalParserCallback)
-      ExternalParserCallback(std::move(packet));
+    ExternalParserCallback(std::move(packet));
   }
 
   void BindExternalParser(const std::function<void(Packet&& dref)>& callback)
@@ -121,6 +93,9 @@ public:
 
   void WriteData(Packet& packet)
   {
+    if (!ExternalWriterCallback)
+      return;
+
     /* Replace an empty packet by a POLL packet to the next OSDP device in the hardware configuration
      */
     if (!packet)
@@ -130,8 +105,7 @@ public:
       packet += {static_cast<unsigned char>(Osdp::CmdType::POLL)};
     }
 
-    if (ExternalWriterCallback)
-      ExternalWriterCallback(packet);
+    ExternalWriterCallback(packet);
   }
 
   void BindExternalWriter(const std::function<void(Packet& ref)>& callback)
@@ -155,13 +129,7 @@ protected:
         FailedDevices.SkipCounter = 1;
       }
 
-      if (addr > SizeofAddressMap)
-      {
-        Message(ml::warning, "Logic error (addr > SizeofAddressMap)\n", addr);
-        continue;
-      }
-
-      if (State.Device[addr].FailState)
+      if (DevLinkWatcher.IsFailState(addr))
       {
         if (!FailedDevices.SkipCounter)
         {

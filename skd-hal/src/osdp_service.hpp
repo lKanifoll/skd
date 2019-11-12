@@ -150,7 +150,7 @@ protected:
     newPacket += {static_cast<unsigned char>(CmdType::COMSET)};
     newPacket += {0};
     newPacket += {br[0], br[1], br[2], br[3]};
-    newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+    newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
     Action action(newPacket);
@@ -238,7 +238,7 @@ protected:
     newPacket += {static_cast<unsigned char>(CmdType::COMSET)};
     newPacket += {0};
     newPacket += {br[0], br[1], br[2], br[3]};
-    newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+    newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
     Action action(newPacket);
@@ -262,7 +262,7 @@ protected:
       newPacket.Header().CTRL.CRC = 1;
       newPacket += {static_cast<char>(cmd)};
       newPacket += data;
-      newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+      newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       Actions.List.push_back(Action(newPacket));
     };
@@ -289,7 +289,7 @@ protected:
       newPacket.Header().CTRL.CRC = 1;
       newPacket += {static_cast<char>(cmd)};
       newPacket += data;
-      newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+      newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       Actions.List.push_back(Action(newPacket));
     };
@@ -654,13 +654,13 @@ public:
         {
           Message(ml::debug, "Last command execution failed\n");
           const Packet& LastSendPacket = Actions.List.front().packet;
-          if (Actions.IncompleteCounter > LastSendPacket.CtrlPrms().RetryCounter)
+          if (Actions.IncompleteCounter > LastSendPacket.CtrlPrms().Out.RetryCounter)
           {
             if (Actions.List.front().parser)
             {
               Actions.List.front().parser(packet);
             }
-            if (LastSendPacket.CtrlPrms().RetryCounter)
+            if (LastSendPacket.CtrlPrms().Out.RetryCounter)
             {
               Message(ml::debug, "Too many retries. Delete the command\n");
             }
@@ -701,6 +701,7 @@ public:
     case RepType::ISTATR:
     case RepType::OSTATR:
     case RepType::RSTATR:
+    case RepType::MFGREP:
     {
     }
     break;

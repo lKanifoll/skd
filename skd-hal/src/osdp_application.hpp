@@ -83,9 +83,9 @@ public:
         {
           Message(ml::warning, "Last command execution failed\n");
           const Packet& LastSendPacket = Actions.List.front();
-          if (Actions.IncompleteCounter > LastSendPacket.CtrlPrms().RetryCounter)
+          if (Actions.IncompleteCounter > LastSendPacket.CtrlPrms().Out.RetryCounter)
           {
-            if (LastSendPacket.CtrlPrms().RetryCounter)
+            if (LastSendPacket.CtrlPrms().Out.RetryCounter)
             {
               Message(ml::warning, "Too many retries. Delete the command\n");
             }
@@ -378,6 +378,10 @@ public:
       }
     }
     break;
+    case RepType::MFGREP:
+    {
+    }
+    break;
     default:
     {
       Message(ml::debug, "Temporary unsupported packet type [%02X]\n", REPLY);
@@ -563,7 +567,7 @@ protected:
             newPacket += {readerNum, ledNum};
             newPacket += {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
             newPacket += {0x01, 0x01, 0x01, 0x02, 0x02};
-            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+            newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
             std::lock_guard<std::mutex> lk(Actions.Mutex);
             Actions.List.push_back(newPacket);
@@ -578,7 +582,7 @@ protected:
             newPacket += {readerNum, ledNum};
             newPacket += {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
             newPacket += {0x01, 0x01, 0x01, 0x01, 0x01};
-            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+            newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
             std::lock_guard<std::mutex> lk(Actions.Mutex);
             Actions.List.push_back(newPacket);
@@ -623,7 +627,7 @@ protected:
             newPacket +=
                 {tempControlCode, tempOnTime, tempOffTime, tempOnColor, tempOffColor, tempTimeB[0], tempTimeB[1]};
             newPacket += {permControlCode, permOnTime, permOffTime, permOnColor, permOffColor};
-            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+            newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
             std::lock_guard<std::mutex> lk(Actions.Mutex);
             Actions.List.push_back(newPacket);
@@ -643,7 +647,7 @@ protected:
             newPacket += {static_cast<unsigned char>(CmdType::BUZ)};
             newPacket += {readerNum, toneCode};
             newPacket += {onTime, offTime, count};
-            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+            newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
             std::lock_guard<std::mutex> lk(Actions.Mutex);
             Actions.List.push_back(newPacket);
@@ -664,7 +668,7 @@ protected:
             newPacket.Header().CTRL.CRC = 1;
             newPacket += {static_cast<unsigned char>(CmdType::OUT)};
             newPacket += {outNum, 0x02, 0x00, 0x00};
-            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+            newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
             std::lock_guard<std::mutex> lk(Actions.Mutex);
             Actions.List.push_back(newPacket);
@@ -676,7 +680,7 @@ protected:
             newPacket.Header().CTRL.CRC = 1;
             newPacket += {static_cast<unsigned char>(CmdType::OUT)};
             newPacket += {outNum, 0x01, 0x00, 0x00};
-            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+            newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
             std::lock_guard<std::mutex> lk(Actions.Mutex);
             Actions.List.push_back(newPacket);
@@ -701,7 +705,7 @@ protected:
             newPacket += {outNum};
             newPacket += {osdpCode};
             newPacket += {osdpTimeB[0], osdpTimeB[1]};
-            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+            newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
             std::lock_guard<std::mutex> lk(Actions.Mutex);
             Actions.List.push_back(newPacket);

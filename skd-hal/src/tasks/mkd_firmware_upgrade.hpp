@@ -197,7 +197,7 @@ private:
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
     packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_APP_TO_BOOT)};
-    packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+    packet.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
     return CheckAck(ReceiveAnswer(5000));
@@ -209,7 +209,7 @@ private:
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
     packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_BOOT_ERASE)};
-    packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+    packet.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
     return CheckAck(ReceiveAnswer(5000));
@@ -221,7 +221,7 @@ private:
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
     packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_BOOT_RESET)};
-    packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+    packet.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
     return CheckAck(ReceiveAnswer(5000));
@@ -233,7 +233,7 @@ private:
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
     packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_BOOT_TO_APP)};
-    packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+    packet.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
     return CheckAck(ReceiveAnswer(5000));
@@ -245,7 +245,7 @@ private:
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
     packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_BOOT_VER)};
-    packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+    packet.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
     packet = ReceiveAnswer(5000);
@@ -269,7 +269,7 @@ private:
       packet.Header().CTRL.CRC = 1;
       packet += {static_cast<char>(Osdp::CmdType::ID)};
       packet += {0};
-      packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+      packet.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
       SendCommand(packet);
       packet = ReceiveAnswer(5000);
@@ -346,7 +346,7 @@ private:
     {
       packet.print();
     }
-    packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+    packet.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
     return CheckAck(ReceiveAnswer(5000));
@@ -366,7 +366,7 @@ private:
     {
       packet.print();
     }
-    packet.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+    packet.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
     return CheckAck(ReceiveAnswer(5000));

@@ -13,7 +13,7 @@
 #include "osdp_command.hpp"
 #include "osdp_io_statistics.hpp"
 #include "osdp_link.hpp"
-#include "osdp_mkd_redudancy.hpp"
+#include "osdp_mkd_redundancy.hpp"
 #include "osdp_poll.hpp"
 #include "osdp_service.hpp"
 #include "osdp_transport.hpp"
@@ -94,13 +94,13 @@ int main(int argc, char** argv)
   Osdp::BindInput(OsdpApplicationLayer, OsdpServiceLayer);
   Osdp::BindOutput(OsdpServiceLayer, OsdpApplicationLayer);
 
-  Osdp::MkdRedudancy::Common OsdpMkdRedudancyLayer;
-  Osdp::BindInput(OsdpServiceLayer, OsdpMkdRedudancyLayer);
-  Osdp::BindOutput(OsdpMkdRedudancyLayer, OsdpServiceLayer);
+  Osdp::MkdRedundancy::Common OsdpMkdRedundancyLayer;
+  Osdp::BindInput(OsdpServiceLayer, OsdpMkdRedundancyLayer);
+  Osdp::BindOutput(OsdpMkdRedundancyLayer, OsdpServiceLayer);
 
   Osdp::Poll::Common OsdpPollLayer;
-  Osdp::BindInput(OsdpMkdRedudancyLayer, OsdpPollLayer);
-  Osdp::BindOutput(OsdpPollLayer, OsdpMkdRedudancyLayer);
+  Osdp::BindInput(OsdpMkdRedundancyLayer, OsdpPollLayer);
+  Osdp::BindOutput(OsdpPollLayer, OsdpMkdRedundancyLayer);
 
   auto& OsdpTopLayerReader = OsdpPollLayer;
   auto& OsdpTopLayerWriter = OsdpPollLayer;

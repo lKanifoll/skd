@@ -1,6 +1,6 @@
 /**
- * @file     osdp_mkd_redudancy.hpp
- * @brief    MKD redudancy layer
+ * @file     osdp_mkd_redundancy.hpp
+ * @brief    MKD redundancy layer
  * @details  Copyright (c) 2019 RVI
  * @author   a.shumov (shumovag@rvigroup.ru)
  * @since
@@ -14,7 +14,7 @@
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
-namespace MkdRedudancy
+namespace MkdRedundancy
 {
 //-------------------------------------------------------------------------------------------------
 class Base
@@ -22,6 +22,16 @@ class Base
 public:
   Base() = default;
   virtual ~Base() = default;
+
+protected:
+  LinkWatcher DevLinkWatcher;
+
+  static const size_t MaxAddrValue = 0x7F;
+  struct
+  {
+    uint32_t GetPollCtrValue;
+    uint32_t CalcPollCtrValue;
+  } DevState[MaxAddrValue] = {};
 
 private:
   Base(Base&&) = delete;
@@ -39,8 +49,44 @@ public:
 
   void ParseData(Packet&& packet)
   {
-    if (ExternalParserCallback)
-      ExternalParserCallback(std::move(packet));
+    if (!ExternalParserCallback)
+      return;
+
+    DevLinkWatcher.Check(packet, 1);
+
+    auto REPLY = packet.REPLY();
+    auto DATA = packet.DATA();
+
+    auto& devState = DevState[packet.Header().ADDR];
+
+    if (packet && packet.CtrlPrms().In.RequestCode == static_cast<unsigned char>(CmdType::POLL) &&
+        devState.CalcPollCtrValue)
+    {
+      devState.CalcPollCtrValue++;
+    }
+
+    if (RepType::MFGREP == static_cast<RepType>(REPLY))
+    {
+      if ((DATA[0] == 0x40 && DATA[1] == 0xF4 && DATA[2] == 0x13) && //
+          (DATA[3] == 0x03) &&                                       //
+          (packet.SizeofDATA() == 12))                               //
+      {
+        uint32_t ctr1 = 0;
+        uint32_t ctr2 = 0;
+        memcpy(&ctr1, &DATA[4], 4);
+        memcpy(&ctr2, &DATA[8], 4);
+
+        devState.GetPollCtrValue = ctr1 + ctr2;
+        if (devState.CalcPollCtrValue && devState.CalcPollCtrValue < devState.GetPollCtrValue)
+        {
+          printf("Device %d is polling from another controller (clc = %d, get = %d)\n", packet.Header().ADDR,
+                 devState.CalcPollCtrValue, devState.GetPollCtrValue);
+        }
+        devState.CalcPollCtrValue = devState.GetPollCtrValue;
+      }
+    }
+
+    ExternalParserCallback(std::move(packet));
   }
 
   void BindExternalParser(const std::function<void(Packet&& dref)>& callback)
@@ -67,8 +113,23 @@ public:
 
   void WriteData(Packet& packet)
   {
-    if (ExternalWriterCallback)
-      ExternalWriterCallback(packet);
+    if (!ExternalWriterCallback)
+      return;
+
+    if (0)
+    {
+      if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 3))
+      {
+        Packet newPacket;
+        newPacket.Header() = packet.Header();
+        newPacket += {static_cast<char>(CmdType::MFG)};
+        newPacket += {static_cast<char>(0x40), static_cast<char>(0xF4), static_cast<char>(0x13)};
+        newPacket += {0x03};
+        return ExternalWriterCallback(newPacket);
+      }
+    }
+
+    ExternalWriterCallback(packet);
   }
 
   void BindExternalWriter(const std::function<void(Packet& ref)>& callback)
@@ -84,6 +145,7 @@ private:
 
 private:
   std::function<void(Packet& ref)> ExternalWriterCallback = nullptr;
+  PollWatcher PollReqWatcher;
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -103,7 +165,7 @@ private:
 };
 
 //-------------------------------------------------------------------------------------------------
-} // namespace Template
+} // namespace MkdRedundancy
 } // namespace Osdp
 
 //-------------------------------------------------------------------------------------------------

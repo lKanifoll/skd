@@ -117,9 +117,9 @@ class PollWatcher
 public:
   bool Check(int addr, int period)
   {
-    if (addr < MaxAddrValue && ++PollCtr[addr] > period)
+    if (addr < MaxAddrValue && ++DevState[addr].PollCtr > period)
     {
-      PollCtr[addr] = 0;
+      DevState[addr].PollCtr = 0;
       return true;
     }
     return false;
@@ -127,12 +127,61 @@ public:
 
   void Reset(int addr)
   {
-    PollCtr[addr] = 0;
+    DevState[addr].PollCtr = 0;
   }
 
 private:
-  const size_t MaxAddrValue = 0x7F;
-  int PollCtr[0x7F /*MaxAddrValue*/] = {};
+  static const size_t MaxAddrValue = 0x7F;
+  struct
+  {
+    size_t PollCtr;
+  } DevState[MaxAddrValue] = {};
+};
+
+//-------------------------------------------------------------------------------------------------
+/** @brief Watching replies and update link statuses
+ */
+class LinkWatcher
+{
+public:
+  void Check(const Packet& packet, int errors = 1)
+  {
+    size_t addr = packet.Header().ADDR;
+    if (addr >= MaxAddrValue)
+      return;
+
+    if (packet)
+    {
+      if (DevState[addr].RxErrCounter)
+      {
+        DevState[addr].RxErrCounter = 0;
+        DevState[addr].FailState = false;
+      }
+    }
+    else
+    {
+      if (!DevState[addr].FailState)
+      {
+        if (++DevState[addr].RxErrCounter > errors)
+        {
+          DevState[addr].FailState = true;
+        }
+      }
+    }
+  }
+
+  bool IsFailState(int addr)
+  {
+    return DevState[addr].FailState;
+  }
+
+private:
+  static const size_t MaxAddrValue = 0x7F;
+  struct
+  {
+    size_t RxErrCounter;
+    bool FailState;
+  } DevState[MaxAddrValue] = {};
 };
 
 //-------------------------------------------------------------------------------------------------

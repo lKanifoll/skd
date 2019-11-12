@@ -39,8 +39,10 @@ public:
 
   void ParseData(Packet&& packet)
   {
-    if (ExternalParserCallback)
-      ExternalParserCallback(std::move(packet));
+    if (!ExternalParserCallback)
+      return;
+
+    ExternalParserCallback(std::move(packet));
   }
 
   void BindExternalParser(const std::function<void(Packet&& dref)>& callback)
@@ -67,8 +69,10 @@ public:
 
   void WriteData(Packet& packet)
   {
-    if (ExternalWriterCallback)
-      ExternalWriterCallback(packet);
+    if (!ExternalWriterCallback)
+      return;
+
+    ExternalWriterCallback(packet);
   }
 
   void BindExternalWriter(const std::function<void(Packet& ref)>& callback)

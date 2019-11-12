@@ -85,6 +85,10 @@ public:
       empty.Header().ADDR = packet.Header().ADDR;
       return RunExternalParser(std::move(empty));
     }
+    else
+    {
+      packet.CtrlPrms().In.RequestCode = State.Device[ADDR].LastSendCmdType;
+    }
 
     return RunExternalParser(std::move(packet));
   }
