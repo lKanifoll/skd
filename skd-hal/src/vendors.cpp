@@ -60,7 +60,7 @@ int OsdpIdParser::Init(const std::string& configFilename)
   }
   catch (std::exception& e)
   {
-    printf("Vendors configurations problem: %s\n", e.what());
+    Message(ml::error, "Vendors configurations problem: %s\n", e.what());
   }
 
   return 0;
@@ -189,6 +189,7 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
   vendor["string"] = vendor["name"].asString() + ", " + vendor["model"].asString() + ", " +
                      "s/n:" + vendor["sn"].asString() + ", ver:" + vendor["sw"].asString();
 
+  vendor["oui"] = vendorCode;
   desc["vendor"] = vendor;
 
   return desc;

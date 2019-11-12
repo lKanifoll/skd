@@ -249,6 +249,7 @@ public:
       newEvent["device"]["model_name"] = devDesc["vendor"]["model"];
       newEvent["device"]["serial_num"] = devDesc["vendor"]["sn"];
       newEvent["device"]["sw_ver"] = devDesc["vendor"]["sw"];
+      newEvent["device"]["oui_code"] = devDesc["vendor"]["oui"];
       newEvent["device"]["hw_uuid"] = devDesc["hw_uuid"];
       newEvent["device"]["subdevices"] = devDesc["subdevices"];
 
@@ -514,7 +515,6 @@ public:
         {
           outPacket.print();
         }
-        PollReqWatcher.Reset(packet.Header().ADDR);
         Actions.IncompleteCounter++;
         return ExternalWriterCallback(outPacket);
       }

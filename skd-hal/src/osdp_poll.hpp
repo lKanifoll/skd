@@ -23,7 +23,6 @@ class Base
 public:
   Base()
   {
-    DevicePollEnum.Init();
     if (DevicePollEnum.Empty())
     {
       Message(ml::error, "Not found any device in the configuration\n");

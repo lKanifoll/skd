@@ -40,17 +40,23 @@ public:
       std::string Address;
       std::string Uuid;
       std::string HwUuid;
+      size_t OuiCode;
       std::set<std::string> Subdevices;
     } Info;
   };
 
+  using DevAddrType = size_t;
+
 public:
-  DeviceEnumerator()
+  DeviceEnumerator(bool initFromRedis = true)
   {
     Mqtt.subscribe(nullptr, CommandsTopic.c_str());
     Mqtt.OnMessageCallback =
         std::bind(&DeviceEnumerator::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
     Mqtt.OnConnectCallback = std::bind(&DeviceEnumerator::MqttOnConnectCallback, this);
+
+    if (initFromRedis)
+      Init();
   };
   virtual ~DeviceEnumerator()
   {
@@ -105,7 +111,7 @@ public:
 
     try
     {
-      std::map<int, Device> localDeviceMap;
+      std::map<DevAddrType, Device> localDeviceMap;
 
       Redis::Client rcli;
       rcli.SELECT(1);
@@ -123,6 +129,8 @@ public:
             newDevice.Info.Address = val;
           else if (key == "hw_uuid")
             newDevice.Info.HwUuid = val;
+          else if (key == "oui_code")
+            newDevice.Info.OuiCode = std::stoi(val);
           return false;
         });
 
@@ -170,6 +178,7 @@ public:
 
       std::lock_guard<std::mutex> lk(DeviceListMutex);
       std::swap(localDeviceList, DeviceList);
+      std::swap(localDeviceMap, DeviceMap);
     }
     catch (std::exception& e)
     {
@@ -203,6 +212,15 @@ public:
     DeviceList.push_back(DeviceList.front());
     DeviceList.pop_front();
     return DeviceList.front();
+  };
+
+  const Device& GetDeviceConf(DevAddrType addr) const
+  {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    auto res = DeviceMap.find(addr);
+    if (DeviceMap.end() == res)
+      throw "No device in device map";
+    return res->second;
   };
 
   template <typename __cb> void ForEach(__cb cb)
@@ -243,6 +261,7 @@ protected:
 protected:
   bool InitListFlag = false;
   std::list<Device> DeviceList;
+  std::map<DevAddrType, Device> DeviceMap;
   mutable std::mutex DeviceListMutex;
 
 private:

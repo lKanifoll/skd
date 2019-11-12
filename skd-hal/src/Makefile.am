@@ -19,6 +19,7 @@ skd_hal_SOURCES = \
   osdp_service.hpp \
   osdp_mkd_redundancy.hpp \
   osdp_poll.hpp \
+  osdp_template.hpp \
   osdp_common.cpp osdp_common.h \
   osdp_packet.hpp \
   mqtt_client.hpp \

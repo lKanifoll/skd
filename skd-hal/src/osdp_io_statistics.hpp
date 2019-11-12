@@ -29,8 +29,6 @@ public:
     Mqtt.OnMessageCallback =
         std::bind(&Base::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
     Mqtt.OnConnectCallback = std::bind(&Base::MqttOnConnectCallback, this);
-
-    DeviceEnum.Init();
   };
   virtual ~Base()
   {

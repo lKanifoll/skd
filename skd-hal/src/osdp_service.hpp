@@ -50,8 +50,6 @@ public:
     Mqtt.OnConnectCallback = std::bind(&Base::MqttSubscribes, this);
 
     SendMkdUpdateCommonStatus("STOPPED");
-
-    DeviceEnum.Init();
   };
   virtual ~Base()
   {
@@ -840,7 +838,6 @@ public:
         {
           outPacket.print();
         }
-        PollReqWatcher.Reset(packet.Header().ADDR);
         Actions.IncompleteCounter++;
         return ExternalWriterCallback(outPacket);
       }

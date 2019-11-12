@@ -76,7 +76,7 @@ const char* TaskConfig::Usage() const
           HELP_STR("                              set the polling interval for on-board STM32, ms [def: 10]")
           HELP_STR("    --mkd-fw-dec FILENAME     set MKD firmware package decoder")
           HELP_STR("    --locale LANG             set locale settings (eng, rus) [def: eng]")
-          HELP_STR("    --stats                   print statistics")
+          HELP_STR("    --stat                    print statistics")
           "\n"
           "Advanced options:\n"
           HELP_STR("-d, --as-daemon               run in daemon mode") 
@@ -364,7 +364,7 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
       this->UserConfig.OsdpRwDelayTimeoutMs = nonull_int(argvs[i + 1]);
       this->UserConfig.DefaultOsdpRwDelayTimeoutMs = false;
     }
-    else if ("--stats" == argvs[i])
+    else if ("--stat" == argvs[i])
     {
       this->UserConfig.Stats = 1;
     }

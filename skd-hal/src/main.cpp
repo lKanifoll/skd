@@ -16,6 +16,7 @@
 #include "osdp_mkd_redundancy.hpp"
 #include "osdp_poll.hpp"
 #include "osdp_service.hpp"
+#include "osdp_template.hpp"
 #include "osdp_transport.hpp"
 #include "serial_port.hpp"
 
@@ -94,7 +95,7 @@ int main(int argc, char** argv)
   Osdp::BindInput(OsdpApplicationLayer, OsdpServiceLayer);
   Osdp::BindOutput(OsdpServiceLayer, OsdpApplicationLayer);
 
-  Osdp::MkdRedundancy::Common OsdpMkdRedundancyLayer;
+  Osdp::Template::Common OsdpMkdRedundancyLayer;
   Osdp::BindInput(OsdpServiceLayer, OsdpMkdRedundancyLayer);
   Osdp::BindOutput(OsdpMkdRedundancyLayer, OsdpServiceLayer);
 
