@@ -123,10 +123,10 @@ class AuditEventModel {
   constructor(data) {
     this.data_ = data
     this.dateTime_ = new Date(parseInt(this.data_.timestamp, 10))
-    this.dateTimeString_ = this.dateTime_.toLocaleString() + '-' + this.dateTime_.getMilliseconds()
+    this.dateTimeString_ = this.dateTime_.toLocaleString()
     const dt = DateTime.fromMillis(this.dateTime_.getTime())
     this.dateString_ = dt.toFormat('dd.MM.yyyy')
-    this.timeString_ = dt.toFormat('HH:mm:ss-SSS')
+    this.timeString_ = dt.toFormat('HH:mm:ss')
     this.checked_ = false
     this.humanType_ = this.data_.type
     this.rowClass_ = ''

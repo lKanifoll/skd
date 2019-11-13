@@ -5,7 +5,7 @@ import genUuid from 'uuid/v1'
 export default class Status {
   constructor() {
     this.id_ = genUuid()
-    this.success_ = true
+    this.type_ = 'success'
     this.message_ = ''
   }
 
@@ -20,8 +20,7 @@ export default class Status {
 
     m.mount(e, {
       view: () => {
-        const cls = this.success_ ? 'alert-success' : 'alert-danger'
-        return m(`.alert.alert-dismissable.fade.show`, { role: 'alert', class: cls }, [
+        return m(`.alert.alert-dismissable.fade.show`, { role: 'alert', class: `alert-${this.type_}` }, [
           m('button.close', { type: 'button', 'data-dismiss': 'alert' }, m('i.fa.fa-times')),
           this.message_,
         ])
@@ -31,14 +30,21 @@ export default class Status {
 
   set success(message) {
     this.clear()
-    this.success_ = true
+    this.type_ = 'success'
     this.message_ = message
     this.update()
   }
 
   set error(message) {
     this.clear()
-    this.success_ = false
+    this.type_ = 'danger'
+    this.message_ = message
+    this.update()
+  }
+
+  set warning(message) {
+    this.clear()
+    this.type_ = 'warning'
     this.message_ = message
     this.update()
   }

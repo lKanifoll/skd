@@ -20,8 +20,8 @@ export default class SkdView {
         { path: 'staff_properties', name: 'Поля персонала' },
         { path: 'access_points', name: 'Точки прохода' },
         { path: 'device_list', name: 'Устройства' },
-        { path: 'auth_users', name: 'Профили входа' },
         { path: 'cluster', name: 'Управление кластером' },
+        { path: 'auth_users', name: 'Профили входа' },
       ]
     } else {
       menus = [

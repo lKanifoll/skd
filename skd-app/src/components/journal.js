@@ -120,13 +120,14 @@ export default class Journal {
     }
 
     if (this.events_.length > MAX_AUTO_UPDATE_EVENTS) { this.events_.pop() }
+
+    // Glue events if needed
     if (!this.events_.find((item, idx) => item.uuid === event.uuid ? this.events_[idx] = event : false )) {
       this.events_.unshift(event)
+      if (this.selectedRow_ === null) { this.selectedRow_ = 0 }
+      else { if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 } }
     }
     this.searchCount_ = this.events_.length
-
-    if (this.selectedRow_ === null) { this.selectedRow_ = 0 }
-    else { if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 } }
 
     m.redraw()
   }
