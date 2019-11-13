@@ -63,6 +63,7 @@ public:
     if (!packet)
     {
       Message(ml::trace, "PD Reply timeout\n");
+      packet.CtrlPrms().In.RequestCode = State.Device[packet.Header().ADDR].LastSendCmdType;
       return RunExternalParser(std::move(packet));
     }
 

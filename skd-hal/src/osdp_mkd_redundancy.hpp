@@ -32,7 +32,7 @@ protected:
   {
     uint32_t GetPollCtrValue;
     uint32_t CalcPollCtrValue;
-    uint32_t OutOfSyncCounter;
+    uint32_t PollingCounterVariativity;
     uint64_t LastGetCtrTime;
   } DevState[MaxAddrValue] = {};
 
@@ -61,8 +61,7 @@ public:
     auto REPLY = packet.REPLY();
     auto DATA = packet.DATA();
 
-    if (packet && packet.CtrlPrms().In.RequestCode == static_cast<unsigned char>(CmdType::POLL) &&
-        devState.CalcPollCtrValue)
+    if (packet.CtrlPrms().In.RequestCode == static_cast<unsigned char>(CmdType::POLL) && devState.CalcPollCtrValue)
     {
       devState.CalcPollCtrValue++;
     }
@@ -84,26 +83,35 @@ public:
           int32_t delta = devState.GetPollCtrValue - devState.CalcPollCtrValue;
           if (delta > 0)
           {
-            if (!devState.OutOfSyncCounter)
+            if (!devState.PollingCounterVariativity)
             {
-              Message(ml::warning, "Device %d is polling from ANOTHER controller (clc = %d, get = %d)\n",
+              Message(ml::info, "Device %d is polling from ANOTHER controller (clc = %d, get = %d)\n",
                       packet.Header().ADDR, devState.CalcPollCtrValue, devState.GetPollCtrValue);
             }
-            devState.OutOfSyncCounter = delta;
+            devState.PollingCounterVariativity = delta;
           }
           else if (delta == 0)
           {
-            if (devState.OutOfSyncCounter)
+            if (devState.PollingCounterVariativity)
             {
-              Message(ml::warning, "Device %d is polling from THIS controller only (clc = %d, get = %d)\n",
+              Message(ml::info, "Device %d is polling from THIS controller only (clc = %d, get = %d)\n",
                       packet.Header().ADDR, devState.CalcPollCtrValue, devState.GetPollCtrValue);
             }
-            devState.OutOfSyncCounter = 0;
+            devState.PollingCounterVariativity = 0;
           }
         }
         devState.CalcPollCtrValue = devState.GetPollCtrValue;
         devState.LastGetCtrTime = GetTickCountMs();
       }
+    }
+
+    /* If this device is polling from another controller, then mark its as offline
+     */
+    if (devState.PollingCounterVariativity)
+    {
+      Packet empty;
+      empty.Header() = packet.Header();
+      return ExternalParserCallback(std::move(empty));
     }
 
     ExternalParserCallback(std::move(packet));
@@ -141,22 +149,29 @@ public:
     if (DeviceEnum.GetDeviceConf(packet.Header().ADDR).Info.OuiCode == 0x40F413)
     {
       auto currTimeMs = GetTickCountMs();
-      auto switchTimeoutMs = 5 * RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs;
-      auto delay = currTimeMs - devState.LastGetCtrTime;
-      if (delay > switchTimeoutMs)
+      auto numberOfDevices = DeviceEnum.Size();
+      auto oneDevicePollingInterval = RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
+      auto badDevicePollingInterval = RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs;
+      auto switchTimeoutMs = 2 * (badDevicePollingInterval + (numberOfDevices - 1) * oneDevicePollingInterval);
+
+      if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL))
       {
-        if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 3))
+        auto delay = currTimeMs - devState.LastGetCtrTime;
+        if (devState.PollingCounterVariativity ||
+            (PollReqWatcher.Check(packet.Header().ADDR, 3) && delay > switchTimeoutMs))
         {
           Packet newPacket;
           newPacket.Header() = packet.Header();
           newPacket += {static_cast<char>(CmdType::MFG)};
           newPacket += {static_cast<char>(0x40), static_cast<char>(0xF4), static_cast<char>(0x13)};
           newPacket += {0x03};
-          newPacket.print();
+          // newPacket.print();
+
           devState.LastGetCtrTime = currTimeMs;
           return ExternalWriterCallback(newPacket);
         }
       }
+      // packet.print();
     }
 
     ExternalWriterCallback(packet);
