@@ -6,7 +6,7 @@
   "scripts": {
     "build": "webpack --config ./webpack.config.js",
     "watch": "webpack --config ./webpack.config.js --watch &",
-    "start": "npm run build && npm run watch && electron ./build/electron.js",
+    "start": "cp ./src/preload.js ./build && npm run build && npm run watch && electron ./build/electron.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [

@@ -174,7 +174,7 @@ export default class ControllerDateTime {
           m('span.h5', 'Настройки даты/времени'),
           m('button.btn.btn-outline-dark.btn-sm.float-right', {
             onclick: () => { this.manual_ = true; this.loadConfig() }
-          }, m('i.fa.fa-refresh'))
+          }, m('i.fa.fa-sync-alt'))
         ]),
         m('.card-body', [
 

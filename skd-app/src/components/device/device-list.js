@@ -260,7 +260,7 @@ export default class DeviceList {
             this.onUpdateDevice(device)
             event.stopPropagation()
           }
-        }, m('i.fa.fa-refresh')),
+        }, m('i.fa.fa-sync-alt')),
       ]) // div
   }
 
@@ -305,7 +305,7 @@ export default class DeviceList {
                     this.onUpdateDevice(device)
                     event.stopPropagation()
                   }
-                }, m('i.fa.fa-refresh')),
+                }, m('i.fa.fa-sync-alt')),
                 m('button.btn.btn-outline-danger.btn-sm.mx-1', {
                   type: 'button',
                   onclick: event => {

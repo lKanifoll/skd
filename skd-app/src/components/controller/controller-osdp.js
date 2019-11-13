@@ -102,7 +102,7 @@ export default class SystemOsdp {
       }, [
         m('.card-header', m('.row.align-items-center', [
           m('.col', m('h5', 'Конфигурация OSDP')),
-          m('.col.text-right', m('button.btn.btn-outline-dark.btn-sm', { type: 'button', onclick: () => this.loadConfig() }, m('i.fa.fa-refresh')))
+          m('.col.text-right', m('button.btn.btn-outline-dark.btn-sm', { type: 'button', onclick: () => this.loadConfig() }, m('i.fa.fa-sync-alt')))
         ])),
         m('.card-body', [
 

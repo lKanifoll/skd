@@ -2,7 +2,6 @@ const path = require('path')
 
 module.exports = {
   entry: [
-    'font-awesome/scss/font-awesome.scss',
     './src/index.js'
   ],
   output: {

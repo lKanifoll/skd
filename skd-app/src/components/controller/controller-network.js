@@ -132,7 +132,7 @@ export default class ControllerNetwork {
         m('.card-header', [ m('span.h5', 'Сетевые настройки'), m('button.btn.btn-outline-dark.btn-sm.float-right', {
           type: 'button',
           onclick: () => this.loadConfig()
-        }, m('i.fa.fa-refresh')) ]),
+        }, m('i.fa.fa-sync-alt')) ]),
         m('.card-body', [
           // Link local warning
           this.config_.dhcp && this.config_.address.indexOf('169.254') === 0 ?

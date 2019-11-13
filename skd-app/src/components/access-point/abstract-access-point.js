@@ -170,13 +170,13 @@ class AbstractAccessPoint {
     m.render(document.getElementById('ap_save_btn_' + this.point_.uuid), m('.spinner-grow.spinner-grow-sm'))
     this.point_.save()
       .then(() => {
-        m.render(document.getElementById('ap_save_btn_' + this.point_.uuid), m('.fa.fa-save'))
+        m.render(document.getElementById('ap_save_btn_' + this.point_.uuid), m('i.fa.fa-save'))
         this.onSave_()
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка сохранения данных: ${err.message}`
-        m.render(document.getElementById('ap_save_btn_' + this.point_.uuid), m('.fa.fa-save'))
+        m.render(document.getElementById('ap_save_btn_' + this.point_.uuid), m('i.fa.fa-save'))
       })
   }
 

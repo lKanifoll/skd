@@ -71,22 +71,24 @@ export default class HomePage {
   onUpdateWeekAccess() {
     m.render(document.getElementById('week_access_btn'), m('.spinner-grow.spinner-grow-sm'))
     this.createWeekAccessChart()
-      .then(() => m.render(document.getElementById('week_access_btn'), m('.fa.fa-refresh')))
+      .then(() => {
+        m.render(document.getElementById('week_access_btn'), m('i.fas.fa-sync-alt'))
+      })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
         this.status_.error = `Ошибка при загрузке проходов за неделю ${err.message}`
-        m.render(document.getElementById('week_access_btn'), m('.fa.fa-refresh'))
+        m.render(document.getElementById('week_access_btn'), m('i.fas.fa-sync-alt'))
       })
   }
 
   onUpdateDayAccess() {
     m.render(document.getElementById('day_access_btn'), m('.spinner-grow.spinner-grow-sm'))
     this.createDayAccessChart()
-      .then(() => m.render(document.getElementById('day_access_btn'), m('.fa.fa-refresh')))
+      .then(() => m.render(document.getElementById('day_access_btn'), m('i.fas.fa-sync-alt')))
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
         this.status_.error = `Ошибка при загрузке проходов за неделю ${err.message}`
-        m.render(document.getElementById('day_access_btn'), m('.fa.fa-refresh'))
+        m.render(document.getElementById('day_access_btn'), m('i.fas.fa-sync-alt'))
       })
   }
 
@@ -222,10 +224,12 @@ export default class HomePage {
           m('.card.shadow', [
             m('.card-header', m('h5', 'Быстрый доступ')),
             m('.list-group', [
-              m('a.list-group-item.list-group-item-action', { href: '/employee/add', oncreate: m.route.link }, m('i.fa.fa-user.mr-2'), m('span', 'Добавить сотрудника')),
-              m('a.list-group-item.list-group-item-action', { href: '/skd/dictionaries', oncreate: m.route.link }, m('i.fa.fa-book.mr-2'), 'Справочники'),
-              m('a.list-group-item.list-group-item-action', { href: '/admin/schedules', oncreate: m.route.link }, m('i.fa.fa-calendar.mr-2'), 'Расписания'),
-              m('a.list-group-item.list-group-item-action', { href: '/skd/auth_users', oncreate: m.route.link }, m('i.fa.fa-sign-in.mr-2'), 'Профили входа'),
+              m('a.list-group-item.list-group-item-action', { href: '/employee/add', oncreate: m.route.link }, m('i.fas.fa-user.mr-2'), m('span', 'Добавить сотрудника')),
+              m('a.list-group-item.list-group-item-action', { href: '/cards/add', oncreate: m.route.link }, m('i.far.fa-id-card.mr-2'), m('span', 'Добавить карту')),
+              m('a.list-group-item.list-group-item-action', { href: '/skd/access_points', oncreate: m.route.link }, m('i.fas.fa-door-open.mr-2'), 'Точки прохода'),
+              m('a.list-group-item.list-group-item-action', { href: '/skd/dictionaries', oncreate: m.route.link }, m('i.fas.fa-book.mr-2'), 'Справочники'),
+              m('a.list-group-item.list-group-item-action', { href: '/skd/auth_users', oncreate: m.route.link }, m('i.fas.fa-sign-in-alt.mr-2'), 'Профили входа'),
+              m('a.list-group-item.list-group-item-action', { href: '/login', oncreate: m.route.link }, m('i.fas.fa-sign-out-alt.mr-2'), 'Выход'),
             ])
           ])
         ]),
@@ -240,7 +244,7 @@ export default class HomePage {
                   id: 'week_access_btn',
                   type: 'button',
                   onclick: () => { this.onUpdateWeekAccess() }
-                }, m('.fa.fa-refresh')))
+                }, m('i.fas.fa-sync-alt')))
               ]),
               m('.card-body', m('#week_access_chart'))
             ])),
@@ -251,7 +255,7 @@ export default class HomePage {
                   id: 'day_access_btn',
                   type: 'button',
                   onclick: () => { this.onUpdateDayAccess() }
-                }, m('.fa.fa-refresh')))
+                }, m('i.fas.fa-sync-alt')))
               ]),
               m('.card-body', m('#day_access_chart'))
             ])),

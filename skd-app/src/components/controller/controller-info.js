@@ -88,7 +88,7 @@ export default class ControllerInfo {
         return m('.card.shadow', [
           m('.card-header', [
             m('span.h5', 'О системе'),
-            m('button.btn.btn-outline-dark.float-right', { onclick: () => this.update() }, m('i.fa.fa-refresh')),
+            m('button.btn.btn-outline-dark.float-right', { onclick: () => this.update() }, m('i.fa.fa-sync-alt')),
           ]),
           m('.card-body',[
             m('table.table.table-striped', m('tbody', [
