@@ -125,7 +125,7 @@ export default class SystemOsdp {
 
           // Interval 1
           m('.form-group.row', [
-            m('label.col-sm-4.col-form-label', { for: 'interval-line1_input' }, 'Интревал опроса'),
+            m('label.col-sm-4.col-form-label', { for: 'interval-line1_input' }, 'Интервал опроса'),
             m('.col-sm-8', [
               m('input.form-control#interval-line1_input', {
                 type: 'text',

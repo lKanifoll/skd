@@ -357,7 +357,7 @@ export default class Employee {
     }, [
       m('.card-header.d-flex.align-items-center', [
         m('h4.flex-grow-1', 'Личные данные сотрудника'),
-        m('.float-right', this.createControlButtons()) // control buttons
+        this.createControlButtons()
       ]),
       m('.card-body', [
         this.props_.map(prop => this.createPropInput(prop)),

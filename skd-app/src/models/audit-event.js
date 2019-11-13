@@ -140,7 +140,7 @@ class AuditEventModel {
         break
       case 'MODIFY_DATA':
         this.humanType_ = 'редактирование данных'
-        this.rowClass_ = 'table-light'
+        this.rowClass_ = ''
         break
       case 'MODIFY_TOKEN':
         this.humanType_ = 'редактирование прав доступа'
@@ -152,7 +152,7 @@ class AuditEventModel {
         this.rowClass_ = 'table-danger'
         this.textClass_ = 'text-danger'
         break
-      default: this.rowClass_ = 'table-light'
+      default: this.rowClass_ = ''
     }
   }
 

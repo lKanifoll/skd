@@ -129,7 +129,7 @@ export default class ControllerDateTime {
       extract: Util.extractor
     })
       .then(() => {
-        this.status_.success = 'Настройки даты/времени успешно установелны'
+        this.status_.success = 'Настройки даты/времени успешно установлены'
         this.clearSpinner(btnId)
       })
       .catch(err => {

@@ -95,7 +95,7 @@ export default class ControllerNetwork {
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-        .then(() => { this.status_.success = `Настройки успешно установелны`; this.clearSpinner() })
+        .then(() => { this.status_.success = `Настройки успешно установлены`; this.clearSpinner() })
         .catch(err => {
           if (err.status == 401) { m.route.set('/login'); return }
           this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner()
@@ -113,7 +113,7 @@ export default class ControllerNetwork {
         extract: Util.extractor
       })
         .then(() => {
-          this.status_.success = `Настройки успешно установелны`; this.clearSpinner()
+          this.status_.success = `Настройки успешно установлены`; this.clearSpinner()
         })
         .catch(err => {
           if (err.status == 401) { m.route.set('/login'); return }

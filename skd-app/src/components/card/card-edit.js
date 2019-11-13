@@ -69,10 +69,13 @@ export default class CardEdit {
   view() {
     return m('card_edit', [
       m('#card_edit_status'),
-      m('.card.shadow', { style: 'max-width: 640px' }, [
-        m('.card-header', m('h5', this.card_.code)),
-        m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onSaveCard(); return false } }, [
-
+      m('form.card.shadow', { style: 'max-width: 640px', onsubmit: event => { event.preventDefault(); this.onSaveCard(); return false } }, [
+        m('.card-header.d-flex.align-items-center', [
+          m('h5.flex-grow-1', this.card_.code),
+          m('button.btn.btn-outline-dark.mr-1', m('i.fa.fa-save')),
+          m('button.btn.btn-outline-danger', m('i.fa.fa-trash'))
+        ]),
+        m('.card-body', [
           // Card privilege
           m('.input-group.mb-1', [
             m('.input-group-prepend', m('span.input-group-text', 'Уровень привилегий')),

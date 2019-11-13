@@ -343,7 +343,7 @@ export default class Journal {
   createEventsTable() {
     return m('table.table.table-sm.table-hover', { events_table: true, style: 'cursor: pointer;' }, [
       m('thead', { onclick: () => this.selectedRow_ = null }, m('tr', [
-        m('th', m('.custom-control.custom-checkbox', [
+        m('th.bg-white', { style: 'position: sticky; top: 0; z-index: 1500' }, m('.custom-control.custom-checkbox', [
           m('input.custom-control-input', {
             id: 'custom_check_all',
             type: 'checkbox',
@@ -352,7 +352,7 @@ export default class Journal {
           }),
           m('label.custom-control-label', { for: 'custom_check_all' })
         ])),
-        headers.map(header => m('th', { key: `header_${header}` }, header))
+        headers.map(header => m('th.bg-white', { key: `header_${header}`, style: 'position: sticky; top: 0;' }, header))
       ])), // thead
       m('tbody', [
         this.events_.map((event, idx) => {
@@ -378,7 +378,7 @@ export default class Journal {
                 }),
                 m('label.custom-control-label', { for: `custom_check_${event.uuid}` })
               ])),
-              m('th.text-center', this.searchCount_ - idx),
+              m('td.text-center', m('strong', this.searchCount_ - idx)),
               row.map(col => m('td', event[col]))
             ])
           }
