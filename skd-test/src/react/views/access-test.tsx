@@ -7,7 +7,6 @@ import { AccessPointModel } from '../models/access_point/access-point'
 
 interface AccessTestProps {
   main_config: ConfigModel
-  auth_token: string
 }
 
 interface AccessTestState {
@@ -20,31 +19,21 @@ interface AccessTestState {
 
 class AccessTest extends React.Component<AccessTestProps, AccessTestState> {
   private static readonly stages_: string[] = ['Чтение карты', 'Запрос доступа', 'Ответ на запрос доступа']
-  private token_: string = ''
 
   constructor(props: AccessTestProps) {
     super(props)
     this.state = { cards: [], points: [] }
-    this.loadData()
   }
 
   public componentDidMount() {
-    this.token_ = this.props.auth_token
     this.loadData()
   }
 
-  public componentDidUpdate() {
-    if (this.token_ !== this.props.auth_token) {
-      this.token_ = this.props.auth_token
-      this.loadData()
-    }
-  }
-
   private loadData() {
-    CardModel.loadAll(this.props.main_config.host, this.props.auth_token)
+    CardModel.loadAll(this.props.main_config.host)
       .then(cards => {
         this.setState({ ...this.state, cards: cards })
-        return AccessPointModel.loadAll(this.props.main_config.host, this.props.auth_token)
+        return AccessPointModel.loadAll(this.props.main_config.host)
       })
       .then(points => {
         this.setState({ ...this.state, points })

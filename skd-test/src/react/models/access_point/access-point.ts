@@ -1,6 +1,7 @@
 import { remote } from 'electron'
 import * as request_types from 'request'
 const request: typeof request_types = remote.require('request')
+import AuthService from '../../services/auth'
 
 export interface AccessPointData {
   uuid: string
@@ -16,12 +17,12 @@ export interface AccessPointData {
 export class AccessPointModel {
   protected data_: AccessPointData = { uuid: '', type: '', name: '' }
 
-  public static loadAll(host: string, token: string): Promise<AccessPointModel[]> {
+  public static loadAll(host: string): Promise<AccessPointModel[]> {
     return new Promise((resolve, reject) => {
       const options = {
         url: 'https://' + host + '/api/v1/access_points',
         headers: [{ name: 'content-type', value: 'application/json' }],
-        auth: { bearer: token },
+        auth: { bearer: AuthService.token },
         rejectUnauthorized: false
       }
 

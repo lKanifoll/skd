@@ -9,7 +9,7 @@ interface MainMenuProperties {
 }
 
 class MainMenu extends React.Component<MainMenuProperties, MainMenuProperties> {
-  private static menus_: string[] = ['Конфигурация', 'Тест проходов',]
+  private static menus_: string[] = ['Конфигурация', 'Тест проходов']
 
   constructor(readonly props: MainMenuProperties) {
     super(props)

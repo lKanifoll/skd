@@ -2,12 +2,13 @@ import * as React from 'react'
 import { Form, Button, Segment, Message } from 'semantic-ui-react'
 import ConfigModel from '../models/config'
 import { connect } from 'react-redux'
-import { setMainConfig, setAuthToken } from '../redux/actions'
+import { setMainConfig } from '../redux/actions'
+import AuthService from '../services/auth'
 
 interface ConfigProps {
   main_config: ConfigModel
   auth_token: string,
-  dispatch?: any
+  dispatch: Function
 }
 
 interface ConfigState {
@@ -20,23 +21,18 @@ class Config extends React.Component<ConfigProps, ConfigState> {
   constructor(readonly props : ConfigProps) {
     super(props)
     this.state = { config: props.main_config || new ConfigModel(), token: props.auth_token }
-    this.getToken()
-  }
-
-  private getToken() {
-    this.state.config.getToken()
-      .then(token => {
-        this.setState({ config: this.state.config, token: token })
-        this.props.dispatch(setAuthToken(token))
-      })
-      .catch(err => {
-        this.setState({ config: this.state.config, token: '', error: `Error getting access token: ${err.message}` })
-      })
   }
 
   private onApply() : void {
     this.props.dispatch(setMainConfig(this.state.config))
-    this.getToken()
+
+    AuthService.authenticate(this.state.config, this.props.dispatch)
+      .then(token => {
+        this.setState({ config: this.state.config, token: token, error: '' })
+      })
+      .catch(err => {
+        this.setState({ config: this.state.config, token: '', error: err.message })
+      })
   }
 
   private onHost(value: string) {
@@ -69,12 +65,9 @@ class Config extends React.Component<ConfigProps, ConfigState> {
           </Form.Field>
           <Form.Field>
             <label>Пароль</label>
-            <input placeholder='Парль СКД' type='password' value={this.state.config.password} onChange={event => this.onPassword(event.target.value)} />
+            <input placeholder='Пароль СКД' type='password' value={this.state.config.password} onChange={event => this.onPassword(event.target.value)} />
           </Form.Field>
-          <Form.Field>
-            <label>Токен</label>
-            <input placeholder='Здесь будет токен доступа' type='text' value={this.state.token} readOnly/>
-          </Form.Field>
+          {this.props.auth_token ? <Message positive><Message.Header>Токен получен</Message.Header></Message> : null}
           <Button type='submit'>Установить</Button>
         </Form>
       </Segment>

@@ -6,11 +6,13 @@ import MainMenu from './react/components/main-menu'
 import AccessTest from './react/views/access-test'
 import { connect, Provider } from 'react-redux'
 import store from './react/redux/store'
-import StaffTest from './react/views/staff-test'
+// import StaffTest from './react/views/staff-test'
 import Config from './react/views/config'
+import AuthService from './react/services/auth'
 
 interface SkdTestAppProperties {
   main_menu: string
+  dispatch: Function
 }
 
 interface SkdTestAppState {
@@ -20,6 +22,7 @@ interface SkdTestAppState {
 class SkdTestApp extends React.Component<SkdTestAppProperties, SkdTestAppState> {
   constructor(props: SkdTestAppProperties) {
     super(props)
+    AuthService.authenticate(store.getState().mainMenu.main_config, props.dispatch)
   }
 
   private createView() {

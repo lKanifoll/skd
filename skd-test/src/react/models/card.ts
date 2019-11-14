@@ -1,6 +1,7 @@
 import { remote } from 'electron'
 import * as request_types from 'request'
 const request: typeof request_types = remote.require('request')
+import AuthService from '../services/auth'
 
 interface CardModelData {
   code: string,
@@ -12,14 +13,14 @@ interface CardModelData {
 class CardModel {
   private data_: CardModelData = { code: '', privilege: 0, expire: 0 }
 
-  static async loadAll(host: string, token: string) : Promise<CardModel[]> {
+  static async loadAll(host: string) : Promise<CardModel[]> {
     const cards: CardModel[] = []
 
     for (let page = 0; page < 3; ++page) {
       const options = {
         url: 'https://' + host + '/api/v1/cards',
         qs: { page, page_size: 50 },
-        auth: { bearer: token },
+        auth: { bearer: AuthService.token },
         rejectUnauthorized: false
       }
 
