@@ -209,6 +209,7 @@ private:
       {
         Packet res;
         res.assign(data, size, true);
+        res.CtrlPrms().In.Timestamp = GetTickCountMs();
         ExternalCallback.PacketDref(std::move(res));
       }
     }

@@ -193,10 +193,7 @@ public:
       return;
 
     if (packet.CtrlPrms().OutOfFlow)
-    {
-      ExternalWriterCallback(packet);
-      return;
-    }
+      return ExternalWriterCallback(packet);
 
     auto ADDR = packet.Header().ADDR;
     auto CMND = packet.CMND();

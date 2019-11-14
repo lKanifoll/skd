@@ -113,15 +113,18 @@ int main(int argc, char** argv)
     if (!RootEntry::Instance()->TaskOn())
       return;
 
+    WatchDog = 0;
+
     if (packet.CtrlPrms().OutOfFlow)
     {
-      packet.print();
-      Message(ml::debug, "An out-of-flow packed received\n");
+      if (Message(ml::debug, "An out-of-flow packed received: "))
+      {
+        packet.print();
+      }
       return;
     }
 
     UpdateStatistics(packet);
-    WatchDog = 0;
 
     // Programmable delay for a non-zero-address device
     if (size_t delay = packet.Header().ADDR > 0 ? RootEntry::Instance()->Settings().OsdpBusTimeoutMs : 0)

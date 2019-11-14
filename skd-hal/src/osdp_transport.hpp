@@ -74,8 +74,10 @@ public:
   {
     if (!(0x80 & packet.Header().ADDR))
     {
-      Message(ml::error, "Invalid most significant bit in an incoming packet address [%02X]\n", packet.Header().ADDR);
-      return;
+      Message(ml::debug, "Invalid most significant bit in an incoming packet address [%02X]\n", packet.Header().ADDR);
+      packet.CtrlPrms().OutOfFlow = true;
+      packet.CtrlPrms().In.FromConcurrentMaster = true;
+      return RunExternalParser(std::move(packet));
     }
 
     packet.Header().ADDR &= ~0x80;
@@ -98,7 +100,7 @@ public:
       packet.CtrlPrms().OutOfFlow = true;
     }
 
-    RunExternalParser(std::move(packet));
+    return RunExternalParser(std::move(packet));
   }
 
   void BindExternalParser(const std::function<void(Packet&& dref)>& callback)

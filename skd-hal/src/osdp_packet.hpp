@@ -54,16 +54,20 @@ public:
 
     struct
     {
-      /** @brief The number of send packet retries
-       */
+      /** @brief The number of send packet retries */
       size_t RetryCounter;
     } Out;
 
     struct
     {
-      /** @brief The request code for replies
-       */
+      /** @brief The request code for replies */
       unsigned char RequestCode;
+
+      /** @brief The packet from a concurrent master controller */
+      bool FromConcurrentMaster;
+
+      /** @brief The input packet timestamp */
+      uint64_t Timestamp;
     } In;
   };
 

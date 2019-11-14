@@ -72,9 +72,13 @@ public:
 
   void ParseData(Packet&& packet)
   {
+    if (!ExternalParserCallback)
+      return;
+    if (packet.CtrlPrms().OutOfFlow)
+      return ExternalParserCallback(std::move(packet));
+
     /* Check the last command's response
      */
-    if (!packet.CtrlPrms().OutOfFlow)
     {
       std::lock_guard<std::mutex> lk(Actions.Mutex);
       if (!Actions.Paused && Actions.IncompleteCounter)
@@ -102,11 +106,8 @@ public:
       }
     }
 
-    if (!packet && ExternalParserCallback)
-    {
-      ExternalParserCallback(std::move(packet));
-      return;
-    }
+    if (!packet)
+      return ExternalParserCallback(std::move(packet));
 
     auto REPLY = packet.REPLY();
     auto DATA = packet.DATA();
@@ -390,8 +391,7 @@ public:
     break;
     }
 
-    if (ExternalParserCallback)
-      ExternalParserCallback(std::move(packet));
+    return ExternalParserCallback(std::move(packet));
   }
 
   void BindExternalParser(const std::function<void(Packet&& dref)>& callback)
@@ -504,8 +504,7 @@ public:
 
     /* Send the own command or the incoming packet
      */
-    if (Actions.IncompleteCounter ||
-        packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 1))
+    if (Actions.IncompleteCounter || PollReqWatcher.Check(packet.Header().ADDR, 1))
     {
       std::lock_guard<std::mutex> lk(Actions.Mutex);
       if (!Actions.List.empty())

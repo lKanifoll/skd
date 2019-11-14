@@ -81,6 +81,7 @@ public:
   {
     size_t CurrOsdpBusBaudrate;
     size_t ClearOsdpAppLayerCache;
+    uint64_t LineBlockingTime;
   } UserData = {};
 
 private:
