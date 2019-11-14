@@ -1,12 +1,13 @@
 'use strict'
 import m from 'mithril'
+
 import 'bootstrap'
 import '../scss/custom.scss'
 
-import { library, dom, config } from '@fortawesome/fontawesome-svg-core'
-import { fas } from '@fortawesome/free-solid-svg-icons'
-import { far } from '@fortawesome/free-regular-svg-icons'
-import { fab } from '@fortawesome/free-brands-svg-icons'
+import '@fortawesome/fontawesome-free/scss/fontawesome.scss'
+import '@fortawesome/fontawesome-free/scss/solid.scss'
+import '@fortawesome/fontawesome-free/scss/regular.scss'
+import '@fortawesome/fontawesome-free/scss/brands.scss'
 
 import LoginView from './views/login'
 import CardsView from './views/cards'
@@ -24,10 +25,6 @@ import ControllerView from './views/controller'
 import SkdView from './views/skd'
 import HomePageView from './views/home-page'
 import ShareVpnView from './views/share-vpn'
-
-library.add(fas, far, fab)
-config.autoReplaceSvg = 'nest'
-dom.watch()
 
 m.route(document.body, '/', {
   '/': HomePageView,

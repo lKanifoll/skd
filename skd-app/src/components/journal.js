@@ -320,7 +320,7 @@ export default class Journal {
         }
         this.onEventsTypeChanged()
         this.deleteDisabled_ = false
-        m.render(element, m('i.fa.fa-trash'))
+        m.render(element, m('i.fas.fa-trash-alt'))
         m.redraw()
         return
       }
@@ -336,7 +336,7 @@ export default class Journal {
     }
 
     this.deleteDisabled_ = false
-    m.render(element, m('i.fa.fa-trash'))
+    m.render(element, m('i.fas.fa-trash-alt'))
     m.redraw()
   }
 
@@ -507,7 +507,7 @@ export default class Journal {
               type: 'button',
               disabled: this.buttonsDisabled_ || this.deleteDisabled_,
               onclick: () => { this.deleteEvents() }
-            }, m('i.fa.fa-trash'))
+            }, m('i.fas.fa-trash-alt'))
           ])
 
         ]), // form

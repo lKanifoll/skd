@@ -456,7 +456,7 @@ class StaffList {
       m('.form-inline.mb-2', [
         m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-success', { type: 'button', onclick: () => m.route.set('/employee/add') }, m('i.fa.fa-plus'))),
         m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-dark', { type: 'button', onclick: () => this.onExport() }, m('i.fa.fa-download'))),
-        m('.form-group', m('button.btn.btn-sm.btn-outline-danger', { type: 'button', onclick: () => this.onDeleteSelected() }, m('i.fa.fa-trash')))
+        m('.form-group', m('button.btn.btn-sm.btn-outline-danger', { type: 'button', onclick: () => this.onDeleteSelected() }, m('i.fas.fa-trash-alt')))
       ]),
       m('table.table.table-hover.table-sm', [
         m('thead.thead-dark', m('tr', [

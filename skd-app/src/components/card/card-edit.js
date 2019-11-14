@@ -72,8 +72,8 @@ export default class CardEdit {
       m('form.card.shadow', { style: 'max-width: 640px', onsubmit: event => { event.preventDefault(); this.onSaveCard(); return false } }, [
         m('.card-header.d-flex.align-items-center', [
           m('h5.flex-grow-1', this.card_.code),
-          m('button.btn.btn-outline-dark.mr-1', m('i.fa.fa-save')),
-          m('button.btn.btn-outline-danger', m('i.fa.fa-trash'))
+          m('button.btn.btn-outline-dark.mr-1', m('i.far.fa-save')),
+          m('button.btn.btn-outline-danger', m('i.fas.fa-trash-alt'))
         ]),
         m('.card-body', [
           // Card privilege

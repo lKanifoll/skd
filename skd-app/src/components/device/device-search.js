@@ -419,13 +419,13 @@ export default class DeviceSearch {
     m('button.btn.btn-outline-dark.float-right.my-2', {
       type: 'button',
       onclick: event => { this.selectedRow_ = null; event.stopPropagation() }
-    }, m('i.fa.fa-compress')),
+    }, m('i.far.fa-window-minimize')),
     added ?
       m('button.btn.btn-outline-danger.float-right.my-2.mr-2#del_btn', {
         type: 'button',
         disabled: this.search_,
         onclick: () => { this.onDeleteDevice(added) }
-      }, m('i.fa.fa-trash'))
+      }, m('i.fas.fa-trash-alt'))
     :
       m('button.btn.btn-outline-success.float-right.my-2.mr-2#add_btn', {
         type: 'button',

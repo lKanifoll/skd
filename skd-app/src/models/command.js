@@ -5,9 +5,10 @@ import AuthService from '../services/auth'
 
 class CommandModel {
   static get APPLY_STAFF_PROPERTIES() { return 'APPLY STAFF PROPERTIES' }
+  static get TEST_FLASH() { return 'TEST_FLASH' }
 
   static sendCommand(command) {
-    if (command === this.APPLY_STAFF_PROPERTIES) {
+    if (command === this.APPLY_STAFF_PROPERTIES || command === this.TEST_FLASH) {
       return new Promise((resolve, reject) => {
         m.request({
           method: 'POST',

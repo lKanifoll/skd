@@ -16,8 +16,6 @@
     "@glidejs/glide": "^3.4.1",
     "autoprefixer": "^9.7.1",
     "bootstrap": "^4.3.1",
-    "bootstrap-material-design": "^4.1.2",
-    "caniuse-lite": "^1.0.30001009",
     "chart.js": "^2.9.2",
     "cyrillic-to-translit-js": "^2.2.0",
     "cytoscape": "^3.12.0",
@@ -27,7 +25,6 @@
     "jquery": "^3.4.1",
     "jsonwebtoken": "^8.5.1",
     "luxon": "^1.21.1",
-    "mdbootstrap": "^4.9.0",
     "mithril": "^1.1.7",
     "node-sass": "^4.13.0",
     "paho-mqtt": "^1.1.0",
@@ -40,10 +37,8 @@
     "validator": "^10.11.0"
   },
   "devDependencies": {
-    "@fortawesome/fontawesome-svg-core": "^1.2.25",
+    "@fortawesome/fontawesome-free": "^5.11.2",
     "@fortawesome/free-brands-svg-icons": "^5.11.2",
-    "@fortawesome/free-regular-svg-icons": "^5.11.2",
-    "@fortawesome/free-solid-svg-icons": "^5.11.2",
     "@types/autoprefixer": "^9.6.1",
     "@types/busboy": "^0.2.3",
     "@types/jquery": "^3.3.31",

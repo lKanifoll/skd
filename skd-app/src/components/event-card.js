@@ -101,7 +101,7 @@ export default class EventCard {
             m('.col.d-flex.align-items-end.justify-content-end', m('button.btn.btn-outline-dark.btn-sm.mr-1', {
               type: 'button',
               onclick: event => { event.stopPropagation(); this.onCloseCb_();  }
-            }, m('i.fa.fa-compress'))) : null
+            }, m('i.far.fa-window-minimize'))) : null
         ]) // row
       ]) // card
     ])

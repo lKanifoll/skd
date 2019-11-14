@@ -248,13 +248,13 @@ export default class Employee {
       })
       .then(() => {
         this.clearAuthUser_ = this.authUser_
-        m.render(document.getElementById('save_employee_btn'), m('i.fa.fa-save'))
+        m.render(document.getElementById('save_employee_btn'), m('i.far.fa-save'))
         m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/employee/' + this.employee_.uuid }) }
         this.status_.error = `Ошибка при сохранинии данных: ${err.message}`
-        m.render(document.getElementById('save_employee_btn'), m('i.fa.fa-save'))
+        m.render(document.getElementById('save_employee_btn'), m('i.far.fa-save'))
       })
   }
 
@@ -331,7 +331,7 @@ export default class Employee {
   createControlButtons() {
     if (this.editForm_) {
       return [
-        m('button.btn.btn-outline-dark.mr-2#save_employee_btn', { type: 'submit' }, m('i.fa.fa-save')),
+        m('button.btn.btn-outline-dark.mr-2#save_employee_btn', { type: 'submit' }, m('i.far.fa-save')),
         m('button.btn.btn-outline-danger#delete_employee_btn', {
           type: 'button',
           'data-toggle': 'modal',
@@ -343,7 +343,7 @@ export default class Employee {
               id: 'deleteDialog'
             })
           }
-        }, m('i.fa.fa-trash'))
+        }, m('i.fas.fa-trash-alt'))
       ]
     }
 
@@ -472,7 +472,7 @@ export default class Employee {
       this.myCards_.map(card => {
         return m('li.list-group-item', { key: `card#${card.code}` },
           m(`a[href=/card/${card.code}].mr-2.align-middle`, { oncreate: m.route.link }, `${card.code} - уровень ${card.privilege}`),
-          m('button.btn.btn-outline-danger.btn-sm.float-right', { type: 'button', onclick: () => this.onDetachCard(card) }, m('i.fa.fa-trash'))
+          m('button.btn.btn-outline-danger.btn-sm.float-right', { type: 'button', onclick: () => this.onDetachCard(card) }, m('i.fas.fa-trash-alt'))
         )
       })
     ])

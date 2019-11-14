@@ -253,7 +253,7 @@ export default class DeviceList {
             })),
           ])
         }), // subdevices
-        m('button.btn.btn-outline-dark.float-right.my-2.ml-1', { onclick: () => this.selectedDevice_ = null }, m('i.fa.fa-compress')),
+        m('button.btn.btn-outline-dark.float-right.my-2.ml-1', { onclick: () => this.selectedDevice_ = null }, m('i.far.fa-window-minimize')),
         m('button.btn.btn-outline-dark.float-right.my-2.mx-1', {
           type: 'button',
           onclick: event => {
@@ -312,7 +312,7 @@ export default class DeviceList {
                     this.onDeleteDevice(device)
                     event.stopPropagation()
                   }
-                }, m('i.fa.fa-trash'))
+                }, m('i.fas.fa-trash-alt'))
               ])
             ])
           }
