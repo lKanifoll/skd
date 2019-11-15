@@ -12,6 +12,9 @@
 #include "hw_enumerator.hpp"
 #include "osdp_common.h"
 
+#include <mutex>
+#include <random>
+
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
@@ -35,6 +38,13 @@ protected:
   DevicePollEnumerator DevicePollEnum;
   LinkWatcher DevLinkWatcher;
 
+  struct
+  {
+    std::mutex Mutex;
+    bool Delay;
+    uint64_t Timestamp;
+  } Arbitrator = {};
+
 private:
   __disallow_copy_and_move(Base);
 };
@@ -50,6 +60,8 @@ public:
   {
     if (!ExternalParserCallback)
       return;
+
+    CalculateAbitration(packet);
 
     if (!packet.CtrlPrms().OutOfFlow)
     {
@@ -70,11 +82,49 @@ public:
     ExternalParserCallback = callback;
   }
 
+protected:
+  void CalculateAbitration(const Packet& packet)
+  {
+    if (!RootEntry::Instance()->Settings().HalfDuplexArbitration)
+      return;
+
+    if (!packet)
+    {
+      int rand = Distribution(Generator);
+      float sizeOfPollPacket = 9;
+      float timeOfPollPacket =
+          (1000.0 / (RootEntry::Instance()->UserData.CurrOsdpBusBaudrate / 10.0)) * sizeOfPollPacket;
+      size_t timeShift = 2 * (timeOfPollPacket * rand + 0.5);
+
+      Message(ml::debug, "No reply. Do a little delay (%d ms)\n", timeShift);
+      std::lock_guard<std::mutex> lk(Arbitrator.Mutex);
+      auto currTime = GetTickCountMs();
+      if (Arbitrator.Timestamp > currTime)
+      {
+        timeShift += Arbitrator.Timestamp - currTime;
+      }
+      Arbitrator.Timestamp = GetTickCountMs() + timeShift;
+      Arbitrator.Delay = true;
+    }
+
+    if (packet.CtrlPrms().OutOfFlow)
+    {
+      size_t timeShift = 2 * RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs;
+
+      Message(ml::debug, "Catch out-of-flow-packet. Do a little delay (%d ms)\n", timeShift);
+      std::lock_guard<std::mutex> lk(Arbitrator.Mutex);
+      Arbitrator.Timestamp = GetTickCountMs() + timeShift;
+      Arbitrator.Delay = true;
+    }
+  }
+
 private:
   __disallow_copy_and_move(Reader);
 
 private:
   std::function<void(Packet&& dref)> ExternalParserCallback = nullptr;
+  std::mt19937 Generator;
+  std::uniform_int_distribution<int> Distribution{0, 5};
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -109,6 +159,22 @@ public:
 protected:
   int GetNextPollAddr()
   {
+    if (Arbitrator.Delay)
+    {
+      std::lock_guard<std::mutex> lk(Arbitrator.Mutex);
+      if (GetTickCountMs() > Arbitrator.Timestamp)
+      {
+        Arbitrator.Delay = false;
+      }
+      else
+      {
+        Message(ml::debug, "Force poll ZERO device\n");
+        auto delay = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
+        std::this_thread::sleep_for(std::chrono::milliseconds(delay));
+        return 0;
+      }
+    }
+
     for (int i = 0; i < DevicePollEnum.Size(); i++)
     {
       size_t addr = DevicePollEnum.GetNextPollDevice().Addr;

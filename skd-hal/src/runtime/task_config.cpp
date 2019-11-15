@@ -72,6 +72,7 @@ const char* TaskConfig::Usage() const
           HELP_STR("-b, --bus-baudrate BAUDRATE   set OSDP bus baudrate [def: 115200]")
           HELP_STR("-T, --rw-delay-timeout MS     set OSDP read/write timeout, ms [def: 200]")
           HELP_STR("-z, --disable-zero-device     disable polling for on-board STM32")
+          HELP_STR("-a, --disable-arbitration     disable half-duplex arbitration logic")
           HELP_STR("-Z, --zero-device-poll-interval")
           HELP_STR("                              set the polling interval for on-board STM32, ms [def: 10]")
           HELP_STR("    --mkd-fw-dec FILENAME     set MKD firmware package decoder")
@@ -345,6 +346,10 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     {
       this->UserConfig.PollZeroDevice = 0;
     }
+    else if ("-a" == argvs[i] || "--disable-arbitration" == argvs[i])
+    {
+      this->UserConfig.HalfDuplexArbitration = 0;
+    }
     else if ("-Z" == argvs[i] || "--zero-device-poll-interval" == argvs[i])
     {
       this->UserConfig.ZeroDevicePollInterval = nonull_int(argvs[i + 1]);
@@ -395,20 +400,28 @@ int TaskConfig::CheckInputArgs() const
     else
     {
       printf("Change the verbosity level failed\n");
+      exit(1);
     }
     exit(0);
   }
 
   if (pid)
   {
-    Message(ml::error, "Process is already running.\n");
+    Message(ml::error, "Process is already running\n");
     Message(ml::error, "Maybe you need to use --ch option to change logical channel id\n");
-    exit(0);
+    exit(1);
   }
 
   if (!this->UserConfig.MainConfigFile.size() || !std::ifstream(this->UserConfig.MainConfigFile).good())
   {
     Message(ml::error, "Configuration file not found\n");
+    exit(1);
+  }
+
+  if (this->UserConfig.HalfDuplexArbitration && !this->UserConfig.PollZeroDevice)
+  {
+    Message(ml::error, "Half-duplex arbitration logic can only be active if zero-device is used\n");
+    Message(ml::error, "Try using --disable-arbitration option\n");
     exit(1);
   }
 

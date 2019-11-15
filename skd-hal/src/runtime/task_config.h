@@ -122,6 +122,7 @@ private:
     size_t OsdpBusTimeoutMs = 0;
     size_t OsdpBusBaudrate = 115200;
     size_t OsdpRwDelayTimeoutMs = 200;
+    size_t HalfDuplexArbitration = 1;
     bool DefaultOsdpBusTimeoutMs = true;
     bool DefaultOsdpBusBaudrate = true;
     bool DefaultOsdpRwDelayTimeoutMs = true;
