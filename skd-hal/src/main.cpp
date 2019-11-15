@@ -95,7 +95,7 @@ int main(int argc, char** argv)
   Osdp::BindInput(OsdpApplicationLayer, OsdpServiceLayer);
   Osdp::BindOutput(OsdpServiceLayer, OsdpApplicationLayer);
 
-  Osdp::Template::Common OsdpMkdRedundancyLayer;
+  Osdp::Template::Common OsdpMkdRedundancyLayer; // presented as Osdp::Template (disabled)
   Osdp::BindInput(OsdpServiceLayer, OsdpMkdRedundancyLayer);
   Osdp::BindOutput(OsdpMkdRedundancyLayer, OsdpServiceLayer);
 

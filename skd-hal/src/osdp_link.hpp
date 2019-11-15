@@ -233,10 +233,7 @@ private:
   }
 
 private:
-  Reader(Reader&&) = delete;
-  Reader(const Reader&) = delete;
-  Reader& operator=(Reader&&) = delete;
-  Reader& operator=(const Reader&) = delete;
+  __disallow_copy_and_move(Reader);
 
 private:
   struct
@@ -280,10 +277,7 @@ public:
   }
 
 private:
-  Writer(Writer&&) = delete;
-  Writer(const Writer&) = delete;
-  Writer& operator=(Writer&&) = delete;
-  Writer& operator=(const Writer&) = delete;
+  __disallow_copy_and_move(Writer);
 
   std::string FullOutData;
 

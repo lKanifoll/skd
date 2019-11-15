@@ -57,10 +57,7 @@ protected:
   } Actions = {};
 
 private:
-  Base(Base&&) = delete;
-  Base(const Base&) = delete;
-  Base& operator=(Base&&) = delete;
-  Base& operator=(const Base&) = delete;
+  __disallow_copy_and_move(Base);
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -420,10 +417,7 @@ protected:
   };
 
 private:
-  Reader(Reader&&) = delete;
-  Reader(const Reader&) = delete;
-  Reader& operator=(Reader&&) = delete;
-  Reader& operator=(const Reader&) = delete;
+  __disallow_copy_and_move(Reader);
 
 private:
   std::function<void(Packet&& dref)> ExternalParserCallback = nullptr;
@@ -499,7 +493,9 @@ public:
 
     /* Pause a current action if we have an incoming non-polling packet
      */
-    if (Actions.Paused = packet.CMND() != static_cast<unsigned char>(CmdType::POLL))
+    Actions.Paused = packet.CMND() != static_cast<unsigned char>(CmdType::POLL);
+    Actions.Paused |= (0 == packet.Header().ADDR);
+    if (Actions.Paused)
       return ExternalWriterCallback(packet);
 
     /* Send the own command or the incoming packet
@@ -732,10 +728,7 @@ protected:
   }
 
 private:
-  Writer(Writer&&) = delete;
-  Writer(const Writer&) = delete;
-  Writer& operator=(Writer&&) = delete;
-  Writer& operator=(const Writer&) = delete;
+  __disallow_copy_and_move(Writer);
 
 private:
   std::function<void(Packet& ref)> ExternalWriterCallback = nullptr;
@@ -752,10 +745,7 @@ public:
   virtual ~Common() = default;
 
 private:
-  Common(Common&&) = delete;
-  Common(const Common&) = delete;
-  Common& operator=(Common&&) = delete;
-  Common& operator=(const Common&) = delete;
+  __disallow_copy_and_move(Common);
 };
 
 //-------------------------------------------------------------------------------------------------

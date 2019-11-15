@@ -36,10 +36,7 @@ protected:
   LinkWatcher DevLinkWatcher;
 
 private:
-  Base(Base&&) = delete;
-  Base(const Base&) = delete;
-  Base& operator=(Base&&) = delete;
-  Base& operator=(const Base&) = delete;
+  __disallow_copy_and_move(Base);
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -74,10 +71,7 @@ public:
   }
 
 private:
-  Reader(Reader&&) = delete;
-  Reader(const Reader&) = delete;
-  Reader& operator=(Reader&&) = delete;
-  Reader& operator=(const Reader&) = delete;
+  __disallow_copy_and_move(Reader);
 
 private:
   std::function<void(Packet&& dref)> ExternalParserCallback = nullptr;
@@ -147,10 +141,7 @@ protected:
   }
 
 private:
-  Writer(Writer&&) = delete;
-  Writer(const Writer&) = delete;
-  Writer& operator=(Writer&&) = delete;
-  Writer& operator=(const Writer&) = delete;
+  __disallow_copy_and_move(Writer);
 
 private:
   std::function<void(Packet& ref)> ExternalWriterCallback = nullptr;
@@ -171,10 +162,7 @@ public:
   virtual ~Common() = default;
 
 private:
-  Common(Common&&) = delete;
-  Common(const Common&) = delete;
-  Common& operator=(Common&&) = delete;
-  Common& operator=(const Common&) = delete;
+  __disallow_copy_and_move(Common);
 };
 
 //-------------------------------------------------------------------------------------------------

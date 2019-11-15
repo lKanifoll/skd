@@ -248,3 +248,10 @@ decltype(
 } // namespace Osdp
 
 //-------------------------------------------------------------------------------------------------
+#define __disallow_copy_and_move(TypeName)                                                                             \
+  TypeName(TypeName&&) = delete;                                                                                       \
+  TypeName(const TypeName&) = delete;                                                                                  \
+  TypeName& operator=(TypeName&&) = delete;                                                                            \
+  TypeName& operator=(const TypeName&) = delete;
+
+//-------------------------------------------------------------------------------------------------
