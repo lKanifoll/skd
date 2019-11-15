@@ -35,6 +35,21 @@ public:
   virtual ~Base() = default;
 
 protected:
+  size_t GetRandomDelay()
+  {
+    int rand = Distribution(Generator);
+    float sizeOfPollPacket = 9;
+    float timeOfPollPacket = (1000.0 / (RootEntry::Instance()->UserData.CurrOsdpBusBaudrate / 10.0)) * sizeOfPollPacket;
+    return 2 * (timeOfPollPacket * rand + 0.5);
+  }
+
+  size_t GetPollDelay()
+  {
+    return 2 * (RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs +
+                RootEntry::Instance()->Settings().OsdpBusTimeoutMs);
+  }
+
+protected:
   DevicePollEnumerator DevicePollEnum;
   LinkWatcher DevLinkWatcher;
 
@@ -42,11 +57,15 @@ protected:
   {
     std::mutex Mutex;
     bool Delay;
+    bool InitialDelay;
     uint64_t Timestamp;
   } Arbitrator = {};
 
 private:
   __disallow_copy_and_move(Base);
+
+  std::mt19937 Generator;
+  std::uniform_int_distribution<int> Distribution{0, 5};
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -90,13 +109,9 @@ protected:
 
     if (!packet)
     {
-      int rand = Distribution(Generator);
-      float sizeOfPollPacket = 9;
-      float timeOfPollPacket =
-          (1000.0 / (RootEntry::Instance()->UserData.CurrOsdpBusBaudrate / 10.0)) * sizeOfPollPacket;
-      size_t timeShift = 2 * (timeOfPollPacket * rand + 0.5);
+      size_t timeShift = GetRandomDelay();
+      Message(ml::debug, "No reply. Do a little random delay (%d ms)\n", timeShift);
 
-      Message(ml::debug, "No reply. Do a little delay (%d ms)\n", timeShift);
       std::lock_guard<std::mutex> lk(Arbitrator.Mutex);
       auto currTime = GetTickCountMs();
       if (Arbitrator.Timestamp > currTime)
@@ -109,9 +124,9 @@ protected:
 
     if (packet.CtrlPrms().OutOfFlow)
     {
-      size_t timeShift = 2 * RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs;
+      size_t timeShift = GetPollDelay();
+      Message(ml::debug, "Catch out-of-flow-packet. Do a poll delay (%d ms)\n", timeShift);
 
-      Message(ml::debug, "Catch out-of-flow-packet. Do a little delay (%d ms)\n", timeShift);
       std::lock_guard<std::mutex> lk(Arbitrator.Mutex);
       Arbitrator.Timestamp = GetTickCountMs() + timeShift;
       Arbitrator.Delay = true;
@@ -123,8 +138,6 @@ private:
 
 private:
   std::function<void(Packet&& dref)> ExternalParserCallback = nullptr;
-  std::mt19937 Generator;
-  std::uniform_int_distribution<int> Distribution{0, 5};
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -159,6 +172,15 @@ public:
 protected:
   int GetNextPollAddr()
   {
+    if (!Arbitrator.InitialDelay && RootEntry::Instance()->Settings().HalfDuplexArbitration)
+    {
+      Arbitrator.InitialDelay = true;
+      Message(ml::debug, "Force initial arbitration delay\n");
+      std::lock_guard<std::mutex> lk(Arbitrator.Mutex);
+      Arbitrator.Timestamp = GetTickCountMs() + GetPollDelay() + GetRandomDelay();
+      Arbitrator.Delay = true;
+    }
+
     if (Arbitrator.Delay)
     {
       std::lock_guard<std::mutex> lk(Arbitrator.Mutex);
