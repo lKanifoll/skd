@@ -1,6 +1,6 @@
 import { remote } from 'electron'
-import * as request_types from 'request'
-const request: typeof request_types = remote.require('request')
+import * as request_type from 'request'
+const request: typeof request_type = remote.require('request')
 import AuthService from '../../services/auth'
 
 export interface AccessPointData {
@@ -45,4 +45,6 @@ export class AccessPointModel {
   get uuid(): string { return this.data_.uuid }
   get name(): string { return this.data_.name }
   get type(): string { return this.data_.type }
+  get reader(): string | undefined { return this.data_.reader }
+  get side_a_reader(): string | undefined { return this.data_.side_a_reader }
 }

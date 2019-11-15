@@ -6,11 +6,17 @@ module.exports = [
     mode: 'development',
     entry: ['./src/electron.ts'],
     target: 'electron-main',
+    resolve: {
+       extensions: [".ts"]
+    },
     module: {
       rules: [{
         test: /\.ts$/,
-        include: /src/,
+        // include: [/src\/electron.ts/, /src\/electron/],
         use: [{ loader: 'ts-loader' }]
+      }, {
+        test: /\.js/,
+        exclude: path.resolve(__dirname, 'node_modules/mqtt'),
       }]
     },
     output: {

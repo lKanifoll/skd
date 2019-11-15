@@ -1,6 +1,6 @@
 import { remote } from 'electron'
-import * as request_types from 'request'
-const request: typeof request_types = remote.require('request')
+import * as request_type from 'request'
+const request: typeof request_type = remote.require('request')
 import AuthService from '../services/auth'
 
 interface CardModelData {

@@ -1,9 +1,11 @@
 import * as React from 'react'
-import { Table, Icon, Segment, Dropdown, Message, Button, Form } from 'semantic-ui-react'
+import { Table, Icon, Segment, Message, Button, Form } from 'semantic-ui-react'
 import ConfigModel from '../models/config'
 import { connect } from 'react-redux'
 import CardModel from '../models/card'
 import { AccessPointModel } from '../models/access_point/access-point'
+import MqttHandler from '../services/mqtt-handler'
+import { AccessEvent } from '../models/access-event'
 
 interface AccessTestProps {
   main_config: ConfigModel
@@ -19,32 +21,17 @@ interface AccessTestState {
 
 class AccessTest extends React.Component<AccessTestProps, AccessTestState> {
   private static readonly stages_: string[] = ['Чтение карты', 'Запрос доступа', 'Ответ на запрос доступа']
+  private mqttHandler_: MqttHandler
 
   constructor(props: AccessTestProps) {
     super(props)
     this.state = { cards: [], points: [] }
+    this.mqttHandler_ = new MqttHandler('localhost')
+    this.mqttHandler_.on('access', this.onAccessEvent.bind(this))
   }
 
   public componentDidMount() {
     this.loadData()
-  }
-
-  private loadData() {
-    CardModel.loadAll(this.props.main_config.host)
-      .then(cards => {
-        this.setState({ ...this.state, cards: cards })
-        return AccessPointModel.loadAll(this.props.main_config.host)
-      })
-      .then(points => {
-        this.setState({ ...this.state, points })
-      })
-      .catch(err => {
-        this.setState({ ...this.state, error: err.message })
-      })
-  }
-
-  private startTest() {
-
   }
 
   public render() {
@@ -89,6 +76,35 @@ class AccessTest extends React.Component<AccessTestProps, AccessTestState> {
         </Table>
       </div>
     )
+  }
+
+  private loadData() {
+    CardModel.loadAll(this.props.main_config.host)
+      .then(cards => {
+        this.setState({ ...this.state, cards: cards })
+        return AccessPointModel.loadAll(this.props.main_config.host)
+      })
+      .then(points => {
+        this.setState({ ...this.state, points })
+      })
+      .catch(err => {
+        this.setState({ ...this.state, error: err.message })
+      })
+  }
+
+  private onAccessEvent(event: AccessEvent) {
+    console.log(`Access event: ${event.type}`)
+  }
+
+  private startTest() {
+    // if (!this.state.card && !this.state.point)
+
+    this.mqttHandler_.sendHardwareCommand({
+      timestamp: Date.now(),
+      type: 'CARD READ',
+      device_addr: '/test/9',
+      subdev_addr: '/test/9/1'
+    })
   }
 
   public static mapStateToProps(state: any) {

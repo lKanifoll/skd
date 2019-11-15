@@ -1,5 +1,6 @@
 import { remote } from 'electron'
-const request = remote.require('request')
+import * as request_type from 'request'
+const request: typeof request_type = remote.require('request')
 
 class ConfigModel {
   private host_: string = '172.16.30.88'
