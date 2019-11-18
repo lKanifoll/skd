@@ -56,6 +56,9 @@ public:
     {
       /** @brief The number of send packet retries */
       size_t RetryCounter;
+
+      /** @brief Do not replace this packet */
+      bool Force;
     } Out;
 
     struct

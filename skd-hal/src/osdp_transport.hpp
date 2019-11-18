@@ -307,7 +307,7 @@ private:
     int RecvCounter = 0;
 
     const size_t& RwDelayTimeoutMs = RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs;
-    const int IncomingExceptionDelayMs = RwDelayTimeoutMs / 10 + 1;
+    const int IncomingExceptionDelayMs = 1;
 
     int OutputAddress;
   } SyncData;
@@ -435,7 +435,7 @@ private:
     bool StartWrite = false;
 
     const size_t& RwDelayTimeoutMs = RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs;
-    const int IncomingExceptionDelayMs = RwDelayTimeoutMs / 10 + 1;
+    const int IncomingExceptionDelayMs = 1;
 
     int OutputAddress;
   } SyncData;

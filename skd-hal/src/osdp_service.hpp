@@ -783,7 +783,7 @@ public:
     /* Pause a current action if we have an incoming non-polling packet
      */
     Actions.Paused = packet.CMND() != static_cast<unsigned char>(CmdType::POLL);
-    Actions.Paused |= (0 == packet.Header().ADDR);
+    Actions.Paused |= packet.CtrlPrms().Out.Force;
     if (Actions.Paused)
       return ExternalWriterCallback(packet);
 

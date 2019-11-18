@@ -219,7 +219,7 @@ public:
     std::lock_guard<std::mutex> lk(DeviceListMutex);
     auto res = DeviceMap.find(addr);
     if (DeviceMap.end() == res)
-      throw "No device in device map";
+      throw std::logic_error("No device in device map");
     return res->second;
   };
 

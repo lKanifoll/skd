@@ -46,7 +46,7 @@ protected:
   size_t GetPollDelay()
   {
     return 2 * (RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs +
-                RootEntry::Instance()->Settings().OsdpBusTimeoutMs);
+                RootEntry::Instance()->Settings().OsdpBusTimeoutMs + 1);
   }
 
 protected:
@@ -82,9 +82,9 @@ public:
 
     CalculateAbitration(packet);
 
-    if (!packet.CtrlPrms().OutOfFlow)
+    if (packet && !packet.CtrlPrms().OutOfFlow)
     {
-      // Programmable delay
+      // Programmable delay (!!! potential logic error because input address can be not same as output one)
       if (size_t delay = DevicePollEnum.GetCurrDevice().Delay)
       {
         std::this_thread::sleep_for(std::chrono::milliseconds(delay));
@@ -159,6 +159,8 @@ public:
       packet.Header().ADDR = GetNextPollAddr();
       packet.Header().CTRL.CRC = 1;
       packet += {static_cast<unsigned char>(Osdp::CmdType::POLL)};
+
+      packet.CtrlPrms().Out.Force = Arbitrator.Delay;
     }
 
     ExternalWriterCallback(packet);
@@ -175,7 +177,7 @@ protected:
     if (!Arbitrator.InitialDelay && RootEntry::Instance()->Settings().HalfDuplexArbitration)
     {
       Arbitrator.InitialDelay = true;
-      Message(ml::debug, "Force initial arbitration delay\n");
+      Message(ml::error, "Force initial arbitration delay\n");
       std::lock_guard<std::mutex> lk(Arbitrator.Mutex);
       Arbitrator.Timestamp = GetTickCountMs() + GetPollDelay() + GetRandomDelay();
       Arbitrator.Delay = true;
