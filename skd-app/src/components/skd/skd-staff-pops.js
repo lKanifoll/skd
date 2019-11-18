@@ -150,7 +150,7 @@ export default class SkdStaffProps {
               }, m('i.fa.fa-plus'))
             : m('button.btn.btn-outline-danger.btn-sm', {
               onclick: () => { this.onDeleteProp(prop) }
-            }, m('i.fa.fa-trash')),
+            }, m('i.fas.fa-trash-alt')),
         ]),
 
         // Params

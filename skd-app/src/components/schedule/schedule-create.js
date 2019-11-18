@@ -438,11 +438,11 @@ export default class ScheduleCreate {
         m('button.btn.btn-outline-dark.mr-2.mt-2', {
           type: 'button',
           onclick: () => { this.saveSchedule() }
-        }, m('i.fa.fa-save')),
+        }, m('i.far.fa-save')),
         m('button.btn.btn-outline-danger.mt-2', {
           type: 'button',
           onclick: () => { this.deleteSchedule() }
-        }, m('i.fa.fa-trash'))
+        }, m('i.fas.fa-trash-alt'))
       ]
     } else {
       buttons = m('button.btn.btn-outline-success', {
@@ -562,7 +562,7 @@ export default class ScheduleCreate {
               this.schedule_.removeInterval(dayType, idx)
               this.intervalsChanged_ = true
             }
-          }, m('i.fa.fa-trash'))
+          }, m('i.fas.fa-trash-alt'))
         ]) // input-group
       }),
       m(`button.btn.btn-outline-${color}.btn-block`, {

@@ -123,10 +123,10 @@ class AuditEventModel {
   constructor(data) {
     this.data_ = data
     this.dateTime_ = new Date(parseInt(this.data_.timestamp, 10))
-    this.dateTimeString_ = this.dateTime_.toLocaleString() + '-' + this.dateTime_.getMilliseconds()
+    this.dateTimeString_ = this.dateTime_.toLocaleString()
     const dt = DateTime.fromMillis(this.dateTime_.getTime())
     this.dateString_ = dt.toFormat('dd.MM.yyyy')
-    this.timeString_ = dt.toFormat('HH:mm:ss-SSS')
+    this.timeString_ = dt.toFormat('HH:mm:ss')
     this.checked_ = false
     this.humanType_ = this.data_.type
     this.rowClass_ = ''
@@ -140,7 +140,7 @@ class AuditEventModel {
         break
       case 'MODIFY_DATA':
         this.humanType_ = 'редактирование данных'
-        this.rowClass_ = 'table-light'
+        this.rowClass_ = ''
         break
       case 'MODIFY_TOKEN':
         this.humanType_ = 'редактирование прав доступа'
@@ -152,7 +152,7 @@ class AuditEventModel {
         this.rowClass_ = 'table-danger'
         this.textClass_ = 'text-danger'
         break
-      default: this.rowClass_ = 'table-light'
+      default: this.rowClass_ = ''
     }
   }
 

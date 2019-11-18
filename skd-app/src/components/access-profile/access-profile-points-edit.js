@@ -76,7 +76,7 @@ export default class AccessProfilePointsEdit {
               m('button.btn.btn-outline-danger.mr-3', {
                 type: 'button',
                 onclick: () => { this.removeAccessPoint(point) }
-              }, m('i.fa.fa-trash')),
+              }, m('i.fas.fa-trash-alt')),
               m(SelectByName, {
                 Model: ScheduleModel,
                 models: this.schedules_,

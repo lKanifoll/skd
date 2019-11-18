@@ -110,10 +110,10 @@ class AccessEventModel {
   constructor(data) {
     this.data_ = data
     this.dateTime_ = new Date(parseInt(this.data_.timestamp))
-    this.dateTimeString_ = this.dateTime_.toLocaleString() + '-' + this.dateTime_.getMilliseconds().toString()
+    this.dateTimeString_ = this.dateTime_.toLocaleString()
     const dt = DateTime.fromMillis(this.dateTime_.getTime())
     this.dateString_ = dt.toFormat('dd.MM.yyyy')
-    this.timeString_ = dt.toFormat('HH:mm:ss-SSS')
+    this.timeString_ = dt.toFormat('HH:mm:ss')
     this.checked_ = false
     this.humanType_ = this.data_.reason
     this.eventClass_ = this.data_.type
@@ -124,7 +124,7 @@ class AccessEventModel {
       case 'REQUEST': this.rowClass_ = ''; this.textClass_ = 'text-primary'; this.eventClass_ = 'Запрос'; break
       case 'ALLOWED': this.rowClass_ = ''; this.textClass_ = 'text-success'; this.eventClass_ = 'Разрешено'; break
       case 'FORBIDDEN': this.rowClass_ = 'table-danger'; this.textClass_ = 'text-danger'; this.eventClass_ = 'Запрещено'; break
-      default: this.rowClass_ = 'table-light'
+      default: this.rowClass_ = ''
     }
 
     switch (this.data_.reason) {

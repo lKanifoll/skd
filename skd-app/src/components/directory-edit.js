@@ -33,7 +33,7 @@ export default class DirectoryEdit {
     if (this.editForm_) {
       return [
         m('.float-right.mb-2', [
-          m('button.btn.btn-outline-success.mr-2', { type: 'submit' }, m('i.fa.fa-save')),
+          m('button.btn.btn-outline-success.mr-2', { type: 'submit' }, m('i.far.fa-save')),
           m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { this.onCancel_() } }, m('i.fa.fa-times'))
         ])
       ]

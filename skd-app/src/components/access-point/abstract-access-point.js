@@ -170,13 +170,13 @@ class AbstractAccessPoint {
     m.render(document.getElementById('ap_save_btn_' + this.point_.uuid), m('.spinner-grow.spinner-grow-sm'))
     this.point_.save()
       .then(() => {
-        m.render(document.getElementById('ap_save_btn_' + this.point_.uuid), m('.fa.fa-save'))
+        m.render(document.getElementById('ap_save_btn_' + this.point_.uuid), m('i.far.fa-save'))
         this.onSave_()
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка сохранения данных: ${err.message}`
-        m.render(document.getElementById('ap_save_btn_' + this.point_.uuid), m('.fa.fa-save'))
+        m.render(document.getElementById('ap_save_btn_' + this.point_.uuid), m('i.far.fa-save'))
       })
   }
 
@@ -346,7 +346,7 @@ class AbstractAccessPoint {
       return m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus'))
     } else {
       return [
-        m('button.btn.btn-outline-dark.mr-1', { type: 'submit', id: 'ap_save_btn_' + this.point_.uuid }, m('i.fa.fa-save')),
+        m('button.btn.btn-outline-dark.mr-1', { type: 'submit', id: 'ap_save_btn_' + this.point_.uuid }, m('i.far.fa-save')),
         m('button.btn.btn-outline-danger', {
           type: 'button',
           'data-toggle': 'modal',
@@ -362,7 +362,7 @@ class AbstractAccessPoint {
               }
             })
           }
-        }, m('i.fa.fa-trash'))
+        }, m('i.fas.fa-trash-alt'))
       ]
     }
   }
@@ -418,7 +418,7 @@ class AbstractAccessPoint {
                 this.unusedExtParams_.push(dsc)
                 this.usedExtParams_ = this.usedExtParams_.filter(item => item.name !== dsc.name)
               }
-            }, m('i.fa.fa-trash'))),
+            }, m('i.fas.fa-trash-alt'))),
             m('.input-group-prepend', m('span.input-group-text', dsc.description)),
             dsc.type === 'boolean' ?
               // Select

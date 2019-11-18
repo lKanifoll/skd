@@ -200,7 +200,7 @@ export default class DeviceSearch {
       .then(devices => {
         this.found_ = devices.map(device => {
           const model = new DeviceModel(device)
-          model.name = model.name || `${this.controller_}: устройство ${device.address}`
+          model.name = model.name || `${this.controller_}: ${device.model_name} ${device.address}`
           model.subdevices.forEach(sub => sub.name = sub.name || `${sub.type_name} ${sub.address}`)
           return model
         })
@@ -244,7 +244,7 @@ export default class DeviceSearch {
 
   onAddDevice(device) {
     if (!device.name) {
-      device.name = `${this.controller_}: Устройство ${device.address}`
+      device.name = `${this.controller_}: ${device.model_name} ${device.address}`
     }
     device.subdevices.forEach(sub => {
       if (!sub.name) {
@@ -374,14 +374,6 @@ export default class DeviceSearch {
         m('.input-group-prepend.mb-1', m('.input-group-text', 'Модель')),
         m('input.form-control', {
           type: 'text',
-          value: device.model_name,
-          readonly: true
-        })
-      ]),
-      m('.input-group', [
-        m('.input-group-prepend.mb-1', m('.input-group-text', 'Описание производителя')),
-        m('input.form-control', {
-          type: 'text',
           value: device.vendor,
           readonly: true
         })
@@ -427,13 +419,13 @@ export default class DeviceSearch {
     m('button.btn.btn-outline-dark.float-right.my-2', {
       type: 'button',
       onclick: event => { this.selectedRow_ = null; event.stopPropagation() }
-    }, m('i.fa.fa-compress')),
+    }, m('i.far.fa-window-minimize')),
     added ?
       m('button.btn.btn-outline-danger.float-right.my-2.mr-2#del_btn', {
         type: 'button',
         disabled: this.search_,
         onclick: () => { this.onDeleteDevice(added) }
-      }, m('i.fa.fa-trash'))
+      }, m('i.fas.fa-trash-alt'))
     :
       m('button.btn.btn-outline-success.float-right.my-2.mr-2#add_btn', {
         type: 'button',

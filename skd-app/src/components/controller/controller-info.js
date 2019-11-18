@@ -2,6 +2,7 @@
 import m from 'mithril'
 import Chart from 'chart.js'
 import InfoModel from '../../models/info'
+import CommandModel from '../../models/command'
 import Status from '../status'
 
 export default class ControllerInfo {
@@ -9,6 +10,7 @@ export default class ControllerInfo {
     this.chart_ = null
     this.info_ = null
     this.status_ = new Status()
+    this.diod_ = false
   }
 
   drawChart(info) {
@@ -69,7 +71,7 @@ export default class ControllerInfo {
         this.drawChart(info)
       })
       .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
+        if (err.status === 401) { m.route.set('/login', { redirect: 'info' }); return }
         this.status_.error = `Не удалось загрузить данные: ${err.message}`
       })
   }
@@ -80,15 +82,25 @@ export default class ControllerInfo {
     }
   }
 
+  onTestFlash() {
+    CommandModel.sendCommand(CommandModel.TEST_FLASH)
+      .then(() => this.diod_ = true)
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: 'info' }) }
+        this.status_.error = `Не удалось отправить команду: ${err.message}`
+      })
+  }
+
   drawInfoCard() {
     if (!this.info_) { return }
 
     m.mount(document.getElementById('info_card_container'), {
       view: () => {
         return m('.card.shadow', [
-          m('.card-header', [
-            m('span.h5', 'О системе'),
-            m('button.btn.btn-outline-dark.float-right', { onclick: () => this.update() }, m('i.fa.fa-refresh')),
+          m('.card-header.d-flex.align-items-center', [
+            m('span.h5.flex-grow-1', 'О системе'),
+            m('button.btn.btn-outline-danger.mr-1#flash_btn', { onclick: () => this.onTestFlash() }, this.diod_ ? m('i.fas.fa-lightbulb') : m('i.far.fa-lightbulb')),
+            m('button.btn.btn-outline-dark', { onclick: () => this.update() }, m('i.fa.fa-sync-alt')),
           ]),
           m('.card-body',[
             m('table.table.table-striped', m('tbody', [

@@ -406,7 +406,7 @@ class CardList {
                 type: 'button',
                 disabled: card.deleted,
                 onclick: () => { this.onDeleteCard(card) }
-              }, m('i.fa.fa-trash')))
+              }, m('i.fas.fa-trash-alt')))
             ])
         }),
         // Loding

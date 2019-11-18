@@ -6,28 +6,21 @@ export default class SelectByName {
   constructor(vnode) {
     this.id_ = genUuid()
     this.invalid_ = false
+    this.selected_ = null
+    this.items_ = []
     this.init(vnode)
   }
 
   init(vnode) {
     this.Model_ = vnode.attrs.Model
-    this.items_ = vnode.attrs.models || []
+    this.items_ = vnode.attrs.models || this.items_
     this.onSelectCb_ = vnode.attrs.on_select_cb || (() => {})
     this.onErrorCb_ = vnode.attrs.on_error_cb || (() => {})
     this.selectedUuid_ = vnode.attrs.selected_uuid
     this.label_ = vnode.attrs.label
     this.invalidFeedback_ = vnode.attrs.invalid_feedback || 'Указанное значение не существует'
     this.empty_option_ = vnode.attrs.empty_option || ''
-    this.selected_ = null
-  }
 
-  onupdate(vnode) {
-    if (this.Model_ !== vnode.attrs.Model || (vnode.attrs.models && this.items_ !== vnode.attrs.models)) {
-      this.init(vnode)
-    }
-  }
-
-  oncreate() {
     // Do not load if already have preloaded models
     if (this.items_.length) {
       const found = this.items_.find(item => {
@@ -56,6 +49,15 @@ export default class SelectByName {
       .catch(err => {
         this.onErrorCb_(err)
       })
+  }
+
+  onupdate(vnode) {
+    if (this.Model_ !== vnode.attrs.Model ||
+        (vnode.attrs.models && this.items_ !== vnode.attrs.models) ||
+        vnode.attrs.selected_uuid !== this.selectedUuid_) {
+      this.init(vnode)
+      m.redraw()
+    }
   }
 
   view() {

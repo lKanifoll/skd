@@ -120,13 +120,14 @@ export default class Journal {
     }
 
     if (this.events_.length > MAX_AUTO_UPDATE_EVENTS) { this.events_.pop() }
+
+    // Glue events if needed
     if (!this.events_.find((item, idx) => item.uuid === event.uuid ? this.events_[idx] = event : false )) {
       this.events_.unshift(event)
+      if (this.selectedRow_ === null) { this.selectedRow_ = 0 }
+      else { if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 } }
     }
     this.searchCount_ = this.events_.length
-
-    if (this.selectedRow_ === null) { this.selectedRow_ = 0 }
-    else { if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 } }
 
     m.redraw()
   }
@@ -319,7 +320,7 @@ export default class Journal {
         }
         this.onEventsTypeChanged()
         this.deleteDisabled_ = false
-        m.render(element, m('i.fa.fa-trash'))
+        m.render(element, m('i.fas.fa-trash-alt'))
         m.redraw()
         return
       }
@@ -335,14 +336,14 @@ export default class Journal {
     }
 
     this.deleteDisabled_ = false
-    m.render(element, m('i.fa.fa-trash'))
+    m.render(element, m('i.fas.fa-trash-alt'))
     m.redraw()
   }
 
   createEventsTable() {
     return m('table.table.table-sm.table-hover', { events_table: true, style: 'cursor: pointer;' }, [
       m('thead', { onclick: () => this.selectedRow_ = null }, m('tr', [
-        m('th', m('.custom-control.custom-checkbox', [
+        m('th.bg-white', { style: 'position: sticky; top: 0; z-index: 1500' }, m('.custom-control.custom-checkbox', [
           m('input.custom-control-input', {
             id: 'custom_check_all',
             type: 'checkbox',
@@ -351,7 +352,7 @@ export default class Journal {
           }),
           m('label.custom-control-label', { for: 'custom_check_all' })
         ])),
-        headers.map(header => m('th', { key: `header_${header}` }, header))
+        headers.map(header => m('th.bg-white', { key: `header_${header}`, style: 'position: sticky; top: 0;' }, header))
       ])), // thead
       m('tbody', [
         this.events_.map((event, idx) => {
@@ -377,7 +378,7 @@ export default class Journal {
                 }),
                 m('label.custom-control-label', { for: `custom_check_${event.uuid}` })
               ])),
-              m('th.text-center', this.searchCount_ - idx),
+              m('td.text-center', m('strong', this.searchCount_ - idx)),
               row.map(col => m('td', event[col]))
             ])
           }
@@ -506,7 +507,7 @@ export default class Journal {
               type: 'button',
               disabled: this.buttonsDisabled_ || this.deleteDisabled_,
               onclick: () => { this.deleteEvents() }
-            }, m('i.fa.fa-trash'))
+            }, m('i.fas.fa-trash-alt'))
           ])
 
         ]), // form

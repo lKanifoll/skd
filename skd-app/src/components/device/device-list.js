@@ -198,16 +198,8 @@ export default class DeviceList {
             readonly: true
           })
         ]),
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Модель')),
-          m('input.form-control', {
-            type: 'text',
-            value: device.model_name,
-            readonly: true
-          })
-        ]),
         m('.input-group.mb-3', [
-          m('.input-group-prepend', m('span.input-group-text', 'Описание приозводителя')),
+          m('.input-group-prepend', m('span.input-group-text', 'Модель')),
           m('input.form-control', {
             type: 'text',
             value: device.vendor,
@@ -261,14 +253,14 @@ export default class DeviceList {
             })),
           ])
         }), // subdevices
-        m('button.btn.btn-outline-dark.float-right.my-2.ml-1', { onclick: () => this.selectedDevice_ = null }, m('i.fa.fa-compress')),
+        m('button.btn.btn-outline-dark.float-right.my-2.ml-1', { onclick: () => this.selectedDevice_ = null }, m('i.far.fa-window-minimize')),
         m('button.btn.btn-outline-dark.float-right.my-2.mx-1', {
           type: 'button',
           onclick: event => {
             this.onUpdateDevice(device)
             event.stopPropagation()
           }
-        }, m('i.fa.fa-refresh')),
+        }, m('i.fa.fa-sync-alt')),
       ]) // div
   }
 
@@ -279,7 +271,6 @@ export default class DeviceList {
           m('th', 'Адрес'),
           m('th', 'Описание'),
           m('th', 'Модель'),
-          m('th', 'Описание производителя'),
           m('th', 'Периферия'),
           m('th', 'Состояние'),
           m('th', ''),
@@ -302,7 +293,6 @@ export default class DeviceList {
             }, [
               m('td.align-middle', device.address),
               m('td.align-middle', device.name),
-              m('td.align-middle', device.model_name),
               m('td.align-middle', device.vendor),
               m('td.align-middle', device.subdevices.length),
               device.subdevices.find(sub => sub.error_status && sub.access_point) === undefined ?
@@ -315,14 +305,14 @@ export default class DeviceList {
                     this.onUpdateDevice(device)
                     event.stopPropagation()
                   }
-                }, m('i.fa.fa-refresh')),
+                }, m('i.fa.fa-sync-alt')),
                 m('button.btn.btn-outline-danger.btn-sm.mx-1', {
                   type: 'button',
                   onclick: event => {
                     this.onDeleteDevice(device)
                     event.stopPropagation()
                   }
-                }, m('i.fa.fa-trash'))
+                }, m('i.fas.fa-trash-alt'))
               ])
             ])
           }

@@ -2,7 +2,6 @@ const path = require('path')
 
 module.exports = {
   entry: [
-    'font-awesome/scss/font-awesome.scss',
     './src/index.js'
   ],
   output: {
@@ -37,12 +36,6 @@ module.exports = {
           loader: 'url-loader?limit=10000',
           options: { outputPath: 'assets/' }
         }
-      }, {
-        test: /font-awesome\.config\.js/,
-        use: [
-          { loader: 'style-loader' },
-          { loader: 'font-awesome-loader' }
-        ]
       }
     ]
   }

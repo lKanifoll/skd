@@ -66,11 +66,11 @@ export default class AccessProfileEdit {
     this.profile_.save()
       .then(() => {
         this.onSavedCb_()
-        m.render(document.getElementById(`${this.profile_.uuid}_save_btn`), m('i.fa.fa-save'))
+        m.render(document.getElementById(`${this.profile_.uuid}_save_btn`), m('i.far.fa-save'))
       }).catch(err => {
         if (err.status_ === 401) { return m.route.set('/login') }
         this.status_.error = `Не удалось сохранить изменения: ${err.message}`
-        m.render(document.getElementById(`${this.profile_.uuid}_save_btn`), m('i.fa.fa-save'))
+        m.render(document.getElementById(`${this.profile_.uuid}_save_btn`), m('i.far.fa-save'))
       })
   }
 
@@ -144,7 +144,7 @@ export default class AccessProfileEdit {
 
     return m('div', [
       this.profile_.editing ?
-        m(`button.btn.btn-outline-dark.mr-1#${this.profile_.uuid}_save_btn`, { type: 'submit' }, m('i.fa.fa-save')) :
+        m(`button.btn.btn-outline-dark.mr-1#${this.profile_.uuid}_save_btn`, { type: 'submit' }, m('i.far.fa-save')) :
         m('button.btn.btn-outline-dark.mr-1', {
           type: 'button',
           onclick: () => { this.profile_.editing = true }
@@ -164,7 +164,7 @@ export default class AccessProfileEdit {
             }
           })
         }
-      }, m('i.fa.fa-trash'))
+      }, m('i.fas.fa-trash-alt'))
     ])
   }
 

@@ -1,13 +1,19 @@
 'use strict'
 import m from 'mithril'
+
 import 'bootstrap'
 import '../scss/custom.scss'
+
+import '@fortawesome/fontawesome-free/scss/fontawesome.scss'
+import '@fortawesome/fontawesome-free/scss/solid.scss'
+import '@fortawesome/fontawesome-free/scss/regular.scss'
+import '@fortawesome/fontawesome-free/scss/brands.scss'
+
 import LoginView from './views/login'
 import CardsView from './views/cards'
 import CardView from './views/card'
 import StaffView from './views/staff'
 import EmployeeView from './views/employee'
-import StaffAddView from './views/staff-add'
 import AccessPointsView from './views/access-points'
 import TerritoriesView from './views/territories'
 import JournalView from './views/journal'
@@ -28,7 +34,7 @@ m.route(document.body, '/', {
   '/card/:code': CardView,
   '/staff': StaffView,
   '/staff/:submenu': StaffView,
-  '/employee/add': StaffAddView,
+  '/employee/add': EmployeeView,
   '/employee/:uuid': EmployeeView,
   '/access_points': AccessPointsView,
   '/territories': TerritoriesView,

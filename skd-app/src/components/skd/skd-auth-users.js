@@ -186,12 +186,12 @@ export default class SkdAuthUsers {
       button = m('button.btn.btn-block.btn-outline-dark', {
         disabled: this.savingUser_,
         onclick: () => { this.onSaveUser(user) }
-      }, this.savingUser_ ? m('.spinner.spinner-grow.spinner-grow-sm') : m('i.fa.fa-save'))
+      }, this.savingUser_ ? m('.spinner.spinner-grow.spinner-grow-sm') : m('i.far.fa-save'))
     } else {
       button = m('button.btn.btn-block.btn-outline-danger', {
         disabled: AuthService.login === user.login,
         onclick: () => { this.onDelUser(user) }
-      }, this.delUser_ ? m('.spinner.spinner-grow.spinner-grow-sm') : m('i.fa.fa-trash'))
+      }, this.delUser_ ? m('.spinner.spinner-grow.spinner-grow-sm') : m('i.fas.fa-trash-alt'))
     }
 
     const prefix = user === this.newUser_ ? `new_${user.login}` : user.login
