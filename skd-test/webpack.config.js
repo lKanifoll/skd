@@ -1,8 +1,10 @@
 const HtmlWebpackPlugin = require('html-webpack-plugin')
 const path = require('path')
+const dependencies = require('./package.json').devDependencies
 
 module.exports = [
   {
+    externals: [...Object.keys(dependencies || {})],
     mode: 'development',
     entry: ['./src/electron.ts'],
     target: 'electron-main',
@@ -12,17 +14,15 @@ module.exports = [
     module: {
       rules: [{
         test: /\.ts$/,
-        // include: [/src\/electron.ts/, /src\/electron/],
+        exclude: /node_modules/,
         use: [{ loader: 'ts-loader' }]
-      }, {
-        test: /\.js/,
-        exclude: path.resolve(__dirname, 'node_modules/mqtt'),
       }]
     },
     output: {
-      path: path.join(__dirname, 'build'),
-      filename: 'electron.js'
+      path: path.join(__dirname, 'build/electron'),
+      libraryTarget: 'commonjs2'
     },
+    node: { __dirname: false, __filename: false }
   }, {
     mode: 'development',
     entry: ['./src/app.tsx'],

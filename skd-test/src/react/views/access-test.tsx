@@ -44,12 +44,12 @@ class AccessTest extends React.Component<AccessTestProps, AccessTestState> {
               <Form.Select
                 placeholder='Выберите карту' fluid search selection label='Карта'
                 options={this.state.cards.map(card => { return { key: card.code, value: card.code, text: `${card.code}: ${card.comment}` } })}
-                onChange={(event: any) => { this.setState({ ...this.state, card: this.state.cards.find(card => card.code === event.target.value) }) }}
+                onChange={(_event, data) => { this.setState({ ...this.state, card: this.state.cards.find(card => card.code === data.value) }) }}
               />
               <Form.Select
                 placeholder='Выберите точку прохода' fluid search selection label='Точка прохода'
                 options={this.state.points.map(point => { return { key: point.uuid, value: point.uuid, text: point.name } })}
-                onChange={(event: any) => { this.setState({ ...this.state, point: this.state.points.find(point => point.uuid === event.target.value) }) }}
+                onChange={(_event, data) => { this.setState({ ...this.state, point: this.state.points.find(point => point.uuid === data.value) }) }}
               />
             </Form.Group>
             <Button type='submit'>Начать</Button>
@@ -97,13 +97,16 @@ class AccessTest extends React.Component<AccessTestProps, AccessTestState> {
   }
 
   private startTest() {
-    // if (!this.state.card && !this.state.point)
+    console.log(`Sending card: ${this.state.card}`)
+    if (!this.state.card) { return }
 
-    this.mqttHandler_.sendHardwareCommand({
+    console.log(`Sending hardware event`)
+    this.mqttHandler_.sendHardwareEvent({
       timestamp: Date.now(),
       type: 'CARD READ',
-      device_addr: '/test/9',
-      subdev_addr: '/test/9/1'
+      device_addr: '/test/1',
+      subdev_addr: '/test/1/1',
+      data: this.state.card.code
     })
   }
 

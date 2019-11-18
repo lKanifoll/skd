@@ -18,8 +18,8 @@ export default class MqttHandler extends EventEmitter {
     ipcRenderer.send('createMqttClient', host)
   }
 
-  public sendHardwareCommand(command: object) {
-    ipcRenderer.send('mqtt_client_' + this.host_ + '_hardware_', command)
+  public sendHardwareEvent(event: object) {
+    ipcRenderer.send('mqtt_client_' + this.host_ + '_hardware_', event)
   }
 
   private onEvent(message: Message) {

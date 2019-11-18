@@ -4,7 +4,7 @@ import log from 'electron-log'
 
 export default class MqttHandler extends EventEmitter {
   private static readonly SERIAL: string = '221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1'
-  private static readonly HW_TOPIC: string = '/' + MqttHandler.SERIAL + '/commands/hardware'
+  private static readonly HW_TOPIC: string = '/' + MqttHandler.SERIAL + '/events/hardware'
 
   private client_: any
   private topics_: string[] = [`/${MqttHandler.SERIAL}/events/+`, `/${MqttHandler.SERIAL}/commands/+`]
@@ -23,8 +23,8 @@ export default class MqttHandler extends EventEmitter {
     this.client_.on('message', this.onMessage.bind(this))
   }
 
-  sendHardwareCommand(command: object) {
-    this.client_.publish(MqttHandler.HW_TOPIC, JSON.stringify(command), { qos: 2 })
+  sendHardwareEvent(event: object) {
+    this.client_.publish(MqttHandler.HW_TOPIC, JSON.stringify(event), { qos: 2 })
   }
 
   onMessage(topic: string, message: string) {
