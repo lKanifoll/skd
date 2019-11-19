@@ -241,6 +241,10 @@ class AccessEventModel {
   /** @type {boolean} */
   set checked(value) { this.checked_ = value }
 
+  json() {
+    return this.data_
+  }
+
   /**
    * Delete event from server
    * @return {Promise} empty promise

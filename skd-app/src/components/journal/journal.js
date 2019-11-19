@@ -485,7 +485,7 @@ export default class Journal {
             }, m('i.fa.fa-search')),
             m('button.btn.btn-outline-dark.my-2', {
               type: 'button',
-              onclick: () => m.route.set('/journal/export', { from: this.from_.toMillis(), to: this.to_.toMillis()})
+              onclick: () => m.route.set('/journal/export', { from: this.from_.toMillis(), to: this.to_.toMillis() })
             }, m('i.fas.fa-download'))
           ])
         ]), // form

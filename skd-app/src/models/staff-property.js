@@ -172,6 +172,14 @@ class StaffPropertyModel {
   set show_in_search(value) { this.data_.show_in_search = value; this.modified_ = true }
 
   /**
+   * Clone property
+   * @return {StaffPropertyModel} - cloned property
+   */
+  clone() {
+    return new StaffPropertyModel({ ...this.data_ })
+  }
+
+  /**
    * Delete property on server
    * @return {Promise} empty promise
    */

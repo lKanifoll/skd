@@ -9,21 +9,18 @@ export default class DateTimeInput {
     this.onChange_ = () => {}
   }
 
-  init(vnode) {
+  oninit(vnode) {
+    this.dt_ = vnode.attrs.date_time instanceof DateTime ? vnode.attrs.date_time : DateTime.local()
+    this.onChange_ = vnode.attrs.on_change || (() => {})
+  }
+
+  onupdate(vnode) {
     const dt = vnode.attrs.date_time instanceof DateTime ? vnode.attrs.date_time : DateTime.local()
     this.onChange_ = vnode.attrs.on_change || (() => {})
     if (!this.dt_.equals(dt)) {
       this.dt_ = dt
       m.redraw()
     }
-  }
-
-  oninit(vnode) {
-    this.init(vnode)
-  }
-
-  onupdate(vnode) {
-    this.init(vnode)
   }
 
   onChange(dt) {
