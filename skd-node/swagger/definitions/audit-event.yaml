@@ -3,7 +3,7 @@ required:
 - uuid
 - timestamp
 - type
-- category
+- reason
 - object_type
 - object_id
 - object_name
@@ -21,10 +21,10 @@ properties:
     type: string
     minLength: 1
     description: Audit event type
-  category:
+  reason:
     type: string
     minLength: 1
-    description: Audit event type category
+    description: Audit event type reason
   object_type:
     type: string
     minLength: 1

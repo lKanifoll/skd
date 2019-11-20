@@ -9,6 +9,11 @@ import DirectoryModel from '../../models/directory'
 import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
 
+const FIELDS = [{ id: 'uuid', name: 'UUID' }, { id: 'user_uuid', name: 'UUID пользователя' }, { id: 'user_name', name: 'ФИО' },
+                { id: 'card_code', name: 'Код карты' }, { id: 'access_point_uuid', name: 'UUID точки прохода' },
+                { id: 'access_point_name', name: 'Имя точки прохода' }, { id: 'from', name: 'Откуда' }, { id: 'to', name: 'Куда' },
+                { id: 'type', name: 'Тип' }, { id: 'reason', name: 'Причина' }]
+
 export default class JournalExport {
   constructor() {
     this.onDaily()
@@ -26,13 +31,30 @@ export default class JournalExport {
 
     this.exporting_ = false
     this.progress_ = 0
+
+    this.staffMap_ = new Map()
+    this.sortByName_ = false
+
+    this.stop_ = false
+    this.eventsCount_ = 0
   }
 
   oninit() {
+    this.stop_ = false
     const from = m.route.param('from')
     const to = m.route.param('to')
     if (from) { this.from_ = DateTime.fromMillis(parseInt(from, 10)) }
     if (to) { this.to_ = DateTime.fromMillis(parseInt(to, 10)) }
+    this.countEvents()
+  }
+
+  countEvents() {
+    AccessEventModel.count(this.from_.toJSDate(), this.to_.toJSDate())
+      .then(count => { this.eventsCount_ = count })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/journal/export/?from=' + this.from_.toMillis().toString() + '&to=' + this.to_.toMillis().toString() }) }
+        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+      })
   }
 
   oncreate() {
@@ -63,17 +85,27 @@ export default class JournalExport {
   }
 
   onremove() {
+    this.stop_  = true
     m.mount(document.getElementById('journal_export_status'), null)
   }
 
   async acceptEvent(event) {
+    const data = event.json()
     if (this.filterPoints_.length) {
-      if (!event.access_point_uuid || !this.filterProps_.find(point => point.uuid === event.access_point_uuid)) { return false }
+      if (!data.access_point_uuid || !this.filterPoints_.find(point => point.uuid === data.access_point_uuid)) { return false }
     }
 
     if (this.filterProps_.length) {
-      if (!event.user_uuid) { return false }
-      const staff = await StaffModel.load(event.user_uuid)
+      if (!data.user_uuid) { return false }
+      let staff = this.staffMap_.get(data.user_uuid)
+      if (!staff) {
+        try {
+          staff = await StaffModel.load(data.user_uuid)
+          this.staffMap_.set(data.user_uuid, staff)
+        } catch (err) {
+          return false
+        }
+      }
 
       for (let prop of this.filterProps_) {
         const value = staff.getProperty(prop.name)
@@ -84,34 +116,66 @@ export default class JournalExport {
     return true
   }
 
-  createEventRow(event) {
+  createHeader() {
+    const header = ['#', 'Дата/Время', 'Пин код']
+    header.push(...FIELDS.map(field => field.name), 'Расшифровка причины')
+
+    return header.join(this.delimeter_) + '\n'
+  }
+
+  createEventRow(id, event) {
     const data = event.json()
-    const cols = Object.keys(data).map(key => data[key])
+    const cols = []
+    // Number
+    cols.push(id)
+    // Timestamp
+    cols.push(DateTime.fromMillis(data.timestamp).toFormat('"dd.MM.yyyy HH:mm:ss"'))
+    // Pin code
+    cols.push(data.pin)
+    FIELDS.forEach(field => cols.push(data[field.id]))
+    // Reason description
+    cols.push(event.type)
+
     return cols.join(this.delimeter_) + '\n'
   }
 
   async onExport() {
     try {
-      const rows = ['\uFEFF']
+      this.exporting_ = true
       let cursor = ''
       const count = await AccessEventModel.count(this.from_.toJSDate(), this.to_.toJSDate())
       let handled = 0
+      const accepted = []
 
       this.progress_ = 1
       do {
         const res = await AccessEventModel.find(this.from_.toJSDate(), this.to_.toJSDate(), cursor)
         cursor = res.cursor
         for (let event of res.events) {
-          (await this.acceptEvent(event)) ? rows.push(this.createEventRow(event)) : null
+          (await this.acceptEvent(event)) ? accepted.push(event) : null
         }
         handled += res.events.length
         this.progress_ = Math.ceil(handled*100/count) + 1
         this.progress_ = this.progress_ > 100 ? this.progress_ = 100 : this.progress_
         m.redraw()
+
+        if (this.stop_) { return }
       } while(cursor)
 
       this.progress_ = 100
       m.redraw()
+
+      const rows = ['\uFEFF']
+      rows.push(this.createHeader())
+      // Sorting
+      if (this.sortByName_) {
+        accepted.sort((a, b) => {
+          if (a.user_name < b.user_name) { return -1 }
+          if (a.user_name === b.user_name) { return 0 }
+          return 1
+        })
+      }
+      accepted.forEach(event => rows.push(this.createEventRow(rows.length - 1, event)))
 
       const file = new Blob(rows, { endings: 'native', type: 'binary' })
 
@@ -131,21 +195,25 @@ export default class JournalExport {
       this.progress_ = 0
       this.status_.error = `Ошибка во время экспорта: ${err.message}`
     }
+    this.exporting_ = false
   }
 
   onDaily() {
     this.from_ = DateTime.local().startOf('day')
     this.to_ = DateTime.local().endOf('day')
+    this.countEvents()
   }
 
   onWeekly() {
     this.from_ = DateTime.local().startOf('week')
     this.to_ = DateTime.local().endOf('day')
+    this.countEvents()
   }
 
   onMonthly() {
     this.from_ = DateTime.local().startOf('month')
     this.to_ = DateTime.local().endOf('day')
+    this.countEvents()
   }
 
   onAddPoint() {
@@ -189,26 +257,26 @@ export default class JournalExport {
       m('#journal_export_status'),
       m('.card.shadow', [
         m('.card-header', m('h4', 'Экспорт событий')),
-        m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onExport() } }, [
+        m('form.card-body', { disabled: this.exporting_, onsubmit: event => { event.preventDefault(); this.onExport() } }, [
 
-          m('.card-title', m('h5', 'За период')),
+          m('.card-title', m('h5', 'За период (всего событий: ' + this.eventsCount_ + ')')),
 
           // Period
           m('.form-inline', [
             // From
             m('.input-group.mb-1', { style: 'width: 300px' }, [
               m('.input-group-prepend', m('span.input-group-text', 'с')),
-              m(DateTimeInput, { date_time: this.from_, on_change: dt => this.from_ = dt })
+              m(DateTimeInput, { date_time: this.from_, on_change: dt => { this.from_ = dt; this.countEvents() } })
             ]),
 
             // To
             m('.input-group.mb-1.mr-4', { style: 'width: 300px' }, [
               m('.input-group-prepend', m('span.input-group-text', 'по')),
-              m(DateTimeInput, { date_time: this.to_, on_change: dt => this.to_ = dt })
+              m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt; this.countEvents() } })
             ]),
             m('a.mr-2.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onDaily() } }, 'за день'),
             m('a.mr-2.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onWeekly() } }, 'за неделю'),
-            m('a.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onMonthly() } }, 'за месяц')
+            m('a.mr-2.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onMonthly() } }, 'за месяц'),
           ]),
 
           m('.card-title.mt-2', m('h5', 'Фильтровать по точкам прохода')),
@@ -285,17 +353,21 @@ export default class JournalExport {
               m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция'),
             ]),
 
-            m('select.custom-select.mr-2.mb-2', [
-              m('option', 'сортировать по ФИО'),
-              m('option', 'сортировать по времени')
+            m('select.custom-select.mr-2.mb-2', {
+              value: this.sortByName_,
+              oninput: m.withAttr('value', value => this.sortByName_ = value === 'true')
+            }, [
+              m('option', { value: 'false', selected: !this.sortByName_ }, 'сортировать по времени'),
+              m('option', { value: 'true', selected: this.sortByName_ }, 'сортировать по ФИО')
             ]),
 
             m('button.btn.btn-outline-dark.flex-grow-1.mb-2', { type: 'submit' }, m('i.fas.fa-download'))
           ]),
 
-          m('.progress.mt-4', [
-            m('.progress-bar.progress-bar-striped', { role: 'progressbar', style: `width: ${this.progress_}%` }, `${this.progress_} %`)
-          ])
+          this.progress_ ?
+            m('.progress.mt-4', [
+              m('.progress-bar.progress-bar-striped', { role: 'progressbar', style: `width: ${this.progress_}%` }, `${this.progress_} %`)
+            ]) : null
         ]) // form
       ]) // card
     ])
