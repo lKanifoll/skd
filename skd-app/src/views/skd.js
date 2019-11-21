@@ -32,8 +32,9 @@ export default class SkdView {
   }
 
   view() {
-    let submenu
-    let path
+    let submenu = m(SkdDirectories)
+    let path = 'directories'
+    
     switch (m.route.param('submenu')) {
       case 'directories':
         submenu = m(SkdDirectories)
@@ -59,7 +60,6 @@ export default class SkdView {
         submenu = m('div', m(SkdVpn), m('br'), m(SkdControllerSearch))
         path = 'cluster'
         break
-      default: submenu = m(SkdDirectories); path = 'directories'
     }
 
     return m('admin_view', [

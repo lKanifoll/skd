@@ -1,11 +1,10 @@
 'use strict'
 import m from 'mithril'
 import { DateTime } from 'luxon'
-import DateTimeInput from './date-time-input'
+import DateTimeInput from '../journal/date-time-input'
 import Status from '../status'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
-import StaffPropertyModel from '../../models/staff-property'
-import DirectoryModel from '../../models/directory'
+import StaffFilter from './staff-filter'
 import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
 
@@ -14,7 +13,7 @@ const FIELDS = [{ id: 'uuid', name: 'UUID' }, { id: 'user_uuid', name: 'UUID п�
                 { id: 'access_point_name', name: 'Имя точки прохода' }, { id: 'from', name: 'Откуда' }, { id: 'to', name: 'Куда' },
                 { id: 'type', name: 'Тип' }, { id: 'reason', name: 'Причина' }]
 
-export default class JournalExport {
+export default class AccessExport {
   constructor() {
     this.onDaily()
     this.status_ = new Status()
@@ -22,10 +21,7 @@ export default class JournalExport {
     this.points_ = []
     this.filterPoints_ = []
     this.point_ = null
-
-    this.props_ = []
     this.filterProps_ = []
-    this.prop_ = null
 
     this.delimeter_ = ';'
 
@@ -51,42 +47,28 @@ export default class JournalExport {
   countEvents() {
     AccessEventModel.count(this.from_.toJSDate(), this.to_.toJSDate())
       .then(count => { this.eventsCount_ = count })
-      .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/journal/export/?from=' + this.from_.toMillis().toString() + '&to=' + this.to_.toMillis().toString() }) }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
-      })
+      .catch(this.onError.bind(this))
   }
 
   oncreate() {
-    m.mount(document.getElementById('journal_export_status'), this.status_)
+    m.mount(document.getElementById('access_export_status'), this.status_)
 
     AccessPointsFactory.loadAll()
       .then(points => {
         this.points_ = points
         if (points.length) { this.point_ = points[0] }
-        return StaffPropertyModel.loadAll()
       })
-      .then(props => {
-        this.props_ = props.filter(prop => prop.type === 'directory_entry')
-        if (this.props_.length) { this.prop_ = this.props_[0] }
-        return DirectoryModel.loadAll()
-      })
-      .then(dirs => {
-        this.props_.forEach(prop => {
-          prop.directory = dirs.find(dir => prop.value_directory === dir.name)
-          prop.dir_value = prop.directory.values.length ? prop.directory.values[0] : ''
-          prop.selectedValues = []
-        })
-      })
-      .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/journal/export/?from=' + this.from_.toMillis().toString() + '&to=' + this.to_.toMillis().toString() }) }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
-      })
+      .catch(this.onError.bind(this))
+  }
+
+  onError(err) {
+    if (err.status === 401) { return m.route.set('/login', { redirect: '/journal/export/?from=' + this.from_.toMillis().toString() + '&to=' + this.to_.toMillis().toString() }) }
+    this.status_.error = `Ошибка при загрузке данных: ${err.message}`
   }
 
   onremove() {
     this.stop_  = true
-    m.mount(document.getElementById('journal_export_status'), null)
+    m.mount(document.getElementById('access_export_status'), null)
   }
 
   async acceptEvent(event) {
@@ -228,35 +210,11 @@ export default class JournalExport {
     this.point_ = this.points_[0]
   }
 
-  onAddProp() {
-    let prop = this.filterProps_.find(prop => prop.name === this.prop_.name)
-    if (prop) {
-      if (!prop.dir_values.find(value => value === this.prop_.dir_value)) {
-        prop.dir_values.push(this.prop_.dir_value)
-      }
-    } else {
-      prop = this.prop_.clone()
-      prop.dir_values = [this.prop_.dir_value]
-      this.filterProps_.push(prop)
-    }
-  }
-
-  onRemoveFilterPropValue(prop, idx) {
-    prop.dir_values.splice(idx, 1)
-    if (!prop.dir_values.length) {
-      this.filterProps_ = this.filterProps_.filter(item => item.name !== prop.name)
-    }
-  }
-
-  onRemoveProp(idx) {
-    this.filterProps_.splice(idx, 1)
-  }
-
   view() {
     return m('', [
-      m('#journal_export_status'),
+      m('#access_export_status'),
       m('.card.shadow', [
-        m('.card-header', m('h4', 'Экспорт событий')),
+        m('.card-header', m('h4', 'Настройки экспорта')),
         m('form.card-body', { disabled: this.exporting_, onsubmit: event => { event.preventDefault(); this.onExport() } }, [
 
           m('.card-title', m('h5', 'За период (всего событий: ' + this.eventsCount_ + ')')),
@@ -306,40 +264,7 @@ export default class JournalExport {
 
           // Staff filter
           m('.card-title.mt-4', m('h5', 'Фильтровать по персоналу')),
-          m('ul.list-group.list-group-flush.mb-2', [
-            this.filterProps_.length ?
-              this.filterProps_.map((prop, idx) => m('li.list-group-item.d-flex.align-items-center', { key: idx }, [
-                m('span.mr-4', prop.display_name),
-                m('.form-inline.flex-grow-1', [
-                  prop.dir_values.map((value, idx) => m('h5.mx-1.my-1', m('.badge.badge-primary.badge-pill.font-weight-normal.px-3', value, m('i.fas.fa-times.ml-2', { onclick: this.onRemoveFilterPropValue.bind(this, prop, idx) }))))
-                ]),
-                m('button.btn.btn-sm.btn-outline-danger', { type: 'button', onclick: () => this.onRemoveProp(idx) }, m('i.far.fa-trash-alt'))
-              ])) :
-              m('li.list-group-item', 'Весь персонал')
-          ]),
-
-          m('.input-group.mb-4', { style: this.props_.length ? '' : 'display: none' }, [
-            m('.input-group-prepend', m('button.btn.btn-outline-success', {
-              type: 'button',
-              onclick: this.onAddProp.bind(this)
-            }, m('i.fas.fa-plus'))),
-            m('select.custom-select', {
-              value: this.prop_ ? this.props_.name : '',
-              oninput: m.withAttr('value', value => this.prop_ = value ? this.props_.find(prop => prop.name === value) || null : null)
-            }, [
-              this.props_.map(prop => m('option', { key: prop.name, value: prop.name, selected: this.prop_ && this.prop_.name === prop.name }, prop.display_name))
-            ]),
-
-            this.prop_ ?
-              m('select.custom-select', {
-                value: this.prop_.value,
-                oninput: m.withAttr('value', value => this.prop_.dir_value = value)
-              }, [
-                this.prop_.directory ?
-                this.prop_.directory.values.map(value => m('option', { key: value, value, selected: this.prop_.dir_value === value }, value)) :
-                null
-              ]) : null,
-          ]),
+          m('.mb-4', m(StaffFilter, { on_error: this.onError.bind(this), on_change: filter => this.filterProps_ = filter })),
 
           m('.form-inline', [
             m('select.custom-select.mr-2.mb-2', m('option', { selected: true }, 'Формат CSV')),

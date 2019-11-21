@@ -7,6 +7,7 @@ required:
 - user_type
 - user_uuid
 - user_name
+- user_terra
 - card_code
 - access_point_uuid
 - access_point_name
@@ -36,6 +37,9 @@ properties:
     type: string
     minLength: 3
     description: "User \\\x3csurname\x3e\\\x3cname\x3e\\\x3csecond_name\x3e"
+  user_terra:
+    type: string
+    description: User zone when event occured
   card_code:
     type: string
     description: "User card code"

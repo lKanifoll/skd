@@ -16,7 +16,6 @@ import StaffView from './views/staff'
 import EmployeeView from './views/employee'
 import AccessPointsView from './views/access-points'
 import TerritoriesView from './views/territories'
-import JournalExportView from './views/journal-export'
 import JournalView from './views/journal'
 import SchedulesView from './views/schedules'
 import SchedulesCreateView from './views/schedules-create'
@@ -26,6 +25,7 @@ import ControllerView from './views/controller'
 import SkdView from './views/skd'
 import HomePageView from './views/home-page'
 import ShareVpnView from './views/share-vpn'
+import ReportsView from './views/reports'
 
 m.route(document.body, '/', {
   '/': HomePageView,
@@ -39,7 +39,6 @@ m.route(document.body, '/', {
   '/employee/:uuid': EmployeeView,
   '/access_points': AccessPointsView,
   '/territories': TerritoriesView,
-  '/journal/export': JournalExportView,
   '/journal': JournalView,
   '/schedules': SchedulesView,
   '/schedules/create': SchedulesCreateView,
@@ -51,5 +50,7 @@ m.route(document.body, '/', {
   '/admin': AdminView,
   '/admin/:submenu': AdminView,
   '/admin/schedules/:uuid': AdminView,
-  '/share_vpn/:connection_string': ShareVpnView
+  '/share_vpn/:connection_string': ShareVpnView,
+  '/reports': ReportsView,
+  '/reports/:submenu': ReportsView
 })

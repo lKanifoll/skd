@@ -77,7 +77,7 @@ export default class PhotoPicker {
     if (this.photo_ !== null) {
       this.showPhoto(this.photo_)
     } else {
-      this.setupWebcam()      
+      this.setupWebcam()
     }
     this.removed_ = false
   }
@@ -189,7 +189,7 @@ export default class PhotoPicker {
           type: 'button',
           onclick: () => { this.onClearPhoto() },
           style: 'width: 320px'
-        }, m('i.fa.fa-repeat'))
+        }, m('i.fas.fa-redo'))
       ]),
 
       // Load photo from file

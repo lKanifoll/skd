@@ -1,0 +1,39 @@
+'use strict'
+import m from 'mithril'
+import Navigation from '../components/navigation'
+import AccessExport from '../components/reports/access-export'
+import ApbExport from '../components/reports/apb_export'
+import SideMenu from '../components/side-menu'
+
+const MENUS = [
+  { path: 'access_export', name: 'Экспрот событий доступа' },
+  { path: 'apb_export', name: 'Экспрот событий зонального контроля' },
+]
+
+export default class ReportsView {
+  view() {
+    let submenu = m('.container', m(AccessExport))
+    let path = 'access_export'
+
+    switch (m.route.param('submenu')) {
+      case 'apb_export':
+        submenu = m('.container', m(ApbExport))
+        path = 'apb_export'
+        break;
+    }
+
+    return m('admin_view', [
+      m(Navigation, { path: 'reports' }),
+      m('.container-fluid', [
+        m('.row', [
+          m('.col-md-2.mb-2', m(SideMenu, { path: path, base_path: '/reports', menus: MENUS })),
+          m('.col-md-10', [
+            m('br'),
+            submenu
+          ])
+        ])
+      ]),
+      m('br')
+    ])
+  }
+}

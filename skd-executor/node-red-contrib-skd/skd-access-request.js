@@ -14,6 +14,7 @@ const redis = require('redis')
  * @property {stirng} type                   - access event type
  * @property {string} user_uuid              - request cause user UUID
  * @property {string} user_name              - request cause user full name
+ * @property {string} user_terra             - request cause user current location
  * @property {string} card_code              - request cause card code
  * @property {number} card_privilege         - request cause card privilege
  * @property {string} device_uuid            - device that activated request generation UUID
@@ -109,7 +110,7 @@ class AccessRequestCreator {
     // Access point pin code automatically
     if (point && point.pin_code && point.pin_code == event.access_point_pin) {
       this.log_.info(`Access point opened by it's pin code`)
-      user = { uuid: '', name: '' }
+      user = { uuid: '', name: '', terra: '' }
       apPinAccepted = true
     }
 
@@ -127,7 +128,7 @@ class AccessRequestCreator {
           user = await this.getCardUser(card)
         } else {
           this.log_.debug(`Handling PIN CODE event ${event.pin} on ${event.device_addr}:${event.subdev_addr}`)
-          user = (await this.getPinUsers(event.pin))[0] || { uuid: '', name: '' }
+          user = (await this.getPinUsers(event.pin))[0] || { uuid: '', name: '', terra: '' }
           pinAccepted = !!user.uuid
         }
       }
@@ -146,6 +147,7 @@ class AccessRequestCreator {
       type: 'REQUEST',
       user_uuid: user.uuid,
       user_name: user.name,
+      user_terra: user.terra,
       card_code: '',
       card_privilege: 0,
       device_uuid: event.device_uuid,
@@ -161,22 +163,22 @@ class AccessRequestCreator {
 
     switch (event.identification_method) {
       case 'card_and_pin':
-      accessRequest.card_code = event.card_code
-      accessRequest.card_privilege = user.privilege
-      accessRequest.pin = pinAccepted ? 'ACCEPTED' : 'REJECTED'
-      break
+        accessRequest.card_code = event.card_code
+        accessRequest.card_privilege = user.privilege
+        accessRequest.pin = pinAccepted ? 'ACCEPTED' : 'REJECTED'
+        break
       case 'card':
-      accessRequest.card_code = event.data
-      accessRequest.card_privilege = user.privilege
-      break
-      case 'card_or_pin':
-      if (event.type === 'CARD READ') {
         accessRequest.card_code = event.data
         accessRequest.card_privilege = user.privilege
-      } else {
-        accessRequest.pin = pinAccepted ? 'ACCEPTED' : 'REJECTED'
-      }
-      break
+        break
+      case 'card_or_pin':
+        if (event.type === 'CARD READ') {
+          accessRequest.card_code = event.data
+          accessRequest.card_privilege = user.privilege
+        } else {
+          accessRequest.pin = pinAccepted ? 'ACCEPTED' : 'REJECTED'
+        }
+        break
       default: throw new Error(`Error creating access request from event ${JSON.stringify(event)}: Unsupported identification method ${event.identification_method}`)
     }
 
@@ -253,7 +255,7 @@ class AccessRequestCreator {
    */
   async getCardUser(code) {
     // Get card data
-    const ret = { uuid: '', name: '', privilege: 0 }
+    let ret = { uuid: '', name: '', privilege: 0 }
     await new Promise((resolve, reject) => {
       this.mainDb_.hmget(`card:${code}`, 'user_uuid', 'privilege', (err, res) => {
         if (err) { reject(new Error(`Error getting card data from redis: ${err}`)) }
@@ -265,7 +267,7 @@ class AccessRequestCreator {
       })
     })
 
-    ret.name = await this.readUserName(ret.uuid)
+    ret = { ...ret, ...await this.readUserData(ret.uuid) }
 
     return ret
   }
@@ -280,21 +282,34 @@ class AccessRequestCreator {
 
     const ret = []
     for (let uuid of ids) {
-      ret.push({ uuid, name: await this.readUserName(uuid) })
+      ret.push({ uuid, ...(await this.readUserData(uuid)) })
     }
 
     return ret
   }
 
-  readUserName(uuid) {
-    if (!uuid) { return '' }
+  readUserData(uuid) {
+    const ret = { name: '', terra: '' }
+
+    if (!uuid) { return ret }
 
     // Get user full name
-    this.log_.verbose(`Getting user ${uuid} full name`)
+    this.log_.verbose(`Getting user ${uuid} full name and terra`)
+
     return new Promise(resolve => {
-      this.mainDb_.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name', (err, res) => {
-        if (err) { reject(new Error(`Error getting user ${uuid} full name: ${err}`)) }
-        else { resolve(`${res[0]} ${res[1]} ${res[2]}`) }
+      const multi = this.mainDb_.multi()
+      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name', (err, res) => {
+        if (err) { this.log_.error(`Error getting user ${uuid} full name: ${err}`) }
+        else { ret.name = `${res[0]} ${res[1]} ${res[2]}` }
+      })
+      multi.hget(`token:${uuid}:apb`, 'terra', (err, res) => {
+        if (err) { this.log_.error(`Error getting user terra: ${err}`) }
+        else { ret.terra = res || '' }
+      })
+
+      multi.exec(err => {
+        if (err) { reject(new Error(`Error getting user data: ${err}`)) }
+        else { resolve(ret) }
       })
     })
   }
