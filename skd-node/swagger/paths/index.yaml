@@ -130,3 +130,7 @@
   $ref: './osdp.yaml'
 /serial:
   $ref: './serial.yaml'
+/apb_export/configs/{uuid}:
+  $ref: './apb_export-configs-uuid.yaml'
+/apb_export/configs:
+  $ref: './apb_export-configs.yaml'

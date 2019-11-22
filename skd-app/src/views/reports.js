@@ -6,8 +6,8 @@ import ApbExport from '../components/reports/apb_export'
 import SideMenu from '../components/side-menu'
 
 const MENUS = [
-  { path: 'access_export', name: 'Экспрот событий доступа' },
-  { path: 'apb_export', name: 'Экспрот событий зонального контроля' },
+  { path: 'access_export', name: 'Экспорт событий доступа' },
+  { path: 'apb_export', name: 'Экспорт событий зонального контроля' },
 ]
 
 export default class ReportsView {

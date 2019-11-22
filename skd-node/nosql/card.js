@@ -335,7 +335,6 @@ class CardModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/create.lua')
       if (sha) {
-        log.warn(`Params: ${JSON.stringify(this.data_)}`)
         db.evalsha(sha, 1, this.code, JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error creating card ${this.code}: ${err}`)); return }
           if (res === 'ok') {

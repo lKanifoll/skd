@@ -132,7 +132,7 @@ class Util {
   }
 
   /**
-   * Read nultiple models instances from db
+   * Read multiple models instances from db
    * @param  {object} db               - redis database handler
    * @param  {string[]} keys           - array of instances keys
    * @param  {function} Model          - model class prototype
