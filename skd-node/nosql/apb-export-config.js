@@ -97,6 +97,16 @@ class ApbExportConfigModel {
 
   /** @type {string} */
   get uuid() { return this.data_.uuid }
+  /** @type {string} */
+  get period() { return this.data_.period }
+  /** @type {string} */
+  get delimeter() { return this.data_.delimeter }
+  /** @type {string} */
+  get staff_filter() { return JSON.parse(this.data_.staff_filter ? this.data_.staff_filter : "[]") }
+  /** @type {string[]} */
+  get inner_zones() { return this.data_.inner_zones.length ? this.data_.inner_zones.split(',') : [] }
+  /** @type {string[]} */
+  get outer_zones() { return this.data_.outer_zones.length ? this.data_.outer_zones.split(',') : [] }
 
   /**
    * Create apb export configuration in db
@@ -153,8 +163,8 @@ class ApbExportConfigModel {
   json() {
     const ret = { ...this.data_ }
 
-    ret.inner_zones = this.data_.inner_zones.split(',')
-    ret.outer_zones = this.data_.outer_zones.split(',')
+    ret.inner_zones = ret.inner_zones.length ? this.data_.inner_zones.split(',') : []
+    ret.outer_zones = ret.outer_zones.length ? this.data_.outer_zones.split(',') : []
 
     const filter = JSON.parse(ret.staff_filter)
     if (!filter.length) { delete ret.staff_filter }

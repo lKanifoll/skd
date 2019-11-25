@@ -7,11 +7,13 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import StaffFilter from './staff-filter'
 import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
+import StaffPropertyModel from '../../models/staff-property'
+import DirectoryModel from '../../models/directory'
 
-const FIELDS = [{ id: 'uuid', name: 'UUID' }, { id: 'user_uuid', name: 'UUID пользователя' }, { id: 'user_name', name: 'ФИО' },
-                { id: 'card_code', name: 'Код карты' }, { id: 'access_point_uuid', name: 'UUID точки прохода' },
-                { id: 'access_point_name', name: 'Имя точки прохода' }, { id: 'from', name: 'Откуда' }, { id: 'to', name: 'Куда' },
-                { id: 'type', name: 'Тип' }, { id: 'reason', name: 'Причина' }]
+const FIELDS = [{ id: 'uuid', name: 'UUID' }, { id: 'user_uuid', name: 'User UUID' }, { id: 'user_name', name: 'User full name' },
+                { id: 'card_code', name: 'Card code' }, { id: 'access_point_uuid', name: 'Access point UUID' },
+                { id: 'access_point_name', name: 'Access point name' }, { id: 'from', name: 'From zone' }, { id: 'to', name: 'To zone' },
+                { id: 'type', name: 'Type' }, { id: 'reason', name: 'Reason' }]
 
 export default class AccessExport {
   constructor() {
@@ -22,6 +24,9 @@ export default class AccessExport {
     this.filterPoints_ = []
     this.point_ = null
     this.filterProps_ = []
+    this.filter_ = []
+    this.props_ = []
+    this.dirs_ = []
 
     this.delimeter_ = ';'
 
@@ -57,7 +62,13 @@ export default class AccessExport {
       .then(points => {
         this.points_ = points
         if (points.length) { this.point_ = points[0] }
+        return StaffPropertyModel.loadAll()
       })
+      .then(props => {
+        this.props_ = props.filter(prop => prop.type === 'directory_entry')
+        return DirectoryModel.loadAll()
+      })
+      .then(dirs => this.dirs_ = dirs)
       .catch(this.onError.bind(this))
   }
 
@@ -77,7 +88,7 @@ export default class AccessExport {
       if (!data.access_point_uuid || !this.filterPoints_.find(point => point.uuid === data.access_point_uuid)) { return false }
     }
 
-    if (this.filterProps_.length) {
+    if (this.filter_.length) {
       if (!data.user_uuid) { return false }
       let staff = this.staffMap_.get(data.user_uuid)
       if (!staff) {
@@ -89,9 +100,9 @@ export default class AccessExport {
         }
       }
 
-      for (let prop of this.filterProps_) {
-        const value = staff.getProperty(prop.name)
-        if (!prop.dir_values.find(item => item === value)) { return false }
+      for (let item of this.filter_) {
+        const value = staff.getProperty(item.prop_name)
+        if (!item.prop_values.find(item => item === value)) { return false }
       }
     }
 
@@ -99,8 +110,8 @@ export default class AccessExport {
   }
 
   createHeader() {
-    const header = ['#', 'Дата/Время', 'Пин код']
-    header.push(...FIELDS.map(field => field.name), 'Расшифровка причины')
+    const header = ['#', 'Date/Time', 'Pin code']
+    header.push(...FIELDS.map(field => field.name), 'Reason description')
 
     return header.join(this.delimeter_) + '\n'
   }
@@ -264,7 +275,13 @@ export default class AccessExport {
 
           // Staff filter
           m('.card-title.mt-4', m('h5', 'Фильтровать по персоналу')),
-          m('.mb-4', m(StaffFilter, { on_error: this.onError.bind(this), on_change: filter => this.filterProps_ = filter })),
+          m('.mb-4', m(StaffFilter, {
+            props: this.props_,
+            dirs: this.dirs_,
+            filter: this.filter_,
+            on_error: this.onError.bind(this),
+            on_change: filter => this.filter_ = filter
+          })),
 
           m('.form-inline', [
             m('select.custom-select.mr-2.mb-2', m('option', { selected: true }, 'Формат CSV')),

@@ -134,3 +134,5 @@
   $ref: './apb_export-configs-uuid.yaml'
 /apb_export/configs:
   $ref: './apb_export-configs.yaml'
+/apb_export/{uuid}:
+  $ref: './apb_export-uuid.yaml'

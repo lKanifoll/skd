@@ -2,7 +2,7 @@
 import m from 'mithril'
 import Navigation from '../components/navigation'
 import AccessExport from '../components/reports/access-export'
-import ApbExport from '../components/reports/apb_export'
+import ApbExport from '../components/reports/apb-export'
 import SideMenu from '../components/side-menu'
 
 const MENUS = [
@@ -17,7 +17,7 @@ export default class ReportsView {
 
     switch (m.route.param('submenu')) {
       case 'apb_export':
-        submenu = m('.container', m(ApbExport))
+        submenu = m('.container-fluid', m(ApbExport))
         path = 'apb_export'
         break;
     }

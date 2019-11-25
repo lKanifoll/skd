@@ -1,6 +1,5 @@
 'use strict'
 import m from 'mithril'
-import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 
 export default class StaffFilter {
@@ -10,32 +9,40 @@ export default class StaffFilter {
     this.prop_ = null
     this.onError_ = () => {}
     this.onChange_ = () => {}
+    this.filter_ = []
   }
 
   oninit(vnode) {
+    this.filter_ = vnode.attrs.filter || []
+    this.props_ = vnode.attrs.props || []
+    this.dirs_ = vnode.attrs.dirs || []
     this.onError_ = vnode.attrs.on_error || (() => {})
     this.onChange_ = vnode.attrs.on_change || (() => {})
-  }
 
-  oncreate() {
-    StaffPropertyModel.loadAll()
-      .then(props => {
-        this.props_ = props.filter(prop => prop.type === 'directory_entry')
-        if (this.props_.length) { this.prop_ = this.props_[0] }
-        return DirectoryModel.loadAll()
-      })
-      .then(dirs => {
-        this.props_.forEach(prop => {
-          prop.directory = dirs.find(dir => prop.value_directory === dir.name)
-          prop.dir_value = prop.directory.values.length ? prop.directory.values[0] : ''
-          prop.selectedValues = []
-        })
-      })
-      .catch(this.onError_)
+    if (this.props_.length) { this.prop_ = this.props_[0] }
+
+    this.filterProps_ = []
+    this.props_.forEach(prop => {
+      prop.directory = this.dirs_.find(dir => prop.value_directory === dir.name) || new DirectoryModel()
+      prop.dir_value = prop.directory.values.length ? prop.directory.values[0] : ''
+
+      const propFilter = this.filter_.find(item => item.prop_name === prop.name)
+      if (propFilter) {
+        this.filterProps_.push(prop)
+        prop.dir_values = propFilter.prop_values
+      } else { prop.dir_values = [] }
+    })
   }
 
   onupdate(vnode) {
-    this.oninit(vnode)
+    this.onError_ = vnode.attrs.on_error || (() => {})
+    this.onChange_ = vnode.attrs.on_change || (() => {})
+
+    if (this.dirs_ !== vnode.attrs.dirs || (!this.props_.length && this.props_ !== vnode.attrs.props) ||
+        this.filter_ !== vnode.attrs.filter) {
+      this.oninit(vnode)
+      m.redraw()
+    }
   }
 
   onAddProp() {
@@ -50,7 +57,7 @@ export default class StaffFilter {
       this.filterProps_.push(prop)
     }
 
-    this.onChange_(this.filterProps_)
+    this.onChange_(this.filterProps_.map(prop => { return { prop_name: prop.name, prop_values: prop.dir_values } }))
   }
 
   onRemoveFilterPropValue(prop, idx) {
@@ -58,12 +65,12 @@ export default class StaffFilter {
     if (!prop.dir_values.length) {
       this.filterProps_ = this.filterProps_.filter(item => item.name !== prop.name)
     }
-    this.onChange_(this.filterProps_)
+    this.onChange_(this.filterProps_.map(prop => { return { prop_name: prop.name, prop_values: prop.dir_values } }))
   }
 
   onRemoveProp(idx) {
     this.filterProps_.splice(idx, 1)
-    this.onChange_(this.filterProps_)
+    this.onChange_(this.filterProps_.map(prop => { return { prop_name: prop.name, prop_values: prop.dir_values } }))
   }
 
   view() {
