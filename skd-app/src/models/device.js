@@ -73,14 +73,27 @@ class DeviceModel {
   constructor(data) {
     this.data_ = data
     this.subdevices_ = []
+    this.body_opened_ = false
+    this.has_link_ = true
+    this.has_error_ = false
     this.modifyed_ = false
     if (data.subdevices) {
-      this.subdevices_ = data.subdevices.map(subdev => new SubdeviceModel(subdev, this))
+      data.subdevices.forEach(data => {
+        const sub = new SubdeviceModel(data, this)
+
+        if (sub.type === 'tamper' && sub.error_status) { this.body_opened_ = true }
+        if (sub.type === 'link' && sub.error_status) { this.has_link_ = false }
+        if (sub.error_status) { this.has_error_ = true }
+
+        this.subdevices_.push(sub)
+      })
+
       this.subdevices_.sort((a, b) => {
         if (a.address > b.address) { return 1 }
         if (a.address < b.address) { return -1 }
         return 0
       })
+
       delete this.data_.subdevices
     }
   }
@@ -105,6 +118,13 @@ class DeviceModel {
   get modifyed() { return this.modifyed_ }
   /** @type {string} */
   get model_name() { return this.data_.model_name }
+  /** @type {boolean} */
+  get body_opened() { return this.body_opened_ }
+  /** @type {boolean} */
+  get has_link() { return this.has_link_ }
+  /** @type {boolean} */
+  get has_error() { return this.has_error_ }
+
 
   /** @type {string} */
   set name(value) { this.data_.name = value }

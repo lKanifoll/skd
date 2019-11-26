@@ -136,7 +136,7 @@ export default class TtExport {
         // Select outer zones
         m('.mb-2', m(ZonesSelect, { items: terras, selected_items: config.outer_zones, label: 'Внешние зоны' })),
         // Select inner zones
-        m('.mb-4', m(ZonesSelect, { items: terras, selected_items: config.inner_zones, label: 'внутренние зоны' })),
+        m('.mb-4', m(ZonesSelect, { items: terras, selected_items: config.inner_zones, label: 'Внутренние зоны' })),
 
         // Staff filter
         m('h5.card-title', 'Фильтровать по персоналу'),

@@ -211,9 +211,9 @@ export default class DeviceList {
           if (subdev.type === 'enclosure') { return }
 
           let statusClass = 'text-secondary'
-          if (subdev.access_point) { subdev.error_status ? statusClass = 'text-danger' : statusClass = 'text-success' }
+          if (subdev.access_point || subdev.type === 'tamper' || subdev.type === 'link') { subdev.error_status ? statusClass = 'text-danger' : statusClass = 'text-success' }
           return m('.form-row.align-items-center', [
-            m('.col-auto.mb-1', m('i.fa.fa-circle', { class: subdev.error_status ? 'text-danger' : 'text-success' })),
+            m('.col-auto.mb-1', m('i.fas.fa-circle', { class: subdev.error_status ? 'text-danger' : 'text-success' })),
             m('.col-lg.mb-1', [
               m('input.form-control', {
                 type: 'text',
@@ -295,9 +295,11 @@ export default class DeviceList {
               m('td.align-middle', device.name),
               m('td.align-middle', device.vendor),
               m('td.align-middle', device.subdevices.length),
-              device.subdevices.find(sub => sub.error_status && sub.access_point) === undefined ?
-                m('td.align-middle', m('i.fa.fa-circle.text-success')):
-                m('td.align-middle', m('.spinner-grow.spinner-grow-sm.text-danger')),
+              m('td.align-middle', [
+                device.has_error ? m('.spinner-grow.spinner-grow-sm.text-danger.mr-1') : m('i.fas.fa-circle.text-success.mr-1'),
+                device.has_link ? null : m('i.fas.fa-unlink.text-danger.mr-1'),
+                device.body_opened ? m('i.fas.fa-lock-open.text-danger') : null
+              ]),
               m('td.align-middle', [
                 m('button.btn.btn-outline-dark.btn-sm.mx-1.my-1.', {
                   type: 'button',
