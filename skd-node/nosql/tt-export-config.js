@@ -56,21 +56,21 @@ class TtExportConfigModel {
    */
   static deleteById(uuid) {
     return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('apb_export/delete-config.lua')
+      const sha = LuaLoader.getScriptSha('tt_export/delete-config.lua')
       if (sha) {
         db.evalsha(sha, 1, uuid, (err, res) => {
           if (err) { reject(new Error(`Error deleting zone control export "${uuid}": ${err}`)); return }
 
           if (res === 'ok') {
-            replicator.replicate('apb_export/delete-config.lua', [uuid], [])
-              .catch(err => log.error(`Error replicating 'apb_export/delete-config.lua': ${err.message}`))
+            replicator.replicate('tt_export/delete-config.lua', [uuid], [])
+              .catch(err => log.error(`Error replicating 'tt_export/delete-config.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(404, `Zone control export configuration "${uuid}" does not exists`))
           }
         })
       } else {
-        reject(new Error(`'apb_export/delete-config.lua' sha1 was not found`))
+        reject(new Error(`'tt_export/delete-config.lua' sha1 was not found`))
       }
     })
   }
@@ -114,12 +114,12 @@ class TtExportConfigModel {
    */
   create() {
     return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('apb_export/create-config.lua')
+      const sha = LuaLoader.getScriptSha('tt_export/create-config.lua')
       if (sha) {
         db.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error creating tt export config ${this.uuid}: ${err}`)); return }
           if (res === 'ok') {
-            replicator.replicate('apb_export/create-config.lua', [this.uuid], [JSON.stringify(this.data_)])
+            replicator.replicate('tt_export/create-config.lua', [this.uuid], [JSON.stringify(this.data_)])
               .catch(err => log.error(`Data replication error: ${err.message}`))
             resolve()
           } else {
@@ -127,7 +127,7 @@ class TtExportConfigModel {
           }
         })
       } else {
-        reject(new Error(`'apb_export/create-config.lua' sha1 was not found`))
+        reject(new Error(`'tt_export/create-config.lua' sha1 was not found`))
       }
     })
   }
@@ -139,19 +139,20 @@ class TtExportConfigModel {
    */
   update(data) {
     const update = new TtExportConfigModel(data)
+    update.data_.rev_id = parseInt(this.data_.rev_id, 10) + 1
     this.data_ = update.data_
 
     return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('apb_export/update-config.lua')
+      const sha = LuaLoader.getScriptSha('tt_export/update-config.lua')
       if (sha) {
         db.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), err => {
           if (err) { reject(new Error(`Error recording card ${this.uuid}: ${err}`)); return }
-          replicator.replicate('apb_export/update-config.lua', [this.uuid], [JSON.stringify(this.data_)])
+          replicator.replicate('tt_export/update-config.lua', [this.uuid], [JSON.stringify(this.data_)])
             .catch(err => log.error(`Data replication error: ${err.message}`))
           resolve()
         })
       } else {
-        reject(new Error(`'apb_export/update-config.lua' sha1 was not found`))
+        reject(new Error(`'tt_export/update-config.lua' sha1 was not found`))
       }
     })
   }
