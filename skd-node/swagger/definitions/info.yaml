@@ -3,6 +3,12 @@ required:
 - serial
 - current_time
 - version
+- memory_usage
+- memory_total
+- disk_usage
+- disk_total
+- cpu_load
+- version
 properties:
   serial:
     type: string
@@ -14,8 +20,16 @@ properties:
     type: string
   memory_usage:
     type: integer
+    description: Used RAM in percentage
   memory_total:
     type: integer
+    description: Total RAM in bytes
+  disk_usage:
+    type: integer
+    description: Current disk usage in percentage
+  disk_total:
+    type: integer
+    description: Disk total size in bytes
   cpu_load:
     type: integer
   version:

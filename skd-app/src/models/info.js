@@ -69,6 +69,10 @@ class InfoModel {
   get memory_usage() { return this.data_.memory_usage }
   /** @type {object} */
   get version() { return this.data_.version }
+  /** @type {number} */
+  get disk_usage() { return this.data_.disk_usage }
+  /** @type {number} */
+  get disk_total() { return this.data_.disk_total }
 }
 
 export default InfoModel

@@ -3,6 +3,7 @@ const intel = require('intel')
 const config = require('config')
 const si = require('systeminformation')
 const path = require('path')
+const disk = require('diskusage')
 const VersionModel = require(path.join(__dirname, '../../nosql/version'))
 const { DateTime } = require('luxon')
 
@@ -18,7 +19,9 @@ router.get('/', async (_req, res) => {
       current_date_time_string: DateTime.local().toFormat('dd.MM.yyyy HH:mm:ss'),
       memory_usage: 0,
       memory_total: 0,
-      cpu_load: 0
+      cpu_load: 0,
+      disk_usage: 0,
+      disk_total: 0
     }
 
     let data = await si.mem()
@@ -32,6 +35,10 @@ router.get('/', async (_req, res) => {
     ret.cpu_description = `${data.manufacturer} ${data.brand}`
 
     ret.version = await VersionModel.read()
+
+    const info = await disk.check(__dirname)
+    ret.disk_total = info.total
+    ret.disk_usage = Math.round((info.total - info.available)*100/info.total)
 
     res.status(200).json(ret)
   } catch (err) {

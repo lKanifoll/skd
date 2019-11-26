@@ -398,7 +398,7 @@ class CardList {
               m('td.align-middle.text-right', `${this.startIdx_ + idx}`),
               m('td.align-middle', m(`a[href=/card/${card.code}]`, { oncreate: m.route.link }, card.code)),
               m('td.align-middle', `${card.privilege}`),
-              m('td.align-middle', card.disposable ? 'Однократная' : 'Многократная'),
+              m('td.align-middle', card.disposable ? 'Разовая' : 'Многоразовая'),
               m('td.align-middle', { class: card.expire < Date.now() ? 'text-danger' : '' }, card.expire_string),
               user,
               m('td.align-middle', `${card.comment}`),

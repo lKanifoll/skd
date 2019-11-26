@@ -153,8 +153,8 @@ class CardAdd {
             value: card.disposable,
             oninput: m.withAttr('value', value => card.disposable = value === 'true')
           }, [
-            m('option', { value: 'false', selected: card.disposable }, 'Многократная'),
-            m('option', { value: 'true', selected: card.disposable }, 'Однократная')
+            m('option', { value: 'false', selected: card.disposable }, 'Многоразовая'),
+            m('option', { value: 'true', selected: card.disposable }, 'Разовая')
           ])
         ]),
 
@@ -250,8 +250,8 @@ class CardAdd {
               this.manualCard_.disposable_ = this.defaultDisposable_
             })
           }, [
-            m('option', { value: 'false', selected: this.defaultDisposable_ }, 'Многократная'),
-            m('option', { value: 'true', selected: this.defaultDisposable_ }, 'Однократная')
+            m('option', { value: 'false', selected: this.defaultDisposable_ }, 'Многоразовая'),
+            m('option', { value: 'true', selected: this.defaultDisposable_ }, 'Разовая')
           ])
         ]),
 

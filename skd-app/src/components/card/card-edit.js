@@ -110,8 +110,8 @@ export default class CardEdit {
               value: this.card_.disposable_,
               oninput: m.withAttr('value', value => this.card_.disposable = value === 'true')
             }, [
-              m('option', { value: 'false', selected: this.card_.disposable }, 'Многократная'),
-              m('option', { value: 'true', selected: this.card_.disposable }, 'Однократная')
+              m('option', { value: 'false', selected: this.card_.disposable }, 'Многоразовая'),
+              m('option', { value: 'true', selected: this.card_.disposable }, 'Разовая')
             ])
           ]),
 

@@ -22,16 +22,12 @@ export default class ControllerInfo {
         this.chart_ = new Chart(ctx, {
           type: 'horizontalBar',
           data: {
-            labels: ['CPU', 'RAM'],
+            labels: ['CPU', 'RAM', 'SD'],
             datasets: [{
                 label: 'Используется, %',
-                data: [info.cpu_load, info.memory_usage],
-                backgroundColor: [
-                  'rgba(255, 100, 100, 0.3)', 'rgba(100, 100, 255, 0.3)'
-                ],
-                borderColor: [
-                  'rgba(255, 100, 100, 1)', 'rgba(100, 100, 255, 1)'
-                ],
+                data: [info.cpu_load, info.memory_usage, info.disk_usage],
+                backgroundColor: ['rgba(255, 100, 100, 0.3)', 'rgba(100, 100, 255, 0.3)', 'rgba(100, 255, 100, 0.3)'],
+                borderColor: ['rgba(255, 100, 100, 1)', 'rgba(100, 100, 255, 1)', 'rgba(100, 255, 100, 1)'],
                 borderWidth: 1
               }]
           },
@@ -123,6 +119,10 @@ export default class ControllerInfo {
               m('tr', [
                 m('th', 'Всего RAM'),
                 m('td', `${Math.floor(this.info_.memory_total/1024/1024)} Мб`)
+              ]),
+              m('tr', [
+                m('th', 'Всего места на диске'),
+                m('td', `${Math.floor(this.info_.disk_total/1024/1024)} Мб`)
               ]),
               m('tr', [
                 m('th', 'Описание REST API'),
