@@ -1,7 +1,7 @@
 get:
   tags:
     - "export"
-  description: Get zones control export with specified configuration
+  description: Get time tracking export with specified configuration
   parameters:
     - in: path
       name: uuid

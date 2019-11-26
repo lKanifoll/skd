@@ -85,7 +85,7 @@ const share_vpn = require(path.join(__dirname, 'routes/api/share_vpn'))
 const vpn = require(path.join(__dirname, 'routes/api/vpn'))
 const osdp = require(path.join(__dirname, 'routes/api/osdp'))
 const serial = require(path.join(__dirname, 'routes/api/serial'))
-const apb_export = require(path.join(__dirname, 'routes/api/apb_export'))
+const tt_export = require(path.join(__dirname, 'routes/api/tt_export'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -201,7 +201,7 @@ async function startServer() {
     app.use('/api/v1/vpn', AuthCheck.admin_check, vpn)
     app.use('/api/v1/osdp', AuthCheck.admin_check, osdp)
     app.use('/api/v1/serial', serial)
-    app.use('/api/v1/apb_export', AuthCheck.manager_check, apb_export)
+    app.use('/api/v1/tt_export', AuthCheck.manager_check, tt_export)
 
     log.info(`Successfully initialized API routes`)
 

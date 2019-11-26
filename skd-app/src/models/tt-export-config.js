@@ -4,17 +4,17 @@ import genUuid from 'uuid/v1'
 import AuthService from '../services/auth'
 import Util from '../util'
 
-class ApbExportConfigModel {
+class TtExportConfigModel {
 
   static loadAll() {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: '/api/v1/apb_export/configs',
+        url: '/api/v1/tt_export/configs',
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(configs => resolve(configs.map(config => new ApbExportConfigModel(config))))
+      .then(configs => resolve(configs.map(config => new TtExportConfigModel(config))))
       .catch(err => reject(err))
     })
   }
@@ -49,7 +49,7 @@ class ApbExportConfigModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'POST',
-        url: '/api/v1/apb_export/configs',
+        url: '/api/v1/tt_export/configs',
         data: this.data_,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
@@ -63,7 +63,7 @@ class ApbExportConfigModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'PUT',
-        url: '/api/v1/apb_export/configs/' + this.uuid,
+        url: '/api/v1/tt_export/configs/' + this.uuid,
         data: this.data_,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
@@ -75,7 +75,7 @@ class ApbExportConfigModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'DELETE',
-        url: '/api/v1/apb_export/configs/' + this.uuid,
+        url: '/api/v1/tt_export/configs/' + this.uuid,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       }).then(resolve).catch(reject)
@@ -83,4 +83,4 @@ class ApbExportConfigModel {
   }
 }
 
-export default ApbExportConfigModel
+export default TtExportConfigModel

@@ -4,7 +4,7 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import Status from '../status'
 import ZonesSelect from './zones-select'
 import StaffFilter from './staff-filter'
-import ApbExportConfigModel from '../../models/apb-export-config'
+import TtExportConfigModel from '../../models/tt-export-config'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 
@@ -12,13 +12,13 @@ const PERIODS = [{ id: 'prev_day', name: 'За вчера' }, { id: 'day', name:
                  { id: 'prev_week', name: 'За прошлую неделю' }, { id: 'week', name: 'За текущую неделю' },
                  { id: 'prev_month', name: 'За прошлый месяц' }, { id: 'month', name: 'За текущий месяц' }]
 
-export default class ApbExport {
+export default class TtExport {
   constructor() {
     this.props_ = []
     this.dirs_ = []
     this.terras_ = []
     this.configs_ = []
-    this.newConfig_ = new ApbExportConfigModel()
+    this.newConfig_ = new TtExportConfigModel()
 
     this.status_ = new Status()
   }
@@ -38,7 +38,7 @@ export default class ApbExport {
           if (!this.terras_.find(terra => terra === tag)) { this.terras_.push(tag) }
         }))
         this.outerTerra_ = this.terras_.length ? this.terras_[0] : ''
-        return ApbExportConfigModel.loadAll()
+        return TtExportConfigModel.loadAll()
       })
       .then(configs => {
         this.configs_ = configs
@@ -48,23 +48,23 @@ export default class ApbExport {
 
   onError(err, dsc) {
     dsc = dsc || 'Ошибка при загрузке данных'
-    if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/apb_export' }) }
+    if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/tt_export' }) }
     this.status_.error = `${dsc}: ${err.message}`
   }
 
   oncreate() {
-    m.mount(document.getElementById('apb_export_status'), this.status_)
+    m.mount(document.getElementById('time_tracking_export_status'), this.status_)
   }
 
   onremove() {
-    m.mount(document.getElementById('apb_export_status'), null)
+    m.mount(document.getElementById('time_tracking_export_status'), null)
   }
 
   onCreateNew() {
     this.newConfig_.create()
       .then(() => {
         this.configs_.push(this.newConfig_)
-        this.newConfig_ = new ApbExportConfigModel()
+        this.newConfig_ = new TtExportConfigModel()
       })
       .catch(this.onError.bind(this))
   }
@@ -136,7 +136,7 @@ export default class ApbExport {
         // Select outer zones
         m('.mb-2', m(ZonesSelect, { items: terras, selected_items: config.outer_zones, label: 'Внешние зоны' })),
         // Select inner zones
-        m('.mb-4', m(ZonesSelect, { items: terras, selected_items: config.inner_zones, label: 'Внутренниие зоны' })),
+        m('.mb-4', m(ZonesSelect, { items: terras, selected_items: config.inner_zones, label: 'внутренние зоны' })),
 
         // Staff filter
         m('h5.card-title', 'Фильтровать по персоналу'),
@@ -150,7 +150,7 @@ export default class ApbExport {
 
         m('.input-group.flex-grow-1.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Ссылка API')),
-          m('input.form-control', { value: window.location.protocol + '//' + window.location.host + '/api/v1/apb_export/' + config.uuid, readonly: true })
+          m('input.form-control', { value: window.location.protocol + '//' + window.location.host + '/api/v1/tt_export/' + config.uuid, readonly: true })
         ])
 
       ]) // card-body
@@ -158,12 +158,12 @@ export default class ApbExport {
   }
 
   view() {
-    return m('apb_export', [
-      m('#apb_export_status'),
+    return m('tt_export', [
+      m('#time_tracking_export_status'),
       m('.row', [
         this.configs_.map(config => m('.col-lg-6.mb-4', { key: config.uuid }, this.createConfigCard(config))),
         m('.col-lg-6', this.createConfigCard(this.newConfig_))
       ])
-    ]) // apb_export
+    ]) // tt_export
   }
 }

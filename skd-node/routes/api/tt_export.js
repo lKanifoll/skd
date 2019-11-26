@@ -2,25 +2,24 @@ const router = require('express').Router()
 const intel = require('intel')
 const path = require('path')
 const validator = require('validator')
-const ApbExportConfigModel = require(path.join(__dirname, '../../nosql/apb-export-config'))
+const TtExportConfigModel = require(path.join(__dirname, '../../nosql/tt-export-config'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const { DateTime } = require('luxon')
 const AccessEventModel = require(path.join(__dirname, '../../nosql/access-event'))
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
-const AccessPointModel = require(path.join(__dirname, '../../nosql/access-point'))
 
 /**
  * Get all eport configurations
  */
 router.get('/configs/', (_req, res) => {
-  const log = intel.getLogger('REST.API.APB_EXPORT_CONFIG.GET')
+  const log = intel.getLogger('REST.API.TT_EXPORT_CONFIG.GET')
 
-  ApbExportConfigModel.readAll()
+  TtExportConfigModel.readAll()
     .then(configs => {
       res.status(200).json(configs.map(config => config.json()))
     })
     .catch(err => {
-      log.error(`Error reading apb configs: ${err.message}`)
+      log.error(`Error reading tt configs: ${err.message}`)
       res.status(err.status ? err.status : 500).json({ success: false, message: err.message })
     })
 })
@@ -29,7 +28,7 @@ router.get('/configs/', (_req, res) => {
  * Get configuration by UUID
  */
 router.get('/configs/:uuid', (req, res) => {
-  const log = intel.getLogger('REST.API.APB_EXPORT_CONFIG.GET')
+  const log = intel.getLogger('REST.API.TT_EXPORT_CONFIG.GET')
 
   const uuid = req.params.uuid.toLowerCase()
   if (!validator.isUUID(uuid)) {
@@ -39,13 +38,13 @@ router.get('/configs/:uuid', (req, res) => {
     return
   }
 
-  ApbExportConfigModel.findById(uuid)
+  TtExportConfigModel.findById(uuid)
     .then(config => {
       if (config) { res.status(200).json(config.json()) }
       else { res.status(404).json({ success: false, messsage: `Apb export configuration ${req.params.uuid} does not exist` }) }
     })
     .catch(err => {
-      log.error(`Error reading apb export config: ${err.message}`)
+      log.error(`Error reading tt export config: ${err.message}`)
       res.status(err.status ? err.status : 500).json({ success: false, message: err.message })
     })
 })
@@ -54,7 +53,7 @@ router.get('/configs/:uuid', (req, res) => {
  * Delete configuration by UUID
  */
 router.post('/configs', (req, res) => {
-  const log = intel.getLogger('REST.API.APB_EXPORT_CONFIG')
+  const log = intel.getLogger('REST.API.TT_EXPORT_CONFIG')
 
   if (!validator.isUUID(req.body.uuid)) {
     const message = `${req.body.uuid} is not a valid UUID`
@@ -64,17 +63,17 @@ router.post('/configs', (req, res) => {
   }
 
   req.body.uuid = req.body.uuid.toLowerCase()
-  const config = new ApbExportConfigModel(req.body)
+  const config = new TtExportConfigModel(req.body)
   config.create()
     .then(() => res.status(201).json({ success: true, message: 'OK' }))
     .catch(err => {
-      log.error(`Error creating new apb export configuration: ${err.message}`)
+      log.error(`Error creating new tt export configuration: ${err.message}`)
       res.status(err.status ? err.status : 500).json({ success: false, message: err.message })
     })
 })
 
 router.put('/configs/:uuid', (req, res) => {
-  const log = intel.getLogger('REST.API.APB_EXPORT_CONFIG.PUT')
+  const log = intel.getLogger('REST.API.TT_EXPORT_CONFIG.PUT')
 
   const uuid = req.params.uuid.toLowerCase()
   if (!validator.isUUID(uuid)) {
@@ -85,7 +84,7 @@ router.put('/configs/:uuid', (req, res) => {
   }
   req.body.uuid = uuid
 
-  ApbExportConfigModel.findById(uuid)
+  TtExportConfigModel.findById(uuid)
     .then(config => {
       if (!config) { throw new RequestError(404, `Zones control export configuration ${uuid} does not exist`) }
       return config.update(req.body)
@@ -98,7 +97,7 @@ router.put('/configs/:uuid', (req, res) => {
 })
 
 router.delete('/configs/:uuid', (req, res) => {
-  const log = intel.getLogger('REST.API.APB_EXPORT_CONFIG.DELETE')
+  const log = intel.getLogger('REST.API.TT_EXPORT_CONFIG.DELETE')
 
   const uuid = req.params.uuid.toLowerCase()
   if (!validator.isUUID(uuid)) {
@@ -108,7 +107,7 @@ router.delete('/configs/:uuid', (req, res) => {
     return
   }
 
-  ApbExportConfigModel.deleteById(uuid)
+  TtExportConfigModel.deleteById(uuid)
     .then(() => res.status(200).json({ success: true, message: 'OK' }))
     .catch(err => {
       log.error(`Error deleting APB export configuration ${uuid}: ${err.message}`)
@@ -131,7 +130,7 @@ router.get('/:uuid', async (req, res) => {
   let writing = false
 
   try {
-    const config = await ApbExportConfigModel.findById(uuid)
+    const config = await TtExportConfigModel.findById(uuid)
     const now = DateTime.local()
     let start = now.startOf('day'), end = now.endOf('day')
     switch (config.period) {

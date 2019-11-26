@@ -1,7 +1,7 @@
 get:
   tags:
     - "export"
-  description: Get zone control export configuration by UUID
+  description: Get time tracking export configuration by UUID
   parameters:
     - in: path
       name: uuid
@@ -13,7 +13,7 @@ get:
     200:
       description: Successfully received configuration
       schema:
-        $ref: '../definitions/apb-export-config.yaml'
+        $ref: '../definitions/tt-export-config.yaml'
     400:
       description: Wrong UUID
       schema:
@@ -41,7 +41,7 @@ put:
     - in: body
       name: config
       schema:
-        $ref: '../definitions/apb-export-config.yaml'
+        $ref: '../definitions/tt-export-config.yaml'
       required: true
   responses:
     200:

@@ -2,12 +2,12 @@
 import m from 'mithril'
 import Navigation from '../components/navigation'
 import AccessExport from '../components/reports/access-export'
-import ApbExport from '../components/reports/apb-export'
+import TimeTrackingExport from '../components/reports/time-tracking-export'
 import SideMenu from '../components/side-menu'
 
 const MENUS = [
   { path: 'access_export', name: 'Экспорт событий доступа' },
-  { path: 'apb_export', name: 'Экспорт событий зонального контроля' },
+  { path: 'tt_export', name: 'Экспорт событий зонального контроля' },
 ]
 
 export default class ReportsView {
@@ -16,9 +16,9 @@ export default class ReportsView {
     let path = 'access_export'
 
     switch (m.route.param('submenu')) {
-      case 'apb_export':
-        submenu = m('.container-fluid', m(ApbExport))
-        path = 'apb_export'
+      case 'tt_export':
+        submenu = m('.container-fluid', m(TimeTrackingExport))
+        path = 'tt_export'
         break;
     }
 

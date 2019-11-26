@@ -1,7 +1,7 @@
 get:
   tags:
     - "export"
-  description: Returns all export configurations
+  description: Returns all time tracking export configurations
   parameters: []
   responses:
     200:
@@ -9,7 +9,7 @@ get:
       schema:
         type: array
         items:
-          $ref: '../definitions/apb-export-config.yaml'
+          $ref: '../definitions/tt-export-config.yaml'
     500:
       description: Server error
       schema:
@@ -24,7 +24,7 @@ post:
       name: config
       required: true
       schema:
-        $ref: '../definitions/apb-export-config.yaml'
+        $ref: '../definitions/tt-export-config.yaml'
   responses:
     201:
       Successfully created new configuration

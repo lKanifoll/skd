@@ -13,7 +13,7 @@ const genUuid = require('uuid/v1')
 chai.use(chaiHttp)
 
 const db = redis.createClient(config.redis_config)
-const log = intel.getLogger('TEST.ACCESS_PROFILES')
+const log = intel.getLogger('TEST.TT_EXPORT')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
 const testConfig = {
@@ -34,7 +34,7 @@ const updateConfig = {
   staff_filter: [{ prop_name: 'Подразделение', prop_values: ['Департамент разработки']}]
 }
 
-describe('apb_export', () => {
+describe('tt_export', () => {
   before(done => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
@@ -50,8 +50,8 @@ describe('apb_export', () => {
     })
   })
 
-  it('should add new apb export configuration on /api/v1/apb_export/configs POST', done => {
-    chai.request(server).post('/api/v1/apb_export/configs').send(testConfig).end((err, res) => {
+  it('should add new tt export configuration on /api/v1/tt_export/configs POST', done => {
+    chai.request(server).post('/api/v1/tt_export/configs').send(testConfig).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(201)
@@ -63,8 +63,8 @@ describe('apb_export', () => {
     })
   })
 
-  it('should get all apb export configurations on /api/v1/apb_export/configs GET', done => {
-    chai.request(server).get('/api/v1/apb_export/configs').end((err, res) => {
+  it('should get all tt export configurations on /api/v1/tt_export/configs GET', done => {
+    chai.request(server).get('/api/v1/tt_export/configs').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -77,8 +77,8 @@ describe('apb_export', () => {
     })
   })
 
-  it ('should modify apb export configurations on /api/v1/apb_export/configs/<UUID> PUT', done => {
-    chai.request(server).put('/api/v1/apb_export/configs/' + testConfig.uuid).send(updateConfig).end((err, res) => {
+  it ('should modify tt export configurations on /api/v1/tt_export/configs/<UUID> PUT', done => {
+    chai.request(server).put('/api/v1/tt_export/configs/' + testConfig.uuid).send(updateConfig).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -90,8 +90,8 @@ describe('apb_export', () => {
     })
   })
 
-  it('should get apb export configuration by UUID on /api/v1/apb_export/configs/<UUID> GET', done => {
-    chai.request(server).get('/api/v1/apb_export/configs/' + testConfig.uuid).end((err, res) => {
+  it('should get tt export configuration by UUID on /api/v1/tt_export/configs/<UUID> GET', done => {
+    chai.request(server).get('/api/v1/tt_export/configs/' + testConfig.uuid).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -102,8 +102,8 @@ describe('apb_export', () => {
     })
   })
 
-  it('should delete apb export configuration by UUID on /api/v1/apb_export/configs/<UUID> DELETE', done => {
-    chai.request(server).delete('/api/v1/apb_export/configs/' + testConfig.uuid).end((err, res) => {
+  it('should delete tt export configuration by UUID on /api/v1/tt_export/configs/<UUID> DELETE', done => {
+    chai.request(server).delete('/api/v1/tt_export/configs/' + testConfig.uuid).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -115,8 +115,8 @@ describe('apb_export', () => {
     })
   })
 
-  it('should get no apb export configurations on /api/v1/apb_export/configs GET after deletion', done => {
-    chai.request(server).get('/api/v1/apb_export/configs').end((err, res) => {
+  it('should get no tt export configurations on /api/v1/tt_export/configs GET after deletion', done => {
+    chai.request(server).get('/api/v1/tt_export/configs').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
