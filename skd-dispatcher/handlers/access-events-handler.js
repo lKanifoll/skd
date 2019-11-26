@@ -291,6 +291,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       req_id: event.req_id,
       user_uuid: event.user_uuid,
       user_name: event.user_name,
+      user_terra: event.user_terra,
       card_code: event.card_code,
       card_privilege: event.card_privilege,
       from: event.from,

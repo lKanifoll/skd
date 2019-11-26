@@ -87,6 +87,13 @@ class EventModel {
   }
 
   /**
+   * @typedef EventModel.SearchResults
+   * @type {object}
+   * @property {EventModel[]} events - found events
+   * @property {string} cursor       - cursor to proceed search
+   */
+
+  /**
    * Find events happened in specified time interval
    * @param  {number} from      - UTC unix timestamp in milliseconds to search from (inclusive)
    * @param  {number} to        - UTC unix timestamp in milliseconds to search to (inclusive)

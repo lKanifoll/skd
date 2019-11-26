@@ -198,7 +198,7 @@ class AbstractAccessPoint {
         m('.input-group-prepend', m('span.input-group-text', 'Тип')),
         m('select.custom-select', {
           value: this.point_.type,
-          oninput: m.withAttr('value', value => { this.onTypeChanged_(value) })
+          onchange: m.withAttr('value', value => { this.onTypeChanged_(value) })
         }, [
           AbstractAccessPointModel.TYPES_NAMES.map(tn => {
             return m('option', { value: tn.type, selected: this.point_.type === tn.type }, tn.name)
@@ -240,7 +240,7 @@ class AbstractAccessPoint {
         id: this.point_.uuid + '_remote_button_select',
         class: this.point_.remote_button && this.inputs_.find(input => input.id === this.point_.remote_button) === undefined ? 'is-invalid' : '',
         value: this.point_.remote_button,
-        oninput: event => {
+        onchange: event => {
           const value = event.target.value
           event.target.classList.remove('is-invalid')
 
@@ -284,7 +284,7 @@ class AbstractAccessPoint {
           id: this.point_.uuid + '_lock_select',
           class: this.point_.lock && this.locks_.find(lock => lock.id === this.point_.lock) === undefined ? 'is-invalid' : '',
           value: this.point_.lock,
-          oninput: event => {
+          onchange: event => {
             const value = event.target.value
             event.target.classList.remove('is-invalid')
             this.point_.lock = value
@@ -311,7 +311,7 @@ class AbstractAccessPoint {
           id: this.point_.uuid + '_open_sensor_select',
           class: this.point_.open_sensor && this.inputs_.find(input => input.id === this.point_.open_sensor) === undefined ? 'is-invalid' : '',
           value: this.point_.open_sensor,
-          oninput: event => {
+          onchange: event => {
             const value = event.target.value
             event.target.classList.remove('is-invalid')
 
@@ -466,7 +466,7 @@ class AbstractAccessPoint {
           }, m('i.fa.fa-plus'))),
           m('select.custom-select', {
             value: this.selectedExtParam_,
-            oninput: m.withAttr('value', value => this.selectedExtParam_ = value)
+            onchange: m.withAttr('value', value => this.selectedExtParam_ = value)
           }, [
             m('option', { value: '', selected: !this.selectedExtParam_ }, ''),
             this.unusedExtParams_.map(param => {

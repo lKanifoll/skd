@@ -93,16 +93,22 @@ export default class AccessProfileList {
   }
 
   view() {
-    return m(`.container#access_profiles_list`, [
+    return m('#access_profiles_list', [
       m('#profile_list_status_container'),
-      this.profiles_.map(profile => m(AccessProfileEdit, {
-        profile: profile,
-        access_points: this.points_,
-        schedules: this.schedules_,
-        on_saved_cb: () => { this.createProfileTagList(profile) },
-        on_deleted_cb: () => { this.profiles_ = this.profiles_.filter(item => item.uuid === profile.uuid); m.redraw() }
-      })),
-      m('#new_access_profile'),
+      m('.row', [
+        this.profiles_.map(profile => {
+          return m('.col.col-lg-6', [
+            m(AccessProfileEdit, {
+              profile: profile,
+              access_points: this.points_,
+              schedules: this.schedules_,
+              on_saved_cb: () => { this.createProfileTagList(profile) },
+              on_deleted_cb: () => { this.profiles_ = this.profiles_.filter(item => item.uuid === profile.uuid); m.redraw() }
+            })
+          ]) // col
+        }),
+        m('.col.col-lg-6', m('#new_access_profile')),
+      ]), // row
       m('#confirm_delete_dialog')
     ])
   }

@@ -221,7 +221,7 @@ export default class HomePage {
       m('#home_page_status'),
       m('.row', [
         m('.col-md-2', [
-          m('.card.shadow', [
+          m('.card.shadow.mb-2', [
             m('.card-header', m('h5', 'Быстрый доступ')),
             m('.list-group', [
               m('a.list-group-item.list-group-item-action', { href: '/employee/add', oncreate: m.route.link }, m('i.fas.fa-user.mr-2'), m('span', 'Добавить сотрудника')),
@@ -237,7 +237,7 @@ export default class HomePage {
           m('#failure_card'),
           m('#last_access'),
           m('.row', [
-            m('.col-md-6', m('.card.shadow', [
+            m('.col-lg-6.mb-2', m('.card.shadow', [
               m('.card-header', [
                 m('span.h4', 'Статистика проходов за неделю'),
                 m('span.float-right', m('button.btn.btn-outline-dark', {
@@ -248,7 +248,7 @@ export default class HomePage {
               ]),
               m('.card-body', m('#week_access_chart'))
             ])),
-            m('.col-md-6', m('.card.shadow', [
+            m('.col-lg-6', m('.card.shadow', [
               m('.card-header', [
                 m('span.h4', 'Статистика проходов по за сутки'),
                 m('span.float-right', m('button.btn.btn-outline-dark', {

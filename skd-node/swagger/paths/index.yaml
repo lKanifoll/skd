@@ -130,3 +130,9 @@
   $ref: './osdp.yaml'
 /serial:
   $ref: './serial.yaml'
+/tt_export/configs/{uuid}:
+  $ref: './tt_export-configs-uuid.yaml'
+/tt_export/configs:
+  $ref: './tt_export-configs.yaml'
+/tt_export/{uuid}:
+  $ref: './tt_export-uuid.yaml'

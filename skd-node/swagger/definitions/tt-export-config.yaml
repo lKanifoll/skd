@@ -1,0 +1,45 @@
+type: object
+required:
+  - uuid
+  - period
+  - delimeter
+  - outer_zones
+  - inner_zones
+properties:
+  uuid:
+    type: string
+    minLength: 36
+    maxLength: 36
+  period:
+    type: string
+    enum: [day, prev_day, week, prev_week, month, prev_month]
+  delimeter:
+    type: string
+    minLength: 1
+  outer_zones:
+    description: Zones moving to which is interpreted as exit, from - entrance
+    type: array
+    items:
+      type: string
+  inner_zones:
+    description: Zones moving to which is interpreted as entrance, from - exit
+    type: array
+    items:
+      type: string
+  staff_filter:
+    description: Filter staff by some staff properties
+    type: array
+    items:
+      type: object
+      required:
+        - prop_name
+        - prop_values
+      properties:
+        prop_name:
+          type: string
+          description: property name
+        prop_values:
+          description: Array of acceptable property values
+          type: array
+          items:
+            type: string

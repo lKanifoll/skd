@@ -1,12 +1,12 @@
 'use strict'
 import m from 'mithril'
-import AuditEventModel from '../models/audit-event'
-import AccessEventModel from '../models/access-event'
-import DateTimePicker from './date-time/date-time-picker'
-import EventCard from './event-card'
-import Status from './status'
-import AuthService from '../services/auth'
-import listener from '../services/sse-listener'
+import AuditEventModel from '../../models/audit-event'
+import AccessEventModel from '../../models/access-event'
+import DateTimePicker from '.././date-time/date-time-picker'
+import EventCard from '.././event-card'
+import Status from '.././status'
+import AuthService from '../../services/auth'
+import listener from '../../services/sse-listener'
 import jquery from 'jquery'
 import { DateTime } from 'luxon'
 
@@ -343,15 +343,6 @@ export default class Journal {
   createEventsTable() {
     return m('table.table.table-sm.table-hover', { events_table: true, style: 'cursor: pointer;' }, [
       m('thead', { onclick: () => this.selectedRow_ = null }, m('tr', [
-        m('th.bg-white', { style: 'position: sticky; top: 0; z-index: 1500' }, m('.custom-control.custom-checkbox', [
-          m('input.custom-control-input', {
-            id: 'custom_check_all',
-            type: 'checkbox',
-            checked: this.allChecked_,
-            onclick: () => { this.allChecked_ = !this.allChecked_ }
-          }),
-          m('label.custom-control-label', { for: 'custom_check_all' })
-        ])),
         headers.map(header => m('th.bg-white', { key: `header_${header}`, style: 'position: sticky; top: 0;' }, header))
       ])), // thead
       m('tbody', [
@@ -360,24 +351,13 @@ export default class Journal {
             return m('tr', {
               class: event.row_class,
               key: event.uuid
-            }, m('td', { colspan: 6 }, m(EventCard, { event, on_close_cb: () => { this.selectedRow_ = null } })))
+            }, m('td', { colspan: 5 }, m(EventCard, { event, on_close_cb: () => { this.selectedRow_ = null } })))
           } else {
             return m('tr', {
               key: event.uuid,
               class: event.row_class,
               onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
             }, [
-              m('td', {
-                onclick: clEvent => { event.checked = !event.checked; clEvent.stopPropagation() }
-              }, m('.custom-control.custom-checkbox', [
-                m('input.custom-control-input', {
-                  id: `custom_check_${event.uuid}`,
-                  type: 'checkbox',
-                  checked: event.checked || this.allChecked_,
-                  onclick: () => { event.checked = !event.checked }
-                }),
-                m('label.custom-control-label', { for: `custom_check_${event.uuid}` })
-              ])),
               m('td.text-center', m('strong', this.searchCount_ - idx)),
               row.map(col => m('td', event[col]))
             ])
@@ -447,7 +427,7 @@ export default class Journal {
                 type: 'text',
                 disabled: this.buttonsDisabled_ || this.searchDisabled_,
                 value: this.from_.toFormat('DDD t'),
-                oninput: event => { event.stopPropagation() },
+                oninput: event => event.stopPropagation(),
                 'data-toggle': 'dropdown',
                 'aria-expanded': false,
                 readonly: true,
@@ -498,18 +478,16 @@ export default class Journal {
           ]),
 
           // Control buttons
-          m('div', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-            m('button#search_btn.btn.btn-outline-primary.mr-2.my-2', {
+          m('', { style: this.autoUpdate_ ? 'display: none' : '' }, [
+            m('button#search_btn.btn.btn-outline-success.mr-2.my-2', {
               type: 'submit',
               disabled: this.buttonsDisabled_ || this.searchDisabled_,
             }, m('i.fa.fa-search')),
-            m('button#delete_btn.btn.btn-outline-danger.my-2.mr-4', {
-              type: 'button',
-              disabled: this.buttonsDisabled_ || this.deleteDisabled_,
-              onclick: () => { this.deleteEvents() }
-            }, m('i.fas.fa-trash-alt'))
+            // m('button.btn.btn-outline-dark.my-2', {
+            //   type: 'button',
+            //   onclick: () => m.route.set('/journal/export', { from: this.from_.toMillis(), to: this.to_.toMillis() })
+            // }, m('i.fas.fa-download'))
           ])
-
         ]), // form
       ]),
       this.createEventsTable()

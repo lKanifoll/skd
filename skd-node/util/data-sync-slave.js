@@ -280,6 +280,7 @@ class DataSyncSlave {
       case 'DATA_SYNC_END':
         this.stage_ = 'DATA_SYNC_END'
         this.client_.publish(resTopic, JSON.stringify({ stage: 'DATA_SYNC_END', master: this.masterSerial_ }), { qos: 2 })
+        replicator.onDevicesUpdate()
         break
       case 'EVENTS_SYNC':
         this.stage_ = 'EVENTS_SYNC'
@@ -289,7 +290,6 @@ class DataSyncSlave {
         this.stage_ = 'SYNC_END'
         this.client_.publish(resTopic, JSON.stringify({ stage: 'SYNC_END', master: this.masterSerial_ }), { qos: 2 }, () => {
           log.info(`Successfully synced data`)
-          replicator.onDevicesUpdate()
           this.stop()
         })
         break

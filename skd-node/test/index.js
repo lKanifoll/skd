@@ -19,7 +19,8 @@ const tests = {
   device_search: () => { require(path.join(__dirname, './device_search')) },
   auth_users: () => { require(path.join(__dirname, './auth_users')) },
   certificate: () => { require(path.join(__dirname, './certificate')) },
-  osdp: () => { require(path.join(__dirname, './osdp')) }
+  osdp: () => { require(path.join(__dirname, './osdp')) },
+  apb_export: () => { require(path.join(__dirname, './tt_export')) }
 }
 
 let server = null

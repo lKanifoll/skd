@@ -30,7 +30,7 @@ class AccessEventModel {
    * Get access count events occured in time interval (clears cache)
    * @param  {Date} from - time to get events from (inclusive)
    * @param  {Date} [to] - time to get events to (inclusive)
-   * @return {Promise<AccessEventModel[]>}      promise with found events array
+   * @return {Promise<number>}      promise with events count
    */
   static count(from, to) {
     return new Promise((resolve, reject) => {
@@ -165,6 +165,8 @@ class AccessEventModel {
   /** @type {string} */
   get type() { return this.humanType_ }
   /** @type {string} */
+  get internal_type() { return this.data_.type }
+  /** @type {string} */
   get reason() { return this.data_.reason }
   /** @type {number} */
   get card_code() { return this.data_.card_code }
@@ -185,7 +187,7 @@ class AccessEventModel {
   /** @type {string} */
   get user_uuid() { return this.data_.user_uuid }
   /** @type {string} */
-  get user_name() { return this.data_.user_name }
+  get user_name() { return this.data_.user_name || '' }
   /** @type {string} */
   get access_point_uuid() { return this.data_.access_point_uuid }
   /** @type {string} */
@@ -237,9 +239,15 @@ class AccessEventModel {
   }
   /** @type {string} */
   get pin_code() { return '********' }
+  /** @type {string} */
+  get pin_action() { return this.data_.pin }
 
   /** @type {boolean} */
   set checked(value) { this.checked_ = value }
+
+  json() {
+    return this.data_
+  }
 
   /**
    * Delete event from server

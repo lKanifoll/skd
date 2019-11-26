@@ -44,11 +44,11 @@ export default class CardEdit {
 
     this.card_.save()
       .then(() => {
-        m.render(document.getElementById('save_btn'), 'Сохранить')
+        m.render(document.getElementById('save_btn'), m('i.far.fa-save'))
       })
       .catch(err => {
         this.status_.error = `Ошибка при сохранении данных: ${err.message}`
-        m.render(document.getElementById('save_btn'), 'Сохранить')
+        m.render(document.getElementById('save_btn'), m('i.far.fa-save'))
       })
   }
 
@@ -61,7 +61,7 @@ export default class CardEdit {
         m.route.set('/cards')
       })
       .catch(err => {
-        m.render(document.getElementById('delete_btn'), 'Удалить')
+        m.render(document.getElementById('delete_btn'), m('i.fas.fa-trash-alt'))
         this.status_.error = `Ошибка удаления карты: ${err.message}`
       })
   }
@@ -72,8 +72,17 @@ export default class CardEdit {
       m('form.card.shadow', { style: 'max-width: 640px', onsubmit: event => { event.preventDefault(); this.onSaveCard(); return false } }, [
         m('.card-header.d-flex.align-items-center', [
           m('h5.flex-grow-1', this.card_.code),
-          m('button.btn.btn-outline-dark.mr-1', m('i.far.fa-save')),
-          m('button.btn.btn-outline-danger', m('i.fas.fa-trash-alt'))
+          m('button.btn.btn-outline-dark.mr-1#save_btn', { type: 'submit', onclick: this.onSaveCard.bind(this) }, m('i.far.fa-save')),
+          m('button.btn.btn-outline-danger#delete_btn', {
+            type: 'button',
+            onclick: () => {
+              this.deleteDialog_ = m(ConfirmDialog, {
+                id: 'delete_card_dialog',
+                question: `Вы действительно хотите удалить карту #${this.card_.code}?`,
+                on_confirm_cb: () => this.onDeleteCard()
+              })
+            }
+          }, m('i.fas.fa-trash-alt'))
         ]),
         m('.card-body', [
           // Card privilege
@@ -136,18 +145,6 @@ export default class CardEdit {
                 oncreate: m.route.link
               }, this.card_.user_name)
             ]) : null,
-
-          m('button.btn.btn-outline-dark#save_btn', { type: 'submit' }, 'Сохранить'),
-          m('button.btn.btn-outline-danger#delete_btn.float-right', {
-            type: 'button',
-            onclick: () => {
-              this.deleteDialog_ = m(ConfirmDialog, {
-                id: 'delBtn',
-                question: `Вы действительно хотите удалить карту #${this.card_.code}?`,
-                on_confirm_cb: () => this.onDeleteCard()
-              })
-            }
-          }, 'Удалить' ),
           this.deleteDialog_
         ]) // card-body
       ]) // card

@@ -1,7 +1,7 @@
 /**
  * Access token model module
  * @module nosql/access-token
- * @see AccessToken
+ * @see AccessTokenModel
  */
 
 const redis = require('redis')

@@ -38,6 +38,7 @@ class StaffList {
 
     this.imageTimer_ = null
     this.floatingEmployee_ = null
+    this.needSearch_ = false
   }
 
   oncreate() {
@@ -211,6 +212,8 @@ class StaffList {
 
     this.loading_ = false
     m.redraw()
+
+    if (this.needSearch_) { this.needSearch_ = false; this.onStartSearch() }
   }
 
   async onSearch(page) {
@@ -515,7 +518,7 @@ class StaffList {
             placeholder: 'Поиск по фамилии и/или имени',
             oninput: m.withAttr('value', value => {
               this.search_ = value
-              if (!this.loading_) { this.onStartSearch() }
+              if (!this.loading_) { this.onStartSearch() } else { this.needSearch_ = true }
             })
           })
         ]),

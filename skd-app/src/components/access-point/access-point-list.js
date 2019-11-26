@@ -344,7 +344,7 @@ export default class AccessPointList {
           // Building select
           m('select.custom-select.mr-2.my-2', {
             value: this.filterBuilding_ === null ? '__$all_buildings$__' : this.filterBuilding_,
-            oninput: m.withAttr('value', value => {
+            onchange: m.withAttr('value', value => {
               if (value === '__$all_buildings$__') { this.filterBuilding_ = null }
               else { this.filterBuilding_ = value }
               this.filterPoints()
@@ -357,7 +357,7 @@ export default class AccessPointList {
           // Floor select
           m('select.custom-select.mr-2.my-2', {
             value: this.filterFloor_ === null ? '__$all_floors$__' : this.filterFloor_,
-            oninput: m.withAttr('value', value => {
+            onchange: m.withAttr('value', value => {
               if (value === '__$all_floors$__') { this.filterFloor_ = null }
               else { this.filterFloor_ = value }
               this.filterPoints()

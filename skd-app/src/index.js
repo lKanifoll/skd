@@ -25,6 +25,7 @@ import ControllerView from './views/controller'
 import SkdView from './views/skd'
 import HomePageView from './views/home-page'
 import ShareVpnView from './views/share-vpn'
+import ReportsView from './views/reports'
 
 m.route(document.body, '/', {
   '/': HomePageView,
@@ -49,5 +50,7 @@ m.route(document.body, '/', {
   '/admin': AdminView,
   '/admin/:submenu': AdminView,
   '/admin/schedules/:uuid': AdminView,
-  '/share_vpn/:connection_string': ShareVpnView
+  '/share_vpn/:connection_string': ShareVpnView,
+  '/reports': ReportsView,
+  '/reports/:submenu': ReportsView
 })
