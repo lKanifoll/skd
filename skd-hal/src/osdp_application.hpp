@@ -264,20 +264,30 @@ public:
       if (Message(ml::info, "[%hhu] Local Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      const std::string subdev = "/tamper";
-      if (0 == DATA[0] && 0 == DATA[1])
+      if (0 != packet.Header().ADDR)
       {
-        SendStatusEvent(packet.Header().ADDR, subdev, "OK");
-      }
-      else
-      {
-        /*Tamper status*/
-        if (1 == DATA[0])
+        const std::string subdev = "/tamper";
+        if (0 == DATA[0])
+        {
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK");
+        }
+        else if (1 == DATA[0])
+        {
           SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Tamper is detected"_locale);
+        }
+      }
 
-        /*Power status*/
-        if (1 == DATA[1])
+      if (0)
+      {
+        const std::string subdev = "/power";
+        if (0 == DATA[1])
+        {
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK");
+        }
+        else if (1 == DATA[1])
+        {
           SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Power failure is detected"_locale);
+        }
       }
     }
     break;

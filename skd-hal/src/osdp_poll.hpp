@@ -174,7 +174,7 @@ public:
 protected:
   int GetNextPollAddr()
   {
-    if (!Arbitrator.InitialDelay && RootEntry::Instance()->Settings().HalfDuplexArbitration)
+    if (RootEntry::Instance()->Settings().HalfDuplexArbitration && !Arbitrator.InitialDelay)
     {
       Arbitrator.InitialDelay = true;
       Message(ml::error, "Force initial arbitration delay\n");
