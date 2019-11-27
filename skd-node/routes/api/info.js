@@ -36,7 +36,7 @@ router.get('/', async (_req, res) => {
 
     ret.version = await VersionModel.read()
 
-    const info = await disk.check(__dirname)
+    const info = await disk.check(process.cwd())
     ret.disk_total = info.total
     ret.disk_usage = Math.round((info.total - info.available)*100/info.total)
 
