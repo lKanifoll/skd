@@ -132,6 +132,8 @@ class AccessEventModel {
       case 'ACCESS POINT': this.humanType_ = 'доступ разрешён через личную ТП'; break
       case 'ACCESS PROFILE': this.humanType_ = 'доступ разрешён по профилю'; break
       case 'PIN CODE': this.humanType_ = 'доступ разрешён по пин коду точки прохода'; break
+      case 'BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? 'нажата кнопка' : 'доступ разрешён по нажатию кнопки'; break
+      case 'REMOTE BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? 'нажата кнопка удалённого открытия' : 'доступ разрешён по нажатию кнопки удалённого открытия'; break
       case 'REQUEST TIMEOUT': this.humanType_ = 'доступ запрещён: достигнут таймаут запроса'; break
       case 'NO PROFILE': this.humanType_ = 'доступ запрещён: не назначен профиль'; break
       case 'APB': this.humanType_ = 'доступ запрещён: двойной проход'; break
@@ -143,6 +145,7 @@ class AccessEventModel {
       case 'LOW CARD PRIVILEGE': this.humanType_ = 'доступ запрещён: низкий уровень привилегий карты'; break
       case 'CARD EXPIRED': this.humanType_ = 'доступ запрещён: время действия карты истекло'; break
       case 'WRONG PIN CODE': this.humanType_ = 'доступ запрещён: неверный пин код'; break
+      case 'ERROR': this.humanType_ = 'Ошика системы!'; break;
       default: this.humanType_ = this.data_.reason
     }
   }
@@ -191,7 +194,10 @@ class AccessEventModel {
   /** @type {string} */
   get access_point_uuid() { return this.data_.access_point_uuid }
   /** @type {string} */
-  get access_point_name() { return this.data_.access_point_name + ` (${this.createMoveDirection()})` }
+  get access_point_name() {
+    const direction = this.createMoveDirection()
+    return this.data_.access_point_name + (direction ? ` (${direction})` : '')
+  }
   /** @type {string} */
   get user_link() { return `/employee/${this.data_.user_uuid}` }
   /** @type {boolean} */

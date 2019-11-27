@@ -18,9 +18,13 @@ class AccessEventModel extends EventModel
   static get EVENTS_DESCRIPTION() {
     return [
       { reason: 'ACCESS REQUEST', type: 'REQUEST', description: 'Запрос на доступ через точку прохода' },
+      { reason: 'BUTTON PRESSED', type: 'REQUEST', description: 'Запрос прохода через точку прохода по нажатию кнопки' },
+      { reason: 'REMOTE BUTTON PRESSED', type: 'REQUEST', description: 'Запрос прохода через точку прохода по нажатию кнопки удалённого открытия' },
       { reason: 'ACCESS POINT', type: 'ALLOWED', description: 'Разрешён проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'ALLOWED', description: 'Разрешён проход по профилю доступа' },
       { reason: 'PIN CODE', type: 'ALLOWED', description: 'Разрешён проход по пин коду точки прохода' },
+      { reason: 'BUTTON PRESSED', type: 'ALLOWED', description: 'Разрешён проход по нажатию кнопки' },
+      { reason: 'REMOTE BUTTON PRESSED', type: 'ALLOWED', description: 'Разрешён проход по нажатию кнопки удалённого открытия' },
       { reason: 'REQUEST TIMEOUT', type: 'FORBIDDEN', description: 'Проход запрещён из-за долгой обработки запроса' },
       { reason: 'NO PROFILE', type: 'FORBIDDEN', description: 'Проход запрещён из-за отсутствия профиля доступа' },
       { reason: 'APB', type: 'FORBIDDEN', description: 'Проход запрещён из-за нарушения правил зонального контроля' },

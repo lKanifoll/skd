@@ -109,6 +109,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: false, reason: 'REQUEST TIMEOUT' }
     }
 
+    // Button pressed
+    if (event.reason === 'BUTTON PRESSED' || event.reason === 'REMOTE BUTTON PRESSED') {
+      return { access: true, reason: event.reason }
+    }
+
     const checkCard = event.card_code
 
     if (!event.user_uuid) {

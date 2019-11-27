@@ -52,19 +52,36 @@ class AccessRequestCreator {
     const active = `${event.device_uuid}:${event.subdev_addr}`
     switch (point.type) {
       case 'single':
-        const reader = `${point.reader.device_uuid}:${point.reader.subdev_addr}`
+        const reader = point.reader ? `${point.reader.device_uuid}:${point.reader.subdev_addr}` : ''
+        const button = point.button ? `${point.button.device_uuid}:${point.button.subdev_addr}` : ''
+        const remote_button = point.remote_button ? `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` : ''
         from = point.terra
         to = point.terra
-        if (active !== reader) {
+        if (active !== reader && active !== button && active !== remote_button) {
           throw new Error(`Reader and terra mismatch for access point`)
         }
         break
       case 'double':
-      case 'turnstile':
         if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {
           from = point.side_a_terra
           to = point.side_b_terra
         } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active) {
+          from = point.side_b_terra
+          to = point.side_a_terra
+        } else if (point.remote_button && `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` === active) {
+          from = ''
+          to = ''
+        } else {
+          throw new Error(`Reader and terra mismatch for access point}`)
+        }
+        break
+      case 'turnstile':
+        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active ||
+            `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === active) {
+          from = point.side_a_terra
+          to = point.side_b_terra
+        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||
+                   `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === active) {
           from = point.side_b_terra
           to = point.side_a_terra
         } else {
@@ -72,11 +89,13 @@ class AccessRequestCreator {
         }
         break
       case 'turnstile_with_card_box':
-        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {
+        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active ||
+            `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === active) {
           from = point.side_a_terra
           to = point.side_b_terra
         } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||
-                   `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active) {
+                   `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ||
+                   `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === active) {
           from = point.side_b_terra
           to = point.side_a_terra
         } else {
@@ -102,48 +121,52 @@ class AccessRequestCreator {
       return null
     }
 
-    let user = null
+
+    const buttonEvent = event.type === 'BUTTON PRESSED' || event.type === 'REMOTE BUTTON PRESSED'
+    let user = { uuid: '', name: '', terra: '' }
     let pinAccepted = false
     let card = ''
     let apPinAccepted = false
 
-    // Access point pin code automatically
-    if (point && point.pin_code && point.pin_code == event.access_point_pin) {
-      this.log_.info(`Access point opened by it's pin code`)
-      user = { uuid: '', name: '', terra: '' }
-      apPinAccepted = true
-    }
+    if (!buttonEvent) {
+      // Access point pin code automatically
+      if (point && point.pin_code && point.pin_code == event.access_point_pin) {
+        this.log_.info(`Access point opened by it's pin code`)
+        apPinAccepted = true
+      }
 
-    if (!apPinAccepted) {
-      if (event.identification_method === 'card_and_pin') {
-        this.log_.debug(`Handling card ${event.card_code} and pin code ${event.pin}`)
-        card = event.card_code
-        user = await this.getCardUser(card)
-        const users = await this.getPinUsers(event.pin)
-        pinAccepted = !!users.find(item => item.uuid === user.uuid)
-      } else {
-        card = event.type === 'CARD READ' ? event.data : null
-        if (card) {
-          this.log_.debug(`Handling CARD READ event for card ${card} on ${event.device_addr}:${event.subdev_addr}`)
+      if (!apPinAccepted) {
+        if (event.identification_method === 'card_and_pin') {
+          this.log_.debug(`Handling card ${event.card_code} and pin code ${event.pin}`)
+          card = event.card_code
           user = await this.getCardUser(card)
+          const users = await this.getPinUsers(event.pin)
+          pinAccepted = !!users.find(item => item.uuid === user.uuid)
         } else {
-          this.log_.debug(`Handling PIN CODE event ${event.pin} on ${event.device_addr}:${event.subdev_addr}`)
-          user = (await this.getPinUsers(event.pin))[0] || { uuid: '', name: '', terra: '' }
-          pinAccepted = !!user.uuid
+          card = event.type === 'CARD READ' ? event.data : null
+          if (card) {
+            this.log_.debug(`Handling CARD READ event for card ${card} on ${event.device_addr}:${event.subdev_addr}`)
+            user = await this.getCardUser(card)
+          } else {
+            this.log_.debug(`Handling PIN CODE event ${event.pin} on ${event.device_addr}:${event.subdev_addr}`)
+            user = (await this.getPinUsers(event.pin))[0] || { uuid: '', name: '', terra: '' }
+            pinAccepted = !!user.uuid
+          }
         }
       }
+
+      if (!user.uuid && !apPinAccepted) {
+        this.log_.warn(`Access request for ${card ? `card ${card}` : `pin ${event.pin}`} with no user`)
+      }
+
+      this.log_.debug(`Got access creds: ${point.uuid} (${point.name}), ${user.uuid} (${user.name})`)
     }
 
-    if (!user.uuid && !apPinAccepted) {
-      this.log_.warn(`Access request for ${card ? `card ${card}` : `pin ${event.pin}`} with no user`)
-    }
-
-    this.log_.debug(`Got access creds: ${point.uuid} (${point.name}), ${user.uuid} (${user.name})`)
     const [from, to] = this.getAccessDirection(event)
     const accessRequest = {
       req_id: requestId,
       timestamp: new Date().getTime(),
-      reason: 'ACCESS REQUEST',
+      reason: buttonEvent ? event.type : 'ACCESS REQUEST' ,
       type: 'REQUEST',
       user_uuid: user.uuid,
       user_name: user.name,
@@ -160,6 +183,7 @@ class AccessRequestCreator {
     }
 
     if (apPinAccepted) { accessRequest.pin = 'ACCEPTED'; return accessRequest }
+    if (buttonEvent) { return accessRequest }
 
     switch (event.identification_method) {
       case 'card_and_pin':
