@@ -164,7 +164,12 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
   vendor["model"] = [&]() -> std::string {
     std::stringstream ss;
     ss << (deviceDesc.size() ? deviceDesc : "Undefined device");
-    ss << " (" << std::dec << std::nouppercase << +modelNumber << "." << +modelVersion << ")";
+    return ss.str();
+  }();
+
+  vendor["hw"] = [&]() -> std::string {
+    std::stringstream ss;
+    ss << std::dec << std::nouppercase << +modelNumber << "." << +modelVersion;
     return ss.str();
   }();
 
@@ -186,8 +191,8 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
     return std::to_string(fwMajor) + "." + std::to_string(fwMinor) + "." + std::to_string(fwBuild);
   }();
 
-  vendor["string"] = vendor["name"].asString() + ", " + vendor["model"].asString() + ", " +
-                     "s/n:" + vendor["sn"].asString() + ", ver:" + vendor["sw"].asString();
+  vendor["string"] = vendor["name"].asString() + ", " + vendor["model"].asString() + " (" + vendor["hw"].asString() +
+                     "), " + "s/n:" + vendor["sn"].asString() + ", ver:" + vendor["sw"].asString();
 
   vendor["oui"] = vendorCode;
   desc["vendor"] = vendor;
