@@ -7,6 +7,7 @@ const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const { DateTime } = require('luxon')
 const AccessEventModel = require(path.join(__dirname, '../../nosql/access-event'))
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
+const TimeTracker = require(path.join(__dirname, '../../util/time-tracker'))
 
 /**
  * Get all eport configurations
@@ -174,8 +175,7 @@ router.get('/:uuid', async (req, res) => {
     res.write('\uFEFF')
     res.write(header.join(config.delimeter) + '\n')
     const staffFilter = config.staff_filter
-    const outer = config.outer_zones
-    const inner = config.inner_zones
+    const classify = TimeTracker.getClassificationFunc(config.inner_zones, config.outer_zones)
     let id = 0
     do {
       const search = await AccessEventModel.findByTimeInterval(start.toMillis(), end.toMillis(), 50, cursor)
@@ -202,13 +202,7 @@ router.get('/:uuid', async (req, res) => {
         }
 
         // Analyze exit/entrance
-        eventData.access_type = ''
-        if (event.from === '' || inner.find(terra => eventData.to === terra) || outer.find(terra => eventData.from === terra)) {
-          eventData.access_type = 'ENTRANCE'
-        } else if (eventData.to === '' || outer.find(terra => eventData.to === terra) || inner.find(terra => eventData.from === terra)) {
-          eventData.access_type = 'EXIT'
-        }
-
+        eventData.access_type = classify(eventData, config.inner_zones, config.outer_zones)
         if (!eventData.access_type) { continue }
 
         ++id
