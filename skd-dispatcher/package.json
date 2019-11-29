@@ -1,6 +1,6 @@
 {
   "name": "skd-dispatcher",
-  "version": "0.0.1",
+  "version": "1.19.1",
   "description": "SKD events dispatcher middleware",
   "main": "server.js",
   "scripts": {

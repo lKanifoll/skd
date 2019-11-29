@@ -68,7 +68,7 @@ class Config extends React.Component<ConfigProps, ConfigState> {
             <input placeholder='Пароль СКД' type='password' value={this.state.config.password} onChange={event => this.onPassword(event.target.value)} />
           </Form.Field>
           {this.props.auth_token ? <Message positive><Message.Header>Токен получен</Message.Header></Message> : null}
-          <Button type='submit'>Установить</Button>
+          <Button type='submit'>Применить</Button>
         </Form>
       </Segment>
     )
