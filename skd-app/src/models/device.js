@@ -150,6 +150,7 @@ class DeviceModel {
       })
         .then(() => {
           delete this.data_.subdevices
+          this.modifyed_ = false
           resolve()
         })
         .catch(err => {
@@ -184,6 +185,9 @@ class DeviceModel {
     const model = await DeviceModel.load(this.uuid)
     this.data_ = model.data_
     this.subdevices_ = model.subdevices_
+    this.has_error_ = model.has_error_
+    this.has_link_ = model.has_link_
+    this.body_opened_ = model.body_opened_
     this.modifyed_ = false
   }
 

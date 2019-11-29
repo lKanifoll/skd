@@ -4,6 +4,7 @@
   "replica_cmd": "/replica/DISPATCHER/commands",
   "replica_res": "/replica/DISPATCHER/responses",
   "replica_ping": "/replica/DISPATCHER/ping",
+  "replica_device_status": "/replica/DISPATCHER/device_status",
   "audit_events_topic": "/events/audit",
   "access_events_topic": "/events/access",
   "hardware_events_topic": "/events/hardware",
@@ -23,5 +24,7 @@
   },
 
   "replication_retry_timeout_sec": 5,
-  "max_replications_sends": 300
+  "max_replications_sends": 300,
+
+  "device_status_update_timeout_sec": 30
 }

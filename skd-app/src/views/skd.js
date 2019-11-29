@@ -19,7 +19,7 @@ export default class SkdView {
         { path: 'directories', name: 'Справочники' },
         { path: 'staff_properties', name: 'Поля персонала' },
         { path: 'access_points', name: 'Точки прохода' },
-        { path: 'device_list', name: 'Устройства' },
+        { path: 'device_list', name: 'Карта устройств' },
         { path: 'cluster', name: 'Управление кластером' },
         { path: 'auth_users', name: 'Профили входа' },
       ]
@@ -34,7 +34,7 @@ export default class SkdView {
   view() {
     let submenu = m(SkdDirectories)
     let path = 'directories'
-    
+
     switch (m.route.param('submenu')) {
       case 'directories':
         submenu = m(SkdDirectories)

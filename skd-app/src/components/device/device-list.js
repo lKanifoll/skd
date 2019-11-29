@@ -24,60 +24,6 @@ export default class DeviceList {
     }
   }
 
-  view() {
-    const cards = []
-    if (this.selectedController_) {
-      cards.push(this.createControllerCard(this.selectedController_, this.mCtrlDevices_.get(this.selectedController_)))
-    } else {
-      this.mCtrlDevices_.forEach((devices, controller) => {
-        cards.push(this.createControllerCard(controller, devices))
-      })
-    }
-
-    return m('device_list', [
-      // Navigation
-      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-4.shadow', [
-        // Controllers select
-        m('.input-group.col-lg-3.my-2', [
-          m('select.custom-select', {
-            value: this.selectedController_,
-            oninput: m.withAttr('value', value => {
-              this.selectedController_ = value
-            })
-          }, [
-            m('option', { value: '', selected: this.selectedController_ === '' }, 'Все контроллеры'),
-            m('option', {
-              value: this.info_.serial,
-              selected: this.selectedController_ === this.info_.serial
-            }, `Текущий (${this.info_.serial})`),
-            this.controllers_.map(controller => {
-              if (controller !== this.info_.serial) {
-                return m('option', { key: controller, value: controller, selected: this.selectedController_ === controller }, controller)
-              }
-            })
-          ])
-        ]),
-
-        // Name search
-        m('.input-group.col-lg-4.my-2', [
-          m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
-          m('input.form-control', {
-            type: 'search',
-            placeholder: 'Поиск устройств по имени',
-            oninput: m.withAttr('value', value => {
-              const found = this.devices_.filter(device => {
-                return device.name.toLocaleLowerCase().indexOf(value.toLocaleLowerCase()) !== -1
-              })
-              this.makeDeviceMap(found)
-            })
-          })
-        ])
-      ]),
-      m('#device_list_status'),
-      cards
-    ])
-  }
-
   onremove() {
     document.body.removeEventListener('mousedown', this.onMouseDown_)
   }
@@ -134,6 +80,17 @@ export default class DeviceList {
     })
   }
 
+  onSaveDevice(device) {
+    if (!device.modifyed) { return }
+
+    device.save()
+      .then(() => m.redraw())
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/device_list' }) }
+        this.status_.error = `Ошибка при сохранении устройства "${device.name}": ${err.message}`
+      })
+  }
+
   onSaveModifiedDevices(devices) {
     this.status_.clear()
     const promises = []
@@ -177,6 +134,19 @@ export default class DeviceList {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось получить данные устройства "${device.name}": ${err.message}`
       })
+  }
+
+  async onUpdateControllerDevices(controller) {
+    try {
+      const devices = this.mCtrlDevices_.get(controller)
+      for (let device of devices) {
+        await device.reload()
+      }
+    } catch (err) {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/devices_list' }) }
+      this.status_.error(`Error updating devices status: ${err.message}`)
+    }
+    m.redraw()
   }
 
   createDeviceInput(device) {
@@ -253,14 +223,15 @@ export default class DeviceList {
             })),
           ])
         }), // subdevices
-        m('button.btn.btn-outline-dark.float-right.my-2.ml-1', { onclick: () => this.selectedDevice_ = null }, m('i.far.fa-window-minimize')),
-        m('button.btn.btn-outline-dark.float-right.my-2.mx-1', {
+        m('button.btn.btn-outline-dark.float-right.my-2.mx-1', { onclick: () => this.selectedDevice_ = null }, m('i.far.fa-window-minimize')),
+        m('button.btn.btn-outline-dark.float-right.my-2', {
           type: 'button',
           onclick: event => {
             this.onUpdateDevice(device)
             event.stopPropagation()
           }
         }, m('i.fa.fa-sync-alt')),
+        m('button.btn.btn-outline-dark.float-right.my-2.mx-1', { onclick: this.onSaveDevice.bind(this, device) }, m('i.far.fa-save')),
       ]) // div
   }
 
@@ -271,7 +242,6 @@ export default class DeviceList {
           m('th', 'Адрес'),
           m('th', 'Описание'),
           m('th', 'Модель'),
-          m('th', 'Периферия'),
           m('th', 'Состояние'),
           m('th', ''),
         ])
@@ -294,20 +264,12 @@ export default class DeviceList {
               m('td.align-middle', device.address),
               m('td.align-middle', device.name),
               m('td.align-middle', device.vendor),
-              m('td.align-middle', device.subdevices.length),
               m('td.align-middle', [
                 device.has_error ? m('.spinner-grow.spinner-grow-sm.text-danger.mr-1') : m('i.fas.fa-circle.text-success.mr-1'),
                 device.has_link ? null : m('i.fas.fa-unlink.text-danger.mr-1'),
                 device.body_opened ? m('i.fas.fa-lock-open.text-danger') : null
               ]),
               m('td.align-middle', [
-                m('button.btn.btn-outline-dark.btn-sm.mx-1.my-1.', {
-                  type: 'button',
-                  onclick: event => {
-                    this.onUpdateDevice(device)
-                    event.stopPropagation()
-                  }
-                }, m('i.fa.fa-sync-alt')),
                 m('button.btn.btn-outline-danger.btn-sm.mx-1', {
                   type: 'button',
                   onclick: event => {
@@ -330,10 +292,64 @@ export default class DeviceList {
         m('h5', [
           controller === this.info_.serial ? m('i.fa.fa-home.mr-1.text-success') : null,
           `Сегмент контроллера ${controller}`,
-          m('button.btn.btn-outline-dark.float-right.btn-sm', { onclick: () => this.onSaveModifiedDevices(devices) }, 'Сохранить')
+          m('button.btn.btn-outline-dark.float-right.btn-sm', { onclick: this.onUpdateControllerDevices.bind(this, controller) }, m('i.fas.fa-sync-alt'))
         ]),
       ]),
       m('.card-body', this.createDevicesTable(devices))
+    ])
+  }
+
+  view() {
+    const cards = []
+    if (this.selectedController_) {
+      cards.push(this.createControllerCard(this.selectedController_, this.mCtrlDevices_.get(this.selectedController_)))
+    } else {
+      this.mCtrlDevices_.forEach((devices, controller) => {
+        cards.push(this.createControllerCard(controller, devices))
+      })
+    }
+
+    return m('device_list', [
+      // Navigation
+      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-4.shadow', [
+        // Controllers select
+        m('.input-group.col-lg-3.my-2', [
+          m('select.custom-select', {
+            value: this.selectedController_,
+            oninput: m.withAttr('value', value => {
+              this.selectedController_ = value
+            })
+          }, [
+            m('option', { value: '', selected: this.selectedController_ === '' }, 'Все контроллеры'),
+            m('option', {
+              value: this.info_.serial,
+              selected: this.selectedController_ === this.info_.serial
+            }, `Текущий (${this.info_.serial})`),
+            this.controllers_.map(controller => {
+              if (controller !== this.info_.serial) {
+                return m('option', { key: controller, value: controller, selected: this.selectedController_ === controller }, controller)
+              }
+            })
+          ])
+        ]),
+
+        // Name search
+        m('.input-group.col-lg-4.my-2', [
+          m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
+          m('input.form-control', {
+            type: 'search',
+            placeholder: 'Поиск устройств по имени',
+            oninput: m.withAttr('value', value => {
+              const found = this.devices_.filter(device => {
+                return device.name.toLocaleLowerCase().indexOf(value.toLocaleLowerCase()) !== -1
+              })
+              this.makeDeviceMap(found)
+            })
+          })
+        ])
+      ]),
+      m('#device_list_status'),
+      cards
     ])
   }
 }
