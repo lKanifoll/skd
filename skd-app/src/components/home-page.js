@@ -14,7 +14,7 @@ export default class HomePage {
     this.weekChart_ = null
     this.dayChart_ = null
     this.accessChart_ = null
-    this.failureSubs_ = []
+    this.failureDevs_ = []
   }
 
   oninit() {
@@ -42,14 +42,16 @@ export default class HomePage {
         }
       })
       .then(devices => {
-        this.failureSubs_ = []
+        this.failureDevs_ = []
         devices.forEach(device => {
-          device.subdevices.forEach(sub => {
-            if (sub.error_status && sub.access_point !== '' && sub.type !== 'enclosure') { this.failureSubs_.push(sub) }
-          })
+          if (device.has_error || !device.has_link || device.body_opened) {
+            this.failureDevs_.push(device)
+          }
         })
 
-        if (this.failureSubs_.length) { this.createFailureCard() }
+        // alert(`Failure devs: ${this.failureDevs_}`)
+
+        if (this.failureDevs_.length) { this.createFailureCard() }
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
@@ -103,16 +105,18 @@ export default class HomePage {
           m('thead', m('tr', [
             m('th', '#'),
             m('th', 'Устройство'),
-            m('th', 'Периферия'),
-            m('th', 'Статус ошибки')
+            m('th', 'Статус')
           ])),
           m('tbody', [
-            this.failureSubs_.map((sub, idx) => {
+            this.failureDevs_.map((device, idx) => {
               return m('tr', [
                 m('th', { scope: 'row' }, idx + 1),
-                m('td', m('a', { href: '/skd/device_list', oncreate: m.route.link }, sub.device.name)),
-                m('td', sub.name),
-                m('td.text-danger', sub.error_status)
+                m('td', m('a', { href: '/skd/device_list', oncreate: m.route.link }, device.name)),
+                m('td', [
+                  device.has_error ? m('i.fas.fa-circle.text-danger') : null,
+                  !device.has_link ? m('i.fas.fa-network-wired.text-danger') : null,
+                  device.body_opened ? m('i.fas.fa-lock-open.text-danger') : null
+                ])
               ])
             })
           ]) // tbody

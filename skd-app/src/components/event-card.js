@@ -36,7 +36,7 @@ export default class EventCard {
   setImage(image) {
     if (!image) {
       if (!this.event_ || this.event_.user_uuid) {
-        this.imageNode_ = m('img.card-img', { src: NoPhotoImage })
+        this.imageNode_ = m('img.card-img', { src: NoPhotoImage, style: 'width: 320px; height: 240px' })
       } else {
         this.imageNode_ = null
       }
@@ -51,7 +51,7 @@ export default class EventCard {
       if (!canvas) { return }
       const ctx = canvas.getContext('2d')
       ctx.drawImage(img, 0, 0, 320, 240)
-      this.imageNode_ = m('img.card-img', { src: canvas.toDataURL() })
+      this.imageNode_ = m('img.card-img', { src: canvas.toDataURL(), style: 'width: 320px; height: 240px' })
       m.redraw()
     }
   }
@@ -59,7 +59,7 @@ export default class EventCard {
   loadData() {
     if (!this.event_ || !this.event_.user_uuid) {
       if (this.event_ instanceof AccessEventModel) {
-        this.imageNode_ = m('img.card-img', { src: NoPhotoImage })
+        this.imageNode_ = m('img.card-img', { src: NoPhotoImage, style: 'width: 320px; height: 240px' })
       } else {
         this.imageNode_ = null
       }
@@ -80,25 +80,23 @@ export default class EventCard {
     return m('#event_card_' + this.event_.uuid, { key: 'event_card_' + this.event_.uuid }, [
       m(`canvas#${this.event_.uuid}_event_image_canvas`, { style: 'display: none;', width: 320, height: 240 }),
       m('.card.py-1', { class: this.bgClass_ }, [
-        m('.row.no-gutters', [
-          m(`.col-auto.d-flex.align-items-center.mx-1.my-2#${this.event_.uuid}_event_image_container`, this.imageNode_),
-          m('.col-auto', [
-            m('.card-body', [
-              m('h5.card-title.font-weight-bold', { class: this.event_.textClass_ }, this.event_.type.toLocaleUpperCase()),
-              m('table.table.table-borderless.table-sm', { style: 'max-height: 240px' }, [
-                m('tbody', { class: this.textClass_ }, [
-                  Object.keys(this.event_.description_map).map(key => {
-                    return m('tr', { key: 'event_card_' + this.event_.uuid + '_' + key }, [
-                      m('th', key),
-                      m('td', this.event_[this.event_.description_map[key]])
-                    ])
-                  })
-                ])
-              ]) // talbe
-            ]) // card-body
-          ]),
+        m('.d-flex.flex-row', [
+          m(`.align-items-center.mx-1.my-2#${this.event_.uuid}_event_image_container`, this.imageNode_),
+          m('.card-body', [
+            m('h5.card-title.font-weight-bold', { class: this.event_.textClass_ }, this.event_.type.toLocaleUpperCase()),
+            m('table.table.table-borderless.table-sm', { style: 'max-height: 240px' }, [
+              m('tbody', { class: this.textClass_ }, [
+                Object.keys(this.event_.description_map).map(key => {
+                  return m('tr', { key: 'event_card_' + this.event_.uuid + '_' + key }, [
+                    m('th', key),
+                    m('td', this.event_[this.event_.description_map[key]])
+                  ])
+                })
+              ])
+            ]) // talbe
+          ]), // card-body
           this.onCloseCb_ ?
-            m('.col.d-flex.align-items-end.justify-content-end', m('button.btn.btn-outline-dark.btn-sm.mr-1', {
+            m('.d-flex.align-items-end.justify-content-end', m('button.btn.btn-outline-dark.btn-sm.mr-1', {
               type: 'button',
               onclick: event => { event.stopPropagation(); this.onCloseCb_();  }
             }, m('i.far.fa-window-minimize'))) : null

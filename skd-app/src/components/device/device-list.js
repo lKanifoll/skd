@@ -4,6 +4,8 @@ import DeviceModel from '../../models/device'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import InfoModel from '../../models/info'
 import Status from '../status'
+import AuthService from '../../services/auth'
+import Util from '../../util'
 
 export default class DeviceList {
   constructor() {
@@ -22,6 +24,8 @@ export default class DeviceList {
         m.redraw()
       }
     }
+
+    this.vpnMembers_ = []
   }
 
   onremove() {
@@ -49,12 +53,34 @@ export default class DeviceList {
           this.status_.success = 'Нет подключённых устройств'
         }
         this.makeDeviceMap(this.devices_)
+
+        this.getVpnMembers()
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось загрузить данные: ${err.message}`
       })
   }
+
+  getVpnMembers() {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/vpn/members',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+    .then(res => {
+      this.vpnMembers_ = res.vpn_members
+      this.vpnMembers_.sort((a, b) => a.serial < b.serial ? -1 : 1)
+      m.redraw()
+    })
+    .catch(err => {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/device_list' }) }
+      this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
+      m.redraw()
+    })
+  }
+
 
   makeDeviceMap(devices) {
     this.mCtrlDevices_.clear()
@@ -137,6 +163,7 @@ export default class DeviceList {
   }
 
   async onUpdateControllerDevices(controller) {
+    this.getVpnMembers()
     try {
       const devices = this.mCtrlDevices_.get(controller)
       for (let device of devices) {
@@ -266,7 +293,7 @@ export default class DeviceList {
               m('td.align-middle', device.vendor),
               m('td.align-middle', [
                 device.has_error ? m('.spinner-grow.spinner-grow-sm.text-danger.mr-1') : m('i.fas.fa-circle.text-success.mr-1'),
-                device.has_link ? null : m('i.fas.fa-unlink.text-danger.mr-1'),
+                device.has_link ? null : m('i.fas.fa-network-wired.text-danger.mr-1'),
                 device.body_opened ? m('i.fas.fa-lock-open.text-danger') : null
               ]),
               m('td.align-middle', [
@@ -287,11 +314,19 @@ export default class DeviceList {
   }
 
   createControllerCard(controller, devices) {
+    const member = this.vpnMembers_.find(item => item.serial === controller)
+    let status = null
+    if (controller !== this.info_.serial && member) { status = member.online ?
+      m('span.badge.badge-pill.badge-success.ml-1', m('i.fas.fa-wifi')):
+      m('span.badge.badge-pill.badge-danger.ml-1', m('i.fas.fa-wifi'))
+    }
+
     return m('.card.mb-4.shadow', { key: 'card_' + controller, style: 'min-width: 700px' }, [
       m('.card-header', [
         m('h5', [
           controller === this.info_.serial ? m('i.fa.fa-home.mr-1.text-success') : null,
           `Сегмент контроллера ${controller}`,
+           status,
           m('button.btn.btn-outline-dark.float-right.btn-sm', { onclick: this.onUpdateControllerDevices.bind(this, controller) }, m('i.fas.fa-sync-alt'))
         ]),
       ]),
