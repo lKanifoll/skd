@@ -174,17 +174,18 @@ export default class ControllerOsdpUpdate {
                   m('label.custom-control-label', { for: `${device.address}_check` })
                 ])
               ]),
-              m('td', { scope: 'col' }, device.address),
-              m('td', { scope: 'col' }, device.name),
-              m('td', { scope: 'col' }, device.vendor),
+              m('td', device.address),
+              m('td', device.name),
+              m('td', device.vendor),
               stat ?
-                m('td', { scope: 'col' }, [
-                  m('.progress.bg-secondary', [
+                m('td', [
+                  stat.error_status ? m('.text-danger', `${stat.progress}% - ${stat.stage}: ${stat.error_status}`) :
+                  m('.progress', [
                     m('.progress-bar.progress-bar-striped', {
                       role: 'progressbar',
                       style: `width: ${stat.progress}%`,
                       class: color
-                    }, stat.error_status ? stat.error_status : stat.stage)
+                    }, stat.stage),
                   ])
                 ]):
                 m('td', { scope: 'col' })
