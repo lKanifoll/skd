@@ -1,33 +1,82 @@
 'use strict'
 import m from 'mithril'
+import AuthService from '../services/auth'
+import jquery from 'jquery'
 
-const menus = [
-  { path: 'card', name: 'Карты' },
-  { path: 'staff', name: 'Персонал', submenus: [
-    { name: 'Поиск', href: '/staff' },
-    { name: 'Добавить', href: '/staff/add' }
-  ] },
-  { path: 'devices', name: 'Устройства' },
-  { path: 'access_point', name: 'Точки прохода', submenus: [
-    { name: 'Редактировать', href: '/access_points' },
-    { name: 'Создать', href: '/access_points/add' }
-  ] },
-  { path: 'access_profile', name: 'Профили и расписания', submenus: [
-    { name: 'Профили', href: '/access_profiles' },
-    { name: 'Создать профиль', href: '/access_profiles/create' },
-    { name: 'Расписания', href: '/schedules' },
-    { name: 'Создать расписание', href: '/schedules/create' }
-  ] },
-  { path: 'territories', name: 'Территории' },
-  { path: 'journal', name: 'Журнал событий' }
+const adminMenus = [
+  { path: 'staff', name: 'Персонал' },
+  { path: 'cards', name: 'Карты' },
+  { path: 'journal', name: 'Журнал событий' },
+  { path: 'reports', name: 'Отчёты' },
+  { path: 'admin', name: 'Администрирование доступа' },
+  { path: 'skd', name: 'Настройки СКД' },
+  { path: 'controller', name: 'Настройки контроллера'},
+  // { path: 'territories', name: 'Территории' }
 ]
 
+const managerMenus = [
+  { path: 'staff', name: 'Персонал' },
+  { path: 'cards', name: 'Карты' },
+  { path: 'journal', name: 'Журнал событий' },
+  { path: 'reports', name: 'Отчёты' },
+  { path: 'admin', name: 'Администрирование доступа' },
+  { path: 'skd', name: 'Настройки СКД' },
+  // { path: 'territories', name: 'Территории' }
+]
+
+const userMenus = [
+  { path: 'journal', name: 'Журнал событий' }
+  // { path: 'territories', name: 'Территории' },
+]
+
+function checkCanLeave() {
+  const cnf = document.getElementById('confirm_leave')
+  if (cnf && !confirm('Данные могут быть утеряны, вы уверены, что хотите покинуть страницу?')) {
+    return false
+  }
+}
+
 export default class Navigation {
+  constructor() {
+    this.timer_ = null
+    this.loginExpire_ = '0:00'
+  }
+
+  oninit() { this.loginExpire_ = AuthService.time_to_expire }
+
+  oncreate() {
+    this.timer_ = setInterval(() => { this.loginExpire_ = AuthService.time_to_expire; m.redraw() }, 10000)
+
+    jquery('#navbarContent').on('show.bs.collapse', () => {
+      const element = document.getElementById('user_dropdown')
+      if (element) { element.classList.remove('dropleft') }
+    })
+    jquery('#navbarContent').on('hidden.bs.collapse', () => {
+      const element = document.getElementById('user_dropdown')
+      if (element) { element.classList.add('dropleft') }
+    })
+  }
+
+  onremove() {
+    clearInterval(this.timer_)
+  }
+
   view(vnode) {
-    return m('nav', { class: 'navbar navbar-expand-lg navbar-dark bg-dark' }, [
-      m(`a[href=/]`, { class: 'navbar-brand', oncreate: () => { m.route.link } }, 'SKD'),
-      m('button', { class: 'navbar-toggler', type: 'button', 'data-toggle': 'collapse', 'data-target':'#navbarContent' }, [
-        m('span', { class: 'navbar-toggler-icon' })
+
+    let menus = [{ path: 'login', name: 'Авторизация' }]
+
+    if (AuthService.token) {
+      switch (AuthService.role) {
+        case 'admin': menus = adminMenus; break
+        case 'manager': menus = managerMenus; break
+        case 'user': menus = userMenus; break
+      }
+    }
+
+    return m('nav.navbar.navbar-expand-lg.navbar-dark.bg-dark', [
+      m('a.navbar-brand', { href: '/', oncreate: m.route.link }, 'STRAZH'),
+      m('button.navbar-toggler', { type: 'button', 'data-toggle': 'collapse', 'data-target':'#navbarContent' }, [
+        m('span.navbar-toggler-icon')
       ]),
       m('div', { class: 'collapse navbar-collapse', id: 'navbarContent'},
         m('ul', { class: 'navbar-nav mr-auto' }, menus.map((menu, idx) => {
@@ -37,24 +86,57 @@ export default class Navigation {
           }
           if (menu.submenus) {
             return m('li', { class: `${realClass} dropdown`, key: idx }, [
-              m('a', {
-                class: 'nav-link dropdown-toggle',
+              m('a.nav-link.dropdown-toggle', {
                 href: `#`,
                 id: `${menu.path}Dropdown`,
                 role: 'button',
                 'data-toggle': 'dropdown',
-                'aria-haspopup': 'true',
-                'aria-expanded': 'false'
+                'aria-haspopup': true,
+                'aria-expanded': false
               }, menu.name),
-              m('div', { class: 'dropdown-menu', 'aria-labelledby': `${menu.path}Dropdown` }, menu.submenus.map(sub => {
-                return m(`a[href=${sub.href}]`, { class: 'dropdown-item', href: sub.href, oncreate: m.route.link }, sub.name)
+              m('.dropdown-menu', { 'aria-labelledby': `${menu.path}_dropdown` }, menu.submenus.map(sub => {
+                return m(`a.dropdown-item`, {
+                  key: sub.name,
+                  href: sub.href,
+                  oncreate: m.route.link
+                }, sub.name)
               }))
             ])
           } else {
-            return m('li', { class: realClass }, m('a', { id: `path#${idx}`, class: 'nav-link', href: `#!/${menu.path}` }, menu.name))
+            return m('li', { class: realClass }, m(`a.nav-link`, {
+              href: '/' + menu.path,
+              oncreate: m.route.link,
+              onclick: () => checkCanLeave()
+            }, menu.name))
           }
-        }))
+        })),
+
+        // Logout
+        AuthService.token ?
+          m('.dropdown.dropleft#user_dropdown', [
+            m('button.btn.btn-link.btn-sm.text-white.dropdown-toggle', {
+              type: 'button',
+              id: 'userMenu',
+              'data-toggle': 'dropdown',
+            }, `${AuthService.login} (${this.loginExpire_})`),
+            m('ul.dropdown-menu', { 'aria-labelledby': 'userMenu' }, [
+              m('li', [
+                m('a.dropdown-item', {
+                  onclick: () => {
+                    AuthService.extendSession().then(() => { this.loginExpire_ = AuthService.time_to_expire; m.redraw() })
+                  },
+                  style: 'cursor: pointer'
+                }, 'Продлить сессию'),
+                m('a.dropdown-item', {
+                  href: '/login',
+                  oncreate: m.route.link,
+                  onclick: () => { AuthService.logout() }
+                }, 'Выйти')
+              ]) // li
+            ]) // dropdown-menu
+          ])
+        : m('')
       )
-    ])
+    ]) // navbar
   }
 }

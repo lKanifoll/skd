@@ -8,14 +8,17 @@ const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
 const path = require('path')
+const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.SCHEDULE')
 const db = redis.createClient(config.redis_main)
 
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
-// Sanely close redis connection
+// Sanely close redis connections
 process.on('SkdClose', () => {
   db.quit()
 })
@@ -48,6 +51,20 @@ class ScheduleModel {
   static get TYPE() { return 'schedules' }
 
   /**
+   * Models list key in db
+   * @type {string}
+   */
+  static get LIST_KEY() { return 'schedules_all' }
+
+  /**
+   * Get all schedules UUIDs
+   * @return {Promise<string[]>} - schedules UUIDs list
+   */
+  static readAllIds() {
+    return Util.readModelList(db, 'schedules_all')
+  }
+
+  /**
    * Read all schedules from database
    * @return {Promise<ScheduleModel[]>} promise with array of all existing schedules
    */
@@ -64,6 +81,16 @@ class ScheduleModel {
   }
 
   /**
+   * Read list of schedules
+   * @param  {string[]} schedules - schedules UUIDs list
+   * @return {Promise<ScheduleModel[]>}       promise with read models array
+   */
+  static async readList(schedules) {
+    const models = await Promise.all(schedules.map(uuid => ScheduleModel.findById(uuid)))
+    return models.filter(schedule => schedule !== null)
+  }
+
+  /**
    * Find schedule in db by UUID
    * @param  {string} uuid
    * @return {Promise<ScheduleModel|null>}      promise with found schedule or null
@@ -76,22 +103,30 @@ class ScheduleModel {
       name: '',
       start_year: 2019,
       calendars: [],
-      intervals: []
+      access_intervals: {}
     }
 
-    multi.hmget(`schedule:data:${uuid}`, 'name', 'start_year', (err, res) => {
+    multi.hmget(`schedule:data:${uuid}`, 'name', 'start_year', 'rev_id', (err, res) => {
       if (err) { log.error(`Error getting schedule ${uuid} name: ${err}`) }
       else {
         data.name = res[0]
         data.start_year = parseInt(res[1])
+        data.rev_id = res[2]
       }
     })
-    multi.lrange(`schedule:int:${uuid}`, 0, -1, (err, res) => {
-      if (err) { log.error(`Error getting schedule ${uuid} time intervals: ${err}`) }
-      else {
-        data.intervals = res
-      }
-    })
+
+    for (let i = 0; i < 4; ++i) {
+      multi.lrange(`schedule:int:${i}:${uuid}`, 0, -1, (err, res) => {
+        if (err) { log.error(`Error getting schedule ${uuid} time intervals: ${err}`) }
+        else {
+          const tmp = []
+          for (let j = 0; j < res.length; j += 2) {
+            tmp.push({ from: res[j], to: res[j+1] })
+          }
+          data.access_intervals[i.toString()] = tmp
+        }
+      })
+    }
 
     const schedule = await new Promise((resolve, reject) => {
       multi.exec((err, results) => {
@@ -149,15 +184,6 @@ class ScheduleModel {
      * @type {object}
      */
     this.data_ = data
-
-    if (data.intervals.length && typeof data.intervals[0] === 'object') {
-      const newIntervals = []
-      data.intervals.forEach(interval => {
-        newIntervals.push(interval.from)
-        newIntervals.push(interval.to)
-      })
-      this.data_.intervals = newIntervals
-    }
   }
 
   /**
@@ -173,7 +199,7 @@ class ScheduleModel {
   get calendars() { return this.data_.calendars }
 
   /** @type {obejct[]} */
-  get intervals() { return this.data_.intervals }
+  get access_intervals() { return this.data_.access_intervals }
 
   /** @type {string} */
   set name(value) { this.data_.name = value }
@@ -182,58 +208,24 @@ class ScheduleModel {
   set calendars(value) { this.data_.calendars = value }
 
   /** @type {obejct[]} */
-  set intervals(value) { this.data_.intervals = value }
+  set access_intervals(value) { this.data_.access_intervals = value }
 
   /** @type {number} */
   set start_year(value) { this.data_.start_year = value }
 
+  /** @type {number|string|undefined} */
+  get rev_id() { return this.data_.rev_id }
+
   /**
-   * Record schedule data to db. Uses precreated multi if specified
-   * @param  {object} [multi] - redis multi object to write to db
-   * @return {Promise}       empty promise
+   * Set data replication revision
+   * @param {number|string} revision - schedule revision
+   * @returns {Promise} empty promise on success
    */
-  record(multi) {
-    if (!multi) { multi = db.multi() }
-
-    // Write UUID, name and start year
-    multi.hmset(`schedule:data:${this.uuid}`, { uuid: this.uuid, name: this.name, start_year: this.calendars[0].year }, err => {
-      if (err) { log.error(`Error recording schedule ${this.uuid} UUID and name: ${err}`) }
-    })
-
-    // Wrtite time intervals
-    multi.del(`schedule:int:${this.uuid}`, err => {
-      if (err) { log.error(`Error deleting schedule ${this.uuid} intervals: ${err}`) }
-    })
-    this.data_.intervals.forEach(interval => {
-      multi.rpush(`schedule:int:${this.uuid}`, interval, err => {
-        if (err) { log.error(`Error recording schedule ${this.uuid} intervals: ${err}`) }
-      })
-    })
-
-    // Write work/holiday calendars
-    this.calendars.forEach(calendar => {
-      multi.del(`schedule:calendar:${calendar.year}:${this.uuid}`, err => {
-        if (err) { log.error(`Error deleting schedule ${this.uuid} calendar: ${err}`) }
-      })
-      multi.hmset(`schedule:calendar:${calendar.year}:${this.uuid}`, calendar.calendar, err => {
-        if (err) { log.error(`Error recording schedule ${this.uuid} calendar ${calendar.year}: ${err}`) }
-      })
-    })
-
-    // Execute
+  setRevision(revision) {
     return new Promise((resolve, reject) => {
-      multi.exec((err, results) => {
-        if (err) {
-          reject(new Error(`Error writing schedule ${this.uuid} to redis: ${err}`))
-        } else {
-          for (let res of results) {
-            if (res instanceof redis.RedisError) {
-              reject(new Error(`Error writing schedule ${this.uuid} to redis: ${res}`))
-              return
-            }
-          }
-          resolve()
-        }
+      db.hset('schedule:data:' + this.uuid, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to schedule ${this.uuid}: ${err.message}`)) }
+        resolve()
       })
     })
   }
@@ -242,27 +234,23 @@ class ScheduleModel {
    * Create new schedule in db. If schedule already exists, returns 409 error
    * @return {Promise} empty promise
    */
-  async create() {
-    await new Promise((resolve, reject) => {
-      db.exists(`schedule:data:${this.uuid}`, (err, res) => {
-        if (err) {
-          reject(new Error(`Error checking schedule ${uuid} for existance: ${err}`))
-        } else {
-          if (res === 1) {
-            reject(new RequestError(409, `Schedule ${uuid} already exists`))
-          } else {
-            resolve()
-          }
-        }
-      })
-    })
+  create() {
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('schedule/create.lua')
+      if (sha) {
+        const dataStr = JSON.stringify(this.data_)
+        db.evalsha(sha, 1, this.uuid, dataStr, (err, res) => {
+          if (err) { reject(new Error(`Error creating schedule ${this.uuid}: ${err}`)); return }
+          if (!res) { reject(new RequestError(409, `Schedule ${this.uuid} already exists`)); return }
 
-    // Add to staff list
-    const multi = db.multi()
-    multi.rpush('schedules_all', this.uuid, err => {
-      if (err) { log.error(`Error adding schedule ${this.uuid} to schedules list: ${err}`) }
+          replicator.replicate('schedule/create.lua', [this.uuid], [dataStr])
+            .catch(err => log.error(`Error replicating 'schedule/create.lua': ${err.message}`))
+          resolve()
+        })
+      } else {
+        reject(new Error(`'schedule/create.lua' sha1 was not found`))
+      }
     })
-    return this.record(multi)
   }
 
   /**
@@ -270,38 +258,22 @@ class ScheduleModel {
    * @return {Promise} empty promise
    */
   delete() {
-    const multi = db.multi()
-    multi.lrem('schedules_all', 1, this.uuid, err => {
-      if (err) { log.error(`Error removing schedule ${this.uuid} from schedules list: ${err}`) }
-    })
-
-    multi.del(`schedule:data:${this.uuid}`, err => {
-      if (err) { log.error(`Error removing schedule ${this.uuid} hash: ${err}`) }
-    })
-    multi.del(`schedule:int:${this.uuid}`, err => {
-      if (err) { log.error(`Error deleting schedule ${this.uuid} intervals: ${err}`) }
-    })
-
-    this.calendars.forEach(calendar => {
-      multi.del(`schedule:calendar:${calendar.year}:${this.uuid}`, err => {
-        if (err) { log.error(`Error deleting schedule ${this.uuid} calendar ${calendar.year}: ${err}`) }
-      })
-    })
-
     return new Promise((resolve, reject) => {
-      multi.exec((err, results) => {
-        if (err) { reject(new Error(`Error deleting schedule ${this.uuid}: ${err}`)) }
-        else {
-          for (let res of results) {
-            if (res instanceof redis.RedisError) {
-              reject(new Error(`Error deleting schedule ${this.uuid}: ${res}`))
-              return
-            }
-
+      const sha = LuaLoader.getScriptSha('schedule/delete.lua')
+      if (sha) {
+        db.evalsha(sha, 1, this.uuid, (err, res) => {
+          if (err) { reject(new Error(`Error deleting schedule ${this.uuid}: ${err}`)); return }
+          if (res) {
+            replicator.replicate('schedule/delete.lua', [this.uuid])
+              .catch(err => log.error(`Error replicating 'schedule/delete.lua': ${err.message}`))
             resolve()
+          } else {
+            reject(new RequestError(404, `Schedule ${this.uuid} does not exist exists`))
           }
-        }
-      })
+        })
+      } else {
+        reject(new Error(`'schedule/delete.lua' sha1 was not found`))
+      }
     })
   }
 
@@ -311,23 +283,29 @@ class ScheduleModel {
    * @return {Promise}      empty promise
    */
   update(data) {
-    const multi = db.multi()
-
+    const oldStartYear = this.data_.start_year
     this.name = data.name
-    this.intervals = []
-    data.intervals.forEach(interval => {
-      this.intervals.push(interval.from, interval.to)
-    })
-
-    this.calendars.forEach(calendar => {
-      multi.del(`schedule:calendar:${calendar.year}:${this.uuid}`, err => {
-        if (err) { log.error(`Error deleting schedule ${this.uuid} calendar ${calendar.year}: ${err}`) }
-      })
-    })
+    this.access_intervals = data.access_intervals
     this.start_year = data.calendars[0].year
     this.calendars = data.calendars
+    this.data_.rev_id = parseInt(this.data_.rev_id, 10) + 1
 
-    return this.record(multi)
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('schedule/update.lua')
+      if (sha) {
+        const dataStr = JSON.stringify(this.data_)
+        db.evalsha(sha, 1, this.uuid, dataStr, oldStartYear, (err, res) => {
+          if (err) { reject(new Error(`Error updating schedule ${this.uuid}: ${err}`)); return }
+          if (!res) { reject(new RequestError(404, `Schdeule ${this.uuid} does not exist`)); return }
+
+          replicator.replicate('schedule/update.lua', [this.uuid], [dataStr, oldStartYear])
+            .catch(err => log.error(`Error replicating 'schedule/update.lua': ${err.message}`))
+          resolve()
+        })
+      } else {
+        reject(new Error(`'schedule/update.lua' sha1 was not found`))
+      }
+    })
   }
 
   /**
@@ -339,14 +317,7 @@ class ScheduleModel {
       uuid: this.data_.uuid,
       name: this.data_.name,
       calendars: this.data_.calendars,
-      intervals: []
-    }
-
-    for (let i = 0; i < this.data_.intervals.length; i += 2) {
-      ret.intervals.push({
-        from: this.data_.intervals[i],
-        to: this.data_.intervals[i+1]
-      })
+      access_intervals: this.data_.access_intervals
     }
 
     return ret

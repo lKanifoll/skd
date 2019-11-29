@@ -1,4 +1,6 @@
 get:
+  tags:
+    - devices
   description: Returns list of devices
   parameters: []
   responses:

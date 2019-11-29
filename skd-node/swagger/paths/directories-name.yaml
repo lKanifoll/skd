@@ -1,0 +1,85 @@
+get:
+  tags:
+    - directories
+  description: Get specified directory by name
+  parameters:
+  - name: name
+    in: path
+    required: true
+    type: string
+  responses:
+    200:
+      description: Successfully got directory with specified name
+      schema:
+        $ref: '../definitions/directory.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified directory does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
+put:
+  tags:
+    - directories
+  description: Update specified directory data
+  parameters:
+  - name: name
+    in: path
+    required: true
+    type: string
+  - name: directory
+    in: body
+    required: true
+    schema:
+      $ref: '../definitions/directory.yaml'
+  responses:
+    200:
+      description: Successfully updated directory with specified name
+      schema:
+        $ref: '../definitions/directory.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified directory does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
+delete:
+  tags:
+    - directories
+  description: Delete specified directory data
+  parameters:
+  - name: name
+    in: path
+    required: true
+    type: string
+  responses:
+    200:
+      description: Successfully deleted directory
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified directory does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'

@@ -1,0 +1,76 @@
+'use strict'
+import m from 'mithril'
+import Navigation from '../components/navigation'
+import ControllerInfo from '../components/controller/controller-info'
+import SideMenu from '../components/side-menu'
+import ControllerNetwork from '../components/controller/controller-network'
+import ControllerDateTime from '../components/controller/controller-date-time'
+import DeviceSearch from '../components/device/device-search'
+import ControllerFirmwareUpdate from '../components/controller/controller-firmware-update'
+import ControllerOsdpUpdate from '../components/controller/controller-osdp-update'
+import ControllerCertificate from '../components/controller/controller-certificate'
+import ControllerSystemLog from '../components/controller/controller-system-log'
+import ControllerOsdp from '../components/controller/controller-osdp'
+
+const menus = [
+  { path: 'info', name: 'О системе' },
+  { path: 'network', name: 'Сеть' },
+  { path: 'date_time', name: 'Дата/Время' },
+  { path: 'device_search', name: 'Поиск устройств' },
+  { path: 'firmware_update', name: 'Обновление' },
+  { path: 'certificate', name: 'SSL сертификаты' },
+  { path: 'log', name: 'Системный журнал' },
+  { path: 'osdp', name: 'Настройки OSDP' }
+]
+
+export default class ControllerConfigView {
+  view() {
+    let submenu
+    let path
+    switch (m.route.param('submenu')) {
+      case 'network':
+        submenu = m(ControllerNetwork)
+        path = 'network'
+        break
+      case 'date_time':
+        submenu = m(ControllerDateTime)
+        path = 'date_time'
+        break
+      case 'device_search':
+        submenu = m(DeviceSearch)
+        path = 'device_search'
+        break
+      case 'firmware_update':
+        submenu = m('div', m(ControllerFirmwareUpdate), m('br'), m(ControllerOsdpUpdate))
+        path = 'firmware_update'
+        break
+      case 'certificate':
+        submenu = m(ControllerCertificate)
+        path = 'certificate'
+        break
+      case 'log':
+        submenu = m(ControllerSystemLog)
+        path = 'log'
+        break
+      case 'osdp':
+        submenu = m('.container', m(ControllerOsdp))
+        path = 'osdp'
+        break
+      default: submenu = m(ControllerInfo); path = 'info'
+    }
+
+    return m('admin_view', [
+      m(Navigation, { path: 'controller' }),
+      m('.container-fluid', [
+        m('.row', [
+          m('.col-md-2.mb-2', m(SideMenu, { path: path, base_path: '/controller', menus })),
+          m('.col-md-10', [
+            m('br'),
+            submenu
+          ])
+        ])
+      ]),
+      m('br')
+    ])
+  }
+}

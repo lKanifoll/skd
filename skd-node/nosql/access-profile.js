@@ -12,6 +12,8 @@ const path = require('path')
 const uuid = require('uuid/v1')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_PROFILE')
 const db = redis.createClient(config.redis_main)
@@ -44,6 +46,20 @@ class AccessProfileModel {
    static get TYPE() { return 'access_profiles' }
 
    /**
+    * Model list key in db
+    * @type {string}
+    */
+   static get LIST_KEY() { return 'access_profiles_all' }
+
+   /**
+    * Get all access profiles UUIDs
+    * @return {Promise<string[]>} - access profiles UUIDs list
+    */
+   static readAllIds() {
+     return Util.readModelList(db, 'access_profiles_all')
+   }
+
+   /**
     * Read all access profiles from redis
     * @return {Promise<AccessProfileModel[]>} promise with array of model instances or error
     */
@@ -55,12 +71,24 @@ class AccessProfileModel {
    }
 
    /**
+    * Read list of access profiles
+    * @param  {string[]} profiles - access profiles UUIDs list
+    * @return {Promise<AccessProfileModel[]>}       promise with read models array
+    */
+   static async readList(profiles) {
+     const models = await Util.readModels(db, profiles.map(uuid => `access_profile:${uuid}`), AccessProfileModel, 'access profile')
+     await Promise.all(models.map(profile => profile.readAccessPoints()))
+     return models
+   }
+
+   /**
     * Read access point with specified UUID
     * @param  {string} uuid
     * @return {Promise<AccessProfileModel|null>}      promise with access point model instance or null
     */
    static async findById(uuid) {
      const profile = await Util.readModel(db, `access_profile:${uuid}`, AccessProfileModel, 'access_profile')
+     if (!profile) { return null }
      await profile.readAccessPoints()
      return profile
    }
@@ -123,6 +151,22 @@ class AccessProfileModel {
   get name() { return this.data_.name }
   /** @type {object[]} */
   get access_points() { return this.access_points_ }
+  /** @type {number|string|undefined} */
+  get rev_id() { return this.data_.rev_id }
+
+  /**
+   * Set data replication revision
+   * @param {number|string} revision - access profile revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('access_profile:' + this.uuid, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to access profile ${this.uuid}: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
 
   /**
    * Create new access profile in data base. Returnes RequestError instance
@@ -130,65 +174,26 @@ class AccessProfileModel {
    * @return {Promise} empty promise or RequestError
    * @see RequestError
    */
-  async create() {
-    await new Promise((resolve, reject) => {
-      db.exists(`access_profile:${this.uuid}`, (err, res) => {
-        if (err) {
-          reject(new Error(`Error checking access profile ${this.uuid} for existance ${err}`))
-        } else {
-          if (res === 0) {
+  create() {
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('access-profile/create.lua')
+      if (sha) {
+        const dataStr = JSON.stringify(this.data_), pointsStr = JSON.stringify(this.access_points_)
+        db.evalsha(sha, 1, this.uuid, dataStr, pointsStr, (err, res) => {
+          if (err) { reject(new Error(`Error creating access profile ${this.uuid}: ${err}`)); return }
+          if (!res) { reject(new RequestError(409, `Access profile ${this.uuid} already exists`)); return }
+
+          if (res === 'ok') {
+            replicator.replicate('access-profile/create.lua', [this.uuid], [dataStr, pointsStr])
+              .catch(err => log.error(`Error replicating ${this.uuid} with 'access-profile/create.lua': ${err.message}`))
             resolve()
           } else {
-            reject(new RequestError(409, `Access profile ${this.uuid} already exists`))
+            reject(new RequestError(400, res[1]))
           }
-        }
-      })
-    })
-
-    // Add to staff list
-    const multi = db.multi()
-    multi.rpush('access_profiles_all', this.uuid, err => {
-      if (err) { log.error(`Error adding access_profile ${this.uuid} to list: ${err}`) }
-    })
-    return this.record(multi)
-  }
-
-  /**
-   * Record access profile data to data base
-   * @param {Obejct} [multi] - redis multi object
-   * @return {Promise} empty promise or error
-   */
-  record(multi) {
-    if (!multi) { multi = db.multi() }
-
-    return new Promise((resolve, reject) => {
-      multi.hmset(`access_profile:${this.uuid}`, this.data_, err => {
-        if (err) { log.error(`Error recording access profile ${this.uuid}: ${err}`) }
-      })
-      multi.del(`access_profile_points:${this.uuid}`, err => {
-        if (err) { log.error(`Error deleting profile ${this.uuid} access points: ${err}`) }
-      })
-
-      if (Object.keys(this.access_points_).length) {
-        multi.hmset(`access_profile_points:${this.uuid}`, this.access_points_, err => {
-          if (err) { log.error(`Error recording access profile ${this.uuid} access points (${JSON.stringify(this.access_points)}): ${err}`) }
         })
+      } else {
+        reject(new Error(`'access-profile/create.lua' sha1 was not found`))
       }
-
-      multi.exec((err, result) => {
-        if (err) {
-          reject(new Error(`Error recording access profile ${this.uuid} data: ${err}`))
-        } else {
-          for (let res of result) {
-            if (res instanceof redis.RedisError) {
-              reject(new Error(`Error recording access profile ${this.uuid} data: ${res}`))
-              return
-            }
-            resolve()
-          }
-        }
-      })
-
     })
   }
 
@@ -198,10 +203,31 @@ class AccessProfileModel {
    * @return {Promise}         empty promise or error
    */
   update(profile) {
+    profile.rev_id = parseInt(this.data_.rev_id, 10) + 1
     const update = new AccessProfileModel(profile)
     this.data_ = update.data_
     this.access_points_ = update.access_points
-    return this.record()
+
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('access-profile/update.lua')
+      if (sha) {
+        const dataStr = JSON.stringify(this.data_), pointsStr = JSON.stringify(this.access_points_)
+        db.evalsha(sha, 1, this.uuid, dataStr, pointsStr, (err, res) => {
+          if (err) { reject(new Error(`Error updating access profile ${this.uuid}: ${err}`)); return }
+          if (!res) { reject(new RequestError(404, `Access profile ${this.uuid} does not exist`)); return }
+
+          if (res === 'ok') {
+            replicator.replicate('access-profile/update.lua', [this.uuid], [dataStr, pointsStr])
+              .catch(err => log.error(`Error replicating ${this.uuid} with 'access-profile/update.lua': ${err.message}`))
+            resolve()
+          } else {
+            reject(new RequestError(400, res[1]))
+          }
+        })
+      } else {
+        reject(new Error(`'access-profile/update.lua' sha1 was not found`))
+      }
+    })
   }
 
   /**
@@ -210,29 +236,21 @@ class AccessProfileModel {
    */
   delete() {
     return new Promise((resolve, reject) => {
-      const multi = db.multi()
-      multi.lrem('access_profiles_all', 1, this.uuid, err => {
-        if (err) { log.error(`Error deleting access profile ${this.uuid} from list: ${err}`) }
-      })
-      multi.del(`access_profile:${this.uuid}`, err => {
-        if (err) { log.error(`Error deleting access profile ${this.uuid} hash: ${err}`) }
-      })
-      multi.del(`access_profile_points:${this.uuid}`, err => {
-        if (err) { log.error(`Error deleting access profile ${this.uuid} points (${JSON.stringify(this.access_points)}): ${err}`)}
-      })
-      multi.exec((err, result) => {
-        if (err) {
-          reject(new Error(`Error deleting access profile ${this.uuid}: ${err}`))
-        } else {
-          for (let res of result) {
-            if (res instanceof redis.RedisError) {
-              reject(new Error(`Error deleting access profile ${this.uuid}: ${res}`))
-              return
-            }
+      const sha = LuaLoader.getScriptSha('access-profile/delete.lua')
+      if (sha) {
+        db.evalsha(sha, 1, this.uuid, (err, res) => {
+          if (err) { reject(new Error(`Error deleting access profile ${this.uuid}: ${err}`)); return }
+          if (res) {
+            replicator.replicate('access-profile/delete.lua', [this.uuid], [])
+              .catch(err => log.error(`Error replicating ${this.uuid} with 'access-profile/delete.lua': ${err.message}`))
             resolve()
+          } else {
+            reject(new RequestError(404, `Access profile ${this.uuid} does not exist exists`))
           }
-        }
-      })
+        })
+      } else {
+        reject(new Error(`'access-profile/delete.lua' sha1 was not found`))
+      }
     })
   }
 
@@ -249,6 +267,8 @@ class AccessProfileModel {
     Object.keys(this.access_points).forEach(key => {
       ret.access_points.push({ uuid: key, schedule_uuid: this.access_points[key] })
     })
+
+    delete ret.rev_id
     return ret
   }
 

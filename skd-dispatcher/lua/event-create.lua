@@ -1,0 +1,36 @@
+--------------------------------------------------------------------------------
+-- CREATE EVENT LUA REDIS EXTENSION                                           --
+--------------------------------------------------------------------------------
+-- Checks event for existance and if it does not exist - creates new
+-- KEYS[1] - event UUID
+-- ARGV[1] - event type
+-- ARGV[2] - event data as JSON string
+-- ARGV[3] - replace existing event flag ('r' to replace)
+-- Returns nil if event already exists, 'ok' if operation succeeded
+--------------------------------------------------------------------------------
+
+local uuid = KEYS[1]
+local type = ARGV[1]
+local replace = ARGV[3] == 'r'
+local key = type..'_event:'..uuid
+
+redis.call('select', 2)
+if redis.call('exists', key) == 1 then
+  if replace then
+    redis.call('del', key)
+  else
+    return nil
+  end
+end
+
+local params = cjson.decode(ARGV[2])
+
+local args = {}
+for k, v in pairs(params) do
+  table.insert(args, k)
+  table.insert(args, v)
+end
+redis.call('hmset', key, unpack(args))
+redis.call('zadd', type, params.timestamp, uuid)
+
+return 'ok'

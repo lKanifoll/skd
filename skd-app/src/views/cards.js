@@ -1,20 +1,59 @@
 'use strict'
 import m from 'mithril'
-import CardList from '../components/card-list'
-import CardForm from '../components/card-add'
+import SideMenu from '../components/side-menu'
+import CardList from '../components/card/card-list'
+import CardForm from '../components/card/card-add'
+import CardExport from '../components/card/card-export'
+import CardImport from '../components/card/card-import'
 import Navigation from '../components/navigation'
 
-export default {
-  view: () => {
-    return m('cards_view', [
-      m(Navigation, { path: 'card' }),
-      m('br'),
-      m('div', { class: 'container' }, [
-        m('div', { class: 'row' }, [
-          m('div', { class: 'col' }, m(CardList)),
-          m('div', { class: 'col' }, m(CardForm))
+const menus = [
+  { path: 'list', name: 'Поиск' },
+  { path: 'add', name: 'Добавление' },
+  { path: 'export', name: 'Экспорт' },
+  { path: 'import', name: 'Импорт' }
+]
+
+export default class CardsView {
+  view() {
+    let submenu
+    let path
+    switch (m.route.param('submenu')) {
+      case 'list':
+        submenu = m('.container-fluid', m(CardList))
+        path = 'list'
+        break
+      case 'search':
+        submenu = m('.container-fluid', m(CardForm))
+        path = 'search'
+        break
+      case 'add':
+        submenu = m('.container-fluid', m(CardForm))
+        path = 'add'
+        break
+      case 'export':
+        submenu = m('.container-fluid', m(CardExport))
+        path = 'export'
+        break
+      case 'import':
+        submenu = m('.container-fluid', m(CardImport))
+        path = 'import'
+        break
+      default: submenu = m('.container-fluid', m(CardList)); path = 'list'
+    }
+
+    return m('admin_view', [
+      m(Navigation, { path: 'cards' }),
+      m('.container-fluid', [
+        m('.row', [
+          m('.col-md-2.mb-2', m(SideMenu, { path: path, base_path: '/cards', menus })),
+          m('.col-md-10', [
+            m('br'),
+            submenu
+          ])
         ])
-      ])
+      ]),
+      m('br')
     ])
   }
 }

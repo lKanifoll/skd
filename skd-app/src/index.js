@@ -1,39 +1,56 @@
 'use strict'
 import m from 'mithril'
+
 import 'bootstrap'
 import '../scss/custom.scss'
+
+import '@fortawesome/fontawesome-free/scss/fontawesome.scss'
+import '@fortawesome/fontawesome-free/scss/solid.scss'
+import '@fortawesome/fontawesome-free/scss/regular.scss'
+import '@fortawesome/fontawesome-free/scss/brands.scss'
+
+import LoginView from './views/login'
 import CardsView from './views/cards'
 import CardView from './views/card'
 import StaffView from './views/staff'
 import EmployeeView from './views/employee'
-import StaffAddView from './views/staff-add'
-import DevicesView from './views/devices'
 import AccessPointsView from './views/access-points'
-import AccessPointsAddView from './views/access-points-add'
-import AccessProfilesView from './views/access-profiles'
-import AccessProfilesCreateView from './views/access-profiles-create'
-import AccessProfileEditView from './views/access-profile-edit'
 import TerritoriesView from './views/territories'
 import JournalView from './views/journal'
 import SchedulesView from './views/schedules'
 import SchedulesCreateView from './views/schedules-create'
 import ScheduleView from './views/schedule'
+import AdminView from './views/admin'
+import ControllerView from './views/controller'
+import SkdView from './views/skd'
+import HomePageView from './views/home-page'
+import ShareVpnView from './views/share-vpn'
+import ReportsView from './views/reports'
 
-m.route(document.body, '/cards', {
+m.route(document.body, '/', {
+  '/': HomePageView,
+  '/login': LoginView,
   '/cards': CardsView,
-  '/cards/:code': CardView,
+  '/cards/:submenu': CardsView,
+  '/card/:code': CardView,
   '/staff': StaffView,
-  '/staff/add': StaffAddView,
-  '/staff/:uuid': EmployeeView,
-  '/devices': DevicesView,
+  '/staff/:submenu': StaffView,
+  '/employee/add': EmployeeView,
+  '/employee/:uuid': EmployeeView,
   '/access_points': AccessPointsView,
-  '/access_points/add': AccessPointsAddView,
-  '/access_profiles/create': AccessProfilesCreateView,
-  '/access_profiles/:uuid': AccessProfileEditView,
-  '/access_profiles': AccessProfilesView,
   '/territories': TerritoriesView,
   '/journal': JournalView,
   '/schedules': SchedulesView,
   '/schedules/create': SchedulesCreateView,
-  '/schedules/:uuid': ScheduleView
+  '/schedules/:uuid': ScheduleView,
+  '/controller': ControllerView,
+  '/controller/:submenu': ControllerView,
+  '/skd': SkdView,
+  '/skd/:submenu': SkdView,
+  '/admin': AdminView,
+  '/admin/:submenu': AdminView,
+  '/admin/schedules/:uuid': AdminView,
+  '/share_vpn/:connection_string': ShareVpnView,
+  '/reports': ReportsView,
+  '/reports/:submenu': ReportsView
 })

@@ -18,11 +18,14 @@ properties:
   name:
     type: string
     minLength: 1
-  type:
+  vendor:
     type: string
     minLength: 1
   access_point:
     type: string
+  baudrate:
+    type: integer
+    enum: [9600, 19200, 38400, 57600, 115200]
   subdevices:
     type: array
     items:
@@ -35,7 +38,7 @@ properties:
       properties:
         type:
           type: string
-          description: Event type
+          description: Subdevice type
           minLength: 1
         name:
           type: string
@@ -46,6 +49,6 @@ properties:
           description: Subdevice address inside host device
         access_point:
           type: string
-          minLength: 36
-          maxLength: 36
           description: UUID of access point to which this subdevice attached
+        error_status:
+          type: string

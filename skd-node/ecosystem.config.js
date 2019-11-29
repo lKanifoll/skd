@@ -7,6 +7,7 @@ module.exports = {
     instances: 1,
     autorestart: true,
     watch: true,
+    ignore_watch: ['swagger/*', 'firmware.update', 'images/*'],
     env: {
       NODE_ENV: 'development'
     },

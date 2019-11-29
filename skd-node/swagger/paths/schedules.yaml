@@ -1,4 +1,6 @@
 get:
+  tags:
+    - schedules
   description: Returns all existing schedules
   parameters: []
   responses:
@@ -7,20 +9,22 @@ get:
       schema:
         type: array
         items:
-          $ref: '../definitions/schedule.yaml'
+          $ref: '../definitions/schedule.yaml#/schedule'
     500:
       description: Something went wrong. It seems there is a bug on server
       schema:
         $ref: '../definitions/status.yaml'
 
 post:
+  tags:
+    - schedules
   description: Creates new schedule on server
   parameters:
   - name: schedule
     in: body
     required: true
     schema:
-      $ref: '../definitions/schedule.yaml'
+      $ref: '../definitions/schedule.yaml#/schedule'
   responses:
     200:
       description: Successfully created new schedule

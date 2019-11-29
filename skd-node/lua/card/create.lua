@@ -1,12 +1,31 @@
+--------------------------------------------------------------------------------
+-- CREATE CARD LUA REDIS EXTENSION                                            --
+--------------------------------------------------------------------------------
+-- Checks card for existance and if it does not exist - creates new
+-- Expects card code as string in KEYS[1] and card data as JSON
+-- string in ARGV[1]
+-- Returns nil if card already exists, 'ok' on success
+--------------------------------------------------------------------------------
+
 local code = KEYS[1]
 local cardKey = 'card:'..code
+
+redis.call('select', 0)
+
 if redis.call('exists', cardKey) == 1 then return nil end
 
-local args = {}
 local params = cjson.decode(ARGV[1])
+
+params.user_uuid = ''
+if params.disposable then params.disposable = '1' else params.disposable = '' end
+
+params.rev_id = 0
+local args = {}
 for k,v in pairs(params) do
   table.insert(args, k)
   table.insert(args, v)
 end
 redis.call('rpush', 'cards_all', code)
-return redis.call('hmset', cardKey, unpack(args))
+redis.call('hmset', cardKey, unpack(args))
+
+return 'ok'

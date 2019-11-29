@@ -1,0 +1,97 @@
+'use strict'
+import m from 'mithril'
+import { DateTime } from 'luxon'
+
+const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+
+export default class DateTimePicker {
+  constructor(vnode) {
+    this.dt_ = vnode.attrs.date_time || DateTime.local()
+    this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
+  }
+
+  oncreate(vnode) {
+    this.dt_ = vnode.attrs.date_time || DateTime.local()
+    this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
+  }
+
+  onupdate(vnode) {
+    if (!this.dt_.equals(vnode.attrs.date_time)) {
+      this.dt_ = vnode.attrs.date_time
+    }
+  }
+
+  set date_time(dt) {
+    this.dt_ = dt
+  }
+
+  onToday() {
+    const now = DateTime.local()
+    this.dt_ = this.dt_.set({ year: now.year, month: now.month, day: now.day })
+    this.onSelected_(this.dt_)
+  }
+
+  view() {
+    let cursor = DateTime.local(this.dt_.year, this.dt_.month).startOf('week')
+    const stop = this.dt_.endOf('month').endOf('week')
+    const rows = []
+    while (cursor <= stop) {
+      const week = []
+      for (let i = 1; i <= 7; ++i) {
+        week.push(m('td.text-center', {
+          timestamp: cursor.toMillis(),
+          style: 'cursor: pointer',
+          key: `${cursor.toMillis()}`,
+          scope: 'row',
+          class: (cursor.month === this.dt_.month ? 'font-weight-bold' : '') +
+                 (cursor.weekday === 6 || cursor.weekday === 7 ? ' text-danger' : '') +
+                 (cursor.day === this.dt_.day && cursor.month === this.dt_.month && cursor.year === this.dt_.year ? ' bg-dark rounded-circle text-white' : '') +
+                 (cursor.equals(DateTime.local().startOf('day')) ? ' bg-primary rounded-circle text-white' : ''),
+          onclick: event => {
+            this.dt_ = DateTime.fromMillis(parseInt(event.target.getAttribute('timestamp'), 10))
+            this.onSelected_(this.dt_)
+          }
+        }, cursor.day))
+        cursor = cursor.plus({ days: 1 })
+      }
+      rows.push(week)
+    }
+
+    return m('date_picker', [
+      m('.card.border-0.rounded-0', {
+        onwheel: event => {
+          if (event.deltaY > 0 ) {
+            this.dt_ = this.dt_.plus({ days: 1 })
+          } else {
+            this.dt_ = this.dt_.minus({ days: 1 })
+          }
+          event.preventDefault()
+          event.stopPropagation()
+          this.onSelected_(this.dt_)
+        }
+      }, [
+        m('.card-header.rounded-0.border-0.text-center.bg-dark.text-white.d-flex.justify-content-between.align-items-center', [
+          m('button.btn.btn-dark', { type: 'button', onclick: () => {
+            this.dt_ = this.dt_.minus({ months: 1 })
+            this.onSelected_(this.dt_)
+          } }, m('i.fa.fa-caret-left')),
+          m('h5', this.dt_.toLocaleString({ month: 'long' }), ` ${this.dt_.year}`),
+          m('button.btn.btn-dark', { type: 'button', onclick: () => {
+            this.dt_ = this.dt_.plus({ months: 1 })
+            this.onSelected_(this.dt_)
+          } }, m('i.fa.fa-caret-right')),
+        ]),
+        m('.card-body', [
+          m('table.table.table-borderless', [
+            m('thead', m('tr', days.map(day => m('th', day)))),
+            m('tbody', rows.map(row => m('tr', row)))
+          ])
+        ]) // card-body
+      ]), // card
+      m('button.btn.btn-block.btn-outline-dark', {
+        type: 'button',
+        onclick: () => this.onToday()
+      }, 'Сегодня')
+    ])
+  }
+}

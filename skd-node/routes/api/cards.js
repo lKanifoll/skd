@@ -3,13 +3,12 @@ const intel = require('intel')
 const path = require('path')
 const CardModel = require(path.join(__dirname, '../../nosql/card'))
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
-const TokenModel = require(path.join(__dirname, '../../nosql/access-token'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
 const router = express.Router()
 
-const sendAuditEvent = (reason, card) => {
+const sendAuditEvent = (reason, card, user) => {
   let name = `карта #${card.code}`
   if (card.comment) { name = `${name} "${card.comment}"` }
   EventSender.sendEvent({
@@ -17,51 +16,60 @@ const sendAuditEvent = (reason, card) => {
     object_type: CardModel.TYPE,
     object_id: card.code,
     object_name: name,
-    author_id: 'admin',
-    author_name: 'admin'
-  })
-}
-
-async function updateCardUser(code, userUuid, log) {
-  if (!userUuid) { return null }
-
-  const user = await StaffModel.findById(userUuid)
-  if (!user) {
-    log.warn(`Token without user ${userUuid}!`)
-    return null
-  }
-
-  const cards = user.token.cards.filter(item => item === code)
-  if (cards.length === user.token.cards) {
-    return null
-  }
-
-  await TokenModel.onCardDelete()
-
-  EventSender.sendEvent({
-    type: EventSender.EVENT_TYPE_MODIFY_TOKEN,
-    object_type: StaffModel.TYPE,
-    object_id: userUuid,
-    object_name: user.full_name,
-    author_id: 'admin',
-    author_name: 'admin'
+    author_id: user.login,
+    author_name: user.login
   })
 }
 
 /**
  * Get all cards
  */
-router.get('/', (_req, res) => {
+router.get('/', (req, res) => {
   const log = intel.getLogger('REST.API.CARD.GET')
 
-  CardModel.readAll().then(cards => {
+  log.verbose(`Getting cards page ${req.query.page} of size ${req.query.page_size}`)
+
+  CardModel.readPage(req.query.page, req.query.page_size)
+    .then(cards => {
       log.debug(`Sending ${cards.length} cards`)
-      cards.sort((a, b) => {
-        return a.code - b.code
-      })
-      res.status(200).json(cards.map(card => { return card.json() } ))
+      res.status(200).json(cards.map(card => card.json()))
     }).catch(err => {
       log.error(err.message)
+      res.status(500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Cards search
+ */
+router.get('/search', (req, res) => {
+  const log = intel.getLogger('REST.API.CARD.SEARCH.GET')
+
+  log.verbose(`Searching for cards by "${req.query.search_query}", page size: ${req.query.page_size}, cursor: ${req.query.cursor}`)
+
+  CardModel.search(req.query.search_query, req.query.page_size, req.query.cursor)
+    .then(result => {
+      log.verbose(`Found ${result.cards.length} cards`)
+      result.cards = result.cards.map(card => card.json())
+      res.status(200).json(result)
+    })
+    .catch(err => {
+      log.error(`Error searching for cards (query: ${JSON.stringify(req.query)}): ${err.message}`)
+      res.status(500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Get cards overall count
+ */
+router.get('/count', (_req, res) => {
+  const log = intel.getLogger('REST.API.CARD.GET.COUNT')
+
+  CardModel.count()
+    .then(count => {
+      res.status(200).json({ count })
+    }).catch(err => {
+      log.error(`Error counting cards: ${err.message}`)
       res.status(500).json({ success: false, message: err.message })
     })
 })
@@ -102,7 +110,7 @@ router.post('/', (req, res) => {
     card.create()
     .then(() => {
       log.info(`Successfully added new card ${card.code}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, card)
+      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, card, req.user)
       res.status(201).json({ success: true })
     })
     .catch(err => {
@@ -120,7 +128,7 @@ router.put('/:code', (req, res) => {
   const log = intel.getLogger(`REST.API.CARD.PUT.${req.params.code}`)
   log.debug(`Updating card ${req.params.code} with: ${JSON.stringify(req.body)}`)
 
-  if (parseInt(req.params.code) !== req.body.code) {
+  if (req.params.code !== req.body.code) {
     const message = `Card code from params ${req.params.code} does not match code from db ${req.body.code}`
     log.error(message)
     res.status(400).send({ success: false, message: message })
@@ -141,9 +149,9 @@ router.put('/:code', (req, res) => {
     .then(card => {
       log.info(`Successfully updated card with code ${req.params.code}`)
       if (card.privilege_modified) {
-        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, card)
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, card, req.user)
       } else {
-        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, card)
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, card, req.user)
       }
       res.status(200).json({ success: true })
     })
@@ -172,17 +180,17 @@ router.delete('/:code', (req, res) => {
         EventSender.sendEvent({
           type: EventSender.EVENT_TYPE_MODIFY_TOKEN,
           object_type: StaffModel.TYPE,
-          object_id: res.affected_user.uui,
+          object_id: res.affected_user.uuid,
           object_name: res.affected_user.full_name,
-          author_id: 'admin',
-          author_name: 'admin'
+          author_id: req.user.login,
+          author_name: req.user.login
         })
       }
       return res.card
     })
     .then(card => {
       log.info(`Successfully deleted card ${req.params.code}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, card)
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, card, req.user)
       res.status(200).json({ success: true })
     })
     .catch(err => {

@@ -3,24 +3,48 @@ const config = require('config')
 const fs = require('fs')
 const path = require('path')
 const intel = require('intel')
+const glob = require('glob')
+
+let LUA_ROOT_PATH = path.join(__dirname, '../lua')
 
 const log = intel.getLogger('REST.LUA')
 const db = redis.createClient(config.redis_main)
 db.on('error', err => log.error(`Redis error: ${err}`))
 
-const paths = ['card/create.lua', 'card/delete.lua', 'card/record.lua']
+let reloadScripts = false
+db.on('reconnecting', () => reloadScripts = true)
+db.on('connect', () => {
+  if (reloadScripts) {
+    log.info(`Successfully reconnected to redis, reloading LUA scripts`)
+    LuaLoader.loadScripts().then(loaded => {
+      Object.keys(loaded).forEach(item => {
+        log.debug(`${item} -> ${loaded[item]}`)
+      })
+    })
+    reloadScripts = false
+  }
+})
+
+process.on('SkdClose', () => {
+  db.quit()
+})
 
 let scripts = {}
 
 class LuaLoader {
+  set lua_root_path(path) {
+    LUA_ROOT_PATH = path
+  }
+
   static loadScripts() {
-    const promises = paths.map(script => {
+    const paths = glob.sync(path.join(LUA_ROOT_PATH, '/**/*.lua'))
+
+    const promises = paths.map(file => {
       return new Promise((resolve, reject) => {
-        const file = path.join(__dirname, '../lua/', script)
         fs.readFile(file, (err, data) => {
-          if (err) { reject(new Error(`Error reading script '${path}': ${err}`)); return }
+          if (err) { reject(new Error(`Error reading script '${file}': ${err}`)); return }
           db.script('load', data, (err, res) => {
-            if (err) { reject(new Error(`Error loading script to db: ${err}`)); return }
+            if (err) { reject(new Error(`Error loading script ${file} to db: ${err}`)); return }
             resolve(res)
           })
         })
@@ -30,7 +54,11 @@ class LuaLoader {
     return Promise.all(promises)
       .then(shas => {
         scripts = {}
-        shas.forEach((sha, idx) => { scripts[paths[idx]] = sha })
+        const prepend = path.join(__dirname, '../lua').length + 1
+        shas.forEach((sha, idx) => {
+          const relPath = paths[idx].substring(prepend)
+          scripts[relPath] = sha
+        })
         return scripts
       })
   }

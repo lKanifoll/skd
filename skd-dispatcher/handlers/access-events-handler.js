@@ -3,11 +3,29 @@ const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
 const DateTime = require('luxon').DateTime
-const AbstractHandler = require(path.join(__dirname, './abstract-handler'))
+const EventsHandlerImpl = require(path.join(__dirname, './events-handler-impl'))
+const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
 const commandsTopic = '/' + config.serial + config.access_commands_topic
 
-class AccessEventsHandler extends AbstractHandler {
+/**
+ * @class AccessEventsHandler implements handler for access events
+ * @extends EventsHandlerImpl
+ * @alias AccessEventsHandler
+ */
+class AccessEventsHandler extends EventsHandlerImpl {
+
+  /**
+   * @typedef AccessCheckResult
+   * @type {object}
+   * @property {boolean} access - access allowed or not
+   * @property {string} reason - access check result reason
+   */
+
+  /**
+   * Create new instance of AccessEventsHandler
+   * @param {object} mqttClient - mqtt client
+   */
   constructor(mqttClient) {
     super(intel.getLogger('DISPATCHER.EVENT.ACCESS'))
     this.mqttClient_ = mqttClient
@@ -16,17 +34,37 @@ class AccessEventsHandler extends AbstractHandler {
     this.mainDb_.on('error', err => { this.log_.error(`Main db error: ${err}`) })
   }
 
+  /** @type {string} */
   get TYPE() { return 'access' }
 
+  /**
+   * Check that acess is in schedule
+   * @param  {string} uuid - schedule UUID
+   * @return {Promise<boolean>}      yes or no
+   */
   checkInSchedule(uuid) {
     const multi = this.mainDb_.multi()
     const now = DateTime.local()
-    multi.hget(`schedule:calendar:${now.year}:${uuid}`, `${now.day}.${now.month}`, err => {
-      if (err) { reject(new Error(`Error getting shcedule ${uuid} calendar: ${err}`)) }
+    let dayType = '0'
+    const intervals = {
+      '0': [],
+      '1': [],
+      '2': [],
+      '3': []
+    }
+    multi.hget(`schedule:calendar:${now.year}:${uuid}`, `${now.day}.${now.month}`, (err, res) => {
+      if (err) { this.log_.error(`Error getting schedule ${uuid} calendar: ${err}`); return }
+      dayType = res
     })
-    multi.lrange(`schedule:int:${uuid}`, 0, -1, err => {
-      if (err) { this.log_.error(`Error getting schedule ${uuid} intervals ${err}`) }
-    })
+    for (let i = 0; i < 4; ++i) {
+      multi.lrange(`schedule:int:${i}:${uuid}`, 0, -1, (err, res) => {
+        if (err) { this.log_.error(`Error getting schedule ${uuid} intervals for daytype ${i}: ${err}`); return }
+        const type = i.toString()
+        for (let j = 0; j < res.length; j += 2) {
+          intervals[type].push({ from: res[j], to: res[j+1] })
+        }
+      })
+    }
     return new Promise((resolve, reject) => {
       multi.exec((err, results) => {
         if (err) {
@@ -40,23 +78,18 @@ class AccessEventsHandler extends AbstractHandler {
           }
         }
 
-        // if today is a workking day - check time intervals
         let hasAccess = false
-        if (results[0] === '1' && results[1]) {
-          // no intervals means all day long
-          const intervals = results[1]
-          if (intervals.length === 0) { hasAccess = true }
+        const ints = intervals[dayType]
 
-          // Check now is in permitted interval
-          for (let idx = 0; idx < intervals.length; idx += 2) {
-            const from = DateTime.fromFormat(intervals[idx], 'h:ss')
-            const to = DateTime.fromFormat(intervals[idx+1], 'h:ss')
-            if (!to.isValid || !from.isValid) { continue }
+        // Check now is in permitted interval
+        for (let int of ints) {
+          const from = DateTime.fromFormat(int.from, 'h:ss')
+          const to = DateTime.fromFormat(int.to, 'h:ss')
+          if (!to.isValid || !from.isValid) { continue }
 
-            if (from <= now && now <= to) {
-              hasAccess = true
-              break
-            }
+          if (from <= now && now <= to) {
+            hasAccess = true
+            break
           }
         }
 
@@ -65,50 +98,122 @@ class AccessEventsHandler extends AbstractHandler {
     })
   }
 
-  async checkHasAccess(userUuid, cardCode, apUuid, timestamp, terra) {
+  /**
+   * Check if user access allowed
+   * @param  {AccessEvent}  event - access event
+   * @return {AccessEventsHandler.AccessCheckResult}       access check result
+   */
+  async checkHasAccess(event) { // timestamp, from, to) {
     // Deny access if event is too late
-    if (new Date().getTime() - timestamp > 3000) {
+    if (Date.now() - event.timestamp > 3000) {
       return { access: false, reason: 'REQUEST TIMEOUT' }
     }
 
-    // Check if card exists
-    if (!userUuid) {
-      const exists = await new Promise((resolve, reject) => {
-        this.mainDb_.exists(`card:${cardCode}`, (err, res) => {
-          if (err) { reject(new Error(`Error checking card ${cardCode} for existance: ${err}`)) }
-          else { resolve(res === 1) }
-        })
-      })
+    // Button pressed
+    if (event.reason === 'BUTTON PRESSED' || event.reason === 'REMOTE BUTTON PRESSED') {
+      return { access: true, reason: event.reason }
+    }
 
-      if (exists) {
-        return { access: false, reason: 'NO CARD USER' }
+    const checkCard = event.card_code
+
+    if (!event.user_uuid) {
+      if (checkCard) {
+        // Check if card exists
+        const exists = await new Promise((resolve, reject) => {
+          this.mainDb_.exists(`card:${event.card_code}`, (err, res) => {
+            if (err) { reject(new Error(`Error checking card ${event.card_code} for existance: ${err}`)) }
+            else { resolve(res === 1) }
+          })
+        })
+        if (exists) {
+          return { access: false, reason: 'NO CARD USER' }
+        } else {
+          return { access: false, reason: 'UNKNOWN CARD' }
+        }
       } else {
-        return { access: false, reason: 'UNKNOWN CARD' }
+        // Access poin pin code accepted
+        if (event.pin === 'ACCEPTED') {
+          return { access: true, reason: 'PIN CODE' }
+        } else {
+          // Bad pin code
+          return { access: false, reason: 'WRONG PIN CODE' }
+        }
       }
     }
 
-    this.log_.verbose(`Getting user ${userUuid} access permissions`)
-    const [profileUuid, userTerra, accessPoint] = await new Promise((resolve, reject) => {
-      this.mainDb_.hmget(`token:${userUuid}`, 'access_profile', 'terra', 'access_point', (err, res) => {
-        if (err) { reject(new Error(`Error getting user ${userUuid} profile: ${err}`)) }
+    // Check if card not expired
+    if (checkCard) {
+      const expire = await new Promise((resolve, reject) => {
+        this.mainDb_.hget(`card:${event.card_code}`, 'expire', (err, res) => {
+          if (err) { reject(new Error(`Error getting card ${event.card_code} expiration time: ${err}`)) }
+          else { resolve(parseInt(res || 0, 10)) }
+        })
+      })
+      if (expire < Date.now()) { return { access: false, reason: 'CARD EXPIRED' } }
+    }
+
+    // Check pin code
+    if (event.pin === 'REJECTED') {
+      // Bad pin code
+      return { access: false, reason: 'WRONG PIN CODE' }
+    }
+
+    this.log_.verbose(`Getting user ${event.user_uuid} access permissions`)
+    const [profileUuid, personalAccessPoint] = await new Promise((resolve, reject) => {
+      this.mainDb_.hmget(`token:${event.user_uuid}`, 'access_profile', 'access_point', (err, res) => {
+        if (err) { reject(new Error(`Error getting user ${event.user_uuid} profile: ${err}`)) }
         else { resolve(res) }
       })
     })
 
-    if (accessPoint && accessPoint === apUuid) {
-      this.log_.info(`Access by private access point ${apUuid}`)
+    this.log_.verbose(`Getting user terra and pass timestamp`)
+    const [userTerra, tsStr] = await new Promise((resolve, reject) => {
+      this.mainDb_.hmget(`token:${event.user_uuid}:apb`, 'terra', 'ts', (err, res) => {
+        if (err) { reject(new Error(`Error getting user ${event.user_uuid} terra: ${err}`)) }
+        else { resolve(res) }
+      })
+    })
+    let userTs = parseInt(tsStr, 10)
+    if (Number.isNaN(userTs)) { userTs = 0 }
+
+    if (personalAccessPoint && personalAccessPoint === event.access_point_uuid) {
+      this.log_.info(`Access by private access point ${event.access_point_uuid}`)
       return { access: true, reason: 'ACCESS POINT' }
     }
 
     if (!profileUuid) {
-      this.log_.warn(`No access profile for user ${userUuid}`)
+      this.log_.warn(`No access profile for user ${event.user_uuid}`)
       return { access: false, reason: 'NO PROFILE' }
     }
 
-    this.log_.verbose(`Checking user terra ${userTerra}`)
-    if (userTerra && userTerra === terra) {
-      this.log_.warn(`Anti passback rule activated for user ${userUuid} through ${apUuid} to ${terra}!`)
-      return { access: false, reason: 'APB' }
+    const accessPoint = await new Promise((resolve, reject) => {
+      this.mainDb_.hgetall(`access_point:${event.access_point_uuid}`, (err, res) => {
+        if (err) { reject(new Error(`Error getting access point data: ${err}`)) }
+        else { resolve(res) }
+      })
+    })
+
+    // Checking card has privilege to pass this access point
+    if (checkCard && event.card_privilege < accessPoint.privilege) {
+      this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
+      return { access: false, reason: 'LOW CARD PRIVILEGE' }
+    }
+
+    this.log_.verbose(`Checking user terra ${userTerra} and ts ${userTs} for APB`)
+    if (userTerra && (Date.now() - userTs < 1800000) && (accessPoint.side_a_apb || accessPoint.side_b_apb)) {
+      // APB on side A
+      if (from == accessPoint.side_a_terra && accessPoint.side_a_apb) {
+        if (userTerra !== from || (to && userTerra === to && from !== to)) {
+          this.log_.warn(`Anti passback rule activated for user ${event.user_uuid} through ${event.access_point_uuid} to ${to}!`)
+          return { access: false, reason: 'APB' }
+        }
+      // APB on side B
+      } else if (from === accessPoint.side_b_terra && accessPoint.side_b_apb) {
+        if (userTerra !== from || (to && userTerra === to && from !== to)) {
+          this.log_.warn(`Anti passback rule activated for user ${event.user_uuid} through ${event.access_point_uuid} to ${to}!`)
+          return { access: false, reason: 'APB' }
+        }
+      }
     }
 
     this.log_.verbose(`Getting access profile ${profileUuid} access points`)
@@ -119,14 +224,14 @@ class AccessEventsHandler extends AbstractHandler {
       })
     })
 
-    if (!profilePoints) {
-      this.log_.warn(`No access points in profile ${profileUuid}`)
+    if (!profilePoints || !(event.access_point_uuid in profilePoints)) {
+      this.log_.warn(`Access point ${event.access_point_uuid} (${event.access_point_name}) not in profile ${profileUuid}`)
       return { access: false, reason: 'NOT IN PROFILE' }
     }
 
-    const scheduleUuid = profilePoints[apUuid]
+    const scheduleUuid = profilePoints[event.access_point_uuid]
     if (!scheduleUuid) {
-      return { access: false, reason: 'NO SCHEDULE' }
+      return { access: true, reason: 'ACCESS PROFILE' }
     }
 
     this.log_.verbose(`Checking schedule ${scheduleUuid} permission`)
@@ -138,15 +243,45 @@ class AccessEventsHandler extends AbstractHandler {
     return { access: true, reason: 'ACCESS PROFILE' }
   }
 
-  setUserTerra(uuid, terra) {
+  /**
+   * Set current user territory
+   * @param {string} uuid      - user UUID
+   * @param {string} terra     - user territory to set
+   * @param {number} timestamp - access timestamp
+   */
+  setUserTerra(uuid, terra, timestamp) {
     return new Promise((resolve, reject) => {
-      this.mainDb_.hset(`token:${uuid}`, 'terra', terra, err => {
+      this.mainDb_.hmset(`token:${uuid}:apb`, 'terra', terra, 'ts', timestamp, err => {
         if (err) { reject(new Error(`Error setting user ${uuid} current territory: ${err}`)) }
         else { resolve() }
       })
     })
   }
 
+  /**
+   * Handle event replication
+   * @param  {AccessEvent} event - access event
+   */
+  onReplica(event) {
+    // Update user APB data
+    if (event.type === 'ALLOWED') {
+      const sha = LuaLoader.getScriptSha('apb-merge.lua')
+      if (sha) {
+        this.mainDb_.evalsha(sha, 1, event.user_uuid, event.to, event.timestamp, err => {
+          if (err) { this.log_.error(`Error merging user terra: ${err}`) }
+        })
+      } else {
+        log.error(`Error merging APB data: 'apb-merge.lua' script not loaded`)
+      }
+    }
+    super.onReplica(event)
+  }
+
+  /**
+   * Handle new access event
+   * @param  {AccessEvent}  event - event to handle
+   * @return {Promise}       empty promise on success
+   */
   async handleEvent(event) {
     if (!event.access_point_uuid || !event.timestamp) {
       this.log_.error(`Invalid access event: ${JSON.stringify(event)}`)
@@ -156,23 +291,30 @@ class AccessEventsHandler extends AbstractHandler {
     this.recordEvent(event)
 
     const reply = {
+      uuid: event.uuid,
+      request_ts: event.timestamp,
       req_id: event.req_id,
       user_uuid: event.user_uuid,
       user_name: event.user_name,
+      user_terra: event.user_terra,
       card_code: event.card_code,
+      card_privilege: event.card_privilege,
       from: event.from,
       to: event.to,
       access_point_uuid: event.access_point_uuid,
       access_point_name: event.access_point_name,
+      access_point_privilege: event.access_point_privilege,
+      pin: event.pin
     }
 
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
+    const eventTs = Date.now()
     try {
-      const ret = await this.checkHasAccess(event.user_uuid, event.card_code, event.access_point_uuid, event.timestamp, event.to)
+      const ret = await this.checkHasAccess(event)
       if (ret.access) {
         reply.type = 'ALLOWED'
         reply.reason = ret.reason
-        await this.setUserTerra(event.user_uuid, event.to)
+        await this.setUserTerra(event.user_uuid, event.to, eventTs)
       } else {
         reply.type = 'FORBIDDEN'
         reply.reason = ret.reason
@@ -182,7 +324,7 @@ class AccessEventsHandler extends AbstractHandler {
       reply.reason = 'ERROR'
       reply.type = 'FORBIDDEN'
     }
-    reply.timestamp = new Date().getTime()
+    reply.timestamp = eventTs
 
     const message = JSON.stringify(reply)
     this.log_.info(`Sending ${reply.type} for ${event.user_uuid} through ${event.access_point_uuid}`)
@@ -191,7 +333,7 @@ class AccessEventsHandler extends AbstractHandler {
       if (err) { this.log_.error(`Error sending access command (${message}): ${err}`) }
     })
 
-    this.recordEvent(reply)
+    this.recordEvent(reply, true)
   }
 }
 

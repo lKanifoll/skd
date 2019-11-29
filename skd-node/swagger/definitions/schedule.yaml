@@ -1,47 +1,81 @@
-type: object
-required:
-- uuid
-- name
-- calendars
-- intervals
-properties:
-  uuid:
-    type: string
-    minLength: 36
-  name:
-    type: string
-    minLength: 1
-  calendars:
-    type: array
-    minItems: 3
-    maxItems: 3
-    items:
+schedule:
+  type: object
+  required:
+    - uuid
+    - name
+    - calendars
+    - access_intervals
+  properties:
+    uuid:
+      type: string
+      minLength: 36
+    name:
+      type: string
+      minLength: 1
+    calendars:
+      type: array
+      minItems: 3
+      maxItems: 3
+      items:
+        type: object
+        minItems: 3
+        maxItems: 3
+        required:
+          - year
+          - calendar
+        properties:
+          year:
+            type: integer
+            minimum: 2016
+          calendar:
+            type: object
+            minProperties: 365
+            maxProperties: 366
+            description: "Describes which dates are workdays or holidays in format: { '12.3': '1', '1.11': '0' }"
+    access_intervals:
+      description: 'Access intervals for different day types:
+                    0 - holiday, 1 - workday, 2 - half-holiday, 3 - special day'
       type: object
       required:
-        - year
-        - calendar
+        - '0'
+        - '1'
+        - '2'
+        - '3'
       properties:
-        year:
-          type: integer
-          minimum: 2016
-        calendar:
-          type: object
-          minProperties: 365
-          maxProperties: 366
-          description: "Describes which dates are work days or holidays in format: { '12.3': '1', '1.11': '0' }"
-  intervals:
-    type: array
-    items:
-      type: object
-      required:
-      - from
-      - to
-      properties:
-        from:
-          type: string
-          minLength: 4
-          maxLength: 5
-        to:
-          type: string
-          minLength: 4
-          maxLength: 5
+        0:
+          description: holiday
+          type: array
+          items:
+            $ref: '#/interval'
+        1:
+          description: workday
+          type: array
+          items:
+            $ref: '#/interval'
+        2:
+          description: half-holiday
+          type: array
+          items:
+            $ref: '#/interval'
+        3:
+          description: user-defined
+          type: array
+          items:
+            $ref: '#/interval'
+
+interval:
+  type: object
+  required:
+    - from
+    - to
+  properties:
+    from:
+      description: Time from access is available
+      type: string
+      minLength: 4
+      maxLength: 5
+    to:
+      description: Time till access is available
+      type: string
+      minLength: 4
+      maxLength: 5

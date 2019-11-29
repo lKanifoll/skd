@@ -1,0 +1,45 @@
+get:
+  tags:
+    - vpn
+  description: Get VPN share string
+  parameters:
+    - in: query
+      name: serial
+      type: string
+      required: true
+  responses:
+    200:
+      description: Successfully got VPN share string
+      schema:
+        type: object
+        required:
+          - connection_string
+        properties:
+          connection_string:
+            type: string
+
+post:
+  tags:
+    - vpn
+  description: Share other controller's VPN
+  parameters:
+    - in: body
+      name: 'vpn_data'
+      required: true
+      schema:
+        type: object
+        required:
+          - connection_string
+        properties:
+          connection_string:
+            type: string
+            minLength: 1
+  responses:
+    200:
+      description: Successfully connected to VPN
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'

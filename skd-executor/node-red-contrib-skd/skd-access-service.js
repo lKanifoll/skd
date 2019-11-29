@@ -1,9 +1,13 @@
 const mqtt = require('mqtt')
 
-function removeRequest(id, map) {
-  if (id in map) {
-    delete map[id.toString()]
-    map.size -= 1
+function cleanupTimedoutRequests(reqMap) {
+  const now = Date.now()
+  for (let [key, value] of reqMap) {
+    if (now - value.timestamp > 3000) {
+      reqMap.delete(key)
+    } else {
+      break
+    }
   }
 }
 
@@ -17,7 +21,8 @@ module.exports = function(RED) {
     const commandsTopic = '/' + config.serial + config.access_commands_topic
     const eventsTopic = '/' + config.serial + config.access_events_topic
 
-    const msgMap = {}
+    const msgMap = new Map()
+    const cleanupTimer = setInterval(() => { cleanupTimedoutRequests(msgMap) }, 3000)
 
     const client = mqtt.connect(config.mqtt_server)
     node.status({ fill: 'yellow', shape: 'ring', text: 'disconnected' })
@@ -34,31 +39,32 @@ module.exports = function(RED) {
     })
 
     client.on('message', (_topic, message) => {
-      log.debug(`Got access command: ${message}`)
-      const resp = JSON.parse(message)
-      const session = msgMap[resp.req_id]
-      clearTimeout(session.timer_id)
-      delete msgMap[resp.req_id]
-      msgMap.size -= 1
-      if (session.data) {
-        session.data.access_response = resp
-        node.send({ payload: session.data })
-      } else {
-        log.warn(`Unexpected or late access response received: ${message}`)
+      log.verbose(`Got access command: ${message}`)
+      try {
+        const resp = JSON.parse(message)
+        const session = msgMap.get(resp.req_id)
+        if (session && session.data) {
+          session.data.access_response = resp
+          session.data.access_point_uuid = session.data.access_request.access_point_uuid
+          node.send({ payload: session.data })
+        } else {
+          log.warn(`Unexpected or late access response received: ${message}`)
+        }
+        msgMap.delete(resp.req_id)
+      } catch (err) {
+        log.error(`Error handling access response (${message}) : ${err.message}`)
       }
     })
 
     node.on('input', msg => {
-      if (msgMap.size > 300) {
-        log.error(`Access requests queue is too big (${msgMap.size})! Dropping new access request #${msg.payload.access_request.req_id}`)
-        return
+      if (msgMap.size > 100) {
+        log.error(`Access requests queue is too big (${msgMap.size})! Dropping all pending access requests`)
+        msgMap.clear()
       }
 
       const message = JSON.stringify(msg.payload.access_request)
       const id = msg.payload.access_request.req_id
-      const timerId = setTimeout(() => { removeRequest(id, msgMap) }, 10000)
-      msgMap[id.toString()] = { data: msg.payload, timer_id: timerId }
-      msgMap.size += 1
+      msgMap.set(id, { data: msg.payload, timestamp: Date.now() })
       log.debug(`Sending access request: ${message}`)
       client.publish(eventsTopic, message, { qos: 2 }, err => {
         if (err) { log.error(`Error sending access request (${message}): ${err}`) }
@@ -66,6 +72,7 @@ module.exports = function(RED) {
     })
 
     node.on('close', done => {
+      clearInterval(cleanupTimer)
       client.end(() => done())
     })
   }

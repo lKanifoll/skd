@@ -1,0 +1,318 @@
+const mqtt = require('mqtt')
+const config = require('config')
+const intel = require('intel')
+const redis = require('redis')
+const path = require('path')
+const fs = require('fs')
+const DataTypes = require(path.join(__dirname, '../nosql/data-types'))
+const replicator = require(path.join(__dirname, './replicator'))
+const ImageModel = require(path.join(__dirname, '../nosql/image'))
+
+const log = intel.getLogger('REST.DATA_SYNC.SLAVE')
+const cmdTopic = config.data_sync_cmd + '/' + config.serial
+const resTopic = config.data_sync_res + '/' + config.serial
+const db = redis.createClient(config.redis_main)
+db.on('error', err => log.error(`Redis error: ${err}`))
+
+const TIMEOUT = 180000
+
+class DataSyncSlave {
+  constructor() {
+    this.client_ = null
+    this.stage_ = 'STOPPED'
+    this.masterSerial_ = ''
+    this.timer_ = null
+    this.lastError_ = ''
+    this.endTs_ = 0
+    this.lastMaster_ = '',
+    this.progress_ = 0
+
+    replicator.on('controllerRemovedfromVpn', serial => {
+      if (this.masterSerial_ === serial) {
+        this.masterSerial_ = ''
+        this.lastError_ = ''
+        this.endTs_ = 0
+        this.lastMaster_ = ''
+      }
+    })
+
+    this.init()
+  }
+
+  get stage() { return this.stage_ }
+
+  get master_serial() { return this.masterSerial_ || this.lastMaster_ }
+
+  get last_error() { return this.lastError_ }
+
+  get sync_end_ts() { return this.endTs_ }
+
+  get progress() { return this.progress_ }
+
+  init() {
+    log.info(`Initializing data sync slave`)
+
+    this.stage_ = 'STOPPED'
+    this.masterSerial_ = ''
+
+    // Configure MQTT client
+    this.client_ = mqtt.connect(config.mqtt_server)
+    this.client_.on('error', err => log.error(`MQTT error: ${err.message}`))
+    this.client_.on('connect', () => {
+      log.info(`Successfully connected to MQTT server`)
+      this.client_.subscribe(cmdTopic, err => {
+        if (err) { log.error(`Error subscribing to ${cmdTopic}: ${err.message}`) }
+      }, { qos: 2 })
+    })
+    this.client_.on('message', (_topic, message) => {
+      try {
+        this.onCommand(JSON.parse(message))
+      } catch (err) {
+        log.error(`Error handling sync command "${message}": ${err.message}`)
+      }
+    })
+  }
+
+  stop() {
+    clearTimeout(this.timer_)
+    this.timer_ = null
+
+    if (this.stage_ !== 'SYNC_END' && !this.lastError_) {
+      this.lastError_ = 'Синхронизация принудительно остановлена пользователем'
+    }
+    this.stage_ = 'STOPPED'
+    this.endTs_ = Date.now()
+
+    replicator.unsetIgnoreMode()
+    this.masterSerial_ = ''
+    this.progress_ = 0
+  }
+
+  onCmdTimeout() {
+    this.timer_ = null
+    if (this.stage_ === 'STOPPED') { return }
+    this.lastError_ = 'Истекло время ожидания мастера'
+    this.stop()
+  }
+
+  async removeImages() {
+    const exists = await new Promise(resolve => {
+      fs.access(ImageModel.IMAGES_FILES_DIR, fs.constants.F_OK, err => {
+        resolve(!err)
+      })
+    })
+
+    if (!exists) { return }
+
+    const images = await new Promise((resolve, reject) => {
+      fs.readdir(ImageModel.IMAGES_FILES_DIR, (err, files) => {
+        if (err) { return reject(new Error(`Error reading images directory: ${err.message}`)) }
+        resolve(files.map(file => path.join(ImageModel.IMAGES_FILES_DIR, `./${file}`)))
+      })
+    })
+
+    log.debug(`Removing ${images.length} images files`)
+
+    return Promise.all(images.map(image => {
+      return new Promise(resolve => {
+        fs.unlink(image, err => {
+          if (err) { log.error(`Error deleting image file: "${image}"`) }
+          resolve()
+        })
+      })
+    }))
+  }
+
+  onCleanDb() {
+    const multi = db.multi()
+    for (let i = 0; i < 6; ++i) {
+      multi.select(i)
+      multi.flushdb()
+    }
+    multi.select(config.redis_main.db)
+    multi.exec(err => {
+      if (err) {
+        const message = `Error cleaning up db: ${err}`
+        log.error(message)
+        this.onError('CLEANUP', message)
+      } else {
+        this.removeImages()
+          .then(() => {
+            log.info('Successfully deleted all data from database')
+            this.client_.publish(resTopic, JSON.stringify({ stage: 'CLEANUP', master: this.masterSerial_ }), { qos: 2 })
+          })
+          .catch(err => {
+            log.error(`Error cleaning images directory: ${err.message}`)
+            this.client_.publish(resTopic, JSON.stringify({ stage: 'CLEANUP', master: this.masterSerial_ }), { qos: 2 })
+          })
+      }
+    })
+  }
+
+  onSetVpnMembers(members) {
+    const multi = db.multi()
+    const newMembers = members.filter(serial => serial !== config.serial)
+    multi.select(config.redis_replica_queue.db)
+    multi.del('vpn_members')
+    multi.rpush('vpn_members', newMembers, err => {
+      if (err) { log.error(`Error setting vpn members (${JSON.stringify(newMembers)}): ${err}`) }
+    })
+    multi.select(config.redis_main.db)
+    multi.exec(err => {
+      if (err) {
+        const message = `Error setting vpn members: ${err}`
+        log.error(message)
+        this.onError('VPN_MEMBERS', message)
+      } else {
+        replicator.updateVpnMembers()
+        this.client_.publish(resTopic, JSON.stringify({ stage: 'VPN_MEMBERS', master: this.masterSerial_ }), { qos: 2 })
+      }
+    })
+  }
+
+  onDataSync(cmd) {
+    const Model = DataTypes.DATA_MODEL_MAP[cmd.data_type]
+    log.debug(`Syncing ${cmd.data.length} "${Model.TYPE}" models`)
+    const promises = cmd.data.map((params, idx) => {
+      const model = new Model(params)
+      return model.create(true) // true to skip creating password hash in auth users on sync
+        .then(() => {
+          return model.setRevision(cmd.revisions[idx])
+        })
+        .catch(err => {
+          const message = `Error creating instance of "${cmd.data_type}" (${JSON.stringify(params)}): ${err.message}`
+          log.error(message)
+          return Promise.reject(new Error(message))
+        })
+    })
+
+    Promise.all(promises)
+      .then(() => {
+        this.client_.publish(resTopic, JSON.stringify({
+          stage: 'DATA_SYNC',
+          next_idx: cmd.next_idx,
+          data_type: cmd.data_type,
+          master: this.masterSerial_
+        }), { qos: 2 })
+      })
+      .catch(err => {
+        log.error(`Error writing sync data to db: ${err.message}`)
+        this.onError('DATA_SYNC', err.message)
+      })
+  }
+
+  onEventsSync(cmd) {
+    const Model = DataTypes.EVENT_MODEL_MAP[cmd.data_type]
+    log.debug(`Syncing ${cmd.data.length} ${Model.TYPE} events`)
+    const promises = cmd.data.map(params => {
+      Model.create(params)
+        .catch(err => {
+          const message = `Error recording ${Model.TYPE} event (${JSON.stringify(params)}): ${err.message}`
+          log.error(message)
+          return Promise.reject(new Error(message))
+        })
+    })
+
+    Promise.all(promises)
+      .then(() => {
+        this.client_.publish(resTopic, JSON.stringify({
+          stage: 'EVENTS_SYNC',
+          next_idx: cmd.next_idx,
+          data_type: cmd.data_type,
+          master: this.masterSerial_
+        }), { qos: 2 })
+      })
+      .catch(err => {
+        log.error(`Error writing sync data to db: ${err.message}`)
+        this.onError('EVENTS_SYNC', err.message)
+      })
+  }
+
+  onCommand(cmd) {
+    log.info(`Got ${cmd.stage} stage command with progress ${cmd.progress} from ${cmd.master}`)
+
+    // Sync stopped by user
+    if (!this.masterSerial_ && cmd.stage !== 'HAND_SHAKE') {
+      this.client_.publish(resTopic, JSON.stringify({ stage: 'STOPPED', master: cmd.master }, { qos: 2 }))
+      return
+    }
+
+    // Check master is our master
+    if (this.masterSerial_ && this.masterSerial_ !== cmd.master) {
+      log.warn(`While syncing with master ${this.masterSerial_}, got command from another master: ${cmd.master}, ignoring...`)
+      return
+    }
+
+    clearTimeout(this.timer_)
+    this.timer_ = setTimeout(() => { this.onCmdTimeout() }, TIMEOUT)
+    this.progress_ = cmd.progress
+
+    switch (cmd.stage) {
+      case 'HAND_SHAKE':
+        if (this.stage_ === 'STOPPED') {
+          this.stage_ = 'HAND_SHAKE'
+          if (cmd.master === config.serial) {
+            this.onError(this.stage_, `Trying to sync with myself! Aborting...`)
+          } else {
+            replicator.setIgnoreMode()
+            this.lastError_ = ''
+            this.masterSerial_ = cmd.master
+            this.lastMaster_ = cmd.master
+            this.client_.publish(resTopic, JSON.stringify({ stage: 'HAND_SHAKE', master: this.masterSerial_ }), { qos: 2 })
+          }
+        } else {
+          log.warn(`Got HAND_SHAKE during ${this.stage_} from ${cmd.master}, ignoring...`)
+        }
+        break
+      case 'CLEANUP':
+        this.stage_ = 'CLEANUP'
+        this.masterSerial_ = cmd.master
+        this.onCleanDb()
+        break
+      case 'VPN_MEMBERS':
+        this.stage_ = 'VPN_MEMBERS'
+        this.onSetVpnMembers(cmd.vpn_members)
+        break
+      case 'DATA_SYNC':
+        this.stage_ = 'DATA_SYNC'
+        this.onDataSync(cmd)
+        break
+      case 'DATA_SYNC_END':
+        this.stage_ = 'DATA_SYNC_END'
+        this.client_.publish(resTopic, JSON.stringify({ stage: 'DATA_SYNC_END', master: this.masterSerial_ }), { qos: 2 })
+        replicator.onDevicesUpdate()
+        break
+      case 'EVENTS_SYNC':
+        this.stage_ = 'EVENTS_SYNC'
+        this.onEventsSync(cmd)
+        break
+      case 'SYNC_END':
+        this.stage_ = 'SYNC_END'
+        this.client_.publish(resTopic, JSON.stringify({ stage: 'SYNC_END', master: this.masterSerial_ }), { qos: 2 }, () => {
+          log.info(`Successfully synced data`)
+          this.stop()
+        })
+        break
+      case 'STOPPED':
+        log.warn(`Got stop command from master ${cmd.master} before sync end! Stopping on stage ${this.stage_} - ${cmd.process}% sync`)
+        this.stop()
+        break
+      default: log.error(`Unexpected command: ${JSON.stringify(cmd)}`)
+    }
+  }
+
+  onError(stage, message) {
+    this.lastError_ = message
+    this.client_.publish(resTopic, JSON.stringify({ stage, error: message, master: this.masterSerial_ }), { qos: 2 })
+    log.error(`Sync failed, stopping`)
+    this.stop()
+  }
+}
+
+const slave = new DataSyncSlave()
+process.on('SkdClose', () => {
+  slave.stop()
+  db.quit()
+})
+
+module.exports = slave

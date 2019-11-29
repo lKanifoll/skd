@@ -9,6 +9,7 @@ const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
 const genUuid = require('uuid/v1')
+const fs = require('fs')
 
 chai.use(chaiHttp)
 
@@ -21,6 +22,7 @@ const testDevice = {
   controller: config.serial,
   address: '0x21',
   name: 'reader 0x21',
+  baudrate: 115200,
   subdevices: [{
     name: 'reader 0x1',
     type: 'reader',
@@ -34,51 +36,25 @@ const update = {
   controller: config.serial,
   address: '0x21',
   name: 'controller on toilet door',
+  baudrate: 115200,
   subdevices: [{
     name: 'my lovely reader 0x1',
     type: 'reader',
     address: '0x1',
-    access_point: genUuid()
+    access_point: ''
   }]
 }
 
 function writeDevice(device) {
-  const multi = db.multi()
-  const subdevices = device.subdevices
-  delete device.subdevices
-
-  multi.rpush(`devices_all`, device.uuid, err => {
-    if (err) { log.error(`Error adding device ${device.uuid} to devices list: ${err}`) }
-  })
-  multi.hmset(`device:${device.uuid}`, device, err => {
-    if (err) { log.error(`Error setting device:${device.uuid}: ${err}`) }
-  })
-  multi.set(`device_search:${device.controller}:${device.address}`, device.uuid, err => {
-    if (err) { console.error(`Error writing device ${device.name} search key: ${err}`) }
-  })
-  subdevices.forEach(subdev => {
-    multi.rpush(`device_subdevs_all:${device.uuid}`, subdev.address, err => {
-      if (err) { log.error(`Error adding ${device.uuid}:${subdev.address} to subdevs list: ${err}`) }
-    })
-    multi.hmset(`device_subdev:${device.uuid}:${subdev.address}`, subdev, err => {
-      if (err) { log.error(`Error writing device ${device.uuid} subdevice data: ${err}`) }
-    })
-  })
-
   return new Promise((resolve, reject) => {
-    multi.exec((err, results) => {
-      device.subdevices = subdevices
-      if (err) {
-        log.error(`Error writing device ${device.uuid} to db: ${err}`)
-        reject()
-        return
+    const script = fs.readFileSync(path.join(__dirname, '../lua/device/create.lua'), 'utf-8')
+    db.eval(script, 2, device.uuid, config.serial, JSON.stringify(device), (err, res) => {
+      if (err) { reject(new Error(`Error creating device ${device.uuid}: ${err}`)); return }
+      if (res) {
+        resolve()
+      } else {
+        reject(new Error(`Device ${device.uuid} already exists`))
       }
-
-      for (let res of results) {
-        if (res instanceof redis.RedisError) { reject(); return }
-      }
-
-      resolve()
     })
   })
 }

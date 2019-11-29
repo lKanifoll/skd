@@ -1,12 +1,16 @@
 process.env.NODE_APP_INSTANCE = 'skd-executor'
 
 const http = require('http')
+const https = require('https')
 const express = require('express')
 const path = require('path')
 const config = require('config')
 const RED = require('node-red')
 const intel = require('intel')
 const getopt = require('node-getopt')
+const fs = require('fs')
+
+const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
 
 const opt = getopt.create([
   ['p', 'path=ARG', 'node-red user dir path', path.join(__dirname, './node-red/')],
@@ -15,13 +19,41 @@ const opt = getopt.create([
 ]).bindHelp().parseSystem()
 
 // Configure logging
-intel.basicConfig({
-  format: {
-    format: '%(date)s %(name)s %(levelname)s: %(message)s',
-    datefmt: '%d.%m.%Y %H:%M:%S-%L',
-    colorize: true
+intel.config({
+  formatters: {
+    console: {
+      format: '%(date)s %(name)s %(levelname)s: %(message)s',
+      datefmt: '%d.%m.%Y %H:%M:%S-%L',
+      colorize: true
+    },
+    mqtt: {
+      format: '%(date)s %(name)s %(levelname)s: %(message)s',
+      datefmt: '%d.%m.%Y %H:%M:%S-%L',
+    }
   },
-  level: intel.ALL
+  handlers: {
+    console: {
+      class: intel.handlers.Console,
+      formatter: 'console',
+      level: intel.ALL
+    },
+    mqtt_all: {
+      class: MqttIntelHandlerAll,
+      formatter: 'mqtt',
+      level: intel.ALL
+    },
+    mqtt_error: {
+      class: MqttIntelHandlerError,
+      formatter: 'mqtt',
+      level: intel.WARNING
+    }
+  },
+  loggers: {
+    'EXECUTOR': {
+      handlers: ['console', 'mqtt_all', 'mqtt_error'],
+      level: intel.ALL
+    }
+  }
 })
 
 function getLogger(name) {
@@ -29,7 +61,14 @@ function getLogger(name) {
 }
 
 const app = express()
-const server = http.createServer(app)
+let server
+if (config.https) {
+  const key = fs.readFileSync(path.join(__dirname, './cert/server.key')).toString()
+  const cert = fs.readFileSync(path.join(__dirname, './cert/server.crt')).toString()
+  server = https.createServer({ key, cert }, app)
+} else {
+  server = http.createServer(app)
+}
 
 const log = intel.getLogger('EXECUTOR')
 log.info(`Using node-red path: ${opt.options.path}`)
@@ -39,7 +78,16 @@ const settings = {
   httpNodeRoot: '/api',
   flowFile: 'skd-flows.json',
   userDir: opt.options.path,
-  functionGlobalContext: { getLogger: getLogger, requestId: 0, skdConfig: config }
+  functionGlobalContext: { getLogger: getLogger, requestId: 0, skdConfig: config },
+  adminAuth: {
+    sessionExpiryTime: 3600,
+    type: 'credentials',
+    users: [{
+      username: 'admin',
+      password: '$2a$08$9wthpJQCUu7FdHW4CtJKtuHcgSfWVaC1smryFDgeOC3L6Vc5sZwc2',
+      permissions: '*'
+    }]
+  }
 }
 
 RED.init(server, settings)

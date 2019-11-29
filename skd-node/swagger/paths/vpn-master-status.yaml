@@ -1,0 +1,31 @@
+get:
+  tags:
+    - vpn
+  description: Get synchronization master status
+  responses:
+    200:
+      description: Successfully got synchronization master status
+      schema:
+        type: object
+        required:
+          - stage
+          - controller
+          - progress
+          - error
+        properties:
+          stage:
+            type: string
+            enum: [STOPPED, HAND_SHAKE, CLEANUP, DATA_SYNC, DATA_SYNC_END, EVENTS_SYNC, SYNC_END]
+          controller:
+            type: string
+          progress:
+            type: number
+            min: 0
+            max: 100
+            description: Sync progress in percentage
+          error:
+            description: In case of error occured during last sync process, this field will contain error description
+            type: string
+          last_sync_end_timestamp_ms:
+            description: Last remembered synchronization timestamp in milliseconds
+            type: integer

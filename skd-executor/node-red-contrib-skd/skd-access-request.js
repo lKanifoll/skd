@@ -1,32 +1,41 @@
+/**
+ * @module node-red-contrib-skd/skd-access-request
+ * SKD access request creator module
+ */
 const redis = require('redis')
 
-class Util {
-  /**
-   * Scan redis database with match pattern
-   * @param  {object}   db      - redis db instance
-   * @param  {string}   cursor  - cursor to search from
-   * @param  {string}   pattern - match pattern
-   * @param  {array}   out      - output array of found instances
-   * @param  {module:nosql/util~Util#scanCallback} callback - called on completeon or error
-   */
-  static scan(db, cursor, pattern, out, callback) {
-    db.scan(cursor, 'match', pattern, (err, result) => {
-      if (err) {
-        callback(err, null)
-      } else {
-        result[1].forEach(data => { out.push(data) })
-        cursor = result[0]
-        if(cursor === '0') {
-          callback(null, out)
-        } else {
-          Util.scan(db, cursor, pattern, out, callback)
-        }
-      }
-    })
-  }
-}
+/**
+ * @typedef AccessRequest
+ * @alias AccessRequest
+ * @type {object}
+ * @property {string} req_id                 - request UUID
+ * @property {number} timestamp              - request timestamp
+ * @property {string} reason                 - access event reason
+ * @property {stirng} type                   - access event type
+ * @property {string} user_uuid              - request cause user UUID
+ * @property {string} user_name              - request cause user full name
+ * @property {string} user_terra             - request cause user current location
+ * @property {string} card_code              - request cause card code
+ * @property {number} card_privilege         - request cause card privilege
+ * @property {string} device_uuid            - device that activated request generation UUID
+ * @property {string} from                   - territory from which access requested
+ * @property {string} to                     - territory to which access requested
+ * @property {string} access_point_uuid      - access point through which access requested UUID
+ * @property {string} access_point_name      - access point through which access requested name
+ * @property {number} access_point_privilege - access point through which access requested privilege
+ */
 
+/**
+ * @class AccessRequestCreator implements access request generator
+ * @alias AccessRequestCreator
+ */
 class AccessRequestCreator {
+
+  /**
+   * Create new access request creator instance
+   * @param {object} config - executor configuration
+   * @param {AccessRequest} log    - logger
+   */
   constructor(config, log) {
     this.config_ = config
     this.log_ = log
@@ -37,58 +46,175 @@ class AccessRequestCreator {
     this.configDb_.on('error', err => { this.log_.error(`Config db error: ${err}`) })
   }
 
-  async createAccessRequest(event, requestId) {
-    this.log_.debug(`Handling CARD READ event for card ${event.data} on ${event.device_addr}:${event.subdev_addr}`)
-
-    // Get access point and user UUIDs
-    const [[deviceUuid, point], user] = await Promise.all([
-      this.getDeviceAndAccessPoint(this.config_.serial, event.device_addr, event.subdev_addr),
-      this.getCardUser(event.data)
-    ])
-
-    let ok = true
-    if (!user.uuid) {
-      this.log_.warn(`Access request for card ${event.data} with no user`)
+  getAccessDirection(event) {
+    const point = event.access_point
+    let from = '', to = ''
+    const active = `${event.device_uuid}:${event.subdev_addr}`
+    switch (point.type) {
+      case 'single':
+        const reader = point.reader ? `${point.reader.device_uuid}:${point.reader.subdev_addr}` : ''
+        const button = point.button ? `${point.button.device_uuid}:${point.button.subdev_addr}` : ''
+        const remote_button = point.remote_button ? `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` : ''
+        from = point.terra
+        to = point.terra
+        if (active !== reader && active !== button && active !== remote_button) {
+          throw new Error(`Reader and terra mismatch for access point`)
+        }
+        break
+      case 'double':
+        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {
+          from = point.side_a_terra
+          to = point.side_b_terra
+        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active) {
+          from = point.side_b_terra
+          to = point.side_a_terra
+        } else if (point.remote_button && `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` === active) {
+          from = ''
+          to = ''
+        } else {
+          throw new Error(`Reader and terra mismatch for access point}`)
+        }
+        break
+      case 'turnstile':
+        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active ||
+            `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === active) {
+          from = point.side_a_terra
+          to = point.side_b_terra
+        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||
+                   `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === active) {
+          from = point.side_b_terra
+          to = point.side_a_terra
+        } else {
+          throw new Error(`Reader and terra mismatch for access point}`)
+        }
+        break
+      case 'turnstile_with_card_box':
+        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active ||
+            `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === active) {
+          from = point.side_a_terra
+          to = point.side_b_terra
+        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||
+                   `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ||
+                   `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === active) {
+          from = point.side_b_terra
+          to = point.side_a_terra
+        } else {
+          throw new Error(`Reader and terra mismatch for access point}`)
+        }
+        break;
+      default: throw new Error(`Unsupported access point ${point.uuid} type ${point.type}!`)
     }
-    if (!point) {
-      this.log_.warn(`Reader ${this.config_.serial}:${event.device_addr}:${event.subdev_addr} with no access point activated!`)
-      ok = false
-    }
 
-    if (ok) {
-      this.log_.debug(`Got access creds: ${point.uuid} (${point.name}), ${user.uuid} (${user.name})`)
-      let from = '', to = ''
-      const active = `${deviceUuid}:${event.subdev_addr}`
-      if (point.side_a_reader === active) {
-        from = point.side_a_terra
-        to = point.side_b_terra
-      } else if (point.side_b_reader === active) {
-        from = point.side_b_terra
-        to = point.side_a_terra
-      } else {
-        throw new Error(`Reader and terra mismatch for access point: ${JSON.stringify(point)}`)
-      }
-
-      const accessRequest = {
-        req_id: requestId,
-        timestamp: new Date().getTime(),
-        reason: 'ACCESS REQUEST',
-        type: 'REQUEST',
-        user_uuid: user.uuid,
-        user_name: user.name,
-        card_code: event.data,
-        device_uuid: deviceUuid,
-        from: from,
-        to: to,
-        access_point_uuid: point.uuid,
-        access_point_name: `ТП "${point.name}"`
-      }
-      return accessRequest
-    }
-
-    return null
+    return [from, to]
   }
 
+  /**
+   * Create new access request
+   * @param  {object}  event     - card read event
+   * @param  {string}  requestId - request id as UUID
+   * @return {Promise<AccessRequest|null>}           new access request or null if it can't be generated
+   */
+  async createAccessRequest(event, requestId) {
+    const point = event.access_point
+    if (!point) {
+      this.log_.warn(`Reader ${this.config_.serial}:${event.device_addr}:${event.subdev_addr} with no access point activated!`)
+      return null
+    }
+
+
+    const buttonEvent = event.type === 'BUTTON PRESSED' || event.type === 'REMOTE BUTTON PRESSED'
+    let user = { uuid: '', name: '', terra: '' }
+    let pinAccepted = false
+    let card = ''
+    let apPinAccepted = false
+
+    if (!buttonEvent) {
+      // Access point pin code automatically
+      if (point && point.pin_code && point.pin_code == event.access_point_pin) {
+        this.log_.info(`Access point opened by it's pin code`)
+        apPinAccepted = true
+      }
+
+      if (!apPinAccepted) {
+        if (event.identification_method === 'card_and_pin') {
+          this.log_.debug(`Handling card ${event.card_code} and pin code ${event.pin}`)
+          card = event.card_code
+          user = await this.getCardUser(card)
+          const users = await this.getPinUsers(event.pin)
+          pinAccepted = !!users.find(item => item.uuid === user.uuid)
+        } else {
+          card = event.type === 'CARD READ' ? event.data : null
+          if (card) {
+            this.log_.debug(`Handling CARD READ event for card ${card} on ${event.device_addr}:${event.subdev_addr}`)
+            user = await this.getCardUser(card)
+          } else {
+            this.log_.debug(`Handling PIN CODE event ${event.pin} on ${event.device_addr}:${event.subdev_addr}`)
+            user = (await this.getPinUsers(event.pin))[0] || { uuid: '', name: '', terra: '' }
+            pinAccepted = !!user.uuid
+          }
+        }
+      }
+
+      if (!user.uuid && !apPinAccepted) {
+        this.log_.warn(`Access request for ${card ? `card ${card}` : `pin ${event.pin}`} with no user`)
+      }
+
+      this.log_.debug(`Got access creds: ${point.uuid} (${point.name}), ${user.uuid} (${user.name})`)
+    }
+
+    const [from, to] = this.getAccessDirection(event)
+    const accessRequest = {
+      req_id: requestId,
+      timestamp: new Date().getTime(),
+      reason: buttonEvent ? event.type : 'ACCESS REQUEST' ,
+      type: 'REQUEST',
+      user_uuid: user.uuid,
+      user_name: user.name,
+      user_terra: user.terra,
+      card_code: '',
+      card_privilege: 0,
+      device_uuid: event.device_uuid,
+      from: from,
+      to: to,
+      access_point_uuid: point.uuid,
+      access_point_name: `ТП "${point.name}"`,
+      access_point_privilege: point.privilege,
+      identification_method: event.identification_method
+    }
+
+    if (apPinAccepted) { accessRequest.pin = 'ACCEPTED'; return accessRequest }
+    if (buttonEvent) { return accessRequest }
+
+    switch (event.identification_method) {
+      case 'card_and_pin':
+        accessRequest.card_code = event.card_code
+        accessRequest.card_privilege = user.privilege
+        accessRequest.pin = pinAccepted ? 'ACCEPTED' : 'REJECTED'
+        break
+      case 'card':
+        accessRequest.card_code = event.data
+        accessRequest.card_privilege = user.privilege
+        break
+      case 'card_or_pin':
+        if (event.type === 'CARD READ') {
+          accessRequest.card_code = event.data
+          accessRequest.card_privilege = user.privilege
+        } else {
+          accessRequest.pin = pinAccepted ? 'ACCEPTED' : 'REJECTED'
+        }
+        break
+      default: throw new Error(`Error creating access request from event ${JSON.stringify(event)}: Unsupported identification method ${event.identification_method}`)
+    }
+
+    return accessRequest
+  }
+
+  /**
+   * Find device by it's address
+   * @param  {string} controller - device controller serial
+   * @param  {string} devAddr    - device address on controller
+   * @return {Promise<object>}            device data
+   */
   findDeviceByAddr(controller, devAddr) {
     return new Promise((resolve, reject) => {
       this.configDb_.get(`device_search:${this.config_.serial}:${devAddr}`, (err, res) => {
@@ -104,6 +230,12 @@ class AccessRequestCreator {
     })
   }
 
+  /**
+   * Get access point data by device and subdevice addresses
+   * @param  {string}  devUuid    - device UUID
+   * @param  {string}  subdevAddr - subdevice address
+   * @return {Promise<object>}            access point data
+   */
   async getAccessPoint(devUuid, subdevAddr) {
     const uuid = await new Promise((resolve, reject) => {
       this.configDb_.hget(`device_subdev:${devUuid}:${subdevAddr}`, 'access_point', (err, res) => {
@@ -115,24 +247,23 @@ class AccessRequestCreator {
     if (!uuid) { return null }
 
     const ap = await new Promise((resolve, reject) => {
-      this.mainDb_.hmget(`access_point:${uuid}`, 'uuid', 'name', 'side_a_reader', 'side_b_reader', 'side_a_terra', 'side_b_terra', (err, res) => {
+      this.mainDb_.hgetall(`access_point:${uuid}`, (err, res) => {
         if (err) { reject(new Error(`Error getting access point ${uuid} name: ${err}`)); return }
         if (res === null) { reject(new Error(`Access point ${uuid} does not exist`)); return }
-        const ret = {
-          uuid: res[0],
-          name: res[1],
-          side_a_reader: res[2],
-          side_b_reader: res[3],
-          side_a_terra: res[4],
-          side_b_terra: res[5]
-        }
-        resolve(ret)
+        resolve(res)
       })
     })
 
     return ap
   }
 
+  /**
+   * Get device UUID and corresponding access point data
+   * @param  {string}  controller - device controller serial
+   * @param  {string}  devAddr    - device address on controller
+   * @param  {string}  subdevAddr - subdevice address on device
+   * @return {Promise<[string, object]>}            promise with device UUID and access point data
+   */
   async getDeviceAndAccessPoint(controller, devAddr, subdevAddr) {
     const uuid = await this.findDeviceByAddr(controller, devAddr)
     if (uuid === null) { return [null, null] }
@@ -141,48 +272,75 @@ class AccessRequestCreator {
     return [uuid, ap]
   }
 
+  /**
+   * Get card owner
+   * @param  {string}  code - card code
+   * @return {Promise<object>}      user data
+   */
   async getCardUser(code) {
-    const ret = { uuid: '', name: '' }
-    ret.uuid = await new Promise((resolve, reject) => {
-      this.mainDb_.hget(`card:${code}`, 'user_uuid', (err, res) => {
-        if (err) { reject(new Error(`Error getting user_uuid from redis: ${err}`)) }
+    // Get card data
+    let ret = { uuid: '', name: '', privilege: 0 }
+    await new Promise((resolve, reject) => {
+      this.mainDb_.hmget(`card:${code}`, 'user_uuid', 'privilege', (err, res) => {
+        if (err) { reject(new Error(`Error getting card data from redis: ${err}`)) }
         else {
-          resolve(res)
+          ret.uuid = res[0] || ''
+          ret.privilege = res[1] || 0
+          resolve()
         }
       })
     })
 
-    if (!ret.uuid) { return { uuid: '', name: '' } }
-
-    // Get user full name
-    this.log_.verbose(`Getting user ${ret.uuid} full name`)
-    ret.name = await new Promise(resolve => {
-      const multi = this.mainDb_.multi()
-      const key = `staff:${ret.uuid}`
-      const array = ['surname', 'name', 'second_name']
-      array.forEach(tag => {
-        multi.hget(key, tag, err => {
-          if (err) { this.log_.error(`Error getting user ${ret.uuid} ${tag}: ${err}`) }
-        })
-      })
-
-      multi.exec((err, results) => {
-        if (err) { reject(new Error(`Error getting user ${ret.uuid} full name: ${err}`)); return }
-
-        for (let res of results) {
-          if (res instanceof redis.RedisError) {
-            reject(Error(`Error getting user ${ret.uuid} full name: ${res}`))
-            return
-          }
-        }
-
-        resolve(`${results[0]} ${results[1]} ${results[2]}`)
-      })
-    })
+    ret = { ...ret, ...await this.readUserData(ret.uuid) }
 
     return ret
   }
 
+  async getPinUsers(pin) {
+    const ids = await new Promise((resolve, reject) => {
+      this.mainDb_.lrange(`pin:${pin}`, 0, -1, (err, res) => {
+        if (err) { return reject(new Error(`Error getting pin users list: ${err}`)) }
+        resolve(res)
+      })
+    })
+
+    const ret = []
+    for (let uuid of ids) {
+      ret.push({ uuid, ...(await this.readUserData(uuid)) })
+    }
+
+    return ret
+  }
+
+  readUserData(uuid) {
+    const ret = { name: '', terra: '' }
+
+    if (!uuid) { return ret }
+
+    // Get user full name
+    this.log_.verbose(`Getting user ${uuid} full name and terra`)
+
+    return new Promise(resolve => {
+      const multi = this.mainDb_.multi()
+      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name', (err, res) => {
+        if (err) { this.log_.error(`Error getting user ${uuid} full name: ${err}`) }
+        else { ret.name = `${res[0]} ${res[1]} ${res[2]}` }
+      })
+      multi.hget(`token:${uuid}:apb`, 'terra', (err, res) => {
+        if (err) { this.log_.error(`Error getting user terra: ${err}`) }
+        else { ret.terra = res || '' }
+      })
+
+      multi.exec(err => {
+        if (err) { reject(new Error(`Error getting user data: ${err}`)) }
+        else { resolve(ret) }
+      })
+    })
+  }
+
+  /**
+   * Close database connections
+   */
   closeDbConnections() {
     this.mainDb_.quit()
     this.configDb_.quit()

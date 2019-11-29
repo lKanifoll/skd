@@ -1,4 +1,6 @@
 get:
+  tags:
+    - schedules
   description: Returns schedule with specified UUID
   parameters:
   - name: uuid
@@ -10,7 +12,7 @@ get:
     200:
       description: Returns schedule with specified UUID
       schema:
-        $ref: '../definitions/schedule.yaml'
+        $ref: '../definitions/schedule.yaml#/schedule'
     400:
       description: Specified UUID is not valid
       schema:
@@ -25,6 +27,8 @@ get:
         $ref: '../definitions/status.yaml'
 
 put:
+  tags:
+    - schedules
   description: Updates schedule data
   parameters:
   - name: uuid
@@ -36,7 +40,7 @@ put:
     in: body
     required: true
     schema:
-      $ref: '../definitions/schedule.yaml'
+      $ref: '../definitions/schedule.yaml#/schedule'
   responses:
     200:
       description: Update succeeded
@@ -56,6 +60,8 @@ put:
         $ref: '../definitions/status.yaml'
 
 delete:
+  tags:
+    - schedules
   description: Delete specified schedule
   parameters:
   - name: uuid

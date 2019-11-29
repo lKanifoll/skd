@@ -1,0 +1,30 @@
+/**
+ * @module handlers/events-handler
+ * @see EventsHandler
+ */
+
+/**
+ * @class EventsHandler represents SKD events handler interface
+ * @alias EventsHandler
+ */
+class EventsHandler {
+  /**
+   * Record event to data base
+   * @param  {object}  event               - event data
+   * @param  {Boolean} [fromReplica=false] - event got from replication flag
+   * @return {Promise}                     empty promise
+   */
+  async recordEvent(_event, _fromReplica = false) {
+    ;;
+  }
+  /**
+   * Handle new event
+   * @param  {object}  event - event data
+   * @return {Promise}       empty promise
+   */
+  async handleEvent(_event) {
+    ;;
+  }
+}
+
+module.exports = EventsHandler

@@ -9,24 +9,56 @@
 const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
-const uuid = require('uuid/v1')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
-const AccessProfile = require(path.join(__dirname, './access-profile'))
+const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const replicator  = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = redis.createClient(config.redis_main)
-const configDb = redis.createClient(config.redis_config)
 
 db.on('error', err => log.error(`Redis main db error: ${err}`))
-configDb.on('error', err => log.error(`Redis config db error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
-  configDb.quit()
 })
+
+// Set extended parameters defaults and description
+const extParams = [
+  { name: 'close_timeout', type: 'integer', default_value: 5, description: 'Время закрытия замка двери после локального открытия, сек.' },
+  { name: 'remote_close_timeout', type: 'integer', default_value: 5, description: 'Время закрытия замка двери после удалённого открытия, сек.' },
+  { name: 'unclosed_sound_indication_timeout', type: 'integer', default_value: 0, description: 'Время оповещения о не закрытой двери, сек.' },
+  { name: 'pass_throug_min_time', type: 'integer', default_value: 3, description: 'Минимальное время прохода, сек.' },
+  { name: 'extended_open_sensor', type: 'boolean', default_value: false, description: 'Датчик открытия с контролем состояния' },
+  { name: 'reader_activation_sound', type: 'boolean', default_value: true, description: 'Звуковая индикация срабатывания считывателя' },
+  { name: 'reader_activation_light', type: 'boolean', default_value: true, description: 'Световая индикация срабатывания считывателя' },
+  { name: 'minimal_privilage_to_cancel_apb', type: 'integer', default_value: 100, description: 'Минимальный уровень привилегий для отмены АПБ' },
+  { name: 'out_of_schedule_access_terra', type: 'string', default_value: '', description: 'Территория на которую разрешён проход вне расписания' },
+  { name: 'host_mode', type: 'boolean', default_value: false, description: 'Режим хозяина' },
+  { name: 'pin_code', type: 'string', default_value: '', description: 'Пин код точки прохода' }
+]
+
+{
+  const multi = db.multi()
+  multi.del('access_point_ext_parameters')
+  extParams.forEach(param => {
+    let value = param.default_value
+    if (typeof param.default_value === 'boolean') {
+      value = param.default_value ? '1' : '0'
+    }
+    multi.hset('access_point_ext_parameters', param.name, value )
+  })
+  multi.exec((err, results) => {
+    if (err) { log.error(`Error setting extended access point parameters: ${err}`) }
+    for (let res of results) {
+      if (res instanceof redis.RedisError) {
+        log.error(`Error setting extended access point parameters: ${res}`)
+      }
+    }
+  })
+}
 
 /**
  * Class AccessPointModel represents access point
@@ -52,12 +84,35 @@ class AccessPointModel {
     */
    static get TYPE() { return 'access_points' }
 
+   /**
+    * Model list key in db
+    * @type {string}
+    */
+   static get LIST_KEY() { return 'access_points_all' }
+
+   /**
+    * Get all access points UUIDs
+    * @return {Promise<string[]>} - access points UUIDs list
+    */
+   static readAllIds() {
+     return Util.readModelList(db, 'access_points_all')
+   }
+
   /**
    * Read all access points from database
    * @return {Promise<AccessPointModel.AccessPointParameters[]>} - promise with array of access points or error
    */
   static readAll() {
     return Util.listModels(db, 'access_points_all', `access_point:`, AccessPointModel, 'access point')
+  }
+
+  /**
+   * Read list of access points
+   * @param  {string[]} points - access points UUIDs list
+   * @return {Promise<AccessPointModel[]>}       promise with read models array
+   */
+  static async readList(points) {
+    return Util.readModels(db, points.map(point => `access_point:${point}`), AccessPointModel, 'access point')
   }
 
   /**
@@ -69,6 +124,15 @@ class AccessPointModel {
     return Util.readModel(db, `access_point:${uuid}`, AccessPointModel, 'access point')
   }
 
+  static getExtParamsDsc() {
+    const ret = {}
+    extParams.forEach(param => {
+      ret[param.name] = param.default_value
+    })
+    ret.descriptions = extParams
+    return ret
+  }
+
   /**
    * Constructs new access point from AccessPointParameters. Parameters can have
    * devices array or multiple device:<UUID> fields. In second case device fields
@@ -76,24 +140,34 @@ class AccessPointModel {
    * @param {AccessPointModel.AccessPointParameters} data - access point parameters
    */
   constructor(data) {
-    this.data_ = { uuid: uuid() }
+    this.data_ = data
 
-    Object.keys(data).forEach(key => { this.data_[key] = data[key] })
-    if (!data.devices) {
-      this.data_.devices = []
-      Object.keys(this.data_).forEach(key => {
-        if(key.includes('subdevice:')) {
-          this.data_.devices.push(this.data_[key])
-          delete this.data_[key]
-        }
-      })
+    if ('side_a_apb' in this.data_) {
+      this.data_.side_a_apb = !!this.data_.side_a_apb
     }
+    if ('side_b_apb' in this.data_) {
+      this.data_.side_b_apb = !!this.data_.side_b_apb
+    }
+    this.data_.privilege = parseInt(this.data_.privilege, 10)
+
+    // Handle extended parameters
+    extParams.forEach(param => {
+      const value = this.data_[param.name]
+      if (value !== undefined) {
+        switch (param.type) {
+          case 'integer': this.data_[param.name] = parseInt(value, 10); break
+          case 'boolean': if (typeof value === 'string') { this.data_[param.name] = value === '1'}; break
+        }
+      }
+    })
   }
 
   /** @type {string} */
   get uuid() { return this.data_.uuid }
   /** @type {string} */
   get name() { return this.data_.name }
+  /** @type {number|string|undefined} */
+  get rev_id() { return this.data_.rev_id }
 
   /**
    * array of attached devices UUIDs
@@ -102,205 +176,80 @@ class AccessPointModel {
   get devices() { return this.data_.devices }
 
   /**
-   * Record access point data to db
-   * @param {Object} [multi] - redis multi object
-   * @return {Promise} empty promise or error
+   * Set data replication revision
+   * @param {number|string} revision - access point revision
+   * @returns {Promise} empty promise on success
    */
-  async record(multi) {
-    if (!multi) { multi = db.multi() }
-    await this.attachDevices()
-
-    const args = [`access_point:${this.uuid}`]
-    for (let key in this.data_) {
-      if (key === 'devices') {
-        this.data_[key].forEach(description => {
-          const [uuid, address] = description.split(':', 2)
-          args.push(`subdevice:${uuid}:${address}`, `${uuid}:${address}`)
-        })
-      } else {
-        args.push(key, this.data_[key])
-      }
-    }
-
-    // Set non-array properties
-    multi.hmset(args, err => {
-      if (err) { `Error recording access point ${this.uuid} data to db: ${err}` }
-    })
-
+  setRevision(revision) {
     return new Promise((resolve, reject) => {
-      // Send request pack to db
-      multi.exec((err, result) => {
-        if (err) {
-          reject(new Error(`Error recording access point ${this.uuid} to db: ${err}`))
-        } else {
-          for (let res of result) {
-            if (res instanceof redis.RedisError) {
-              reject(new Error(`Error recording access point ${this.uuid} to db: ${res}`))
-              return
-            }
-            resolve()
-          }
-        }
+      db.hset('access_point:' + this.uuid, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to access point ${this.uuid}: ${err.message}`)) }
+        resolve()
       })
     })
   }
 
   /**
-   * Attach devices to access point
-   * @return {Promise} empty promise or error
+   * Get all devices as ids list
+   * @return {string[]} devices list
    */
-  attachDevices() {
-    const devices = this.data_.devices.slice(0)
-    if (this.data_.side_a_reader) {
-      devices.push(this.data_.side_a_reader)
+  getDevicesList() {
+    const devices = []
+    const data = this.data_
+    switch (this.data_.type) {
+      case 'single':
+        devices.push(data.reader, data.button, data.lock, data.open_sensor, data.remote_button)
+        break
+      case 'double':
+        devices.push(data.side_a_reader, data.side_b_reader, data.lock, data.open_sensor, data.remote_button)
+        break
+      case 'turnstile':
+        devices.push(data.side_a_reader,data.side_b_reader, data.side_a_lock, data.side_b_lock,
+                     data.side_a_open_sensor, data.side_b_open_sensor, data.side_a_remote_button, data.side_b_remote_button)
+        break
+      case 'turnstile_with_card_box':
+        devices.push(data.side_a_reader, data.side_b_reader, data.side_a_lock, data.side_b_lock,
+                     data.side_a_open_sensor, data.side_b_open_sensor, data.side_b_card_box_sensor,
+                     data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button)
+        break
     }
-    if (this.data_.side_b_reader) {
-      devices.push(this.data_.side_b_reader)
-    }
 
-    log.debug(`Attaching ${devices.length} devices`)
-    if (devices.length === 0) {
-      return Promise.resolve()
-    }
-
-    return new Promise((resolve, reject) => {
-      const multi = configDb.multi()
-      devices.forEach(key => {
-        const [uuid, address] = key.split(':', 2)
-        multi.hset(`device_subdev:${uuid}:${address}`, 'access_point', this.uuid, err => {
-          if (err) { log.error(`Error setting device ${uuid} access point to ${this.uuid}: ${err}`) }
-        })
-      })
-
-      multi.exec((err, result) => {
-        if (err) {
-          reject(new Error(`Error attaching devices to access point ${this.uuid}: ${err}`))
-        } else {
-          for (let res of result) {
-            if (res instanceof redis.RedisError) {
-              reject(new Error(`Error attaching devices to access point ${this.uuid}: ${res}`))
-              return
-            }
-            resolve()
-          }
-        }
-      })
-
-    })
+    return devices.filter(dev => dev !== '')
   }
 
   /**
    * Create access point in db. Rejects error if access point already exists
    * @return {Promise}  empty promise or error
    */
-  async create() {
-    await new Promise((resolve, reject) => {
-      db.exists(`access_point:${this.uuid}`, (err, result) => {
-        if (err) { reject(new Error(`Error testing access point ${this.uuid} for existance: ${err}`))}
-        else {
-          if (result === 0) {
-            resolve()
-          } else {
-            const err = new Error(`Access point ${this.uuid} already exists`)
-            err.status = 409
-            reject(err)
-          }
-        }
-      })
-    })
-
-    await this.checkDeviceCollision(this.data_.devices)
-
-    // Add to staff list
-    const multi = db.multi()
-    multi.rpush('access_points_all', this.uuid, err => {
-      if (err) { log.error(`Error adding access point ${this.uuid} to list: ${err}`) }
-    })
-    return this.record(multi)
-  }
-
-  /**
-   * Detach devices
-   * @return {Promise<object>} promise with redis main db multi object or error
-   */
-  async detachDevices() {
-    const devices = this.data_.devices.slice(0)
-    if (this.data_.side_a_reader) {
-      devices.push(this.data_.side_a_reader)
-    }
-    if (this.data_.side_b_reader) {
-      devices.push(this.data_.side_b_reader)
-    }
-
-    log.debug(`Detaching ${JSON.stringify(devices)}`)
-
-    let multi = configDb.multi()
-    devices.forEach(key => {
-      const [uuid, address] = key.split(':', 2)
-      multi.hset(`device_subdev:${uuid}:${address}`, 'access_point', '', err => {
-        if (err) { log.error(`Error detaching device ${uuid} from ${this.uuid}: ${err}`) }
-      })
-    })
-
-    await new Promise((resolve, reject) => {
-      multi.exec((err, result) => {
-        if (err) {
-          reject(new Error(`Error detaching devices from access point ${this.uuid}: ${err}`))
-        } else {
-          for (let res of result) {
-            if (res instanceof redis.RedisError) {
-              reject(new Error(`Error detaching devices from access point ${this.uuid}: ${err}`))
-              return
-            }
-          }
-          resolve()
-        }
-      })
-    })
-
-    multi = db.multi()
-    this.data_.devices.forEach(key => {
-      const [uuid, address] = key.split(':', 2)
-      multi.hdel(`access_point:${this.uuid}`, `subdevice:${uuid}:${address}`, err => {
-        if (err) { log.error(`Error deleting access point device_subdev:${uuid}:${address} key: ${err}`) }
-      })
-    })
-
-    this.data_.devices = []
-    return multi
-  }
-
-  /**
-   * Check devices to attach for not being attached by another access point
-   * @param  {string[]} devices - array of devices UUIDs
-   * @return {Promise}         empty promise or error
-   */
-  checkDeviceCollision(devices) {
+  create() {
     return new Promise((resolve, reject) => {
-      const multi = configDb.multi()
-      devices.forEach(key => {
-        const [uuid, address] = key.split(':', 2)
-        multi.hget(`device_subdev:${uuid}:${address}`, 'access_point', err => {
-          if (err) { log.error(`Error checking devices collision: ${err}`) }
-        })
-      })
-      multi.exec((err, result) => {
-        if (err) {
-          reject(new Error(`Error checking devices collision: ${err}`))
-        } else {
-          for (let res of result) {
-            if (res instanceof redis.RedisError) {
-              reject(new Error(`Error checking devices collision: ${res}`))
-              return
-            }
-            if (res !== '' && res !== this.uuid) {
-              reject(new RequestError(409, `Device collision with access point ${res}`))
-              return
-            }
-          }
-          resolve()
+      const sha = LuaLoader.getScriptSha('access-point/create.lua')
+      // Handle ext params
+      extParams.forEach(param => {
+        const value = this.data_[param.name]
+        if (value !== undefined && param.type === 'boolean') {
+          this.data_[param.name] = value ? '1' : '0'
         }
       })
+      if (sha) {
+        const dataStr = JSON.stringify(this.data_), devListStr = JSON.stringify(this.getDevicesList())
+        db.evalsha(sha, 1, this.uuid, dataStr, devListStr, (err, res) => {
+          if (err) { reject(new Error(`Error creating access point ${this.uuid}: ${err}`)); return }
+          if (res) {
+            if (res === 'ok') {
+              replicator.replicate('access-point/create.lua', [this.uuid], [dataStr, devListStr])
+                .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/create.lua': ${err.message}`))
+              resolve()
+            } else {
+              reject(new RequestError(400, res[1]))
+            }
+          } else {
+            reject(new RequestError(409, `Access point ${this.uuid} already exists`))
+          }
+        })
+      } else {
+        reject(new Error(`'access-point/create.lua' sha1 was not found`))
+      }
     })
   }
 
@@ -310,18 +259,39 @@ class AccessPointModel {
    * @return {Promise}      empty promise or error
    */
   async update(data) {
-    if (Util.checkArraysEqual(this.data_.devices, data.devices)
-        && data.side_a_reader === data.side_b_reader
-        && data.side_b_reader === data.side_b_reader) {
-      await this.checkDeviceCollision(data.devices)
-      this.data_ = data
-      return this.record()
-    } else {
-      await this.checkDeviceCollision(data.devices)
-      const multi = await this.detachDevices()
-      this.data_ = data
-      return this.record(multi)
-    }
+    data.rev_id = parseInt(this.data_.rev_id, 10) + 1
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('access-point/update.lua')
+      if (sha) {
+        const update = new AccessPointModel(data)
+        // Handle ext params
+        extParams.forEach(param => {
+          const value = data[param.name]
+          if (value !== undefined && param.type === 'boolean') {
+            data[param.name] = value ? '1' : '0'
+          }
+        })
+        const dataStr = JSON.stringify(data), devListStr = JSON.stringify(update.getDevicesList())
+        const oldDevListStr = JSON.stringify(this.getDevicesList())
+        db.evalsha(sha, 1, this.uuid, dataStr, devListStr, oldDevListStr, (err, res) => {
+          if (err) { reject(new Error(`Error updating access point ${this.uuid}: ${err}`)); return }
+          if (res) {
+            if (res === 'ok') {
+              this.data_ = data
+              replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr])
+                .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/update.lua': ${err.message}`))
+              resolve()
+            } else {
+              reject(new RequestError(400, res[1]))
+            }
+          } else {
+            reject(new RequestError(409, `Access point ${this.uuid} already exists`))
+          }
+        })
+      } else {
+        reject(new Error(`'access-point/update.lua' sha1 was not found`))
+      }
+    })
   }
 
   /**
@@ -329,29 +299,28 @@ class AccessPointModel {
    * @return {Promise} empty promise or error
    */
   async delete() {
-    const multi = await this.detachDevices()
-    multi.lrem(`access_points_all`, 1, this.uuid, err => {
-      if (err) { log.error(`Error deleting access point ${this.uuid} from list: ${err}`) }
-    })
-    multi.del(`access_point:${this.uuid}`, err => {
-      if (err) { log.error(`Error deleting access point ${this.uuid}: ${err}`) }
-    })
-    await AccessProfile.onAccessPointDelete(this.uuid, multi)
-
     return new Promise((resolve, reject) => {
-      multi.exec((err, result) => {
-        if (err) {
-          reject(new Error(`Error deleting access point ${this.uuid} from db: ${err}`))
-        } else {
-          for( let res of result ) {
-            if (res instanceof redis.RedisError) {
-              reject(new Error(`Error deleting access point ${this.uuid} from db: ${err}`))
-              return
+      const sha = LuaLoader.getScriptSha('access-point/delete.lua')
+      if (sha) {
+        const devices = this.getDevicesList()
+        log.info(`Clearing devices: ${JSON.stringify(devices)}`)
+        db.evalsha(sha, 1, this.uuid, (err, res) => {
+          if (err) { reject(new Error(`Error deleting access point ${this.uuid}: ${err}`)); return }
+          if (res) {
+            if (res === 'ok') {
+              replicator.replicate('access-point/delete.lua', [this.uuid], [])
+                .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/delete.lua': ${err.message}`))
+              resolve()
+            } else {
+              reject(new RequestError(400, res[1]))
             }
+          } else {
+            reject(new RequestError(409, `Access point ${this.uuid} already exists`))
           }
-          resolve()
-        }
-      })
+        })
+      } else {
+        reject(new Error(`'access-point/delete.lua' sha1 was not found`))
+      }
     })
   }
 
@@ -360,6 +329,7 @@ class AccessPointModel {
    * @return {AccessPointModel.AccessPointParameters}
    */
   json() {
+    delete this.data_.rev_id
     return this.data_
   }
 }

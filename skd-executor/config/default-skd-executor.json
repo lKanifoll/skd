@@ -1,10 +1,14 @@
 {
+  "https": true,
   "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
   "mqtt_server": "mqtt://localhost",
   "hardware_events_topic": "/events/hardware",
   "hardware_commands_topic": "/commands/hardware",
   "access_events_topic": "/events/access",
   "access_commands_topic": "/commands/access",
+  "audit_events_topic": "/events/audit",
+  "log_all_topic": "/log/all",
+  "log_error_topic": "/log/error",
   "redis_main": {
     "db": 0
   },

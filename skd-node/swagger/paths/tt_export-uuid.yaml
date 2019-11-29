@@ -1,0 +1,25 @@
+get:
+  tags:
+    - "export"
+  description: Get time tracking export with specified configuration
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      required: true
+      minLength: 36
+      maxLength: 36
+      description: Zones export configuration UUID
+  responses:
+    200:
+      description: Successfully received export file
+      schema:
+        type: file
+    404:
+      description: Specified configuration was not found
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'

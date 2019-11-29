@@ -1,60 +1,82 @@
 staff:
   type: object
   required:
-  - access_profile
-  - cards
-  - department
-  - name
-  - position
-  - second_name
-  - surname
-  - uuid
-  - access_point
+    - surname
+    - name
+    - second_name
+    - department
+    - city
+    - age
+    - position
+    - uuid
+    - access_point
+    - cards
   properties:
-    uuid:
-      type: string
-    name:
-      type: string
-      minLength: 1
-    second_name:
-      type: string
-      minLength: 1
     surname:
       type: string
-      minLength: 1
-    position:
+      display_name: Фамилия
+      required: true
+      default: true
+      show_in_search: true
+    name:
       type: string
-      minLength: 1
+      display_name: Имя
+      required: true
+      default: true
+      show_in_search: true
+    second_name:
+      type: string
+      display_name: Отчество
+      required: true
+      default: true
+      show_in_search: true
     department:
+      show_in_search: true
       type: string
-      minLength: 1
-    access_profile:
+      display_name: Подразделение
+      value_directory: Подразделения
+      required: true
+    car:
+      show_in_search: true
       type: string
+      display_name: Марка Авто
+      value_directory: Авто из файла
+      required: false
+    city:
+      show_in_search: true
+      type: string
+      display_name: Город
+      value_directory: Города
+      required: true
+    birthday:
+      show_in_search: false
+      type: string
+      required: false
+      display_name: День рождения
+    age:
+      show_in_search: true
+      type: integer
+      display_name: Возраст
+      required: true
+    position:
+      show_in_search: true
+      type: string
+      required: true
+      value_directory: Должности
+      display_name: Должность
+    uuid:
+      type: string
+      required: true
+      minLength: 36
+      maxLength: 36
     access_point:
       type: string
+      required: true
     cards:
       type: array
       items:
-        type: integer
-
-search_parameters:
-- in: query
-  name: name
-  type: string
-  description: Employee name search parameter
-  required: false
-- in: query
-  name: second_name
-  type: string
-  description: Employee second name search parameter
-  required: false
-- in: query
-  name: surname
-  type: string
-  description: Employee surname search parameter
-  required: false
-- in: query
-  name: department
-  type: string
-  description: Employee department search parameter
-  required: false
+        type: string
+      required: true
+    pin:
+      type: string
+      description: "Personal employee pin code. Value '********' has special meaning: Pin code set on GET, save previous pin code on POST"

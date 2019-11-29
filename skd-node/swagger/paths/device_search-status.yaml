@@ -1,0 +1,25 @@
+get:
+  tags:
+    - devices
+  description: Get current device search status
+  responses:
+    200:
+      description: Successfully returned device search status
+      schema:
+        type: object
+        required:
+          - status
+        properties:
+          status:
+            type: string
+            enum: [STARTED, STOPPED]
+          start_addr:
+            type: integer
+            minimum: 1
+            maximum: 127
+            description: Current search start address
+          stop_addr:
+            type: integer
+            minimum: 1
+            maximum: 127
+            description: Current search stop address

@@ -1,11 +1,30 @@
 {
   "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
   "mqtt_server": "mqtt://localhost",
+  "replica_cmd": "/replica/DISPATCHER/commands",
+  "replica_res": "/replica/DISPATCHER/responses",
+  "replica_ping": "/replica/DISPATCHER/ping",
+  "replica_device_status": "/replica/DISPATCHER/device_status",
   "audit_events_topic": "/events/audit",
   "access_events_topic": "/events/access",
   "hardware_events_topic": "/events/hardware",
   "access_commands_topic": "/commands/access",
+  "vpn_members_update": "/vpn/members/update",
+  "log_all_topic": "/log/all",
+  "log_error_topic": "/log/error",
+
+  "redis_main": {
+    "db": 0
+  },
   "redis_journal": {
     "db": 2
-  }
+  },
+  "redis_replica_queue": {
+    "db": 5
+  },
+
+  "replication_retry_timeout_sec": 5,
+  "max_replications_sends": 300,
+
+  "device_status_update_timeout_sec": 30
 }

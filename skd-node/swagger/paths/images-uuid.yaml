@@ -1,0 +1,81 @@
+get:
+  tags:
+    - images
+  description: Get image by UUID
+  parameters:
+  - in: path
+    name: uuid
+    type: string
+    required: true
+  responses:
+    200:
+      description: Successfully returned image with specified UUID
+      schema:
+        $ref: '../definitions/image.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified image does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
+put:
+  tags:
+    - images
+  description: Replace image with new
+  parameters:
+  - in: path
+    name: uuid
+    type: string
+    required: true
+  - in: body
+    name: image
+    schema:
+      $ref: '../definitions/image.yaml'
+    required: true
+  responses:
+    201:
+      description: Image has been successfully saved
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified image does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
+delete:
+  tags:
+    - images
+  description: Replace image with new
+  parameters:
+  - in: path
+    name: uuid
+    type: string
+    required: true
+  responses:
+    201:
+      description: Image has been successfully saved
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified image does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'

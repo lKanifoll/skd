@@ -1,8 +1,8 @@
 const intel = require('intel')
 const path = require('path')
-const AbstractHandler = require(path.join(__dirname, './abstract-handler'))
+const EventsHandlerImpl = require(path.join(__dirname, './events-handler-impl'))
 
-class AuditEventsHandler extends AbstractHandler {
+class AuditEventsHandler extends EventsHandlerImpl {
   constructor() {
     super(intel.getLogger('DISPATCHER.EVENT.AUDIT'))
   }

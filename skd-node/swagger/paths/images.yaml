@@ -1,0 +1,25 @@
+post:
+  tags:
+    - images
+  description: Save new image
+  parameters:
+  - in: body
+    name: image
+    schema:
+      $ref: '../definitions/image.yaml'
+    required: true
+  responses:
+    201:
+      description: Image has been successfully saved
+    400:
+      description: Bad request
+      schema:
+        $ref: '../definitions/status.yaml'
+    409:
+      description: Image already exists
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'

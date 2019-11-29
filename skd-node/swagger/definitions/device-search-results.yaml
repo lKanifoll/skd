@@ -1,0 +1,30 @@
+type: array
+items:
+  type: object
+  required:
+    - address
+    - vendor
+    - subdevices
+  properties:
+    address:
+      type: string
+      minLength: 1
+    vendor:
+      type: string
+    baudrate:
+      type: integer
+      enum: [9600, 19200, 38400, 57600, 115200]
+    subdevices:
+      type: array
+      items:
+        type: object
+        required:
+          - address
+          - type
+        properties:
+          address:
+            type: string
+            minLength: 1
+          type:
+            type: string
+            minLength: 1

@@ -1,0 +1,515 @@
+/**
+ * Replication mechanism main controller. Singleton
+ * @module util/replicator
+ * @see Replicator
+ */
+
+const mqtt = require('mqtt')
+const intel = require('intel')
+const redis = require('redis')
+const config = require('config')
+const genUuid = require('uuid/v1')
+const path = require('path')
+const EventEmitter = require('events')
+const LuaLoader = require(path.join(__dirname, './lua-loader'))
+const pinger = require(path.join(__dirname, './pinger'))
+
+const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000 || 5000
+const MAX_REPLICATION_SENDS = config.max_replications_sends || 300
+
+const db = redis.createClient(config.redis_replica_queue)
+const log = intel.getLogger('REST.REPLICA')
+const cmdTopic = config.replica_cmd
+const resTopic = config.replica_res
+const retryTopic = config.replica_cmd + '/' + config.serial
+const vpnMembersTopic = '/' + config.serial + config.vpn_members_update
+
+db.on('error', err => log.error(`Redis error: ${err}`))
+
+const vpnMembers = [config.serial]
+let ImageModel = null
+
+function validateVpnList(list) {
+  if (list.length !== vpnMembers.length) { return false }
+  for (let i = 0; i < list.length; ++i) {
+    if (list[i] !== vpnMembers[i]) {
+      return false
+    }
+  }
+
+  return true
+}
+
+/**
+ * @class Replicator represents master-master replication mechanism main controller
+ * @extends EventEmitter
+ * @alias Replicator
+ */
+class Replicator extends EventEmitter {
+
+  /**
+   * Create new instance of replicator
+   */
+  constructor() {
+    super()
+    /**
+     * MQTT client handler
+     * @type {object}
+     */
+    this.client_ = null
+    /**
+     * Add to replication queue lua script sha
+     * @type {string}
+     */
+    this.add_ = ''
+    /**
+     * Remove from replication queue lua script sha
+     * @type {string}
+     */
+    this.remove_ = ''
+    /**
+     * Add new vpn member lua script sha
+     * @type {string}
+     */
+    this.addMember_ = ''
+    /**
+     * Remove from vpn member lua script sha
+     * @type {string}
+     */
+    this.removeMember_ = ''
+    /**
+     * Retry timer handler
+     * @type {number}
+     */
+    this.timer_ = null
+    /**
+     * Ignore replication commands/events flag
+     * @type {boolean}
+     */
+    this.ignoreMode_ = false
+  }
+
+  /**
+   * Current vpn members serials
+   * @return {string[]} [description]
+   */
+  get vpn_members() { return vpnMembers }
+
+  /**
+   * Initialize replicator instance
+   * @param  {ImageModel} imageModel - image model constructor
+   */
+  init(imageModel) {
+    ImageModel = imageModel
+
+    this.add_ = LuaLoader.getScriptSha('replication-queue/add.lua')
+    this.remove_ = LuaLoader.getScriptSha('replication-queue/remove.lua')
+    this.addMember_ = LuaLoader.getScriptSha('vpn/add.lua')
+    this.removeMember_ = LuaLoader.getScriptSha('vpn/remove.lua')
+
+    if (!this.add_ || !this.remove_ || !this.addMember_) { log.error(`Error loading replication scripts!`) }
+
+    // Read vpn members list
+    this.updateVpnMembers()
+
+    if (this.client_) { this.client_.end() }
+    this.client_ = mqtt.connect(config.mqtt_server)
+    this.client_.on('error', err => log.error(`MQTT error: ${err.message}`))
+    this.client_.on('connect', () => {
+      log.info(`Successfully connected to MQTT server "${config.mqtt_server}"`)
+      this.client_.subscribe(cmdTopic, err => {
+        if (err) { log.error(`Error subscribing to replication commands topic: ${err.message}`) }
+      })
+      this.client_.subscribe(resTopic, err => {
+        if (err) { log.error(`Error subscribing to replication events topic: ${err.message}`) }
+      })
+      this.client_.subscribe(retryTopic, err => {
+        if (err) { log.error(`Error subscribing to replication retry topic: ${err.message}`) }
+      })
+    })
+
+    this.client_.on('message', (topic, message) => {
+      try {
+        const data = JSON.parse(message)
+        switch (topic) {
+          case cmdTopic:
+          case retryTopic: this.onReplica(data); break;
+          case resTopic: this.onResponse(data); break;
+          default: break;
+        }
+      } catch (err) {
+        log.error(`Error handling message: ${message} from "${topic}": ${err.message}`)
+      }
+    })
+
+    clearTimeout(this.timer_)
+    this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
+  }
+
+  /**
+   * Set ignore mode on
+   */
+  setIgnoreMode() {
+    this.ignoreMode_ = true
+  }
+
+  /**
+   * Set ignore mode off
+   */
+  unsetIgnoreMode() {
+    this.ignoreMode_ = false
+  }
+
+  /**
+   * When got devices adding/modification replication
+   */
+  onDevicesUpdate() {
+    this.emit('devicesListChanged')
+  }
+
+  /**
+   * Handle vpn members list update
+   */
+  updateVpnMembers() {
+    db.lrange('vpn_members', 0, -1, (err, res) => {
+      if (err) { return log.error(`Error getting vpn members list: ${err}`) }
+      vpnMembers.length = 0
+      Array.prototype.push.apply(vpnMembers, res)
+      vpnMembers.push(config.serial)
+      vpnMembers.sort()
+      this.client_.publish(vpnMembersTopic, JSON.stringify({ update: 'all' }), { qos: 2 })
+    })
+  }
+
+  /**
+   * Handle removement of ourselves from vpn members list
+   */
+  onRemovedFromVpn() {
+    const multi = db.multi()
+    multi.del('vpn_members')
+    multi.flushdb()
+    multi.select(5)
+    multi.flushdb()
+    multi.select(4)
+    multi.exec(err => {
+      if (err) { log.error(`Error clearing data on being removed from VPN`) }
+    })
+    this.emit('removedFromVpn')
+  }
+
+  /**
+   * Add replication member to vpn members list and replicate it to other members
+   * @param  {string}  serial - new controller serial
+   * @return {Promise}        empty promise
+   */
+  async addReplicationMember(serial) {
+    await this.replicate('vpn/add.lua', [serial], [])
+
+    return new Promise((resolve, reject) => {
+      db.evalsha(this.addMember_, 1, serial, err => {
+        if (err) {
+          const message = `Error saving new vpn member to db: ${err}`
+          log.error(message)
+          reject(new Error(message))
+        } else {
+          vpnMembers.push(serial)
+          vpnMembers.sort()
+          this.client_.publish(vpnMembersTopic, JSON.stringify({ add: serial }), { qos: 2 })
+          resolve()
+        }
+      })
+    })
+  }
+
+  /**
+   * Remove replication member from vpn members list and replicate it to other members
+   * @param  {string}  serial - removed controller serial
+   * @return {Promise}        empty promise
+   */
+  async removeReplicationMember(serial) {
+    await this.replicate('vpn/remove.lua', [serial], [])
+
+    return new Promise((resolve, reject) => {
+      db.evalsha(this.removeMember_, 1, serial, err => {
+        if (err) {
+          const message = `Error removing vpn member from db: ${err}`
+          log.error(message)
+          reject(new Error(message))
+        } else {
+          const update = vpnMembers.filter(item => item !== serial)
+          vpnMembers.length = 0
+          Array.prototype.push.apply(vpnMembers, update)
+          this.emit('controllerRemovedfromVpn', serial)
+          this.client_.publish(vpnMembersTopic, JSON.stringify({ remove: serial }), { qos: 2 })
+          resolve()
+        }
+      })
+    })
+  }
+
+  /**
+   * Replicate data adding/modifiction/deletion
+   * @param  {string} script       - lua script relative path
+   * @param  {string[]} keys       - lua script keys array
+   * @param  {string[]}  [args=[]] - lua script arguments
+   * @return {Promise}           empty promise on successfull setting to replication queue
+   */
+  replicate(script, keys, args = []) {
+    if (this.ignoreMode_) { return Promise.resolve() }
+
+    return new Promise((resolve, reject) => {
+      const req_id = genUuid()
+      const cmd = {
+        req_id,
+        controller: config.serial,
+        timestamp: Date.now(),
+        script,
+        keys,
+        args,
+        vpn_members: vpnMembers
+      }
+      db.evalsha(this.add_, 2, req_id, script, Date.now().toString(), JSON.stringify(keys), JSON.stringify(args), err => {
+        if (err) { return reject(new Error(`Error writing to recording queue: ${err}`)) }
+
+        this.client_.publish(cmdTopic, JSON.stringify(cmd), { qos: 2 })
+        log.debug(`Sending replication command ${req_id} at ${Date.now()}`)
+        resolve()
+      })
+    })
+  }
+
+  /**
+   * Handle vpn add replication command
+   * @param  {string} serial - new controller serial
+   */
+  handleVpnAddReplica(serial) {
+    if (vpnMembers.find(ctl => ctl === serial) === undefined) {
+      vpnMembers.push(serial)
+      vpnMembers.sort()
+      this.client_.publish(vpnMembersTopic, JSON.stringify({ add: serial }), { qos: 2 })
+    }
+  }
+
+  /**
+   * Handle vpn remove replication command
+   * @param  {string} serial - controller to remove
+   */
+  handleVpnRemoveReplica(serial) {
+    if (serial === config.serial) {
+      // If we were removed from VPN
+      log.warn(`We have been removed from VPN!`)
+      vpnMembers.length = 0
+      vpnMembers.push(config.serial)
+      this.onRemovedFromVpn()
+    } else {
+      const update = vpnMembers.filter(item => item !== serial)
+      vpnMembers.length = 0
+      Array.prototype.push.apply(vpnMembers, update)
+    }
+    this.client_.publish(vpnMembersTopic, JSON.stringify({ remove: serial }), { qos: 2 })
+  }
+
+  /**
+   * Handle replication command from other controller
+   * @param  {object} cmd - replication command
+   */
+  onReplica(cmd) {
+    if (cmd.controller === config.serial || this.ignoreMode_) { return }
+
+    log.debug(`Got replication command ${cmd.req_id} with script "${cmd.script}" from ${cmd.controller} at ${Date.now()}`)
+
+    // Handle image replication
+    let imageReplica = false
+    let imageData = ''
+    if (cmd.script.indexOf('image/') !== -1) {
+      imageReplica = true
+      imageData = cmd.args[2]
+      cmd.args.length = 2
+      // Change image path to satisfy our config
+      cmd.args[0] = ImageModel.generateImagePath(cmd.keys[0])
+    }
+
+    // Handle vpn members replication
+    const vpnAdd = cmd.script === 'vpn/add.lua'
+    const vpnRemove = cmd.script === 'vpn/remove.lua'
+    // Skip adding ourselves
+    if (vpnAdd && cmd.keys[0] === config.serial) {
+      const reply = {
+        req_id: cmd.req_id,
+        controller: config.serial,
+        timestamp: Date.now()
+      }
+      this.client_.publish(resTopic, JSON.stringify(reply), { qos: 2 })
+      return
+    }
+    // Skip removing non-existing controller
+    if (vpnRemove && vpnMembers.find(serial => serial === cmd.keys[0]) === undefined) { return }
+    // Check if vpn members lists equal
+    if (!vpnAdd && !vpnRemove && !validateVpnList(cmd.vpn_members)) {
+      log.warn(`Got replication command from ${cmd.controller} with VPN members list mismatch:
+        our: ${JSON.stringify(vpnMembers)}, other: ${JSON.stringify(cmd.vpn_members)}, skipping update`)
+      return
+    }
+
+    const sha = LuaLoader.getScriptSha(cmd.script)
+    if (sha) {
+      const args = [sha, cmd.keys.length]
+      Array.prototype.push.apply(args, cmd.keys)
+      Array.prototype.push.apply(args, cmd.args),
+      args.push('r') // replication flag
+      args.push(config.serial > cmd.controller) // revision conflict arbitration flag
+      db.evalsha(args, (err, res) => {
+        if (err) {
+          this.client_.publish(resTopic, JSON.stringify({
+            req_id: cmd.req_id,
+            controller: config.serial,
+            timestamp: Date.now()
+          }), { qos: 2 })
+          log.error(`Error executing replication command: ${JSON.stringify(cmd)}, error: ${err}`)
+          return
+        }
+
+        if (Array.isArray(res) && res[0] === 'error') {
+          return log.error(`Replication script returned error: ${res[1]}, skipping...`)
+        }
+
+        if (cmd.script === 'device/delete.lua' || cmd.script === 'device_search/save.lua') {
+          this.onDevicesUpdate()
+        } else if (cmd.script === 'auth-user/delete.lua') {
+          this.emit('authUserDeleted')
+        } if (imageReplica && res !== null) {
+          const image = new ImageModel({ uuid: cmd.keys[0], path: cmd.args[0], image_data: imageData })
+          image.writeImage().catch(err => log.error(`Error writing image ${cmd.keys[0]} to disk: ${err.message}`))
+        } else if (vpnAdd) {
+          this.handleVpnAddReplica(cmd.keys[0])
+        } else if (vpnRemove) {
+          this.handleVpnRemoveReplica(cmd.keys[0])
+        }
+
+        const reply = {
+          req_id: cmd.req_id,
+          controller: config.serial,
+          timestamp: Date.now()
+        }
+        this.client_.publish(resTopic, JSON.stringify(reply), { qos: 2 })
+      })
+    } else {
+      log.error(`Script ${cmd.script} was not found`)
+    }
+  }
+
+  /**
+   * Handle replication response
+   * @param  {object} res - replication response
+   */
+  onResponse(res) {
+    if (res.controller === config.serial) { return }
+
+    log.info(`Controller "${res.controller}" responded for ${res.req_id} at ${Date.now()}`)
+    db.evalsha(this.remove_, 2, res.req_id, res.controller, err => {
+      if (err) { return log.error(`Error removing replication queue: ${err}`) }
+    })
+  }
+
+  /**
+   * Send replication command retry
+   * @param  {object} command     - replication command
+   * @param  {string[]} receivers - controllers serials to send to
+   */
+  async sendRetry(command, receivers) {
+    for (let receiver of receivers) {
+      log.debug(`Sending replication retry to ${receiver}`)
+      await new Promise(resolve => {
+        command.retry = true
+        this.client_.publish(cmdTopic + '/' + receiver, JSON.stringify(command), { qos: 2 }, resolve)
+      })
+    }
+  }
+
+  /**
+   * Replication command retry timer callback
+   */
+  async onRetryTimer() {
+    this.timer_ = null
+
+    if (this.ignoreMode_) {
+      this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
+      return
+    }
+
+    try {
+      const ids = await new Promise((resolve, reject) => {
+        db.lrange('commands_queue', 0, -1, (err, res) => {
+          if (err) { return reject(new Error(`Error getting retry queue: ${err}`)) }
+          resolve(res)
+        })
+      })
+
+      let sent = 0
+      for (let uuid of ids) {
+        const multi = db.multi()
+        let command = null
+        let receivers = []
+
+        multi.hgetall('command:' + uuid, (_err, res) => command = res)
+        multi.lrange('command:' + uuid + ':receivers', 0, -1, (_err, res) => receivers = res)
+
+        try {
+          await new Promise((resolve, reject) => {
+            multi.exec((err, results) => {
+              if (err) { return reject(new Error(`Error getting command ${uuid} data: ${err}`)) }
+
+              for (let res of results) {
+                if (res instanceof redis.RedisError) {
+                  return reject(new Error(`Error getting command ${uuid} data: ${res}`))
+                }
+              }
+
+              resolve()
+            }) // exec
+          }) // promise
+        } catch (err) {
+          log.error(err.message)
+          continue
+        }
+
+        if (command === null) { continue }
+
+        if (Date.now() - command.timestamp >= RETRY_TIMEOUT) {
+          command.keys = JSON.parse(command.keys)
+          command.args = JSON.parse(command.args)
+          command.controller = config.serial
+          command.vpn_members = vpnMembers
+
+          receivers = receivers.filter(rcv => pinger.isAvailable(rcv))
+
+          if (!this.client_) { return }
+
+          if (receivers.length) {
+            await this.sendRetry(command, receivers)
+            sent += receivers.length
+            if (sent > MAX_REPLICATION_SENDS) { break }
+          }
+        }
+      } // for
+    } catch (err) {
+      log.error(`Error sending replication retries: ${err.message}`)
+    }
+
+    if (!this.client_) { return }
+    this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
+  }
+
+  /**
+   * Release replicator instance
+   */
+  cleanup() {
+    if (this.client_) { this.client_.end() }
+    clearTimeout(this.timer_)
+    this.timer_ = null
+  }
+}
+
+const replicator = new Replicator()
+
+module.exports = replicator

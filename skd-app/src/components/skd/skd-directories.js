@@ -1,0 +1,140 @@
+'use strict'
+import m from 'mithril'
+import DirectoryModel from '../../models/directory'
+import DirectoryEdit from '../directory-edit'
+import LongList from '../long-list'
+import Status from '../status'
+
+export default class SkdDirectories {
+  constructor() {
+    this.loadedDirs_ = []
+    this.dirs_ = []
+    this.newDir_ = new DirectoryModel()
+    this.status_ = new Status()
+  }
+
+  view() {
+    return m('admin_directories', [
+      m('#admin_directories_status'),
+      m('nav.navbar.navbar-light.bg-light.shadow.mb-4', [
+        m('.input-group.col-sm-3.my-2', [
+          m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
+          m('input.form-control#directory_search_input', {
+            type: 'search',
+            placeholder: 'Поиск справочников',
+            oninput: m.withAttr('value', value => {
+              if (value) {
+                this.dirs_ = this.loadedDirs_.filter(dir => dir.name.toLocaleLowerCase().search(value.toLocaleLowerCase()) !== -1)
+              } else {
+                this.dirs_ = this.loadedDirs_
+              }
+            })
+          })
+        ])
+      ]),
+
+      // Existing directories cards
+      m('.card-columns', [
+        this.dirs_.map((_dir, idx) => {
+          return m(`#id_dir_${idx}`, { key: `dir_${idx}` }, this.createDirView(idx))
+        }),
+        m(DirectoryEdit, {
+          dir: this.newDir_,
+          dirs: this.dirs_,
+          on_save_cb: () => this.createNewDir()
+        })
+      ]),
+
+      m('br')
+    ])
+  }
+
+  oncreate() {
+    m.mount(document.getElementById('admin_directories_status'), this.status_)
+    document.getElementById('directory_search_input').focus()
+
+    DirectoryModel.loadAll()
+      .then(dirs => {
+        this.loadedDirs_ = dirs.sort()
+        this.dirs_ = this.loadedDirs_
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/directories' }) }
+        this.status_.error = `Не удалось загрузить справочники: ${err.message}`
+      })
+  }
+
+  createNewDir() {
+    this.status_.clear
+    this.newDir_.values = this.newDir_.values.filter(value => value.length)
+    this.newDir_.create()
+      .then(() => {
+        this.dirs_.push(this.newDir_)
+        this.newDir_ = new DirectoryModel()
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/directories' }) }
+
+        this.status_.error = `Не удалось создать справочник: ${err.message}`
+        this.newDir_ = new DirectoryModel(this.newDir_.data_)
+      })
+  }
+
+  deleteDir(dir) {
+    this.status_.clear
+    dir.delete()
+      .then(() => this.dirs_ = this.dirs_.filter(item => dir.name !== item.name))
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/directories' }) }
+        this.status_.error = err.message
+      })
+  }
+
+  setDirEdit(idx) {
+    const dir = this.dirs_[idx]
+    const e = document.getElementById(`id_dir_${idx}`)
+    m.mount(e, null)
+    m.mount(e, {
+      view: () => {
+        return m(DirectoryEdit, {
+          dir: dir,
+          edit_form: true,
+          on_cancel_cb: () => { this.setDirView(idx) },
+          on_save_cb: () => {
+            this.status_.clear
+            dir.values = dir.values.filter(value => value.length)
+            dir.save()
+              .then(() => { this.setDirView(idx) })
+              .catch(err => {
+                if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/directories' }) }
+                this.status_.error = `Не удалось сохранить справочник "${dir.name}": ${err.message}`
+              })
+          }
+        })
+      }
+    })
+  }
+
+  createDirView(idx) {
+    const dir = this.dirs_[idx]
+    if (!dir) { return }
+    return m('.card.mb-4.shadow', [
+      m('.card-header.d-flex.align-items-center', [
+        m('span.h5.mr-4.flex-grow-1', dir.name),
+        m('div', [
+          m('i.fa.fa-edit.btn', { onclick: () => { this.setDirEdit(idx) }, style: 'cursor: pointer' }),
+          m('i.fas.fa-trash-alt.btn.text-danger', { onclick: () => { this.deleteDir(dir) }, style: 'cursor: pointer' })
+        ])
+      ]),
+      m(LongList, { values: dir.values })
+    ])
+  }
+
+  setDirView(idx) {
+    const e = document.getElementById(`id_dir_${idx}`)
+    m.mount(e, null)
+    m.mount(e, {
+      view: () => this.createDirView(idx)
+    })
+  }
+}

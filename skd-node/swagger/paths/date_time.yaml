@@ -1,0 +1,37 @@
+get:
+  tags:
+    - configuration
+  description: Get current date/time and timezone
+  responses:
+    200:
+      description: Successfully received current date/time
+      schema:
+        $ref: '../definitions/date-time.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
+
+post:
+  tags:
+    - configuration
+  description: Set current date/time and timezone
+  parameters:
+  - in: body
+    name: date_time
+    required: true
+    schema:
+      $ref: '../definitions/date-time.yaml'
+  responses:
+    200:
+      description: Successfully set new date/time
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Invalid date/time parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'

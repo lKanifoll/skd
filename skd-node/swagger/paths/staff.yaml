@@ -1,14 +1,38 @@
 get:
-  description: "Returns staff list.
-                Search properties can be: name, second_name, surname.
-                In this case search will be by pattern \\\x3csurname\x3e\\\x2a\\\x3cname\x3e\\\x2a\\\x3csecond_name\x3e\\\x2a.
-                Or department and in this case search will be by \\\x3cdepartment\x3e\x2a.
-                If no search parameters specified, all employees will be returned"
+  tags:
+    - staff
+  description: Returns staff page
   parameters:
-    $ref: '../definitions/staff.yaml#/search_parameters'
+    - in: query
+      name: page
+      type: integer
+      min: 1
+      description: Cards page id to load
+      required: true
+    - in: query
+      name: page_size
+      min: 1
+      max: 50
+      description: Maximum number of cards in page
+      required: true
+    - in: query
+      name: filter
+      schema:
+        type: object
+        required:
+          - staff_property_name
+          - staff_property_value
+        properties:
+          staff_property_name:
+            type: string
+            minLength: 1
+          staff_property_value:
+            type: string
+            minLength: 1
+      required: false
   responses:
     200:
-      description: Successfully returned list of staff
+      description: Successfully returned staff page
       schema:
         type: array
         items:
@@ -22,6 +46,8 @@ get:
       schema:
         $ref: '../definitions/status.yaml'
 post:
+  tags:
+    - staff
   description: Add new employee to staff
   parameters:
   - in: body

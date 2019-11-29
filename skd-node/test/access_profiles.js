@@ -34,15 +34,19 @@ describe('access_profiles', () => {
   before(done => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
-      done()
+      db.mset(`access_point:${testProfile.access_points[0].uuid}`, 'test',
+                    `schedule:data:${testProfile.access_points[0].schedule_uuid}`, 'test', () => done())
     })
   })
 
   after(done => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis after testing: ${err}`) }
-      db.quit()
-      done()
+      db.del(`access_point:${testProfile.access_points[0].uuid}`,
+                  `schedule:data:${testProfile.access_points[0].schedule_uuid}`, () => {
+        db.quit()
+        done()
+      })
     })
   })
 

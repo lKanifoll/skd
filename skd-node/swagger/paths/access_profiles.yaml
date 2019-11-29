@@ -1,4 +1,6 @@
 get:
+  tags:
+    - "access profiles"
   description: Returns all access profiles
   parameters: []
   responses:
@@ -13,6 +15,8 @@ get:
       schema:
         $ref: '../definitions/status.yaml'
 post:
+  tags:
+    - "access profiles"
   description: Add new access profile
   parameters:
   - in: body

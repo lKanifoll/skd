@@ -1,0 +1,271 @@
+'use strict'
+import m from 'mithril'
+import Chart from 'chart.js'
+import { DateTime } from 'luxon'
+import Status from './status'
+import AccessEventModel from '../models/access-event'
+import DeviceModel from '../models/device'
+import EventsCarousel from './events-carousel'
+import AuthService from '../services/auth'
+
+export default class HomePage {
+  constructor() {
+    this.status_ = new Status()
+    this.weekChart_ = null
+    this.dayChart_ = null
+    this.accessChart_ = null
+    this.failureDevs_ = []
+  }
+
+  oninit() {
+    if (AuthService.role === 'user') {
+      m.route.set('/journal')
+    }
+  }
+
+  oncreate() {
+    m.mount(document.getElementById('home_page_status'), this.status_)
+
+    this.onUpdateWeekAccess()
+    this.onUpdateDayAccess()
+
+    AccessEventModel.find(new Date(DateTime.local().minus({ month: 1 }).startOf('day').toMillis()))
+      .then(res => {
+        const events = res.events.filter(event => event.event_class !== 'Запрос')
+        if (events.length) {
+          this.createLastAccess(events)
+        }
+        if (AuthService.role === 'admin') {
+          return DeviceModel.loadAll()
+        } else {
+          return []
+        }
+      })
+      .then(devices => {
+        this.failureDevs_ = []
+        devices.forEach(device => {
+          if (device.has_error || !device.has_link || device.body_opened) {
+            this.failureDevs_.push(device)
+          }
+        })
+
+        // alert(`Failure devs: ${this.failureDevs_}`)
+
+        if (this.failureDevs_.length) { this.createFailureCard() }
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+      })
+  }
+
+  onremove() {
+    if (this.weekChart_) {
+      this.weekChart_.destroy()
+      this.weekChart_ = null
+    }
+    if (this.dayChart_) {
+      this.dayChart_.destroy()
+      this.dayChart_ = null
+    }
+  }
+
+  onUpdateWeekAccess() {
+    m.render(document.getElementById('week_access_btn'), m('.spinner-grow.spinner-grow-sm'))
+    this.createWeekAccessChart()
+      .then(() => {
+        m.render(document.getElementById('week_access_btn'), m('i.fas.fa-sync-alt'))
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status_.error = `Ошибка при загрузке проходов за неделю ${err.message}`
+        m.render(document.getElementById('week_access_btn'), m('i.fas.fa-sync-alt'))
+      })
+  }
+
+  onUpdateDayAccess() {
+    m.render(document.getElementById('day_access_btn'), m('.spinner-grow.spinner-grow-sm'))
+    this.createDayAccessChart()
+      .then(() => m.render(document.getElementById('day_access_btn'), m('i.fas.fa-sync-alt')))
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status_.error = `Ошибка при загрузке проходов за неделю ${err.message}`
+        m.render(document.getElementById('day_access_btn'), m('i.fas.fa-sync-alt'))
+      })
+  }
+
+  createFailureCard() {
+    const element = document.getElementById('failure_card')
+    if (!element) { return }
+
+    m.render(element, m('.card.shadow.mb-3', [
+      m('.card-header', m('h4', 'Отказы оборудования')),
+      m('.card-body', [
+        m('table.table.table-hover', [
+          m('thead', m('tr', [
+            m('th', '#'),
+            m('th', 'Устройство'),
+            m('th', 'Статус')
+          ])),
+          m('tbody', [
+            this.failureDevs_.map((device, idx) => {
+              return m('tr', [
+                m('th', { scope: 'row' }, idx + 1),
+                m('td', m('a', { href: '/skd/device_list', oncreate: m.route.link }, device.name)),
+                m('td', [
+                  device.has_error ? m('i.fas.fa-circle.text-danger') : null,
+                  !device.has_link ? m('i.fas.fa-network-wired.text-danger') : null,
+                  device.body_opened ? m('i.fas.fa-lock-open.text-danger') : null
+                ])
+              ])
+            })
+          ]) // tbody
+        ]) // table
+      ]) // card-body
+    ]))
+  }
+
+  createLastAccess(events) {
+    const element = document.getElementById('last_access')
+    if (!element) { return }
+
+    const access = []
+    for (let i = 0; access.length < 5 && i < events.length; ++i) {
+      if (events[i].event_class === 'Запрос') { continue }
+      access.push(events[i])
+    }
+
+    m.mount(element, { view: () => { return m(EventsCarousel, { events: access }) } })
+  }
+
+  drawAccessChart(element, labels, data, colors, eventsCount, varName) {
+    if (this[varName]) { this[varName].destroy() }
+
+    m.render(element, null)
+    m.render(element, m('canvas', {
+      oncreate: vnode => {
+        const ctx = vnode.dom.getContext('2d')
+        this[varName] = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              data,
+              label: 'Проходы',
+              backgroundColor: colors,
+              fill: false,
+              lineTension: 0.2
+            }]
+          },
+          options: {
+            title: {
+              display: true,
+              fontSize: 16,
+              position: 'bottom',
+              text: [`Всего проходов: ${eventsCount}`]
+            },
+            scales: { yAxes: [{ ticks: { min: 0, precision: 0 } }] },
+            legend: { display: false }
+          }
+        })
+      }
+    }))
+  }
+
+  async createWeekAccessChart() {
+    let cursor = DateTime.local().minus({ days: 6 }).startOf('day')
+    const end = DateTime.local().endOf('day')
+    const labels = []
+    const data = []
+    const colors = []
+
+    let allCount = 0
+    const now = DateTime.local()
+    while (cursor < end) {
+      const dayEnd = cursor.endOf('day')
+      const count = await AccessEventModel.count(new Date(cursor.toMillis()), new Date(dayEnd.toMillis()))
+      labels.push(cursor.weekdayLong)
+      data.push(count)
+      now.hasSame(cursor, 'week') ? colors.push('rgba(15, 150, 200, 0.4)') : colors.push('rgba(150, 150, 150, 0.4)')
+      cursor = cursor.plus({ days: 1 })
+      allCount += count
+    }
+
+    const element = document.getElementById('week_access_chart')
+    if (!element) { return }
+    this.drawAccessChart(element, labels, data, colors, allCount, 'weekChart_')
+  }
+
+  async createDayAccessChart() {
+    let cursor = DateTime.local().minus({ hours: 23 }).startOf('hour')
+    const end = DateTime.local().endOf('hour')
+    const labels = []
+    const data = []
+    const colors = []
+
+    const now = DateTime.local()
+    let allCount = 0
+    while (cursor <= end) {
+      const hourEnd = cursor.endOf('hour')
+      const count = await AccessEventModel.count(new Date(cursor.toMillis()), new Date(hourEnd.toMillis()))
+      labels.push(cursor.toFormat('HH:mm'))
+      data.push(count)
+      now.hasSame(cursor, 'day') ? colors.push('rgba(15, 150, 200, 0.4)') : colors.push('rgba(150, 150, 150, 0.4)')
+      cursor = cursor.plus({ hours: 1 })
+      allCount += count
+    }
+
+    const element = document.getElementById('day_access_chart')
+    if (!element) { return }
+    this.drawAccessChart(element, labels, data, colors, allCount, 'dayChart_')
+  }
+
+  view() {
+    return m('home_page', [
+      m('#home_page_status'),
+      m('.row', [
+        m('.col-md-2', [
+          m('.card.shadow.mb-2', [
+            m('.card-header', m('h5', 'Быстрый доступ')),
+            m('.list-group', [
+              m('a.list-group-item.list-group-item-action', { href: '/employee/add', oncreate: m.route.link }, m('i.fas.fa-user.mr-2'), m('span', 'Добавить сотрудника')),
+              m('a.list-group-item.list-group-item-action', { href: '/cards/add', oncreate: m.route.link }, m('i.far.fa-id-card.mr-2'), m('span', 'Добавить карту')),
+              m('a.list-group-item.list-group-item-action', { href: '/skd/access_points', oncreate: m.route.link }, m('i.fas.fa-door-open.mr-2'), 'Точки прохода'),
+              m('a.list-group-item.list-group-item-action', { href: '/skd/dictionaries', oncreate: m.route.link }, m('i.fas.fa-book.mr-2'), 'Справочники'),
+              m('a.list-group-item.list-group-item-action', { href: '/skd/auth_users', oncreate: m.route.link }, m('i.fas.fa-sign-in-alt.mr-2'), 'Профили входа'),
+              m('a.list-group-item.list-group-item-action', { href: '/login', oncreate: m.route.link }, m('i.fas.fa-sign-out-alt.mr-2'), 'Выход'),
+            ])
+          ])
+        ]),
+        m('.col-md-10', [
+          m('#failure_card'),
+          m('#last_access'),
+          m('.row', [
+            m('.col-lg-6.mb-2', m('.card.shadow', [
+              m('.card-header', [
+                m('span.h4', 'Статистика проходов за неделю'),
+                m('span.float-right', m('button.btn.btn-outline-dark', {
+                  id: 'week_access_btn',
+                  type: 'button',
+                  onclick: () => { this.onUpdateWeekAccess() }
+                }, m('i.fas.fa-sync-alt')))
+              ]),
+              m('.card-body', m('#week_access_chart'))
+            ])),
+            m('.col-lg-6', m('.card.shadow', [
+              m('.card-header', [
+                m('span.h4', 'Статистика проходов по за сутки'),
+                m('span.float-right', m('button.btn.btn-outline-dark', {
+                  id: 'day_access_btn',
+                  type: 'button',
+                  onclick: () => { this.onUpdateDayAccess() }
+                }, m('i.fas.fa-sync-alt')))
+              ]),
+              m('.card-body', m('#day_access_chart'))
+            ])),
+          ]), // row
+        ]) // col
+      ]) // row
+    ])
+  }
+}

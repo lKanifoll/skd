@@ -1,0 +1,617 @@
+'use strict'
+import m from 'mithril'
+import ScheduleModel from '../../models/schedule'
+import { DateTime } from 'luxon'
+import Status from '../status'
+import TimePicker from '../date-time/time-picker'
+import DatePicker from '../date-time/date-picker'
+import jquery from 'jquery'
+
+const templates = ['5/2', '5/2 + сокращённая пятница', '2/2', '1/3', '']
+
+export default class ScheduleCreate {
+  constructor(vnode) {
+    this.editForm_ = vnode.attrs.edit_form || false
+    this.schedule_ = new ScheduleModel()
+    this.init()
+    this.template_ = templates[0]
+
+    this.haveSelection_ = false
+    this.status_ = new Status()
+
+    this.selecting_ = false
+    this.intervalsChanged_ = false
+
+    this.onMouseUp_ = event => {
+      if (event.button === 0) {
+        if (this.selecting_) {
+          this.selecting_ = false
+          if (this.start_.year < this.selectedYear_) {
+            this.start_ = this.start_.set({ year: this.selectedYear_ }).startOf('year')
+          }
+          if (this.stop_.year > this.selectedYear_) {
+            this.stop_ = this.stop_.set({ year: this.selectedYear_ }).endOf('year')
+          }
+          m.redraw()
+        } else {
+          if (this.haveSelection_ && event.target.closest('[schedule_calendar]') === null) {
+            this.haveSelection_ = false
+            m.redraw()
+          }
+        }
+      }
+    }
+
+    this.onClick_ = () => {
+      if (this.dayDropdown_) {
+        jquery('#dt_' + this.dayDropdown_).dropdown('hide')
+        const element = document.getElementById('td_' + this.dayDropdown_)
+        m.mount(element, null)
+        const day = this.dayDropdownDate_.day
+        m.mount(element, { view() { return day } })
+        this.dayDropdown_ = null
+        this.dayDropdownDate_ = null
+        m.redraw()
+      }
+    }
+
+    this.dayDropdown_ = null
+    this.dayDropdownDate_ = null
+    this.skipNextRedraw_ = false
+  }
+
+  init() {
+    this.selectedYear_ = this.schedule_.years[0]
+    this.calendar_ = this.schedule_.getCalendar(this.selectedYear_)
+    this.start_ = DateTime.local(this.selectedYear_)
+    this.stop_ = DateTime.local(this.selectedYear_).endOf('year')
+  }
+
+  onbeforeupdate() {
+    if (this.skipNextRedraw_) {
+      this.skipNextRedraw_ = false
+      return false
+    }
+
+    return true
+  }
+
+  oncreate() {
+    m.mount(document.getElementById('schedule_status_container'), this.status_)
+    document.addEventListener('mouseup', this.onMouseUp_)
+    document.addEventListener('click', this.onClick_)
+
+    if (this.editForm_) {
+      ScheduleModel.loadById(m.route.param('uuid'))
+        .then(schedule => {
+          this.schedule_ = schedule
+          this.init()
+        })
+        .catch(err => {
+          if (err.status === 401) { m.route.set('/login'); return }
+          this.status_.error = err.message
+        })
+    }
+
+    for (let i = 0; i < 4; ++i) {
+      this.schedule_.access_intervals[i.toString()].forEach((_interval, idx) => {
+        jquery('#schedule_from_input_' + i + '_' + idx).on('shown.bs.dropdown', () => m.redraw())
+        jquery('#schedule_to_input_' + i + '_' + idx).on('shown.bs.dropdown', () => m.redraw())
+      })
+    }
+
+    jquery('#earlier_year_link').tooltip()
+    jquery('#later_year_link').tooltip()
+  }
+
+  onremove() {
+    document.removeEventListener('mouseup', this.onMouseUp_)
+    document.removeEventListener('click', this.onClick_)
+  }
+
+  onupdate(vnode) {
+    const edit = vnode.attrs.edit_form || false
+    if (this.editForm_ !== edit) {
+      this.editForm_ = edit
+      this.schedule_ = new ScheduleModel()
+      this.init()
+      this.template_ = templates[0]
+      this.haveSelection_ = false
+      m.redraw()
+    }
+
+    if (this.intervalsChanged_) {
+      this.intervalsChanged_ = false
+      for (let i = 0; i < 4; ++i) {
+        this.schedule_.access_intervals[i.toString()].forEach((_interval, idx) => {
+          jquery('#schedule_from_input_' + i + '_' + idx).on('shown.bs.dropdown', () => m.redraw())
+          jquery('#schedule_to_input_' + i + '_' + idx).on('shown.bs.dropdown', () => m.redraw())
+        })
+      }
+    }
+  }
+
+  createWeekRow(date, month) {
+    const days = [1, 2, 3, 4, 5, 6, 7]
+    return m('tr', [
+      days.map(_weekday => {
+        let cls = ''
+        const dayType = this.calendar_[`${date.day}.${date.month}`]
+        if (month !== date.month) {
+          cls = 'text-muted text-center'
+        } else {
+          cls = 'text-center font-weight-bold'
+          switch (dayType) {
+            case '0' : cls += ' text-danger'; break
+            case '2' : cls += ' text-success'; break
+            case '3' : cls += ' text-primary'; break
+          }
+        }
+        if ((date >= this.start_) && (date <= this.stop_) && this.haveSelection_) {
+          cls += ' table-info'
+        }
+
+        const savedDate = date
+        const id = savedDate.month === month ? `${date.day}_${date.month}` : `${date.day}_${date.month}_${month}`
+
+        const ret = m(`td#td_${id}`, {
+          scope: 'col',
+          class: cls,
+          style: { cursor: 'pointer' },
+          onmouseenter: () => {
+            if (this.selecting_ && !this.stop_.equals(savedDate)) { this.stop_ = savedDate }
+            else { this.skipNextRedraw_ = true }
+          },
+          onmousedown: event => {
+            if (event.button === 0) {
+              this.haveSelection_ = true
+              this.selecting_ = true
+              this.start_ = savedDate; this.stop_ = savedDate
+            }
+          },
+          onclick: event => {
+            if (savedDate.month !== month) { return }
+
+            event.stopPropagation()
+            this.onClick_()
+            const element = document.getElementById(`td_${id}`)
+            this.dayDropdown_ = id
+            this.dayDropdownDate_ = savedDate
+            m.mount(element, null)
+            m.mount(element, {
+              oncreate() { jquery('#dt_' + id).dropdown('show'); jquery('#dt_' + id).dropdown() },
+              view: () => {
+                const currentType = this.calendar_[`${savedDate.day}.${savedDate.month}`]
+                return m(`.dropdown#dd_${id}`, [
+                  m(`a#dt_${id}`, { 'data-toggle': 'dropdown', 'aria-expanded': 'false' }, savedDate.day),
+                  m('.dropdown-menu.shadow-sm', [
+                    [
+                      { type: '1', name: 'рабочий' },
+                      { type: '2', name: 'сокращённый' },
+                      { type: '0', name: 'выходной' },
+                      { type: '3', name: 'специальный' }
+                    ].map(item => {
+                      return m('.custom-control.custom-radio.mx-2', [
+                        m('input.custom-control-input', {
+                          type: 'radio',
+                          checked: currentType == item.type,
+                          id: id + '_radio_' + item.type
+                        }),
+                        m('lablel.custom-control-label', {
+                          for: id + '_radio_' + item.type,
+                          onclick: () => {
+                            this.calendar_[`${savedDate.day}.${savedDate.month}`] = item.type
+                          }
+                        }, item.name)
+                      ])
+                    })
+                  ])
+                ]) // dropdown
+              }
+            })
+          } // onclick
+        }, date.day) // td
+
+        date = date.plus({ days: 1 })
+        return ret
+      })
+    ])
+  }
+
+  createMonth(month) {
+    let date = DateTime.local(this.selectedYear_, month)
+    const monthString = date.toLocaleString({ month: 'long' })
+
+    const weeks = []
+    date = date.minus({ days: date.weekday - 1 })
+    for (;;) {
+      weeks.push(this.createWeekRow(date, month))
+      date = date.plus({ days: 7 })
+      if (date.month > month || date.year > this.selectedYear_) { break }
+    }
+    return m('table.table.table-sm.table-borderless.w-25', { schedule_calendar: true }, [
+      m('thead', m('tr', m('th', { colspan: '7' }, monthString))),
+      m('tbody', weeks)
+    ])
+  }
+
+  createCalendar() {
+    const months = []
+    for (let i = 1; i <= 12; ++i) {
+      months.push(this.createMonth(i))
+    }
+
+    return m('.container', {
+      style: { 'user-select': 'none', '-moz-user-select': 'none', '-ms-user-select': 'none' }
+    } , m('.row', [
+      months.map((month, idx) => m('.col-sm', { key: `month_${idx}`}, month))
+    ]))
+  }
+
+  createToolbox() {
+    return m('template_toolbox', [
+      m('select.custom-select.mr-2.mb-2', {
+        value: this.template_,
+        oninput: m.withAttr('value', value => { this.template_ = value })
+      }, [
+        templates.map(template => m('option', {
+          key: `template_${template}`,
+          value: template,
+          selected: template === this.template_,
+        }, template ? `шаблон ${template}` : `сброс`))
+      ]),
+      // Date from
+      m('.input-group.mb-1.flex-nowrap', [
+        m('.input-group-prepend', m('.input-group-text', 'Выделить с')),
+        m('.dropdown#schedule_start_date_input.flex-grow-1.flex-shrink-1', [
+          m('input.form-control', {
+            type: 'text',
+            value: this.start_.toFormat('d.MM.yyyy'),
+            'data-toggle': 'dropdown',
+            readonly: true
+          }),
+          m('.dropdown-menu.py-0', { onclick: event => event.stopPropagation() }, [
+            m(DatePicker, {
+              date_time: this.start_,
+              on_selected_cb: dt => {
+                this.start_ = dt
+                this.haveSelection_ = true
+              }
+            })
+          ])
+        ])
+      ]),
+      // Date to
+      m('.input-group.flex-nowrap', [
+        m('.input-group-prepend', m('.input-group-text', 'Выделить по')),
+        m('.dropdown#schedule_stop_date_input.flex-grow-1.flex-shrink-1', [
+          m('input.form-control', {
+            type: 'text',
+            value: this.stop_.toFormat('d.MM.yyyy'),
+            'data-toggle': 'dropdown',
+            readonly: true
+          }),
+          m('.dropdown-menu.py-0', { onclick: event => event.stopPropagation() }, [
+            m(DatePicker, {
+              date_time: this.stop_,
+              on_selected_cb: dt => {
+                this.stop_ = dt
+                jquery('#schedule_stop_date_input').dropdown('hide')
+                this.haveSelection_ = true
+              }
+            })
+          ])
+        ])
+      ]),
+      m('button.btn.btn-outline-info.mr-1.mt-2', { onclick: () => {
+        if (this.start_.year < this.selectedYear_) {
+          this.start_ = this.start_.set({ year: this.selectedYear_ }).startOf('year')
+        }
+        if (this.stop_.year > this.selectedYear_) {
+          this.stop_ = this.stop_.set({ year: this.selectedYear_ }).endOf('year')
+        }
+        this.haveSelection_ = true
+      } }, 'Выделить'),
+      m('button.btn.btn-outline-dark.mt-2', {
+        type: 'button',
+        onclick: () => { this.applyTemplate() }
+      }, 'Применить'),
+    ])
+  }
+
+  applyTemplate() {
+    if (!this.haveSelection_) { return }
+
+    let date = new DateTime(this.start_)
+    let count = 0
+    let work = true
+
+    switch (this.template_) {
+      case '':
+        while(date <= this.stop_) {
+          this.calendar_[`${date.day}.${date.month}`] = '1'
+          date = date.plus({ days: 1 })
+        }
+        break;
+      case '5/2':
+        while(date <= this.stop_) {
+          if (date.weekday === 6 || date.weekday === 7) {
+            this.calendar_[`${date.day}.${date.month}`] = '0'
+          } else {
+            this.calendar_[`${date.day}.${date.month}`] = '1'
+          }
+          date = date.plus({ days: 1 })
+        }
+        break;
+      case '5/2 + сокращённая пятница':
+        while(date <= this.stop_) {
+          if (date.weekday === 6 || date.weekday === 7) {
+            this.calendar_[`${date.day}.${date.month}`] = '0'
+          } else if (date.weekday === 5) {
+            this.calendar_[`${date.day}.${date.month}`] = '2'
+          } else {
+            this.calendar_[`${date.day}.${date.month}`] = '1'
+          }
+          date = date.plus({ days: 1 })
+        }
+        break;
+      case '2/2':
+        while(date <= this.stop_) {
+          if (work) {
+            this.calendar_[`${date.day}.${date.month}`] = '1'
+          } else {
+            this.calendar_[`${date.day}.${date.month}`] = '0'
+          }
+
+          ++count
+          if (count === 2) {
+            count = 0
+            work = !work
+          }
+          date = date.plus({ days: 1 })
+        }
+        break;
+      case '1/3':
+        while(date <= this.stop_) {
+          if (work) {
+            this.calendar_[`${date.day}.${date.month}`] = '1'
+          } else {
+            this.calendar_[`${date.day}.${date.month}`] = '0'
+          }
+
+          ++count
+          if (work === true) {
+            count = 0
+            work = false
+          } else {
+            if (count === 3) {
+              work = true
+            }
+          }
+          date = date.plus({ days: 1 })
+        }
+        break;
+    }
+  }
+
+  createSchedule() {
+    this.status_.clear()
+    this.schedule_.create()
+      .then(() => {
+        this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+        this.schedule_ = new ScheduleModel()
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Не удалось сохранить расписание: ${err.message}`
+      })
+  }
+
+  saveSchedule() {
+    this.status_.clear()
+    this.schedule_.save()
+      .then(() => {
+        this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Не удалось сохранить расписание: ${err.message}`
+      })
+  }
+
+  deleteSchedule() {
+    this.status_.clear()
+    this.schedule_.delete()
+      .then(() => {
+        m.route.set('/admin/schedules')
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = err.message
+      })
+  }
+
+  createSubmitControls() {
+    let buttons
+    if (this.editForm_) {
+      buttons = [
+        m('button.btn.btn-outline-dark.mr-2.mt-2', {
+          type: 'button',
+          onclick: () => { this.saveSchedule() }
+        }, m('i.far.fa-save')),
+        m('button.btn.btn-outline-danger.mt-2', {
+          type: 'button',
+          onclick: () => { this.deleteSchedule() }
+        }, m('i.fas.fa-trash-alt'))
+      ]
+    } else {
+      buttons = m('button.btn.btn-outline-success', {
+        type: 'button',
+        onclick: () => { this.createSchedule() }
+      }, 'Создать расписание')
+    }
+
+    return m('div', [
+      m('.input-group.mb-2', [
+        m('.input-group-prepend', m('span.input-group-text', 'Имя')),
+        m('input.form-control', {
+          type: 'text',
+          value: this.schedule_.name,
+          oninput: m.withAttr('value', value => { this.schedule_.name = value })
+        })
+      ]),
+      buttons
+    ])
+  }
+
+  createYearsPagination() {
+    return m('.d-flex.justify-content-center', [
+      m('nav.mr-3', [
+        m('ul.pagination.pagination-lg', { style: 'cursor: pointer' }, [
+          m('li.page-item', m('a.page-link#earlier_year_link', {
+            onclick: () => {
+              this.schedule_.shiftYearsEarlier()
+              this.selectedYear_ = this.schedule_.years[0]
+              this.calendar_ = this.schedule_.getCalendar(this.selectedYear_)
+              this.start_ = this.start_.set({ year: this.selectedYear_ })
+              this.stop_ = this.stop_.set({ year: this.selectedYear_ })
+            },
+            'data-toggle': 'tooltip',
+            'data-placement': 'bottom',
+            title: 'Сместить на год раньше'
+          }, m('i.fa.fa-angle-double-left'))),
+          // Years
+          this.schedule_.years.map(year => {
+            if (year === this.selectedYear_) {
+              return m('li.page-item.active', { key: `year_${year}` }, m('a.page-link', year))
+            } else {
+              return m('li.page-item', { key: `year_${year}` }, m('a.page-link', {
+                onclick: () => {
+                  this.selectedYear_ = year
+                  this.calendar_ = this.schedule_.getCalendar(year)
+                  this.start_ = this.start_.set({ year: this.selectedYear_ })
+                  this.stop_ = this.stop_.set({ year: this.selectedYear_ })
+                } }, year))
+            }
+          }), // map
+          m('li.page-item', m('a.page-link#later_year_link', {
+            onclick: () => {
+              this.schedule_.shiftYearsLater()
+              this.selectedYear_ = this.schedule_.years[2]
+              this.calendar_ = this.schedule_.getCalendar(this.selectedYear_)
+              this.start_ = this.start_.set({ year: this.selectedYear_ })
+              this.stop_ = this.stop_.set({ year: this.selectedYear_ })
+            },
+            'data-toggle': 'tooltip',
+            'data-placement': 'bottom',
+            title: 'Сместить на год позже'
+          }, m('i.fa.fa-angle-double-right')))
+        ]) // ul
+      ]), // nav
+    ])
+  }
+
+  createIntervals(dayType, color) {
+    return m('div', [
+      this.schedule_.access_intervals[dayType].map((interval, idx) => {
+        return m('.mb-2.d-flex.flex-nowrap', { key: `interval_${dayType}_${idx}` }, [
+          // From time
+          m('.input-group.d-flex.flex-nowrap', [
+            m(`.dropdown#schedule_from_input_${dayType}_${idx}.flex-grow-1.flex-shrink-1`, [
+              m('input.form-control', {
+                type: 'text',
+                value: interval.from,
+                'data-toggle': 'dropdown',
+                readonly: true
+              }),
+              m('.dropdown-menu.py-0', {
+                onclick: event => event.stopPropagation()
+              }, m(TimePicker, {
+                date_time: DateTime.fromFormat(interval.from, 'H:mm'),
+                on_selected_cb: dt => this.schedule_.access_intervals[dayType][idx].from = dt.toFormat('H:mm')
+              }))
+            ]),
+          ]),
+          m('span.input-group-text.rounded-0', '-'),
+          // To time
+          m('.input-group', [
+            m(`.dropdown#schedule_to_input_${dayType}_${idx}.flex-grow-1.flex-shrink-1`, [
+              m('input.form-control.rounded-left-0', {
+                type: 'text',
+                value: interval.to,
+                'data-toggle': 'dropdown',
+                readonly: true
+              }),
+              m('.dropdown-menu.py-0', {
+                onclick: event => event.stopPropagation()
+              }, m(TimePicker, {
+                date_time: DateTime.fromFormat(interval.to, 'H:mm'),
+                on_selected_cb: dt => {
+                  if (dt.hour === 0 && dt.minute === 0) {
+                    this.schedule_.access_intervals[dayType][idx].to = '24:00'
+                  } else {
+                    this.schedule_.access_intervals[dayType][idx].to = dt.toFormat('H:mm')
+                  }
+                }
+              }))
+            ]),
+          ]),
+          m('button.btn.btn-outline-danger.btn.ml-1', {
+            type: 'button',
+            onclick: () => {
+              this.schedule_.removeInterval(dayType, idx)
+              this.intervalsChanged_ = true
+            }
+          }, m('i.fas.fa-trash-alt'))
+        ]) // input-group
+      }),
+      m(`button.btn.btn-outline-${color}.btn-block`, {
+        type: 'button',
+        onclick: () => {
+          const intervals = this.schedule_.access_intervals[dayType]
+          intervals.push({ from: '9:00', to: '17:00' })
+          this.intervalsChanged_ = true
+        }
+      }, m('i.fa.fa-plus'))
+    ])
+  }
+
+  view() {
+    return m('schedule_create', [
+      m('#schedule_status_container'),
+      m('.row', [
+        m('.col-md-4', [
+          m('.card.mb-2', { schedule_calendar: true }, m('.card-body', this.createSubmitControls())),,
+          m('.card.mb-2', { schedule_calendar: true }, [
+            m('.card-header', 'Установка рабочих/выходных дней'),
+            m('.card-body', this.createToolbox())
+          ]),
+          // Work days
+          m('.card.border-dark.mb-2', { schedule_calendar: true }, [
+            m('.card-header', 'Доступ в полный рабочий день'),
+            m('.card-body#schedule_intervals_1_card', this.createIntervals('1', 'dark'))
+          ]),
+          // Short days
+          m('.card.border-success.mb-2.text-success', { schedule_calendar: true }, [
+            m('.card-header', 'Доступ в сокращённый работчий день'),
+            m('.card-body#schedule_intervals_2_card', this.createIntervals('2', 'success'))
+          ]),
+          // Holydays
+          m('.card.border-danger.mb-2.text-danger', { schedule_calendar: true }, [
+            m('.card-header', 'Доступ в выходной день'),
+            m('.card-body#schedule_intervals_0_card', this.createIntervals('0', 'danger'))
+          ]),
+          // Custom
+          m('.card.border-primary.mb-2.text-primary', { schedule_calendar: true }, [
+            m('.card-header', 'Доступ в специальный день'),
+            m('.card-body#schedule_intervals_3_card', this.createIntervals('3', 'primary'))
+          ])
+        ]),
+        m('.col-md-8', [
+          this.createYearsPagination(),
+          this.createCalendar()
+        ])
+      ]),
+    ])
+  }
+}

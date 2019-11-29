@@ -1,0 +1,43 @@
+get:
+  tags:
+    - authorization
+  description: Get all authorization users
+  responses:
+    200:
+      description: Successfully returned all auth users
+      schema:
+        type: array
+        items:
+          $ref: '../definitions/auth-user.yaml'
+    500:
+      description: Unexpected server error
+      schema:
+        $ref: '../definitions/status.yaml'
+
+post:
+  tags:
+    - authorization
+  description: Add new authorization user
+  parameters:
+    - in: body
+      name: user
+      required: true
+      schema:
+        $ref: '../definitions/auth-user.yaml'
+  responses:
+    201:
+      description: Successfully added new auth user
+      schema:
+        $ref: '../definitions/status.yaml'
+    409:
+      description: User with specified login already exists
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Invalid parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Unexpected server error
+      schema:
+        $ref: '../definitions/status.yaml'

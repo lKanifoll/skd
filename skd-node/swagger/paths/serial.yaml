@@ -1,0 +1,9 @@
+get:
+  tags:
+    - info
+  description: Get controller serial number
+  responses:
+    200:
+      description: Successfully received controller serial number as string reply
+      schema:
+        type: string

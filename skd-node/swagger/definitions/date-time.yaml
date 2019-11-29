@@ -1,0 +1,17 @@
+type: object
+required:
+  - ntp
+  - timezone
+properties:
+  ntp:
+    type: boolean
+    description: Using ntp server
+  ntp_server:
+    type: string
+    minLength: 1
+  timestamp:
+    type: integer
+    description: UTC UNIX timestamp in milliseconds
+  timezone:
+    type: string
+    description: One of returned by GET on timezones request

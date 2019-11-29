@@ -7,54 +7,103 @@ const path = require('path')
 
 const AuditEventsHandler = require(path.join(__dirname, './handlers/audit-events-handler'))
 const AccessEventsHandler = require(path.join(__dirname, './handlers/access-events-handler'))
+const devUpdater = require(path.join(__dirname, './util/device-status-updater'))
+const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
+const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
+const replicator = require(path.join(__dirname, './util/replicator'))
 
 // Configure logging
-intel.basicConfig({
-  format: {
-    format: '%(date)s %(name)s %(levelname)s: %(message)s',
-    datefmt: '%d.%m.%Y %H:%M:%S-%L',
-    colorize: true
+intel.config({
+  formatters: {
+    console: {
+      format: '%(date)s %(name)s %(levelname)s: %(message)s',
+      datefmt: '%d.%m.%Y %H:%M:%S-%L',
+      colorize: true
+    },
+    mqtt: {
+      format: '%(date)s %(name)s %(levelname)s: %(message)s',
+      datefmt: '%d.%m.%Y %H:%M:%S-%L',
+    }
   },
-  level: intel.ALL
+  handlers: {
+    console: {
+      class: intel.handlers.Console,
+      formatter: 'console',
+      level: intel.ALL
+    },
+    mqtt_all: {
+      class: MqttIntelHandlerAll,
+      formatter: 'mqtt',
+      level: intel.ALL
+    },
+    mqtt_error: {
+      class: MqttIntelHandlerError,
+      formatter: 'mqtt',
+      level: intel.WARNING
+    }
+  },
+  loggers: {
+    'DISPATCHER': {
+      handlers: ['console', 'mqtt_all', 'mqtt_error'],
+      level: intel.ALL
+    }
+  }
 })
 
 const log = intel.getLogger('DISPATCHER')
 
-log.info(`Connecting to MQTT server ${config.mqtt_host}`)
-const client = mqtt.connect(config.mqtt_host)
+// Load lua scripts
+LuaLoader.loadScripts()
+  .then(loaded => {
+    Object.keys(loaded).forEach(item => {
+      log.debug(`${item} -> ${loaded[item]}`)
+    })
 
-const mTopicHandlers = new Map()
-mTopicHandlers.set('/' + config.serial + config.audit_events_topic, new AuditEventsHandler())
-mTopicHandlers.set('/' + config.serial + config.access_events_topic, new AccessEventsHandler(client))
+    log.info(`Initializing replicator`)
+    replicator.init()
 
-client.on('message', async (topic, message) => {
-  log.debug(`Got message: ${message} from ${topic}`)
-  const handler = mTopicHandlers.get(topic)
-  if (handler) {
-    try {
-      const event = JSON.parse(message)
-      await handler.handleEvent(event)
-    } catch(err) {
-      log.error(`Error processing message "${message}" from topic "${topic}": ${err.message}`)
-    }
-  } else {
-    log.warn(`Unexpected topic "${topic}"`)
-  }
-})
+    log.info('Initializing devices status updater')
+    devUpdater.start()
 
-client.on('connect', () => {
-  log.info(`Successfully connected to MQTT server`)
-  mTopicHandlers.forEach((_handler, topic) => {
-    client.subscribe(topic, { qos: 2 }, err => {
-      if (err) {
-        log.error(`Error subscribing to "${topic}": ${err}`)
+    log.info(`Connecting to MQTT server ${config.mqtt_server}`)
+    const client = mqtt.connect(config.mqtt_server)
+
+    const mTopicHandlers = new Map()
+    mTopicHandlers.set('/' + config.serial + config.audit_events_topic, new AuditEventsHandler())
+    mTopicHandlers.set('/' + config.serial + config.access_events_topic, new AccessEventsHandler(client))
+
+    client.on('message', async (topic, message) => {
+      log.debug(`Got message: ${message} from ${topic}`)
+      const handler = mTopicHandlers.get(topic)
+      if (handler) {
+        try {
+          const event = JSON.parse(message)
+          await handler.handleEvent(event)
+        } catch(err) {
+          log.error(`Error processing message "${message}" from topic "${topic}": ${err.message}`)
+        }
       } else {
-        log.info(`Successfully subscribed to "${topic}"`)
+        log.warn(`Unexpected topic "${topic}"`)
       }
     })
-  })
-})
 
-client.on('error', err => {
-  log.error(`MQTT error: ${err}`)
-})
+    client.on('connect', () => {
+      log.info(`Successfully connected to MQTT server`)
+      mTopicHandlers.forEach((_handler, topic) => {
+        client.subscribe(topic, { qos: 2 }, err => {
+          if (err) {
+            log.error(`Error subscribing to "${topic}": ${err}`)
+          } else {
+            log.info(`Successfully subscribed to "${topic}"`)
+          }
+        })
+      })
+    })
+
+    client.on('error', err => {
+      log.error(`MQTT error: ${err}`)
+    })
+  })
+  .catch(err => {
+    log.error(`Error loading lua scripts: ${err.message}`)
+  })

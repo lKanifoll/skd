@@ -6,15 +6,15 @@ const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 const AccessPointModel = require(path.join(__dirname, '../../nosql/access-point'))
 
-const sendAuditEvent = (reason, point) => {
+const sendAuditEvent = (reason, point, user) => {
   // Send audit event
   EventSender.sendEvent({
     reason: reason,
     object_type: AccessPointModel.TYPE,
     object_id: point.uuid,
     object_name: `ТП "${point.name}"`,
-    author_id: 'admin',
-    author_name: 'admin'
+    author_id: user.login,
+    author_name: user.login
   })
 }
 
@@ -26,12 +26,23 @@ router.get('/', (_req, res) => {
 
   AccessPointModel.readAll()
     .then(points => {
-      res.status(200).json(points.map(point => { return point.json() }))
+      res.status(200).json(points.map(point => {
+        const data = point.json()
+        if (data.pin_code) { data.pin_code = '********' }
+        return data
+      }))
     })
     .catch(err => {
       log.error(`Error reading access points data from db: ${err}`)
       res.status(500).json({ success: false, message: err.message })
     })
+})
+
+/**
+ * Get extended parameters description
+ */
+router.get('/ext_parameters', (_req, res) => {
+  res.status(200).json(AccessPointModel.getExtParamsDsc())
 })
 
 /**
@@ -50,7 +61,9 @@ router.get('/:uuid', (req, res) => {
   AccessPointModel.findById(req.params.uuid)
     .then(point => {
       if (point) {
-        res.status(200).json(point.json())
+        const data = point.json()
+        if (data.pin_code) { data.pin_code = '********' }
+        res.status(200).json(data)
       } else {
         res.status(404).json({ success: false, message: `Access point with UUID ${req.params.uuid} does not exist` })
       }
@@ -63,15 +76,14 @@ router.get('/:uuid', (req, res) => {
 /**
  * Add new access point
  */
-router.post('/', (req, res) => {
-  const log = intel.getLogger('REST.API.ACCESS_POINT.POST')
+router.post('/:type', (req, res) => {
+  const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.POST`)
 
-  log.debug(`Creating new access point: ${JSON.stringify(req.body)}`)
   const point = new AccessPointModel(req.body)
   point.create()
     .then(() => {
       log.info(`Successfully added new access point ${JSON.stringify(point.json())}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, point)
+      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, point, req.user)
       res.status(201).json({ success: true })
     })
     .catch(err => {
@@ -85,8 +97,8 @@ router.post('/', (req, res) => {
 /**
  * Modify access point
  */
-router.put('/:uuid', (req, res) => {
-  const log = intel.getLogger('REST.API.ACCESS_POINT.PUT')
+router.put('/:type/:uuid', (req, res) => {
+  const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.PUT`)
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `${req.params.uuid} is not valid UUID`
@@ -113,7 +125,7 @@ router.put('/:uuid', (req, res) => {
     })
     .then(point => {
       log.info(`Successfully updated access point ${req.params.uuid}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, point)
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, point, req.user)
       res.status(200).json({ success: true })
 
     })
@@ -150,7 +162,7 @@ router.delete('/:uuid', (req, res) => {
     })
     .then(point => {
       log.info(`Successfully deleted access point ${point.uuid}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, point)
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, point, req.user)
       res.status(200).json({ success: true })
     })
     .catch(err => {

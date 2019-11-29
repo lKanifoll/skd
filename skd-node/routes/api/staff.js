@@ -8,40 +8,70 @@ const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
 const router = express.Router()
 
-const sendAuditEvent = (reason, employee) => {
+const sendAuditEvent = (reason, employee, user) => {
   EventSender.sendEvent({
     reason: reason,
     object_type: StaffModel.TYPE,
     object_id: employee.uuid,
     object_name: employee.full_name,
-    author_id: 'admin',
-    author_name: 'admin'
+    author_id: user.login,
+    author_name: user.login
   })
 }
 
 /**
- * Get all staff
+ * Get staff by pages
  */
 router.get('/', (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.GET')
 
-  log.debug('Getting all existing staff')
-  let promise = null
-  const search = req.query
-  if (search.department || search.surname || search.name || search.second_name) {
-    log.debug(`Searching for staff by query: ${JSON.stringify(search)}`)
-    promise = StaffModel.search(search)
-  } else {
-    promise = StaffModel.readAll()
+  StaffModel.readPage(req.query.page, req.query.page_size, req.query.filter)
+    .then(staff => {
+      res.status(200).json(staff.map(employee => { const data = employee.json(); delete data.pin; return data }))
+    })
+    .catch(err => {
+      log.error(err.message)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Search for staff
+ */
+router.get('/search', (req, res) => {
+  const log = intel.getLogger('REST.API.STAFF.SEARCH')
+
+  if (!req.query.surname && !req.query.name && !req.query.filter) {
+    log.error(`No search parameters in request query: ${JSON.stringify(req.query)}`)
+    res.status(400).json({ success: false, message: 'At least one of search parameters (surname, name or filter) should be in request' })
+    return
   }
 
-  promise
-    .then(staff => {
-      log.debug(`Sending ${staff.length} employees`)
-      res.status(200).json(staff.map(employee => { return employee.json() }))
+  StaffModel.search(req.query)
+    .then(search => {
+      log.debug(`Found ${search.staff.length} employees`)
+      search.staff = search.staff.map(employee => { const data = employee.json(); data.pin = data.pin ? '********' : ''; return data })
+      res.status(200).json(search)
     }).catch(err => {
-      log.error(`Error processing request: ${err.message}`)
+      log.error(`Error searching for staff: ${err.message}`)
       res.status(500).json({ success: false, message: err.message })
+    })
+})
+
+
+/**
+ * Get staff count
+ */
+router.get('/count', (req, res) => {
+  const log = intel.getLogger(`REST.API.STAFF.GET.COUNT`)
+  log.debug('Getting staff count')
+
+  StaffModel.count(req.query.filter)
+    .then(count => res.status(200).json({ count }))
+    .catch(err => {
+      const message = `Error getting staff count: ${err.message}`
+      log.error(message)
+      res.status(500).json({ success: false, message })
     })
 })
 
@@ -62,7 +92,9 @@ router.get('/:uuid', (req, res) => {
   StaffModel.findById(req.params.uuid)
     .then(employee => {
       if (employee) {
-        res.status(200).json(employee.json())
+        const data = employee.json()
+        data.pin = data.pin ? '********' : ''
+        res.status(200).json(data)
       } else {
         throw new RequestError(404, `Employee with UUID ${req.params.uuid} was not found`)
       }
@@ -94,7 +126,7 @@ router.post('/', (req, res) => {
 
   employee.create().then(() => {
     log.info(`Successfully added new employee ${employee.uuid} to staff`)
-    sendAuditEvent(EventSender.EVENT_TYPE_CREATE, employee)
+    sendAuditEvent(EventSender.EVENT_TYPE_CREATE, employee, req.user)
     res.status(201).json({ success: true })
   }).catch(err => {
     if (!err.status) { err.status = 500 }
@@ -127,10 +159,10 @@ router.put('/:uuid', (req, res) => {
     })
     .then(employee => {
       if (employee.token_modified) {
-        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, employee)
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, employee, req.user)
       }
       if (employee.data_modified) {
-        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, employee)
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, employee, req.user)
       }
 
       res.status(200).json({ success: true })
@@ -174,10 +206,10 @@ router.delete('/:uuid', (req, res) => {
         object_type: StaffModel.TYPE,
         object_id: employee.uuid,
         object_name: employee.full_name,
-        author_id: 'admin',
-        author_name: 'admin'
+        author_id: req.user.login,
+        author_name: req.user.login
       })
-      res.status(200).json({ success: true })
+      res.status(200).json({ success: true, message: 'OK' })
     }).catch(err => {
       log.error(`Error deleting employee ${req.params.uuid}: ${err.message}`)
       res.status(500).json({ success: false, message: err.message })

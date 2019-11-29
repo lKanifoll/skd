@@ -1,13 +1,51 @@
 const router = require('express').Router()
 const intel = require('intel')
 const config = require('config')
+const si = require('systeminformation')
+const path = require('path')
+const disk = require('diskusage')
+const VersionModel = require(path.join(__dirname, '../../nosql/version'))
+const { DateTime } = require('luxon')
 
-router.get('/', (_req, res) => {
+router.get('/', async (_req, res) => {
   const log = intel.getLogger('REST.API.INFO.GET')
 
   log.debug('Getting controller info')
 
-  res.status(200).json({ serial: config.serial, current_time: new Date().getTime() })
+  try {
+    const ret = {
+      serial: config.serial,
+      current_time: Date.now(),
+      current_date_time_string: DateTime.local().toFormat('dd.MM.yyyy HH:mm:ss'),
+      memory_usage: 0,
+      memory_total: 0,
+      cpu_load: 0,
+      disk_usage: 0,
+      disk_total: 0
+    }
+
+    let data = await si.mem()
+    ret.memory_usage = Math.round(100*data.active/data.total)
+    ret.memory_total = data.total
+
+    data = await si.currentLoad()
+    ret.cpu_load = Math.round(data.currentload)
+
+    data = await si.cpu()
+    ret.cpu_description = `${data.manufacturer} ${data.brand}`
+
+    ret.version = await VersionModel.read()
+
+    const info = await disk.check(process.cwd())
+    ret.disk_total = info.total
+    ret.disk_usage = Math.round((info.total - info.available)*100/info.total)
+
+    res.status(200).json(ret)
+  } catch (err) {
+    const message = `Error getting server info: ${err.message}`
+    log.error(message)
+    res.status(500).json({ success: false, message })
+  }
 })
 
 module.exports = router

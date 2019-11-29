@@ -1,0 +1,12 @@
+post:
+  tags:
+    - authorization
+  description: Extends current user session
+  parameters: []
+  responses:
+    200:
+      description: Successfully extended user session
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'

@@ -4,9 +4,8 @@ info:
   description: Api for SKD node
   version: 0.0.1
   title: skd-api
-# host: 172.16.30.88
 basePath: /api/v1
 schemes:
-- http
+- https
 paths:
   $ref: './paths/index.yaml'

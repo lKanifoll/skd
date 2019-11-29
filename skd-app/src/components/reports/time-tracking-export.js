@@ -1,0 +1,169 @@
+'use strict'
+import m from 'mithril'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import Status from '../status'
+import ZonesSelect from './zones-select'
+import StaffFilter from './staff-filter'
+import TtExportConfigModel from '../../models/tt-export-config'
+import StaffPropertyModel from '../../models/staff-property'
+import DirectoryModel from '../../models/directory'
+
+const PERIODS = [{ id: 'prev_day', name: 'За вчера' }, { id: 'day', name: 'За сегодня' },
+                 { id: 'prev_week', name: 'За прошлую неделю' }, { id: 'week', name: 'За текущую неделю' },
+                 { id: 'prev_month', name: 'За прошлый месяц' }, { id: 'month', name: 'За текущий месяц' }]
+
+export default class TtExport {
+  constructor() {
+    this.props_ = []
+    this.dirs_ = []
+    this.terras_ = []
+    this.configs_ = []
+    this.newConfig_ = new TtExportConfigModel()
+
+    this.status_ = new Status()
+  }
+
+  oninit() {
+    StaffPropertyModel.loadAll()
+      .then(props => {
+        this.props_ = props.filter(prop => prop.type === 'directory_entry')
+        return DirectoryModel.loadAll()
+      })
+      .then(dirs => {
+        this.dirs_ = dirs
+        return AccessPointsFactory.loadAll()
+      })
+      .then(points => {
+        points.forEach(point => point.tags.forEach(tag => {
+          if (!this.terras_.find(terra => terra === tag)) { this.terras_.push(tag) }
+        }))
+        this.outerTerra_ = this.terras_.length ? this.terras_[0] : ''
+        return TtExportConfigModel.loadAll()
+      })
+      .then(configs => {
+        this.configs_ = configs
+      })
+      .catch(this.onError.bind(this))
+  }
+
+  onError(err, dsc) {
+    dsc = dsc || 'Ошибка при загрузке данных'
+    if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/tt_export' }) }
+    this.status_.error = `${dsc}: ${err.message}`
+  }
+
+  oncreate() {
+    m.mount(document.getElementById('time_tracking_export_status'), this.status_)
+  }
+
+  onremove() {
+    m.mount(document.getElementById('time_tracking_export_status'), null)
+  }
+
+  onCreateNew() {
+    this.newConfig_.create()
+      .then(() => {
+        this.configs_.push(this.newConfig_)
+        this.newConfig_ = new TtExportConfigModel()
+      })
+      .catch(this.onError.bind(this))
+  }
+
+  onSave(config) {
+    m.render(document.getElementById(config.uuid + '_save_btn'), m('.spinner-grow.spinner-grow-sm'))
+
+    config.save()
+      .then(() => {
+        const element = document.getElementById(config.uuid + '_save_btn')
+        if (element) { m.render(element, m('i.far.fa-save')) }
+      })
+      .catch(err => {
+        const element = document.getElementById(config.uuid + '_save_btn')
+        if (element) { m.render(element, m('i.far.fa-save')) }
+        this.onError(err, 'Ошибка при сохранении конфигурации')
+      })
+  }
+
+  onDelete(config) {
+    m.render(document.getElementById(config.uuid + '_delete_btn'), m('.spinner-grow.spinner-grow-sm'))
+
+    config.delete()
+      .then(() => this.configs_ = this.configs_.filter(item => item.uuid !== config.uuid))
+      .catch(err => {
+        const element = document.getElementById(config.uuid + '_delete_btn')
+        if (element) { m.render(element, m('i.fas.fa-trash-alt')) }
+        this.onError(err, 'Ошибка при удалении конфигурации')
+      })
+  }
+
+  createConfigCard(config) {
+    const terras = this.terras_.slice(0).filter(terra => !config.inner_zones.find(item => item === terra) && !config.outer_zones.find(item => item === terra))
+    const isNew = config.uuid === this.newConfig_.uuid
+
+    return m('form.card.shadow', [
+      m('.card-header.d-flex.align-items-center',[
+        m('h4.flex-grow-1', PERIODS.find(period => period.id === config.period).name),
+        isNew ? [
+          m('button.btn.btn-outline-success', { id: config.uuid + '_create_btn', type: 'submit', onclick: this.onCreateNew.bind(this) }, m('i.fas.fa-plus'))
+        ] : [
+          m('button.btn.btn-outline-dark.mr-1', { id: config.uuid + '_save_btn', type: 'submit', onclick: this.onSave.bind(this, config) }, m('i.far.fa-save')),
+          m('button.btn.btn-outline-danger', { id: config.uuid + '_delete_btn', type: 'button', onclick: this.onDelete.bind(this, config) }, m('i.fas.fa-trash-alt'))
+        ]
+      ]),
+      m('.card-body', [
+        // Export config
+        m('.form-inline.mb-2', [
+          m('select.custom-select.mr-2.mb-1', {
+            value: config.period,
+            onchange: m.withAttr('value', value => config.period = value)
+          }, PERIODS.map(period => m('option', { key: period.id, value: period.id, selectd: config.period === period.id }, period.name))),
+
+          m('select.custom-select.mr-2.mb-1', m('option', { selected: true }, 'Формат CSV')),
+
+          // Delimeter
+          m('select.custom-select.mr-2.mb-1', {
+            value: config.delimeter_,
+            oninput: m.withAttr('value', value => config.delimeter = value)
+          }, [
+            m('option', { value: ';', selected: config.delimeter === ';' }, 'Разделитель ";"'),
+            m('option', { value: ',', selected: config.delimeter === ',' }, 'Разделитель ","'),
+            m('option', { value: '\t', selected: config.delimeter === '\t' }, 'Разделитель табуляция'),
+          ]),
+        ]),
+
+        m('h5.card-title', 'Определение входа/выхода'),
+
+        // Select outer zones
+        m('.mb-2', m(ZonesSelect, { items: terras, selected_items: config.outer_zones, label: 'Внешние зоны' })),
+        // Select inner zones
+        m('.mb-4', m(ZonesSelect, { items: terras, selected_items: config.inner_zones, label: 'Внутренние зоны' })),
+
+        // Staff filter
+        m('h5.card-title', 'Фильтровать по персоналу'),
+        m('.mb-4', m(StaffFilter, {
+          props: this.props_.map(prop => prop.clone()),
+          dirs: this.dirs_,
+          filter: config.staff_filter,
+          on_error: this.onError.bind(this),
+          on_change: filter => config.staff_filter = filter
+        })),
+
+        m('.input-group.flex-grow-1.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Ссылка API')),
+          m('input.form-control', { value: window.location.protocol + '//' + window.location.host + '/api/v1/tt_export/' + config.uuid, readonly: true })
+        ])
+
+      ]) // card-body
+    ]) // form
+  }
+
+  view() {
+    return m('tt_export', [
+      m('#time_tracking_export_status'),
+      m('.row', [
+        this.configs_.map(config => m('.col-lg-6.mb-4', { key: config.uuid }, this.createConfigCard(config))),
+        m('.col-lg-6', this.createConfigCard(this.newConfig_))
+      ])
+    ]) // tt_export
+  }
+}

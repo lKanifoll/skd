@@ -1,6 +1,6 @@
 {
   "name": "skd-dispatcher",
-  "version": "0.0.1",
+  "version": "1.19.1",
   "description": "SKD events dispatcher middleware",
   "main": "server.js",
   "scripts": {
@@ -15,18 +15,18 @@
   "author": "Andrei Ryabcev",
   "license": "ISC",
   "dependencies": {
-    "config": "^3.0.1",
+    "config": "^3.2.3",
     "intel": "^1.2.0",
-    "luxon": "^1.11.1",
+    "luxon": "^1.19.3",
     "mqtt": "^2.18.8",
     "redis": "^2.8.0",
-    "uuid": "^3.3.2"
+    "uuid": "^3.3.3"
   },
   "devDependencies": {
     "@types/config": "0.0.34",
-    "@types/luxon": "^1.11.0",
+    "@types/luxon": "^1.15.2",
     "@types/mqtt": "^2.5.0",
-    "@types/redis": "^2.8.10",
-    "@types/uuid": "^3.4.4"
+    "@types/redis": "^2.8.14",
+    "@types/uuid": "^3.4.5"
   }
 }

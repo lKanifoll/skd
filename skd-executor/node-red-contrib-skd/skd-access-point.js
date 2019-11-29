@@ -1,6 +1,20 @@
 const redis = require('redis')
 const validator = require('validator')
 
+const extParams = {
+  'close_timeout': 5,
+  'remote_close_timeout': 5,
+  'unclosed_sound_indication_timeout': 0,
+  'pass_throug_min_time': 3,
+  'extended_open_sensor': false,
+  'reader_activation_sound': true,
+  'reader_activation_light': true,
+  'minimal_privilage_to_cancel_apb': 100,
+  'out_of_schedule_access_terra': '',
+  'host_mode': false,
+  'pin_code': ''
+}
+
 class AccessPointReader {
   constructor(config, log) {
     this.log_ = log
@@ -11,67 +25,115 @@ class AccessPointReader {
     this.configDb_.on('error', err => { log.error(`Redis config db error: ${err}`) })
   }
 
-  async read(uuid) {
+  /**
+   * Get access point UUID by device address
+   * @param  {string}  controller - device controller serial
+   * @param  {string}  devAddr    - device address on controller
+   * @param  {string}  subdevAddr - subdevice address on device
+   * @return {Promise<[string, object]>}            promise with device UUID and access point data
+   */
+  async getAccessPointByDevice(devUuid, subdevAddr) {
+    return new Promise((resolve, reject) => {
+      this.configDb_.hget(`device_subdev:${devUuid}:${subdevAddr}`, 'access_point', (err, res) => {
+        if (err) { reject(new Error(`Error getting access point for subdevice ${subdevAddr} of device ${devUuid}: ${err}`)); return }
+        resolve(res)
+      })
+    })
+  }
+
+  /**
+   * Find device by it's address
+   * @param  {string} controller - device controller serial
+   * @param  {string} devAddr    - device address on controller
+   * @return {Promise<object>}            device data
+   */
+  findDeviceByAddr(controller, devAddr) {
+    return new Promise((resolve, reject) => {
+      this.configDb_.get(`device_search:${controller}:${devAddr}`, (err, res) => {
+        if (err) { reject(new Error(`Error getting device ${controller}:${devAddr}: ${err}`)); return }
+
+        if (res) {
+          resolve(res)
+        } else {
+          this.log_.warn(`Device ${controller}:${devAddr} was not found in db!`)
+          resolve(null)
+        }
+      })
+    })
+  }
+
+  async readByDevice(devUuid, subdevAddr) {
+    const uuid = await this.getAccessPointByDevice(devUuid, subdevAddr)
+    if (!uuid) {
+      this.log_.warn(`Subdevice ${devUuid}:${subdevAddr} is not attached to any access point`)
+      return null
+    }
+
+    return this.readById(uuid)
+  }
+
+  async readById(uuid) {
     if (!validator.isUUID(uuid)) { throw new Error(`Invalid access point UUID: ${uuid}`) }
 
     const point = await new Promise((resolve, reject) => {
       this.mainDb_.hgetall(`access_point:${uuid}`, (err, res) => {
         if (err) { reject(new Error(`Error reading access point ${uuid} data: ${err}`)); return }
-
-        res.subdevices = []
-        Object.keys(res).forEach(key => {
-          if (key.includes('subdevice:')) {
-            const [device, address] = res[key].split(':', 2)
-            res.subdevices.push({ device: device, address: address })
-            delete res[key]
-          }
-        })
         resolve(res)
       })
     })
 
-    point.subdevices = await this.readSubdevicesData(point.subdevices)
+    let subdevices = []
+    switch(point.type) {
+      case 'single': subdevices = ['reader', 'lock', 'button', 'remote_button', 'open_sensor']; break
+      case 'double': subdevices = ['side_a_reader', 'side_b_reader', 'remote_button', 'lock', 'open_sensor']; break
+      case 'turnstile': subdevices = ['side_a_reader', 'side_b_reader', 'side_a_lock', 'side_b_lock',
+                                      'side_a_open_sensor', 'side_b_open_sensor', 'side_a_remote_button',
+                                      'side_b_remote_button']; break
+      case 'turnstile_with_card_box': subdevices = ['side_a_reader', 'side_b_reader', 'side_a_lock', 'side_b_lock',
+                                       'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
+                                       'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
+                                       'side_b_remote_button']; break
+    }
+
+    await this.readSubdevicesData(point, subdevices)
+
+    // Set extended parameters
+    Object.entries(extParams).forEach(([key, value]) => {
+      if (!(key in point)) { point[key] = value }
+    })
+
     return point
   }
 
-  readSubdevicesData(subdevices) {
+  readSubdevicesData(point, subdevices) {
     const multi = this.configDb_.multi()
-    subdevices.forEach(subdevice => {
-      multi.hmget(`device_subdev:${subdevice.device}:${subdevice.address}`, 'address', 'type', err => {
-        if (err) { this.log_.error(`Error getting device ${subdevice.device} subdevice ${subdevice.address} data: ${err}`) }
+    subdevices.forEach(id => {
+      const subdevice = point[id]
+      if (!subdevice) { return }
+
+      const [devUuid, subdevAddr] = subdevice.split(':', 2)
+      point[id] = { device_uuid: devUuid, subdev_addr: subdevAddr }
+      multi.hget(`device_subdev:${subdevice}`, 'type', (err, res) => {
+        if (err) { return this.log_.error(`Error getting device ${devUuid} subdevice ${subdevAddr} data: ${err}`) }
+        point[id].type = res
       })
-      multi.hmget(`device:${subdevice.device}`, 'uuid', 'address', err => {
-        if (err) { this.log_.error(`Error getting device ${subdevice.device} address: ${err}`) }
+      multi.hget(`device:${devUuid}`, 'address', (err, res) => {
+        if (err) { return this.log_.error(`Error getting device ${devUuid} address: ${err}`) }
+        point[id].device_addr = res
       })
     })
 
     return new Promise((resolve, reject) => {
-      const ret = []
       multi.exec((err, results) => {
-        if (err) { reject(new Error(`Error getting subdevices data: ${err}`)); return }
+        if (err) { return reject(new Error(`Error getting subdevices data: ${err}`)) }
 
-        if (!results.length) { resolve(ret); return }
-
-        for (let i = 0; i < results.length; i += 2) {
+        for (let i = 0; i < results.length; ++i) {
           if (results[i] instanceof redis.RedisError) {
-            reject(new Error(`Error getting subdevice data: ${results[i]}`))
-            return
+            return reject(new Error(`Error getting subdevice data: ${results[i]}`))
           }
-          if (results[i+1] instanceof redis.RedisError) {
-            reject(new Error(`Error getting device address: ${results[i+1]}`))
-            return
-          }
-
-          const subdevice = {
-            address: results[i][0],
-            type: results[i][1],
-            device_uuid: results[i+1][0],
-            device_address: results[i+1][1]
-          }
-          ret.push(subdevice)
         }
 
-        resolve(ret)
+        resolve()
       })
     })
   }
@@ -91,19 +153,48 @@ module.exports = function(RED) {
     const log = node.context().global.getLogger('EXECUTOR.ACCESS_POINT')
     const apReader = new AccessPointReader(config, log)
 
-    node.on('input', msg => {
-      log.debug(`Reading access point ${msg.payload.access_response.access_point_uuid} (${msg.payload.access_response.access_point_name}) data`)
-      apReader.read(msg.payload.access_response.access_point_uuid)
-        .then(point => {
+    node.on('input', async msg => {
+      try {
+        const uuid = msg.payload.access_point_uuid
+        const name = msg.payload.access_request ? msg.payload.access_request.access_point_name : ''
+        if (uuid) { log.debug(`Reading access point ${uuid} ${name} data`) }
+        else { log.debug(`Reading access point by device: ${msg.payload.device_addr}/${msg.payload.subdev_addr}`) }
+
+        let point = null
+        if (msg.payload.access_point_uuid) {
+          point = await apReader.readById(msg.payload.access_point_uuid)
+        } else {
+          const devUuid = await apReader.findDeviceByAddr(config.serial, msg.payload.device_addr)
+          if (devUuid) {
+            msg.payload.device_uuid = devUuid
+            point = await apReader.readByDevice(devUuid, msg.payload.subdev_addr)
+          }
+        }
+
+        if (point) {
+          msg.delay = parseInt(point.close_timeout, 10)*1000 || extParams.close_timeout*1000
           msg.payload.access_point = point
-          log.debug(`Successfully read access point ${point.uuid}`)
+
+          // Create default context if none present
+          const ctxId = 'ap_ctx_' + point.uuid
+          if (!node.context().flow.get(ctxId)) {
+            node.context().flow.set(ctxId, {
+              pin: '',
+              pin_timeout: 0,
+              pin_card: '',
+              ap_pin: '',
+              ap_pin_timeout: 0
+            })
+          }
+
+          log.debug(`Successfully read access point ${point.uuid} "${point.name}"`)
           node.send(msg)
-        })
-        .catch(err => {
-          const message = `Error reading access point ${msg.payload.access_response.access_point_uuid} (${msg.payload.access_response.access_point_name}): ${err.message}`
-          log.error(message)
-          node.error(message)
-        })
+        }
+      } catch (err) {
+        const message = `Error reading access point ${msg.payload.access_point_uuid}: ${err.message}`
+        log.error(message)
+        node.error(message)
+      }
     })
 
     node.on('close', () => {

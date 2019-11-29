@@ -1,0 +1,320 @@
+import m from 'mithril'
+import AuthService from '../../services/auth'
+import Util from '../../util'
+import Status from '../status'
+import ConfirmDialog from '../confirm-dialog'
+import { DateTime } from 'luxon'
+
+export default class SystemVpn {
+  constructor() {
+    this.members_ = []
+    this.status_ = new Status()
+    this.self_ = ''
+
+    // Master
+    this.statusTimer_ = null
+    this.masterStage_ = 'STOPPED'
+    this.masterProgress_ = 0
+    this.masterError_ = ''
+    this.syncSlave_ = ''
+    this.lastMasterTs_ = ''
+
+    // Slave
+    this.slaveStage_ = 'STOPPED'
+    this.syncMaster_ = ''
+    this.slaveError_ = ''
+    this.lastSlaveTs_ = ''
+    this.slaveProgress_ = 0
+
+    this.confirmDialog_ = null
+  }
+
+  oncreate() {
+    m.mount(document.getElementById('system_vpn_status'), this.status_)
+    this.getVpnMembers()
+
+    this.statusTimer_ = setInterval(() => { this.checkMasterStatus(); this.checkSlaveStatus() }, 1000)
+  }
+
+  onremove() {
+    clearInterval(this.statusTimer_)
+  }
+
+  getVpnMembers() {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/vpn/members',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+    .then(res => {
+      this.members_ = res.vpn_members
+      this.members_.sort((a, b) => a.serial < b.serial ? -1 : 1)
+      this.self_ = res.self
+      m.redraw()
+    })
+    .catch(err => {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
+      this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
+      m.redraw()
+    })
+  }
+
+  checkMasterStatus() {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/vpn/master/status',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+    .then(res => {
+      this.masterStage_ = res.stage
+      this.masterError_ = res.error
+      this.syncSlave_ = res.controller
+      this.masterProgress_ = res.progress
+
+      if (res.controller && this.members_.find(member => member.serial === res.controller) === undefined) {
+        this.members_.push({ serial: res.controller, address: '', online: true })
+        this.members_.sort((a, b) => a.serial < b.serial ? -1 : 1)
+      }
+
+      if (res.last_sync_end_timestamp_ms) {
+        this.lastMasterTs_ = DateTime.fromMillis(res.last_sync_end_timestamp_ms).toFormat(' dd.MM.yyyy в HH:mm:ss')
+      } else {
+        this.lastMasterTs_ = ''
+      }
+      m.redraw()
+    })
+    .catch(err => {
+      if (err.status === 401) { return }
+      this.status_.error = `Ошибка при получения статуса синхронизации: ${err.message}`
+      m.redraw()
+    })
+  }
+
+  checkSlaveStatus() {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/vpn/slave/status',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+    .then(res => {
+      this.slaveStage_ = res.stage
+      this.syncMaster_ = res.controller
+      this.slaveError_ = res.error
+      this.slaveProgress_ = res.progress
+
+      if (res.last_sync_end_timestamp_ms) {
+        this.lastSlaveTs_ = DateTime.fromMillis(res.last_sync_end_timestamp_ms).toFormat(' dd.MM.yyyy в HH:mm:ss')
+      } else {
+        this.lastSlaveTs_ = ''
+      }
+      m.redraw()
+    })
+    .catch(err => {
+      if (err.status === 401) { return }
+      this.status_.error = `Ошибка при получения статуса синхронизации: ${err.message}`
+      m.redraw()
+    })
+  }
+
+  onMasterSyncData(serial) {
+    m.request({
+      method: 'POST',
+      url: '/api/v1/vpn/master/sync/' + serial + '/start',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+    .catch(err => {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' })  }
+      this.status_.error = `Ошибка при запуске синхронизации: ${err.message}`
+      m.redraw()
+    })
+  }
+
+  onMasterSyncStop(serial) {
+    m.request({
+      method: 'POST',
+      url: '/api/v1/vpn/master/sync/' + serial + '/stop',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+    .then(() => {
+    })
+    .catch(err => {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
+      this.status_.error = `Ошибка при остановке синхронизации: ${err.message}`
+      m.redraw()
+    })
+  }
+
+  onSlaveSyncData() {
+    m.request({
+      method: 'POST',
+      url: '/api/v1/vpn/slave/sync/start',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+    .then(() => {
+    })
+    .catch(err => {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' })  }
+      this.status_.error = `Ошибка при запуске синхронизации: ${err.message}`
+      m.redraw()
+    })
+  }
+
+  onSlaveSyncStop() {
+    m.request({
+      method: 'POST',
+      url: '/api/v1/vpn/slave/sync/stop',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+    .catch(err => {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' })  }
+      this.status_.error = `Ошибка при остановке синхронизации: ${err.message}`
+      m.redraw()
+    })
+  }
+
+  onDeleteFromVpn(serial) {
+    m.request({
+      method: 'DELETE',
+      url: '/api/v1/vpn/' + serial,
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+    .then(() => {
+      this.members_ = this.members_.filter(item => item.serial !== serial)
+      m.redraw()
+    })
+    .catch(err => {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' })  }
+      this.status_.error = `Ошибка при удалении контроллера ${serial}: ${err.message}`
+    })
+  }
+
+  createMasterStatus(serial) {
+    if (this.syncSlave_ !== serial) {
+      return 'Синхронизация не запущена'
+    }
+
+    if (this.masterError_ && this.syncSlave_ === serial) {
+      return m('span.text-danger.font-weight-bold', `Ошибка синхронизации: ${this.masterError_}` + this.lastMasterTs_)
+    }
+
+    if (this.masterStage_ === 'STOPPED') {
+      return m('span.text-success.font-weight-bold', 'Синхронизация успешно завершена' + this.lastMasterTs_)
+    }
+
+    return m('.progress', m('.progress-bar.progress-bar-striped.progress-bar-animated', {
+      style: `width: ${this.masterProgress_}%`, role: 'progressbar'
+    }, `${this.masterProgress_}% синхронизировано: стадия ` + this.masterStage_))
+  }
+
+  createSlaveStatus() {
+    if (this.slaveError_) {
+      return m('span.text-danger.font-weight-bold', `Ошибка синхронизации: ${this.slaveError_}` + this.lastSlaveTs_)
+    }
+
+    if (this.slaveStage_ === 'STOPPED') {
+      if (this.lastSlaveTs_) {
+        return m('span.text-success.font-weight-bold', 'Синхронизация успешно завершена c ' + this.syncMaster_ + this.lastSlaveTs_)
+      }
+      return 'Синхронизация не запущена'
+    }
+
+    return m('.progress', m('.progress-bar.progress-bar-striped.progress-bar-animated', {
+      style: `width: ${this.slaveProgress_}%`, role: 'progressbar'
+    }, `${this.slaveProgress_}% синхронизировано: стадия ` + this.slaveStage_))
+  }
+
+  createMasterButton(serial) {
+    if (this.masterStage_ === 'STOPPED' || this.syncSlave_ !== serial) {
+      return m('button.btn.btn-sm.btn-outline-dark', {
+        onclick: () => {
+          m.mount(document.getElementById('confirm_dialog'), { view: () => {
+            return m(ConfirmDialog, {
+              question: 'Все данные на контроллере ' + serial + ' будут перезаписаны. Вы уверены, что хотите продолжить?',
+              id: 'confirm_sync_' + serial,
+              on_confirm_cb: () => { this.onMasterSyncData(serial) }
+            })
+          } })
+        }
+      }, 'Синхронизировать данные')
+    } else {
+      return m('button.btn.btn-sm.btn-outline-danger', {
+        onclick: () => {
+          m.mount(document.getElementById('confirm_dialog'), { view: () => {
+            return m(ConfirmDialog, {
+              question: 'Не все данные скопированы. Вы уверены, что хотите прервать синхронизацию?',
+              id: 'confirm_sync_stop_' + serial,
+              on_confirm_cb: () => { this.onMasterSyncStop(serial) }
+            })
+          } })
+        }
+      }, 'Остановить синхронизацию')
+    }
+  }
+
+  createSlaveButtons() {
+    if (this.slaveStage_ === 'STOPPED') {
+      return null
+    } else {
+      return m('button.btn.btn-sm.btn-outline-danger', {
+        onclick: () => { this.onSlaveSyncStop() }
+      },  'Остановить синхронизацию')
+    }
+  }
+
+  view() {
+    return m('.container-fluid', [
+      m('.card.shadow', { style: 'min-width: 720px' }, [
+        m('.card-header', m('h4', 'Контроллеры в кластере')),
+        m('.card-body', [
+          m('#system_vpn_status'),
+          m('table.table', [
+            m('tbody', [
+              this.members_.map((member, idx) => {
+                const isSelf = member.serial === this.self_
+                return m('tr', { class: isSelf ? 'table-success' : '' }, [
+                  m('th.align-middle', idx + 1),
+                  isSelf ? [
+                    m('td.align-middle', m('i.fa.fa-circle.text-success')),
+                    m('td.align-middle', m('a', { href: `${window.location.protocol}//${member.address}` }, member.address)),
+                    m('td.align-middle', member.serial, m('i.fa.fa-home.text-success.ml-1')),
+                    m('td.align-middle', this.createSlaveStatus()),
+                    m('td.align-middle', this.createSlaveButtons()),
+                    m('td.align-middle')
+                  ]: [
+                    m('td.align-middle', member.online ? m('i.fa.fa-circle.text-success') : m('.spinner-grow.spinner-grow-sm.text-danger')),
+                    m('td.align-middle', m('a', { href: `${window.location.protocol}//${member.address}`}, member.address)),
+                    m('td.align-middle', member.serial),
+                    m('td.align-middle', this.createMasterStatus(member.serial)),
+                    m('td.align-middle', this.createMasterButton(member.serial)),
+                    m('td.align-middle', m('button.btn.btn-sm.btn-outline-danger', {
+                      onclick: () => {
+                        m.mount(document.getElementById('confirm_dialog'), { view: () => {
+                          return m(ConfirmDialog, {
+                            question: 'Контроллер ' + member.serial + ' будет удалён из кластера. Продолжить?',
+                            id: 'confirm_delete_' + member.serial,
+                            on_confirm_cb: () => { this.onDeleteFromVpn(member.serial) }
+                          })
+                        } })
+                      },
+                      disabled: this.masterStage_ !== 'STOPPED' || this.slaveStage_ !== 'STOPPED'
+                    }, 'Удалить из кластера'))
+                  ]
+                ])
+              })
+            ]) // tbody
+          ]) // table
+        ]) // card-body
+      ]), // card
+
+      m('#confirm_dialog')
+    ])
+  }
+}

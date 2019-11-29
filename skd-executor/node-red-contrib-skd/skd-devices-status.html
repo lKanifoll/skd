@@ -1,0 +1,23 @@
+<script type="text/javascript">
+  RED.nodes.registerType('skd-devices-status', {
+    category: 'function',
+    color: '#25cae8',
+    defaults: { name: {value: ""} },
+    inputs: 1,
+    outputs: 1,
+    icon: 'db.png',
+    paletteLabel: 'SKD devices status',
+    label: function() { return this.name || 'SKD devices status' }
+  })
+</script>
+
+<script type="text/x-red" data-template-name="skd-devices-status">
+  <div class="form-row">
+    <label for="node-input-name"><i class="icon-tag"></i> Name</label>
+    <input type="text" id="node-input-name" placeholder="Name">
+  </div>
+</script>
+
+<script type="text/x-red" data-help-name="skd-devices-status">
+  <p>SKD devices status updater</p>
+</script>

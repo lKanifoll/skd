@@ -1,0 +1,252 @@
+'use strict'
+import m from 'mithril'
+import StaffPropertiesModel from '../../models/staff-property'
+import AccessProfileModel from '../../models/access-profile'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import StaffModel from '../../models/staff'
+import Status from '../status'
+import { DateTime } from 'luxon'
+
+export default class StaffExport {
+  constructor() {
+    this.props_ = []
+    this.profiles_ = []
+    this.points_ = []
+    this.status_ = new Status()
+    this.usedProps_ = []
+    this.format_ = 'JSON'
+    this.delimeter_ = ';'
+    this.writeHeader_ = true
+
+    this.exporting_ = false
+    this.progress_ = 0
+
+    this.exportList_ = null
+    this.exportSearch_ = null
+    this.exportCount_ = 0
+  }
+
+  oncreate() {
+    m.mount(document.getElementById('staff_export_status'), this.status_)
+
+    this.exportList_ = m.route.param('staff_list') || null
+    if (!this.exportList_) {
+      this.exportSearch_ = m.route.param('search') || null
+    } else {
+      this.exportCount_ = this.exportList_.length
+    }
+
+    StaffPropertiesModel.loadAll()
+      .then(props => {
+        this.props_ = props
+        m.redraw()
+        return AccessProfileModel.loadAll()
+      })
+      .then(profiles => {
+        this.profiles_ = profiles
+        m.redraw()
+        return AccessPointsFactory.loadAll()
+      })
+      .then(points => {
+        this.points_ = points
+        m.redraw()
+        return this.countStaff()
+      })
+      .then(() => m.redraw())
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/export' }) }
+        this.status_.eror = `Не удалось загрузить данные: ${err.message}`
+        m.redraw()
+      })
+  }
+
+  async countStaff() {
+    if (this.exportList_) { this.exportCount_ = this.exportList_.length }
+    else if (this.exportSearch_) {
+      const search = await StaffModel.search(this.exportSearch_)
+      this.exportCount_ = search.count
+    } else {
+      this.exportCount_ = await StaffModel.count()
+    }
+
+    return this.exportCount_
+  }
+
+
+  async countStaffPages() {
+    return Math.ceil(await this.countStaff()/StaffModel.PAGE_SIZE)
+  }
+
+  async loadPage(page) {
+    let staff = []
+    if (this.exportList_) {
+      if (page > 1) { return [] }
+
+      for (let uuid of this.exportList_) {
+        staff.push(await StaffModel.load(uuid))
+      }
+    } else if (this.exportSearch_) {
+      if (page > 1 && this.exportSearch_.cursor === 0) { return [] }
+      const search = await StaffModel.search(this.exportSearch_)
+      this.exportSearch_.cursor = search.cursor
+      staff = search.staff
+    } else {
+      staff = await StaffModel.loadPage(page)
+    }
+
+    staff.forEach(employee => {
+      const profile = this.profiles_.find(profile => profile.uuid === employee.access_profile)
+      employee.access_profile = profile ? profile.name : ''
+      const point = this.points_.find(point => point.uuid === employee.access_point)
+      employee.access_point = point ? point.name : ''
+    })
+
+    return staff
+  }
+
+  async generateJSON() {
+    let page = 0
+    const staff = []
+    let next = []
+    this.progress_ = 1
+    const pages = await this.countStaffPages()
+    do {
+      next = await this.loadPage(++page)
+      Array.prototype.push.apply(staff, next.map(item => item.json()))
+      this.progress_ = Math.ceil(page*100/pages) - 1 || 1
+      m.redraw()
+    } while(next.length)
+
+    return JSON.stringify(staff)
+  }
+
+  genHeader() {
+    const header = ['uuid', 'access_profile', 'access_point']
+    this.props_.forEach(prop => header.push(prop.name))
+    header.push('cards')
+    return header
+  }
+
+  async generateCSV() {
+    let rows = ['\uFEFF']
+    const header = this.genHeader()
+
+    if (this.writeHeader_) {
+      rows.push(header.join(this.delimeter_) + '\n')
+    }
+
+    this.progress_ = 1
+    let page = 0
+    let next = []
+    const pages = await this.countStaffPages()
+    do {
+      next = await this.loadPage(++page)
+      Array.prototype.push.apply(rows, next.map(employee => {
+        let ret = employee.getProperty(header[0])
+        for (let i = 1; i < header.length - 1; ++i) {
+          let value = employee.getProperty(header[i])
+          if (value === undefined) { value = '' }
+          ret += `${this.delimeter_}${value}`
+        }
+        ret += this.delimeter_ + '"' + employee.cards.join(', ') + '"'
+        return ret + '\n'
+      }))
+      this.progress_ = Math.ceil(page*100/pages) - 1 || 1
+      m.redraw()
+    } while(next.length)
+
+    return rows
+  }
+
+  async onExport() {
+    this.exporting_ = true
+    try {
+      let file
+      if (this.format_ === 'JSON') {
+        file = new Blob([await this.generateJSON()])
+      } else {
+        const rows = await this.generateCSV()
+        file = new Blob(rows, { endings: 'native', type: 'binary' })
+      }
+
+      const url = window.URL.createObjectURL(file)
+      const link = document.createElement('a')
+      link.href = url
+      const ext = this.format_ === 'JSON' ? '.json' : '.csv'
+      link.download = 'staff_export_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + ext
+      document.body.append(link)
+      link.click()
+      setImmediate(() => {
+        document.body.removeChild(link)
+        window.URL.revokeObjectURL(url)
+      })
+    } catch (err) {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/export' }) }
+      this.status_.error = `Ошибка во время экспорта: ${err.message}`
+    }
+
+    this.exporting_ = false
+  }
+
+  view() {
+    return m('staff_export', [
+      m('#staff_export_status'),
+
+      m('nav.navbar.navbar-light.bg-light.mb-2', [
+        m('form.form-inline.my-2', {
+          onsubmit: event => { event.preventDefault(); this.onExport() },
+        }, [
+          m('select.custom-select', {
+            value: this.format_,
+            oninput: m.withAttr('value', value => this.format_ = value),
+            disabled: this.exporting_
+          }, [
+            m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON'),
+            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV')
+          ]),
+
+          this.format_ === 'CSV' ?
+          [
+            // Choose delitmeter
+            m('select.custom-select.mx-2', {
+              value: this.delimeter_,
+              oninput: m.withAttr('value', value => this.delimeter_ = value)
+            }, [
+              m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
+              m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
+              m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
+            ]),
+
+            // Write header?
+            m('.custom-control.custom-checkbox', [
+              m('input.custom-control-input', {
+                type: 'checkbox',
+                checked: this.writeHeader_,
+                disabled: this.exporting_
+              }),
+              m('label.custom-control-label', {
+                onclick: () => { this.writeHeader_ = !this.writeHeader_ },
+                disabled: this.exporting_
+              }, 'Записывать заголовок')
+            ])
+          ] : null,
+
+          m('button.btn.btn-outline-dark.ml-2', { type: 'submit', disabled: this.exporting_ }, m('i.fa.fa-download'))
+        ]) // form
+      ]),
+
+      // Progress bar
+      this.progress_ ?
+        m('.progress', [
+          m('.progress-bar.progress-bar-striped', {
+            role: 'progressbar',
+            style: `width: ${this.progress_}%`,
+            class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
+          })
+        ]) : null,
+
+      m('h5.text-center.font-weight-bold', `Всего человек: ${this.exportCount_}`)
+
+    ]) // staff_export
+  }
+}

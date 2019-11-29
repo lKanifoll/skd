@@ -7,14 +7,14 @@ const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
 // Send audit event
-const sendAuditEvent = (reason, profile) => {
+const sendAuditEvent = (reason, profile, user) => {
   EventSender.sendEvent({
     reason: reason,
     object_type: AccessProfileModel.TYPE,
     object_id: profile.uuid,
     object_name: `профиль доступа "${profile.name}"`,
-    author_id: 'admin',
-    author_name: 'admin'
+    author_id: user.login,
+    author_name: user.login
   })
 }
 
@@ -55,7 +55,7 @@ router.get('/:uuid', (req, res) => {
       if (profile) {
         res.status(200).json(profile.json())
       } else {
-        const message = `Access profile with UUID ${req.params.uud} does not exsist`
+        const message = `Access profile with UUID ${req.params.uuid} does not exsist`
         log.warn(message)
         res.status(404).json({ success: false, message: message })
       }
@@ -79,7 +79,7 @@ router.post('/', (req, res) => {
   profile.create()
     .then(() => {
       res.status(201).json({ success: true })
-      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, profile)
+      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, profile, req.user)
     })
     .catch(err => {
       err.status ? res.status(err.status) : res.status(500)
@@ -108,7 +108,7 @@ router.put('/:uuid', (req, res) => {
     return
   }
 
-  log.debug(`Modifying access point ${req.params.uuid} with data: ${JSON.stringify(req.body)}`)
+  log.debug(`Modifying access profile ${req.params.uuid} with data: ${JSON.stringify(req.body)}`)
 
   AccessProfileModel.findById(req.body.uuid)
     .then(profile => {
@@ -120,7 +120,7 @@ router.put('/:uuid', (req, res) => {
     })
     .then(profile => {
       log.info(`Successfully updated access profile ${req.params.uuid}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, profile)
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, profile, req.user)
       res.status(200).json({ success: true })
     })
     .catch(err => {
@@ -156,7 +156,7 @@ router.delete('/:uuid', (req, res) => {
     .then(profile => {
       log.info(`Successfully deleted access profile ${req.params.uuid}`)
       res.status(200).json({ success: true })
-      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, profile)
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, profile, req.user)
     })
     .catch(err => {
       err.status ? res.status(err.status) : res.status(500)

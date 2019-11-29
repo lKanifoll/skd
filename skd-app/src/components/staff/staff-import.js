@@ -1,0 +1,811 @@
+'use strict'
+import m from 'mithril'
+import StaffPropertyModel from '../../models/staff-property'
+import StaffModel from '../../models/staff'
+import DirectoryModel from '../../models/directory'
+import AccessProfileModel from '../../models/access-profile'
+import CardModel from '../../models/card'
+import Status from '../status'
+import DropdownInput from '../dropdown-input'
+import genUuid from 'uuid/v1'
+import Papa from 'papaparse'
+import { DateTime } from 'luxon'
+
+export default class StaffImport {
+  constructor() {
+    /**
+     * Import data format
+     * @type {String}
+     */
+    this.format_ = 'CSV'
+
+    /**
+     * Import file
+     * @type {File}
+     */
+    this.file_ = null
+
+    /**
+     * Processing data
+     * @type {boolean}
+     */
+    this.loading_ = false
+
+    /**
+     * CSV fields delimeter
+     * @type {String}
+     */
+    this.delimeter_ = ';'
+
+    /**
+     * Operations execution status
+     * @type {Status}
+     */
+    this.status_ = new Status()
+
+    /**
+     * Import employees data array
+     * @type {Array<string|object[]>}
+     */
+    this.importData_ = []
+
+    /**
+     * Import data columns to make internal and export params accordance
+     * @type {string[]}
+     */
+    this.importCols_ = []
+
+    /**
+     * Staff properites
+     * @type {StaffPropertyModel[]}
+     */
+    this.props_ = []
+
+    /**
+     * Present directories
+     * @type {DirectoryModel[]}
+     */
+    this.dirs_ = []
+
+    /**
+     * Present acces profiles
+     * @type {AccessProfileModel[]}
+     */
+    this.profiles_ = []
+
+    /**
+     * UUID field mapping in import data
+     * @type {number}
+     */
+    this.uuidMapping_ = -1
+
+    /**
+     * Generate UUID instead of getting from import data
+     * @type {boolean}
+     */
+    this.generateUuid_ = true
+
+    /**
+     * Use surname and name to find duplicates
+     * @type {boolean}
+     */
+    this.checkSn_ = true
+
+    /**
+     * Property to check duplicates
+     * @type {StaffPropertyModel||null}
+     */
+    this.dupProp_ = null
+
+    /**
+     * Import operation current progress
+     * @type {number}
+     */
+    this.progress_ = 0
+
+    /**
+     * Replace present employeese data with import data flag
+     * @type {boolean}
+     */
+    this.replacePresent_ = true
+
+    /**
+     * Append unknown values from import to directories flag
+     * @type {boolean}
+     */
+    this.appendDicts_ = true
+
+    /**
+     * Skip header flag when importing
+     * @type {boolean}
+     */
+    this.skipHeader_ = true
+
+    /**
+     * Create unknown access profiles from import flag
+     * @type {boolean}
+     */
+    this.createProfiles_ = false
+
+    /**
+     * Default access profile
+     * @type {boolean}
+     */
+    this.defaultProfile_ = null
+
+    /**
+     * Access profile field mapping in import data
+     * @type {number}
+     */
+    this.profileMapping_ = -1
+
+    /**
+     * Add new cards flag
+     * @type {boolean}
+     */
+    this.createCards_ = false
+
+    /**
+     * Cards field mapping on import data
+     * @type {number}
+     */
+    this.cardsMapping_ = -1
+
+    /**
+     * On component removing stop flag
+     * @type {boolean}
+     */
+    this.stop_ = false
+
+    /**
+     * Input file encoding
+     * @type {String}
+     */
+    this.encoding_ = 'UTF-8'
+
+    this.importing_ = false
+  }
+
+  oncreate() {
+    m.mount(document.getElementById('staff_import_status'), this.status_)
+    this.stop_ = false
+    this.importing_ = false
+    DirectoryModel.loadAll()
+      .then(dirs => {
+        this.dirs_ = dirs
+        return AccessProfileModel.loadAll()
+      })
+      .then(profiles => {
+        this.profiles_ = profiles
+        return StaffPropertyModel.loadAll()
+      })
+      .then(props => {
+        this.props_ = props
+        this.props_.forEach(prop => {
+          if (prop.type === 'directory_entry') {
+            const dir = this.dirs_.find(dir => dir.name === prop.value_directory)
+            if (!dir) { return }
+            prop.import_default = dir.values.length && prop.required ? dir.values[0] : ''
+          }
+          prop.mapping = -1
+        })
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/import' }) }
+        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+      })
+  }
+
+  onremove() {
+    m.mount(document.getElementById('staff_import_status'), null)
+    this.stop_ = true
+  }
+
+  readImportFile() {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onloadend = event => resolve(event.target.result)
+      reader.onerror = () => reject(reader.error)
+      reader.readAsText(this.file_, this.encoding_)
+    })
+  }
+
+  async onUpload() {
+    if (!this.file_) { return }
+
+    this.loading_ = true
+    this.progress_ = 0
+    try {
+      const data = await this.readImportFile()
+      if (this.format_ === 'JSON') { this.importData_ = JSON.parse(data) }
+      else {
+        this.importData_ = Papa.parse(data, { delimeter: this.delimeter_, skipEmptyLines: true }).data
+        this.importCols_ = this.importData_[0]
+        this.uuidMapping_ = !this.generateUuid_ && this.importCols_.length ? 0 : -1
+        this.profileMapping_ = this.importCols_.length > 0 ? 1 : -1
+        this.cardsMapping_ = this.importCols_.length - 1
+        for (let i = 0; i < this.importCols_.length - 1 && i < this.props_.length; ++i) {
+          this.props_[i].mapping = i + 1
+        }
+      }
+    } catch (err) {
+      this.status_.error = `Ошибка при загрузке файла импорта: ${err.message}`
+    }
+
+    this.loading_ = false
+    m.redraw()
+  }
+
+  validateDefaultParams() {
+    let valid = true
+    for (let prop of this.props_) {
+      if (prop.default) { continue }
+
+      let ok = true
+      const value = prop.import_default
+      if (prop.required && !value) {
+        ok = false
+      }
+
+      if (prop.type === 'directory_entry' && prop.required && value) {
+        const dir = this.dirs_.find(dir => dir.name === prop.value_directory)
+        if (dir && dir.values.find(item => item === value) === undefined) {
+          ok = false
+        }
+      }
+
+      if (prop.type === 'integer' && value) {
+        const int = parseInt(value)
+        if (Number.isNaN(int) || int === null) {
+          ok = false
+        } else {
+          prop.import_default = int
+        }
+      }
+
+      if (!ok) {
+        const element = document.getElementById(prop.id)
+        if (element) { element.classList.add('is-invalid') }
+        valid = false
+      }
+    }
+
+    return valid
+  }
+
+  async importEmployee(employee) {
+    try {
+      await employee.create()
+      return true
+    } catch (err) {
+      if (err.status === 409) {
+        if (this.replacePresent_) {
+          await employee.save()
+          return true
+        }
+        return false
+      }
+      throw err
+    }
+  }
+
+  async onImport() {
+    if (!this.validateDefaultParams()) { return }
+    this.status_.clear()
+
+    this.progress_ = 1
+    let imported = 0
+    this.importing_ = true
+
+    try {
+      if (this.format_ === 'JSON') {
+        for (let i = 0; i < this.importData_.length; ++i) {
+          if (this.stop_) { return }
+
+          const employee = new StaffModel(this.importData_[i])
+
+          // Handle dynamic props
+          for (let prop of this.props_) {
+            if (!employee.hasProperty(prop.name)) {
+              employee.setProperty(prop.name, prop.import_default)
+            } else {
+              switch (prop.type) {
+                case 'directory_entry':
+                  const value = await this.handleDictProp(prop, employee.getProperty(prop.name))
+                  employee.setProperty(prop.name, value)
+                  break
+                case 'integer':
+                  if (!Number.isInteger(employee.getProperty(prop.name))) { employee.setProperty(prop.import_default) }
+                  break
+              }
+
+              if (prop.required && employee.getProperty(prop.name) === '') {
+                employee.setProperty(prop.name, prop.import_default)
+              }
+            }
+          }
+          // Access profile
+          employee.access_profile = await this.handleAccessProfile(employee.access_profile)
+          // Personal access point not imported
+          employee.access_point = ''
+          // Cards
+          const cards = await this.handleCards(employee.cards)
+          cards.forEach(card => employee.addCard(card))
+
+          if (await this.importEmployee(employee)) { ++imported }
+          this.progress_ = Math.round(i*100/this.importData_.length) || 1
+        }
+
+        this.progress_ = 100
+        this.status_.success = `Успешно импротировано человек: ${imported}`
+
+        return
+      }
+
+      // Invalid UUID configuration
+      if (!this.generateUuid_ && this.uuidMapping_ === -1) { return }
+
+      // CSV
+      for (let i = this.skipHeader_ ? 1 : 0; i < this.importData_.length; ++i) {
+        if (this.stop_) { return }
+
+        const employee = new StaffModel()
+        const params = this.importData_[i]
+
+        // UUID
+        employee.uuid = this.generateUuid_ ? genUuid() : params[this.uuidMapping_]
+        // Dynamic props
+        for (let prop of this.props_) {
+          if (prop.mapping > -1) {
+            let value = params[prop.mapping]
+            switch (prop.type) {
+              case 'directory_entry': value = await this.handleDictProp(prop, value); break
+              case 'integer': value = parseInt(value); if (value === null || Number.isNaN(value)) { value = '' }; break
+            }
+
+            if (value === '') { value = prop.import_default }
+
+            employee.setProperty(prop.name, value)
+          }
+          else { employee.setProperty(prop.name, prop.import_default) }
+        }
+
+        // Access profile
+        employee.access_profile = await this.handleAccessProfile(this.profileMapping_ > -1 ? params[this.profileMapping_] : '')
+
+        // Cards
+        const cards = await this.handleCards(this.cardsMapping_ > -1 ? params[this.cardsMapping_].split(',') : [])
+        cards.forEach(card => employee.addCard(card))
+
+        // Check for duplicates
+        if (this.checkSn_ || this.dupProp_) {
+          const dupUuid = await this.findDuplicate(employee)
+          if (dupUuid) { employee.uuid = dupUuid }
+        }
+
+        if (await this.importEmployee(employee)) { ++imported }
+        this.progress_ = Math.round(i*100/this.importData_.length) || 1
+      }
+
+      this.progress_ = 100
+      this.status_.success = `Успешно импротировано человек: ${imported}`
+    } catch (err) {
+      this.status_.error = `Ошибка во время импрота: ${err.message}`
+    }
+
+    this.importing_ = false
+
+    m.redraw()
+  }
+
+  async handleDictProp(prop, value) {
+    if (value === '' || value === null || value === undefined) { return prop.import_default }
+
+    const dir = this.dirs_.find(dir => dir.name === prop.value_directory)
+    if (!dir) { return prop.import_default }
+
+    // Have value in dictionary
+    if (dir.values.find(item => item === value)) {
+      return value
+    }
+
+    // Append value to dictionary
+    if (this.appendDicts_) {
+      if (dir.value_type === 'integer') {
+        value = parseInt(value, 10)
+        if (value === null || Number.isNaN(value)) { return prop.import_default }
+      }
+      dir.values.push(value)
+      await dir.save()
+      return value
+    }
+
+    return prop.import_default
+  }
+
+  async handleAccessProfile(name) {
+    if (!name) { return this.defaultProfile_ ? this.defaultProfile_.uuid : '' }
+
+    let profile = this.profiles_.find(profile => profile.name === name)
+    if (profile) { return profile.uuid }
+
+    if (this.createProfiles_) {
+      profile = new AccessProfileModel()
+      profile.name = name
+      await profile.create()
+      return profile.uuid
+    }
+
+    return this.defaultProfile_ ? this.defaultProfile_.uuid : ''
+  }
+
+  async handleCards(cards) {
+    if (!cards || !cards.length) { return [] }
+
+    const ret = []
+    for (let code of cards) {
+      if (!code) { continue }
+      try {
+        await CardModel.load(code)
+        ret.push(code)
+      } catch (err) {
+        if (err.status === 404) {
+          if (this.createCards_) {
+            const card = new CardModel({ code, privilege: 1, comment: `Создана при импорте персонала ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}` })
+            card.create()
+            ret.push(code)
+          }
+        } else { throw err }
+      }
+    }
+
+    return ret
+  }
+
+  async findDuplicate(employee) {
+    const params = this.checkSn_ ? {
+      surname: employee.surname,
+      name: employee.name
+    } : {}
+    if (this.dupProp_) {
+      params.filter = { staff_property_name: this.dupProp_.name, staff_property_value: employee.getProperty(this.dupProp_.name) }
+    }
+    const search = await StaffModel.search(params)
+    if (!search.staff.length) { return '' }
+
+    let dup = search.staff
+    if (this.checkSn_) {
+      dup = dup.filter(item => item.full_name === employee.full_name)
+    }
+    if (this.dupProp_) {
+      dup = dup.filter(item => item.getProperty(this.dupProp_.name) === employee.getProperty(this.dupProp_.name))
+    }
+    if (!dup.length) { return '' }
+    if (dup.length > 1) { throw new Error(`Найдено больше одного дубликата для персоны "${employee.full_name}"`) }
+
+    return dup[0].uuid
+  }
+
+  createPropInput(prop) {
+    if (prop.type === 'directory_entry') {
+      let dir = this.dirs_.find(item => item.name === prop.value_directory)
+      if (!dir) { dir = { values: [] } }
+      return m('.input-group.mb-1', { key: prop.id }, [
+        m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
+        m(DropdownInput, {
+          values: dir.values,
+          required: prop.required,
+          current_value: prop.import_default,
+          on_input_cb: value => prop.import_default = value
+        })
+      ])
+    } else {
+      return m('.input-group.mb-1', { key: prop.id }, [
+        m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
+        m(`input.form-control#${prop.id}`, {
+          type: 'text',
+          required: prop.required,
+          value: prop.import_default,
+          placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязатльно для заполнения',
+          oninput: event => {
+            if (event.target.value === '') {
+              prop.import_default = ''
+            } else {
+              prop.import_default = event.target.value
+            }
+            event.target.classList.remove('is-invalid')
+          }
+        }),
+        prop.type === 'integer' ?
+          m('.invalid-feedback', `Введите число`)
+          : m('.invalid-feedback', `Необходимо заполнить поле "${prop.display_name}"`)
+      ])
+    }
+  }
+
+  createNewValuesConfig() {
+    return m('', [
+      // Handle unknown values
+      m('h5.card-title', 'Обработка новых значений'),
+
+      // Directories
+      m('.input-group.mt-2', [
+        m('.input-group-prepend', m('span.input-group-text', 'Справочники')),
+        m('select.custom-select', {
+          value: this.appendDicts_,
+          oninput: m.withAttr('value', value => this.appendDicts_ = value === 'true')
+        }, [
+          m('option', { value: true, selected: this.appendDicts_ }, 'Добавлять новые значения'),
+          m('option', { value: false, selected: !this.appendDicts_ }, 'Заменять значениями по-умолчанию')
+        ])
+      ]),
+
+      // Access profiles
+      m('.input-group.mt-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Профили доступа')),
+        m('select.custom-select', {
+          value: this.createProfiles_,
+          oninput: m.withAttr('value', value => this.createProfiles_ = value === 'true')
+        }, [
+          m('option', { value: false, selected: !this.createProfiles_ }, 'Заменять значением по-умолчанию'),
+          m('option', { value: true, selected: this.createProfiles_ }, 'Создавать новые профили')
+        ])
+      ]),
+
+      // Cards
+      m('.input-group.mt-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Карты')),
+        m('select.custom-select', {
+          value: this.createCards_,
+          oninput: m.withAttr('value', value => this.createCards_ = value === 'true')
+        }, [
+          m('option', { value: false, selected: !this.createCards_ }, 'Игнорировать'),
+          m('option', { value: true, selected: this.createCards_ }, 'Добавлять новые карты в систему')
+        ])
+      ]),
+    ])
+  }
+
+  createDefaultValuesConfig() {
+    return [
+      // Default parameters values
+      m('h5.card-title', 'Параметры по-умолчанию (если значение не указано либо неверно)'),
+      this.props_.map(prop => prop.default ? null : this.createPropInput(prop)),
+      // Access profile
+      m('.input-group.mb-4', [
+        m('.input-group-prepend', m('span.input-group-text', 'Профиль доступа')),
+        m('select.custom-select', {
+          value: this.defaultProfile_ ? this.defaultProfile_.uuid : '',
+          oninput: m.withAttr('value', value => this.defaultProfile_ = this.profiles_.find(profile => profile.uuid === value) || null)
+        }, [
+          m('option', { value: '', selected: !this.defaultProfile_ }),
+          this.profiles_.map(profile => {
+            return m('option', { value: profile.uuid, selected: this.defaultProfile_ === profile, key: profile.uuid }, profile.name)
+          })
+        ])
+      ])
+    ]
+  }
+
+  createAccordanceConfig() {
+    return m('', [
+      // Parameters accordance
+      m('h5.card-title', 'Соответствие параметров'),
+
+      // UUID
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', [
+          m('span.input-group-text', 'UUID', m('sup', m('i.fa.fa-asterisk.ml-1.text-danger'))),
+          m('span.input-group-text', [
+            m('.custom-control.custom-checkbox', [
+              m('input.custom-control-input', {
+                type: 'checkbox',
+                checked: this.generateUuid_
+              }),
+              m('label.custom-control-label', { onclick: () => {
+                this.generateUuid_ = !this.generateUuid_
+                if (this.generateUuid_) { this.uuidMapping_ = -1 }
+              } }, 'Генерировать автоматически')
+            ])
+          ])
+        ]),
+        m('select.custom-select', {
+          value: this.uuidMapping_,
+          disabled: this.generateUuid_ || this.loading_,
+          class: this.uuidMapping_ === -1 && !this.generateUuid_ ? 'is-invalid' : '',
+          oninput: event => this.uuidMapping_ = parseInt(event.target.value, 10)
+        }, [
+          m('option', { value: -1, selected: this.uuidMapping_ === -1 }),
+          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.uuidMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
+        ])
+      ]),
+
+      // Staff properties
+      this.props_.map(prop => {
+        return m('.input-group.mb-1', { key: prop.name }, [
+          m('.input-group-prepend', m('span.input-group-text', [
+            prop.display_name,
+            prop.required ? m('sup', m('i.fa.fa-asterisk.ml-1.text-danger')) : null
+          ])),
+          m('select.custom-select', {
+            value: prop.mapping,
+            disabled: this.loading_,
+            oninput: m.withAttr('value', value => prop.mapping = parseInt(value, 10))
+          }, [
+            m('option', { value: -1, selected: prop.mapping === -1 }),
+            this.importCols_.map((col, idx) => m('option', { value: idx, selected: prop.mapping === idx }, col + ' (поле ' + (idx+1) + ')'))
+          ])
+        ])
+      }),
+
+      // Access profile
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Профиль доступа')),
+        m('select.custom-select', {
+          value: this.profileMapping_,
+          disabled: this.loading_,
+          oninput: event => this.profileMapping_ = parseInt(event.target.value, 10)
+        }, [
+          m('option', { value: -1, selected: this.profileMapping_ === -1 }),
+          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.profileMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
+        ])
+      ]),
+
+      // Cards
+      m('.input-group', [
+        m('.input-group-prepend', m('span.input-group-text', 'Карты')),
+        m('select.custom-select', {
+          value: this.cardsMapping_,
+          disabled: this.loading_,
+          oninput: event => this.cardsMapping_ = parseInt(event.target.value, 10)
+        }, [
+          m('option', { value: -1, selected: this.cardsMapping_ === -1 }),
+          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.cardsMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
+        ])
+      ]),
+
+      // Duplicates
+      m('h5.card-title.mt-4', 'Анализ дубликатов'),
+      m('.form-inline', [
+        // By UUID
+        m('.custom-control.custom-checkbox.mb-1.mr-2', [
+          m('input.custom-control-input', { type: 'checkbox', disabled: true, checked: true }),
+          m('label.custom-control-label', 'По UUID')
+        ]),
+        // Surname and name
+        m('.custom-control.custom-checkbox.mb-1', [
+          m('input.custom-control-input', { type: 'checkbox', checked: this.checkSn_ }),
+          m('label.custom-control-label', { onclick: () => { this.checkSn_ = !this.checkSn_ } }, 'По ФИО')
+        ])
+      ]),
+      // Property
+      m('select.custom-select', {
+        style: { width: 'auto' },
+        value: this.dupProp_ ? this.dupProp_.name : '',
+        oninput: m.withAttr('value', value => {
+          if (!value) { this.dupProp_ = null }
+          else { this.dupProp_ = this.props_.find(prop => prop.name === value) }
+        })
+      }, [
+        m('option', { value: '', selected: this.dupProp_ === null }),
+        this.props_.map(prop => {
+          if (prop.default) { return null }
+          return m('option', { key: prop.name, selected: this.dupProp_ === prop, value: prop.name }, `По параметру "${prop.display_name}"`)
+        })
+      ])
+    ])
+  }
+
+  createProgressBar() {
+    return m('.progress', [
+      m('.progress-bar.progress-bar-striped', {
+        role: 'progressbar',
+        style: `width: ${this.progress_}%`,
+        class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
+      }, `${this.progress_}%`)
+    ])
+  }
+
+  createImportButton() {
+    return m('.form-inline', [
+      this.format_ === 'CSV' ?
+      m('.custom-control.custom-checkbox.mr-2', [
+        m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
+        m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
+      ]) : null,
+      // Replace duplicates data
+      m('.custom-control.custom-checkbox.mr-2', [
+        m('input.custom-control-input', { type: 'checkbox', checked: this.replacePresent_ }),
+        m('label.custom-control-label', { onclick: () => { this.replacePresent_ = !this.replacePresent_ } }, 'Заменять существующие')
+      ]),
+      m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.importData_.length || this.importing_ }, 'Импротировать')
+    ])
+  }
+
+  view() {
+    return m('staff_import', [
+      m('#staff_import_status'),
+      m('nav.navbar.navbar-light.bg-light.mb-4.shadow', { style: 'min-width: 550px' }, [
+        m('form.form-inline.mt-2', { onsubmit: event => { event.preventDefault(); this.onUpload() } }, [
+
+          // Select format
+          m('select.custom-select.mr-2.mb-2', {
+            value: this.format_,
+            oninput: m.withAttr('value', value => this.format_ = value)
+          }, [
+            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV'),
+            m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON'),
+          ]),
+
+          this.format_ === 'CSV' ?
+            // Choose delitmeter
+            m('select.custom-select.mr-2.mb-2', {
+              value: this.delimeter_,
+              oninput: m.withAttr('value', value => this.delimeter_ = value)
+            }, [
+              m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
+              m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
+              m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
+            ]) : null,
+
+          // Choose encoding
+          m('select.custom-select.mr-2.mb-2', {
+            value: this.encoding_,
+            oninput: m.withAttr('value', value => this.encoding_ = value)
+          }, [
+            m('option', { value: 'UTF-8', selected: this.encoding_ === 'UTF-8' }, 'кодировка UTF-8'),
+            m('option', { value: 'CP1251', selected: this.encoding_ === 'CP1251' }, 'кодировка CP1251')
+          ]),
+
+          // Browse file
+          m('.input-group.mr-2.mb-2', { style: 'width: 500px' }, [
+            m('.custom-file', [
+              m('input.custom-file-input#import_file_input', {
+                type: 'file',
+                accept: this.format_ === 'JSON' ? '.json' : '.csv',
+                disabled: this.loading_,
+                onchange: m.withAttr('files', files => files.length ? this.file_ = files[0] : this.file_ = null)
+              }),
+              m('label.custom-file-label', {
+                for: 'import_file_input',
+                'data-browse': 'Выбрать файл импорта',
+                style: 'justify-content: left'
+              }, this.file_ ? this.file_.name : 'Файл импорта не выбран')
+            ])
+          ]),
+
+          m('button.btn.btn-outline-dark.mb-2', { type: 'submit', disabled: !this.file_ || this.loading_ }, 'Проанализировать данные')
+        ]) // form
+      ]), // nav
+
+      m('.row', [
+        m('.col-lg-6.mb-2', [
+          m('.card.shadow', [
+            this.format_ === 'CSV' ?
+              m('.card-body', [
+                this.createDefaultValuesConfig(),
+                this.createNewValuesConfig()
+              ]) :
+              m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+                this.createDefaultValuesConfig(),
+                this.createNewValuesConfig(),
+                this.progress_ ? m('.mt-4', this.createProgressBar()) : null,
+                m('.mt-4', this.createImportButton())
+              ])
+          ])
+        ]),
+        this.format_ === 'CSV' ?
+          m('.col-lg-6.mb-2', [
+            // Parameters card
+            m('.card.shadow', [
+              m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+                this.createAccordanceConfig(),
+                this.progress_ ? m('.mt-4', this.createProgressBar()) : null,
+                m('.mt-4', this.createImportButton())
+              ]) // card-body
+            ]) // card
+          ]) : null // col
+      ]) // row
+    ]) // staff_import
+  }
+}
