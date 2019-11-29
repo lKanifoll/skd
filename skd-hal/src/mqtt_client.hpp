@@ -9,42 +9,63 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
+#include "advanced/entry_point.hpp"
 #include "runtime/task_config.h"
 
 #include <jsoncpp/json/json.h>
 #include <mosquittopp.h>
 
+#include <netinet/tcp.h>
+
+#include <atomic>
 #include <functional>
 #include <string>
 
 #include <cstdio>
+#include <cstring>
 
 //-------------------------------------------------------------------------------------------------
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-
-//-------------------------------------------------------------------------------------------------
-class MqttClient : public mosqpp::mosquittopp
+namespace Mqtt
 {
+
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+//-------------------------------------------------------------------------------------------------
+class Client : public mosqpp::mosquittopp
+{
+  struct LibInitCtr
+  {
+    std::atomic_int val{};
+  };
+
 public:
-  MqttClient(const std::string& id = "", bool localAsync = false)
-    : mosquittopp(id.c_str())
+  Client(const std::string& id = "", bool localAsync = false, const std::string& host = "localhost", int port = 1883,
+         int keepalive = 5)
+    : mosquittopp(("Hal:Mqtt:" + id).c_str())
     , IsLocalAsyncMode(localAsync)
   {
-    mosqpp::lib_init();
+    if (0 == EntryPoint<LibInitCtr>::Instance()->val.fetch_add(1))
+    {
+      mosqpp::lib_init();
+    }
+
     if (IsLocalAsyncMode)
     {
-      connect_async("127.0.0.1");
+      connect_async(host.c_str(), port, keepalive);
       loop_start();
     }
   }
 
-  virtual ~MqttClient()
+  virtual ~Client()
   {
     if (IsLocalAsyncMode)
     {
       loop_stop(true);
     }
-    // mosqpp::lib_cleanup();
+
+    if (1 == EntryPoint<LibInitCtr>::Instance()->val.fetch_sub(1))
+    {
+      mosqpp::lib_cleanup();
+    }
   }
 
   void on_connect(int rc) override
@@ -53,6 +74,7 @@ public:
     Message(ml::debug, "mqtt on_connect\n");
     if (rc == 0)
     {
+      SetSocketSettings();
       IsConnected = true;
       if (OnConnectCallback)
         OnConnectCallback();
@@ -74,7 +96,7 @@ public:
       jsonReader.parse(reinterpret_cast<char*>(message->payload),
                        reinterpret_cast<char*>(message->payload) + message->payloadlen, jsonValue);
 
-      Message(ml::debug, "mqtt on_message [topic = %s]\n", message->topic);
+      Message(ml::trace, "mqtt on_message [topic = %s]\n", message->topic);
 
       if (OnMessageCallback)
         OnMessageCallback(message->topic, jsonValue);
@@ -90,6 +112,17 @@ public:
     Message(ml::debug, "mqtt on_subscribe\n");
   }
 
+  void SetSocketSettings()
+  {
+    size_t ssoValue;
+
+    ssoValue = 1;
+    if (setsockopt(socket(), SOL_TCP, TCP_NODELAY, &ssoValue, sizeof(ssoValue)))
+    {
+      Message(ml::error, "ERROR: setsocketopt(), TCP_NODELAY %s\n", strerror(errno));
+    }
+  }
+
 public:
   std::function<void(const std::string& topic, const Json::Value& message)> OnMessageCallback = nullptr;
   std::function<void()> OnConnectCallback = nullptr;
@@ -98,5 +131,8 @@ private:
   bool IsConnected = false;
   bool IsLocalAsyncMode = false;
 };
+
+//-------------------------------------------------------------------------------------------------
+} // namespace Mqtt
 
 //-------------------------------------------------------------------------------------------------

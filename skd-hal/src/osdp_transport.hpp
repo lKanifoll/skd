@@ -48,13 +48,10 @@ public:
   virtual ~Base() = default;
 
 private:
-  Base(Base&&) = delete;
-  Base(const Base&) = delete;
-  Base& operator=(Base&&) = delete;
-  Base& operator=(const Base&) = delete;
+  __disallow_copy_and_move(Base);
 
 protected:
-  static int constexpr SizeofAddressMap = 256;
+  static const int SizeofAddressMap = 256;
 
   struct
   {
@@ -74,8 +71,10 @@ public:
   {
     if (!(0x80 & packet.Header().ADDR))
     {
-      Message(ml::error, "Invalid most significant bit in an incoming packet address [%02X]\n", packet.Header().ADDR);
-      return;
+      Message(ml::debug, "Invalid most significant bit in an incoming packet address [%02X]\n", packet.Header().ADDR);
+      packet.CtrlPrms().OutOfFlow = true;
+      packet.CtrlPrms().In.FromConcurrentMaster = true;
+      return RunExternalParser(std::move(packet));
     }
 
     packet.Header().ADDR &= ~0x80;
@@ -98,7 +97,7 @@ public:
       packet.CtrlPrms().OutOfFlow = true;
     }
 
-    RunExternalParser(std::move(packet));
+    return RunExternalParser(std::move(packet));
   }
 
   void BindExternalParser(const std::function<void(Packet&& dref)>& callback)
@@ -118,10 +117,7 @@ protected:
   }
 
 private:
-  Reader(Reader&&) = delete;
-  Reader(const Reader&) = delete;
-  Reader& operator=(Reader&&) = delete;
-  Reader& operator=(const Reader&) = delete;
+  __disallow_copy_and_move(Reader);
 
 private:
   std::function<void(Packet&& dref)> ExternalParserCallback = nullptr;
@@ -161,10 +157,7 @@ protected:
   }
 
 private:
-  Writer(Writer&&) = delete;
-  Writer(const Writer&) = delete;
-  Writer& operator=(Writer&&) = delete;
-  Writer& operator=(const Writer&) = delete;
+  __disallow_copy_and_move(Writer);
 
 private:
   std::function<void(const Packet& ref)> ExternalWriterCallback = nullptr;
@@ -183,10 +176,7 @@ public:
   virtual ~Common() = default;
 
 private:
-  Common(Common&&) = delete;
-  Common(const Common&) = delete;
-  Common& operator=(Common&&) = delete;
-  Common& operator=(const Common&) = delete;
+  __disallow_copy_and_move(Common);
 };
 } // namespace NoSync
 
@@ -211,7 +201,7 @@ public:
 protected:
   virtual void IncomingReplyNotification() override
   {
-    Message(ml::trace, "IncomingReplyNotification()\n ");
+    Message(ml::trace, "IncomingReplyNotification()\n");
     {
       std::lock_guard<std::mutex> lk(SyncData.CtrMutex);
       SyncData.RecvCounter++;
@@ -304,10 +294,7 @@ protected:
   }
 
 private:
-  Common(Common&&) = delete;
-  Common(const Common&) = delete;
-  Common& operator=(Common&&) = delete;
-  Common& operator=(const Common&) = delete;
+  __disallow_copy_and_move(Common);
 
 private:
   std::thread BackgroundThread;
@@ -319,8 +306,8 @@ private:
     int SendCounter = 0;
     int RecvCounter = 0;
 
-    int RwDelayTimeoutMs = 200;
-    const int IncomingExceptionDelayMs = 50;
+    const size_t& RwDelayTimeoutMs = RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs;
+    const int IncomingExceptionDelayMs = 1;
 
     int OutputAddress;
   } SyncData;
@@ -348,7 +335,7 @@ public:
 protected:
   virtual void IncomingReplyNotification() override
   {
-    Message(ml::trace, "IncomingReplyNotification()\n ");
+    Message(ml::trace, "IncomingReplyNotification()\n");
     {
       std::lock_guard<std::mutex> lk(SyncData.CondMutex);
       SyncData.WriteComplete = true;
@@ -434,10 +421,7 @@ protected:
   }
 
 private:
-  Common(Common&&) = delete;
-  Common(const Common&) = delete;
-  Common& operator=(Common&&) = delete;
-  Common& operator=(const Common&) = delete;
+  __disallow_copy_and_move(Common);
 
 private:
   std::thread BackgroundThread;
@@ -450,15 +434,15 @@ private:
     bool WriteComplete = false;
     bool StartWrite = false;
 
-    int RwDelayTimeoutMs = 200;
-    const int IncomingExceptionDelayMs = 20;
+    const size_t& RwDelayTimeoutMs = RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs;
+    const int IncomingExceptionDelayMs = 1;
 
     int OutputAddress;
   } SyncData;
 };
 } // namespace HardSync
 
-using Common = HardSync::Common;
+using Common = LiteSync::Common;
 
 //-------------------------------------------------------------------------------------------------
 } // namespace Transport

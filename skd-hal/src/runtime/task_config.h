@@ -45,20 +45,44 @@ public:
 
   enum class MessageLevel
   {
-    trace = 4,
-    debug = 3,
-    info = 2,
+    error = 0,
     warning = 1,
-    error = 0
+    info = 2,
+    debug = 3,
+    io = 4,
+    trace = 5,
+    max
+  };
+
+  enum class MessageFormat
+  {
+    no_mark = 0,
+    mark = 1
   };
 
   bool Message(MessageLevel level, const char* fmt = nullptr, ...) const;
+  bool Message(MessageLevel level, MessageFormat mark, const char* fmt = nullptr, ...) const;
 
   struct UserConfigValues;
   const struct UserConfigValues& Settings() const
   {
     return UserConfig;
   }
+  void SettingsSetOsdpBusTimeoutMs(size_t val)
+  {
+    UserConfig.OsdpBusTimeoutMs = val;
+  }
+  void SettingsSetOsdpRwDelayTimeoutMs(size_t val)
+  {
+    UserConfig.OsdpRwDelayTimeoutMs = val;
+  }
+
+  struct
+  {
+    size_t CurrOsdpBusBaudrate;
+    size_t ClearOsdpAppLayerCache;
+    uint64_t LineBlockingTime;
+  } UserData = {};
 
 private:
   TaskConfig() = default;
@@ -77,6 +101,7 @@ private:
   size_t VirtualMemoryLimit = 0;
   size_t NumberOfFilesLimit = 0;
   size_t VerboseLevel = 0;
+  size_t ChangeVerboseLevel = 0;
 
   int DaemonMode = 0;
   int TaskOnFlag = 1;
@@ -90,10 +115,17 @@ private:
     std::string Locale = "eng";
     size_t ChannelId = 1;
     size_t NumberOfCommandRetries = 2;
+    size_t NumberOfLinkErrors = 3;
     size_t Stats = 0;
     size_t PollZeroDevice = 1;
+    size_t ZeroDevicePollInterval = 10;
     size_t OsdpBusTimeoutMs = 0;
-    size_t OsdpBusBaudrate = 0;
+    size_t OsdpBusBaudrate = 115200;
+    size_t OsdpRwDelayTimeoutMs = 200;
+    size_t HalfDuplexArbitration = 1;
+    bool DefaultOsdpBusTimeoutMs = true;
+    bool DefaultOsdpBusBaudrate = true;
+    bool DefaultOsdpRwDelayTimeoutMs = true;
   } UserConfig;
 
   friend class EntryPoint<TaskConfig>;
@@ -102,11 +134,18 @@ private:
 //-------------------------------------------------------------------------------------------------
 using RootEntry = EntryPoint<TaskConfig>;
 using ml = TaskConfig::MessageLevel;
+using mf = TaskConfig::MessageFormat;
 
 //-------------------------------------------------------------------------------------------------
 template <typename... Args> bool Message(ml level, Args&&... args)
 {
-  return RootEntry::Instance()->Message(level, std::forward<Args>(args)...);
+  return RootEntry::Instance()->Message(level, mf::mark, std::forward<Args>(args)...);
+}
+
+//-------------------------------------------------------------------------------------------------
+template <typename... Args> bool Message(ml level, mf mark, Args&&... args)
+{
+  return RootEntry::Instance()->Message(level, mark, std::forward<Args>(args)...);
 }
 
 //-------------------------------------------------------------------------------------------------

@@ -15,7 +15,6 @@
 
 #include <string>
 #include <unordered_map>
-#include <vector>
 
 //-------------------------------------------------------------------------------------------------
 namespace locale
@@ -51,8 +50,8 @@ public:
   {
     Message m;
 
-    m.eng = "Lost connection with the master device";
-    m.rus = "Потеряна связь с вышестоящим устройством";
+    m.eng = "Lost connection with the device";
+    m.rus = "Потеряна связь с устройством";
     AddMessage(m);
 
     m.eng = "Tamper is detected";
@@ -61,6 +60,18 @@ public:
 
     m.eng = "Power failure is detected";
     m.rus = "Ошибка питания";
+    AddMessage(m);
+
+    m.eng = "Unknown state";
+    m.rus = "Неизвестное состояние";
+    AddMessage(m);
+
+    m.eng = "Short Circuit";
+    m.rus = "Короткое замыкание";
+    AddMessage(m);
+
+    m.eng = "Line Break";
+    m.rus = "Обрыв линии";
     AddMessage(m);
 
     m.eng = "Starting the update process";
@@ -73,6 +84,10 @@ public:
 
     m.eng = "Checking the bootloader version";
     m.rus = "Проверка версии загрузчика";
+    AddMessage(m);
+
+    m.eng = "Checking the firmware compatibility";
+    m.rus = "Проверка совместимости файла обновления";
     AddMessage(m);
 
     m.eng = "Erasing the memory";
@@ -97,6 +112,10 @@ public:
 
     m.eng = "Checking the bootloader version failed";
     m.rus = "Ошибка проверки версии загрузчика";
+    AddMessage(m);
+
+    m.eng = "Checking the firmware compatibility failed";
+    m.rus = "Ошибка совместимости файла обновления";
     AddMessage(m);
 
     m.eng = "Erasing the memory failed";
@@ -140,7 +159,7 @@ private:
   const char* Rus;
   std::unordered_map<std::string, Message> Dictionary;
   Lang CurrLang = Lang::Eng;
-}; // namespace locale
+};
 
 //-------------------------------------------------------------------------------------------------
 inline const char* formatter(const char* str)

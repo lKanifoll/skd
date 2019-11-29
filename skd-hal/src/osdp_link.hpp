@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <string>
 
 #include <cstring>
 
@@ -52,7 +53,7 @@ private:
     size_t shift;
   };
 
-  /* @brief Lookup first potential OSDP packet header
+  /** @brief Lookup first potential OSDP packet header
    */
   LookupResult ValidPacketHeaderLookup(const char* data, size_t size)
   {
@@ -89,7 +90,7 @@ private:
     return {0, size};
   }
 
-  /* @brief Lookup first valid OSDP packet
+  /** @brief Lookup first valid OSDP packet
    */
   LookupResult ValidPacketLookup(const char* data, size_t size, int recurseCtr = 0)
   {
@@ -208,6 +209,7 @@ private:
       {
         Packet res;
         res.assign(data, size, true);
+        res.CtrlPrms().In.Timestamp = GetTickCountMs();
         ExternalCallback.PacketDref(std::move(res));
       }
     }
@@ -221,20 +223,17 @@ private:
   {
     if (read_bytes && !(read_bytes == 1 && data[0] == 0xff))
     {
-      Message(ml::trace, "%s", prefix);
+      Message(ml::io, "%s", prefix);
       for (int i = 0; i < read_bytes; i++)
       {
-        Message(ml::trace, "%02X ", static_cast<unsigned char>(data[i]));
+        Message(ml::io, "%02X ", static_cast<unsigned char>(data[i]));
       }
-      Message(ml::trace, "  [%zu]\n", read_bytes);
+      Message(ml::io, "  [%zu]\n", read_bytes);
     }
   }
 
 private:
-  Reader(Reader&&) = delete;
-  Reader(const Reader&) = delete;
-  Reader& operator=(Reader&&) = delete;
-  Reader& operator=(const Reader&) = delete;
+  __disallow_copy_and_move(Reader);
 
 private:
   struct
@@ -278,16 +277,16 @@ public:
   }
 
 private:
-  Writer(Writer&&) = delete;
-  Writer(const Writer&) = delete;
-  Writer& operator=(Writer&&) = delete;
-  Writer& operator=(const Writer&) = delete;
+  __disallow_copy_and_move(Writer);
+
+  std::string FullOutData;
 
   void ProtectAndWrite(const char* data, size_t size)
   {
     if (!ExternalWriterCallback)
       return;
 
+    const char prefix = 0xFF;
     const PacketHeader& header = *reinterpret_cast<const PacketHeader*>(data);
     struct
     {
@@ -308,10 +307,12 @@ private:
       memcpy(trailer.data, &res, trailer.size);
     }
 
-    const char prefix = 0xFF;
-    ExternalWriterCallback(&prefix, 1);
-    ExternalWriterCallback(data, size);
-    ExternalWriterCallback(trailer.data, trailer.size);
+    FullOutData.clear();
+    FullOutData += prefix;
+    FullOutData += {data, size};
+    FullOutData += {trailer.data, trailer.size};
+
+    ExternalWriterCallback(FullOutData.data(), FullOutData.size());
   }
 
 private:

@@ -89,7 +89,7 @@ private:
       return 1;
     }
 
-    Message(ml::debug, "SerialPort hardware settings: %s, %s, %s, %s, %s, %s\n", HwSettings.device.c_str(),
+    Message(ml::info, "SerialPort hardware settings: %s, %s, %s, %s, %s, %s\n", HwSettings.device.c_str(),
             HwSettings.baudrate.c_str(), HwSettings.byteWidth.c_str(), HwSettings.parity.c_str(),
             HwSettings.stopbits.c_str(), HwSettings.flowControl.c_str());
     return 0;
@@ -129,7 +129,7 @@ private:
       return 1;
     }
 
-    Message(ml::debug, "SerialPort configuration is complete\n");
+    Message(ml::info, "SerialPort configuration is complete\n");
     return 0;
   }
 
@@ -169,13 +169,13 @@ private:
       {
         try
         {
-          if (Message(ml::trace, "->: "))
+          if (Message(ml::io, "->: "))
           {
             for (int i = 0; i < read_bytes; i++)
             {
-              Message(ml::trace, "%02X ", (unsigned char)InputArray.data()[i]);
+              Message(ml::io, mf::no_mark, "%02X ", (unsigned char)InputArray.data()[i]);
             }
-            Message(ml::trace, "\n");
+            Message(ml::io, mf::no_mark, "\n");
           }
           ExternalParserCallback(InputArray.data(), read_bytes);
         }
@@ -212,13 +212,13 @@ private:
     if (!data || !size)
       return;
 
-    if (Message(ml::trace, "<-: "))
+    if (Message(ml::io, "<-: "))
     {
       for (int i = 0; i < size; i++)
       {
-        Message(ml::trace, "%02X ", (unsigned char)data[i]);
+        Message(ml::io, mf::no_mark, "%02X ", (unsigned char)data[i]);
       }
-      Message(ml::trace, "\n");
+      Message(ml::io, mf::no_mark, "\n");
     }
 
     std::lock_guard<std::mutex> lock(OutputList_mutex);

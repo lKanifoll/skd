@@ -11,8 +11,12 @@
 #include "hw_enumerator.hpp"
 #include "osdp_application.hpp"
 #include "osdp_command.hpp"
+#include "osdp_io_statistics.hpp"
 #include "osdp_link.hpp"
+#include "osdp_mkd_redundancy.hpp"
+#include "osdp_poll.hpp"
 #include "osdp_service.hpp"
+#include "osdp_template.hpp"
 #include "osdp_transport.hpp"
 #include "serial_port.hpp"
 
@@ -46,15 +50,9 @@ int main(int argc, char** argv)
   const std::string channelName = "channel." + std::to_string(RootEntry::Instance()->Settings().ChannelId);
   Json::Value jsonChannelConfig = jsonConfig.get(channelName.c_str(), Json::Value());
 
-  /* Create the list of OSDP devices
+  /* Elementary software watchdog
    */
-  DevicePollEnumerator DevicePollEnum;
-  DevicePollEnum.Init();
-  if (DevicePollEnum.Empty())
-  {
-    Message(ml::error, "Not found any device in the configuration\n");
-    exit(1);
-  }
+  int WatchDog = 0;
 
   /* Init serial port
    */
@@ -81,9 +79,13 @@ int main(int argc, char** argv)
   Osdp::BindInput(OsdpLinkLayerReader, OsdpTransportLayer);
   Osdp::BindOutput(OsdpTransportLayer, OsdpLinkLayerWriter);
 
+  Osdp::IoStatistics::Common OsdpIoStatisticsLayer;
+  Osdp::BindInput(OsdpTransportLayer, OsdpIoStatisticsLayer);
+  Osdp::BindOutput(OsdpIoStatisticsLayer, OsdpTransportLayer);
+
   Osdp::Command::Common OsdpCommandLayer;
-  Osdp::BindInput(OsdpTransportLayer, OsdpCommandLayer);
-  Osdp::BindOutput(OsdpCommandLayer, OsdpTransportLayer);
+  Osdp::BindInput(OsdpIoStatisticsLayer, OsdpCommandLayer);
+  Osdp::BindOutput(OsdpCommandLayer, OsdpIoStatisticsLayer);
 
   Osdp::Application::Common OsdpApplicationLayer;
   Osdp::BindInput(OsdpCommandLayer, OsdpApplicationLayer);
@@ -93,14 +95,16 @@ int main(int argc, char** argv)
   Osdp::BindInput(OsdpApplicationLayer, OsdpServiceLayer);
   Osdp::BindOutput(OsdpServiceLayer, OsdpApplicationLayer);
 
-  auto& OsdpTopLayerReader = OsdpServiceLayer;
-  auto& OsdpTopLayerWriter = OsdpServiceLayer;
+  Osdp::Template::Common OsdpMkdRedundancyLayer; // presented as Osdp::Template (disabled)
+  Osdp::BindInput(OsdpServiceLayer, OsdpMkdRedundancyLayer);
+  Osdp::BindOutput(OsdpMkdRedundancyLayer, OsdpServiceLayer);
 
-  DeviceSearchEnumerator DeviceSearchEnum;
+  Osdp::Poll::Common OsdpPollLayer;
+  Osdp::BindInput(OsdpMkdRedundancyLayer, OsdpPollLayer);
+  Osdp::BindOutput(OsdpPollLayer, OsdpMkdRedundancyLayer);
 
-  const int MODE_POLL = 0;
-  const int MODE_SEARCH = 1;
-  int MODE = MODE_POLL;
+  auto& OsdpTopLayerReader = OsdpPollLayer;
+  auto& OsdpTopLayerWriter = OsdpPollLayer;
 
   /* This function parses incoming OSDP packets and
    * sends a POLL packet to the next OSDP device
@@ -109,82 +113,46 @@ int main(int argc, char** argv)
     if (!RootEntry::Instance()->TaskOn())
       return;
 
+    WatchDog = 0;
+
     if (packet.CtrlPrms().OutOfFlow)
     {
-      packet.print();
-      Message(ml::trace, "An out-of-flow packed received\n");
+      if (Message(ml::debug, "An out-of-flow packed received: "))
+      {
+        packet.print();
+      }
       return;
     }
 
-    // Parse received packet
-    switch (MODE)
+    UpdateStatistics(packet);
+
+    // Programmable delay for a non-zero-address device
+    if (size_t delay = packet.Header().ADDR > 0 ? RootEntry::Instance()->Settings().OsdpBusTimeoutMs : 0)
     {
-    case MODE_SEARCH:
-    {
-      size_t delay = DeviceSearchEnum.GetCurrDevice().delay + RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
-      if (delay)
-        std::this_thread::sleep_for(std::chrono::milliseconds(delay));
-
-      MODE = MODE_POLL;
-
-      break;
-    }
-    case MODE_POLL:
-    default:
-    {
-      UpdateStatistics(packet);
-
-      size_t delay = DevicePollEnum.GetCurrDevice().delay + RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
-      if (delay)
-        std::this_thread::sleep_for(std::chrono::milliseconds(delay));
-
-      if (!DeviceSearchEnum.Empty())
-        MODE = MODE_SEARCH;
-
-      break;
-    }
+      std::this_thread::sleep_for(std::chrono::milliseconds(delay));
     }
 
-    // Send new packet
-    switch (MODE)
-    {
-    case MODE_SEARCH:
-    {
-      /* Send an ID packet to the next device
-       */
-      Osdp::Packet OutputPacket = DeviceSearchEnum.GetNextIdPacket();
-
-      if (OutputPacket)
-      {
-        Message(ml::debug, "Search send %u\n", OutputPacket.Header().ADDR);
-        OsdpTopLayerWriter.WriteData(OutputPacket);
-        break;
-      }
-
-      MODE = MODE_POLL;
-      Message(ml::debug, "Switch to POLL mode\n");
-    }
-    case MODE_POLL:
-    default:
-    {
-      /* Send a POLL packet to the next OSDP device in the hardware configuration
-       */
-      Osdp::Packet OutputPacket = DevicePollEnum.GetNextPollPacket();
-      OsdpTopLayerWriter.WriteData(OutputPacket);
-
-      break;
-    }
-    }
+    // Send a regular empty packet to the poll layer
+    Osdp::Packet OutputPacket = Osdp::Packet();
+    OsdpTopLayerWriter.WriteData(OutputPacket);
   });
 
-  /* Send a POLL packet to the first OSDP device in the hardware configuration
-   */
-  Osdp::Packet OutputPacket = DevicePollEnum.GetNextPollPacket();
-  OsdpTopLayerWriter.WriteData(OutputPacket);
+  {
+    // Send a first empty packet to the poll layer
+    Osdp::Packet OutputPacket = Osdp::Packet();
+    OsdpTopLayerWriter.WriteData(OutputPacket);
+  }
 
   while (RootEntry::Instance()->TaskOn())
   {
-    std::this_thread::sleep_for(std::chrono::seconds(1));
+    auto delay = std::chrono::milliseconds(RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs + 100);
+    std::this_thread::sleep_for(delay);
+
+    if (++WatchDog > 10)
+    {
+      Message(ml::error, "Main cycle is not active too long\n");
+      exit(1);
+    }
   }
 
   SerialPortInst.Stop();

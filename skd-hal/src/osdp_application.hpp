@@ -19,9 +19,11 @@
 
 #include <jsoncpp/json/json.h>
 
+#include <algorithm>
 #include <list>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include <cinttypes>
 #include <cstring>
@@ -39,7 +41,7 @@ public:
   virtual ~Base() = default;
 
 protected:
-  MqttClient Mqtt{GetUuid(), true};
+  Mqtt::Client Mqtt{GetUuid(), true};
   std::string EventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
   std::string DeviceSearchEventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/device_search/events";
@@ -50,14 +52,12 @@ protected:
   {
     std::list<Packet> List;
     std::mutex Mutex;
-    size_t LastActionCounter;
-  } OutputPackets = {};
+    size_t IncompleteCounter;
+    bool Paused;
+  } Actions = {};
 
 private:
-  Base(Base&&) = delete;
-  Base(const Base&) = delete;
-  Base& operator=(Base&&) = delete;
-  Base& operator=(const Base&) = delete;
+  __disallow_copy_and_move(Base);
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -69,38 +69,42 @@ public:
 
   void ParseData(Packet&& packet)
   {
+    if (!ExternalParserCallback)
+      return;
+    if (packet.CtrlPrms().OutOfFlow)
+      return ExternalParserCallback(std::move(packet));
+
     /* Check the last command's response
      */
-    if (!packet.CtrlPrms().OutOfFlow)
     {
-      std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-      if (OutputPackets.LastActionCounter)
+      std::lock_guard<std::mutex> lk(Actions.Mutex);
+      if (!Actions.Paused && Actions.IncompleteCounter)
       {
         if (!IsValidAnswer(packet))
         {
           Message(ml::warning, "Last command execution failed\n");
-          const Packet& LastSendPacket = OutputPackets.List.front();
-          if (OutputPackets.LastActionCounter > LastSendPacket.CtrlPrms().RetryCounter)
+          const Packet& LastSendPacket = Actions.List.front();
+          if (Actions.IncompleteCounter > LastSendPacket.CtrlPrms().Out.RetryCounter)
           {
-            Message(ml::warning, "Too many retries. Delete the command\n");
-            OutputPackets.LastActionCounter = 0;
-            OutputPackets.List.pop_front();
+            if (LastSendPacket.CtrlPrms().Out.RetryCounter)
+            {
+              Message(ml::warning, "Too many retries. Delete the command\n");
+            }
+            Actions.IncompleteCounter = 0;
+            Actions.List.pop_front();
           }
         }
         else
         {
           Message(ml::debug, "Last command execution complete\n");
-          OutputPackets.LastActionCounter = 0;
-          OutputPackets.List.pop_front();
+          Actions.IncompleteCounter = 0;
+          Actions.List.pop_front();
         }
       }
     }
 
-    if (!packet && ExternalParserCallback)
-    {
-      ExternalParserCallback(std::move(packet));
-      return;
-    }
+    if (!packet)
+      return ExternalParserCallback(std::move(packet));
 
     auto REPLY = packet.REPLY();
     auto DATA = packet.DATA();
@@ -131,7 +135,7 @@ public:
           Json::Value newEvent;
           newEvent["timestamp"] = std::to_string(GetTimestampMs());
           newEvent["type"] = "CARD READ";
-          newEvent["data"] = static_cast<Json::Value::UInt64>(cardCode);
+          newEvent["data"] = std::to_string(cardCode);
           newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
           newEvent["subdev_addr"] = "/reader/" + std::to_string(readerNumber);
           newEvent["subdev_type"] = "reader";
@@ -155,8 +159,18 @@ public:
         case 37:
           NewMqttEvent = CardReadEvt(Wiegand::_37bit::GetFullCode(cardData));
           break;
+        case 56:
+          NewMqttEvent = CardReadEvt(Wiegand::_56bit::GetFullCode(cardData));
+          break;
         default:
-          Message(ml::debug, "Temporary unsupported bitCount [%hu]\n", bitCount);
+          if ((0 == bitCount % 8) && (bitCount <= 64))
+          {
+            NewMqttEvent = CardReadEvt(Wiegand::_x8bit::GetFullCode(cardData, bitCount));
+          }
+          else
+          {
+            Message(ml::debug, "Temporary unsupported bitCount [%hu]\n", bitCount);
+          }
         }
       }
       else
@@ -167,7 +181,53 @@ public:
       if (NewMqttEvent.size())
       {
         Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-        Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
+        Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+      }
+    }
+    break;
+    case RepType::KEYPPAD:
+    {
+      if (Message(ml::info, "[%hhu] Keypad Data Report, Raw Bit Array: ", packet.Header().ADDR))
+        packet.print();
+
+      const uint8_t readerNumber = DATA[0];
+      const uint8_t keyCount = DATA[1];
+      const char* keyData = reinterpret_cast<const char*>(&DATA[2]);
+
+      std::string keyCode;
+      for (int i = 0; i < keyCount; i++)
+      {
+        switch (keyData[i])
+        {
+        case 0x7F:
+          keyCode += "*";
+          break;
+        case 0x0D:
+          keyCode += "#";
+          break;
+        default:
+          keyCode += keyData[i];
+          break;
+        }
+      }
+      Message(ml::debug, "keyCode: %s\n", keyCode.c_str());
+
+      if (!keyCode.empty())
+      {
+        Json::Value newEvent;
+        newEvent["timestamp"] = std::to_string(GetTimestampMs());
+        newEvent["type"] = "KEY PRESSED";
+        newEvent["data"] = keyCode;
+        newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
+        newEvent["subdev_addr"] = "/reader/" + std::to_string(readerNumber);
+        newEvent["subdev_type"] = "reader";
+
+        std::string NewMqttEvent = newEvent.toStyledString();
+        if (NewMqttEvent.size())
+        {
+          Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+        }
       }
     }
     break;
@@ -180,15 +240,22 @@ public:
       Json::Value newEvent;
       newEvent["timestamp"] = std::to_string(GetTimestampMs());
       newEvent["type"] = "FOUND";
+      newEvent["device"]["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
       newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
-      newEvent["device"]["vendor"] = devDesc["vendor"];
+      newEvent["device"]["vendor"] = devDesc["vendor"]["string"];
+      newEvent["device"]["vendor_name"] = devDesc["vendor"]["name"];
+      newEvent["device"]["model_name"] = devDesc["vendor"]["model"];
+      newEvent["device"]["serial_num"] = devDesc["vendor"]["sn"];
+      newEvent["device"]["sw_ver"] = devDesc["vendor"]["sw"];
+      newEvent["device"]["oui_code"] = devDesc["vendor"]["oui"];
+      newEvent["device"]["hw_uuid"] = devDesc["hw_uuid"];
       newEvent["device"]["subdevices"] = devDesc["subdevices"];
 
       const std::string NewMqttEvent = newEvent.toStyledString();
       if (NewMqttEvent.size())
       {
         Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-        Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
+        Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
       }
     }
     break;
@@ -197,41 +264,30 @@ public:
       if (Message(ml::info, "[%hhu] Local Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      auto SendStatusEvent = [&](const std::string& subdev, const std::string& status,
-                                 const std::string& description = "") {
-        Json::Value newEvent;
-        newEvent["type"] = "STATUS";
-        newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
-        newEvent["subdev_addr"] = subdev;
-        newEvent["status"] = status;
-        newEvent["description"] = description;
-
-        const std::string NewMqttEvent = newEvent.toStyledString();
-        if (NewMqttEvent.size())
-        {
-          Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
-        }
-      };
-
-      { /*Tamper status*/
-        const std::string subdev = "/OSDP/LSTATR/Tamper";
+      if (0 != packet.Header().ADDR)
+      {
+        const std::string subdev = "/tamper";
         if (0 == DATA[0])
-          SendStatusEvent(subdev, "OK");
+        {
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK");
+        }
         else if (1 == DATA[0])
-          SendStatusEvent(subdev, "ERROR", "Tamper is detected"_locale);
-        else
-          SendStatusEvent(subdev, "ERROR", "Invalid status");
+        {
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Tamper is detected"_locale);
+        }
       }
 
-      { /*Power status*/
-        const std::string subdev = "/OSDP/LSTATR/Power";
+      if (0)
+      {
+        const std::string subdev = "/power";
         if (0 == DATA[1])
-          SendStatusEvent(subdev, "OK");
+        {
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK");
+        }
         else if (1 == DATA[1])
-          SendStatusEvent(subdev, "ERROR", "Power failure is detected"_locale);
-        else
-          SendStatusEvent(subdev, "ERROR", "Invalid status");
+        {
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Power failure is detected"_locale);
+        }
       }
     }
     break;
@@ -240,32 +296,52 @@ public:
       if (Message(ml::info, "[%hhu] Input Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      auto SendStatusEvent = [&](const std::string& subdev, const std::string& status,
-                                 const std::string& description = "") {
+      auto SendInputEvent = [&](const std::string& subdev, bool state, const std::string& error = "") {
         Json::Value newEvent;
-        newEvent["type"] = "STATUS";
-        newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
+        newEvent["timestamp"] = std::to_string(GetTimestampMs());
+        newEvent["type"] = "DISCRETE INPUT EVENT";
+        newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
         newEvent["subdev_addr"] = subdev;
-        newEvent["status"] = status;
-        newEvent["description"] = description;
+        newEvent["subdev_type"] = "input";
+        newEvent["data"]["state"] = state;
+        newEvent["data"]["error"] = error;
 
         const std::string NewMqttEvent = newEvent.toStyledString();
         if (NewMqttEvent.size())
         {
           Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
+          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
         }
       };
 
       for (size_t i = 0; i < packet.SizeofDATA(); i++)
       {
-        const std::string subdev = "/OSDP/ISTATR/" + std::to_string(i);
+        if (!EventsFiler.CheckEventChange(packet.Header().ADDR, i, DATA[i], EventsFiler.ISTATRDataCache))
+          continue;
+
+        const std::string subdev = "/input/" + std::to_string(i);
         if (0 == DATA[i])
-          SendStatusEvent(subdev, "OK", "Input is inactive");
+        {
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK");
+          SendInputEvent(subdev, false);
+        }
         else if (1 == DATA[i])
-          SendStatusEvent(subdev, "OK", "Input is active");
+        {
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK");
+          SendInputEvent(subdev, true);
+        }
+        else if (2 == DATA[i])
+        {
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Short Circuit"_locale);
+          SendInputEvent(subdev, true, "SHORT CIRCUIT");
+        }
+        else if (3 == DATA[i])
+        {
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Line Break"_locale);
+          SendInputEvent(subdev, false, "LINE BREAK");
+        }
         else
-          SendStatusEvent(subdev, "ERROR", "Invalid status");
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Unknown state"_locale);
       }
     }
     break;
@@ -274,32 +350,18 @@ public:
       if (Message(ml::info, "[%hhu] Output Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      auto SendStatusEvent = [&](const std::string& subdev, const std::string& status,
-                                 const std::string& description = "") {
-        Json::Value newEvent;
-        newEvent["type"] = "STATUS";
-        newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
-        newEvent["subdev_addr"] = subdev;
-        newEvent["status"] = status;
-        newEvent["description"] = description;
-
-        const std::string NewMqttEvent = newEvent.toStyledString();
-        if (NewMqttEvent.size())
-        {
-          Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
-        }
-      };
-
       for (size_t i = 0; i < packet.SizeofDATA(); i++)
       {
-        const std::string subdev = "/OSDP/OSTATR/" + std::to_string(i);
+        if (!EventsFiler.CheckEventChange(packet.Header().ADDR, i, DATA[i], EventsFiler.OSTATRDataCache))
+          continue;
+
+        const std::string subdev = "/output/" + std::to_string(i);
         if (0 == DATA[i])
-          SendStatusEvent(subdev, "OK", "Output is inactive");
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK", "Output is inactive");
         else if (1 == DATA[i])
-          SendStatusEvent(subdev, "OK", "Output is active");
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK", "Output is active");
         else
-          SendStatusEvent(subdev, "ERROR", "Invalid status");
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Unknown state"_locale);
       }
     }
     break;
@@ -308,35 +370,25 @@ public:
       if (Message(ml::info, "[%hhu] Reader Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      auto SendStatusEvent = [&](const std::string& subdev, const std::string& status,
-                                 const std::string& description = "") {
-        Json::Value newEvent;
-        newEvent["type"] = "STATUS";
-        newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
-        newEvent["subdev_addr"] = subdev;
-        newEvent["status"] = status;
-        newEvent["description"] = description;
-
-        const std::string NewMqttEvent = newEvent.toStyledString();
-        if (NewMqttEvent.size())
-        {
-          Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-          Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 2 /*QoS*/);
-        }
-      };
-
       for (size_t i = 0; i < packet.SizeofDATA(); i++)
       {
+        if (!EventsFiler.CheckEventChange(packet.Header().ADDR, i, DATA[i], EventsFiler.RSTATRDataCache))
+          continue;
+
         const std::string subdev = "/OSDP/RSTATR/" + std::to_string(i);
         if (0 == DATA[i])
-          SendStatusEvent(subdev, "OK");
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK");
         else if (1 == DATA[i])
-          SendStatusEvent(subdev, "OK", "Not connected");
+          SendStatusEvent(packet.Header().ADDR, subdev, "OK", "Not connected");
         else if (2 == DATA[i])
-          SendStatusEvent(subdev, "ERROR", "Tamper is detected");
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Tamper is detected"_locale);
         else
-          SendStatusEvent(subdev, "ERROR", "Invalid status");
+          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Unknown state"_locale);
       }
+    }
+    break;
+    case RepType::MFGREP:
+    {
     }
     break;
     default:
@@ -346,8 +398,7 @@ public:
     break;
     }
 
-    if (ExternalParserCallback)
-      ExternalParserCallback(std::move(packet));
+    return ExternalParserCallback(std::move(packet));
   }
 
   void BindExternalParser(const std::function<void(Packet&& dref)>& callback)
@@ -355,14 +406,74 @@ public:
     ExternalParserCallback = callback;
   }
 
+protected:
+  void SendStatusEvent(int addr, const std::string& subdev, const std::string& status,
+                       const std::string& description = "")
+  {
+    Json::Value newEvent;
+    newEvent["type"] = "STATUS";
+    newEvent["device_addr"] = MakeDeviceAddressString(addr);
+    newEvent["subdev_addr"] = subdev;
+    newEvent["status"] = status;
+    newEvent["description"] = description;
+    newEvent["timestamp"] = std::to_string(GetTimestampMs());
+
+    const std::string NewMqttEvent = newEvent.toStyledString();
+    if (NewMqttEvent.size())
+    {
+      Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+      Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+    }
+  };
+
 private:
-  Reader(Reader&&) = delete;
-  Reader(const Reader&) = delete;
-  Reader& operator=(Reader&&) = delete;
-  Reader& operator=(const Reader&) = delete;
+  __disallow_copy_and_move(Reader);
 
 private:
   std::function<void(Packet&& dref)> ExternalParserCallback = nullptr;
+  struct
+  {
+    const size_t SizeofAddressMap = 128;
+    const size_t SizeofDataMap = 128;
+    std::vector<std::vector<int>> ISTATRDataCache{SizeofAddressMap, std::vector<int>(SizeofDataMap, -1)};
+    std::vector<std::vector<int>> OSTATRDataCache{SizeofAddressMap, std::vector<int>(SizeofDataMap, -1)};
+    std::vector<std::vector<int>> RSTATRDataCache{SizeofAddressMap, std::vector<int>(SizeofDataMap, -1)};
+
+    bool CheckEventChange(int devAddr, int subdevAddr, unsigned char osdpData, std::vector<std::vector<int>>& cache)
+    {
+      if (RootEntry::Instance()->UserData.ClearOsdpAppLayerCache)
+      {
+        RootEntry::Instance()->UserData.ClearOsdpAppLayerCache = false;
+        ClearCache();
+      }
+
+      try
+      {
+        auto& devData = cache.at(devAddr);
+        auto& subdevData = devData.at(subdevAddr);
+
+        if (osdpData != subdevData)
+        {
+          subdevData = osdpData;
+          return true;
+        }
+
+        return false;
+      }
+      catch (std::exception& e)
+      {
+        Message(ml::warning, "excp: %s\n", e.what());
+      }
+      return true;
+    }
+
+    void ClearCache()
+    {
+      ISTATRDataCache = std::vector<std::vector<int>>{SizeofAddressMap, std::vector<int>(SizeofDataMap, -1)};
+      OSTATRDataCache = std::vector<std::vector<int>>{SizeofAddressMap, std::vector<int>(SizeofDataMap, -1)};
+      RSTATRDataCache = std::vector<std::vector<int>>{SizeofAddressMap, std::vector<int>(SizeofDataMap, -1)};
+    }
+  } EventsFiler;
 }; // namespace Osdp
 
 //-------------------------------------------------------------------------------------------------
@@ -390,21 +501,26 @@ public:
     if (!ExternalWriterCallback)
       return;
 
+    /* Pause a current action if we have an incoming non-polling packet
+     */
+    Actions.Paused = packet.CMND() != static_cast<unsigned char>(CmdType::POLL);
+    Actions.Paused |= packet.CtrlPrms().Out.Force;
+    if (Actions.Paused)
+      return ExternalWriterCallback(packet);
+
     /* Send the own command or the incoming packet
      */
-    if (OutputPackets.LastActionCounter ||
-        packet.CMND() == static_cast<unsigned char>(CmdType::POLL) && PollReqWatcher.Check(packet.Header().ADDR, 1))
+    if (Actions.IncompleteCounter || PollReqWatcher.Check(packet.Header().ADDR, 1))
     {
-      std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-      if (!OutputPackets.List.empty())
+      std::lock_guard<std::mutex> lk(Actions.Mutex);
+      if (!Actions.List.empty())
       {
-        Packet& outPacket = OutputPackets.List.front();
-        if (Message(ml::debug, OutputPackets.LastActionCounter ? "Resend last command: " : "Send new command: "))
+        Packet& outPacket = Actions.List.front();
+        if (Message(ml::debug, Actions.IncompleteCounter ? "Resend last command: " : "Send new command: "))
         {
           outPacket.print();
         }
-        PollReqWatcher.Reset(packet.Header().ADDR);
-        OutputPackets.LastActionCounter++;
+        Actions.IncompleteCounter++;
         return ExternalWriterCallback(outPacket);
       }
     }
@@ -456,10 +572,10 @@ protected:
             newPacket += {readerNum, ledNum};
             newPacket += {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
             newPacket += {0x01, 0x01, 0x01, 0x02, 0x02};
-            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+            newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
-            std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-            OutputPackets.List.push_back(newPacket);
+            std::lock_guard<std::mutex> lk(Actions.Mutex);
+            Actions.List.push_back(newPacket);
           }
           else if (type == "RED LED ON")
           {
@@ -471,19 +587,84 @@ protected:
             newPacket += {readerNum, ledNum};
             newPacket += {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
             newPacket += {0x01, 0x01, 0x01, 0x01, 0x01};
-            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+            newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
-            std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-            OutputPackets.List.push_back(newPacket);
+            std::lock_guard<std::mutex> lk(Actions.Mutex);
+            Actions.List.push_back(newPacket);
+          }
+          else if (type == "LED CONTROL")
+          {
+            auto ColorCode = [](const Json::Value& jval) -> int {
+              if (jval.isString())
+              {
+                std::string scode = jval.asString();
+                std::transform(scode.begin(), scode.end(), scode.begin(),
+                               [](unsigned char c) { return std::tolower(c); });
+                return scode == "red" ? 1 : scode == "green" ? 2 : scode == "amber" ? 3 : scode == "blue" ? 4 : 0;
+              }
+              return jval.asInt();
+            };
+
+            auto OsdpTime = [](int ms) { return (ms + 99) / 100; };
+
+            char ledNum = message["data"]["led_num"].asInt();
+            char permOnTime = OsdpTime(message["data"]["permanent"]["on_time"].asInt());
+            char permOffTime = OsdpTime(message["data"]["permanent"]["off_time"].asInt());
+            char permOnColor = ColorCode(message["data"]["permanent"]["on_color"]);
+            char permOffColor = ColorCode(message["data"]["permanent"]["off_color"]);
+
+            char tempOnTime = OsdpTime(message["data"]["temporary"]["on_time"].asInt());
+            char tempOffTime = OsdpTime(message["data"]["temporary"]["off_time"].asInt());
+            char tempOnColor = ColorCode(message["data"]["temporary"]["on_color"]);
+            char tempOffColor = ColorCode(message["data"]["temporary"]["off_color"]);
+            uint16_t tempTime = OsdpTime(message["data"]["temporary"]["time"].asInt());
+
+            char* tempTimeB = reinterpret_cast<char*>(&tempTime);
+
+            char permControlCode = message["data"]["permanent"].isNull() ? 0 : 1;
+            char tempControlCode = message["data"]["temporary"].isNull() ? 0 : tempTime ? 2 : 1;
+
+            Packet newPacket;
+            newPacket.Header().ADDR = iAddr;
+            newPacket.Header().CTRL.CRC = 1;
+            newPacket += {static_cast<unsigned char>(CmdType::LED)};
+            newPacket += {readerNum, ledNum};
+            newPacket +=
+                {tempControlCode, tempOnTime, tempOffTime, tempOnColor, tempOffColor, tempTimeB[0], tempTimeB[1]};
+            newPacket += {permControlCode, permOnTime, permOffTime, permOnColor, permOffColor};
+            newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+            std::lock_guard<std::mutex> lk(Actions.Mutex);
+            Actions.List.push_back(newPacket);
+          }
+          else if (type == "BUZZER CONTROL")
+          {
+            auto OsdpTime = [](int ms) { return (ms + 99) / 100; };
+
+            char toneCode = message["data"]["tone"].isNull() ? 2 : message["data"]["tone"].asInt();
+            char onTime = OsdpTime(message["data"]["on_time"].asInt());
+            char offTime = OsdpTime(message["data"]["off_time"].asInt());
+            char count = message["data"]["count"].asInt();
+
+            Packet newPacket;
+            newPacket.Header().ADDR = iAddr;
+            newPacket.Header().CTRL.CRC = 1;
+            newPacket += {static_cast<unsigned char>(CmdType::BUZ)};
+            newPacket += {readerNum, toneCode};
+            newPacket += {onTime, offTime, count};
+            newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+            std::lock_guard<std::mutex> lk(Actions.Mutex);
+            Actions.List.push_back(newPacket);
           }
           else
           {
             Message(ml::debug, "Temporary unsupported command type [%s]\n", type.c_str());
           }
         }
-        else if (0 == subAddr.find("/lock/"))
+        else if (0 == subAddr.find("/output/"))
         {
-          char outNum = std::stoi(subAddr.substr(strlen("/lock/")));
+          char outNum = std::stoi(subAddr.substr(strlen("/output/")));
 
           if (type == "OPEN")
           {
@@ -492,10 +673,10 @@ protected:
             newPacket.Header().CTRL.CRC = 1;
             newPacket += {static_cast<unsigned char>(CmdType::OUT)};
             newPacket += {outNum, 0x02, 0x00, 0x00};
-            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+            newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
-            std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-            OutputPackets.List.push_back(newPacket);
+            std::lock_guard<std::mutex> lk(Actions.Mutex);
+            Actions.List.push_back(newPacket);
           }
           else if (type == "CLOSE")
           {
@@ -504,10 +685,35 @@ protected:
             newPacket.Header().CTRL.CRC = 1;
             newPacket += {static_cast<unsigned char>(CmdType::OUT)};
             newPacket += {outNum, 0x01, 0x00, 0x00};
-            newPacket.CtrlPrms().RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+            newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
-            std::lock_guard<std::mutex> lk(OutputPackets.Mutex);
-            OutputPackets.List.push_back(newPacket);
+            std::lock_guard<std::mutex> lk(Actions.Mutex);
+            Actions.List.push_back(newPacket);
+          }
+          else if (type == "OUT CONTROL")
+          {
+            bool state = message["data"]["state"].asBool();
+            bool temporary = message["data"]["temporary"].asBool();
+            bool prev_op_complete = message["data"]["prev_op_complete"].asBool();
+            int time_ms = message["data"]["time"].asInt();
+
+            uint16_t osdpTime = (time_ms + 99) / 100;
+            char* osdpTimeB = reinterpret_cast<char*>(&osdpTime);
+
+            char osdpCode =
+                temporary ? state ? 0x05 : 0x06 : prev_op_complete ? state ? 0x04 : 0x03 : state ? 0x02 : 0x01;
+
+            Packet newPacket;
+            newPacket.Header().ADDR = iAddr;
+            newPacket.Header().CTRL.CRC = 1;
+            newPacket += {static_cast<unsigned char>(CmdType::OUT)};
+            newPacket += {outNum};
+            newPacket += {osdpCode};
+            newPacket += {osdpTimeB[0], osdpTimeB[1]};
+            newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+            std::lock_guard<std::mutex> lk(Actions.Mutex);
+            Actions.List.push_back(newPacket);
           }
           else
           {
@@ -521,7 +727,7 @@ protected:
       }
       catch (std::exception& e)
       {
-        Message(ml::error, "Error: %s\n", e.what());
+        Message(ml::error, "excp: %s\n", e.what());
       }
     }
   }
@@ -532,10 +738,7 @@ protected:
   }
 
 private:
-  Writer(Writer&&) = delete;
-  Writer(const Writer&) = delete;
-  Writer& operator=(Writer&&) = delete;
-  Writer& operator=(const Writer&) = delete;
+  __disallow_copy_and_move(Writer);
 
 private:
   std::function<void(Packet& ref)> ExternalWriterCallback = nullptr;
@@ -552,10 +755,7 @@ public:
   virtual ~Common() = default;
 
 private:
-  Common(Common&&) = delete;
-  Common(const Common&) = delete;
-  Common& operator=(Common&&) = delete;
-  Common& operator=(const Common&) = delete;
+  __disallow_copy_and_move(Common);
 };
 
 //-------------------------------------------------------------------------------------------------

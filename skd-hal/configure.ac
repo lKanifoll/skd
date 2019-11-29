@@ -1,4 +1,4 @@
-AC_INIT([skd_hal], [1.1])
+AC_INIT([skd_hal], [1.2])
 AC_CONFIG_SRCDIR([src/main.cpp])
 AM_INIT_AUTOMAKE([subdir-objects])
 
@@ -11,6 +11,9 @@ fi
 AC_PROG_CXX
 AC_PROG_CC
 AC_CHECK_PROGS(INSTALL, install)
+
+AC_CHECK_PROG(PYTHON3_CHECK,python3,yes)
+AS_IF([test x"$PYTHON3_CHECK" != x"yes"], [AC_MSG_ERROR([Please install python3 before configuring.])])
 
 AC_LANG_PUSH([C++])
   AC_CHECK_HEADERS([mosquittopp.h], , [AC_MSG_ERROR([unable to find libmosquittopp headers])])

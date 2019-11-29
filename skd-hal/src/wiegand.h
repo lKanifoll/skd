@@ -99,6 +99,27 @@ uint32_t GetCardholderId(const uint8_t* data);
 } // namespace H10304
 } // namespace _37bit
 
+//-------------------------------------------------------------------------------------------------
+/* @brief 56 Bit Wiegand Card Format
+ */
+namespace _56bit
+{
+/* @brief 56 Bit Wiegand Card Format (no shift/no parity)
+ */
+inline namespace PK2
+{
+uint64_t GetFullCode(const uint8_t* data);
+} // namespace PK2
+} // namespace _56bit
+
+//-------------------------------------------------------------------------------------------------
+/* @brief Any but multiple 8 bit Card Format
+ */
+namespace _x8bit
+{
+uint64_t GetFullCode(const uint8_t* data, int count);
+} // namespace _x8bit
+
 } // namespace Wiegand
 
 //-------------------------------------------------------------------------------------------------

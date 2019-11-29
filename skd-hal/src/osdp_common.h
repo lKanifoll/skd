@@ -41,7 +41,7 @@ constexpr size_t MinPacketSize = 7;
 constexpr size_t MaxPacketSize = 1440;
 
 //-------------------------------------------------------------------------------------------------
-/* @brief OSDP commands code numbers
+/** @brief OSDP commands code numbers
  */
 enum class CmdType : unsigned char
 {
@@ -81,7 +81,7 @@ enum class CmdType : unsigned char
 };
 
 //-------------------------------------------------------------------------------------------------
-/* @brief OSDP replies code numbers
+/** @brief OSDP replies code numbers
  */
 enum class RepType : unsigned char
 {
@@ -110,16 +110,16 @@ enum class RepType : unsigned char
 };
 
 //-------------------------------------------------------------------------------------------------
-/* @brief Watching POLL requests and allow replace their by other requests
+/** @brief Watching POLL requests and allow replace their by other requests
  */
 class PollWatcher
 {
 public:
   bool Check(int addr, int period)
   {
-    if (addr < MaxAddrValue && ++PollCtr[addr] > period)
+    if (addr < MaxAddrValue && ++DevState[addr].PollCtr > period)
     {
-      PollCtr[addr] = 0;
+      DevState[addr].PollCtr = 0;
       return true;
     }
     return false;
@@ -127,12 +127,61 @@ public:
 
   void Reset(int addr)
   {
-    PollCtr[addr] = 0;
+    DevState[addr].PollCtr = 0;
   }
 
 private:
-  const size_t MaxAddrValue = 0x7F;
-  int PollCtr[0x7F /*MaxAddrValue*/] = {};
+  static const size_t MaxAddrValue = 0x7F;
+  struct
+  {
+    size_t PollCtr;
+  } DevState[MaxAddrValue] = {};
+};
+
+//-------------------------------------------------------------------------------------------------
+/** @brief Watching replies and update link statuses
+ */
+class LinkWatcher
+{
+public:
+  void Check(const Packet& packet, int errors = 1)
+  {
+    size_t addr = packet.Header().ADDR;
+    if (addr >= MaxAddrValue)
+      return;
+
+    if (packet)
+    {
+      if (DevState[addr].RxErrCounter)
+      {
+        DevState[addr].RxErrCounter = 0;
+        DevState[addr].FailState = false;
+      }
+    }
+    else
+    {
+      if (!DevState[addr].FailState)
+      {
+        if (++DevState[addr].RxErrCounter > errors)
+        {
+          DevState[addr].FailState = true;
+        }
+      }
+    }
+  }
+
+  bool IsFailState(int addr)
+  {
+    return DevState[addr].FailState;
+  }
+
+private:
+  static const size_t MaxAddrValue = 0x7F;
+  struct
+  {
+    size_t RxErrCounter;
+    bool FailState;
+  } DevState[MaxAddrValue] = {};
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -145,7 +194,7 @@ decltype(
   static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::ParseData),
   void())
 {
-  constexpr auto ParseFunc = static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::ParseData);
+  auto ParseFunc = static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::ParseData);
   _To.BindExternalParser(std::bind(ParseFunc, &_Who, std::placeholders::_1, std::placeholders::_2));
 }
 
@@ -156,7 +205,7 @@ decltype(
   static_cast<void (_T_Who::*)(Packet &&)>(&_T_Who::ParseData),
   void())
 {
-  constexpr auto ParseFunc = static_cast<void (_T_Who::*)(Packet &&)>(&_T_Who::ParseData);
+  auto ParseFunc = static_cast<void (_T_Who::*)(Packet &&)>(&_T_Who::ParseData);
   _To.BindExternalParser(std::bind(ParseFunc, &_Who, std::placeholders::_1));
 }
 
@@ -167,7 +216,7 @@ decltype(
   static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::WriteData),
   void())
 {
-  constexpr auto WriteFunc = static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::WriteData);
+  auto WriteFunc = static_cast<void (_T_Who::*)(const char*, size_t)>(&_T_Who::WriteData);
   _To.BindExternalWriter(std::bind(WriteFunc, &_Who, std::placeholders::_1, std::placeholders::_2));
 }
 
@@ -178,7 +227,7 @@ decltype(
   static_cast<void (_T_Who::*)(const Packet &)>(&_T_Who::WriteData),
   void())
 {
-  constexpr auto WriteFunc = static_cast<void (_T_Who::*)(const Packet &)>(&_T_Who::WriteData);
+  auto WriteFunc = static_cast<void (_T_Who::*)(const Packet &)>(&_T_Who::WriteData);
   _To.BindExternalWriter(std::bind(WriteFunc, &_Who, std::placeholders::_1));
 }
 
@@ -190,12 +239,19 @@ decltype(
   void())
 {
   //std::is_same<void (_T_Who::*)(Packet&), decltype(&_T_Who::WriteData)>::value,
-  constexpr auto WriteFunc = static_cast<void (_T_Who::*)(Packet &)>(&_T_Who::WriteData);
+  auto WriteFunc = static_cast<void (_T_Who::*)(Packet &)>(&_T_Who::WriteData);
   _To.BindExternalWriter(std::bind(WriteFunc, &_Who, std::placeholders::_1));
 }
 
 // clang-format on
 //-------------------------------------------------------------------------------------------------
 } // namespace Osdp
+
+//-------------------------------------------------------------------------------------------------
+#define __disallow_copy_and_move(TypeName)                                                                             \
+  TypeName(TypeName&&) = delete;                                                                                       \
+  TypeName(const TypeName&) = delete;                                                                                  \
+  TypeName& operator=(TypeName&&) = delete;                                                                            \
+  TypeName& operator=(const TypeName&) = delete;
 
 //-------------------------------------------------------------------------------------------------

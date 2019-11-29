@@ -67,12 +67,17 @@ const char* TaskConfig::Usage() const
           HELP_STR("-I, --id MACHINE_ID           set machine id [def: 221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1]")
           HELP_STR("-C, --ch CHANNEL_ID           set logical channel id [def: 1]")
           HELP_STR("-r, --retries NUM             set max number of command retries [def: 2]")
+          HELP_STR("-L, --max-link-errors NUM     set max number of errors for update link status [def: 3]")
           HELP_STR("-t, --bus-timeout MS          set OSDP bus timeout, ms [def: 0]")
-          HELP_STR("-b, --bus-baudrate BAUDRATE   set OSDP bus baudrate")
+          HELP_STR("-b, --bus-baudrate BAUDRATE   set OSDP bus baudrate [def: 115200]")
+          HELP_STR("-T, --rw-delay-timeout MS     set OSDP read/write timeout, ms [def: 200]")
           HELP_STR("-z, --disable-zero-device     disable polling for on-board STM32")
+          HELP_STR("-a, --disable-arbitration     disable half-duplex arbitration logic")
+          HELP_STR("-Z, --zero-device-poll-interval")
+          HELP_STR("                              set the polling interval for on-board STM32, ms [def: 10]")
           HELP_STR("    --mkd-fw-dec FILENAME     set MKD firmware package decoder")
           HELP_STR("    --locale LANG             set locale settings (eng, rus) [def: eng]")
-          HELP_STR("    --stats                   print statistics")
+          HELP_STR("    --stat                    print statistics")
           "\n"
           "Advanced options:\n"
           HELP_STR("-d, --as-daemon               run in daemon mode") 
@@ -80,6 +85,7 @@ const char* TaskConfig::Usage() const
           HELP_STR("-m, --mem-limit SIZE          set virtual memory limit in bytes") 
           HELP_STR("-n, --num-files NUM           set maximum number of open files") 
           HELP_STR("    --verbose LVL             set verbosity level [def: 0]") 
+          HELP_STR("    --change-verbosity        increment verbosity level for the running process") 
           HELP_STR("-h, --help                    print this help") 
           HELP_STR("-i, --info                    about the program") 
           HELP_STR("-v                            print version")
@@ -94,7 +100,7 @@ int TaskConfig::SetRuntimeLimit(size_t type, size_t value) const
   struct rlimit lim;
   if (int err = getrlimit(type, &lim))
   {
-    printf("getrlimit() %s\n", strerror(err));
+    Message(ml::error, "getrlimit() %s\n", strerror(errno));
     return err;
   }
   else
@@ -102,7 +108,7 @@ int TaskConfig::SetRuntimeLimit(size_t type, size_t value) const
     lim.rlim_cur = value;
     if (int err = setrlimit(type, &lim))
     {
-      printf("setrlimit() %s\n", strerror(err));
+      Message(ml::error, "setrlimit() %s\n", strerror(errno));
       return err;
     }
   }
@@ -117,7 +123,7 @@ int TaskConfig::SetStackSizeLimit(size_t value) const
     return ret;
   }
 
-  printf("Stack size was set to %zu bytes\n", value);
+  Message(ml::warning, "Stack size was set to %zu bytes\n", value);
   return 0;
 }
 
@@ -129,7 +135,7 @@ int TaskConfig::SetVirtualMemoryLimit(size_t value) const
     return ret;
   }
 
-  printf("Memory limit was set to %zu bytes\n", value);
+  Message(ml::warning, "Memory limit was set to %zu bytes\n", value);
   return 0;
 }
 
@@ -141,7 +147,7 @@ int TaskConfig::SetNumberOfFilesLimit(size_t value) const
     return ret;
   }
 
-  printf("Max number of open files value was set to %zu\n", value);
+  Message(ml::warning, "Max number of open files value was set to %zu\n", value);
   return 0;
 }
 
@@ -151,22 +157,27 @@ void TaskConfig::SignalHandler(int sig)
   switch (sig)
   {
   case SIGINT:
-    printf("SIGINT signal\n");
+    ::Message(ml::error, "SIGINT signal\n");
     RootEntry::Instance()->TaskOnFlag = 0;
     static int intCnt;
     if (++intCnt > 2)
       exit(0);
     break;
   case SIGHUP:
-    printf("SIGNUP signal\n");
+    ::Message(ml::warning, "SIGNUP signal\n");
     break;
   case SIGABRT:
-    printf("SIGABRT signal\n");
+    ::Message(ml::error, "SIGABRT signal\n");
     exit(0);
     break;
   case SIGTERM:
-    printf("SIGTERM signal\n");
+    ::Message(ml::error, "SIGTERM signal\n");
     exit(0);
+    break;
+  case SIGUSR1:
+    size_t lvl = (RootEntry::Instance()->VerboseLevel + 1) % static_cast<size_t>(MessageLevel::max);
+    RootEntry::Instance()->VerboseLevel = lvl;
+    ::Message(static_cast<MessageLevel>(lvl), "--- Change the verbosity level ---\n");
     break;
   }
 }
@@ -196,7 +207,7 @@ int TaskConfig::CheckAndLockProcess() const
   }
   else
   {
-    printf("Can't create lock file\n");
+    Message(ml::error, "Can't create lock file\n");
   }
   return 0;
 }
@@ -208,7 +219,7 @@ int TaskConfig::SwitchToDaemonMode() const
   {
     if (pid < 0)
     {
-      printf("fork() %s\n", strerror(pid));
+      Message(ml::error, "fork() %s\n", strerror(errno));
       exit(1);
     }
     exit(0);
@@ -216,7 +227,7 @@ int TaskConfig::SwitchToDaemonMode() const
   else
   {
     std::this_thread::sleep_for(std::chrono::milliseconds(100)); // timeout for work with lock file
-    printf("Switching to the daemon mode\n");
+    Message(ml::warning, "Switching to the daemon mode\n");
 
     // 1. New process group
     setsid();
@@ -303,6 +314,10 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     {
       this->VerboseLevel = nonull_int(argvs[i + 1]);
     }
+    else if ("--change-verbosity" == argvs[i])
+    {
+      this->ChangeVerboseLevel = 1;
+    }
     else if ("-c" == argvs[i] || "--config" == argvs[i])
     {
       this->UserConfig.MainConfigFile = argvs[i + 1];
@@ -323,19 +338,38 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     {
       this->UserConfig.NumberOfCommandRetries = nonull_int(argvs[i + 1]);
     }
+    else if ("-L" == argvs[i] || "--max-link-errors" == argvs[i])
+    {
+      this->UserConfig.NumberOfLinkErrors = nonull_int(argvs[i + 1]);
+    }
     else if ("-z" == argvs[i] || "--disable-zero-device" == argvs[i])
     {
       this->UserConfig.PollZeroDevice = 0;
     }
+    else if ("-a" == argvs[i] || "--disable-arbitration" == argvs[i])
+    {
+      this->UserConfig.HalfDuplexArbitration = 0;
+    }
+    else if ("-Z" == argvs[i] || "--zero-device-poll-interval" == argvs[i])
+    {
+      this->UserConfig.ZeroDevicePollInterval = nonull_int(argvs[i + 1]);
+    }
     else if ("-t" == argvs[i] || "--bus-timeout" == argvs[i])
     {
       this->UserConfig.OsdpBusTimeoutMs = nonull_int(argvs[i + 1]);
+      this->UserConfig.DefaultOsdpBusTimeoutMs = false;
     }
     else if ("-b" == argvs[i] || "--bus-baudrate" == argvs[i])
     {
       this->UserConfig.OsdpBusBaudrate = nonull_int(argvs[i + 1]);
+      this->UserConfig.DefaultOsdpBusBaudrate = false;
     }
-    else if ("--stats" == argvs[i])
+    else if ("-T" == argvs[i] || "--rw-delay-timeout" == argvs[i])
+    {
+      this->UserConfig.OsdpRwDelayTimeoutMs = nonull_int(argvs[i + 1]);
+      this->UserConfig.DefaultOsdpRwDelayTimeoutMs = false;
+    }
+    else if ("--stat" == argvs[i])
     {
       this->UserConfig.Stats = 1;
     }
@@ -355,16 +389,39 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
 //-------------------------------------------------------------------------------------------------
 int TaskConfig::CheckInputArgs() const
 {
-  if (CheckAndLockProcess())
+  int pid = CheckAndLockProcess();
+
+  if (this->ChangeVerboseLevel)
   {
-    printf("Process is already running.\n");
-    printf("Maybe you need to use --ch option to change logical channel id\n");
+    if (pid && 0 == kill(pid, SIGUSR1))
+    {
+      printf("Change the verbosity level succeeded\n");
+    }
+    else
+    {
+      printf("Change the verbosity level failed\n");
+      exit(1);
+    }
     exit(0);
+  }
+
+  if (pid)
+  {
+    Message(ml::error, "Process is already running\n");
+    Message(ml::error, "Maybe you need to use --ch option to change logical channel id\n");
+    exit(1);
   }
 
   if (!this->UserConfig.MainConfigFile.size() || !std::ifstream(this->UserConfig.MainConfigFile).good())
   {
-    printf("Configuration file not found\n");
+    Message(ml::error, "Configuration file not found\n");
+    exit(1);
+  }
+
+  if (this->UserConfig.HalfDuplexArbitration && !this->UserConfig.PollZeroDevice)
+  {
+    Message(ml::error, "Half-duplex arbitration logic can only be active if zero-device is used\n");
+    Message(ml::error, "Try using --disable-arbitration option\n");
     exit(1);
   }
 
@@ -396,6 +453,7 @@ int TaskConfig::ApplyInputArgs()
   signal(SIGHUP, TaskConfig::SignalHandler);  // Hangup signal
   signal(SIGABRT, TaskConfig::SignalHandler); // Abort signal
   signal(SIGTERM, TaskConfig::SignalHandler); // Software termination signal
+  signal(SIGUSR1, TaskConfig::SignalHandler); // Change the verbisity kevel signal
   // signal(SIGCHLD, SIG_IGN);                   // Ignore child terminate signals
 
   return 0;
@@ -421,7 +479,7 @@ int TaskConfig::SetThreadName(std::thread& t, const std::string& name) const
 }
 
 //-------------------------------------------------------------------------------------------------
-bool TaskConfig::Message(MessageLevel level, const char* fmt, ...) const
+bool TaskConfig::Message(MessageLevel level, MessageFormat mark, const char* fmt, ...) const
 {
   if (static_cast<size_t>(level) > VerboseLevel)
     return false;
@@ -430,11 +488,30 @@ bool TaskConfig::Message(MessageLevel level, const char* fmt, ...) const
   {
     va_list args;
     va_start(args, fmt);
+    if (MessageFormat::mark == mark)
+    {
+      size_t color[] = {196, 202, 214, 226, 228, 255};
+      static_assert(static_cast<size_t>(MessageLevel::max) <= (sizeof color / sizeof color[0]),
+                    "Invalid the color array size");
+      fprintf(stdout, "\033[38;5;%zum<%zu> \033[0m", color[static_cast<size_t>(level)], static_cast<size_t>(level));
+    }
     vfprintf(stdout, fmt, args);
+    fflush(stdout);
     va_end(args);
   }
 
   return true;
+}
+
+//-------------------------------------------------------------------------------------------------
+bool TaskConfig::Message(MessageLevel level, const char* fmt, ...) const
+{
+  bool res;
+  va_list args;
+  va_start(args, fmt);
+  res = Message(level, MessageFormat::mark, fmt, args);
+  va_end(args);
+  return res;
 }
 
 //-------------------------------------------------------------------------------------------------

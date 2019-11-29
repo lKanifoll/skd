@@ -45,15 +45,33 @@ class BasePacket : protected std::string
 public:
   struct ControlParameters
   {
-    /* @brief No flow control attribute
+    /**
+     * @brief No flow control attribute
      * @details It is true, when an incoming OSDP packet is not a reply on the last send packet or
      *  when outcoming OSDP packet should be send without acknowledgement
      */
     bool OutOfFlow;
 
-    /* @brief The number of send packet retries
-     */
-    size_t RetryCounter;
+    struct
+    {
+      /** @brief The number of send packet retries */
+      size_t RetryCounter;
+
+      /** @brief Do not replace this packet */
+      bool Force;
+    } Out;
+
+    struct
+    {
+      /** @brief The request code for replies */
+      unsigned char RequestCode;
+
+      /** @brief The packet from a concurrent master controller */
+      bool FromConcurrentMaster;
+
+      /** @brief The input packet timestamp */
+      uint64_t Timestamp;
+    } In;
   };
 
   struct _PacketHeader : public PacketHeader
@@ -67,7 +85,7 @@ public:
   static_assert(std::is_trivially_copyable<_PacketHeader>::value, "Potential logic error");
 
 public:
-  /* @brief Reserve memory and init the packet header
+  /** @brief Reserve memory and init the packet header
    */
   BasePacket()
   {
@@ -110,13 +128,13 @@ public:
 
   ~BasePacket() = default;
 
-  /* @brief Enable base class methods
+  /** @brief Enable base class methods
    */
   using std::string::append;
   using std::string::size;
   using std::string::operator+=;
 
-  /* @brief Replace the packet contents from an external byte array
+  /** @brief Replace the packet contents from an external byte array
    */
   BasePacket& assign(const char* data, size_t size, bool withHeader = false)
   {
@@ -176,7 +194,7 @@ public:
     {
       printf("%02X ", x);
     }
-    printf(" | ctrlprms(oof = %d)\n", CtrlPrmsData.OutOfFlow);
+    printf(" | ctrlprms(oof = %d, rc = %02X)\n", CtrlPrmsData.OutOfFlow, CtrlPrmsData.In.RequestCode);
   }
 
   template <typename _T> auto lookup(_T __t) const -> decltype(__t(std::string::c_str(), std::string::size()))

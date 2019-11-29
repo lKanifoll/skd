@@ -180,6 +180,46 @@ uint32_t GetCardholderId(const uint8_t* data)
 } // namespace _37bit
 
 //-------------------------------------------------------------------------------------------------
+namespace _56bit
+{
+namespace PK2
+{
+uint64_t GetFullCode(const uint8_t* data)
+{
+  uint64_t res;
+  uint8_t* res_b = reinterpret_cast<uint8_t*>(&res);
+  res_b[0] = data[6];
+  res_b[1] = data[5];
+  res_b[2] = data[4];
+  res_b[3] = data[3];
+  res_b[4] = data[2];
+  res_b[5] = data[1];
+  res_b[6] = data[0];
+  res_b[7] = 0;
+  return res;
+}
+} // namespace PK2
+} // namespace _56bit
+
+//-------------------------------------------------------------------------------------------------
+namespace _x8bit
+{
+uint64_t GetFullCode(const uint8_t* data, int count)
+{
+  uint64_t res = 0;
+  uint8_t* res_b = reinterpret_cast<uint8_t*>(&res);
+
+  int len = (count % 64) / 8;
+  for (int i = 0; i < len; i++)
+  {
+    res_b[i] = data[len - i];
+  }
+
+  return res;
+}
+} // namespace _x8bit
+
+//-------------------------------------------------------------------------------------------------
 } // namespace Wiegand
 
 //-------------------------------------------------------------------------------------------------
