@@ -1,0 +1,22 @@
+type: object
+required:
+  - uuid
+  - timestamp
+  - type
+  - reason
+properties:
+  uuid:
+    type: string
+    minLength: 36
+    maxLength: 36
+    description: Event UUID
+  timestamp:
+    type: number
+    description: Event timestamp
+  type:
+    description: Notification type
+    type: string
+    enum: [INFO, WARN, ALERT]
+  reason:
+    description: Event description
+    type: string

@@ -89,6 +89,7 @@ const tt_export = require(path.join(__dirname, 'routes/api/tt_export'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
+const NotificationEventModel = require(path.join(__dirname, './nosql/notification-event'))
 const ImageModel = require(path.join(__dirname, './nosql/image'))
 const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
 const replicator = require(path.join(__dirname, './util/replicator'))
@@ -97,6 +98,7 @@ const RequestError = require(path.join(__dirname, './util/request-error'))
 const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
 const AuthCheck = require(path.join(__dirname, './util/auth-check'))
 const sseEmitter = require(path.join(__dirname, './util/sse-emitter'))
+const Notifier = require(path.join(__dirname, './util/notifier'))
 
 const opt = getopt.create([
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -185,6 +187,7 @@ async function startServer() {
     app.use('/api/v1/access_profiles', AuthCheck.manager_check, access_profiles)
     app.use('/api/v1/audit_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
     app.use('/api/v1/access_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
+    app.use('/api/v1/notification_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = NotificationEventModel; next() }, events)
     app.use('/api/v1/schedules', AuthCheck.manager_check, schedules)
     app.use('/api/v1/info', AuthCheck.user_check, info)
     app.use('/api/v1/directories', AuthCheck.manager_check, directories)
@@ -247,6 +250,9 @@ async function startServer() {
 
       // Inject SSE emitter
       sseEmitter.inject(srv)
+
+      // Notify about server start
+      Notifier.notify(Notifier.INFO_TYPE, 'REST API сервер запущен')
 
       let url = `https://localhost:${config.port}/api-docs`
       if (!config.https) {

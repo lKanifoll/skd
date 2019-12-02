@@ -7,6 +7,7 @@
   "replica_device_status": "/replica/DISPATCHER/device_status",
   "audit_events_topic": "/events/audit",
   "access_events_topic": "/events/access",
+  "notification_events_topic": "/events/notification",
   "hardware_events_topic": "/events/hardware",
   "access_commands_topic": "/commands/access",
   "vpn_members_update": "/vpn/members/update",

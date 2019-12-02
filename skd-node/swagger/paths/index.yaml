@@ -64,6 +64,14 @@
   $ref: './events_count.yaml'
 /access_events/{uuid}:
   $ref: './access_events-uuid.yaml'
+/notification_events/:
+  $ref: './notification_events.yaml'
+/notification_events/count:
+  $ref: './events_count.yaml'
+/notification_events/types:
+  $ref: './events_types.yaml'
+/notification_events/{uuid}:
+  $ref: './notification_events-uuid.yaml'
 /info:
   $ref: './info.yaml'
 /directories:

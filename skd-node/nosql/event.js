@@ -222,7 +222,7 @@ class EventModel {
    */
   constructor(params) {
     this.data_ = params
-    this.data_.timestamp = parseInt(this.data_.timestamp)
+    this.data_.timestamp = parseInt(this.data_.timestamp, 10)
   }
 
   /** @type {string} */
