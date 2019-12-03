@@ -12,6 +12,8 @@
 #include <stdexcept>
 #include <string>
 
+#include <cstring>
+
 //-------------------------------------------------------------------------------------------------
 namespace Osdp
 {
@@ -159,6 +161,17 @@ public:
   inline explicit operator bool() const
   {
     return std::string::size() > sizeof(_PacketHeader);
+  }
+
+  bool operator==(BasePacket& ref) const
+  {
+    size_t size = std::string::size();
+
+    if (ref.size() != size)
+      return false;
+    if (0 != memcmp(ref.data(), std::string::data(), size))
+      return false;
+    return true;
   }
 
   inline void Prepare() const
