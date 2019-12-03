@@ -252,7 +252,7 @@ async function startServer() {
       sseEmitter.inject(srv)
 
       // Notify about server start
-      Notifier.notify(Notifier.INFO_TYPE, 'REST API сервер запущен')
+      Notifier.notify(Notifier.INFO, 'REST API сервер запущен')
 
       let url = `https://localhost:${config.port}/api-docs`
       if (!config.https) {

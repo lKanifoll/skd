@@ -17,13 +17,13 @@ db.on('error', err => { log.error(`Redis error: ${err}`) })
 const testEvent = {
   reason: "ACCESS REQUEST",
   type: 'REQUEST',
-  "user_type": "staff",
-  "user_uuid": "ccfa32d0-17fb-11e9-8e6c-17e0493cbd93",
-  "user_name": "Сидоров Иван Петрович",
-  "access_point_uuid": "24164b6b-8ace-4d61-be8c-26372009e75f",
-  "access_point_name": "admin",
-  "timestamp": 1547561623000,
-  "uuid": "c4281990-18cf-11e9-829d-ad24a6ffd97e"
+  user_type: "staff",
+  user_uuid: "ccfa32d0-17fb-11e9-8e6c-17e0493cbd93",
+  user_name: "Сидоров Иван Петрович",
+  access_point_uuid: "24164b6b-8ace-4d61-be8c-26372009e75f",
+  access_point_name: "admin",
+  timestamp: 1547561623000,
+  uuid: "c4281990-18cf-11e9-829d-ad24a6ffd97e"
 }
 
 const testEvent1 = {

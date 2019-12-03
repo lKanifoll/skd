@@ -29,11 +29,11 @@ class Notifier {
    */
 
   /** @type Notification.Type */
-  static get INFO_TYPE() { return 'INFO' }
+  static get INFO() { return 'INFO' }
   /** @type Notification.Type */
-  static get WARN_TYPE() { return 'WARN' }
+  static get WARN() { return 'WARN' }
   /** @type Notification.Type */
-  static get ALERT_TYPE() { return 'ALERT' }
+  static get ALERT() { return 'ALERT' }
 
   /**
    * Send new notification
@@ -45,7 +45,8 @@ class Notifier {
       uuid: genUuid(),
       timestamp: Date.now(),
       type,
-      reason
+      reason,
+      controller: config.serial
     }
 
     client.publish(NOTIFY_TOPIC, JSON.stringify(event), { qos: 2 })

@@ -11,6 +11,7 @@ const tests = {
   schedules: () => { require(path.join(__dirname, './schedules')) },
   audit_events: () => { require(path.join(__dirname, './audit_events')) },
   access_events: () => { require(path.join(__dirname, './access_events')) },
+  notification_events: () => { require(path.join(__dirname, './notification_events')) },
   directories: () => { require(path.join(__dirname, './directories')) },
   staff_properties: () => { require(path.join(__dirname, './staff_properties')) },
   images: () => { require(path.join(__dirname, './images')) },

@@ -4,6 +4,7 @@ required:
   - timestamp
   - type
   - reason
+  - controller
 properties:
   uuid:
     type: string
@@ -19,4 +20,7 @@ properties:
     enum: [INFO, WARN, ALERT]
   reason:
     description: Event description
+    type: string
+  controller:
+    description: Event producer
     type: string

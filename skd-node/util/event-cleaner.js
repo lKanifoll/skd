@@ -123,7 +123,7 @@ class EventCleaner {
       const sha = LuaLoader.getScriptSha('event/cleanup.lua')
       if (!sha) { throw `Script "/event/cleanup.lua" not loaded!` }
 
-      const [count, slave, time] = await new Promise((resolve, reject) => {
+      const [count, slave1, slave2, time] = await new Promise((resolve, reject) => {
         this.db_.evalsha(sha, 1, config.events_cleanup_count, (err, res) => {
           if (err) { return reject(new Error(`Error executing cleanup script: ${err}`)) }
           resolve(res)
@@ -131,7 +131,8 @@ class EventCleaner {
       })
 
       let deleted = parseInt(count, 10)
-      deleted += await this.cleanupSlaveEvents(slave, time)
+      deleted += await this.cleanupSlaveEvents(slave1, time)
+      deleted += await this.cleanupSlaveEvents(slave2, time)
 
       log.info(`Successfully deleted ${deleted} events`)
 
