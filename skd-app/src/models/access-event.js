@@ -26,6 +26,8 @@ class AccessEventModel {
   static get last_count() { return lastCount }
   static get last_cursor() { return lastCursor }
 
+  static get TYPE() { return 'access' }
+
   /**
    * Get access count events occured in time interval (clears cache)
    * @param  {Date} from - time to get events from (inclusive)
@@ -145,7 +147,7 @@ class AccessEventModel {
       case 'LOW CARD PRIVILEGE': this.humanType_ = 'доступ запрещён: низкий уровень привилегий карты'; break
       case 'CARD EXPIRED': this.humanType_ = 'доступ запрещён: время действия карты истекло'; break
       case 'WRONG PIN CODE': this.humanType_ = 'доступ запрещён: неверный пин код'; break
-      case 'ERROR': this.humanType_ = 'Ошика системы!'; break;
+      case 'ERROR': this.humanType_ = 'Ошибка системы!'; break;
       default: this.humanType_ = this.data_.reason
     }
   }
@@ -248,31 +250,8 @@ class AccessEventModel {
   /** @type {string} */
   get pin_action() { return this.data_.pin }
 
-  /** @type {boolean} */
-  set checked(value) { this.checked_ = value }
-
   json() {
     return this.data_
-  }
-
-  /**
-   * Delete event from server
-   * @return {Promise} empty promise
-   */
-  delete() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'DELETE',
-        url: `/api/v1/access_events/${this.uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(() => {
-          cache = cache.filter(event => event.uuid !== this.uuid)
-          resolve()
-        })
-        .catch(err => reject(err))
-    })
   }
 }
 

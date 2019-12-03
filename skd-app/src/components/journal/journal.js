@@ -2,6 +2,7 @@
 import m from 'mithril'
 import AuditEventModel from '../../models/audit-event'
 import AccessEventModel from '../../models/access-event'
+import NotificationEventModel from '../../models/notification-event'
 import DateTimePicker from '.././date-time/date-time-picker'
 import EventCard from '.././event-card'
 import Status from '.././status'

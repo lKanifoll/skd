@@ -23,6 +23,8 @@ let lastCursor = ''
  */
 class AuditEventModel {
 
+  static get TYPE() { return 'audit' }
+
   /**
    * @typedef AuditEventModel.EventParameters
    * @type {object}
@@ -127,7 +129,6 @@ class AuditEventModel {
     const dt = DateTime.fromMillis(this.dateTime_.getTime())
     this.dateString_ = dt.toFormat('dd.MM.yyyy')
     this.timeString_ = dt.toFormat('HH:mm:ss')
-    this.checked_ = false
     this.humanType_ = this.data_.type
     this.rowClass_ = ''
     this.textClass_ = ''
@@ -222,9 +223,6 @@ class AuditEventModel {
 
     return ret
   }
-
-  /** @type {boolean} */
-  set checked(value) { this.checked_ = !!value }
 
   /**
    * Delete event from server
