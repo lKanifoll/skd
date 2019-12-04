@@ -281,6 +281,7 @@ class DataSyncSlave {
         this.stage_ = 'DATA_SYNC_END'
         this.client_.publish(resTopic, JSON.stringify({ stage: 'DATA_SYNC_END', master: this.masterSerial_ }), { qos: 2 })
         replicator.onDevicesUpdate()
+        this.requestDevicesStatus()
         break
       case 'EVENTS_SYNC':
         this.stage_ = 'EVENTS_SYNC'
@@ -306,6 +307,10 @@ class DataSyncSlave {
     this.client_.publish(resTopic, JSON.stringify({ stage, error: message, master: this.masterSerial_ }), { qos: 2 })
     log.error(`Sync failed, stopping`)
     this.stop()
+  }
+
+  requestDevicesStatus() {
+    this.client_.publish('/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'STATUS' }), { qos: 2 })
   }
 }
 

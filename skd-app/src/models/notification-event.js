@@ -12,10 +12,11 @@ class NotificationEventModel extends EventModel {
 
   constructor(data) {
     super(data)
+    this.humanType_ = this.data_.reason
     switch (this.data_.type) {
-      case 'INFO': this.humanType_ = 'Информационное сообщение'; this.textClass_ = 'text-primary'; break
-      case 'WARN': this.humanType_ = 'Предупреждение'; this.textClass_ = 'text-warning'; this.rowClass_ = 'table-warning'; break
-      case 'ALERT': this.humanType_ = 'Тревога'; this.textClass_ = 'text-danger'; this.rowClass_ = 'table-danger'; break
+      case 'INFO': this.textClass_ = 'text-primary'; break
+      case 'WARN': this.textClass_ = 'text-warning'; this.rowClass_ = 'table-warning'; break
+      case 'ALERT': this.textClass_ = 'text-danger'; this.rowClass_ = 'table-danger'; break
     }
   }
 
@@ -32,7 +33,6 @@ class NotificationEventModel extends EventModel {
       'Время': 'time_string',
       'Дата': 'date_string',
       'Контроллер': 'controller',
-      'Событие': 'reason'
     }
   }
 }

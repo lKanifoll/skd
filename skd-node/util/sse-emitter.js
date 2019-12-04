@@ -42,10 +42,10 @@ class SseEmitter {
     }, 30000)
   }
 
-  inject(server) {
+  inject(server, verifyRequest) {
     if (this.sse_) { this.close() }
 
-    this.sse_ = new SSE(server)
+    this.sse_ = new SSE(server, { verifyRequest })
     this.sse_.on('connection', client => {
       this.clients_.push(client)
       client.on('close', () => {

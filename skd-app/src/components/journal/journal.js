@@ -18,21 +18,21 @@ const MAX_AUTO_UPDATE_EVENTS = 300
 
 export default class Journal {
   constructor() {
-    this.access_ = true
     this.autoUpdate_ = false
     this.buttonsDisabled_ = false
-    this.allChecked_ = false
     this.searchDisabled_ = false
-    this.deleteDisabled_ = false
 
-    this.onAuditEvent_ = message => this.onAuditEvent(message)
-    this.onAccessEvent_ = message => this.onAccessEvent(message)
     this.onListenerError_ = err => this.status_.error = `Ошибка при получении событий: ${err.message}`
     this.onListenerConnect_ = () => this.status_.success = `Соединение установлено`
 
+    this.eventsCtx_ = {
+      [AccessEventModel.TYPE]: { events: [], Model: AccessEventModel, on_event: message => this.onAccessEvent(message) },
+      [AuditEventModel.TYPE]: { events: [], Model: AuditEventModel, on_event: message => this.onAuditorNotificationEvent(message, AuditEventModel) },
+      [NotificationEventModel.TYPE]: { events: [], Model: NotificationEventModel, on_event: message => this.onAuditorNotificationEvent(message, NotificationEventModel) },
+    }
+    this.eventsType_ = AccessEventModel.TYPE
+
     this.events_ = []
-    this.accessEvents_ = []
-    this.auditEvents_ = []
     this.status_ = new Status()
     this.from_ = DateTime.local().startOf('day')
     this.to_ = DateTime.local().endOf('day')
@@ -58,29 +58,18 @@ export default class Journal {
       this.autoUpdate_ = !(flag === 'true')
       this.toggleAutoUpdate()
     }
-    flag = sessionStorage.getItem('journal_access')
-    if (flag !== null) { this.access_ = (flag === 'true') }
+    this.eventsType_ = sessionStorage.getItem('journal_event_type') || AccessEventModel.TYPE
 
     const from = sessionStorage.getItem('journal_from')
     if (from !== null) { this.from_ = DateTime.fromMillis(parseInt(from, 10)) }
     const to = sessionStorage.getItem('journal_to')
     if (to !== null) { this.to_ = DateTime.fromMillis(parseInt(to, 10)) }
 
-    if (this.access_) {
-      if (AccessEventModel.last_count) {
-        this.accessEvents_ = AccessEventModel.getCached()
-        this.events_ = this.accessEvents_
-        this.searchCount_ = AccessEventModel.last_count
-        this.searchCursor_ = AccessEventModel.last_cursor
-      }
-    }
-    else {
-      if (AuditEventModel.last_count) {
-        this.auditEvents_ = AuditEventModel.getCached()
-        this.events_ = this.auditEvents_
-        this.searchCount_ = AuditEventModel.last_count
-        this.searchCursor_ = AuditEventModel.last_cursor
-      }
+    const ctx = this.eventsCtx_[this.eventsType_]
+    if (ctx.Model.last_count) {
+      this.events_ = ctx.Model.getCached()
+      this.searchCount_ = ctx.Model.last_count
+      this.searchCursor_ = ctx.Model.last_cursor
     }
   }
 
@@ -106,8 +95,11 @@ export default class Journal {
   onremove() {
     document.body.removeEventListener('click', this.onClick_)
     window.removeEventListener('scroll', this.onScrollCb_)
-    listener.unsubscribe('access', this.onAccessEvent_)
-    listener.unsubscribe('audit', this.onAuditEvent_)
+
+    Object.keys(this.eventsCtx_).forEach(key => {
+      listener.unsubscribe(key, this.eventsCtx_[key].on_event)
+    })
+
     listener.unsubscribe('error', this.onListenerError_)
     listener.unsubscribe('connect', this.onListenerConnect_)
   }
@@ -133,10 +125,10 @@ export default class Journal {
     m.redraw()
   }
 
-  onAuditEvent(message) {
+  onAuditorNotificationEvent(message, Model) {
     let event
     try {
-      event = new AuditEventModel(JSON.parse(message))
+      event = new Model(JSON.parse(message))
     } catch (err) {
       return this.status_.error = `Ошибка при обработке события: ${err.message}`
     }
@@ -153,29 +145,29 @@ export default class Journal {
 
   mergeEvents() {
     this.events_ = []
-    let i = 0, j = 0
-    for (; i < this.auditEvents_.length && j < this.accessEvents_.length;) {
-      const audit = this.auditEvents_[i]
-      const access = this.accessEvents_[j]
-      if (audit.timestamp > access.timestamp) {
-        this.events_.push(audit)
-        ++i
-      } else {
-        this.events_.push(access)
-        ++j
+
+    const keys = Object.keys(this.eventsCtx_)
+    const its = keys.map(() => 0)
+
+    for (;;) {
+      let max = -1, idx = 0
+      for (let i = 0; i < its.length; ++i) {
+        const ctx = this.eventsCtx_[keys[i]]
+        if (ctx.events.length <= its[i]) {
+          continue
+        }
+
+        if (max < ctx.events[its[i]].timestamp) { max = ctx.events[its[i]].timestamp; idx = i; continue }
       }
-    }
 
-    for (; i < this.auditEvents_.length; ++i) {
-      this.events_.push(this.auditEvents_[i])
-    }
+      if (max === -1) { break }
 
-    for (; j < this.accessEvents_.length; ++j) {
-      this.events_.push(this.accessEvents_[j])
+      this.events_.push(this.eventsCtx_[keys[idx]].events[its[idx]])
+      ++its[idx]
     }
   }
 
-  toggleAutoUpdate() {
+  async toggleAutoUpdate() {
     this.autoUpdate_ = !this.autoUpdate_
     sessionStorage.setItem('journal_auto_update', this.autoUpdate_.toString())
     if (this.autoUpdate_) {
@@ -183,39 +175,40 @@ export default class Journal {
       this.buttonsDisabled_ = true
       const ts = new Date(DateTime.local().startOf('day').toMillis())
       this.searchCursor_ = ''
-      AccessEventModel.find(ts)
-        .then(() => {
-          this.accessEvents_ = AccessEventModel.getCached()
-          return AuditEventModel.find(ts)
-        })
-        .then(() => {
-          this.auditEvents_ = AuditEventModel.getCached()
+
+      try {
+        const keys = Object.keys(this.eventsCtx_)
+        for (let key of keys) {
+          const ctx = this.eventsCtx_[key]
+          const res = await ctx.Model.find(ts)
+          ctx.events = res.events
           this.mergeEvents()
           this.searchCount_ = this.events_.length
-          listener.subscribe('access', this.onAccessEvent_)
-          listener.subscribe('audit', this.onAuditEvent_)
+
+          Object.keys(this.eventsCtx_).forEach(key => {
+            listener.subscribe(key, this.eventsCtx_[key].on_event)
+          })
           listener.subscribe('error', this.onListenerError_)
           listener.subscribe('connect', this.onListenerConnect_)
-        })
-        .catch(err => {
-          if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
-          this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
-          this.autoUpdate_ = false
-          m.redraw()
-        })
+        }
+      } catch (err) {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
+        this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
+        this.autoUpdate_ = false
+      }
+      m.redraw()
     } else {
-      listener.unsubscribe('access', this.onAccessEvent_)
-      listener.unsubscribe('audit', this.onAuditEvent_)
       listener.unsubscribe('error', this.onListenerError_)
       listener.unsubscribe('connect', this.onListenerConnect_)
+      Object.keys(this.eventsCtx_).forEach(key => {
+        const ctx = this.eventsCtx_[key]
+        listener.unsubscribe(key, ctx.on_event)
+        ctx.Model.clearCache()
+        ctx.events = ctx.Model.getCached()
+      })
       this.buttonsDisabled_ = false
       this.status_.clear()
-      AccessEventModel.clearCache()
-      this.accessEvents_ = AccessEventModel.getCached()
-      AuditEventModel.clearCache()
-      this.auditEvents_ = AuditEventModel.getCached()
-      if (this.access_) { this.events_ = this.accessEvents_ }
-      else { this.events_ = this.auditEvents_ }
+      this.events_ = this.eventsCtx_[this.eventsType_].events
     }
   }
 
@@ -227,18 +220,15 @@ export default class Journal {
 
   onEventsTypeChanged() {
     this.searchCursor_ = ''
-    this.accessEvents_ = AccessEventModel.getCached()
-    this.auditEvents_ = AuditEventModel.getCached()
-    if (this.access_) {
-      this.events_ = this.accessEvents_
-      this.searchCount_ = AccessEventModel.last_count
-      this.searchCursor_ = AccessEventModel.last_cursor
-    } else {
-      this.events_ = this.auditEvents_
-      this.searchCount_ = AuditEventModel.last_count
-      this.searchCursor_ = AuditEventModel.last_cursor
-    }
-    sessionStorage.setItem('journal_access', this.access_.toString())
+    Object.keys(this.eventsCtx_).forEach(key => {
+      const ctx = this.eventsCtx_[key]
+      ctx.events = ctx.Model.getCached()
+    })
+    const ctx = this.eventsCtx_[this.eventsType_]
+    this.events_ = ctx.events
+    this.searchCount_ = ctx.Model.last_count
+    this.searchCursor_ = ctx.Model.last_cursor
+    sessionStorage.setItem('journal_event_type', this.eventsType_)
   }
 
   async onStartSearch() {
@@ -249,11 +239,7 @@ export default class Journal {
     if (this.from_ > this.to_) { this.to_ = now.endOf('day') }
 
     try {
-      if (this.access_) {
-        this.searchCount_ = await AccessEventModel.count(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()))
-      } else {
-        this.searchCount_ = await AuditEventModel.count(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()))
-      }
+      this.searchCount_ = await this.eventsCtx_[this.eventsType_].Model.count(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()))
       await this.searchForEvents()
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
@@ -270,17 +256,11 @@ export default class Journal {
     try {
       m.render(element, m('span.spinner-grow.spinner-grow-sm'))
 
-      if (this.access_) {
-        const res = await AccessEventModel.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()), this.searchCursor_)
-        this.accessEvents_ = AccessEventModel.getCached()
-        this.searchCursor_ = res.cursor
-        this.events_ = this.accessEvents_
-      } else {
-        const res = await AuditEventModel.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()), this.searchCursor_)
-        this.auditEvents_ = AuditEventModel.getCached()
-        this.searchCursor_ = res.cursor
-        this.events_ = this.auditEvents_
-      }
+      const ctx = this.eventsCtx_[this.eventsType_]
+      const res = await ctx.Model.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()), this.searchCursor_)
+      ctx.events = ctx.Model.getCached()
+      this.searchCursor_ = res.cursor
+      this.events_ = ctx.events
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
       this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
@@ -296,49 +276,10 @@ export default class Journal {
     this.status_.clear()
     this.searchCount_ = 0
 
-    if (this.access_) {
-      AccessEventModel.clearCache()
-      this.accessEvents_ = AccessEventModel.getCached()
-      this.events_ = this.accessEvents_
-    } else {
-      AuditEventModel.clearCache()
-      this.auditEvents_ = AuditEventModel.getCached()
-      this.events_ = this.auditEvents_
-    }
-  }
-
-  async deleteEvents() {
-    this.status_.clear()
-    this.deleteDisabled_ = true
-    this.selectedRow_ = null
-
-    const element = document.getElementById('delete_btn')
-    try {
-      m.render(element, m('span.spinner-grow.spinner-grow-sm'))
-      if (this.allChecked_) {
-        for (let event of this.events_) {
-          await event.delete()
-        }
-        this.onEventsTypeChanged()
-        this.deleteDisabled_ = false
-        m.render(element, m('i.fas.fa-trash-alt'))
-        m.redraw()
-        return
-      }
-
-      for (let event of this.events_) {
-        if (event.checked) { await event.delete() }
-      }
-      this.clearSearch()
-      this.onStartSearch()
-    } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
-      this.status_.error = `Ошибка во время удаления событий: ${err.message}`
-    }
-
-    this.deleteDisabled_ = false
-    m.render(element, m('i.fas.fa-trash-alt'))
-    m.redraw()
+    const ctx = this.eventsCtx_[this.eventsType_]
+    ctx.Model.clearCache()
+    ctx.events = ctx.Model.getCached()
+    this.events_ = ctx.events
   }
 
   createEventsTable() {
@@ -395,10 +336,9 @@ export default class Journal {
             m('input.custom-control-input', {
               type: 'radio',
               id: 'access_radio',
-              checked: this.access_,
+              checked: this.eventsType_ === 'access',
               onchange: event => {
-                if (event.target.checked) { this.access_ = true }
-                else { this.access_ =false }
+                if (event.target.checked) { this.eventsType_ = 'access' }
                 this.onEventsTypeChanged()
               }
             }),
@@ -410,14 +350,27 @@ export default class Journal {
             m('input.custom-control-input', {
               type: 'radio',
               id: 'audit_radio',
-              checked: !this.access_,
+              checked: this.eventsType_ === 'audit',
               onchange: event => {
-                if (event.target.checked) { this.access_ = false }
-                else { this.access_ = true }
+                if (event.target.checked) { this.eventsType_ = 'audit' }
                 this.onEventsTypeChanged()
               }
             }),
             m('label.custom-control-label', { for: 'audit_radio' }, 'Аудит'),
+          ]),
+
+          // Notification events radio
+          m('.custom-control.custom-radio.custom-control-inline.my-2.mr-4', { style: this.autoUpdate_ ? 'display: none' : '' }, [
+            m('input.custom-control-input', {
+              type: 'radio',
+              id: 'notification_radio',
+              checked: this.eventsType_ === 'notification',
+              onchange: event => {
+                if (event.target.checked) { this.eventsType_ = 'notification' }
+                this.onEventsTypeChanged()
+              }
+            }),
+            m('label.custom-control-label', { for: 'notification_radio' }, 'Оповещения'),
           ]),
 
           // Date from
@@ -483,11 +436,7 @@ export default class Journal {
             m('button#search_btn.btn.btn-outline-success.mr-2.my-2', {
               type: 'submit',
               disabled: this.buttonsDisabled_ || this.searchDisabled_,
-            }, m('i.fa.fa-search')),
-            // m('button.btn.btn-outline-dark.my-2', {
-            //   type: 'button',
-            //   onclick: () => m.route.set('/journal/export', { from: this.from_.toMillis(), to: this.to_.toMillis() })
-            // }, m('i.fas.fa-download'))
+            }, m('i.fa.fa-search'))
           ])
         ]), // form
       ]),

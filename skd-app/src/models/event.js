@@ -28,12 +28,12 @@ const commonData = {
 class EventModel {
 
   static get cache() { return commonData[`${this.TYPE}_cache`]  }
-  static get lastCount() { return commonData[`${this.TYPE}_lastCount`] }
-  static get lastCursor() { return commonData[`${this.TYPE}_lastCursor`] }
+  static get last_count() { return commonData[`${this.TYPE}_lastCount`] }
+  static get last_cursor() { return commonData[`${this.TYPE}_lastCursor`] }
 
   static set cache(value) { commonData[`${this.TYPE}_cache`]  = value }
-  static set lastCount(value) { commonData[`${this.TYPE}_lastCount`] = value }
-  static set lastCursor(value) { commonData[`${this.TYPE}_lastCursor`] = value }
+  static set last_count(value) { commonData[`${this.TYPE}_lastCount`] = value }
+  static set last_cursor(value) { commonData[`${this.TYPE}_lastCursor`] = value }
 
   /**
    * Get events count occured in time interval (clears cache)
@@ -42,8 +42,6 @@ class EventModel {
    * @return {Promise<number>}      promise with events count
    */
   static count(from, to) {
-    console.log(this)
-    console.log(this.TYPE)
     return new Promise((resolve, reject) => {
       const req = { from: from.getTime() }
       if (to) { req.to = to.getTime() }
@@ -54,7 +52,7 @@ class EventModel {
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(res => { this.lastCount = res.count; resolve(res.count) })
+      .then(res => { this.last_count = res.count; resolve(res.count) })
       .catch(err => reject(err))
     })
   }
@@ -64,7 +62,7 @@ class EventModel {
    * @param  {Date} from - time to get events from (inclusive)
    * @param  {Date} [to] - time to get events to (inclusive)
    * @param  {string} [cursor] - events search cursor
-   * @return {Promise<AuditEventModel[]>}      promise with found events array
+   * @return {Promise<EventModel[]>}      promise with search results
    */
   static find(from, to, cursor) {
     return new Promise((resolve, reject) => {
@@ -85,8 +83,8 @@ class EventModel {
             this.cache.push(model)
             return model
           })
-          this.lastCursor = res.cursor || ''
-          resolve({ events, cursor: this.lastCursor })
+          this.last_cursor = res.cursor || ''
+          resolve({ events, cursor: this.last_cursor })
         })
         .catch(err => reject(err))
     })
@@ -145,6 +143,7 @@ class EventModel {
   /** @type {Date} */
   get date_time() { return this.dateTime_ }
 
+  json() { return this.data_ }
 }
 
 export default EventModel
