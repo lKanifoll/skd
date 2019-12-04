@@ -29,6 +29,7 @@
 #include <set>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include <cinttypes>
 #include <cstring>
@@ -262,6 +263,14 @@ protected:
       newPacket += data;
       newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+      for (const auto& x : Actions.List)
+      {
+        if (x.packet == newPacket)
+        {
+          Message(ml::info, "Skip an already existing packet\n");
+          return;
+        }
+      }
       Actions.List.push_back(Action(newPacket));
     };
 
@@ -289,6 +298,14 @@ protected:
       newPacket += data;
       newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+      for (const auto& x : Actions.List)
+      {
+        if (x.packet == newPacket)
+        {
+          Message(ml::info, "Skip an already existing packet\n");
+          return;
+        }
+      }
       Actions.List.push_back(Action(newPacket));
     };
 
@@ -296,6 +313,20 @@ protected:
     SendReportRequest(CmdType::LSTAT);
     SendReportRequest(CmdType::ISTAT);
     return OsdpDeviceStatus.PollStatus[addr] = true;
+  }
+  void CleanOsdpDeviceStatus(int address = -1 /*-1 all devices*/)
+  {
+    if (address >= 0 && address < OsdpDeviceStatus.MaxAddr)
+    {
+      OsdpDeviceStatus.PollStatus[address] = false;
+      OsdpDeviceStatus.GoodIncomingPacket[address] = false;
+      return;
+    }
+    for (int i = 0; i < OsdpDeviceStatus.MaxAddr; i++)
+    {
+      OsdpDeviceStatus.PollStatus[i] = false;
+      OsdpDeviceStatus.GoodIncomingPacket[i] = false;
+    }
   }
   struct
   {
@@ -322,6 +353,7 @@ protected:
       {
         Message(ml::info, "Device %d is offline\n", addr);
         SendLinkStatusNotification(addr);
+        CleanOsdpDeviceStatus(addr);
 
         if (0 == addr)
         {
@@ -480,11 +512,7 @@ protected:
           Message(ml::trace, "Get STATUS command\n");
           SendLinkStatusNotification();
           RootEntry::Instance()->UserData.ClearOsdpAppLayerCache = true;
-          for (int i = 0; i < OsdpDeviceStatus.MaxAddr; i++)
-          {
-            OsdpDeviceStatus.PollStatus[i] = false;
-            OsdpDeviceStatus.GoodIncomingPacket[i] = false;
-          }
+          CleanOsdpDeviceStatus();
         }
       }
       catch (std::exception& e)
@@ -606,6 +634,26 @@ protected:
           {
             Message(ml::trace, "Send OSDP-device config reply: %s\n", replyString.c_str());
             Mqtt.publish(nullptr, ConfigReplyTopic.c_str(), replyString.size(), replyString.c_str(), 1 /*QoS*/);
+          }
+        }
+        else if (type == "RELOAD HAL DEVICE LIST")
+        {
+          RootEntry::Instance()->UserData.ClearOsdpAppLayerCache = true;
+
+          std::vector<char> existedDevices(OsdpDeviceStatus.MaxAddr);
+          DeviceEnum.ForEach([&](const DeviceEnumerator::Device& device) {
+            if (device.Addr >= 0 && device.Addr < existedDevices.size())
+            {
+              existedDevices[device.Addr] = 1;
+            }
+          });
+
+          for (int i = 0; i < existedDevices.size(); i++)
+          {
+            if (!existedDevices[i])
+            {
+              CleanOsdpDeviceStatus(i);
+            }
           }
         }
       }
