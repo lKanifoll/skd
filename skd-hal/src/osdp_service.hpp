@@ -29,6 +29,7 @@
 #include <set>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include <cinttypes>
 #include <cstring>
@@ -633,6 +634,26 @@ protected:
           {
             Message(ml::trace, "Send OSDP-device config reply: %s\n", replyString.c_str());
             Mqtt.publish(nullptr, ConfigReplyTopic.c_str(), replyString.size(), replyString.c_str(), 1 /*QoS*/);
+          }
+        }
+        else if (type == "RELOAD HAL DEVICE LIST")
+        {
+          RootEntry::Instance()->UserData.ClearOsdpAppLayerCache = true;
+
+          std::vector<char> existedDevices(OsdpDeviceStatus.MaxAddr);
+          DeviceEnum.ForEach([&](const DeviceEnumerator::Device& device) {
+            if (device.Addr >= 0 && device.Addr < existedDevices.size())
+            {
+              existedDevices[device.Addr] = 1;
+            }
+          });
+
+          for (int i = 0; i < existedDevices.size(); i++)
+          {
+            if (!existedDevices[i])
+            {
+              CleanOsdpDeviceStatus(i);
+            }
           }
         }
       }
