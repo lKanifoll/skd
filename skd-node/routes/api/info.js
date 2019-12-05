@@ -4,6 +4,7 @@ const config = require('config')
 const si = require('systeminformation')
 const path = require('path')
 const disk = require('diskusage')
+const os = require('os')
 const VersionModel = require(path.join(__dirname, '../../nosql/version'))
 const { DateTime } = require('luxon')
 
@@ -21,7 +22,8 @@ router.get('/', async (_req, res) => {
       memory_total: 0,
       cpu_load: 0,
       disk_usage: 0,
-      disk_total: 0
+      disk_total: 0,
+      uptime: os.uptime()
     }
 
     let data = await si.mem()

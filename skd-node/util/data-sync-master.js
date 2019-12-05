@@ -5,6 +5,7 @@ const config = require('config')
 const path = require('path')
 const DataTypes = require(path.join(__dirname, '../nosql/data-types'))
 const replicator = require(path.join(__dirname, './replicator'))
+const Notifier = require(path.join(__dirname, './notifier'))
 
 const log = intel.getLogger('REST.DATA_SYNC.MASTER')
 const cmdTopic = config.data_sync_cmd
@@ -66,6 +67,7 @@ class DataSyncMaster {
     }
 
     log.info(`Starting syncing with ${serial}`)
+    Notifier.notify(Notifier.INFO, `Начата синхрнизация с контроллера ${config.serial} на ${serial}`)
 
     this.cmdTopic_ = cmdTopic + '/' + serial
     this.stage_ = 'HAND_SHAKE'

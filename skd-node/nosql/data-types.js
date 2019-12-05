@@ -11,13 +11,14 @@ const ImageModel = require(path.join(__dirname, './image'))
 const StaffModel = require(path.join(__dirname, './staff'))
 const AuditEvent = require(path.join(__dirname, './audit-event'))
 const AccessEvent = require(path.join(__dirname, './access-event'))
+const NotificationEvent = require(path.join(__dirname, './notification-event'))
 
 const models = [
   CardModel, DirectoryModel, AuthUserModel, DeviceModel,
   ScheduleModel, AccessPointModel, AccessProfileModel, StaffPropertyModel,
   StaffModel, ImageModel
 ]
-const events = [AuditEvent, AccessEvent]
+const events = [AuditEvent, AccessEvent, NotificationEvent]
 
 const DATA_MODEL_KEYS = []
 const DATA_MODEL_MAP = {}

@@ -14,7 +14,7 @@ class VersionModel {
     return new Promise((resolve, reject) => {
       db.hgetall('version', (err, res) => {
         if (err) { return reject(new Error(`Error reading version info from db: ${err}`)) }
-        resolve(res)
+        resolve(res || { main: '0.0.0' })
       })
     })
   }

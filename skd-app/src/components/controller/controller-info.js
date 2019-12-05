@@ -4,6 +4,7 @@ import Chart from 'chart.js'
 import InfoModel from '../../models/info'
 import CommandModel from '../../models/command'
 import Status from '../status'
+import { DateTime, Interval, Duration } from 'luxon'
 
 export default class ControllerInfo {
   constructor() {
@@ -113,8 +114,8 @@ export default class ControllerInfo {
                 m('td', this.info_.current_date_time_string)
               ]),
               m('tr', [
-                m('th', 'Описание CPU'),
-                m('td', this.info_.cpu_description)
+                m('th', 'Времени работы'),
+                m('td', Duration.fromMillis(this.info_.uptime*1000).toFormat('d дней h часов m минут s секунд'))
               ]),
               m('tr', [
                 m('th', 'Всего RAM'),
