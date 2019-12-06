@@ -114,7 +114,7 @@ export default class ControllerInfo {
                 m('td', this.info_.current_date_time_string)
               ]),
               m('tr', [
-                m('th', 'Времени работы'),
+                m('th', 'Время работы'),
                 m('td', Duration.fromMillis(this.info_.uptime*1000).toFormat('d дней h часов m минут s секунд'))
               ]),
               m('tr', [

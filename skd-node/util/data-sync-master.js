@@ -67,7 +67,7 @@ class DataSyncMaster {
     }
 
     log.info(`Starting syncing with ${serial}`)
-    Notifier.notify(Notifier.INFO, `Начата синхрнизация с контроллера ${config.serial} на ${serial}`)
+    Notifier.notify(Notifier.INFO, `Начата синхрнизация с контроллера ${config.serial} на ${serial}`, 'Ведущий синхнронзации')
 
     this.cmdTopic_ = cmdTopic + '/' + serial
     this.stage_ = 'HAND_SHAKE'

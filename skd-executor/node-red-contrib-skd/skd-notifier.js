@@ -26,7 +26,9 @@ module.exports = function(RED) {
         timestamp: Date.now(),
         type: event.type,
         reason: event.reason,
-        controller: config.serial
+        controller: config.serial,
+        source_type: 'HARDWARE',
+        source: event.source || ''
       }
       client.publish(topic, JSON.stringify(data), { qos: 2 })
     })

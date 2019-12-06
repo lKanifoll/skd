@@ -103,7 +103,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @param  {AccessEvent}  event - access event
    * @return {AccessEventsHandler.AccessCheckResult}       access check result
    */
-  async checkHasAccess(event) { // timestamp, from, to) {
+  async checkHasAccess(event) {
     // Deny access if event is too late
     if (Date.now() - event.timestamp > 3000) {
       return { access: false, reason: 'REQUEST TIMEOUT' }
@@ -202,15 +202,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
     this.log_.verbose(`Checking user terra ${userTerra} and ts ${userTs} for APB`)
     if (userTerra && (Date.now() - userTs < 1800000) && (accessPoint.side_a_apb || accessPoint.side_b_apb)) {
       // APB on side A
-      if (from == accessPoint.side_a_terra && accessPoint.side_a_apb) {
-        if (userTerra !== from || (to && userTerra === to && from !== to)) {
-          this.log_.warn(`Anti passback rule activated for user ${event.user_uuid} through ${event.access_point_uuid} to ${to}!`)
+      if (event.from == accessPoint.side_a_terra && accessPoint.side_a_apb) {
+        if (userTerra !== event.from || (event.to && userTerra === event.to && event.from !== event.to)) {
+          this.log_.warn(`Anti passback rule activated for user ${event.user_uuid} through ${event.access_point_uuid} to ${event.to}!`)
           return { access: false, reason: 'APB' }
         }
       // APB on side B
-      } else if (from === accessPoint.side_b_terra && accessPoint.side_b_apb) {
-        if (userTerra !== from || (to && userTerra === to && from !== to)) {
-          this.log_.warn(`Anti passback rule activated for user ${event.user_uuid} through ${event.access_point_uuid} to ${to}!`)
+    } else if (event.from === accessPoint.side_b_terra && accessPoint.side_b_apb) {
+        if (userTerra !== event.from || (event.to && userTerra === event.to && event.from !== event.to)) {
+          this.log_.warn(`Anti passback rule activated for user ${event.user_uuid} through ${event.access_point_uuid} to ${event.to}!`)
           return { access: false, reason: 'APB' }
         }
       }

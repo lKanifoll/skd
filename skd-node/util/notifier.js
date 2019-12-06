@@ -39,14 +39,17 @@ class Notifier {
    * Send new notification
    * @param  {Notification.Type} type
    * @param  {string} reason - notification description
+   * @param  {string} source - event source
    */
-  static notify(type, reason) {
+  static notify(type, reason, source) {
     const event = {
       uuid: genUuid(),
       timestamp: Date.now(),
       type,
       reason,
-      controller: config.serial
+      controller: config.serial,
+      source_type: 'NETWORK',
+      source
     }
 
     client.publish(NOTIFY_TOPIC, JSON.stringify(event), { qos: 2 })
