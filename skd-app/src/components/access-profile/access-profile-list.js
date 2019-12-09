@@ -27,6 +27,7 @@ export default class AccessProfileList {
             this.profiles_.push(this.newProfile_)
             this.newProfile_ = new AccessProfileModel()
             this.createNewProfileCard()
+            m.redraw()
           }
         })
       }
@@ -97,7 +98,7 @@ export default class AccessProfileList {
       m('#profile_list_status_container'),
       m('.row', [
         this.profiles_.map(profile => {
-          return m('.col.col-lg-6', [
+          return m('.col-lg-6', [
             m(AccessProfileEdit, {
               profile: profile,
               access_points: this.points_,
@@ -107,7 +108,7 @@ export default class AccessProfileList {
             })
           ]) // col
         }),
-        m('.col.col-lg-6', m('#new_access_profile')),
+        m('.col-lg-6', m('#new_access_profile')),
       ]), // row
       m('#confirm_delete_dialog')
     ])

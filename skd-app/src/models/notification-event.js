@@ -18,6 +18,8 @@ class NotificationEventModel extends EventModel {
       case 'WARN': this.textClass_ = 'text-warning'; this.rowClass_ = 'table-warning'; break
       case 'ALERT': this.textClass_ = 'text-danger'; this.rowClass_ = 'table-danger'; break
     }
+
+    // this.author_ =
   }
 
   /** @type {string} */
@@ -25,7 +27,9 @@ class NotificationEventModel extends EventModel {
   /** @type {string} */
   get reason() { return this.data_.reason || '' }
   get href() { return this.controller }
-  get author_link() { return this.controller }
+  get author_link() { return this.author_ }
+  get source() { return this.data_.source }
+  get source_type() { return this.data_.source_type }
 
   /** @type {object} */
   get description_map() {

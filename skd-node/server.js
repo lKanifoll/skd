@@ -173,7 +173,7 @@ async function startServer() {
     log.info(`Swagger init completed`)
 
     // Static files
-    app.use(express.static(path.join(__dirname, 'public')))
+    app.use(express.static(path.join(__dirname, config.model_name === 'global' ? 'public-global' : 'public-strazh')))
 
     // Passport authentication
     app.use(passport.initialize())

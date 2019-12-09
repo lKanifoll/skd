@@ -148,7 +148,7 @@ class AccessRequestCreator {
             this.log_.debug(`Handling CARD READ event for card ${card} on ${event.device_addr}:${event.subdev_addr}`)
             user = await this.getCardUser(card)
           } else {
-            this.log_.debug(`Handling PIN CODE event ${event.pin} on ${event.device_addr}:${event.subdev_addr}`)
+            this.log_.debug(`Handling PIN CODE event on ${event.device_addr}:${event.subdev_addr}`)
             user = (await this.getPinUsers(event.pin))[0] || { uuid: '', name: '', terra: '' }
             pinAccepted = !!user.uuid
           }
