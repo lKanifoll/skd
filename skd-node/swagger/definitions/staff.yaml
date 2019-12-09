@@ -64,6 +64,12 @@ staff:
       required: true
       value_directory: Должности
       display_name: Должность
+    test:
+      show_in_search: false
+      type: string
+      required: false
+      value_directory: ''
+      display_name: test
     uuid:
       type: string
       required: true

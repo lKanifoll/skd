@@ -28,6 +28,7 @@ const EVENT_TYPE_CREATE = 'CREATE'
 const EVENT_TYPE_MODIFY_DATA = 'MODIFY_DATA'
 const EVENT_TYPE_MODIFY_TOKEN = 'MODIFY_TOKEN'
 const EVENT_TYPE_DELETE = 'DELETE'
+const EVENT_TYPE_EXECUTE = 'EXECUTE'
 
 /**
  * @class EventSender represents event sending utility for MQTT system bus
@@ -65,6 +66,11 @@ class EventSender {
    * @type {string}
    */
   static get EVENT_TYPE_DELETE() { return EVENT_TYPE_DELETE }
+  /**
+  * @readonly
+  * @type {string}
+  */
+  static get EVENT_TYPE_EXECUTE() { return EVENT_TYPE_EXECUTE }
 
   /**
    * Write event to MQTT bus
@@ -77,10 +83,13 @@ class EventSender {
       case EVENT_TYPE_DELETE:
       case EVENT_TYPE_MODIFY_DATA:
         params.type = 'DATA'
-        break;
+        break
       case EVENT_TYPE_MODIFY_TOKEN:
         params.type = 'ACCESS'
-        break;
+        break
+      case EVENT_TYPE_EXECUTE:
+        params.type = 'EXECUTE'
+        break
     }
     const message = JSON.stringify(params)
     client.publish(topic, message, {qos: 2 }, err => {

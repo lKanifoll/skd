@@ -31,6 +31,7 @@ class DeviceStatusUpdater {
     this.client_ = mqtt.connect(config.mqtt_server)
 
     this.client_.on('connect', () => {
+      log.warn(STATUS_TOPIC)
       this.client_.subscribe(STATUS_TOPIC, { qos: 2 }, err => {
         if (err) { log.error(`Error subscribing  to ${STATUS_TOPIC}: ${err.message}`) }
       })

@@ -260,7 +260,8 @@ export default class SkdStaffProps {
   }
 
   onApplyChanges() {
-    CommandModel.sendCommand(CommandModel.APPLY_STAFF_PROPERTIES)
+    this.onSaveChanges()
+      .then(() => CommandModel.sendCommand(CommandModel.APPLY_STAFF_PROPERTIES))    
       .then(() => {
         m.render(document.getElementById('staff_props_progress'), m('.progress.mb-4', [
           m('.progress-bar.bg-success', { role: 'progress', style: `width: ${this.progress_}%` })

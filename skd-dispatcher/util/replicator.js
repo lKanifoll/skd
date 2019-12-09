@@ -98,18 +98,18 @@ class Replicator extends EventEmitter {
     this.client_.on('error', err => log.error(`MQTT error: ${err.message}`))
     this.client_.on('connect', () => {
       log.info(`Successfully connected to MQTT server "${config.mqtt_server}"`)
-      this.client_.subscribe(cmdTopic, err => {
-        if (err) { log.error(`Error subscribing to replication commands topic: ${err.message}`) }
-      }, { qos: 2 })
-      this.client_.subscribe(resTopic, err => {
+      this.client_.subscribe(cmdTopic, { qos: 2 }, err => {
+        if (err) { return log.error(`Error subscribing to replication commands topic: ${err.message}`) }
+      })
+      this.client_.subscribe(resTopic, { qos: 2 }, err => {
         if (err) { log.error(`Error subscribing to replication events topic: ${err.message}`) }
-      }, { qos: 2 })
-      this.client_.subscribe(retryTopic, err => {
+      })
+      this.client_.subscribe(retryTopic, { qos: 2 }, err => {
         if (err) { log.error(`Error subscribing to replication retry topic: ${err.message}`) }
-      }, { qos: 2 })
-      this.client_.subscribe(vpnMembersTopic, err => {
+      })
+      this.client_.subscribe(vpnMembersTopic, { qos: 2 }, err => {
         if (err) { log.error(`Error subscribing to vpn memers update topic: ${err.message}`) }
-      }, { qos: 2 })
+      })
     })
 
     this.client_.on('message', (topic, message) => {
