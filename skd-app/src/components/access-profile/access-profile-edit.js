@@ -23,7 +23,7 @@ export default class AccessProfileEdit {
     this.onSavedCb_ = vnode.attrs.on_saved_cb || (() => {})
     this.onDeletedCb_ = vnode.attrs.on_deleted_cb || (() => {})
     this.onCreatedCb_ = vnode.attrs.on_created_cb
-    this.points_ = vnode.attrs.access_points
+    this.points_ = vnode.attrs.access_points || []
     this.status_.clear()
   }
 
@@ -32,8 +32,9 @@ export default class AccessProfileEdit {
   }
 
   onupdate(vnode) {
-    if (vnode.attrs.profile !== this.profile_) {
+    if (vnode.attrs.profile !== this.profile_ || vnode.attrs.access_points !== this.points_ || vnode.attrs.schedules !== this.schedules_) {
       this.init(vnode)
+      m.redraw()
     }
   }
 

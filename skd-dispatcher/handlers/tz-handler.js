@@ -1,0 +1,55 @@
+const config = require('config')
+const intel = require('intel')
+
+/**
+ * @class TzHandler implements timezone configuration setting handler
+ * @alias Tzhandler
+ */
+class TzHandler {
+
+  /**
+   * Get handler related topics
+   * @static
+   * @type {[string]}
+   */
+  static get TOPICS() { return [
+    '/' + config.serial + config.config_set_topic,
+    '/' + config.serial + config.config_reply_topic
+  ]}
+
+  /**
+   * Create new TZ handler instance
+   * @param {object} mqttClient - mqtt client handler
+   */
+  constructor(mqttClient) {
+    this.client_ = mqttClient
+    this.log_ = intel.getLogger('DISPATCHER.TZ_HANDLER')
+    this.reqId_ = ''
+    this.tz_ = ''
+  }
+
+  /**
+   * Handle date/time configuration setting request/response
+   * @param  {object} event - config req/res
+   */
+  handleEvent(event) {
+    if (event.type !== 'DATE/TIME') {
+      return
+    }
+
+    if ('success' in event) {
+      // Response
+      if (event.success && this.reqId_ === event.req_id) {
+        process.env.TZ = this.tz_
+        this.log_.debug(`Setting timezone "${this.tz}"`)
+      }
+    } else {
+      // Request
+      this.log_.debug(`Got timezone "${event.timezone}" setting request ${event.req_id}`)
+      this.reqId_ = event.req_id
+      this.tz_ = event.timezone
+    }
+  }
+}
+
+module.exports = TzHandler

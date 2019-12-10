@@ -82,13 +82,13 @@ export default class EventCard {
       m('.card.py-1', { class: this.bgClass_ }, [
         m('.d-flex.flex-row', [
           m(`.align-items-center.mx-1.my-2#${this.event_.uuid}_event_image_container`, this.imageNode_),
-          m('.card-body', [
+          m('.card-body.align-items-center', [
             m('h5.card-title.font-weight-bold', { class: this.event_.textClass_ }, this.event_.type.toLocaleUpperCase()),
-            m('table.table.table-borderless.table-sm', { style: 'max-height: 240px' }, [
+            m('table.table.table-borderless.table-sm', { style: 'width: auto' }, [
               m('tbody', { class: this.textClass_ }, [
                 Object.keys(this.event_.description_map).map(key => {
                   return m('tr', { key: 'event_card_' + this.event_.uuid + '_' + key }, [
-                    m('th', key),
+                    m('td', m('strong', key)),
                     m('td', this.event_[this.event_.description_map[key]])
                   ])
                 })

@@ -88,14 +88,15 @@ class AccessEventModel extends EventModel {
     if (this.user_name) {
       return m('span', [
         m(`a[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name),
-        m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`)
+        this.data_.card_code ?
+          m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`) : null
       ])
     } else {
       return m('span', [
         m('span', 'неизвестно'),
         this.data_.reason === 'UNKNOWN CARD' ?
           m('span', ` (карта #${this.data_.card_code})`) :
-          m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`)
+          this.data_.card_code ? m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`) : null
       ])
     }
   }

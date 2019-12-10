@@ -105,6 +105,7 @@ router.post('/', (req, res) => {
     clearTimeout(timer)
     configurator.removeHandler(id)
     if (reply.success) {
+      process.env.TZ = req.body.timezone
       res.status(200).json({ success: true, message: 'OK' })
     } else {
       log.error(`Error setting date/time: ${reply.message}`)

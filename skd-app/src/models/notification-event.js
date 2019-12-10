@@ -4,9 +4,11 @@
  * @see NotificationEventModel
  */
 
+import m from 'mithril'
 import EventModel from './event'
 
 class NotificationEventModel extends EventModel {
+
   /** @type {string} */
   static get TYPE() { return 'notification' }
 
@@ -19,16 +21,25 @@ class NotificationEventModel extends EventModel {
       case 'ALERT': this.textClass_ = 'text-danger'; this.rowClass_ = 'table-danger'; break
     }
 
-    // this.author_ =
+    switch (this.source_type) {
+      case 'HARDWARE': this.author_ = `Устройство ${this.source}`; break
+      default: this.author_ = m('a', { href: '/skd/cluster', oncreate: m.route.link }, `Контроллер ${this.data_.controller}`)
+    }
   }
 
   /** @type {string} */
   get controller() { return this.data_.controller }
   /** @type {string} */
   get reason() { return this.data_.reason || '' }
-  get href() { return this.controller }
+  /** @type {string|object} */
+  get href() { return `Контроллер ${this.controller}` }
+  /** @type {object} */
+  get href() { return m('a', { href: '/skd/cluster', oncreate: m.route.link }, `Контроллер ${this.controller}`) }
+  /** @type {string|object} */
   get author_link() { return this.author_ }
+  /** @type {string} */
   get source() { return this.data_.source }
+  /** @type {string} */
   get source_type() { return this.data_.source_type }
 
   /** @type {object} */
@@ -36,7 +47,8 @@ class NotificationEventModel extends EventModel {
     return {
       'Время': 'time_string',
       'Дата': 'date_string',
-      'Контроллер': 'controller',
+      'Подсистема': 'author_link',
+      'Контроллер': 'href',
     }
   }
 }

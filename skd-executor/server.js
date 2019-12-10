@@ -9,6 +9,7 @@ const RED = require('node-red')
 const intel = require('intel')
 const getopt = require('node-getopt')
 const fs = require('fs')
+const TzHandler = require(path.join(__dirname, './util/tz-handler'))
 
 const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
 
@@ -56,6 +57,10 @@ intel.config({
   }
 })
 
+// Configure TZ handler
+const tzHandler = new TzHandler()
+tzHandler.start()
+
 function getLogger(name) {
   return intel.getLogger(name)
 }
@@ -80,7 +85,7 @@ const settings = {
   userDir: opt.options.path,
   functionGlobalContext: { getLogger: getLogger, requestId: 0, skdConfig: config },
   adminAuth: {
-    sessionExpiryTime: 3600,
+    sessionExpiryTime: 36000,
     type: 'credentials',
     users: [{
       username: 'admin',

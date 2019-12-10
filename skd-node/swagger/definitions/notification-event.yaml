@@ -5,6 +5,8 @@ required:
   - type
   - reason
   - controller
+  - source_type
+  - source
 properties:
   uuid:
     type: string
@@ -24,3 +26,10 @@ properties:
   controller:
     description: Event producer
     type: string
+  source_type:
+    description: Event source type
+    type: string
+    enum: [HARDWARE, NETWORK]
+  source:
+    type: string
+    description: Source id 
