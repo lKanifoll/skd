@@ -165,7 +165,7 @@ class AccessRequestCreator {
     const [from, to] = this.getAccessDirection(event)
     const accessRequest = {
       req_id: requestId,
-      timestamp: new Date().getTime(),
+      timestamp: Date.now(),
       reason: buttonEvent ? event.type : 'ACCESS REQUEST' ,
       type: 'REQUEST',
       user_uuid: user.uuid,

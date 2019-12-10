@@ -22,7 +22,7 @@ client.on('error', err => log.error(`MQTT error: ${err}`))
 client.on('connect', () => {
   log.info(`Successfully connected to mqtt server ${config.mqtt_server}`)
   client.subscribe(eventsTopic, err => {
-    if (err) { log.error(`Error subscribe to cmd topic ${cmdTopic}: ${err}`) }
+    if (err) { log.error(`Error subscribing to cmd topic ${cmdTopic}: ${err}`) }
   })
 })
 

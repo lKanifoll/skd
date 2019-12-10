@@ -44,7 +44,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
    */
   checkInSchedule(uuid) {
     const multi = this.mainDb_.multi()
-    const now = DateTime.local()
+    const now = DateTime.local().setZone(process.env.TZ)
     let dayType = '0'
     const intervals = {
       '0': [],
@@ -83,8 +83,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
         // Check now is in permitted interval
         for (let int of ints) {
-          const from = DateTime.fromFormat(int.from, 'h:ss')
-          const to = DateTime.fromFormat(int.to, 'h:ss')
+          const from = DateTime.fromFormat(int.from, 'h:ss').setZone(process.env.TZ)
+          const to = DateTime.fromFormat(int.to, 'h:ss').setZone(process.env.TZ)
           if (!to.isValid || !from.isValid) { continue }
 
           if (from <= now && now <= to) {

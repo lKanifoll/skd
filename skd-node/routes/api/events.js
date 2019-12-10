@@ -1,6 +1,7 @@
 const router = require('express').Router()
 const intel = require('intel')
 const validator = require('validator')
+const { DateTime } = require('luxon')
 
 /**
  * Get events by time interval
@@ -8,13 +9,11 @@ const validator = require('validator')
 router.get('/', (req, res) => {
   const log = intel.getLogger('REST.API.EVENTS.GET')
 
-  const from = new Date(req.query.from)
+  const from = DateTime.fromMillis(req.query.from).setZone(process.env.TZ)
   let to     = '+inf'
-  if (req.query.to) {
-    to = new Date(req.query.to).getTime()
-  }
-  log.debug(`Getting events from ${from.toLocaleString()} to ${to}`)
-  req.EventModel.findByTimeInterval(from.getTime(), to, req.query.page_size, req.query.cursor || '')
+  if (req.query.to !== undefined) { to = req.query.to }
+  log.debug(`Getting events from ${from.toFormat('dd.MM.yyyy HH:mm:ss')} to ${req.query.to ? DateTime.fromMillis(req.query.to).toFormat('dd.MM.yyyy HH:mm:ss') : to}`)
+  req.EventModel.findByTimeInterval(req.query.from, to, req.query.page_size, req.query.cursor || '')
     .then(search => {
       log.debug(`Sending ${search.events.length} events`)
       search.events = search.events.map(event => event.json())
@@ -38,14 +37,12 @@ router.get('/types', (req, res) => {
  */
 router.get('/count', (req, res) => {
   const log = intel.getLogger('REST.API.EVENTS.GET_COUNT')
-  const from = new Date(req.query.from)
+  const from = DateTime.fromMillis(req.query.from).setZone(process.env.TZ)
   let to     = '+inf'
-  if (req.query.to) {
-    to = new Date(req.query.to).getTime()
-  }
-  log.debug(`Getting events count from ${from.toLocaleString()} to ${to}`)
+  if (req.query.to !== undefined) { to = req.query.to }
+  log.debug(`Getting events count from ${from.toFormat('dd.MM.yyyy HH:mm:ss')} to ${req.query.to ? DateTime.fromMillis(req.query.to).toFormat('dd.MM.yyyy HH:mm:ss') : to}`)
 
-  req.EventModel.countByTimeInterval(from.getTime(), to)
+  req.EventModel.countByTimeInterval(req.query.from, to)
     .then(count => {
       log.debug(`Found ${count} ${req.EventModel.TYPE} events`)
       res.status(200).json({ count })
@@ -77,54 +74,6 @@ router.get('/:uuid', (req, res) => {
     .catch(err => {
       log.error(`Error searching for event ${req.params.uuid}: ${err.message}`)
       res.status(500).json({ success: false, message: err.message })
-    })
-})
-
-/**
- * Delete events in time interval
- */
-router.delete('/', (req, res) => {
-  const log = intel.getLogger('REST.API.EVENTS.DELETE')
-
-  const from = new Date(req.query.from)
-  let to     = new Date()
-  if (req.query.to) {
-    to = new Date(req.query.to)
-  }
-  log.debug(`Deleting events from ${from.toLocaleString()} to ${to.toLocaleString()}`)
-  req.EventModel.deleteByTimeInterval(from.getTime(), to.getTime())
-    .then(number => {
-      log.info(`Successfully deleted ${number} events`)
-      res.status(200).json({ success: true, message: 'OK' })
-    })
-    .catch(err => {
-      log.error(`Error deleting events from ${from.toLocaleString()} to ${to.toLocaleString()}: ${err.message}`)
-      res.status(500).json({ success: false, message: err.message })
-    })
-})
-
-/**
- * Delete event by UUID
- */
-router.delete('/:uuid', (req, res) => {
-  const log = intel.getLogger(`REST.API.EVENTS.DELETE.${req.params.uuid}`)
-
-  log.debug(`Deleting event ${req.params.uuid}`)
-  req.EventModel.findById(req.params.uuid)
-    .then(event => {
-      if (event) {
-        return event.delete().then(() => {
-          log.debug(`Event ${req.params.uuid} successfully deleted`)
-          res.status(200).json({ success: true, message: 'OK' })
-        })
-      } else {
-        res.status(404).json({ success: false, message: `Audit event ${req.params.uuid} does not exist` })
-      }
-    })
-    .catch(err => {
-      const status = err.status ? err.status : 500
-      log.error(`Error deleting event ${req.params.uuid}: ${err.message}`)
-      res.status(status).json({ success: false, message: err.message })
     })
 })
 

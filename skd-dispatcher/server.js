@@ -4,6 +4,10 @@ const mqtt = require('mqtt')
 const config = require('config')
 const intel = require('intel')
 const path = require('path')
+const { DateTime } = require('luxon')
+
+// Set current time zone
+process.env.TZ = DateTime.local().zoneName
 
 const AuditEventsHandler = require(path.join(__dirname, './handlers/audit-events-handler'))
 const AccessEventsHandler = require(path.join(__dirname, './handlers/access-events-handler'))

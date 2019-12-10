@@ -17,7 +17,7 @@ router.get('/', async (_req, res) => {
     const ret = {
       serial: config.serial,
       current_time: Date.now(),
-      current_date_time_string: DateTime.local().toFormat('dd.MM.yyyy HH:mm:ss'),
+      current_date_time_string: DateTime.local().setZone(process.env.TZ).toFormat('dd.MM.yyyy HH:mm:ss'),
       memory_usage: 0,
       memory_total: 0,
       cpu_load: 0,

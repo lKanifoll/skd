@@ -131,58 +131,6 @@ describe('access_events', () => {
     })
   })
 
-  it('should delete access event by UUID on /api/v1/access_events/<UUID> DELETE', done => {
-    chai.request(server).delete(`/api/v1/access_events/${testEvent3.uuid}`).end((err, res) => {
-      should.not.exist(err)
-      should.exist(res)
-      res.should.have.status(200)
-      res.should.json
-      res.body.should.be.a('object')
-      res.body.should.have.property('success')
-      res.body.success.should.equal(true)
-      done()
-    })
-  })
-
-  it('should return not found error on /api/v1/access_events/<deleted_event_UUID> GET', done => {
-    chai.request(server).get(`/api/v1/access_events/${testEvent3.uuid}`).end((err, res) => {
-      should.not.exist(err)
-      should.exist(res)
-      res.should.have.status(404)
-      res.should.json
-      res.body.should.be.a('object')
-      res.body.should.have.property('success')
-      res.body.success.should.equal(false)
-      done()
-    })
-  })
-
-  it('should delete access events in time interval on /api/v1/access_events?from=<unix_time>$to=<unix_time> DELETE' , done => {
-    chai.request(server).delete(`/api/v1/access_events?from=1547561500000&to=1547561823000`).end((err, res) => {
-      should.not.exist(err)
-      should.exist(res)
-      res.should.have.status(200)
-      res.should.json
-      res.body.should.be.a('object')
-      res.body.should.have.property('success')
-      res.body.success.should.equal(true)
-      done()
-    })
-  })
-
-  it('should get zero number of access events in time interval on /api/v1/access_events?from=<unix_time>&to=<unix_time>&page_size=100 GET', done => {
-    chai.request(server).get(`/api/v1/access_events?from=1547561500000&to=1547561823000&page_size=100`).end((err, res) => {
-      should.not.exist(err)
-      should.exist(res)
-      res.should.have.status(200)
-      res.should.json
-      res.body.should.be.a('object')
-      res.body.should.have.property('events')
-      res.body.events.length.should.equal(0)
-      done()
-    })
-  })
-
   after(done => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis after testing: ${err}`) }

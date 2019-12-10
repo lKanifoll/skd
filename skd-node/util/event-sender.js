@@ -77,7 +77,7 @@ class EventSender {
    * @param  {EventSender.EventParameters} params - event parameters
    */
   static sendEvent(params) {
-    params.timestamp = Math.round(new Date().getTime())
+    params.timestamp = Math.round(Date.now())
     switch(params.reason) {
       case EVENT_TYPE_CREATE:
       case EVENT_TYPE_DELETE:

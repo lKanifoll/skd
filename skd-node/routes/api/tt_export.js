@@ -132,7 +132,7 @@ router.get('/:uuid', async (req, res) => {
 
   try {
     const config = await TtExportConfigModel.findById(uuid)
-    const now = DateTime.local()
+    const now = DateTime.local().setZone(process.env.TZ)
     let start = now.startOf('day'), end = now.endOf('day')
     switch (config.period) {
       case 'prev_day':
