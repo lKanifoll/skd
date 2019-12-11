@@ -320,12 +320,14 @@ protected:
     {
       OsdpDeviceStatus.PollStatus[address] = false;
       OsdpDeviceStatus.GoodIncomingPacket[address] = false;
+      LinkStatus.Initialized[address] = false;
       return;
     }
     for (int i = 0; i < OsdpDeviceStatus.MaxAddr; i++)
     {
       OsdpDeviceStatus.PollStatus[i] = false;
       OsdpDeviceStatus.GoodIncomingPacket[i] = false;
+      LinkStatus.Initialized[i] = false;
     }
   }
   struct
@@ -368,7 +370,7 @@ protected:
     if (packet)
     {
       LinkStatus.ErrCnt[addr] = 0;
-      if (lastFailState)
+      if (lastFailState || !LinkStatus.Initialized[addr])
       {
         Message(ml::info, "Device %d is online\n", addr);
         SendLinkStatusNotification(addr);
@@ -379,6 +381,8 @@ protected:
         OsdpDeviceStatus.GoodIncomingPacket[addr] = true;
       }
     }
+
+    LinkStatus.Initialized[addr] = true;
   }
   void SendLinkStatusNotification(int address = -1 /*-1 all devices*/)
   {
@@ -416,6 +420,7 @@ protected:
     const int MaxAddr = 0x7F;
     const int MaxErr = RootEntry::Instance()->Settings().NumberOfLinkErrors;
     int ErrCnt[0x7F /*MaxAddr*/] = {};
+    bool Initialized[0x7F /*MaxAddr*/] = {};
   } LinkStatus;
 
   std::string CheckMkdUpdateFile(const std::string& filename)
