@@ -7,11 +7,20 @@
 import m from 'mithril'
 import EventModel from './event'
 
+/**
+ * @class NotificationEventModel implementes notification event
+ * @extends EventModel
+ * @alias NotificationEventModel
+ */
 class NotificationEventModel extends EventModel {
 
   /** @type {string} */
   static get TYPE() { return 'notification' }
 
+  /**
+   * Create new NotificationEventModel instance
+   * @param {NotificationEventModel.Parameters} data - notification event data
+   */
   constructor(data) {
     super(data)
     this.humanType_ = this.data_.reason
@@ -23,6 +32,8 @@ class NotificationEventModel extends EventModel {
 
     switch (this.source_type) {
       case 'HARDWARE': this.author_ = `Устройство ${this.source}`; break
+      case 'NETWORK':
+      case 'SERVICE': this.author_ = this.source; break
       default: this.author_ = m('a', { href: '/skd/cluster', oncreate: m.route.link }, `Контроллер ${this.data_.controller}`)
     }
   }

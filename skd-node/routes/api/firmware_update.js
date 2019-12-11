@@ -5,6 +5,7 @@ const path = require('path')
 const mqtt = require('mqtt')
 const config = require('config')
 const Busboy = require('busboy')
+const Notifier = require(path.join(__dirname, '../../util/notifier'))
 
 const FILE_DOWNLOAD_TIMEOUT = 60000
 
@@ -30,6 +31,10 @@ client.on('message', (_topic, message) => {
   try {
     const event = JSON.parse(message)
     if (event.type === 'STATUS') {
+      if (status !== event.status && event.status === 'STOPPED' && !info.error_status) {
+        Notifier.notify(Notifier.INFO, 'Прошивка контроллера успешно обновлена', Notifier.SERVICE, 'REST API сервис')
+      }
+
       status = event.status
       info.progress = event.progress
       info.stage = event.stage
@@ -49,6 +54,7 @@ function onDownloadError(res, message, status = 500) {
   downloadingFile = false
   info.stage = 'Заргузка файла обновления'
   info.error_status = 'Не удалось загрузить файл обновления'
+  Notifier.notify(Notifier.ALERT, info.error_status, Notifier.SERVICE, 'REST API сервис', Notifier.ERR_FIRMWARE_UPDATE)
 }
 
 /**
@@ -74,6 +80,7 @@ router.post('/', (req, res) => {
     res.status(409).json({ success: false, message: 'Firmware update already started' })
     return
   } else {
+    Notifier.notify(Notifier.INFO, 'Начато обновления прошивки контроллера', Notifier.SERVICE, 'REST API сервис')
     status = 'STARTED'
     info.progress = 0; info.stage = 0; delete info.error_status
     downloadingFile = true

@@ -67,7 +67,7 @@ class DataSyncMaster {
     }
 
     log.info(`Starting syncing with ${serial}`)
-    Notifier.notify(Notifier.INFO, `Начата синхрнизация с контроллера ${config.serial} на ${serial}`, 'Ведущий синхнронзации')
+    Notifier.notify(Notifier.INFO, `Начата синхрнизация с контроллера ${config.serial} на ${serial}`, Notifier.SRC_NETWORK, 'Ведущий синхнронзации')
 
     this.cmdTopic_ = cmdTopic + '/' + serial
     this.stage_ = 'HAND_SHAKE'
@@ -117,6 +117,9 @@ class DataSyncMaster {
     }
     if (this.stage_ !== 'STOPPED' && !this.lastError_) {
       this.lastError_ = 'Синхронизация принудительно остановлена пользователем'
+      Notifier.notify(Notifier.ALERT, this.lastError_, Notifier.SRC_NETWORK, 'Ведущий синхрнизации', Notifier.ERR_SYNC_MASTER_STOPPED)
+    } else if (this.lastError_) {
+      Notifier.notify(Notifier.ALERT, `Ошибка синхрнизации: ${this.lastError_}`, Notifier.SRC_NETWORK, 'Ведущий синхрнизации', Notifier.ERR_SYNC_MASTER)
     }
 
     clearTimeout(this.timer_)
@@ -348,11 +351,13 @@ class DataSyncMaster {
       case 'SYNC_END':
         clearTimeout(this.timer_)
         this.timer_ = null
+        Notifier.notify(Notifier.INFO, `Контроллер ${this.slaveSerial_} успешно синхронизован с ${config.serial}`, Notifier.SRC_NETWORK, 'Ведущий синхнронзации')
         log.info('Syncing completed')
         this.onSyncEnd()
         break
       case 'STOPPED':
         this.lastError_ = 'Синхронизация принудительно остановлена'
+        Notifier.notify(Notifier.ALERT, 'Синхронизация ведомого принудительно остановлена пользователем', Notifier.SRC_NETWORK, 'Ведущий синхрнизации', Notifier.ERR_SYNC_SLAVE_STOPPED)
         log.error(`Sync stopped on slave side`)
         this.stop()
         break

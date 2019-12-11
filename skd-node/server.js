@@ -90,6 +90,7 @@ const vpn = require(path.join(__dirname, 'routes/api/vpn'))
 const osdp = require(path.join(__dirname, 'routes/api/osdp'))
 const serial = require(path.join(__dirname, 'routes/api/serial'))
 const tt_export = require(path.join(__dirname, 'routes/api/tt_export'))
+const error_codes = require(path.join(__dirname, 'routes/api/error_codes'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -192,6 +193,7 @@ async function startServer() {
     app.use('/api/v1/access_profiles', AuthCheck.manager_check, access_profiles)
     app.use('/api/v1/audit_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
     app.use('/api/v1/access_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
+    app.use('/api/v1/notification_events/error_codes', AuthCheck.user_check, error_codes)
     app.use('/api/v1/notification_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = NotificationEventModel; next() }, events)
     app.use('/api/v1/schedules', AuthCheck.manager_check, schedules)
     app.use('/api/v1/info', AuthCheck.user_check, info)
@@ -257,7 +259,7 @@ async function startServer() {
       sseEmitter.inject(srv)
 
       // Notify about server start
-      Notifier.notify(Notifier.INFO, 'REST API сервер запущен', 'REST API сервер')
+      Notifier.notify(Notifier.INFO, 'REST API сервер запущен', Notifier.SRC_SERVICE, 'REST API сервер')
 
       let url = `https://localhost:${config.port}/api-docs`
       if (!config.https) {

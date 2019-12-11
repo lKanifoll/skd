@@ -30,6 +30,8 @@ module.exports = function(RED) {
         source_type: 'HARDWARE',
         source: event.source || ''
       }
+
+      if (event.error_code) { data.error_code = event.error_code }
       client.publish(topic, JSON.stringify(data), { qos: 2 })
     })
 
