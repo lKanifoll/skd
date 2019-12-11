@@ -74,7 +74,7 @@ export default class Navigation {
     }
 
     return m('nav.navbar.navbar-expand-lg.navbar-dark.bg-dark', [
-      m('a.navbar-brand', { href: '/', oncreate: m.route.link }, 'STRAZH'),
+      m('a.navbar-brand', { href: '/', oncreate: m.route.link }, m('img', { src: '/brand-icon.svg', style: { width: 'auto', height: '40px' } })),
       m('button.navbar-toggler', { type: 'button', 'data-toggle': 'collapse', 'data-target':'#navbarContent' }, [
         m('span.navbar-toggler-icon')
       ]),
