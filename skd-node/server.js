@@ -19,7 +19,7 @@ const ExtractJwt = require('passport-jwt').ExtractJwt
 const { DateTime } = require('luxon')
 
 // Setup timezone
-process.env.TZ = DateTime.local().zoneName
+process.env.TZ_OFFSET = DateTime.local().offset
 
 require('events').EventEmitter.defaultMaxListeners = 50
 

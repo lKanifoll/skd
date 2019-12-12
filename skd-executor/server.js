@@ -9,6 +9,8 @@ const RED = require('node-red')
 const intel = require('intel')
 const getopt = require('node-getopt')
 const fs = require('fs')
+
+process.env.TZ_OFFSET = DateTime.local().offset
 const TzHandler = require(path.join(__dirname, './util/tz-handler'))
 
 const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))

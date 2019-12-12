@@ -25,7 +25,7 @@ class TzHandler {
     this.client_ = mqttClient
     this.log_ = intel.getLogger('DISPATCHER.TZ_HANDLER')
     this.reqId_ = ''
-    this.tz_ = ''
+    this.offset_ = process.env.TZ_OFFSET
   }
 
   /**
@@ -40,14 +40,14 @@ class TzHandler {
     if ('success' in event) {
       // Response
       if (event.success && this.reqId_ === event.req_id) {
-        process.env.TZ = this.tz_
+        process.env.TZ_OFFSET = this.offset_
         this.log_.debug(`Setting timezone "${this.tz}"`)
       }
     } else {
       // Request
       this.log_.debug(`Got timezone "${event.timezone}" setting request ${event.req_id}`)
       this.reqId_ = event.req_id
-      this.tz_ = event.timezone
+      this.offset_ = DateTime.local().setZone(event.timezone).offset
     }
   }
 }

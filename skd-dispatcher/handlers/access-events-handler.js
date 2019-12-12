@@ -2,7 +2,7 @@ const path = require('path')
 const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
-const DateTime = require('luxon').DateTime
+const { DateTime, FixedOffsetZone } = require('luxon')
 const EventsHandlerImpl = require(path.join(__dirname, './events-handler-impl'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
@@ -44,7 +44,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
    */
   checkInSchedule(uuid) {
     const multi = this.mainDb_.multi()
-    const now = DateTime.local().setZone(process.env.TZ)
+    const now = DateTime.local().setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET))
     let dayType = '0'
     const intervals = {
       '0': [],
@@ -83,8 +83,9 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
         // Check now is in permitted interval
         for (let int of ints) {
-          const from = DateTime.fromFormat(int.from, 'h:ss').setZone(process.env.TZ)
-          const to = DateTime.fromFormat(int.to, 'h:ss').setZone(process.env.TZ)
+          const zone = FixedOffsetZone.instance(process.env.TZ_OFFSET)
+          const from = DateTime.fromFormat(int.from, 'h:ss').setZone(zone)
+          const to = DateTime.fromFormat(int.to, 'h:ss').setZone(zone)
           if (!to.isValid || !from.isValid) { continue }
 
           if (from <= now && now <= to) {

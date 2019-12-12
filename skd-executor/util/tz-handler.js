@@ -24,7 +24,7 @@ class TzHandler {
   constructor() {
     this.log_ = intel.getLogger('EXECUTOR.TZ_HANDLER')
     this.reqId_ = ''
-    this.tz_ = ''
+    this.offset_ = process.env.TZ_OFFSET
     this.client_ = null
   }
 
@@ -63,13 +63,13 @@ class TzHandler {
       // Response
       if (event.success && this.reqId_ === event.req_id) {
         this.log_.debug(`Setting timezone to "${this.tz}"`)
-        process.env.TZ = this.tz_
+        process.env.TZ_OFFSET = this.offset_
       }
     } else {
       // Request
       this.log_.debug(`Got timezone "${event.timezone}" setting request ${event.req_id}`)
       this.reqId_ = event.req_id
-      this.tz_ = event.timezone
+      this.offset_ = DateTime.local().setZone(event.timezone).offset
     }
   }
 }

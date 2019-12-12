@@ -7,7 +7,7 @@ const path = require('path')
 const { DateTime } = require('luxon')
 
 // Set current time zone
-process.env.TZ = DateTime.local().zoneName
+process.env.TZ_OFFSET = DateTime.local().offset
 
 const AuditEventsHandler = require(path.join(__dirname, './handlers/audit-events-handler'))
 const AccessEventsHandler = require(path.join(__dirname, './handlers/access-events-handler'))

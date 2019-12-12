@@ -1,7 +1,7 @@
 const router = require('express').Router()
 const intel = require('intel')
 const validator = require('validator')
-const { DateTime } = require('luxon')
+const { DateTime, FixedOffsetZone } = require('luxon')
 
 /**
  * Get events by time interval
@@ -9,10 +9,11 @@ const { DateTime } = require('luxon')
 router.get('/', (req, res) => {
   const log = intel.getLogger('REST.API.EVENTS.GET')
 
-  const from = DateTime.fromMillis(req.query.from).setZone(process.env.TZ)
+  const zone = FixedOffsetZone.instance(process.env.TZ_OFFSET)
+  const from = DateTime.fromMillis(req.query.from).setZone(zone)
   let to     = '+inf'
   if (req.query.to !== undefined) { to = req.query.to }
-  log.debug(`Getting events from ${from.toFormat('dd.MM.yyyy HH:mm:ss')} to ${req.query.to ? DateTime.fromMillis(req.query.to).toFormat('dd.MM.yyyy HH:mm:ss') : to}`)
+  log.debug(`Getting events from ${from.toFormat('dd.MM.yyyy HH:mm:ss')} to ${req.query.to ? DateTime.fromMillis(req.query.to).setZone(zone).toFormat('dd.MM.yyyy HH:mm:ss') : to}`)
   req.EventModel.findByTimeInterval(req.query.from, to, req.query.page_size, req.query.cursor || '')
     .then(search => {
       log.debug(`Sending ${search.events.length} events`)
@@ -37,10 +38,12 @@ router.get('/types', (req, res) => {
  */
 router.get('/count', (req, res) => {
   const log = intel.getLogger('REST.API.EVENTS.GET_COUNT')
-  const from = DateTime.fromMillis(req.query.from).setZone(process.env.TZ)
+
+  const zone = FixedOffsetZone.instance(process.env.TZ_OFFSET)
+  const from = DateTime.fromMillis(req.query.from).setZone(zone)
   let to     = '+inf'
   if (req.query.to !== undefined) { to = req.query.to }
-  log.debug(`Getting events count from ${from.toFormat('dd.MM.yyyy HH:mm:ss')} to ${req.query.to ? DateTime.fromMillis(req.query.to).toFormat('dd.MM.yyyy HH:mm:ss') : to}`)
+  log.debug(`Getting events count from ${from.toFormat('dd.MM.yyyy HH:mm:ss')} to ${req.query.to ? DateTime.fromMillis(req.query.to).setZone(zone).toFormat('dd.MM.yyyy HH:mm:ss') : to}`)
 
   req.EventModel.countByTimeInterval(req.query.from, to)
     .then(count => {

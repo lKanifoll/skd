@@ -142,6 +142,8 @@ class EventModel {
   get date_string() { return this.dateString_ }
   /** @type {Date} */
   get date_time() { return this.dateTime_ }
+  /** @type {string} */
+  get reason() { return this.data_.reason}
 
   json() { return this.data_ }
 }
