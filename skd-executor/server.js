@@ -9,6 +9,7 @@ const RED = require('node-red')
 const intel = require('intel')
 const getopt = require('node-getopt')
 const fs = require('fs')
+const { DateTime } = require('luxon')
 
 process.env.TZ_OFFSET = DateTime.local().offset
 const TzHandler = require(path.join(__dirname, './util/tz-handler'))
