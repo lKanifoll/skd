@@ -1,24 +1,85 @@
+/**
+ * User notification model
+ * @module nosql/user-notification
+ * @see UserNotificationModel
+ * @see NotificationEventModel
+ */
+
 const redis = require('redis')
 const intel = require('intel')
 const config = require('config')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
-const LuaLoader = require(path.join(__dirname, '../../util/lua-loader'))
+const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
-const log = ingel.getLogger('REST.MODEL.USER_NOTIFICATION')
+const log = intel.getLogger('REST.MODEL.USER_NOTIFICATION')
 const db = redis.createClient(config.redis_main)
 db.on('error', err => log.error(`Redis error: ${err}`))
 
 process.on('SkdClose', () => db.quit())
 
+/**
+ * @class UserNotifcationModel represents user notification
+ * @alias UserNotificationModel
+ */
 class UserNotificationModel {
-  static readAll() {
 
+  /**
+   * @typedef UserNotificationModel.NotificationType
+   * @type {string} - one of INFO, WARN, ALERT
+   */
+
+  /**
+   * @typedef UserNotifcationModel.UserNotificationParams
+   * @type {object}
+   * @property  {string} uuid                                                           - Notification uuid
+   * @property  {UserNotificationModel.NotificationType} signal_up_notification_type    - type of notification generated on input subdevice signal up
+   * @property  {UserNotificationModel.NotificationType} signal_down_notification_type  - type of notification generated on input subdevice signal down
+   * @property  {number} error_code                                                     - generated notification event error code
+   * @property  {string} reason                                                         - generated notification event reason
+   * @property  {string} signal_input_device                                            - input subdevice to listen to in format: <device_uuid>:<subdevice_address>
+   */
+
+  /**
+   * Audit object type
+   * @type {string}
+   * @readonly
+   */
+  static get TYPE() { return 'notification_event/user_defined' }
+
+  /**
+   * Model list key in db
+   * @type {string}
+   */
+  static get LIST_KEY() { return 'user_notifications_all' }
+
+  /**
+   * Get all user notifications UUIDs
+   * @return {Promise<string[]>} - user notifications UUIDs list
+   */
+  static readAllIds() {
+    return Util.readModelList(db, this.LIST_KEY)
   }
 
+  /**
+   * Read all user notifications from redis
+   * @return {Promise<UserNotificationModel[]>} promise with array of model instances or error
+   */
+  static async readAll() {
+    return await Util.listModels(db, this.LIST_KEY, `user_notification:`, UserNotificationModel, 'user notification')
+  }
+
+  /**
+   * Create new instace of UserNotificationModel
+   * @param {UserNotificationModel.UserNotificationParameters} data - raw use notification data
+   */
   constructor(data) {
     this.data_ = data
+    if (data.error_code) { this.data_.error_code = parseInt(data.error_code, 10) }
   }
+
+  /** @type {string} */
+  get uuid() { return this.data_.uuid }
 
   /**
    * Create new user defined notification in db. If notification already exists, returns 409 error
@@ -31,7 +92,7 @@ class UserNotificationModel {
         const dataStr = JSON.stringify(this.data_)
         db.evalsha(sha, 1, this.uuid, dataStr, (err, res) => {
           if (err) { reject(new Error(`Error creating user defined notification ${this.uuid}: ${err}`)); return }
-          if (!res) { reject(new RequestError(409, `Schedule ${this.uuid} already exists`)); return }
+          if (!res) { reject(new RequestError(409, `User notofication ${this.uuid} already exists`)); return }
 
           replicator.replicate('user-notification/create.lua', [this.uuid], [dataStr])
             .catch(err => log.error(`Error replicating 'user-notification/create.lua': ${err.message}`))
@@ -43,8 +104,28 @@ class UserNotificationModel {
     })
   }
 
+  /**
+   * Remove user notification data from data base
+   * @return {Promise} empty promise or error
+   */
   delete() {
-    
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('user-notification/delete.lua')
+      if (sha) {
+        db.evalsha(sha, 1, this.uuid, (err, res) => {
+          if (err) { reject(new Error(`Error deleting user notification ${this.uuid}: ${err}`)); return }
+          if (res) {
+            replicator.replicate('user-notification/delete.lua', [this.uuid], [])
+              .catch(err => log.error(`Error replicating ${this.uuid} with 'user-notification/delete.lua': ${err.message}`))
+            resolve()
+          } else {
+            reject(new RequestError(404, `Access profile ${this.uuid} does not exist exists`))
+          }
+        })
+      } else {
+        reject(new Error(`'user-notification/delete.lua' sha1 was not found`))
+      }
+    })
   }
 
   /**
@@ -52,7 +133,8 @@ class UserNotificationModel {
    * @return {object} notification as JSON
    */
   json() {
-    return this.data_
+    const ret = { ...this.data_ }
+    delete ret.rev_id
   }
 }
 
