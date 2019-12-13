@@ -66,6 +66,10 @@
   $ref: './access_events-uuid.yaml'
 /notification_events/:
   $ref: './notification_events.yaml'
+/notification_events/user_defined_notifications/{uuid}:
+  $ref: './notification_events-user_notifications-uuid.yaml'
+/notification_events/user_defined_notifications/:
+  $ref: './notification_events-user_notifications.yaml'
 /notification_events/count:
   $ref: './events_count.yaml'
 /notification_events/types:

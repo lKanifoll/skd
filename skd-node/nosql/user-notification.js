@@ -11,6 +11,7 @@ const config = require('config')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.USER_NOTIFICATION')
 const db = redis.createClient(config.redis_main)
@@ -70,6 +71,15 @@ class UserNotificationModel {
   }
 
   /**
+   * Find user notification by it's UUID
+   * @param  {string} uuid
+   * @returns {Promise<UserNotificationModel|null>} promise with instance of UserNotificationModel or error
+   */
+  static findById(uuid) {
+    return Util.readModel(db, `user_notification:${uuid}`, UserNotificationModel, 'user notification')
+  }
+
+  /**
    * Create new instace of UserNotificationModel
    * @param {UserNotificationModel.UserNotificationParameters} data - raw use notification data
    */
@@ -104,6 +114,10 @@ class UserNotificationModel {
     })
   }
 
+  update() {
+
+  }
+
   /**
    * Remove user notification data from data base
    * @return {Promise} empty promise or error
@@ -135,6 +149,7 @@ class UserNotificationModel {
   json() {
     const ret = { ...this.data_ }
     delete ret.rev_id
+    return ret
   }
 }
 

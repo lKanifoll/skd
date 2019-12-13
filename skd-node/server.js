@@ -194,7 +194,7 @@ async function startServer() {
     app.use('/api/v1/access_profiles', AuthCheck.manager_check, access_profiles)
     app.use('/api/v1/audit_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
     app.use('/api/v1/access_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
-    app.use('/api/v1/user_defined_notifications', AuthCheck.admin_check, user_defined_notifications)
+    app.use('/api/v1/notification_events/user_defined_notifications', AuthCheck.admin_check, user_defined_notifications)
     app.use('/api/v1/notification_events/error_codes', AuthCheck.user_check, error_codes)
     app.use('/api/v1/notification_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = NotificationEventModel; next() }, events)
     app.use('/api/v1/schedules', AuthCheck.manager_check, schedules)

@@ -41,15 +41,55 @@ describe('user_notifications', () => {
     })
   })
 
-  it('should add new user_notification on /api/v1/notification_events/user_defined_notifications POST', done => {
+  it('should add new user notification on /api/v1/notification_events/user_defined_notifications POST', done => {
     chai.request(server).post('/api/v1/notification_events/user_defined_notifications/').send(testNotification).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(201)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get all user notifications on /api/v1/notification_events/user_defined_notifications GET', done => {
+    chai.request(server).get('/api/v1/notification_events/user_defined_notifications/').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.be.a('object')
+      res.body[0].should.deep.equal(testNotification)
+      done()
+    })
+  })
+
+  it('should delete user notification on /api/v1/notification_events/user_defined_notifications/<UUID> DELETE', done => {
+    chai.request(server).delete('/api/v1/notification_events/user_defined_notifications/' + testNotification.uuid).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
       res.should.json
       res.body.should.be.a('object')
-      res.body.should.have.propery('success')
-      res.body.success.should.equeal(true)
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should not find user notification on deleted /api/v1/notification_events/user_defined_notifications/<UUID> GET', done => {
+    chai.request(server).get('/api/v1/notification_events/user_defined_notifications/' + testNotification.uuid).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(404)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(false)
       done()
     })
   })
