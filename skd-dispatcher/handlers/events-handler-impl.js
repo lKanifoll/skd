@@ -28,15 +28,16 @@ class EventsHandlerImpl extends EventsHandler {
 
     this.journalDb_.on('error', err => { log.error(`Journal db error: ${err}`) })
 
-    replicator.on(this.TYPE + 'Event', event => this.onReplica(event))
+    replicator.on(this.TYPE + 'Event', cmd => this.onReplica(cmd))
   }
 
   /**
    * Handle event replication
    * @param  {object} event - event data
    */
-  onReplica(event) {
-    this.recordEvent(event, event.type !== 'REQUEST', true)
+  async onReplica(cmd) {
+    const success = await this.recordEvent(cmd.event, cmd.event.type !== 'REQUEST', true)
+    if (success) { replicator.sendReplicaReply(cmd) }
   }
 
   /**
@@ -53,19 +54,21 @@ class EventsHandlerImpl extends EventsHandler {
       replicator.replicate(type, event).catch(err => this.log_.error(`Error replicating ${type} event: ${err.message}`))
     }
 
-    await new Promise(resolve => {
+    const success = await new Promise(resolve => {
       const sha = LuaLoader.getScriptSha('event-create.lua')
       if (sha) {
         this.journalDb_.evalsha(sha, 1, event.uuid, type, JSON.stringify(event), replaceExisting ? 'r': '', (err, res) => {
-          if (err) { this.log_.error(`Error creating ${type} event ${event.uuid} (${JSON.stringify(event)}): ${err}`); return }
-          if (!res) { this.log_.warn(`${type} event ${event.uuid} already exists`); return }
-          resolve()
+          if (err) { this.log_.error(`Error creating ${type} event ${event.uuid} (${JSON.stringify(event)}): ${err}`); return resolve(false) }
+          if (!res) { this.log_.warn(`${type} event ${event.uuid} already exists`) }
+          resolve(true)
         })
       } else {
         this.log_.error(`'event-create.lua' sha1 was not found`)
-        resolve()
+        resolve(false)
       }
     })
+
+    return success
   }
 
   /**

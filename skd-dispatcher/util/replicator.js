@@ -184,7 +184,7 @@ class Replicator extends EventEmitter {
   onReplica(cmd) {
     if (cmd.controller === config.serial) { return }
 
-    log.verbose(`Got ${cmd.event_type} event replication command "${cmd.event.uuid}" at ${Date.now()}`)
+    log.verbose(`Got ${cmd.event_type} event replication command "${cmd.event.uuid}" from ${cmd.controller} at ${Date.now()}`)
 
     if (!validateVpnList(cmd.vpn_members)) {
       log.warn(`Got replication command from ${cmd.controller} with VPN members list mismatch:
@@ -192,13 +192,17 @@ class Replicator extends EventEmitter {
       return
     }
 
-    this.emit(cmd.event_type + 'Event', cmd.event)
+    this.emit(cmd.event_type + 'Event', cmd)
+  }
+
+  sendReplicaReply(cmd) {
     const reply = {
       req_id: cmd.req_id,
       controller: config.serial,
       destination: cmd.controller,
       timestamp: Date.now()
     }
+
     this.client_.publish(resTopic, JSON.stringify(reply), { qos: 2 })
   }
 
