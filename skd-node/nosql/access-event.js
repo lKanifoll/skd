@@ -5,7 +5,7 @@
  */
 
 const path = require('path')
-const EventModel = require(path.join(__dirname, './event.js'))
+const EventModel = require(path.join(__dirname, './event'))
 
 /**
  * @class AccessEventModel represents access event model

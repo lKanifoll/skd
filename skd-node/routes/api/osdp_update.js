@@ -3,6 +3,8 @@ const intel = require('intel')
 const mqtt = require('mqtt')
 const config = require('config')
 const multer = require('multer')
+const path = require('path')
+const Notifier = require(path.join(__dirname, '../../util/notifier'))
 
 const log = intel.getLogger('REST.API.OSDP_UPDATE')
 const client = mqtt.connect(config.mqtt_server)
@@ -49,6 +51,7 @@ client.on('message', (_topic, message) => {
 
         if (event.status === 'STOPPED') {
           if (!Object.keys(devicesStats).some(address => devicesStats[address].status === 'STARTED')) {
+            Notifier.notify(Notifier.INFO, `Обновление OSDP устройств завершено`, Notifier.SERVICE, 'REST API сервис')
             log.debug(`OSDP update stopped`)
             status = 'STOPPED'
           }
@@ -112,6 +115,7 @@ router.post('/', upload.single('update_file'), (req, res) => {
 
   log.info(`Starting OSDP devices "${req.body.devices}" update`)
   status = 'STARTED'
+  Notifier.notify(Notifier.INFO, `Начато обновление OSDP устройств: ${req.body.devices}`, Notifier.SERVICE, 'REST API сервис')
 
   devices.forEach(address => {
     const stat = devicesStats[address]

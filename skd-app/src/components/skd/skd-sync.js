@@ -84,7 +84,7 @@ export default class SystemSync {
       if (this.lastSlaveTs_) {
         return m('span.text-success.font-weight-bold', 'Синхронизация успешно завершена c ' + this.syncMaster_ + this.lastSlaveTs_)
       }
-      return 'Синхронизация не запущена'
+      return ''
     }
 
     return m('span.text-primary.font-weight-bold', 'Синхронизация: стадия ' + this.slaveStage_)

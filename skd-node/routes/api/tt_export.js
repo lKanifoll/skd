@@ -4,7 +4,7 @@ const path = require('path')
 const validator = require('validator')
 const TtExportConfigModel = require(path.join(__dirname, '../../nosql/tt-export-config'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
-const { DateTime } = require('luxon')
+const { DateTime, FixedOffsetZone } = require('luxon')
 const AccessEventModel = require(path.join(__dirname, '../../nosql/access-event'))
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
 const TimeTracker = require(path.join(__dirname, '../../util/time-tracker'))
@@ -132,7 +132,7 @@ router.get('/:uuid', async (req, res) => {
 
   try {
     const config = await TtExportConfigModel.findById(uuid)
-    const now = DateTime.local()
+    const now = DateTime.local().setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET))
     let start = now.startOf('day'), end = now.endOf('day')
     switch (config.period) {
       case 'prev_day':

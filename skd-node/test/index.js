@@ -11,6 +11,7 @@ const tests = {
   schedules: () => { require(path.join(__dirname, './schedules')) },
   audit_events: () => { require(path.join(__dirname, './audit_events')) },
   access_events: () => { require(path.join(__dirname, './access_events')) },
+  notification_events: () => { require(path.join(__dirname, './notification_events')) },
   directories: () => { require(path.join(__dirname, './directories')) },
   staff_properties: () => { require(path.join(__dirname, './staff_properties')) },
   images: () => { require(path.join(__dirname, './images')) },
@@ -20,7 +21,8 @@ const tests = {
   auth_users: () => { require(path.join(__dirname, './auth_users')) },
   certificate: () => { require(path.join(__dirname, './certificate')) },
   osdp: () => { require(path.join(__dirname, './osdp')) },
-  apb_export: () => { require(path.join(__dirname, './tt_export')) }
+  apb_export: () => { require(path.join(__dirname, './tt_export')) },
+  user_notifications: () => { require(path.join(__dirname, './user_notifications')) }
 }
 
 let server = null

@@ -1,0 +1,28 @@
+type: object
+required:
+  - uuid
+  - signal_up_notification_type
+  - signal_down_notification_type
+  - reason
+  - signal_input_device
+properties:
+  uuid:
+    type: string
+    minLength: 36
+    maxLength: 36
+  signal_up_notification_type:
+    type: string
+    enum: [INFO, WARN, ALERT]
+    description: Indicates which notification event type will be generated on input device signal goes up
+  signal_down_notification_type:
+    type: string
+    enum: [INFO, WARN, ALERT]
+    description: Indicates which notification event type will be generated on input device signal goes down
+  reason:
+    type: string
+    minLength: 1
+    description: Event description
+  signal_input_device:
+    type: string
+    minLength: 39
+    description: 'Subdevice of type "input" that will trigger events generation'

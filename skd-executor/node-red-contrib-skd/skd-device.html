@@ -1,0 +1,23 @@
+<script type="text/javascript">
+  RED.nodes.registerType('skd-device', {
+    category: 'function',
+    color: '#25cae8',
+    defaults: { name: {value: ""} },
+    inputs: 1,
+    outputs: 1,
+    icon: 'db.png',
+    paletteLabel: 'SKD device',
+    label: function() { return this.name || 'SKD device' }
+  })
+</script>
+
+<script type="text/x-red" data-template-name="skd-device">
+  <div class="form-row">
+    <label for="node-input-name"><i class="icon-tag"></i> Name</label>
+    <input type="text" id="node-input-name" placeholder="Name">
+  </div>
+</script>
+
+<script type="text/x-red" data-help-name="skd-device">
+  <p>SKD device data reader</p>
+</script>

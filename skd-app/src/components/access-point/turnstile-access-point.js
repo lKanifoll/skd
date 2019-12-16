@@ -56,7 +56,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
       m(DropdownInput, {
         values: this.zonesDir_,
-        current_value: this.side_a_zone_,
+        current_value: this[side + '_zone_'],
         accept_new_values: true,
         on_input_cb: value => {
           this[side + '_zone_'] = value

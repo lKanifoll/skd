@@ -1,0 +1,126 @@
+const router = require('express').Router()
+const intel = require('intel')
+const path = require('path')
+const validator = require('validator')
+const UserNotificationModel = require(path.join(__dirname, '../../nosql/user-notification'))
+const RequestError = require(path.join(__dirname, '../../util/request-error'))
+
+/**
+ * Get all user defined notifications
+ */
+router.get('/', (_req, res) => {
+  const log = intel.getLogger('REST.API.USER_NOTIFICATIONS.GET')
+
+  UserNotificationModel.readAll()
+    .then(models => {
+      res.status(200).json(models.map(model => model.json()))
+    })
+    .catch(err => {
+      log.error(`Error reading user notifications: ${err.message}`)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Get user defined notification by UUID
+ */
+router.get('/:uuid', (req, res) => {
+  const log = intel.getLogger('REST.API.USER_NOTIFICATIONS.GET.' + req.params.uuid)
+
+  const uuid = req.params.uuid.toLowerCase()
+  if (!validator.isUUID(uuid)) {
+    const message = `Invalid UUID: ${req.params.uuid}`
+    res.status(400).json({ success: false, message })
+    log.error(message)
+    return
+  }
+
+  UserNotificationModel.findById(uuid)
+    .then(notification => {
+      if (!notification) { throw new RequestError(404, `User defined notification ${req.params.uuid} does not exist`) }
+      res.status(200).json(notification.json())
+    })
+    .catch(err => {
+      log.error(`Error getting user notification ${req.params.uuid}: ${err.message}`)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Add new user defined notification
+ */
+router.post('/', (req, res) => {
+  const log = intel.getLogger('REST.API.USER_NOTIFICATIONS.POST')
+
+  const uuid = req.body.uuid.toLowerCase()
+  if (!validator.isUUID(uuid)) {
+    log.error(`Error creating new user defined notification: ${req.body.uuid} is not a valid UUID`)
+    res.status(400).json({ success: false, message: `${req.body.uuid} is not a valid UUID` })
+    return
+  }
+
+  const notification = new UserNotificationModel(req.body)
+  notification.create()
+    .then(() => res.status(201).json({ success: true, message: 'OK' }))
+    .catch(err => {
+      log.error(`Error creating new user defined notification: ${err.message}`)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Update user defined notification data
+ */
+router.put('/:uuid', (req, res) => {
+  const log = intel.getLogger('REST.API.USER_NOTIFICATION.PUT.' + req.params.uuid)
+
+  const uuid = req.params.uuid.toLowerCase()
+  if (!validator.isUUID(uuid)) {
+    log.error(`Error updating user defined notification: ${req.params.uuid} is not a valid UUID`)
+    res.status(400).json({ success: false, message: `${req.params.uuid} is not a valid UUID` })
+    return
+  }
+
+  UserNotificationModel.findById(uuid)
+    .then(notification => {
+      if (notification) {
+        return notification.update(req.body)
+      }
+
+      throw new RequestError(404, `User defined notification ${req.params.uuid} does not exist`)
+    })
+    .then(() => {
+      res.status(200).json({ success: true, message: 'OK' })
+    })
+    .catch(err => {
+      log.error(`Error updating user defined notification ${req.params.uuid}: ${err.message}`)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Delete user defined notification by UUID
+ */
+router.delete('/:uuid', (req, res) => {
+  const log = intel.getLogger('REST.API.USER_NOTIFICATION.DELETE.' + req.params.uuid)
+
+  const uuid = req.params.uuid.toLowerCase()
+  if (!validator.isUUID(uuid)) {
+    log.error(`Error updating user defined notification: ${req.params.uuid} is not a valid UUID`)
+    res.status(400).json({ success: false, message: `${req.params.uuid} is not a valid UUID` })
+    return
+  }
+
+  UserNotificationModel.findById(uuid)
+    .then(notification => {
+      if (!notification) { throw new RequestError(404, `User defined notification ${req.params.uuid} does not exist`) }
+      return notification.delete()
+    })
+    .then(() => res.status(200).json({ success: true, message: 'OK' }))
+    .catch(err => {
+      log.error(`Error deletin user defined notification ${req.params.uuid}: ${err.message}`)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+module.exports = router

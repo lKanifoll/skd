@@ -1,0 +1,85 @@
+const redis = require('redis')
+
+class DeviceResolver  {
+  constructor(config, log) {
+    this.log_ = log
+    this.db_ = redis.createClient(config.redis_config)
+    this.db_.on('error', err => log.error(`Redis error: ${err.message}`))
+  }
+
+  /**
+   * Find device by it's address
+   * @param  {string} controller - device controller serial
+   * @param  {string} devAddr    - device address on controller
+   * @return {Promise<string>}            device uuid
+   */
+  findDeviceByAddr(controller, devAddr) {
+    return new Promise((resolve, reject) => {
+      this.db_.get(`device_search:${controller}:${devAddr}`, (err, res) => {
+        if (err) { reject(new Error(`Error getting device ${controller}:${devAddr}: ${err}`)); return }
+
+        if (res) {
+          resolve(res)
+        } else {
+          this.log_.warn(`Device ${controller}:${devAddr} was not found in db!`)
+          resolve(null)
+        }
+      })
+    })
+  }
+
+  async readData(controller, devAddr, subdevAddr) {
+    const uuid = await this.findDeviceByAddr(controller, devAddr)
+    if (!uuid) { return null }
+
+    // Read device data
+    const dev = await new Promise((resolve, reject) => {
+      this.db_.hgetall(`device:${uuid}`, (err, res) => {
+        if (err) { return reject(new Error(`Error getting device data from db: ${err.message}`)) }
+        resolve(res)
+      })
+    })
+
+    const subdev = await new Promise((resolve, reject) => {
+      this.db_.hgetall(`device_subdev:${uuid}:${subdevAddr}`, (err, res) => {
+        if (err) { return reject(new Error(`Error getting subdevice data from db: ${err.message}`)) }
+        resolve(res)
+      })
+    })
+
+    return [dev, subdev]
+  }
+
+}
+
+module.exports = function(RED) {
+  function readDevice(nodeConfig) {
+    RED.nodes.createNode(this, nodeConfig)
+
+    const node = this
+    const config = node.context().global.skdConfig
+    const log = node.context().global.getLogger('EXECUTOR.DEVICE')
+
+    const resolver = new DeviceResolver(config, log)
+
+    node.on('input', async msg => {
+      const event = msg.payload
+      try {
+        const [device, subdevice] = await resolver.readData(config.serial, event.device_addr, event.subdev_addr)
+        if (!device || !subdevice) {
+          log.warn(`Could not resolve device by address: ${event.device_addr}:${event.subdev_addr}`)
+          return
+        }
+
+        event.device = device
+        event.subdevice = subdevice
+
+        node.send(msg)
+      } catch (err) {
+        log.error(`Error resolving device ${event.device_addr}:${event.subdev_addr}: ${err.message}`)
+      }
+    })
+  }
+
+  RED.nodes.registerType('skd-device', readDevice)
+}

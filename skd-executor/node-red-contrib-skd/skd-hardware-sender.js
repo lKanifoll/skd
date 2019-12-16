@@ -36,7 +36,7 @@ module.exports = function(RED) {
     })
 
     node.on('close', done => {
-      client.end(() => done())
+      client.end(done)
     })
   }
 

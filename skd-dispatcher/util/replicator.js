@@ -98,18 +98,18 @@ class Replicator extends EventEmitter {
     this.client_.on('error', err => log.error(`MQTT error: ${err.message}`))
     this.client_.on('connect', () => {
       log.info(`Successfully connected to MQTT server "${config.mqtt_server}"`)
-      this.client_.subscribe(cmdTopic, err => {
-        if (err) { log.error(`Error subscribing to replication commands topic: ${err.message}`) }
-      }, { qos: 2 })
-      this.client_.subscribe(resTopic, err => {
+      this.client_.subscribe(cmdTopic, { qos: 2 }, err => {
+        if (err) { return log.error(`Error subscribing to replication commands topic: ${err.message}`) }
+      })
+      this.client_.subscribe(resTopic, { qos: 2 }, err => {
         if (err) { log.error(`Error subscribing to replication events topic: ${err.message}`) }
-      }, { qos: 2 })
-      this.client_.subscribe(retryTopic, err => {
+      })
+      this.client_.subscribe(retryTopic, { qos: 2 }, err => {
         if (err) { log.error(`Error subscribing to replication retry topic: ${err.message}`) }
-      }, { qos: 2 })
-      this.client_.subscribe(vpnMembersTopic, err => {
+      })
+      this.client_.subscribe(vpnMembersTopic, { qos: 2 }, err => {
         if (err) { log.error(`Error subscribing to vpn memers update topic: ${err.message}`) }
-      }, { qos: 2 })
+      })
     })
 
     this.client_.on('message', (topic, message) => {
@@ -184,7 +184,7 @@ class Replicator extends EventEmitter {
   onReplica(cmd) {
     if (cmd.controller === config.serial) { return }
 
-    log.verbose(`Got ${cmd.event_type} event replication command "${cmd.event.uuid}" at ${Date.now()}`)
+    log.verbose(`Got ${cmd.event_type} event replication command "${cmd.event.uuid}" from ${cmd.controller} at ${Date.now()}`)
 
     if (!validateVpnList(cmd.vpn_members)) {
       log.warn(`Got replication command from ${cmd.controller} with VPN members list mismatch:
@@ -192,12 +192,17 @@ class Replicator extends EventEmitter {
       return
     }
 
-    this.emit(cmd.event_type + 'Event', cmd.event)
+    this.emit(cmd.event_type + 'Event', cmd)
+  }
+
+  sendReplicaReply(cmd) {
     const reply = {
       req_id: cmd.req_id,
       controller: config.serial,
+      destination: cmd.controller,
       timestamp: Date.now()
     }
+
     this.client_.publish(resTopic, JSON.stringify(reply), { qos: 2 })
   }
 
@@ -206,9 +211,9 @@ class Replicator extends EventEmitter {
    * @param  {object} res - replication response
    */
   onResponse(res) {
-    if (res.controller === config.serial) { return }
+    if (res.controller === config.serial || (res.destination && res.destination !== config.serial)) { return }
 
-    log.info(`Controller "${res.controller}" responded for ${res.req_id} at ${Date.now()}`)
+    log.verbose(`Controller "${res.controller}" responded for ${res.req_id} at ${Date.now()}`)
     db.evalsha(this.remove_, 2, res.req_id, res.controller, err => {
       if (err) { return log.error(`Error removing replication queue: ${err}`) }
     })

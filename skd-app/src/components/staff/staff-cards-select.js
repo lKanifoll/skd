@@ -45,7 +45,10 @@ export default class StaffCardsSelect {
       .then(() => {
         return AccessPointFactory.loadAll()
       })
-      .then(points => { this.points_ = points; m.redraw() })
+      .then(points => {
+        this.points_ = points.filter(point => point.identification_method !== 'card_and_pin' && point.side_a_identification_method !== 'card_and_pin' && point.side_b_identification_method !== 'card_and_pin')
+        m.redraw()
+      })
       .catch(err => this.onError_(err))
   }
 

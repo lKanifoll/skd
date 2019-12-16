@@ -314,7 +314,9 @@ export default class AccessPointList {
   }
 
   drawPoints() {
-    m.mount(document.getElementById('points_list'), {
+    const element = document.getElementById('points_list')
+    if (!element) { return }
+    m.mount(element, {
       view: () => {
         return this.tableView_ ? this.createPointsTable() : this.createPointsCards()
       }

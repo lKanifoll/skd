@@ -10,6 +10,7 @@ const config = require('config')
 const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
+const RequestError = require(path.join(__dirname, '../util/request-error'))
 
 const log = intel.getLogger('REST.MODEL.EVENT')
 const db = redis.createClient(config.redis_journal)
@@ -157,7 +158,7 @@ class EventModel {
       if (sha) {
         db.evalsha(sha, 1, event.uuid, this.TYPE, JSON.stringify(event), (err, res) => {
           if (err) { return reject(new Error(`Error recording ${this.TYPE} event ${this.uuid}: ${err}`)) }
-          if (!res) { return reject(new Error(`Event ${this.TYPE} event ${this.uuid} already exists`)) }
+          if (!res) { return reject(new RequestError(409, `${this.TYPE} event ${event.uuid} already exists`)) }
           resolve()
         })
       } else {
@@ -222,7 +223,7 @@ class EventModel {
    */
   constructor(params) {
     this.data_ = params
-    this.data_.timestamp = parseInt(this.data_.timestamp)
+    this.data_.timestamp = parseInt(this.data_.timestamp, 10)
   }
 
   /** @type {string} */

@@ -4,9 +4,15 @@ const mqtt = require('mqtt')
 const config = require('config')
 const intel = require('intel')
 const path = require('path')
+const { DateTime } = require('luxon')
+
+// Set current time zone
+process.env.TZ_OFFSET = DateTime.local().offset
 
 const AuditEventsHandler = require(path.join(__dirname, './handlers/audit-events-handler'))
 const AccessEventsHandler = require(path.join(__dirname, './handlers/access-events-handler'))
+const NotificationEventsHandler = require(path.join(__dirname, './handlers/notification-events-handler'))
+const TzHandler = require(path.join(__dirname, './handlers/tz-handler'))
 const devUpdater = require(path.join(__dirname, './util/device-status-updater'))
 const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
 const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
@@ -71,6 +77,9 @@ LuaLoader.loadScripts()
     const mTopicHandlers = new Map()
     mTopicHandlers.set('/' + config.serial + config.audit_events_topic, new AuditEventsHandler())
     mTopicHandlers.set('/' + config.serial + config.access_events_topic, new AccessEventsHandler(client))
+    mTopicHandlers.set('/' + config.serial + config.notification_events_topic, new NotificationEventsHandler())
+    const tzHandler = new TzHandler(client)
+    TzHandler.TOPICS.forEach(topic => mTopicHandlers.set(topic, tzHandler))
 
     client.on('message', async (topic, message) => {
       log.debug(`Got message: ${message} from ${topic}`)

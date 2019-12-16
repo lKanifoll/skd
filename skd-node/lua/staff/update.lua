@@ -25,6 +25,17 @@ if not replica and not exists then
 end
 
 local tokenParams = cjson.decode(ARGV[3])
+
+-- On replication, check which revision to take (our or new)
+local rev_id = tonumber(redis.call('hget', tokenKey, 'rev_id'))
+if rev_id == nil then rev_id = 0 end
+if replica then
+  if rev_id > tokenParams.rev_id then return nil end
+  if rev_id == tokenParams.rev_id and ARGV[5] == 'true' then return nil end
+else
+  tokenParams.rev_id = rev_id + 1
+end
+
 local newCards = {}
 for i, v in ipairs(tokenParams.cards) do
   local id = 'card:'..v
@@ -40,16 +51,6 @@ end
 
 if #newCards ~= 0 and redis.call('exists', unpack(newCards)) ~= #newCards then
   return { 'error', 'One or few of supplied cards do not exist!' }
-end
-
--- On replication, check which revision to take (our or new)
-local rev_id = tonumber(redis.call('hget', tokenKey, 'rev_id'))
-if rev_id == nil then rev_id = 0 end
-if replica then
-  if rev_id > tokenParams.rev_id then return nil end
-  if rev_id == tokenParams.rev_id and ARGV[5] == 'true' then return nil end
-else
-  tokenParams.rev_id = rev_id + 1
 end
 
 -- Record staff data

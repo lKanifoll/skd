@@ -1,0 +1,30 @@
+<script type="text/javascript">
+  RED.nodes.registerType('skd-notifier', {
+    category: 'output',
+    color: '#25cae8',
+    defaults: { name: { value: "" } },
+    inputs: 1,
+    icon: 'bridge.png',
+    paletteLabel: 'SKD notifications sender',
+    label: function() { return this.name || 'SKD notifier' }
+  })
+</script>
+
+<script type="text/x-red" data-template-name="skd-notifier">
+  <div class="form-row">
+    <label for="node-input-name"><i class="icon-tag"></i> Name</label>
+    <input type="text" id="node-input-name" placeholder="Name">
+  </div>
+</script>
+
+<script type="text/x-red" data-help-name="skd-notifier">
+  <p>SKD notification events sender</p>
+  <h3>Inputs</h3>
+    <dl class="message-properties">
+      <dt>payload
+        <span class="property-type">object</span>
+      </dt>
+      <dd> <code>msg.payload.type</code> - one of <code>"INFO"</code>, <code>"WARN"</code> or <code>"ALERT"</code> </dd>
+      <dd> <code>msg.payload.reason</code> - notification describing string </dd>
+    </dl>
+</script>

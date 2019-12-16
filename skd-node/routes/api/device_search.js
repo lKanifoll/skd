@@ -133,7 +133,7 @@ router.post('/', (req, res) => {
     req.body.if1 = req.body.if2 = { start_addr: 1, stop_addr: 126 }
   }
 
-  const ts = new Date().getTime()
+  const ts = Date.now()
   currentSearch = {
     timestamp: ts,
     if1: req.body.if1,

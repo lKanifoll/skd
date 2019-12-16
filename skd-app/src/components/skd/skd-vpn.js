@@ -27,6 +27,8 @@ export default class SystemVpn {
     this.slaveProgress_ = 0
 
     this.confirmDialog_ = null
+
+    this.loadingVpnMembers_ = false
   }
 
   oncreate() {
@@ -41,6 +43,7 @@ export default class SystemVpn {
   }
 
   getVpnMembers() {
+    this.loadingVpnMembers_ = true
     m.request({
       method: 'GET',
       url: '/api/v1/vpn/members',
@@ -51,11 +54,13 @@ export default class SystemVpn {
       this.members_ = res.vpn_members
       this.members_.sort((a, b) => a.serial < b.serial ? -1 : 1)
       this.self_ = res.self
+      this.loadingVpnMembers_ = false
       m.redraw()
     })
     .catch(err => {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
       this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
+      this.loadingVpnMembers_ = false
       m.redraw()
     })
   }
@@ -272,7 +277,10 @@ export default class SystemVpn {
   view() {
     return m('.container-fluid', [
       m('.card.shadow', { style: 'min-width: 720px' }, [
-        m('.card-header', m('h4', 'Контроллеры в кластере')),
+        m('.card-header.d-flex.align-items-center.justify-content-between', [
+          m('h4', 'Контроллеры в кластере'),
+          m('button.btn.btn-outline-dark', { type: 'button', onclick: this.getVpnMembers.bind(this) }, this.loadingVpnMembers_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-sync-alt'))
+        ]),
         m('.card-body', [
           m('#system_vpn_status'),
           m('table.table', [

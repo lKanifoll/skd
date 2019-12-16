@@ -6,9 +6,13 @@
   "hardware_commands_topic": "/commands/hardware",
   "access_events_topic": "/events/access",
   "access_commands_topic": "/commands/access",
+  "notification_events_topic": "/events/notification",
   "audit_events_topic": "/events/audit",
   "log_all_topic": "/log/all",
   "log_error_topic": "/log/error",
+  "config_set_topic": "/config/set",
+  "config_reply_topic": "/config/reply",
+
   "redis_main": {
     "db": 0
   },

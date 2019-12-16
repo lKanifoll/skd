@@ -7,6 +7,7 @@ const fs = require('fs')
 const DataTypes = require(path.join(__dirname, '../nosql/data-types'))
 const replicator = require(path.join(__dirname, './replicator'))
 const ImageModel = require(path.join(__dirname, '../nosql/image'))
+const Notifier = require(path.join(__dirname, './notifier'))
 
 const log = intel.getLogger('REST.DATA_SYNC.SLAVE')
 const cmdTopic = config.data_sync_cmd + '/' + config.serial
@@ -79,6 +80,7 @@ class DataSyncSlave {
 
     if (this.stage_ !== 'SYNC_END' && !this.lastError_) {
       this.lastError_ = 'Синхронизация принудительно остановлена пользователем'
+      Notifier.notify(Notifier.ALERT, this.lastError_, Notifier.SRC_NETWORK, 'Ведомый синхнронзации', Notifier.ERR_SYNC_SLAVE_STOPPED)
     }
     this.stage_ = 'STOPPED'
     this.endTs_ = Date.now()
@@ -172,6 +174,7 @@ class DataSyncSlave {
 
   onDataSync(cmd) {
     const Model = DataTypes.DATA_MODEL_MAP[cmd.data_type]
+    if (!Model) { return this.onError('DATA_SYNC', 'Unsupported data type ' + cmd.data_type) }
     log.debug(`Syncing ${cmd.data.length} "${Model.TYPE}" models`)
     const promises = cmd.data.map((params, idx) => {
       const model = new Model(params)
@@ -203,11 +206,17 @@ class DataSyncSlave {
 
   onEventsSync(cmd) {
     const Model = DataTypes.EVENT_MODEL_MAP[cmd.data_type]
+    if (!Model) { return this.onError('EVENTS_SYNC', 'Unsupported events type ' + cmd.data_type) }
     log.debug(`Syncing ${cmd.data.length} ${Model.TYPE} events`)
     const promises = cmd.data.map(params => {
-      Model.create(params)
+      return Model.create(params)
         .catch(err => {
           const message = `Error recording ${Model.TYPE} event (${JSON.stringify(params)}): ${err.message}`
+          if (err.status === 409) {
+            log.warn(message)
+            return Promise.resolve()
+          }
+
           log.error(message)
           return Promise.reject(new Error(message))
         })
@@ -259,6 +268,7 @@ class DataSyncSlave {
             this.masterSerial_ = cmd.master
             this.lastMaster_ = cmd.master
             this.client_.publish(resTopic, JSON.stringify({ stage: 'HAND_SHAKE', master: this.masterSerial_ }), { qos: 2 })
+            Notifier.notify(Notifier.INFO, `Начата синхрнизация с контроллера ${cmd.master} на ${config.serial}`, Notifier.SRC_NETWORK, 'Ведомый синхнронзации')
           }
         } else {
           log.warn(`Got HAND_SHAKE during ${this.stage_} from ${cmd.master}, ignoring...`)
@@ -281,6 +291,7 @@ class DataSyncSlave {
         this.stage_ = 'DATA_SYNC_END'
         this.client_.publish(resTopic, JSON.stringify({ stage: 'DATA_SYNC_END', master: this.masterSerial_ }), { qos: 2 })
         replicator.onDevicesUpdate()
+        this.requestDevicesStatus()
         break
       case 'EVENTS_SYNC':
         this.stage_ = 'EVENTS_SYNC'
@@ -289,6 +300,7 @@ class DataSyncSlave {
       case 'SYNC_END':
         this.stage_ = 'SYNC_END'
         this.client_.publish(resTopic, JSON.stringify({ stage: 'SYNC_END', master: this.masterSerial_ }), { qos: 2 }, () => {
+          Notifier.notify(Notifier.INFO, `Контроллер ${config.serial} успешно синхронизован с ${this.masterSerial_}`, Notifier.SRC_NETWORK, 'Ведомый синхнронзации')
           log.info(`Successfully synced data`)
           this.stop()
         })
@@ -304,8 +316,13 @@ class DataSyncSlave {
   onError(stage, message) {
     this.lastError_ = message
     this.client_.publish(resTopic, JSON.stringify({ stage, error: message, master: this.masterSerial_ }), { qos: 2 })
+    Notifier.notify(Notifier.ALERT, `Ошибка синхронизации: ${message}`, Notifier.SRC_NETWORK, 'Ведомый синхнронзации', Notifier.ERR_SYNC_SLAVE)
     log.error(`Sync failed, stopping`)
     this.stop()
+  }
+
+  requestDevicesStatus() {
+    this.client_.publish('/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'STATUS' }), { qos: 2 })
   }
 }
 

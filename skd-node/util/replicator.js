@@ -389,6 +389,7 @@ class Replicator extends EventEmitter {
         const reply = {
           req_id: cmd.req_id,
           controller: config.serial,
+          destination: cmd.controller,
           timestamp: Date.now()
         }
         this.client_.publish(resTopic, JSON.stringify(reply), { qos: 2 })
@@ -403,7 +404,7 @@ class Replicator extends EventEmitter {
    * @param  {object} res - replication response
    */
   onResponse(res) {
-    if (res.controller === config.serial) { return }
+    if (res.controller === config.serial || (res.destination && res.destination !== config.serial)) { return }
 
     log.info(`Controller "${res.controller}" responded for ${res.req_id} at ${Date.now()}`)
     db.evalsha(this.remove_, 2, res.req_id, res.controller, err => {

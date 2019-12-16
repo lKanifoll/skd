@@ -2,12 +2,12 @@ type: object
 required:
 - serial
 - current_time
-- version
 - memory_usage
 - memory_total
 - disk_usage
 - disk_total
 - cpu_load
+- uptime
 - version
 properties:
   serial:
@@ -32,6 +32,9 @@ properties:
     description: Disk total size in bytes
   cpu_load:
     type: integer
+  uptime:
+    type: integer
+    description: System uptime in seconds
   version:
     type: object
     required:

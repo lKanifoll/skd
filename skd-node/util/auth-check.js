@@ -56,7 +56,7 @@ class AuthCheck {
         }
 
         req.user = user
-        return next()
+        next()
       })(req, res, next)
     }
   }
