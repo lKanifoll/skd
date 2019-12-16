@@ -25,6 +25,15 @@ const testNotification = {
   signal_input_device: genUuid() + ':/input/1'
 }
 
+const updateNotification = {
+  uuid: testNotification.uuid,
+  signal_up_notification_type: 'INFO',
+  signal_down_notification_type: 'ALERT',
+  error_code: 4002,
+  reason: 'Потеря питания',
+  signal_input_device: genUuid() + ':/input/2'
+}
+
 describe('user_notifications', () => {
   before(done => {
     db.flushdb(err => {
@@ -64,6 +73,31 @@ describe('user_notifications', () => {
       res.body.length.should.equal(1)
       res.body[0].should.be.a('object')
       res.body[0].should.deep.equal(testNotification)
+      done()
+    })
+  })
+
+  it('should update user notification on /api/v1/notification_events/user_defined_notifications/<UUID> PUT', done => {
+    chai.request(server).put('/api/v1/notification_events/user_defined_notifications/' + testNotification.uuid).send(updateNotification).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get user notification on /api/v1/notification_events/user_defined_notifications/<UUID> GET', done => {
+    chai.request(server).get('/api/v1/notification_events/user_defined_notifications/' + testNotification.uuid).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.deep.equal(updateNotification)
       done()
     })
   })

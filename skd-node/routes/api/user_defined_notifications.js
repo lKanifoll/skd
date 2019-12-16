@@ -116,9 +116,7 @@ router.delete('/:uuid', (req, res) => {
       if (!notification) { throw new RequestError(404, `User defined notification ${req.params.uuid} does not exist`) }
       return notification.delete()
     })
-    .then(() => {
-      res.status(200).json({ success: true, message: 'OK' })
-    })
+    .then(() => res.status(200).json({ success: true, message: 'OK' }))
     .catch(err => {
       log.error(`Error deletin user defined notification ${req.params.uuid}: ${err.message}`)
       res.status(err.status || 500).json({ success: false, message: err.message })

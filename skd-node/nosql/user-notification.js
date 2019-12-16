@@ -71,6 +71,15 @@ class UserNotificationModel {
   }
 
   /**
+   * Read list of user notifications
+   * @param  {string[]} uuids - user notifications uuids list
+   * @return {Promise<UserNotifcationModel[]>}       promise with read models array
+   */
+  static readList(uuids) {
+    return Util.readModels(db, uuids.map(uuid => `user_notification:${uuid}`), UserNotificationModel, 'user notification')
+  }
+
+  /**
    * Find user notification by it's UUID
    * @param  {string} uuid
    * @returns {Promise<UserNotificationModel|null>} promise with instance of UserNotificationModel or error
@@ -81,7 +90,7 @@ class UserNotificationModel {
 
   /**
    * Create new instace of UserNotificationModel
-   * @param {UserNotificationModel.UserNotificationParameters} data - raw use notification data
+   * @param {UserNotificationModel.UserNotificationParams} data - raw use notification data
    */
   constructor(data) {
     this.data_ = data
@@ -90,6 +99,22 @@ class UserNotificationModel {
 
   /** @type {string} */
   get uuid() { return this.data_.uuid }
+  /** @type {number|string|undefined} */
+  get rev_id() { return this.data_.rev_id }
+
+  /**
+   * Set user notification data replication revision
+   * @param {number|string} revision - user notification revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('user_notification:' + this.uuid, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to user notification ${this.uuid}: ${err.message}`)) }
+        resolve()
+      })
+    })
+  }
 
   /**
    * Create new user defined notification in db. If notification already exists, returns 409 error
@@ -114,8 +139,28 @@ class UserNotificationModel {
     })
   }
 
-  update() {
+  /**
+   * Update user notification parameters
+   * @param {UserNotifcationModel.UserNotificationParams} data - raw user notification parameters
+   * @returns {Promise} empty promise or error
+   */
+  update(data) {
+    data.rev_id = parseInt(this.data_.rev_id, 10) + 1
+    this.data_ = data
 
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('user-notification/update.lua')
+      if (sha) {
+        db.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), err => {
+          if (err) { reject(new Error(`Error recording user notification ${this.uuid}: ${err}`)); return }
+          replicator.replicate('user-notification/update.lua', [this.uuid], [JSON.stringify(this.data_)])
+            .catch(err => log.error(`Data replication error: ${err.message}`))
+          resolve()
+        })
+      } else {
+        reject(new Error(`'user-notification/update.lua' sha1 was not found`))
+      }
+    })
   }
 
   /**

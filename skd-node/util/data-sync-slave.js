@@ -209,9 +209,14 @@ class DataSyncSlave {
     if (!Model) { return this.onError('EVENTS_SYNC', 'Unsupported events type ' + cmd.data_type) }
     log.debug(`Syncing ${cmd.data.length} ${Model.TYPE} events`)
     const promises = cmd.data.map(params => {
-      Model.create(params)
+      return Model.create(params)
         .catch(err => {
           const message = `Error recording ${Model.TYPE} event (${JSON.stringify(params)}): ${err.message}`
+          if (err.status === 409) {
+            log.warn(message)
+            return Promise.resolve()
+          }
+
           log.error(message)
           return Promise.reject(new Error(message))
         })
