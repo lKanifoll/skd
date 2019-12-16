@@ -51,11 +51,11 @@ module.exports = function(RED) {
     node.on('input', msg => {
       log.debug(`New device status: ${JSON.stringify(msg.payload)}`)
 
+      const event = { ...msg.payload }
       findDeviceByAddr(db, config.serial, msg.payload.device_addr, log)
         .then(uuid => {
           if (uuid) {
-            const data = msg.payload
-            return setSubdeviceStatus(db, uuid, data.subdev_addr, data.status, data.description)
+            return setSubdeviceStatus(db, uuid, event.subdev_addr, event.status, event.description)
           }
         })
         .catch(err => {

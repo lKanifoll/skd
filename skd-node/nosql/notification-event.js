@@ -1,0 +1,42 @@
+const path = require('path')
+const EventModel = require(path.join(__dirname, './event'))
+
+class NotificationEventModel extends EventModel {
+  static get TYPE() { return 'notification' }
+
+  static get EVENTS_DESCRIPTION()  {
+    return [
+      { reason: '', type: 'INFO', description: 'Информационное сообщение' },
+      { reason: '', type: 'WARN', description: 'Предупреждение' },
+      { reason: '', type: 'ALERT', description: 'Тревога' }
+    ]
+  }
+
+  static get ERROR_CODES() {
+    return [
+      // HARDWARE
+      { code: 1001, source_type: 'HARDWARE', description: 'Поломка OSDP устройства' },
+      { code: 1002, source_type: 'HARDWARE', description: 'Вскрытие корпуса контроллера' },
+      { code: 1003, source_type: 'HARDWARE', description: 'Вскрытие корпуса модуля доступа' },
+      { code: 1004, source_type: 'HARDWARE', description: 'Потеря связи с модулем доступа' },
+
+      // NETWORK
+      { code: 2001, source_type: 'NETWORK', description: 'Потеря связи с другим контроллером в кластере' },
+      { code: 2002, source_type: 'NETWORK', description: 'Ошибка ведущего синхронизации' },
+      { code: 2003, source_type: 'NETWORK', description: 'Ошибка ведомого синхронизации' },
+      { code: 2004, source_type: 'NETWORK', description: 'Синхронизация на стороне ведущего остановлена пользователем' },
+      { code: 2005, source_type: 'NETWORK', description: 'Синхронизация на стороне ведомого остановлена пользователем' },
+
+      // SERVICE
+      { code: 3001, source_type: 'SERVICE', description: 'Ошибка обновления прошивки контроллера' },
+      { code: 3002, source_type: 'SERVICE', description: 'Ошибка обновления прошивки OSDP устройства' }
+    ]
+  }
+
+  constructor(data) {
+    if (data.error_code) { data.error_code = parseInt(data.error_code, 10) }
+    super(data)
+  }
+}
+
+module.exports = NotificationEventModel

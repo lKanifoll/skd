@@ -1,0 +1,45 @@
+--------------------------------------------------------------------------------
+-- UPDATE USER DEFINED NOTIFICATION LUA REDIS EXTENSION                       --
+--------------------------------------------------------------------------------
+-- Update user notification parameters
+-- KEYS[1] - user notification UUID
+-- ARGV[1] - new parameters
+-- ARGV[2] - replication flag ('r') to allow creation on update or nil
+-- ARGV[3] - arbitration virctory flag ('false'-defeat, 'true'-victory)
+-- Returns nil if user notification does not exists, 'ok' if operation succeeded,
+-- 'error' and description in case of error
+--------------------------------------------------------------------------------
+
+local uuid = KEYS[1]
+local key = 'user_notification:'..uuid
+
+redis.call('select', 0)
+
+local replica = ARGV[3] == 'r'
+local exists = redis.call('exists', key) == 1
+if not replica and not exists then return nil end
+
+local params = cjson.decode(ARGV[1])
+-- On replication, check which revision to take (our or new)
+local rev_id = tonumber(redis.call('hget', key, 'rev_id'))
+if rev_id == nil then rev_id = 0 end
+if replica then
+  if rev_id > params.rev_id then return nil end
+  if rev_id == params.rev_id and ARGV[4] == 'true' then return nil end
+else
+  params.rev_id = rev_id + 1
+end
+
+-- Set new parameters
+local args = {}
+for k, v in pairs(params) do
+  table.insert(args, k)
+  table.insert(args, v)
+end
+redis.call('hmset', key, unpack(args))
+
+if replica and not exists then
+  redis.call('rpush', 'user_notifications_all', uuid)
+end
+
+return 'ok'

@@ -1,9 +1,11 @@
 'use strict'
+import AuthService from './auth'
+import { EventSourcePolyfill } from 'event-source-polyfill'
 
 class SseListener {
   constructor() {
     this.subsCount_ = 0
-    this.subscribers_ = { log: [], access: [], audit: [], connect: [], error: [] }
+    this.subscribers_ = { log: [], access: [], audit: [], notification: [], connect: [], error: [] }
     this.source_ = null
   }
 
@@ -19,12 +21,17 @@ class SseListener {
     this.subscribers_.audit.forEach(cb => cb(event.data))
   }
 
+  handleNotification(event) {
+    this.subscribers_.notification.forEach(cb => cb(event.data))
+  }
+
   subscribe(path, cb) {
     if (this.source_ === null) {
-      this.source_ = new EventSource('/sse')
+      this.source_ = new EventSourcePolyfill('/sse', { headers: { Authorization: 'Bearer ' +  AuthService.token } })
       this.source_.addEventListener('log', event => this.handleLog(event))
       this.source_.addEventListener('access', event => this.handleAccess(event))
       this.source_.addEventListener('audit', event => this.handleAudit(event))
+      this.source_.addEventListener('notification', event => this.handleNotification(event))
       this.source_.onerror = () => {
         this.subscribers_.error.forEach(subCb => subCb(new Error('Разрыв соединения')))
       }

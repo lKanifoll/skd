@@ -259,10 +259,7 @@ class AccessProfileModel {
    * @return {AccessProfileModel.AccessProfileParameters} - JSON representation of model instance
    */
   json() {
-    const ret = {}
-    Object.keys(this.data_).forEach(key => {
-      ret[key] = this.data_[key]
-    })
+    const ret = { ...this.data_ }
     ret.access_points = []
     Object.keys(this.access_points).forEach(key => {
       ret.access_points.push({ uuid: key, schedule_uuid: this.access_points[key] })

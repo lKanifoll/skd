@@ -44,7 +44,7 @@ class CardAdd {
 
     AccessPointsFactory.loadAll()
       .then(points => {
-        this.points_ = points
+        this.points_ = points.filter(point => point.identification_method !== 'card_and_pin' && point.side_a_identification_method !== 'card_and_pin' && point.side_b_identification_method !== 'card_and_pin')
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login/', { redirect: '/cards/add' }) }
@@ -214,7 +214,7 @@ class CardAdd {
 
   createApInteractive() {
     return m('.card.shadow', [
-      m('.card-header', m('h4', 'Интерактивный ввод')),
+      m('.card-header', m('h4', 'Автоматизация ввода')),
       m('form.card-body', {
         onsubmit: event => { event.preventDefault(); this.listening_ = !this.listening_ }
       }, [

@@ -62,6 +62,12 @@ properties:
   identification_method:
     type: string
     enum: [card, card_and_pin, card_or_pin]
+  side_a_identification_method:
+    type: string
+    enum: [card, card_and_pin, card_or_pin]
+  side_b_identification_method:
+    type: string
+    enum: [card, card_and_pin, card_or_pin]
   close_timeout:
     type: integer
     min: 3

@@ -48,7 +48,7 @@ router.get('/', (_req, res) => {
     exec('systemctl status systemd-timesyncd.service', err => {
       if (err) {
         log.verbose(`NTP off`)
-        res.status(200).json({ ntp: false, timestamp: (new Date).getTime(), timezone: tzData.toString().trim() })
+        res.status(200).json({ ntp: false, timestamp: Date.now(), timezone: tzData.toString().trim() })
         return
       }
 
@@ -66,11 +66,11 @@ router.get('/', (_req, res) => {
         let pos = ntpData.search(/^(NTP=)/m)
         if (pos !== -1) {
           const srv = ntpData.substr(pos + 4).split('\n')[0]
-          res.status(200).json({ ntp: true, ntp_server: srv ,timestamp: (new Date).getTime(), timezone: tzData.toString().trim() })
+          res.status(200).json({ ntp: true, ntp_server: srv ,timestamp: Date.now(), timezone: tzData.toString().trim() })
           return
         }
 
-        res.status(200).json({ ntp: true, ntp_server: 'ntp.ubuntu.com', timestamp: (new Date).getTime(), timezone: tzData.toString().trim() })
+        res.status(200).json({ ntp: true, ntp_server: 'ntp.ubuntu.com', timestamp: Date.now(), timezone: tzData.toString().trim() })
       })
     }) // exec
 
@@ -105,6 +105,7 @@ router.post('/', (req, res) => {
     clearTimeout(timer)
     configurator.removeHandler(id)
     if (reply.success) {
+      process.env.TZ_OFFSET = DateTime.local().setZone(req.body.timezone).offset
       res.status(200).json({ success: true, message: 'OK' })
     } else {
       log.error(`Error setting date/time: ${reply.message}`)

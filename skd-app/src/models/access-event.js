@@ -6,115 +6,22 @@
 
 'use strict'
 import m from 'mithril'
-import Util from '../util'
-import AuthService from '../services/auth'
-import { DateTime } from 'luxon'
-
-const CACHE_APPEND_SIZE_LIMIT = 1000
-const DEFAULT_PAGE_SIZE = 100
-
-let cache = []
-let lastCount = 0
-let lastCursor = ''
+import EventModel from './event'
 
 /**
  * @class AccessEventModel represents access event model
  * @alias AccessEventModel
  */
-class AccessEventModel {
+class AccessEventModel extends EventModel {
 
-  static get last_count() { return lastCount }
-  static get last_cursor() { return lastCursor }
-
-  /**
-   * Get access count events occured in time interval (clears cache)
-   * @param  {Date} from - time to get events from (inclusive)
-   * @param  {Date} [to] - time to get events to (inclusive)
-   * @return {Promise<number>}      promise with events count
-   */
-  static count(from, to) {
-    return new Promise((resolve, reject) => {
-      const req = { from: from.getTime() }
-      if (to) { req.to = to.getTime() }
-      m.request({
-        method: 'GET',
-        url: `/api/v1/access_events/count`,
-        data: req,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(res => { lastCount = res.count; resolve(res.count) })
-      .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Load access events occured in time interval (clears cache)
-   * @param  {Date} from - time to get events from (inclusive)
-   * @param  {Date} [to] - time to get events to (inclusive)
-   * @param  {string} [cursor] - events search cursor
-   * @return {Promise<AccessEventModel[]>}      promise with found events array
-   */
-  static find(from, to, cursor) {
-    return new Promise((resolve, reject) => {
-      if (!cursor) { cache = [] }
-
-      const req = { from: from.getTime(), page_size: DEFAULT_PAGE_SIZE, cursor: cursor || '' }
-      if (to) { req.to = to.getTime() }
-      m.request({
-        method: 'GET',
-        url: `/api/v1/access_events`,
-        data: req,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(res => {
-          const events = res.events.map(event => {
-            const model = new AccessEventModel(event)
-            cache.push(model)
-            return model
-          })
-          lastCursor = res.cursor || ''
-          resolve({ events, cursor: lastCursor })
-        })
-        .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Clear events cache
-   */
-  static clearCache() {
-    cache = []
-  }
-
-  static addToCache(event) {
-    if (cache.length > CACHE_APPEND_SIZE_LIMIT - 1) {
-      cache.pop()
-    }
-    cache.unshift(event)
-  }
-
-  /**
-   * Get cached events
-   * @return {AuditEventModel[]} cached events array
-   */
-  static getCached() {
-    return cache
-  }
+  static get TYPE() { return 'access' }
 
   /**
    * Create new event model instance from event raw data
    * @param {object} data - event raw data
    */
   constructor(data) {
-    this.data_ = data
-    this.dateTime_ = new Date(parseInt(this.data_.timestamp))
-    this.dateTimeString_ = this.dateTime_.toLocaleString()
-    const dt = DateTime.fromMillis(this.dateTime_.getTime())
-    this.dateString_ = dt.toFormat('dd.MM.yyyy')
-    this.timeString_ = dt.toFormat('HH:mm:ss')
-    this.checked_ = false
+    super(data)
     this.humanType_ = this.data_.reason
     this.eventClass_ = this.data_.type
     this.rowClass_ = ''
@@ -145,7 +52,7 @@ class AccessEventModel {
       case 'LOW CARD PRIVILEGE': this.humanType_ = 'доступ запрещён: низкий уровень привилегий карты'; break
       case 'CARD EXPIRED': this.humanType_ = 'доступ запрещён: время действия карты истекло'; break
       case 'WRONG PIN CODE': this.humanType_ = 'доступ запрещён: неверный пин код'; break
-      case 'ERROR': this.humanType_ = 'Ошика системы!'; break;
+      case 'ERROR': this.humanType_ = 'Ошибка системы!'; break;
       default: this.humanType_ = this.data_.reason
     }
   }
@@ -161,32 +68,6 @@ class AccessEventModel {
     return direction
   }
 
-  /** @type {string} */
-  get uuid() { return this.data_.uuid }
-  /** @type {number} */
-  get timestamp() { return this.data_.timestamp }
-  /** @type {string} */
-  get type() { return this.humanType_ }
-  /** @type {string} */
-  get internal_type() { return this.data_.type }
-  /** @type {string} */
-  get reason() { return this.data_.reason }
-  /** @type {number} */
-  get card_code() { return this.data_.card_code }
-  /** @type {string} */
-  get event_class() { return this.eventClass_ }
-  /** @type {string} */
-  get row_class() { return this.rowClass_ }
-  /** @type {string} */
-  get text_class() { return this.textClass_ }
-  /** @type {string} */
-  get date_time_string() { return this.dateTimeString_ }
-  /** @type {string} */
-  get time_string() { return this.timeString_ }
-  /** @type {string} */
-  get date_string() { return this.dateString_ }
-  /** @type {string} */
-  get date_time() { return this.dateTime_ }
   /** @type {string} */
   get user_uuid() { return this.data_.user_uuid }
   /** @type {string} */
@@ -207,14 +88,15 @@ class AccessEventModel {
     if (this.user_name) {
       return m('span', [
         m(`a[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name),
-        m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`)
+        this.data_.card_code ?
+          m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`) : null
       ])
     } else {
       return m('span', [
         m('span', 'неизвестно'),
         this.data_.reason === 'UNKNOWN CARD' ?
           m('span', ` (карта #${this.data_.card_code})`) :
-          m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`)
+          this.data_.card_code ? m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`) : null
       ])
     }
   }
@@ -247,33 +129,8 @@ class AccessEventModel {
   get pin_code() { return '********' }
   /** @type {string} */
   get pin_action() { return this.data_.pin }
-
-  /** @type {boolean} */
-  set checked(value) { this.checked_ = value }
-
-  json() {
-    return this.data_
-  }
-
-  /**
-   * Delete event from server
-   * @return {Promise} empty promise
-   */
-  delete() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'DELETE',
-        url: `/api/v1/access_events/${this.uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(() => {
-          cache = cache.filter(event => event.uuid !== this.uuid)
-          resolve()
-        })
-        .catch(err => reject(err))
-    })
-  }
+  /** @type {number} */
+  get card_code() { return this.data_.card_code }
 }
 
 export default AccessEventModel

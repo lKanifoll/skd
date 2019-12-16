@@ -239,7 +239,7 @@ export default class DeviceList {
               type: 'text',
               id: `${subdev.id}_access_point`,
               readonly: true,
-              value: this.points_.get(subdev.access_point) ? this.points_.get(subdev.access_point) : 'Не привязано'
+              value: this.points_.get(subdev.access_point) ? this.points_.get(subdev.access_point) : 'Не используется'
             })),
             m('.col-md.mb-1', m('input.form-control', {
               type: 'text',
@@ -292,9 +292,9 @@ export default class DeviceList {
               m('td.align-middle', device.name),
               m('td.align-middle', device.vendor),
               m('td.align-middle', [
-                device.has_error ? m('.spinner-grow.spinner-grow-sm.text-danger.mr-1') : m('i.fas.fa-circle.text-success.mr-1'),
-                device.has_link ? null : m('i.fas.fa-network-wired.text-danger.mr-1'),
-                device.body_opened ? m('i.fas.fa-lock-open.text-danger') : null
+                device.has_error ? m('.spinner-grow.spinner-grow-sm.text-danger.mx-2') : m('i.fas.fa-circle.text-success.mx-2'),
+                device.has_link ? null : m('i.fas.fa-network-wired.text-danger.mx-2'),
+                device.body_opened ? m('i.fas.fa-lock-open.text-danger.mx-2') : null
               ]),
               m('td.align-middle', [
                 m('button.btn.btn-outline-danger.btn-sm.mx-1', {

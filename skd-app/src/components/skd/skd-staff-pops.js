@@ -260,7 +260,8 @@ export default class SkdStaffProps {
   }
 
   onApplyChanges() {
-    CommandModel.sendCommand(CommandModel.APPLY_STAFF_PROPERTIES)
+    this.onSaveChanges()
+      .then(() => CommandModel.sendCommand(CommandModel.APPLY_STAFF_PROPERTIES))    
       .then(() => {
         m.render(document.getElementById('staff_props_progress'), m('.progress.mb-4', [
           m('.progress-bar.bg-success', { role: 'progress', style: `width: ${this.progress_}%` })
@@ -297,24 +298,21 @@ export default class SkdStaffProps {
     return m('admin_staff_properties', [
       m('#staff_props_progress'),
       m('#admin_staff_properties_status'),
-      m('ul.list-group.list-group-flush.mb-4#staff_props_list', { style: 'display: inline-block' }),
-      m('br'),
-      m('button.btn.btn-outline-primary.mb-4.mr-2#save_btn', {
+      m('', m('ul.list-group.list-group-flush.mb-4#staff_props_list', { style: 'display: inline-block' })),
+      m('button.btn.btn-outline-success.mb-4#save_btn', {
         'data-placement': 'top',
         type: 'button',
         title: 'Нажмите на плюс для создания нового поля',
         onclick: () => {
           if (this.newProp_.name || this.newProp_.display_name) {
-            document.getElementById('new_prop_item').classList.add('border-danger')
+            document.getElementById('new_prop_item').classList.add('bg-warning')
             jquery('#save_btn').tooltip('show')
             return
           }
-          this.onSaveChanges()
+
+          document.getElementById('new_prop_item').classList.remove('bg-warning')
+          this.onApplyChanges()
         }
-      }, 'Сохранить'),
-      m('button.btn.btn-outline-success.mb-4', {
-        type: 'button',
-        onclick: () => { this.onApplyChanges() }
       }, 'Применить конфигурацию'),
     ])
   }

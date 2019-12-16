@@ -4,24 +4,29 @@ const config = require('config')
 const si = require('systeminformation')
 const path = require('path')
 const disk = require('diskusage')
+const os = require('os')
 const VersionModel = require(path.join(__dirname, '../../nosql/version'))
-const { DateTime } = require('luxon')
+const { DateTime, FixedOffsetZone } = require('luxon')
 
 router.get('/', async (_req, res) => {
   const log = intel.getLogger('REST.API.INFO.GET')
 
   log.debug('Getting controller info')
 
+  const zone = FixedOffsetZone.instance(process.env.TZ_OFFSET)
+  log.debug(`Current time zone: ${zone.name}`)
+
   try {
     const ret = {
       serial: config.serial,
       current_time: Date.now(),
-      current_date_time_string: DateTime.local().toFormat('dd.MM.yyyy HH:mm:ss'),
+      current_date_time_string: DateTime.local().setZone(zone).toFormat('dd.MM.yyyy HH:mm:ss ZZ'),
       memory_usage: 0,
       memory_total: 0,
       cpu_load: 0,
       disk_usage: 0,
-      disk_total: 0
+      disk_total: 0,
+      uptime: os.uptime()
     }
 
     let data = await si.mem()

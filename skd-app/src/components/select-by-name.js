@@ -13,7 +13,7 @@ export default class SelectByName {
 
   init(vnode) {
     this.Model_ = vnode.attrs.Model
-    this.items_ = vnode.attrs.models || this.items_
+    this.items_ = vnode.attrs.models
     this.onSelectCb_ = vnode.attrs.on_select_cb || (() => {})
     this.onErrorCb_ = vnode.attrs.on_error_cb || (() => {})
     this.selectedUuid_ = vnode.attrs.selected_uuid
@@ -22,7 +22,7 @@ export default class SelectByName {
     this.empty_option_ = vnode.attrs.empty_option || ''
 
     // Do not load if already have preloaded models
-    if (this.items_.length) {
+    if (this.items_) {
       const found = this.items_.find(item => {
         if (item.uuid === this.selectedUuid_) {
           this.selected_ = item
@@ -34,6 +34,7 @@ export default class SelectByName {
       return
     }
 
+    this.items_ = []
     this.Model_.loadAll()
       .then(items => {
         this.items_ = items

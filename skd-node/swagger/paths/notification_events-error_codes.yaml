@@ -1,0 +1,28 @@
+get:
+  description: Get notification events error codes descriptions
+  parameters: []
+  responses:
+    200:
+      description: Successfully received error codes
+      schema:
+        type: array
+        items:
+          type: object
+          required:
+            - code
+            - description
+          properties:
+            code:
+              type: integer
+              description: Error code
+            source_type:
+              type: string
+              enum: [HARDWARE, SERVICE, NETWORK]
+              description: Correspoinding notification event source type
+            description:
+              type: string
+              description: Error code description
+      500:
+        description: Server error
+        schema:
+          $ref: '../definitions/status.yaml'

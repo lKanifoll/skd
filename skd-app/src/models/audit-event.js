@@ -6,22 +6,15 @@
 
 'use-stict'
 import m from 'mithril'
-import Util from '../util'
-import AuthService from '../services/auth'
-import { DateTime } from 'luxon'
-
-const CACHE_APPEND_SIZE_LIMIT = 1000
-const DEFAULT_PAGE_SIZE = 100
-
-let cache = []
-let lastCount = 0
-let lastCursor = ''
+import EventModel from './event'
 
 /**
  * @class AuditEventModel represents audit event model
  * @alias AuditEventModel
  */
-class AuditEventModel {
+class AuditEventModel extends EventModel {
+
+  static get TYPE() { return 'audit' }
 
   /**
    * @typedef AuditEventModel.EventParameters
@@ -36,98 +29,12 @@ class AuditEventModel {
    * @property {string} author_name - event author short description
    */
 
-   static get last_count() { return lastCount }
-   static get last_cursor() { return lastCursor }
-
-   /**
-    * Get access count events occured in time interval (clears cache)
-    * @param  {Date} from - time to get events from (inclusive)
-    * @param  {Date} [to] - time to get events to (inclusive)
-    * @return {Promise<AccessEventModel[]>}      promise with found events array
-    */
-   static count(from, to) {
-     return new Promise((resolve, reject) => {
-       const req = { from: from.getTime() }
-       if (to) { req.to = to.getTime() }
-       m.request({
-         method: 'GET',
-         url: `/api/v1/audit_events/count`,
-         data: req,
-         headers: { 'Authorization': `Bearer ${AuthService.token}` },
-         extract: Util.extractor
-       })
-       .then(res => { lastCount = res.count; resolve(res.count) })
-       .catch(err => reject(err))
-     })
-   }
-
-  /**
-   * Load audit events occured in time interval (clears cache)
-   * @param  {Date} from - time to get events from (inclusive)
-   * @param  {Date} [to] - time to get events to (inclusive)
-   * @param  {string} [cursor] - events search cursor
-   * @return {Promise<AuditEventModel[]>}      promise with found events array
-   */
-  static find(from, to, cursor) {
-    return new Promise((resolve, reject) => {
-      if (!cursor) { cache = [] }
-
-      const req = { from: from.getTime(), cursor: cursor || '', page_size: DEFAULT_PAGE_SIZE }
-      if (to) { req.to = to.getTime() }
-      m.request({
-        method: 'GET',
-        url: `/api/v1/audit_events`,
-        data: req,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(res => {
-          const events = res.events.map(event => {
-            const model = new AuditEventModel(event)
-            cache.push(model)
-            return model
-          })
-          lastCursor = res.cursor || ''
-          resolve({ events, cursor: lastCursor })
-        })
-        .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Clear events cache
-   */
-  static clearCache() {
-    cache = []
-  }
-
-  static addToCache(event) {
-    if (cache.length > CACHE_APPEND_SIZE_LIMIT - 1) {
-      cache.pop()
-    }
-    cache.unshift(event)
-  }
-
-  /**
-   * Get cached events
-   * @return {AuditEventModel[]} cached events array
-   */
-  static getCached() {
-    return cache
-  }
-
   /**
    * Create new audit event model instance
    * @param {AuditEventModel.EventParameters} data - audit event parameters
    */
   constructor(data) {
-    this.data_ = data
-    this.dateTime_ = new Date(parseInt(this.data_.timestamp, 10))
-    this.dateTimeString_ = this.dateTime_.toLocaleString()
-    const dt = DateTime.fromMillis(this.dateTime_.getTime())
-    this.dateString_ = dt.toFormat('dd.MM.yyyy')
-    this.timeString_ = dt.toFormat('HH:mm:ss')
-    this.checked_ = false
+    super(data)
     this.humanType_ = this.data_.type
     this.rowClass_ = ''
     this.textClass_ = ''
@@ -156,24 +63,6 @@ class AuditEventModel {
     }
   }
 
-  /** @type {string} */
-  get uuid() { return this.data_.uuid }
-  /** @type {number} */
-  get timestamp() { return this.data_.timestamp }
-  /** @type {string} */
-  get type() { return this.humanType_ }
-  /** @type {string} */
-  get row_class() { return this.rowClass_ }
-  /** @type {string} */
-  get text_class() { return this.textClass_ }
-  /** @type {string} */
-  get date_time_string() { return this.dateTimeString_ }
-  /** @type {string} */
-  get time_string() { return this.timeString_ }
-  /** @type {string} */
-  get date_string() { return this.dateString_ }
-  /** @type {Date} */
-  get date_time() { return this.dateTime_ }
   /** @type {string} */
   get object_id() { return this.data_.object_id }
   /** @type {string} */
@@ -221,29 +110,6 @@ class AuditEventModel {
       ret['Что изменил'] = 'href'
 
     return ret
-  }
-
-  /** @type {boolean} */
-  set checked(value) { this.checked_ = !!value }
-
-  /**
-   * Delete event from server
-   * @return {Promise} empty promise
-   */
-  delete() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'DELETE',
-        url: `/api/v1/audit_events/${this.uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(() => {
-        cache = cache.filter(event => event.uuid !== this.uuid)
-        resolve()
-      })
-      .catch(err => reject(err))
-    })
   }
 }
 

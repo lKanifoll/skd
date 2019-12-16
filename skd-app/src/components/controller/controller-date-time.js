@@ -7,7 +7,7 @@ import Status from '../status'
 
 export default class ControllerDateTime {
   constructor() {
-    this.config_ = {}
+    this.config_ = { timestamp: Date.now() }
     this.zones_ = []
     this.timer_ = null
 
@@ -153,8 +153,8 @@ export default class ControllerDateTime {
     const diff = DateTime.local().toMillis() - this.config_.timestamp
 
     this.timer_ = setInterval(() => {
-      const dt = DateTime.local()
-      this.config_.timestamp = dt.toMillis() - diff
+      this.config_.timestamp = DateTime.local().toMillis() - diff
+      const dt = DateTime.fromMillis(this.config_.timestamp, { zone: this.config_.timezone })
       this.timeStr_ = dt.toFormat('HH:mm:ss')
       this.dateStr_ = dt.toFormat('dd.MM.yyyy')
       m.redraw()
@@ -252,7 +252,6 @@ export default class ControllerDateTime {
               m('select.custom-select', {
                 value: this.config_.timezone,
                 oninput: m.withAttr('value', value => {
-                  this.clearClock()
                   this.config_.timezone = value
                 })
               }, [

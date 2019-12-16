@@ -113,9 +113,9 @@ export default class HomePage {
                 m('th', { scope: 'row' }, idx + 1),
                 m('td', m('a', { href: '/skd/device_list', oncreate: m.route.link }, device.name)),
                 m('td', [
-                  device.has_error ? m('i.fas.fa-circle.text-danger') : null,
-                  !device.has_link ? m('i.fas.fa-network-wired.text-danger') : null,
-                  device.body_opened ? m('i.fas.fa-lock-open.text-danger') : null
+                  device.has_error ? m('i.fas.fa-circle.text-danger.mx-2') : null,
+                  !device.has_link ? m('i.fas.fa-network-wired.text-danger.mx-2') : null,
+                  device.body_opened ? m('i.fas.fa-lock-open.text-danger.mx-2') : null
                 ])
               ])
             })

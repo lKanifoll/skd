@@ -29,6 +29,7 @@
   "max_replications_sends": 300,
   "images_path": "",
   "default_device_uuid": "88cebcae-2645-45fc-9329-9addda563ad8",
+  "model_name": "global",
 
   "mqtt_server": "mqtt://localhost",
   "replica_cmd": "/replica/REST/commands",
@@ -41,6 +42,7 @@
   "log_error_topic": "/log/error",
   "events_topic": "/events/audit",
   "hardware_commands_topic": "/commands/hardware",
+  "notification_events_topic": "/events/notification",
   "config_set_topic": "/config/set",
   "config_reply_topic": "/config/reply",
   "device_search_cmd": "/device_search/commands",

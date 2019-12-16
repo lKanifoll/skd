@@ -1,0 +1,42 @@
+get:
+  tags:
+    - "events"
+  description: Returns notification events by specified query parameters
+  parameters:
+  - name: from
+    in: query
+    required: true
+    type: integer
+    description: UTC unix timestamp in milliseconds to get events happened since (inclusive)
+  - name: to
+    in: query
+    required: false
+    type: integer
+    description: UTC unix timestamp in milliseconds to get events happened before (inclusive)
+  - name: page_size
+    in: query
+    required: true
+    type: integer
+    min: 1
+    max: 500
+    description: Returned events max number
+  - name: cursor
+    in: query
+    required: false
+    type: string
+    description: Search results cursor
+  responses:
+    200:
+      description: Successfully returned events happened in specified time period
+      schema:
+        type: array
+        items:
+          $ref: '../definitions/notification-event.yaml'
+    400:
+      description: Bad search parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'

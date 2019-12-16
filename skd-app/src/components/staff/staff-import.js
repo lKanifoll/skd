@@ -222,11 +222,14 @@ export default class StaffImport {
         this.importData_ = Papa.parse(data, { delimeter: this.delimeter_, skipEmptyLines: true }).data
         this.importCols_ = this.importData_[0]
         this.uuidMapping_ = !this.generateUuid_ && this.importCols_.length ? 0 : -1
-        this.profileMapping_ = this.importCols_.length > 0 ? 1 : -1
-        this.cardsMapping_ = this.importCols_.length - 1
         for (let i = 0; i < this.importCols_.length - 1 && i < this.props_.length; ++i) {
           this.props_[i].mapping = i + 1
         }
+
+        let left = this.importCols_.length - this.props_.length
+        this.profileMapping_ = left > -1 ? this.props_.length + 1 : -1
+        --left
+        this.cardsMapping_ = left > -1 ? this.props_.length + 2 : - 1
       }
     } catch (err) {
       this.status_.error = `Ошибка при загрузке файла импорта: ${err.message}`

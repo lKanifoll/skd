@@ -40,32 +40,3 @@ get:
       description: Something went wrong. It seems there is a bug on server
       schema:
         $ref: '../definitions/status.yaml'
-
-delete:
-  tags:
-    - events
-  description: Deletes events in specified time interval
-  parameters:
-  - name: from
-    in: query
-    required: true
-    type: integer
-    description: Unix timestamp to delete events happened since (inclusive)
-  - name: to
-    in: query
-    required: true
-    type: integer
-    description: Unix timestamp to delete events happened before (inclusive)
-  responses:
-    200:
-      description: Successfully deleted specified events
-      schema:
-        $ref: '../definitions/status.yaml'
-    400:
-      description: Invalid parameters
-      schema:
-        $ref: '../definitions/status.yaml'
-    500:
-      description: Something went wrong. It seems there is a bug on server
-      schema:
-        $ref: '../definitions/status.yaml'

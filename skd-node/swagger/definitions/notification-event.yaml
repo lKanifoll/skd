@@ -1,0 +1,38 @@
+type: object
+required:
+  - uuid
+  - timestamp
+  - type
+  - reason
+  - controller
+  - source_type
+  - source
+properties:
+  uuid:
+    type: string
+    minLength: 36
+    maxLength: 36
+    description: Event UUID
+  timestamp:
+    type: number
+    description: Event timestamp
+  type:
+    description: Notification type
+    type: string
+    enum: [INFO, WARN, ALERT]
+  reason:
+    description: Event description
+    type: string
+  controller:
+    description: Event producer
+    type: string
+  source_type:
+    description: Event source type
+    type: string
+    enum: [HARDWARE, NETWORK, SERVICE]
+  source:
+    type: string
+    description: Source id
+  error_code:
+    type: integer
+    description: Error code. For ALERT or WARN means which error occured. For INFO means which error corrected

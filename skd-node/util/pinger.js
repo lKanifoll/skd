@@ -8,6 +8,8 @@
 const mqtt = require('mqtt')
 const config = require('config')
 const intel = require('intel')
+const path = require('path')
+const Notifier = require(path.join(__dirname, './notifier'))
 
 const log = intel.getLogger('REST.PINGER')
 const client = mqtt.connect(config.mqtt_server)
@@ -50,6 +52,7 @@ class Pinger {
       const ping = JSON.parse(message)
       if (ping.type !== 'PING') { return log.warn(`Unexpected ping message: ${message}`) }
       if (ping.controller === config.serial) { return } // Skip ourselves
+      if (!(ping.controller in this.#members_)) { Notifier.notify(Notifier.INFO, `Связь с контроллером ${ping.controller} установлена`, Notifier.SRC_NETWORK, 'Ping сервис', Notifier.ERR_CTL_CONNECTION_LOST) }
       this.#members_[ping.controller] = Date.now()
     } catch (err) {
       log.error(`Error handling ping command (${message}): ${err.message}`)
@@ -75,6 +78,7 @@ class Pinger {
       if (now - this.#members_[key] > 60000) {
         log.warn(`No ping from ${key} for too long! Marking as absent!`)
         delete this.#members_[key]
+        Notifier.notify(Notifier.ALERT, `Связь с контроллером ${key} потеряна`, Notifier.SRC_NETWORK, 'Ping сервис', Notifier.ERR_CTL_CONNECTION_LOST)
       }
     })
 

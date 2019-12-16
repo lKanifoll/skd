@@ -59,7 +59,7 @@ export default class Login {
   view() {
     return m('.d-flex.justify-content-center', [
       m('.card.shadow.rounded', { style: 'width: 500px' }, [
-        m('.card-header.bg-dark.text-white.shadow', m('.d-flex..justify-content-center.align-items-center', m('img', { src: LogoImage }))),
+        m('.card-header', m('.d-flex..justify-content-center.align-items-center', m('img', { src: '/login-icon.svg', style: { width: '100%', height: 'auto' } }))),
         m('.card-body', [
           m('#login_status'),
           m('form#login_form', { onsubmit: event => { event.preventDefault(); this.login(); return false } }, [

@@ -13,10 +13,21 @@ redis.call('select', 2)
 local deleted = 0
 
 local master = 'access'
-local slave = 'audit'
-if tonumber(redis.call('zcount', 'access', '-inf', '+inf')) < tonumber(redis.call('zcount', 'audit', '-inf', '+inf')) then
+local slave1 = 'audit'
+local slave2 = 'notification'
+local mcount = tonumber(redis.call('zcount', 'access', '-inf', '+inf'))
+local s1count = tonumber(redis.call('zcount', 'audit', '-inf', '+inf'))
+local s2count = tonumber(redis.call('zcount', 'notification', '-inf', '+inf'))
+local max = math.max(mcount, s1count, s2count)
+
+if max == s1count then
   master = 'audit'
-  slave = 'access'
+  slave1 = 'access'
+  slave2 = 'notification'
+elseif max == s2count then
+  master = 'notification'
+  slave1 = 'access'
+  slave2 = 'audit'
 end
 
 -- Master
@@ -30,16 +41,24 @@ for i = 1, eventsCount, 2 do
 end
 deleted = deleted + eventsCount/2
 
--- Slave
-events = redis.call('zrevrangebyscore', slave, earliest, 0, 'LIMIT', 0, count)
+-- Slave 1
+events = redis.call('zrevrangebyscore', slave1, earliest, 0, 'LIMIT', 0, count)
 for i, v in ipairs(events) do
-  redis.call('zrem', slave, v)
-  redis.call('del', slave..'_event:'..v)
+  redis.call('zrem', slave1, v)
+  redis.call('del', slave1..'_event:'..v)
+end
+deleted = deleted + #events
+
+-- Slave 1
+events = redis.call('zrevrangebyscore', slave2, earliest, 0, 'LIMIT', 0, count)
+for i, v in ipairs(events) do
+  redis.call('zrem', slave2, v)
+  redis.call('del', slave2..'_event:'..v)
 end
 deleted = deleted + #events
 
 if #events == count then
-  return { deleted, slave, earliest }
+  return { deleted, slave1, slave2, earliest }
 else
   return { deleted }
 end

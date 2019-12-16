@@ -25,9 +25,10 @@ function listener(RED) {
     })
 
     client.on('message', (_topic, message) => {
-      log.debug(`Got new hardware event: ${message}`)
       try {
-        const msg = { payload: JSON.parse(message) }
+        const event = JSON.parse(message)
+        const msg = { payload: event }
+        log.verbose(`Got new hardware event ${event.type} from ${event.device_addr}:${event.subdev_addr}`)
         node.send(msg)
       } catch (err) {
         log.error(`Error parsing hardware event (${message}): ${err.message}`)

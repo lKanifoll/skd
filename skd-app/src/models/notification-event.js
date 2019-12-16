@@ -1,0 +1,67 @@
+/**
+ * Notification event model module
+ * @module models/notification-event
+ * @see NotificationEventModel
+ */
+
+import m from 'mithril'
+import EventModel from './event'
+
+/**
+ * @class NotificationEventModel implementes notification event
+ * @extends EventModel
+ * @alias NotificationEventModel
+ */
+class NotificationEventModel extends EventModel {
+
+  /** @type {string} */
+  static get TYPE() { return 'notification' }
+
+  /**
+   * Create new NotificationEventModel instance
+   * @param {NotificationEventModel.Parameters} data - notification event data
+   */
+  constructor(data) {
+    super(data)
+    this.humanType_ = this.data_.reason
+    switch (this.data_.type) {
+      case 'INFO': this.textClass_ = 'text-primary'; break
+      case 'WARN': this.textClass_ = 'text-warning'; this.rowClass_ = 'table-warning'; break
+      case 'ALERT': this.textClass_ = 'text-danger'; this.rowClass_ = 'table-danger'; break
+    }
+
+    switch (this.source_type) {
+      case 'HARDWARE': this.author_ = `Устройство ${this.source}`; break
+      case 'NETWORK':
+      case 'SERVICE': this.author_ = this.source; break
+      default: this.author_ = m('a', { href: '/skd/cluster', oncreate: m.route.link }, `Контроллер ${this.data_.controller}`)
+    }
+  }
+
+  /** @type {string} */
+  get controller() { return this.data_.controller }
+  /** @type {string} */
+  get reason() { return this.data_.reason || '' }
+  /** @type {string|object} */
+  get href() { return `Контроллер ${this.controller}` }
+  /** @type {object} */
+  get href() { return m('a', { href: '/skd/cluster', oncreate: m.route.link }, `Контроллер ${this.controller}`) }
+  /** @type {string|object} */
+  get author_link() { return this.author_ }
+  /** @type {string} */
+  get source() { return this.data_.source }
+  /** @type {string} */
+  get source_type() { return this.data_.source_type }
+
+  /** @type {object} */
+  get description_map() {
+    return {
+      'Время': 'time_string',
+      'Дата': 'date_string',
+      'Подсистема': 'author_link',
+      'Контроллер': 'href',
+    }
+  }
+}
+
+export default NotificationEventModel
