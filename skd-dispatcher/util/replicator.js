@@ -8,6 +8,7 @@ const mqtt = require('mqtt')
 const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
+const crypto = require('crypto')
 const path = require('path')
 const LuaLoader = require(path.join(__dirname, './lua-loader'))
 const EventEmitter = require('events')
@@ -20,23 +21,22 @@ const db = redis.createClient(config.redis_replica_queue)
 const log = intel.getLogger('DISPATCHER.REPLICA')
 const cmdTopic = config.replica_cmd
 const resTopic = config.replica_res
+const myResTopic = config.replica_res + '/' + config.serial
 const retryTopic = config.replica_cmd + '/' + config.serial
 const vpnMembersTopic = '/' + config.serial + config.vpn_members_update
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 
 const vpnMembers = [config.serial]
+let vpnMembersHash = ''
 
-function validateVpnList(list) {
-  if (list.length !== vpnMembers.length) { return false }
-  for (let i = 0; i < list.length; ++i) {
-    if (list[i] !== vpnMembers[i]) {
-      return false
-    }
-  }
-
-  return true
+function createVpnMembersHash() {
+  const hash = crypto.createHash('sha256')
+  vpnMembers.forEach(serial => hash.update(serial))
+  vpnMembersHash = hash.digest('hex')
 }
+
+createVpnMembersHash()
 
 /**
  * @class Replicator represents events master-master replication mechanism main controller
@@ -101,7 +101,7 @@ class Replicator extends EventEmitter {
       this.client_.subscribe(cmdTopic, { qos: 2 }, err => {
         if (err) { return log.error(`Error subscribing to replication commands topic: ${err.message}`) }
       })
-      this.client_.subscribe(resTopic, { qos: 2 }, err => {
+      this.client_.subscribe(myResTopic, { qos: 2 }, err => {
         if (err) { log.error(`Error subscribing to replication events topic: ${err.message}`) }
       })
       this.client_.subscribe(retryTopic, { qos: 2 }, err => {
@@ -118,7 +118,7 @@ class Replicator extends EventEmitter {
         switch (topic) {
           case cmdTopic:
           case retryTopic: this.onReplica(data); break;
-          case resTopic: this.onResponse(data); break;
+          case myResTopic: this.onResponse(data); break;
           case vpnMembersTopic: log.info(`Got vpn members update command!`); this.updateVpnMembers(); break;
           default: break;
         }
@@ -143,7 +143,8 @@ class Replicator extends EventEmitter {
         Array.prototype.push.apply(vpnMembers, res)
         vpnMembers.push(config.serial)
         vpnMembers.sort()
-        log.info(`Updated vpn members list: ${JSON.stringify(vpnMembers)}`)
+        createVpnMembersHash()
+        log.info(`Updated vpn members list: ${JSON.stringify(vpnMembers)}, hash: ${vpnMembersHash}`)
       })
       .select(5)
       .exec(err => {
@@ -165,7 +166,7 @@ class Replicator extends EventEmitter {
         timestamp: Date.now(),
         event_type: type,
         event,
-        vpn_members: vpnMembers
+        vpn_members: vpnMembersHash
       }
       db.evalsha(this.add_, 1, event.uuid, Date.now().toString(), type, err => {
         if (err) { return reject(new Error(`Error writing to recording queue: ${err}`)) }
@@ -186,9 +187,9 @@ class Replicator extends EventEmitter {
 
     log.verbose(`Got ${cmd.event_type} event replication command "${cmd.event.uuid}" from ${cmd.controller} at ${Date.now()}`)
 
-    if (!validateVpnList(cmd.vpn_members)) {
+    if (cmd.vpn_members !== vpnMembersHash) {
       log.warn(`Got replication command from ${cmd.controller} with VPN members list mismatch:
-        our: ${JSON.stringify(vpnMembers)}, other: ${JSON.stringify(cmd.vpn_members)}, skipping update`)
+        our: ${vpnMembersHash} (list: ${JSON.stringify(vpnMembers)}), other: ${cmd.vpn_members}, skipping update`)
       return
     }
 
@@ -203,7 +204,7 @@ class Replicator extends EventEmitter {
       timestamp: Date.now()
     }
 
-    this.client_.publish(resTopic, JSON.stringify(reply), { qos: 2 })
+    this.client_.publish(resTopic + '/' + cmd.controller, JSON.stringify(reply), { qos: 2 })
   }
 
   /**
@@ -315,7 +316,7 @@ class Replicator extends EventEmitter {
           timestamp,
           event,
           event_type,
-          vpn_members: vpnMembers
+          vpn_members: vpnMembersHash
         }
         await this.sendRetry(command, receivers)
         sends += receivers.length
