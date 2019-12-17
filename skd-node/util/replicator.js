@@ -9,6 +9,7 @@ const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
 const genUuid = require('uuid/v1')
+const crypto = require('crypto')
 const path = require('path')
 const EventEmitter = require('events')
 const LuaLoader = require(path.join(__dirname, './lua-loader'))
@@ -21,24 +22,23 @@ const db = redis.createClient(config.redis_replica_queue)
 const log = intel.getLogger('REST.REPLICA')
 const cmdTopic = config.replica_cmd
 const resTopic = config.replica_res
+const myResTopic = config.replica_res + '/' + config.serial
 const retryTopic = config.replica_cmd + '/' + config.serial
 const vpnMembersTopic = '/' + config.serial + config.vpn_members_update
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 
 const vpnMembers = [config.serial]
+let vpnMembersHash = ''
 let ImageModel = null
 
-function validateVpnList(list) {
-  if (list.length !== vpnMembers.length) { return false }
-  for (let i = 0; i < list.length; ++i) {
-    if (list[i] !== vpnMembers[i]) {
-      return false
-    }
-  }
-
-  return true
+function createVpnMembersHash() {
+  const hash = crypto.createHash('sha256')
+  vpnMembers.forEach(serial => hash.update(serial))
+  vpnMembersHash = hash.digest('hex')
 }
+
+createVpnMembersHash()
 
 /**
  * @class Replicator represents master-master replication mechanism main controller
@@ -120,7 +120,7 @@ class Replicator extends EventEmitter {
       this.client_.subscribe(cmdTopic, err => {
         if (err) { log.error(`Error subscribing to replication commands topic: ${err.message}`) }
       })
-      this.client_.subscribe(resTopic, err => {
+      this.client_.subscribe(myResTopic, err => {
         if (err) { log.error(`Error subscribing to replication events topic: ${err.message}`) }
       })
       this.client_.subscribe(retryTopic, err => {
@@ -134,7 +134,7 @@ class Replicator extends EventEmitter {
         switch (topic) {
           case cmdTopic:
           case retryTopic: this.onReplica(data); break;
-          case resTopic: this.onResponse(data); break;
+          case myResTopic: this.onResponse(data); break;
           default: break;
         }
       } catch (err) {
@@ -177,6 +177,7 @@ class Replicator extends EventEmitter {
       Array.prototype.push.apply(vpnMembers, res)
       vpnMembers.push(config.serial)
       vpnMembers.sort()
+      createVpnMembersHash()
       this.client_.publish(vpnMembersTopic, JSON.stringify({ update: 'all' }), { qos: 2 })
     })
   }
@@ -214,6 +215,7 @@ class Replicator extends EventEmitter {
         } else {
           vpnMembers.push(serial)
           vpnMembers.sort()
+          createVpnMembersHash()
           this.client_.publish(vpnMembersTopic, JSON.stringify({ add: serial }), { qos: 2 })
           resolve()
         }
@@ -240,6 +242,7 @@ class Replicator extends EventEmitter {
           vpnMembers.length = 0
           Array.prototype.push.apply(vpnMembers, update)
           this.emit('controllerRemovedfromVpn', serial)
+          createVpnMembersHash()
           this.client_.publish(vpnMembersTopic, JSON.stringify({ remove: serial }), { qos: 2 })
           resolve()
         }
@@ -266,7 +269,7 @@ class Replicator extends EventEmitter {
         script,
         keys,
         args,
-        vpn_members: vpnMembers
+        vpn_members: vpnMembersHash
       }
       db.evalsha(this.add_, 2, req_id, script, Date.now().toString(), JSON.stringify(keys), JSON.stringify(args), err => {
         if (err) { return reject(new Error(`Error writing to recording queue: ${err}`)) }
@@ -286,6 +289,7 @@ class Replicator extends EventEmitter {
     if (vpnMembers.find(ctl => ctl === serial) === undefined) {
       vpnMembers.push(serial)
       vpnMembers.sort()
+      createVpnMembersHash()
       this.client_.publish(vpnMembersTopic, JSON.stringify({ add: serial }), { qos: 2 })
     }
   }
@@ -300,11 +304,13 @@ class Replicator extends EventEmitter {
       log.warn(`We have been removed from VPN!`)
       vpnMembers.length = 0
       vpnMembers.push(config.serial)
+      createVpnMembersHash()
       this.onRemovedFromVpn()
     } else {
       const update = vpnMembers.filter(item => item !== serial)
       vpnMembers.length = 0
       Array.prototype.push.apply(vpnMembers, update)
+      createVpnMembersHash()
     }
     this.client_.publish(vpnMembersTopic, JSON.stringify({ remove: serial }), { qos: 2 })
   }
@@ -339,15 +345,15 @@ class Replicator extends EventEmitter {
         controller: config.serial,
         timestamp: Date.now()
       }
-      this.client_.publish(resTopic, JSON.stringify(reply), { qos: 2 })
+      this.client_.publish(resTopic + '/' + cmd.controller, JSON.stringify(reply), { qos: 2 })
       return
     }
     // Skip removing non-existing controller
     if (vpnRemove && vpnMembers.find(serial => serial === cmd.keys[0]) === undefined) { return }
     // Check if vpn members lists equal
-    if (!vpnAdd && !vpnRemove && !validateVpnList(cmd.vpn_members)) {
+    if (!vpnAdd && !vpnRemove && cmd.vpn_members !== vpnMembersHash) {
       log.warn(`Got replication command from ${cmd.controller} with VPN members list mismatch:
-        our: ${JSON.stringify(vpnMembers)}, other: ${JSON.stringify(cmd.vpn_members)}, skipping update`)
+        our: ${vpnMembersHash} (list: ${JSON.stringify(vpnMembers)}), other: ${cmd.vpn_members}, skipping update`)
       return
     }
 
@@ -360,7 +366,7 @@ class Replicator extends EventEmitter {
       args.push(config.serial > cmd.controller) // revision conflict arbitration flag
       db.evalsha(args, (err, res) => {
         if (err) {
-          this.client_.publish(resTopic, JSON.stringify({
+          this.client_.publish(resTopic + '/' + cmd.controller, JSON.stringify({
             req_id: cmd.req_id,
             controller: config.serial,
             timestamp: Date.now()
@@ -392,7 +398,7 @@ class Replicator extends EventEmitter {
           destination: cmd.controller,
           timestamp: Date.now()
         }
-        this.client_.publish(resTopic, JSON.stringify(reply), { qos: 2 })
+        this.client_.publish(resTopic + '/' + cmd.controller, JSON.stringify(reply), { qos: 2 })
       })
     } else {
       log.error(`Script ${cmd.script} was not found`)
@@ -480,7 +486,7 @@ class Replicator extends EventEmitter {
           command.keys = JSON.parse(command.keys)
           command.args = JSON.parse(command.args)
           command.controller = config.serial
-          command.vpn_members = vpnMembers
+          command.vpn_members = vpnMembersHash
 
           receivers = receivers.filter(rcv => pinger.isAvailable(rcv))
 
