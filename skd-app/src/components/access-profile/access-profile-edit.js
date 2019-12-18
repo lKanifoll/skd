@@ -145,7 +145,7 @@ export default class AccessProfileEdit {
 
     return m('div', [
       this.profile_.editing ?
-        m(`button.btn.btn-outline-dark.mr-1#${this.profile_.uuid}_save_btn`, { type: 'submit' }, m('i.far.fa-save')) :
+        m(`button.btn.btn-outline-dark.mr-1#${this.profile_.uuid}_save_btn`, { type: 'submit', onmousedown: event => event.stopPropagation() }, m('i.far.fa-save')) :
         m('button.btn.btn-outline-dark.mr-1', {
           type: 'button',
           onclick: () => { this.profile_.editing = true }
@@ -164,7 +164,8 @@ export default class AccessProfileEdit {
               })
             }
           })
-        }
+        },
+        onmousedown: event => event.stopPropagation()
       }, m('i.fas.fa-trash-alt'))
     ])
   }

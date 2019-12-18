@@ -112,8 +112,8 @@ export default class AccessProfileList {
         m('tr', [
           m('th', '#'),
           m('th', 'Имя'),
-          m('th', 'Кол-во'),
-          m('th', 'Профили'),
+          m('th', 'Точки прохода'),
+          m('th', 'Расписания'),
         ])
       ]),
       m('tbody', { style: 'cursor: pointer' }, [

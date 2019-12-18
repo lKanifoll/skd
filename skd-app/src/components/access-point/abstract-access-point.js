@@ -346,7 +346,7 @@ class AbstractAccessPoint {
       return m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus'))
     } else {
       return [
-        m('button.btn.btn-outline-dark.mr-1', { type: 'submit', id: 'ap_save_btn_' + this.point_.uuid }, m('i.far.fa-save')),
+        m('button.btn.btn-outline-dark.mr-1', { type: 'submit', id: 'ap_save_btn_' + this.point_.uuid, onmousedown: event => event.stopPropagation() }, m('i.far.fa-save')),
         m('button.btn.btn-outline-danger', {
           type: 'button',
           'data-toggle': 'modal',
@@ -361,7 +361,8 @@ class AbstractAccessPoint {
                 })
               }
             })
-          }
+          },
+          onmousedown: event => event.stopPropagation()
         }, m('i.fas.fa-trash-alt'))
       ]
     }
