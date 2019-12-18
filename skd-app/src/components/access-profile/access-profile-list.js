@@ -13,38 +13,78 @@ export default class AccessProfileList {
     this.schedules_ = []
     this.status_ = new Status()
     this.newProfile_ = new AccessProfileModel()
-  }
 
-  oncreate() {
-    m.mount(document.getElementById('profile_list_status_container'), this.status_)
 
-    AccessPointsFactory.loadAll()
-      .then(points => {
-        this.points_ = points
-        return ScheduleModel.loadAll()
-      })
-      .then(schedules => {
-        this.schedules_ = schedules
-        return AccessProfileModel.loadAll()
-      })
-      .then(profiles => {
-        this.profiles_ = profiles
-        if (!profiles.length) {
-          this.status_.success = 'Нет профилей'
-        }
+    this.filter_ = ''
+    this.filteredProfiles_ = []
+    // this.newProfil_ = AccessProfilFactory.createNew()
 
+    // this.status_ = new Status()
+    this.tableView_ = true
+    this.selectedProfile_ = ''
+
+    this.onMouseDown_ = event => {
+      if (this.selectedProfile_ && !event.target.closest('[access_profile_table]') && !event.target.classList.contains('dropdown-item')) {
+        this.selectedProfile_ = ''
         m.redraw()
-      })
-      .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
-      })
+      }
+    }
+  }
+  
+  filterProfiles() {
+    // if (!this.filter_ && this.filterFloor_ === null && this.filterBuilding_ === null) {
+    //   this.filteredPoints_ = this.points_
+    //   return
+    // }
+
+    this.filteredProfiles_ = this.profiles_
+    if (this.filter_) {
+      this.filteredProfiles_ = this.filteredProfiles_.filter(profile => profile.name.toLocaleLowerCase().includes(this.filter_.toLocaleLowerCase()))
+    }
+    // if (this.filterFloor_ !== null) {
+    //   this.filteredPoints_ = this.filteredPoints_.filter(point => point.floor === this.filterFloor_)
+    // }
+    // if (this.filterBuilding_ !== null) {
+    //   this.filteredPoints_ = this.filteredPoints_.filter(point => point.building === this.filterBuilding_)
+    // }
+
+    this.drawProfiles()
   }
 
-  view() {
-    return m('#access_profiles_list', [
-      m('#profile_list_status_container'),
-      m('.row', [
+  countSchedules_(tempvar) {
+    let schedulesCount = new Array();
+    let j, k;
+    schedulesCount['key'] = new Array();
+    schedulesCount['count'] = new Array();
+    for (let i = 0; i < tempvar.length; i++) {
+      j = schedulesCount['key'].indexOf(tempvar[i].schedule_uuid) >= 0 ? schedulesCount['key'].indexOf(tempvar[i].schedule_uuid) : schedulesCount['key'].length;
+
+      schedulesCount['key'][j] = tempvar[i].schedule_uuid;
+      schedulesCount['count'][j] = schedulesCount['count'][j] > 0 ? schedulesCount['count'][j]+1 : 1;
+    }
+
+    j = Math.max.apply(null, schedulesCount['count']);
+    k = schedulesCount['count'].indexOf(j);
+    
+    // console.log(this.schedules_);
+    // console.log(this.schedules_.length);
+
+    for (let i = 0; i < this.schedules_.length; i ++) {
+      if (schedulesCount['key'][k] == '') {
+        return {name: 'Доступ круглосуточно', count: j}
+      }
+
+      if (this.schedules_[i].data_.uuid == schedulesCount['key'][k]) {
+        return {name: this.schedules_[i].data_.name, count: j}
+      }
+    }
+    // this.schedules_.map((schedule) => {
+    // });
+    return {name: 'fig', count: 'vam'}
+  }
+
+  createProfilesCards() {
+    return m('.row', [
         this.profiles_.map(profile => {
           return m('.col-lg-6', [
             m(AccessProfileEdit, {
@@ -66,8 +106,126 @@ export default class AccessProfileList {
             m.redraw()
           }
         })),
-      ]), // row
-      m('#confirm_delete_dialog')
-    ])
+      ]) // row
+  }
+
+  createProfilesTable() {
+    return  m('table.table.table-bordered.shadow', [
+      m('thead', [
+        m('tr', [
+          m('th', '#'),
+          m('th', 'Имя'),
+          m('th', 'Кол-во'),
+          m('th', 'Профили'),
+        ])
+      ]),
+      m('tbody', { style: 'cursor: pointer' }, [
+        // this.profiles_.map((point, idx) => {
+        this.profiles_.map((profile, idx) => {
+          if (this.selectedProfile_ === profile.uuid) {
+            return m('tr', m('td', {colspan: 4}, [
+              m(AccessProfileEdit, {
+                template: 'table-row',
+                profile: profile,
+                access_points: this.points_,
+                schedules: this.schedules_,
+                on_saved_cb: () => {},
+                on_deleted_cb: () => { this.profiles_ = this.profiles_.filter(item => item.uuid !== profile.uuid); m.redraw() }
+                })
+              ]))
+          }
+
+          let aaa = this.countSchedules_(profile.access_points);
+
+          // console.log('=================');
+          // console.log(this);
+          // console.log('=================');
+          return m('tr', {
+              onclick: event => {
+                this.selectedProfile_ = profile.uuid
+                event.stopPropagation()
+              }
+            }, [
+              m('td', [idx + 1]),
+              m('td', [profile.name]),
+              m('td', [profile.access_points.length]),
+              m('td', [aaa.name + (function() {return (profile.access_points.length - aaa.count > 0) ? ' ...' : ''})()]),
+            ])
+        }),
+        m('tr', {
+              onclick: event => {
+                console.log('this.newProfile_.uuid');
+                console.log(this.newProfile_.uuid);
+                console.log('===================');
+
+                this.selectedProfile_ = this.newProfile_.uuid
+                event.stopPropagation()
+              }
+            }, [
+                this.selectedProfile_ === this.newProfile_.uuid ?
+                m('td', {colspan: 4}, m(AccessProfileEdit, {
+                  profile: this.newProfile_,
+                  access_points: this.points_,
+                  schedules: this.schedules_,
+                  on_created_cb: () => {
+                    this.profiles_.push(this.newProfile_)
+                    this.newProfile_ = new AccessProfileModel()
+                    m.redraw()
+                  }
+                })) :
+                m('td', {colspan: 4, align: 'center'}, ['новая запись'])
+            ])
+        ])
+      ])
+  }
+
+  drawProfiles() {
+    const element = document.getElementById('access_profiles_list');
+    if (!element) { return }
+    m.mount(element, {
+      view: () => {
+        return this.tableView_ ? this.createProfilesTable() : this.createProfilesCards()
+      }
+    })
+  }
+
+  oncreate() {
+    m.mount(document.getElementById('profile_list_status_container'), this.status_)
+
+    AccessPointsFactory.loadAll()
+      .then(points => {
+        this.points_ = points
+        return ScheduleModel.loadAll()
+      })
+      .then(schedules => {
+        this.schedules_ = schedules
+        return AccessProfileModel.loadAll()
+      })
+      .then(profiles => {
+        this.profiles_ = profiles
+        if (!profiles.length) {
+          this.status_.success = 'Нет профилей'
+        }
+
+        this.drawProfiles()
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+      })
+  }
+
+  view() {
+    return  m('.row', m('.col-12', [
+      m('#profile_list_status_container'),
+      m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.shadow', [
+        this.tableView_ ?
+          m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-table')):
+          m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-bars')),
+        ]),
+      m('#access_profiles_list')
+      ])
+    )
   }
 }
