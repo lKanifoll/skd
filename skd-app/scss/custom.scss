@@ -2,6 +2,35 @@
 @import '../node_modules/@glidejs/glide/src/assets/sass/glide.core';
 @import '../node_modules/@glidejs/glide/src/assets/sass/glide.theme';
 
+access_profile_points_edit {
+  position: relative;
+  display: block;
+  height: calc(100% - 82px);
+}
+.card-profile-point {
+  margin-bottom:  1.5rem;
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+
+  .card-body {
+    min-height: 500px; height: calc(100vh - 400px);
+  }
+
+  .list-group {
+    height: 100%;
+    overflow-y: auto; overflow-x: hidden;
+
+    .list-group-item:last-child {
+      position: sticky;
+      bottom: 0;
+    }
+    * + .list-group-item:last-child {
+      margin-top: -1px;
+      border-top-width: 1px;
+      background: #f8f8f8;
+    }
+  }
+}
+
 .clock {
   width: 320px;
   height: 320px;
