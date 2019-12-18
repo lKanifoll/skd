@@ -184,11 +184,11 @@ export default class AccessProfileEdit {
           m('.col.text-right', this.createControlButtons()),
         ])
       ]), // card-header
-        m(`.card-body`, m(`#${this.profile_.uuid}_card_body.h-100`, [
+        m(`.card-body`, m(`#${this.profile_.uuid}_card_body`, [
           m(`#${this.profile_.uuid}_profile_status`),
 
           // this.profile_.editing ?
-            m('.h-100', [
+            m('div', [
               m('.input-group.mb-3', [
                 m('.input-group-prepend', m('span.input-group-text', 'Имя')),
                 m('input.form-control', {
