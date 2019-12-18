@@ -140,7 +140,7 @@ export default class AccessProfileEdit {
 
   createControlButtons() {
     if (this.onCreatedCb_) {
-      return m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus'))
+      return m('button.btn.btn-outline-success', { type: 'submit', onmousedown: event => event.stopPropagation() }, m('i.fa.fa-plus'))
     }
 
     return m('div', [

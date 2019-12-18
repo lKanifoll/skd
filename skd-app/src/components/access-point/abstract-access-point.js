@@ -343,7 +343,7 @@ class AbstractAccessPoint {
 
   createControlButtons() {
     if (this.onCreated_) {
-      return m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus'))
+      return m('button.btn.btn-outline-success', { type: 'submit', onmousedown: event => event.stopPropagation() }, m('i.fa.fa-plus'))
     } else {
       return [
         m('button.btn.btn-outline-dark.mr-1', { type: 'submit', id: 'ap_save_btn_' + this.point_.uuid, onmousedown: event => event.stopPropagation() }, m('i.far.fa-save')),

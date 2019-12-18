@@ -167,7 +167,7 @@ export default class AccessProfileList {
                     m.redraw()
                   }
                 })) :
-                m('th.text-center', {colspan: 4}, ['новая запись'])
+                m('th.text-center', {colspan: 4}, ['Создать новый профиль'])
             ])
         ])
       ])
@@ -218,7 +218,7 @@ export default class AccessProfileList {
   view() {
     return  m('.row', m('.col-12', [
       m('#profile_list_status_container'),
-      m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.shadow', [
+      m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.py-3.shadow', [
         this.tableView_ ?
           m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-table')):
           m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-bars')),
