@@ -140,12 +140,12 @@ export default class AccessProfileEdit {
 
   createControlButtons() {
     if (this.onCreatedCb_) {
-      return m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus'))
+      return m('button.btn.btn-outline-success', { type: 'submit', onmousedown: event => event.stopPropagation() }, m('i.fa.fa-plus'))
     }
 
     return m('div', [
       this.profile_.editing ?
-        m(`button.btn.btn-outline-dark.mr-1#${this.profile_.uuid}_save_btn`, { type: 'submit' }, m('i.far.fa-save')) :
+        m(`button.btn.btn-outline-dark.mr-1#${this.profile_.uuid}_save_btn`, { type: 'submit', onmousedown: event => event.stopPropagation() }, m('i.far.fa-save')) :
         m('button.btn.btn-outline-dark.mr-1', {
           type: 'button',
           onclick: () => { this.profile_.editing = true }
@@ -164,7 +164,8 @@ export default class AccessProfileEdit {
               })
             }
           })
-        }
+        },
+        onmousedown: event => event.stopPropagation()
       }, m('i.fas.fa-trash-alt'))
     ])
   }
@@ -184,11 +185,11 @@ export default class AccessProfileEdit {
           m('.col.text-right', this.createControlButtons()),
         ])
       ]), // card-header
-        m(`.card-body`, m(`#${this.profile_.uuid}_card_body.h-100`, [
+        m(`.card-body`, m(`#${this.profile_.uuid}_card_body`, [
           m(`#${this.profile_.uuid}_profile_status`),
 
           // this.profile_.editing ?
-            m('.h-100', [
+            m('div', [
               m('.input-group.mb-3', [
                 m('.input-group-prepend', m('span.input-group-text', 'Имя')),
                 m('input.form-control', {

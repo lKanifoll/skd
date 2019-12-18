@@ -24,7 +24,7 @@ export default class AccessProfileList {
     this.selectedProfile_ = ''
 
     this.onMouseDown_ = event => {
-      if (this.selectedProfile_ && !event.target.closest('[access_profile_table]') && !event.target.classList.contains('dropdown-item')) {
+      if (this.selectedProfile_ && (!event.target.closest('[access_profile_table]') || event.target.closest('.card-header')) && !event.target.classList.contains('dropdown-item')) {
         this.selectedProfile_ = ''
         m.redraw()
       }
@@ -65,9 +65,6 @@ export default class AccessProfileList {
 
     j = Math.max.apply(null, schedulesCount['count']);
     k = schedulesCount['count'].indexOf(j);
-    
-    // console.log(this.schedules_);
-    // console.log(this.schedules_.length);
 
     for (let i = 0; i < this.schedules_.length; i ++) {
       if (schedulesCount['key'][k] == '') {
@@ -110,36 +107,37 @@ export default class AccessProfileList {
   }
 
   createProfilesTable() {
-    return  m('table.table.table-bordered.shadow', [
+    return  m('table.table.table-bordered.shadow', {access_profile_table: true}, [
       m('thead', [
         m('tr', [
           m('th', '#'),
           m('th', 'Имя'),
-          m('th', 'Кол-во'),
-          m('th', 'Профили'),
+          m('th', 'Точки прохода'),
+          m('th', 'Расписания'),
         ])
       ]),
       m('tbody', { style: 'cursor: pointer' }, [
-        // this.profiles_.map((point, idx) => {
         this.profiles_.map((profile, idx) => {
           if (this.selectedProfile_ === profile.uuid) {
-            return m('tr', m('td', {colspan: 4}, [
-              m(AccessProfileEdit, {
-                template: 'table-row',
-                profile: profile,
-                access_points: this.points_,
-                schedules: this.schedules_,
-                on_saved_cb: () => {},
-                on_deleted_cb: () => { this.profiles_ = this.profiles_.filter(item => item.uuid !== profile.uuid); m.redraw() }
-                })
-              ]))
+            return m('tr', { key: profile.uuid }, [
+              m(`td#selected_card_${profile.uuid}`, {
+                colspan: 4,
+                oncreate: () => { document.getElementById(`selected_card_${profile.uuid}`).scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+              }, [
+                m(AccessProfileEdit, {
+                  template: 'table-row',
+                  profile: profile,
+                  access_points: this.points_,
+                  schedules: this.schedules_,
+                  on_saved_cb: () => {},
+                  on_deleted_cb: () => { this.profiles_ = this.profiles_.filter(item => item.uuid !== profile.uuid); m.redraw() }
+                  })
+              ])
+            ])
           }
 
           let aaa = this.countSchedules_(profile.access_points);
 
-          // console.log('=================');
-          // console.log(this);
-          // console.log('=================');
           return m('tr', {
               onclick: event => {
                 this.selectedProfile_ = profile.uuid
@@ -154,10 +152,6 @@ export default class AccessProfileList {
         }),
         m('tr', {
               onclick: event => {
-                console.log('this.newProfile_.uuid');
-                console.log(this.newProfile_.uuid);
-                console.log('===================');
-
                 this.selectedProfile_ = this.newProfile_.uuid
                 event.stopPropagation()
               }
@@ -173,7 +167,7 @@ export default class AccessProfileList {
                     m.redraw()
                   }
                 })) :
-                m('td', {colspan: 4, align: 'center'}, ['новая запись'])
+                m('th.text-center', {colspan: 4}, ['Создать новый профиль'])
             ])
         ])
       ])
@@ -190,7 +184,9 @@ export default class AccessProfileList {
   }
 
   oncreate() {
-    m.mount(document.getElementById('profile_list_status_container'), this.status_)
+    m.mount(document.getElementById('profile_list_status_container'), this.status_);
+
+    document.addEventListener('mousedown', this.onMouseDown_);
 
     AccessPointsFactory.loadAll()
       .then(points => {
@@ -215,11 +211,14 @@ export default class AccessProfileList {
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
   }
+  onremove() {
+    document.removeEventListener('mousedown', this.onMouseDown_)
+  }
 
   view() {
     return  m('.row', m('.col-12', [
       m('#profile_list_status_container'),
-      m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.shadow', [
+      m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.py-3.shadow', [
         this.tableView_ ?
           m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-table')):
           m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-bars')),

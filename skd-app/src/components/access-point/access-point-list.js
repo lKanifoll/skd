@@ -36,7 +36,7 @@ export default class AccessPointList {
     this.selectedPoint_ = ''
 
     this.onMouseDown_ = event => {
-      if (this.selectedPoint_ && !event.target.closest('[access_points_table]') && !event.target.classList.contains('dropdown-item')) {
+      if (this.selectedPoint_ && (!event.target.closest('[access_points_table]') || event.target.closest('.card-header')) && !event.target.classList.contains('dropdown-item')) {
         this.selectedPoint_ = ''
         m.redraw()
       }
