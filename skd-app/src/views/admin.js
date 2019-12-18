@@ -29,7 +29,7 @@ export default {
           submenu = m(ScheduleCreate)
           path = 'schedules'
           break
-        default: submenu = m('.container-fluid', m(AccessProfileList)); path = 'access_profiles'
+        default: submenu = m(AccessProfileList); path = 'access_profiles'
       }
     }
 

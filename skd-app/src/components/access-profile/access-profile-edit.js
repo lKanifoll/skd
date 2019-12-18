@@ -170,8 +170,9 @@ export default class AccessProfileEdit {
   }
 
   view() {
-    return m('form.card.shadow.mb-4', {
+    return m('form.card.card-profile-point', {
       key: this.profile_.uuid,
+      // id: 'card_'+this.profile_.uuid,
       onsubmit: () => { this.onCreatedCb_ ? this.createProfile() : this.saveProfile(); return false }
     }, [
       m('.card-header', [
@@ -183,11 +184,11 @@ export default class AccessProfileEdit {
           m('.col.text-right', this.createControlButtons()),
         ])
       ]), // card-header
-        m(`.card-body`, m(`#${this.profile_.uuid}_card_body`, [
+        m(`.card-body`, m(`#${this.profile_.uuid}_card_body.h-100`, [
           m(`#${this.profile_.uuid}_profile_status`),
 
           // this.profile_.editing ?
-            m('div', [
+            m('.h-100', [
               m('.input-group.mb-3', [
                 m('.input-group-prepend', m('span.input-group-text', 'Имя')),
                 m('input.form-control', {
