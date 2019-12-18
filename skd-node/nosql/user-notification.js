@@ -38,7 +38,7 @@ class UserNotificationModel {
    * @property  {UserNotificationModel.NotificationType} signal_down_notification_type  - type of notification generated on input subdevice signal down
    * @property  {number} error_code                                                     - generated notification event error code
    * @property  {string} reason                                                         - generated notification event reason
-   * @property  {string} signal_input_device                                            - input subdevice to listen to in format: <device_uuid>:<subdevice_address>
+   * @property  {string[]} signal_input_devices                                         - input subdevices to listen to in format: <device_uuid>:<subdevice_address>
    */
 
   /**

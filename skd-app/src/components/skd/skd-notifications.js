@@ -2,11 +2,14 @@
 import m from 'mithril'
 import Status from '../status'
 import UserNotificationModel from '../../models/user-notification'
+import DeviceModel from '../../models/device'
 import validator from 'validator'
 
 export default class SkdNotifications {
   constructor() {
     this.notifications_ = []
+    this.mCtlDevices_ = new Map()
+    this.controllers_ = []
     this.status_ = new Status()
     this.newNotification_ = new UserNotificationModel()
   }
@@ -14,7 +17,21 @@ export default class SkdNotifications {
   oncreate() {
     m.mount(document.getElementById('skd_notifications_status'), this.status_)
     UserNotificationModel.loadAll()
-      .then(notifications => this.notifications_ = notifications)
+      .then(notifications => {
+        this.notifications_ = notifications
+        return DeviceModel.loadAll()
+      })
+      .then(devices => {
+        devices.forEach(device => {
+          let subs = this.mCtlDevices_.get(device.controller)
+          if (!subs) { subs = []; this.mCtlDevices_.set(device.controller, subs) }
+          device.subdevices.forEach(sub => {
+            if (sub.type === 'input') { subs.push(sub.id) }
+          })
+        })
+
+        this.mCtlDevices_.forEach((_value, key) => this.controllers_.push(key))
+      })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/notifications' }) }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
@@ -26,7 +43,7 @@ export default class SkdNotifications {
   }
 
   saveNotification(notification) {
-    
+
   }
 
   createNotification() {
@@ -55,14 +72,43 @@ export default class SkdNotifications {
   }
 
   createDevicesList(notification) {
-    return m('.my-2', [
-      m('strong.text-center', 'Список датчиков')
+    return m('.mt-2.text-center', [
+      m('button.btn.btn-block.btn-link.text-dark', { type: 'button' }, [
+        m('i.fas.fa-angle-double-down'),
+        m('strong', ' Список датчиков '),
+        m('i.fas.fa-angle-double-down'),
+      ]),
+
+      notification.devices.map(dev => m('.form-inline', [
+        m('button.btn.btn-outline-danger.mr-2', { type: 'button' }, m('i.fas.fa-trash-alt')),
+        dev
+      ])),
+
+      m('.form-inline', [
+        m('button.btn.btn-outline-success.mr-2', { type: 'button' }, m('i.fas.fa-plus')),
+        m('select.custom-select.mr-1', {
+          value: notification.controller || this.controllers_[0],
+          onchange: m.withAttr('value', value => notification.controller = value)
+        }, [
+          notification.controller ? null : m('option', { value: '', selected: !notification.controller }, 'Выберите контроллер'),
+          this.controllers_.map(ctl => m('option', { value: ctl, selected: notification.controller === ctl }, ctl))
+        ]),
+
+        notification.controller ?
+          m('select.custom-select', {
+            value: notification.subdevice
+          }, [
+            this.mCtlDevices_.get(notification.controller).map(sub => {
+              return m('option', { value: sub, selected: sub === notification.subdevice }, sub)
+            })
+          ]) : null
+      ])
     ])
   }
 
   createNotificationForm(notification) {
     const isNew = notification.uuid === this.newNotification_.uuid
-    return m('form.card', { onsubmit: event => { event.preventDefault(); isNew ? this.createNotification() : this.saveNotification() } }, [
+    return m('form.card.shadow', { onsubmit: event => { event.preventDefault(); isNew ? this.createNotification() : this.saveNotification() } }, [
       m('.card-header.d-flex.justify-content-end', [
         isNew ?
           m('button.btn', {
@@ -112,8 +158,8 @@ export default class SkdNotifications {
             value: notification.error_code,
             oninput: this.onSetErrorCode.bind(this, notification)
           }),
+          m('.invalid-feedback', 'Код ошибки должен быть числом в пределах от 4001 до 4999'),
         ]),
-        m('.invalid-feedback', 'Код ошибки должен быть числом в пределах от 4001 до 4999'),
 
         // Reason
         m('.input-group.mb-1', [

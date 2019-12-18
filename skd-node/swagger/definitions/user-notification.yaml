@@ -4,7 +4,7 @@ required:
   - signal_up_notification_type
   - signal_down_notification_type
   - reason
-  - signal_input_device
+  - signal_input_devices
 properties:
   uuid:
     type: string
@@ -23,9 +23,11 @@ properties:
     minLength: 1
     description: Event description
   signal_input_device:
-    type: string
-    minLength: 39
-    description: 'Subdevice of type "input" that will trigger events generation'
+    type: array
+    items:
+      type: string
+      minLength: 39
+      description: 'Subdevice of type "input" that will trigger events generation in format: <device_uuid>:<subdevice_address>'
   error_code:
     type: number
     min: 4001

@@ -270,6 +270,8 @@ class DataSyncSlave {
             this.client_.publish(resTopic, JSON.stringify({ stage: 'HAND_SHAKE', master: this.masterSerial_ }), { qos: 2 })
             Notifier.notify(Notifier.INFO, `Начата синхрнизация с контроллера ${cmd.master} на ${config.serial}`, Notifier.SRC_NETWORK, 'Ведомый синхнронзации')
           }
+        } else if (this.stage_ === 'HAND_SHAKE' && cmd.master === this.masterSerial_) {
+          
         } else {
           log.warn(`Got HAND_SHAKE during ${this.stage_} from ${cmd.master}, ignoring...`)
         }

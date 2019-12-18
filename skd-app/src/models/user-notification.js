@@ -42,7 +42,8 @@ class UserNotificationModel {
       signal_up_notification_type: 'ALERT',
       signal_down_notification_type: 'INFO',
       error_code: 4001,
-      reason: ''
+      reason: '',
+      signal_input_devices: []
     }
 
     this.generateTextClasses()
@@ -58,6 +59,8 @@ class UserNotificationModel {
   get error_code() { return this.data_.error_code }
   /** @type {string} */
   get reason() { return this.data_.reason }
+  /** @type {string[]} */
+  get devices() { return this.data_.signal_input_devices }
   /** @type {string} */
   get up_text_class() { return this.upTextClass_ }
   /** @type {string} */
@@ -77,6 +80,14 @@ class UserNotificationModel {
   set reason(value) { this.data_.reason = value }
   /** @type {number} */
   set error_code(value) { this.data_.error_code = value }
+
+  addDevice(deviceUuid, subdevAddr) {
+    this.data_.signal_input_devices.push(`${deviceUuid}:${subdevAddr}`)
+  }
+
+  removeDevice(deviceUuid, subdevAddr) {
+    this.data_.signal_input_devices = this.data_.signal_input_devices.filter(id => id !== `${deviceUuid}:${subdevAddr}`)
+  }
 
 
   generateTextClasses() {
