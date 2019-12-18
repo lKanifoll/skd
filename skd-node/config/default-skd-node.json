@@ -31,6 +31,9 @@
   "default_device_uuid": "88cebcae-2645-45fc-9329-9addda563ad8",
   "model_name": "global",
 
+  "log_level": "ALL",
+  "_supported_log_levels": ["ALL", "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "CRITICAL", "NONE"],
+
   "mqtt_server": "mqtt://localhost",
   "replica_cmd": "/replica/REST/commands",
   "replica_res": "/replica/REST/responses",

@@ -4,7 +4,6 @@ const mqtt = require('mqtt')
 const config = require('config')
 const redis = require('redis')
 const path = require('path')
-const dataSyncSlave = require(path.join(__dirname, '../../util/data-sync-slave'))
 const dataSyncMaster = require(path.join(__dirname, '../../util/data-sync-master'))
 const replicator = require(path.join(__dirname, '../../util/replicator'))
 

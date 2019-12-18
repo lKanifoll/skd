@@ -14,6 +14,7 @@ const path = require('path')
 const EventEmitter = require('events')
 const LuaLoader = require(path.join(__dirname, './lua-loader'))
 const pinger = require(path.join(__dirname, './pinger'))
+const Notifier = require(path.join(__dirname, './notifier'))
 
 const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000 || 5000
 const MAX_REPLICATION_SENDS = config.max_replications_sends || 300
@@ -206,7 +207,7 @@ class Replicator extends EventEmitter {
   async addReplicationMember(serial) {
     await this.replicate('vpn/add.lua', [serial], [])
 
-    return new Promise((resolve, reject) => {
+    await new Promise((resolve, reject) => {
       db.evalsha(this.addMember_, 1, serial, err => {
         if (err) {
           const message = `Error saving new vpn member to db: ${err}`
@@ -221,6 +222,10 @@ class Replicator extends EventEmitter {
         }
       })
     })
+
+    Notifier.notify(Notifier.INFO, `Контроллер ${serial} добавлен в кластер`, Noification.SRC_NETWORK, 'REST API сервис')
+
+    return
   }
 
   /**
@@ -231,7 +236,7 @@ class Replicator extends EventEmitter {
   async removeReplicationMember(serial) {
     await this.replicate('vpn/remove.lua', [serial], [])
 
-    return new Promise((resolve, reject) => {
+    await new Promise((resolve, reject) => {
       db.evalsha(this.removeMember_, 1, serial, err => {
         if (err) {
           const message = `Error removing vpn member from db: ${err}`
@@ -248,6 +253,10 @@ class Replicator extends EventEmitter {
         }
       })
     })
+
+    Notifier.notify(Notifier.WARN, `Контроллер ${serial} удалён кластера`, Noification.SRC_NETWORK, 'REST API сервис')
+
+    return
   }
 
   /**

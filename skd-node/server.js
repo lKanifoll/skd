@@ -41,7 +41,7 @@ intel.config({
     console: {
       class: intel.handlers.Console,
       formatter: 'console',
-      level: intel.ALL
+      level: config.log_level ? intel[config.log_level] : intel.ALL
     },
     mqtt_all: {
       class: MqttIntelHandlerAll,

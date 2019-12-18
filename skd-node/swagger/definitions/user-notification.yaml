@@ -26,3 +26,8 @@ properties:
     type: string
     minLength: 39
     description: 'Subdevice of type "input" that will trigger events generation'
+  error_code:
+    type: number
+    min: 4001
+    max: 4999
+    description: Notification error code

@@ -39,15 +39,59 @@ class UserNotificationModel {
   constructor(data) {
     this.data_ = data || {
       uuid: genUuid(),
-      type: 'INFO',
+      signal_up_notification_type: 'ALERT',
+      signal_down_notification_type: 'INFO',
+      error_code: 4001,
       reason: ''
     }
+
+    this.generateTextClasses()
   }
 
   /** @type {string} */
   get uuid() { return this.data_.uuid }
   /** @type {string} */
-  get type() { return this.data_.type }
+  get up_type() { return this.data_.signal_up_notification_type }
+  /** @type {string} */
+  get down_type() { return this.data_.signal_down_notification_type }
+  /** @type {number} */
+  get error_code() { return this.data_.error_code }
+  /** @type {string} */
+  get reason() { return this.data_.reason }
+  /** @type {string} */
+  get up_text_class() { return this.upTextClass_ }
+  /** @type {string} */
+  get down_text_class() { return this.downTextCalss_ }
+
+  /** @type {string} */
+  set up_type(value) {
+    this.data_.signal_up_notification_type = value
+    this.generateTextClasses()
+  }
+  /** @type {string} */
+  set down_type(value) {
+    this.data_.signal_down_notification_type = value
+    this.generateTextClasses()
+  }
+  /** @type {string} */
+  set reason(value) { this.data_.reason = value }
+  /** @type {number} */
+  set error_code(value) { this.data_.error_code = value }
+
+
+  generateTextClasses() {
+    switch (this.data_.signal_up_notification_type) {
+      case 'INFO': this.upTextClass_ = 'text-primary'; break
+      case 'WARN': this.upTextClass_ = 'text-warning'; break
+      case 'ALERT': this.upTextClass_ = 'text-danger'; break
+    }
+
+    switch (this.data_.signal_down_notification_type) {
+      case 'INFO': this.downTextCalss_ = 'text-primary'; break
+      case 'WARN': this.downTextCalss_ = 'text-warning'; break
+      case 'ALERT': this.downTextCalss_ = 'text-danger'; break
+    }
+  }
 }
 
 export default UserNotificationModel
