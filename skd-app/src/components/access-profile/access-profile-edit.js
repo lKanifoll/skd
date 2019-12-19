@@ -140,12 +140,12 @@ export default class AccessProfileEdit {
 
   createControlButtons() {
     if (this.onCreatedCb_) {
-      return m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus'))
+      return m('button.btn.btn-outline-success', { type: 'submit', onmousedown: event => event.stopPropagation() }, m('i.fa.fa-plus'))
     }
 
     return m('div', [
       this.profile_.editing ?
-        m(`button.btn.btn-outline-dark.mr-1#${this.profile_.uuid}_save_btn`, { type: 'submit' }, m('i.far.fa-save')) :
+        m(`button.btn.btn-outline-dark.mr-1#${this.profile_.uuid}_save_btn`, { type: 'submit', onmousedown: event => event.stopPropagation() }, m('i.far.fa-save')) :
         m('button.btn.btn-outline-dark.mr-1', {
           type: 'button',
           onclick: () => { this.profile_.editing = true }
@@ -164,14 +164,16 @@ export default class AccessProfileEdit {
               })
             }
           })
-        }
+        },
+        onmousedown: event => event.stopPropagation()
       }, m('i.fas.fa-trash-alt'))
     ])
   }
 
   view() {
-    return m('form.card.shadow.mb-4', {
+    return m('form.card.card-profile-point', {
       key: this.profile_.uuid,
+      // id: 'card_'+this.profile_.uuid,
       onsubmit: () => { this.onCreatedCb_ ? this.createProfile() : this.saveProfile(); return false }
     }, [
       m('.card-header', [

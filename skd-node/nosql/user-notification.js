@@ -12,6 +12,7 @@ const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
+const RequestError = require(path.join(__dirname, '../util/request-error'))
 
 const log = intel.getLogger('REST.MODEL.USER_NOTIFICATION')
 const db = redis.createClient(config.redis_main)
@@ -38,7 +39,7 @@ class UserNotificationModel {
    * @property  {UserNotificationModel.NotificationType} signal_down_notification_type  - type of notification generated on input subdevice signal down
    * @property  {number} error_code                                                     - generated notification event error code
    * @property  {string} reason                                                         - generated notification event reason
-   * @property  {string} signal_input_device                                            - input subdevice to listen to in format: <device_uuid>:<subdevice_address>
+   * @property  {string[]} signal_input_devices                                         - input subdevices to listen to in format: <device_uuid>:<subdevice_address>
    */
 
   /**
@@ -67,7 +68,9 @@ class UserNotificationModel {
    * @return {Promise<UserNotificationModel[]>} promise with array of model instances or error
    */
   static async readAll() {
-    return await Util.listModels(db, this.LIST_KEY, `user_notification:`, UserNotificationModel, 'user notification')
+    const notifications = await Util.listModels(db, this.LIST_KEY, `user_notification:`, UserNotificationModel, 'user notification')
+    await Promise.all(notifications.map(notification => notification.readSubdevices()))
+    return notifications
   }
 
   /**
@@ -75,8 +78,10 @@ class UserNotificationModel {
    * @param  {string[]} uuids - user notifications uuids list
    * @return {Promise<UserNotifcationModel[]>}       promise with read models array
    */
-  static readList(uuids) {
-    return Util.readModels(db, uuids.map(uuid => `user_notification:${uuid}`), UserNotificationModel, 'user notification')
+  static async readList(uuids) {
+    const notifications = await Util.readModels(db, uuids.map(uuid => `user_notification:${uuid}`), UserNotificationModel, 'user notification')
+    await Promise.all(notifications.map(notification => notification.readSubdevices()))
+    return notifications
   }
 
   /**
@@ -84,8 +89,11 @@ class UserNotificationModel {
    * @param  {string} uuid
    * @returns {Promise<UserNotificationModel|null>} promise with instance of UserNotificationModel or error
    */
-  static findById(uuid) {
-    return Util.readModel(db, `user_notification:${uuid}`, UserNotificationModel, 'user notification')
+  static async findById(uuid) {
+    const notification = await Util.readModel(db, `user_notification:${uuid}`, UserNotificationModel, 'user notification')
+    if (!notification) { return null }
+    await notification.readSubdevices()
+    return notification
   }
 
   /**
@@ -101,6 +109,20 @@ class UserNotificationModel {
   get uuid() { return this.data_.uuid }
   /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
+
+  /**
+   * Read subdevices list
+   * @return {Promise<string[]>} Array of attached subdevices ids array
+   */
+  readSubdevices() {
+    return new Promise((resolve, reject) => {
+      db.lrange(`user_notification:${this.uuid}:subdevices`, 0, -1, (err, res) => {
+        if (err) { return reject(new Error(`Error reading subdevices from db: ${err}`)) }
+        this.data_.signal_input_devices = res
+        resolve()
+      })
+    })
+  }
 
   /**
    * Set user notification data replication revision
@@ -129,6 +151,10 @@ class UserNotificationModel {
           if (err) { reject(new Error(`Error creating user defined notification ${this.uuid}: ${err}`)); return }
           if (!res) { reject(new RequestError(409, `User notofication ${this.uuid} already exists`)); return }
 
+          if (res !== 'ok') {
+            return reject(new RequestError(400, res[1]))
+          }
+
           replicator.replicate('user-notification/create.lua', [this.uuid], [dataStr])
             .catch(err => log.error(`Error replicating 'user-notification/create.lua': ${err.message}`))
           resolve()
@@ -151,8 +177,13 @@ class UserNotificationModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('user-notification/update.lua')
       if (sha) {
-        db.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), err => {
+        db.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error recording user notification ${this.uuid}: ${err}`)); return }
+
+          if (res !== 'ok') {
+            return reject(new RequestError(400, res[1]))
+          }
+
           replicator.replicate('user-notification/update.lua', [this.uuid], [JSON.stringify(this.data_)])
             .catch(err => log.error(`Data replication error: ${err.message}`))
           resolve()

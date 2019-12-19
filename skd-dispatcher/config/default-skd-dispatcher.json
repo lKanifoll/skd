@@ -16,6 +16,9 @@
   "config_set_topic": "/config/set",
   "config_reply_topic": "/config/reply",
 
+  "log_level": "ALL",
+  "_supported_log_levels": ["ALL", "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "CRITICAL", "NONE"],
+
   "redis_main": {
     "db": 0
   },

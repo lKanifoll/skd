@@ -203,7 +203,7 @@ export default class SystemVpn {
 
   createMasterStatus(serial) {
     if (this.syncSlave_ !== serial) {
-      return 'Синхронизация не запущена'
+      return ''
     }
 
     if (this.masterError_ && this.syncSlave_ === serial) {
@@ -228,7 +228,7 @@ export default class SystemVpn {
       if (this.lastSlaveTs_) {
         return m('span.text-success.font-weight-bold', 'Синхронизация успешно завершена c ' + this.syncMaster_ + this.lastSlaveTs_)
       }
-      return 'Синхронизация не запущена'
+      return ''
     }
 
     return m('.progress', m('.progress-bar.progress-bar-striped.progress-bar-animated', {

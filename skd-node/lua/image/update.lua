@@ -21,7 +21,7 @@ if not replica and redis.call('exists', key) == 0 then return nil end
 -- On replication, check which revision to take (our or new)
 local new_rev_id = tonumber(KEYS[2])
 local rev_id = tonumber(redis.call('hget', key, 'rev_id'))
-if rev_id == nil then rev_id = 0 end
+if rev_id == false then rev_id = 0 end
 if replica then
   if rev_id > new_rev_id then return nil end
   if rev_id == new_rev_id and ARGV[4] == 'true' then return nil end

@@ -36,7 +36,7 @@ export default class AccessPointList {
     this.selectedPoint_ = ''
 
     this.onMouseDown_ = event => {
-      if (this.selectedPoint_ && !event.target.closest('[access_points_table]') && !event.target.classList.contains('dropdown-item')) {
+      if (this.selectedPoint_ && (!event.target.closest('[access_points_table]') || event.target.closest('.card-header')) && !event.target.classList.contains('dropdown-item')) {
         this.selectedPoint_ = ''
         m.redraw()
       }
@@ -353,7 +353,7 @@ export default class AccessPointList {
             })
           }, [
             m('option', { value: '__$all_buildings$__', selected: this.filterBuilding_ === null }, 'все здания'),
-            this.buildings_.map(building => m('option', { value: building, selected: building === this.filterFloor_ }, `${building}`))
+            this.buildings_.map(building => m('option', { value: building, selected: building === this.filterBuilding_ }, `${building}`))
           ]),
 
           // Floor select
