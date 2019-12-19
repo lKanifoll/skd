@@ -95,7 +95,7 @@ export default class AccessProfileList {
 
   createProfilesCards() {
     return m('.row', [
-        this.profiles_.map(profile => {
+        this.filteredProfiles_.map(profile => {
           return m('.col-lg-6', [
             m(AccessProfileEdit, {
               profile: profile,
