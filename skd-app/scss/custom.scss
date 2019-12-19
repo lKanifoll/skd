@@ -15,12 +15,20 @@
       position: sticky;
       bottom: 0;
     }
-    * + .list-group-item:last-child {
+    .list-group-item + .list-group-item:last-child {
       margin-top: -1px;
       border-top-width: 1px;
       background: #f8f8f8;
     }
   }
+}
+
+.table {
+  .card-profile-point {
+    .list-group {
+      max-height: calc(100vh - 200px);
+    }
+  }  
 }
 
 .clock {

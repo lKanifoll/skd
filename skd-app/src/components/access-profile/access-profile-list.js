@@ -14,9 +14,10 @@ export default class AccessProfileList {
     this.status_ = new Status()
     this.newProfile_ = new AccessProfileModel()
 
-
     this.filter_ = ''
     this.filteredProfiles_ = []
+    this.pointsList_ = []
+    this.filterPoints_ = null
     // this.newProfil_ = AccessProfilFactory.createNew()
 
     // this.status_ = new Status()
@@ -32,14 +33,17 @@ export default class AccessProfileList {
   }
   
   filterProfiles() {
-    // if (!this.filter_ && this.filterFloor_ === null && this.filterBuilding_ === null) {
-    //   this.filteredPoints_ = this.points_
-    //   return
-    // }
+    if (!this.filter_ && this.filterPoints_ === null) {
+      this.filteredProfiles_ = this.profiles_
+      return
+    }
 
     this.filteredProfiles_ = this.profiles_
     if (this.filter_) {
       this.filteredProfiles_ = this.filteredProfiles_.filter(profile => profile.name.toLocaleLowerCase().includes(this.filter_.toLocaleLowerCase()))
+    }
+    if (this.filterPoints_ !== null) {
+      this.filteredProfiles_ = this.filteredProfiles_.filter(profile => profile.access_points.some(point => point.uuid === this.filterPoints_))
     }
     // if (this.filterFloor_ !== null) {
     //   this.filteredPoints_ = this.filteredPoints_.filter(point => point.floor === this.filterFloor_)
@@ -49,6 +53,15 @@ export default class AccessProfileList {
     // }
 
     this.drawProfiles()
+  }
+
+  getPointsList() {
+    this.pointsList_ = []
+    this.points_.forEach(point => {
+      if (point.name && this.name ){
+
+      }
+    })
   }
 
   countSchedules_(tempvar) {
@@ -82,7 +95,7 @@ export default class AccessProfileList {
 
   createProfilesCards() {
     return m('.row', [
-        this.profiles_.map(profile => {
+        this.filteredProfiles_.map(profile => {
           return m('.col-lg-6', [
             m(AccessProfileEdit, {
               profile: profile,
@@ -117,7 +130,7 @@ export default class AccessProfileList {
         ])
       ]),
       m('tbody', { style: 'cursor: pointer' }, [
-        this.profiles_.map((profile, idx) => {
+        this.filteredProfiles_.map((profile, idx) => {
           if (this.selectedProfile_ === profile.uuid) {
             return m('tr', { key: profile.uuid }, [
               m(`td#selected_card_${profile.uuid}`, {
@@ -130,7 +143,7 @@ export default class AccessProfileList {
                   access_points: this.points_,
                   schedules: this.schedules_,
                   on_saved_cb: () => {},
-                  on_deleted_cb: () => { this.profiles_ = this.profiles_.filter(item => item.uuid !== profile.uuid); m.redraw() }
+                  on_deleted_cb: () => { this.profiles_ = this.profiles_.filter(item => item.uuid !== profile.uuid); this.filterProfiles(); m.redraw() }
                   })
               ])
             ])
@@ -203,6 +216,7 @@ export default class AccessProfileList {
           this.status_.success = 'Нет профилей'
         }
 
+        this.filterProfiles()
         this.drawProfiles()
         m.redraw()
       })
@@ -219,9 +233,27 @@ export default class AccessProfileList {
     return  m('.row', m('.col-12', [
       m('#profile_list_status_container'),
       m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.py-3.shadow', [
-        this.tableView_ ?
-          m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-table')):
-          m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-bars')),
+        m('.form-row', [
+          m('.col-auto', [
+            this.tableView_ ?
+              m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-table')):
+              m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-bars')),
+            ]),
+          m('.col-auto', [
+            m('select.custom-select', {
+              value: this.filterPoints_ === null ? '__$all_points$__' : this.filterPoints_,
+              onchange: m.withAttr('value', value => {
+                if (value === '__$all_points$__') { this.filterPoints_ = null }
+                else { this.filterPoints_ = value }
+                this.filterProfiles()
+              })
+            },
+             [
+                m('option', { value: '__$all_points$__', selected: this.filterPoints_ === null }, 'все точки прохода'),
+                this.points_.map(point => m('option', { value: point.uuid, selected: point.name === this.filterPoints_ }, `${point.name}`))
+              ])
+            ])
+          ])
         ]),
       m('#access_profiles_list')
       ])
