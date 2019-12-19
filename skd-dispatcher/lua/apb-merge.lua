@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- MERGE APB DATA LUA REDIS EXTENSION                                        --
+-- MERGE APB DATA LUA REDIS EXTENSION                                         --
 --------------------------------------------------------------------------------
 -- Sets the youngest apb data
 -- KEYS[1] - user UUID
@@ -10,7 +10,7 @@
 local key = 'token:'..KEYS[1]..':apb'
 
 local oldTs = redis.call('hget', key, 'ts')
-if oldTs == '' then
+if oldTs == '' or oldTs == false then
   redis.call('hmset', key, 'terra', ARGV[1], 'ts', ARGV[2])
   return 'ok'
 end

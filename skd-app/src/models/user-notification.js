@@ -46,6 +46,8 @@ class UserNotificationModel {
       signal_input_devices: []
     }
 
+    this.subdevices_ = []
+
     this.generateTextClasses()
   }
 
@@ -60,7 +62,7 @@ class UserNotificationModel {
   /** @type {string} */
   get reason() { return this.data_.reason }
   /** @type {string[]} */
-  get devices() { return this.data_.signal_input_devices }
+  get subdevices() { return this.subdevices_ }
   /** @type {string} */
   get up_text_class() { return this.upTextClass_ }
   /** @type {string} */
@@ -81,14 +83,31 @@ class UserNotificationModel {
   /** @type {number} */
   set error_code(value) { this.data_.error_code = value }
 
-  addDevice(deviceUuid, subdevAddr) {
-    this.data_.signal_input_devices.push(`${deviceUuid}:${subdevAddr}`)
+  setupDevices(devices) {
+    devices.forEach(device => {
+      device.subdevices.forEach(sub => {
+        if (this.signal_input_devices.find(item => item === `${device.uuid}:${sub.address}`)) {
+          this.subdevices_.push(sub)
+        }
+      })
+    })
   }
 
-  removeDevice(deviceUuid, subdevAddr) {
-    this.data_.signal_input_devices = this.data_.signal_input_devices.filter(id => id !== `${deviceUuid}:${subdevAddr}`)
+  addSubdevice(subdevice) {
+    if (!this.subdevices_.find(sub => sub.id === subdevice.id)) {
+      this.subdevices_.push(subdevice)
+      this.data_.signal_input_devices.push(`${subdevice.device.uuid}:${subdevice.address}`)
+    }
   }
 
+  removeSubdevice(subdevice) {
+    this.subdevices_ = this.subdevices_.filter(sub => sub.id !== subdevice.id)
+    this.data_.signal_input_devices = this.data_.signal_input_devices.filter(id => id !== `${subdevice.device.uuid}:${subdevice.address}`)
+  }
+
+  hasSubdevice(sub) {
+    return this.subdevices_.find(item => item.id === sub.id)
+  }
 
   generateTextClasses() {
     switch (this.data_.signal_up_notification_type) {

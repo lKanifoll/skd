@@ -30,13 +30,48 @@ else
   params.rev_id = rev_id + 1
 end
 
+local subdevices = params.signal_input_devices
+params.signal_input_devices = nil
+
+-- Check subdevices
+redis.call('select', 1)
+for i, v in pairs(subdevices) do
+  local subKey = 'device_subdev:'..v
+  if redis.call('exists', subKey) == 0 then
+    return { 'error', 'One or few of supplied devices does not exist' }
+  end
+  local attached = redis.call('hget', key, 'notification')
+  if attached ~= '' and attached ~= false and attached ~= uuid then
+    return { 'error', 'One or few of supplied devices already used in another notification' }
+  end
+end
+
+-- Detach old devices
+redis.call('select', 0)
+local oldSubs = redis.call('lrange', key..':subdevices', 0, -1)
+redis.call('select', 1)
+for i, v in pairs(oldSubs) do
+  local attached = redis.call('hget', 'device_subdev:'..v, 'notification')
+  if attached == uuid then redis.call('hset', 'device_subdev:'..v, 'notification', '') end
+end
+
+-- Setup devices
+for i, v in pairs(subdevices) do
+  redis.call('hset', 'device_subdev:'..v, 'notification', uuid)
+end
+
+redis.call('select', 0)
+
 -- Set new parameters
 local args = {}
 for k, v in pairs(params) do
   table.insert(args, k)
   table.insert(args, v)
 end
+
 redis.call('hmset', key, unpack(args))
+redis.call('del', key..':subdevices')
+redis.call('rpush', key..':subdevices', unpack(subdevices))
 
 if replica and not exists then
   redis.call('rpush', 'user_notifications_all', uuid)

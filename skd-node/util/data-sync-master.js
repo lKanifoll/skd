@@ -14,6 +14,8 @@ const db = redis.createClient(config.redis_main)
 db.on('error', err => log.error(`Redis error: ${err}`))
 
 const TIMEOUT = 180000
+const OBJECTS_IN_ONE_SEND = config.sync_objects_in_one_send || 200
+const IMAGES_IN_ONE_SEND =  Math.round(OBJECTS_IN_ONE_SEND/10)
 
 class DataSyncMaster {
   constructor() {
@@ -81,7 +83,7 @@ class DataSyncMaster {
     this.client_.on('connect', () => {
       log.debug(`Successfully connected to MQTT server`)
       if (!this.client_) { return }
-      this.client_.subscribe(resTopic + '/' + serial, err => {
+      this.client_.subscribe(resTopic + '/' + serial + '/' + config.serial, err => {
         if (err) { log.error(`Error subscribing to ${resTopic + '/' + serial}: ${err.message}`) }
       }, { qos: 2 })
     })
@@ -193,7 +195,7 @@ class DataSyncMaster {
   }
 
   sendNextDataChunk() {
-    const inc = this.Model_.TYPE === 'images' ? 10 : 200
+    const inc = this.Model_.TYPE === 'images' ? IMAGES_IN_ONE_SEND : OBJECTS_IN_ONE_SEND
     const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + inc)
     this.Model_.readList(list)
       .then(models => {
@@ -247,7 +249,7 @@ class DataSyncMaster {
   }
 
   sendNextEventsChunk() {
-    const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + 200)
+    const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + OBJECTS_IN_ONE_SEND)
     log.debug(`Sending ${list.length} ${this.Model_.TYPE} events of ${Math.round(this.models_.length - this.nextIdx_)}`)
     this.Model_.readList(list)
       .then(models => {

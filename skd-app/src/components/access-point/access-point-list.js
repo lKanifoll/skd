@@ -353,7 +353,7 @@ export default class AccessPointList {
             })
           }, [
             m('option', { value: '__$all_buildings$__', selected: this.filterBuilding_ === null }, 'все здания'),
-            this.buildings_.map(building => m('option', { value: building, selected: building === this.filterFloor_ }, `${building}`))
+            this.buildings_.map(building => m('option', { value: building, selected: building === this.filterBuilding_ }, `${building}`))
           ]),
 
           // Floor select

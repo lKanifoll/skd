@@ -27,7 +27,8 @@ const testDevice = {
     name: 'reader 0x1',
     type: 'reader',
     address: '0x1',
-    access_point: ''
+    access_point: '',
+    notification: ''
   }]
 }
 
@@ -41,7 +42,8 @@ const update = {
     name: 'my lovely reader 0x1',
     type: 'reader',
     address: '0x1',
-    access_point: ''
+    access_point: '',
+    notification: '',
   }]
 }
 

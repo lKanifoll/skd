@@ -48,6 +48,8 @@ local subKey = 'device_subdev:'..uuid..':'
 for i, v in ipairs(subdevs) do
   redis.call('lrem', listKey, 1, v.address)
   redis.call('rpush', listKey, v.address)
+  v.notification = redis.call('hget', subKey..v.address, 'notification')
+  if v.notification == false then v.notification = '' end
   redis.call('hmset', subKey..v.address, createArgs(v))
 end
 

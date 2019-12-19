@@ -22,7 +22,7 @@ properties:
     type: string
     minLength: 1
     description: Event description
-  signal_input_device:
+  signal_input_devices:
     type: array
     items:
       type: string
