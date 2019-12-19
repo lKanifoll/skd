@@ -22,7 +22,7 @@ end
 
 local res = redis.call('hmget', key, 'ts', 'type')
 
-if res[1] == nil or res[2] == nil then
+if res[1] == false or res[2] == false then
   redis.call('del', receiversKey, key)
   redis.call('lrem', 'commands_queue', 1, uuid)
   return nil

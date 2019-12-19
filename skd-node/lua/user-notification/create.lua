@@ -4,6 +4,7 @@
 -- Checks user notification for existance and if it does not exist - creates new
 -- KEYS[1] - user notification UUID
 -- ARGV[1] - user notification data as JSON string
+-- ARGV[2] -
 -- Returns nil if user notification already exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
@@ -16,13 +17,40 @@ if redis.call('exists', key) == 1 then return nil end
 
 -- Set parameters
 local params = cjson.decode(ARGV[1])
+local subdevices = params.signal_input_devices
 params.rev_id = 0
+params.signal_input_devices = nil
+
+-- Check subdevices
+redis.call('select', 1)
+for i, v in pairs(subdevices) do
+  local subKey = 'device_subdev:'..v
+  if redis.call('exists', subKey) == 0 then
+    return { 'error', 'One or few of supplied devices does not exist' }
+  end
+  local attached = redis.call('hget', key, 'notification')
+  if attached ~= '' and attached ~= false and attached ~= uuid then
+    return { 'error', 'One or few of supplied devices already used in another notification' }
+  end
+end
+
+-- Setup devices
+for i, v in pairs(subdevices) do
+  redis.call('hset', 'device_subdev:'..v, 'notification', uuid)
+end
+
+redis.call('select', 0)
+
+-- Setup parameters
 local args = {}
 for k, v in pairs(params) do
   table.insert(args, k)
   table.insert(args, v)
 end
+
 redis.call('hmset', key, unpack(args))
+redis.call('del', key..':subdevices')
+redis.call('rpush', key..':subdevices', unpack(subdevices))
 redis.call('rpush', 'user_notifications_all', uuid)
 
 return 'ok'

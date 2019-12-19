@@ -28,7 +28,7 @@ local tokenParams = cjson.decode(ARGV[3])
 
 -- On replication, check which revision to take (our or new)
 local rev_id = tonumber(redis.call('hget', tokenKey, 'rev_id'))
-if rev_id == nil then rev_id = 0 end
+if rev_id == false then rev_id = 0 end
 if replica then
   if rev_id > tokenParams.rev_id then return nil end
   if rev_id == tokenParams.rev_id and ARGV[5] == 'true' then return nil end
@@ -41,7 +41,7 @@ for i, v in ipairs(tokenParams.cards) do
   local id = 'card:'..v
 
   local user = redis.call('hget', id, 'user_uuid')
-  if user ~= '' and user ~= nil and user ~= uuid then
+  if user ~= '' and user ~= false and user ~= uuid then
     return { 'error', 'One or few of supplied cards alreay attached to another user' }
   end
 
@@ -66,7 +66,10 @@ redis.call('hmset', staffKey, unpack(args))
 for i, v in ipairs(cjson.decode(ARGV[1])) do
   local id = 'card:'..v
   if redis.call('exists', id) == 1 then
-    redis.call('hset', id, 'user_uuid', '')
+    local user = redis.call('hget', id, 'user_uuid')
+    if user == '' or user == false or user == uuid then
+      redis.call('hset', id, 'user_uuid', '')
+    end
   end
   redis.call('hdel', tokenKey, id)
 end

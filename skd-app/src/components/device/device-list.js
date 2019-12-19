@@ -104,6 +104,8 @@ export default class DeviceList {
         else { return 0 }
       })
     })
+
+    this.controllers_.sort()
   }
 
   onSaveDevice(device) {
