@@ -35,25 +35,53 @@ export default class SkdNotifications {
         this.controllers_.sort()
         this.notifications_.forEach(notification => notification.setupDevices(devices))
       })
-      .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/notifications' }) }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
-      })
+      .catch(err => this.onError(err, 'Ошибка при загрузке данных'))
   }
 
   onremove() {
     m.mount(document.getElementById('skd_notifications_status'), null)
   }
 
-  saveNotification(notification) {
-
+  onError(err, message) {
+    if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/notifications' }) }
+    this.status_.error = `${message}: ${err.message}`
   }
 
-  createNotification() {
-    this.notifications_.push(this.newNotification_)
-    const eCode = this.newNotification_.error_code
-    this.newNotification_ = new UserNotificationModel()
-    this.newNotification_.error_code = eCode ? eCode + 1 : 4001
+  validate(notification) {
+    if (notification.error_code && (notification.error_code < 4001 || notification.error_code > 4999)) {
+      return false
+    }
+
+    if (!notification.reason) {
+      return false
+    }
+
+    return true
+  }
+
+  onSaveNotification(notification) {
+    if (!this.validate) { return }
+
+    notification.saving = true
+    notification.save()
+      .then(() => notification.saving = false)
+      .catch(err => { this.onError(err, 'Ошибка при сохранении оповещения'); notification.saving = false })
+  }
+
+  onCreateNotification(notification) {
+    if (!this.validate) { return }
+
+    notification.saving = true
+    notification.create()
+      .then(() => {
+        this.notifications_.push(this.newNotification_)
+        const eCode = this.newNotification_.error_code
+        this.newNotification_ = new UserNotificationModel()
+        this.newNotification_.error_code = eCode ? eCode + 1 : 4001
+        notification.saving = false
+        m.redraw()
+      })
+      .catch(err => { this.onError(err, 'Не удалось создать новое оповещение'); notification.saving = false })
   }
 
   onSetErrorCode(notification, event) {
@@ -71,7 +99,13 @@ export default class SkdNotifications {
   }
 
   onDeleteNotification(notification) {
-    this.notifications_ = this.notifications_.filter(item => item.uuid !== notification.uuid)
+    notification.deleting = true
+    notification.delete()
+      .then(() => {
+        this.notifications_ = this.notifications_.filter(item => item.uuid !== notification.uuid)
+        notification.deleting = false
+      })
+      .catch(err => { this.onError(err, 'Не удалось удалить оповещение'); notification.deleting = false })
   }
 
   onAddDevice(notification) {
@@ -91,11 +125,13 @@ export default class SkdNotifications {
       }, [m('i.fas.fa-angle-double-down'), m('strong', ' Список датчиков '), m('i.fas.fa-angle-double-down')]),
 
       m('ul.list-group.collapse#' + notification.uuid, [
+        // Added
         notification.subdevices.map(sub => m('li.list-group-item.text-left.form-inline', [
           m('button.btn.btn-outline-danger.mr-2', { type: 'button', onclick: () => notification.removeSubdevice(sub) }, m('i.fas.fa-trash-alt')),
           `${sub.device.name} -> ${sub.name}`
         ])),
 
+        // Add new
         m('li.list-group-item.form-inline.text-left', [
           m('button.btn.btn-outline-success.mr-2', {
             type: 'button',
@@ -118,7 +154,7 @@ export default class SkdNotifications {
               })
             }, [
               notification.subdevice ? null : m('option', { value: '', selected: !notification.subdevice }, 'Выберите датчик'),
-              this.mCtlDevices_.get(notification.controller).filter(sub => !notification.hasSubdevice(sub)).map(sub => {
+              this.mCtlDevices_.get(notification.controller).filter(sub => !sub.notification).map(sub => {
                 return m('option', { value: sub.id, key: sub.id, selected: sub.id === notification.subdevice },`${sub.device.name} -> ${sub.name}`)
               })
             ]) : null
@@ -130,16 +166,16 @@ export default class SkdNotifications {
 
   createNotificationForm(notification) {
     const isNew = notification.uuid === this.newNotification_.uuid
-    return m('form.card.mb-4.card-profile-point', { onsubmit: event => { event.preventDefault(); isNew ? this.createNotification() : this.saveNotification() } }, [
+    return m('form.card.mb-4.card-profile-point', { onsubmit: event => { event.preventDefault(); isNew ? this.onCreateNotification(notification) : this.onSaveNotification(notification) } }, [
       m('.card-header.d-flex.justify-content-end', [
         isNew ?
-          m('button.btn', {
-            type: 'submit',
-            class: 'btn-outline-success',
-          }, m('i.fas.fa-plus')):
+          m('button.btn.btn-outline-success', { type: 'submit' }, notification.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-plus')):
           m('', [
             m('button.btn.btn-outline-dark.mr-1', { type: 'submit' }, m('i.far.fa-save')),
-            m('button.btn.btn-outline-danger', { type: 'button', onclick: this.onDeleteNotification.bind(this, notification) }, m('i.fas.fa-trash-alt'))
+            m('button.btn.btn-outline-danger', {
+              type: 'button',
+              onclick: this.onDeleteNotification.bind(this, notification)
+            }, notification.deleting  ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-trash-alt'))
           ])
       ]),
       m('.card-body', [
@@ -189,8 +225,16 @@ export default class SkdNotifications {
           m('textarea.form-control', {
             placeholder: 'Описание события',
             value: notification.reason,
-            oninput: m.withAttr('value', value => notification.reason = value)
+            oninput: event => {
+              notification.reason = event.target.value
+              if (event.target.value) {
+                event.target.classList.remove('is-invalid')
+              } else {
+                event.target.classList.add('is-invalid')
+              }
+            }
           }),
+          m('.invalid-feedback', 'Необходимо указать описание события')
         ]),
 
         this.createDevicesList(notification),

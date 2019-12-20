@@ -17,7 +17,7 @@ if redis.call('exists', key) == 0 then return nil end
 redis.call('select', 0)
 local oldSubs = redis.call('lrange', key..':subdevices', 0, -1)
 redis.call('select', 1)
-for i, v in pairs(oldSubs) do
+for i, v in ipairs(oldSubs) do
   local attached = redis.call('hget', 'device_subdev:'..v, 'notification')
   if attached == uuid then redis.call('hset', 'device_subdev:'..v, 'notification', '') end
 end
