@@ -25,7 +25,10 @@ end
 
 -- Detach found cards
 for i, v in ipairs(cards) do
-  redis.call('hset', v, 'user_uuid', '')
+  local user = redis.call('hget', v, 'user_uuid')
+  if user == '' or user == false or user == uuid then
+    redis.call('hset', v, 'user_uuid', '')
+  end
 end
 
 -- Detach authorzation user

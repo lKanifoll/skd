@@ -44,13 +44,13 @@ class EventsHandlerImpl extends EventsHandler {
    * Record event to data base
    * @param  {object}  event                    - event data
    * @param  {boolean} [replaceExisting=true]   - replace event with the same UUID
-   * @param  {Boolean} [fromReplica=false]      - event got from replication flag
+   * @param  {Boolean} [skipReplication=false]  - event got from replication flag
    * @return {Promise}                     empty promise
    */
-  async recordEvent(event, replaceExisting = false, fromReplica = false) {
+  async recordEvent(event, replaceExisting = false, skipReplication = false) {
     const type = this.TYPE
     event.uuid = event.uuid ? event.uuid : genUuid()
-    if (!fromReplica) {
+    if (!skipReplication) {
       replicator.replicate(type, event).catch(err => this.log_.error(`Error replicating ${type} event: ${err.message}`))
     }
 

@@ -43,7 +43,7 @@ class AccessEventModel extends EventModel {
       case 'REMOTE BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? 'нажата кнопка удалённого открытия' : 'доступ разрешён по нажатию кнопки удалённого открытия'; break
       case 'REQUEST TIMEOUT': this.humanType_ = 'доступ запрещён: достигнут таймаут запроса'; break
       case 'NO PROFILE': this.humanType_ = 'доступ запрещён: не назначен профиль'; break
-      case 'APB': this.humanType_ = 'доступ запрещён: двойной проход'; break
+      case 'APB': this.humanType_ = 'доступ запрещён: нарушение правил зонального контроля'; break
       case 'NOT IN PROFILE': this.humanType_ = 'доступ запрещён: недостаточно прав'; break
       case 'NO SCHEDULE': this.humanType_ = 'доступ запрещён: нет расписания'; break
       case 'NOT IN SCHEDULE': this.humanType_ = 'доступ запрещён: вне расписания'; break

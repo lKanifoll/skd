@@ -263,7 +263,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * Handle event replication
    * @param  {AccessEvent} event - access event
    */
-  onReplica(event) {
+  onReplica(cmd) {
+    const event = cmd.event
     // Update user APB data
     if (event.type === 'ALLOWED') {
       const sha = LuaLoader.getScriptSha('apb-merge.lua')
@@ -275,7 +276,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         log.error(`Error merging APB data: 'apb-merge.lua' script not loaded`)
       }
     }
-    super.onReplica(event)
+    super.onReplica(cmd)
   }
 
   /**

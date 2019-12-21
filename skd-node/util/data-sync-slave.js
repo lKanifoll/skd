@@ -141,11 +141,11 @@ class DataSyncSlave {
         this.removeImages()
           .then(() => {
             log.info('Successfully deleted all data from database')
-            this.client_.publish(resTopic, JSON.stringify({ stage: 'CLEANUP', master: this.masterSerial_ }), { qos: 2 })
+            this.client_.publish(resTopic + '/' + this.masterSerial_, JSON.stringify({ stage: 'CLEANUP', master: this.masterSerial_ }), { qos: 2 })
           })
           .catch(err => {
             log.error(`Error cleaning images directory: ${err.message}`)
-            this.client_.publish(resTopic, JSON.stringify({ stage: 'CLEANUP', master: this.masterSerial_ }), { qos: 2 })
+            this.client_.publish(resTopic + '/' + this.masterSerial_, JSON.stringify({ stage: 'CLEANUP', master: this.masterSerial_ }), { qos: 2 })
           })
       }
     })
@@ -167,7 +167,7 @@ class DataSyncSlave {
         this.onError('VPN_MEMBERS', message)
       } else {
         replicator.updateVpnMembers()
-        this.client_.publish(resTopic, JSON.stringify({ stage: 'VPN_MEMBERS', master: this.masterSerial_ }), { qos: 2 })
+        this.client_.publish(resTopic + '/' + this.masterSerial_, JSON.stringify({ stage: 'VPN_MEMBERS', master: this.masterSerial_ }), { qos: 2 })
       }
     })
   }
@@ -191,7 +191,7 @@ class DataSyncSlave {
 
     Promise.all(promises)
       .then(() => {
-        this.client_.publish(resTopic, JSON.stringify({
+        this.client_.publish(resTopic + '/' + this.masterSerial_, JSON.stringify({
           stage: 'DATA_SYNC',
           next_idx: cmd.next_idx,
           data_type: cmd.data_type,
@@ -224,7 +224,7 @@ class DataSyncSlave {
 
     Promise.all(promises)
       .then(() => {
-        this.client_.publish(resTopic, JSON.stringify({
+        this.client_.publish(resTopic + '/' + this.masterSerial_, JSON.stringify({
           stage: 'EVENTS_SYNC',
           next_idx: cmd.next_idx,
           data_type: cmd.data_type,
@@ -242,7 +242,7 @@ class DataSyncSlave {
 
     // Sync stopped by user
     if (!this.masterSerial_ && cmd.stage !== 'HAND_SHAKE') {
-      this.client_.publish(resTopic, JSON.stringify({ stage: 'STOPPED', master: cmd.master }, { qos: 2 }))
+      this.client_.publish(resTopic + '/' + this.masterSerial_, JSON.stringify({ stage: 'STOPPED', master: cmd.master }, { qos: 2 }))
       return
     }
 
@@ -267,9 +267,11 @@ class DataSyncSlave {
             this.lastError_ = ''
             this.masterSerial_ = cmd.master
             this.lastMaster_ = cmd.master
-            this.client_.publish(resTopic, JSON.stringify({ stage: 'HAND_SHAKE', master: this.masterSerial_ }), { qos: 2 })
+            this.client_.publish(resTopic + '/' + this.masterSerial_, JSON.stringify({ stage: 'HAND_SHAKE', master: this.masterSerial_ }), { qos: 2 })
             Notifier.notify(Notifier.INFO, `Начата синхрнизация с контроллера ${cmd.master} на ${config.serial}`, Notifier.SRC_NETWORK, 'Ведомый синхнронзации')
           }
+        } else if (this.stage_ === 'HAND_SHAKE' && cmd.master === this.masterSerial_) {
+
         } else {
           log.warn(`Got HAND_SHAKE during ${this.stage_} from ${cmd.master}, ignoring...`)
         }
@@ -289,7 +291,7 @@ class DataSyncSlave {
         break
       case 'DATA_SYNC_END':
         this.stage_ = 'DATA_SYNC_END'
-        this.client_.publish(resTopic, JSON.stringify({ stage: 'DATA_SYNC_END', master: this.masterSerial_ }), { qos: 2 })
+        this.client_.publish(resTopic + '/' + this.masterSerial_, JSON.stringify({ stage: 'DATA_SYNC_END', master: this.masterSerial_ }), { qos: 2 })
         replicator.onDevicesUpdate()
         this.requestDevicesStatus()
         break
@@ -299,7 +301,7 @@ class DataSyncSlave {
         break
       case 'SYNC_END':
         this.stage_ = 'SYNC_END'
-        this.client_.publish(resTopic, JSON.stringify({ stage: 'SYNC_END', master: this.masterSerial_ }), { qos: 2 }, () => {
+        this.client_.publish(resTopic + '/' + this.masterSerial_, JSON.stringify({ stage: 'SYNC_END', master: this.masterSerial_ }), { qos: 2 }, () => {
           Notifier.notify(Notifier.INFO, `Контроллер ${config.serial} успешно синхронизован с ${this.masterSerial_}`, Notifier.SRC_NETWORK, 'Ведомый синхнронзации')
           log.info(`Successfully synced data`)
           this.stop()
@@ -315,7 +317,7 @@ class DataSyncSlave {
 
   onError(stage, message) {
     this.lastError_ = message
-    this.client_.publish(resTopic, JSON.stringify({ stage, error: message, master: this.masterSerial_ }), { qos: 2 })
+    this.client_.publish(resTopic + '/' + this.masterSerial_, JSON.stringify({ stage, error: message, master: this.masterSerial_ }), { qos: 2 })
     Notifier.notify(Notifier.ALERT, `Ошибка синхронизации: ${message}`, Notifier.SRC_NETWORK, 'Ведомый синхнронзации', Notifier.ERR_SYNC_SLAVE)
     log.error(`Sync failed, stopping`)
     this.stop()

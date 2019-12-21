@@ -70,11 +70,15 @@ class SubdeviceModel {
   get device() { return this.device_ }
   /** @type {string} */
   get controller() { return this.device_.controller }
+  /** @type {string} */
+  get notification() { return this.data_.notification }
 
   /** @type {string} */
   set name(value) { this.data_.name = value }
   /** @type {string} */
   set access_point(value) { this.data_.access_point = value }
+  /** @type {string} */
+  set notification(value) { this.data_.notification = value }
 
   /**
    * In supplied array of subdevices find subdevice with the same address and type
