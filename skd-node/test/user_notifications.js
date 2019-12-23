@@ -35,7 +35,8 @@ const testNotification = {
   signal_up_notification_type: 'ALERT',
   signal_down_notification_type: 'INFO',
   error_code: 4001,
-  reason: 'Пожар',
+  signal_up_notification_reason: 'Пожар',
+  signal_down_notification_reason: 'Пожар устранён',
   signal_input_devices: [input1.uuid + ':' + input1.address]
 }
 
@@ -44,7 +45,8 @@ const updateNotification = {
   signal_up_notification_type: 'INFO',
   signal_down_notification_type: 'ALERT',
   error_code: 4002,
-  reason: 'Потеря питания',
+  signal_up_notification_reason: 'Потеря питания',
+  signal_down_notification_reason: 'Питание восстановлено',
   signal_input_devices: [input1.uuid + ':' + input1.address, input2.uuid + ':' + input2.address]
 }
 

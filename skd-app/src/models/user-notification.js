@@ -103,7 +103,9 @@ class UserNotificationModel {
   /** @type {number} */
   get error_code() { return this.data_.error_code }
   /** @type {string} */
-  get reason() { return this.data_.reason }
+  get up_reason() { return this.data_.signal_up_notification_reason }
+  /** @type {string} */
+  get down_reason() { return this.data_.signal_down_notification_reason }
   /** @type {string[]} */
   get subdevices() { return this.subdevices_ }
   /** @type {string} */
@@ -122,7 +124,9 @@ class UserNotificationModel {
     this.generateTextClasses()
   }
   /** @type {string} */
-  set reason(value) { this.data_.reason = value }
+  set up_reason(value) { this.data_.signal_up_notification_reason = value }
+  /** @type {string} */
+  set down_reason(value) { this.data_.signal_down_notification_reason = value }
   /** @type {number} */
   set error_code(value) { this.data_.error_code = value }
 

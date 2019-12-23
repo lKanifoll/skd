@@ -27,7 +27,7 @@ module.exports = function(RED) {
         type: event.type,
         reason: event.reason,
         controller: config.serial,
-        source_type: 'HARDWARE',
+        source_type: event.source_type || 'HARDWARE',
         source: event.source || ''
       }
 

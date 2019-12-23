@@ -52,7 +52,10 @@ export default class SkdNotifications {
       return false
     }
 
-    if (!notification.reason) {
+    if (!notification.up_reason) {
+      return false
+    }
+    if (!notification.down_reason) {
       return false
     }
 
@@ -113,6 +116,15 @@ export default class SkdNotifications {
     notification.subdevice = null
   }
 
+  onSetReason(event, notification, signal) {
+    notification[`${signal}_reason`] = event.target.value
+    if (!event.target.value) {
+      event.target.classList.add('is-invalid')
+    } else {
+      event.target.classList.remove('is-invalid')
+    }
+  }
+
   createDevicesList(notification) {
     return m('.mt-2.text-center', [
       m('button.btn.btn-block.btn-link.text-dark#' + notification.uuid + '_collapse_btn', {
@@ -169,9 +181,9 @@ export default class SkdNotifications {
     return m('form.card.mb-4.card-profile-point', { onsubmit: event => { event.preventDefault(); isNew ? this.onCreateNotification(notification) : this.onSaveNotification(notification) } }, [
       m('.card-header.d-flex.justify-content-end', [
         isNew ?
-          m('button.btn.btn-outline-success', { type: 'submit' }, notification.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-plus')):
+          m('button.btn.btn-outline-success', { type: 'submit', disabled: !this.validate(notification) }, notification.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-plus')):
           m('', [
-            m('button.btn.btn-outline-dark.mr-1', { type: 'submit' }, m('i.far.fa-save')),
+            m('button.btn.btn-outline-dark.mr-1', { type: 'submit', disabled: !this.validate(notification) }, m('i.far.fa-save')),
             m('button.btn.btn-outline-danger', {
               type: 'button',
               onclick: this.onDeleteNotification.bind(this, notification)
@@ -179,9 +191,24 @@ export default class SkdNotifications {
           ])
       ]),
       m('.card-body', [
-        // Signal up notification type
+        
+        // Error code
+        m('.input-group.mb-3', [
+          m('.input-group-prepend', m('span.input-group-text', 'Код ошибки')),
+          m('input.form-control', {
+            type: 'text',
+            placeholder: 'Код ошибки',
+            value: notification.error_code,
+            oninput: this.onSetErrorCode.bind(this, notification)
+          }),
+          m('.invalid-feedback', 'Код ошибки должен быть числом в пределах от 4001 до 4999'),
+        ]),
+
+        // Signal up
+        m('h6.card-title', 'Появление сигнала'),
+        // Notification type
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип события при появлении сигнала')),
+          m('.input-group-prepend', m('span.input-group-text', 'Тип события')),
           m('select.custom-select', {
             value: notification.up_type,
             class: notification.up_text_class,
@@ -192,10 +219,23 @@ export default class SkdNotifications {
             m('option.text-danger', { value: 'ALERT', selected: notification.up_type === 'ALERT' }, 'Тревога')
           ]),
         ]),
+        // Notification reason
+        m('.input-group.mb-3', [
+          m('.input-group-prepend', m('span.input-group-text', 'Описание события')),
+          m('textarea.form-control', {
+            placeholder: 'Описание события',
+            required: true,
+            value: notification.up_reason,
+            oninput: event => this.onSetReason(event, notification, 'up')
+          }),
+          m('.invalid-feedback', 'Необходимо указать описание события')
+        ]),
 
-        // Signal down notification type
+        // Signal down
+        m('h6.card-title', 'Пропадание сигнала'),
+        // Notification type
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип события при пропадании сигнала')),
+          m('.input-group-prepend', m('span.input-group-text', 'Тип события')),
           m('select.custom-select', {
             value: notification.down_type,
             class: notification.down_text_class,
@@ -207,32 +247,14 @@ export default class SkdNotifications {
           ]),
         ]),
 
-        // Error code
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Код ошибки')),
-          m('input.form-control', {
-            type: 'text',
-            placeholder: 'Код ошибки',
-            value: notification.error_code,
-            oninput: this.onSetErrorCode.bind(this, notification)
-          }),
-          m('.invalid-feedback', 'Код ошибки должен быть числом в пределах от 4001 до 4999'),
-        ]),
-
-        // Reason
-        m('.input-group.mb-1', [
+        // Notification reason
+        m('.input-group.mb-3', [
           m('.input-group-prepend', m('span.input-group-text', 'Описание события')),
           m('textarea.form-control', {
             placeholder: 'Описание события',
-            value: notification.reason,
-            oninput: event => {
-              notification.reason = event.target.value
-              if (event.target.value) {
-                event.target.classList.remove('is-invalid')
-              } else {
-                event.target.classList.add('is-invalid')
-              }
-            }
+            required: true,
+            value: notification.down_reason,
+            oninput: event => this.onSetReason(event, notification, 'down')
           }),
           m('.invalid-feedback', 'Необходимо указать описание события')
         ]),
