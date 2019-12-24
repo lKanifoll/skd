@@ -4,6 +4,19 @@ const path = require('path')
 const validator = require('validator')
 const UserNotificationModel = require(path.join(__dirname, '../../nosql/user-notification'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
+const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+
+const sendAuditEvent = (reason, notification, user) => {
+  let name = `Оповещение о переходе в состояние "${notification.state_description}"`
+  EventSender.sendEvent({
+    reason: reason,
+    object_type: UserNotificationModel.TYPE,
+    object_id: notification.uuid,
+    object_name: name,
+    author_id: user.login,
+    author_name: user.login
+  })
+}
 
 /**
  * Get all user defined notifications
@@ -61,7 +74,10 @@ router.post('/', (req, res) => {
 
   const notification = new UserNotificationModel(req.body)
   notification.create()
-    .then(() => res.status(201).json({ success: true, message: 'OK' }))
+    .then(() => {
+      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, notification, req.user)
+      res.status(201).json({ success: true, message: 'OK' })
+    })
     .catch(err => {
       log.error(`Error creating new user defined notification: ${err.message}`)
       res.status(err.status || 500).json({ success: false, message: err.message })
@@ -84,12 +100,13 @@ router.put('/:uuid', (req, res) => {
   UserNotificationModel.findById(uuid)
     .then(notification => {
       if (notification) {
-        return notification.update(req.body)
+        return notification.update(req.body).then(() => notification)
       }
 
       throw new RequestError(404, `User defined notification ${req.params.uuid} does not exist`)
     })
-    .then(() => {
+    .then(notification => {
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, notification, req.user)
       res.status(200).json({ success: true, message: 'OK' })
     })
     .catch(err => {
@@ -114,9 +131,12 @@ router.delete('/:uuid', (req, res) => {
   UserNotificationModel.findById(uuid)
     .then(notification => {
       if (!notification) { throw new RequestError(404, `User defined notification ${req.params.uuid} does not exist`) }
-      return notification.delete()
+      return notification.delete().then(() => notification)
     })
-    .then(() => res.status(200).json({ success: true, message: 'OK' }))
+    .then(notification => {
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, notification, req.user)
+      res.status(200).json({ success: true, message: 'OK' })
+    })
     .catch(err => {
       log.error(`Error deletin user defined notification ${req.params.uuid}: ${err.message}`)
       res.status(err.status || 500).json({ success: false, message: err.message })

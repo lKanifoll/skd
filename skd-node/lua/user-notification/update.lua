@@ -62,6 +62,7 @@ end
 
 redis.call('select', 0)
 
+
 -- Set new parameters
 local args = {}
 for k, v in pairs(params) do
@@ -69,6 +70,7 @@ for k, v in pairs(params) do
   table.insert(args, v)
 end
 
+if params.error_code == nil then redis.call('hdel', key, 'error_code') end
 redis.call('hmset', key, unpack(args))
 redis.call('del', key..':subdevices')
 if #subdevices ~= 0 then redis.call('rpush', key..':subdevices', unpack(subdevices)) end

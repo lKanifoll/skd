@@ -47,7 +47,7 @@ class UserNotificationModel {
    * @type {string}
    * @readonly
    */
-  static get TYPE() { return 'notification_event/user_defined' }
+  static get TYPE() { return 'notification_events/user_defined_notifications' }
 
   /**
    * Model list key in db
@@ -109,6 +109,8 @@ class UserNotificationModel {
   get uuid() { return this.data_.uuid }
   /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
+  /** @type {string} */
+  get state_description() { return this.data_.state_description }
 
   /**
    * Read subdevices list
