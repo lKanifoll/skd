@@ -52,10 +52,7 @@ export default class SkdNotifications {
       return false
     }
 
-    if (!notification.up_reason) {
-      return false
-    }
-    if (!notification.down_reason) {
+    if (!notification.state_description) {
       return false
     }
 
@@ -89,7 +86,8 @@ export default class SkdNotifications {
 
   onSetErrorCode(notification, event) {
     const value = event.target.value
-    if (!validator.isNumeric(value)) { return }
+    if (!value) { notification.error_code = ''; return }
+    if (value && !validator.isNumeric(value)) { return }
 
     notification.error_code = value
     const code = parseInt(value, 10)
@@ -191,9 +189,9 @@ export default class SkdNotifications {
           ])
       ]),
       m('.card-body', [
-        
+
         // Error code
-        m('.input-group.mb-3', [
+        m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Код ошибки')),
           m('input.form-control', {
             type: 'text',
@@ -204,14 +202,24 @@ export default class SkdNotifications {
           m('.invalid-feedback', 'Код ошибки должен быть числом в пределах от 4001 до 4999'),
         ]),
 
-        // Signal up
-        m('h6.card-title', 'Появление сигнала'),
+        // Sensort type
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Тип датчика')),
+          m('select.custom-select', {
+            value: notification.sensor_type,
+            onchange: m.withAttr('value', value => notification.sensor_type = value)
+          }, [
+            m('option', { value: 'NC', selected: notification.sensor_type === 'NC' }, 'Нормально замкнутый'),
+            m('option', { value: 'NO', selected: notification.sensor_type === 'NO' }, 'Нормально разомкнутый')
+          ])
+        ]),
+
         // Notification type
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип события')),
+          m('.input-group-prepend', m('span.input-group-text', 'Переход в состояние')),
           m('select.custom-select', {
-            value: notification.up_type,
-            class: notification.up_text_class,
+            value: notification.notification_type,
+            class: notification.text_class,
             onchange: m.withAttr('value', value => notification.up_type = value)
           }, [
             m('option.text-primary', { value: 'INFO', selected: notification.up_type === 'INFO'}, 'Информационное сообщение'),
@@ -219,42 +227,15 @@ export default class SkdNotifications {
             m('option.text-danger', { value: 'ALERT', selected: notification.up_type === 'ALERT' }, 'Тревога')
           ]),
         ]),
-        // Notification reason
-        m('.input-group.mb-3', [
-          m('.input-group-prepend', m('span.input-group-text', 'Описание события')),
-          m('textarea.form-control', {
-            placeholder: 'Описание события',
-            required: true,
-            value: notification.up_reason,
-            oninput: event => this.onSetReason(event, notification, 'up')
-          }),
-          m('.invalid-feedback', 'Необходимо указать описание события')
-        ]),
 
-        // Signal down
-        m('h6.card-title', 'Пропадание сигнала'),
-        // Notification type
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип события')),
-          m('select.custom-select', {
-            value: notification.down_type,
-            class: notification.down_text_class,
-            onchange: m.withAttr('value', value => notification.down_type = value)
-          }, [
-            m('option.text-primary', { value: 'INFO', selected: notification.down_type === 'INFO'}, 'Информационное сообщение'),
-            m('option.text-warning', { value: 'WARN', selected: notification.down_type === 'WARN' }, 'Предупреждение'),
-            m('option.text-danger', { value: 'ALERT', selected: notification.down_type === 'ALERT' }, 'Тревога')
-          ]),
-        ]),
-
-        // Notification reason
+        // State description
         m('.input-group.mb-3', [
-          m('.input-group-prepend', m('span.input-group-text', 'Описание события')),
+          m('.input-group-prepend', m('span.input-group-text', 'Описание состояния')),
           m('textarea.form-control', {
-            placeholder: 'Описание события',
+            placeholder: 'Описание состояния',
             required: true,
-            value: notification.down_reason,
-            oninput: event => this.onSetReason(event, notification, 'down')
+            value: notification.state_description,
+            oninput: m.withAttr('value', value => notification.state_description = value)
           }),
           m('.invalid-feedback', 'Необходимо указать описание события')
         ]),

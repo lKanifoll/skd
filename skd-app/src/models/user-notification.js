@@ -27,13 +27,20 @@ class UserNotificationModel {
    */
 
   /**
+   * One of NC, NO
+   * @typedef UserNotifcationModel.SensorType
+   * @type {string}
+   */
+
+  /**
    * @typedef UserNotificationModel.UserNotificationParams
    * @type {object}
-   * @property {string} uuid                                                        - UUID
-   * @property {UserNotifcationModel.NotifictionType} signal_up_notification_type   - type of notification generated on input signal up
-   * @property {UserNotifcationModel.NotifictionType} signal_down_notification_type - type of notification generated on input signal down
-   * @property {string[]} signal_input_devices                                      - array of connected input subdevices in format: <device_uuid>:<subdevice_address>
-   * @property {number} [error_code]                                                - notification error code
+   * @property {string} uuid                                              - UUID
+   * @property {UserNotificationModel.SensortType}                        - sensor type
+   * @property {UserNotifcationModel.NotifictionType} notification_type   - type of notification generated on input signal up
+   * @property {string} state_description                                 - state description on sensor triggered
+   * @property {string[]} signal_input_devices                            - array of connected input subdevices in format: <device_uuid>:<subdevice_address>
+   * @property {number} [error_code]                                      - notification error code
    * @see DeviceModel
    * @see SubdeviceModel
    */
@@ -82,53 +89,45 @@ class UserNotificationModel {
   constructor(data) {
     this.data_ = data || {
       uuid: genUuid(),
-      signal_up_notification_type: 'ALERT',
-      signal_down_notification_type: 'INFO',
+      sensor_type: 'NC',
+      notification_type: 'ALERT',
       error_code: 4001,
-      reason: '',
+      state_description: '',
       signal_input_devices: []
     }
 
     this.subdevices_ = []
 
-    this.generateTextClasses()
+    this.generateTextClass()
   }
 
   /** @type {string} */
   get uuid() { return this.data_.uuid }
   /** @type {UserNotifcationModel.NotifictionType} */
-  get up_type() { return this.data_.signal_up_notification_type }
+  get sensor_type() { return this.data_.sensor_type }
   /** @type {UserNotifcationModel.NotifictionType} */
-  get down_type() { return this.data_.signal_down_notification_type }
+  get notification_type() { return this.data_.notification_type }
   /** @type {number} */
   get error_code() { return this.data_.error_code }
   /** @type {string} */
-  get up_reason() { return this.data_.signal_up_notification_reason }
-  /** @type {string} */
-  get down_reason() { return this.data_.signal_down_notification_reason }
+  get state_description() { return this.data_.state_description }
   /** @type {string[]} */
   get subdevices() { return this.subdevices_ }
   /** @type {string} */
-  get up_text_class() { return this.upTextClass_ }
-  /** @type {string} */
-  get down_text_class() { return this.downTextCalss_ }
+  get text_class() { return this.textClass_ }
+
 
   /** @type {string} */
-  set up_type(value) {
-    this.data_.signal_up_notification_type = value
-    this.generateTextClasses()
+  set sensor_type(value) { this.data_.sensor_type = value }
+  /** @type {string} */
+  set notification_type(value) {
+    this.data_.notification_type = value
+    this.generateTextClass()
   }
   /** @type {string} */
-  set down_type(value) {
-    this.data_.signal_down_notification_type = value
-    this.generateTextClasses()
-  }
-  /** @type {string} */
-  set up_reason(value) { this.data_.signal_up_notification_reason = value }
-  /** @type {string} */
-  set down_reason(value) { this.data_.signal_down_notification_reason = value }
+  set state_description(value) { this.data_.state_description = value }
   /** @type {number} */
-  set error_code(value) { this.data_.error_code = value }
+  set error_code(value) { this.data_.error_code = value; if (!value) { delete this.data_.error_code } }
 
   /**
    * Generate array of signal subdevices populated with SubdeviceModel instances
@@ -178,17 +177,11 @@ class UserNotificationModel {
   /**
    * Generate text colors depending on notification types
    */
-  generateTextClasses() {
-    switch (this.data_.signal_up_notification_type) {
-      case 'INFO': this.upTextClass_ = 'text-primary'; break
-      case 'WARN': this.upTextClass_ = 'text-warning'; break
-      case 'ALERT': this.upTextClass_ = 'text-danger'; break
-    }
-
-    switch (this.data_.signal_down_notification_type) {
-      case 'INFO': this.downTextCalss_ = 'text-primary'; break
-      case 'WARN': this.downTextCalss_ = 'text-warning'; break
-      case 'ALERT': this.downTextCalss_ = 'text-danger'; break
+  generateTextClass() {
+    switch (this.notification_type) {
+      case 'INFO': this.textClass_ = 'text-primary'; break
+      case 'WARN': this.textClass_ = 'text-warning'; break
+      case 'ALERT': this.textClass_ = 'text-danger'; break
     }
   }
 

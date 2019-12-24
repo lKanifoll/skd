@@ -39,31 +39,34 @@ module.exports = function(RED) {
         if (!event.device || !event.subdevice || !event.subdevice.notification) { return }
 
         // Record  state
-        if (!event.subdevice.state) {
-          await recordSubdeviceState(db, `device_subdev:${event.device.uuid}:${event.subdev_addr}`, config, event.data.state)
+        const state = event.data.state ? 1 : 0
+        if (!('state' in event.subdevice)) {
+          await recordSubdeviceState(db, `device_subdev:${event.device.uuid}:${event.subdev_addr}`, config, state)
           return
         }
 
         // Create notification
-        if (event.subdevice.state != event.data.state) {
+        if (event.subdevice.state != state) {
           const notification = await readNotification(db, event.subdevice.notification)
-          if (event.data.state != 0) {
+          if (state != 0) {
             msg.payload = {
-              type: notification.signal_up_notification_type,
-              reason: notification.signal_up_notification_reason,
+              type: notification.sensor_type === 'NC' ? notification.notification_type : 'INFO',
+              reason: `Переход в состояние "${notification.state_description}"`,
               source: `${event.device.uuid}:${event.subdev_addr}`,
-              source_type: 'HARDWARE'
+              source_type: 'HARDWARE',
+              error_code: notification.error_code
             }
           } else {
             msg.payload = {
-              type: notification.signal_down_notification_type,
-              reason: notification.signal_down_notification_reason,
+              type: notification.sensor_type === 'NC' ? 'INFO' : notification.notification_type,
+              reason: `Сброс состояния "${notification.state_description}"`,
               source: `${event.device.uuid}:${event.subdev_addr}`,
-              source_type: 'HARDWARE'
+              source_type: 'HARDWARE',
+              error_code: notification.error_code
             }
           }
           node.send(msg)
-          await recordSubdeviceState(db, `device_subdev:${event.device.uuid}:${event.subdev_addr}`, config, event.data.state)
+          await recordSubdeviceState(db, `device_subdev:${event.device.uuid}:${event.subdev_addr}`, config, state)
         }
 
       } catch (err) {

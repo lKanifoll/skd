@@ -32,21 +32,19 @@ const input2 = {
 
 const testNotification = {
   uuid: genUuid(),
-  signal_up_notification_type: 'ALERT',
-  signal_down_notification_type: 'INFO',
+  sensor_type: 'NC',
+  notification_type: 'ALERT',
   error_code: 4001,
-  signal_up_notification_reason: 'Пожар',
-  signal_down_notification_reason: 'Пожар устранён',
+  state_description: 'Пожар',
   signal_input_devices: [input1.uuid + ':' + input1.address]
 }
 
 const updateNotification = {
   uuid: testNotification.uuid,
-  signal_up_notification_type: 'INFO',
-  signal_down_notification_type: 'ALERT',
-  error_code: 4002,
-  signal_up_notification_reason: 'Потеря питания',
-  signal_down_notification_reason: 'Питание восстановлено',
+  sensor_type: 'NO',
+  notification_type: 'WARN',
+  error_code: 4001,
+  state_description: 'Потеря питания',
   signal_input_devices: [input1.uuid + ':' + input1.address, input2.uuid + ':' + input2.address]
 }
 
