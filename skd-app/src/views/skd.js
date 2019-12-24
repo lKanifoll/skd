@@ -17,25 +17,25 @@ export default class SkdView {
   oninit() {
     if (AuthService.role === 'admin') {
       menus = [
-        { path: 'directories', name: 'Справочники' },
-        { path: 'staff_properties', name: 'Поля персонала' },
-        { path: 'access_points', name: 'Точки прохода' },
-        { path: 'device_list', name: 'Карта устройств' },
         { path: 'cluster', name: 'Управление кластером' },
+        { path: 'device_list', name: 'Карта устройств' },
+        { path: 'notifications', name: 'Оповещения и тревоги' },
+        { path: 'access_points', name: 'Точки прохода' },
+        { path: 'staff_properties', name: 'Поля персонала' },
+        { path: 'directories', name: 'Справочники' },
         { path: 'auth_users', name: 'Профили входа' },
-        { path: 'notifications', name: 'Оповещения и тревоги' }
       ]
     } else {
       menus = [
-        { path: 'directories', name: 'Справочники' },
         { path: 'staff_properties', name: 'Поля персонала' },
+        { path: 'directories', name: 'Справочники' },
       ]
     }
   }
 
   view() {
-    let submenu = m(SkdDirectories)
-    let path = 'directories'
+    let submenu = m('div', m(SkdVpn), m('br'), m(SkdControllerSearch))
+    let path = 'cluster'
 
     switch (m.route.param('submenu')) {
       case 'directories':

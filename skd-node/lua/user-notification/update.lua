@@ -35,7 +35,7 @@ params.signal_input_devices = nil
 
 -- Check subdevices
 redis.call('select', 1)
-for i, v in pairs(subdevices) do
+for i, v in ipairs(subdevices) do
   local subKey = 'device_subdev:'..v
   if redis.call('exists', subKey) == 0 then
     return { 'error', 'One or few of supplied devices does not exist' }
@@ -50,17 +50,18 @@ end
 redis.call('select', 0)
 local oldSubs = redis.call('lrange', key..':subdevices', 0, -1)
 redis.call('select', 1)
-for i, v in pairs(oldSubs) do
+for i, v in ipairs(oldSubs) do
   local attached = redis.call('hget', 'device_subdev:'..v, 'notification')
   if attached == uuid then redis.call('hset', 'device_subdev:'..v, 'notification', '') end
 end
 
 -- Setup devices
-for i, v in pairs(subdevices) do
+for i, v in ipairs(subdevices) do
   redis.call('hset', 'device_subdev:'..v, 'notification', uuid)
 end
 
 redis.call('select', 0)
+
 
 -- Set new parameters
 local args = {}
@@ -69,9 +70,10 @@ for k, v in pairs(params) do
   table.insert(args, v)
 end
 
+if params.error_code == nil then redis.call('hdel', key, 'error_code') end
 redis.call('hmset', key, unpack(args))
 redis.call('del', key..':subdevices')
-redis.call('rpush', key..':subdevices', unpack(subdevices))
+if #subdevices ~= 0 then redis.call('rpush', key..':subdevices', unpack(subdevices)) end
 
 if replica and not exists then
   redis.call('rpush', 'user_notifications_all', uuid)

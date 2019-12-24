@@ -3,6 +3,7 @@
  * @module models/user-notification
  * @see UserNotificationModel
  * @see DeviceModel
+ * @see SubdeviceModel
  */
 
 'use strict'
@@ -14,8 +15,35 @@ import genUuid from 'uuid/v1'
 /**
  * @class UserNotificatoinModel implements user defined notification
  * @alias UserNotificationModel
+ * @see DeviceModel
+ * @see SubdeviceModel
  */
 class UserNotificationModel {
+
+  /**
+   * One of INFO, WARN, ALERT
+   * @typedef UserNotifcationModel.NotifictionType
+   * @type {string}
+   */
+
+  /**
+   * One of NC, NO
+   * @typedef UserNotifcationModel.SensorType
+   * @type {string}
+   */
+
+  /**
+   * @typedef UserNotificationModel.UserNotificationParams
+   * @type {object}
+   * @property {string} uuid                                              - UUID
+   * @property {UserNotificationModel.SensortType}                        - sensor type
+   * @property {UserNotifcationModel.NotifictionType} notification_type   - type of notification generated on input signal up
+   * @property {string} state_description                                 - state description on sensor triggered
+   * @property {string[]} signal_input_devices                            - array of connected input subdevices in format: <device_uuid>:<subdevice_address>
+   * @property {number} [error_code]                                      - notification error code
+   * @see DeviceModel
+   * @see SubdeviceModel
+   */
 
   /**
    * Load all user notifications from server
@@ -36,91 +64,173 @@ class UserNotificationModel {
     })
   }
 
+  /**
+   * Load user defined notification from server by UUID and add it to loaded list
+   * @param  {string} uuid - user defined notification UUID
+   * @return {Promise<UserNotificationModel>}      Promise with loaded user defined notification or error
+   */
+  static load(uuid) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/notification_events/user_defined_notifications/${uuid}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(data => resolve(new UserNotificationModel(data)))
+        .catch(err => reject(err))
+    })
+  }
+
+  /**
+   * Create new user defined notification instance
+   * @param {UserNotificationModel.UserNotificationParams} data - raw json data
+   */
   constructor(data) {
     this.data_ = data || {
       uuid: genUuid(),
-      signal_up_notification_type: 'ALERT',
-      signal_down_notification_type: 'INFO',
+      sensor_type: 'NC',
+      notification_type: 'ALERT',
       error_code: 4001,
-      reason: '',
+      state_description: '',
       signal_input_devices: []
     }
 
     this.subdevices_ = []
 
-    this.generateTextClasses()
+    this.generateTextClass()
   }
 
   /** @type {string} */
   get uuid() { return this.data_.uuid }
-  /** @type {string} */
-  get up_type() { return this.data_.signal_up_notification_type }
-  /** @type {string} */
-  get down_type() { return this.data_.signal_down_notification_type }
+  /** @type {UserNotifcationModel.NotifictionType} */
+  get sensor_type() { return this.data_.sensor_type }
+  /** @type {UserNotifcationModel.NotifictionType} */
+  get notification_type() { return this.data_.notification_type }
   /** @type {number} */
   get error_code() { return this.data_.error_code }
   /** @type {string} */
-  get reason() { return this.data_.reason }
+  get state_description() { return this.data_.state_description }
   /** @type {string[]} */
   get subdevices() { return this.subdevices_ }
   /** @type {string} */
-  get up_text_class() { return this.upTextClass_ }
-  /** @type {string} */
-  get down_text_class() { return this.downTextCalss_ }
+  get text_class() { return this.textClass_ }
+
 
   /** @type {string} */
-  set up_type(value) {
-    this.data_.signal_up_notification_type = value
-    this.generateTextClasses()
+  set sensor_type(value) { this.data_.sensor_type = value }
+  /** @type {string} */
+  set notification_type(value) {
+    this.data_.notification_type = value
+    this.generateTextClass()
   }
   /** @type {string} */
-  set down_type(value) {
-    this.data_.signal_down_notification_type = value
-    this.generateTextClasses()
-  }
-  /** @type {string} */
-  set reason(value) { this.data_.reason = value }
+  set state_description(value) { this.data_.state_description = value }
   /** @type {number} */
-  set error_code(value) { this.data_.error_code = value }
+  set error_code(value) { this.data_.error_code = value; if (!value) { delete this.data_.error_code } }
 
+  /**
+   * Generate array of signal subdevices populated with SubdeviceModel instances
+   * @param  {DeviceModel} devices - all available devices
+   */
   setupDevices(devices) {
     devices.forEach(device => {
       device.subdevices.forEach(sub => {
-        if (this.signal_input_devices.find(item => item === `${device.uuid}:${sub.address}`)) {
+        if (this.data_.signal_input_devices.find(item => item === `${device.uuid}:${sub.address}`)) {
           this.subdevices_.push(sub)
         }
       })
     })
   }
 
+  /**
+   * Add signal subdevice
+   * @param {SubdeviceModel} subdevice
+   */
   addSubdevice(subdevice) {
     if (!this.subdevices_.find(sub => sub.id === subdevice.id)) {
       this.subdevices_.push(subdevice)
       this.data_.signal_input_devices.push(`${subdevice.device.uuid}:${subdevice.address}`)
+      subdevice.notification = this.uuid
     }
   }
 
+  /**
+   * Remove signal subdevice
+   * @param {SubdeviceModel} subdevice
+   */
   removeSubdevice(subdevice) {
     this.subdevices_ = this.subdevices_.filter(sub => sub.id !== subdevice.id)
     this.data_.signal_input_devices = this.data_.signal_input_devices.filter(id => id !== `${subdevice.device.uuid}:${subdevice.address}`)
+    subdevice.notification = ''
   }
 
+  /**
+   * Check if specified subdevice in signal list
+   * @param  {SubdeviceModel}  sub - subdevice to search for
+   * @return {Boolean}     true/false
+   */
   hasSubdevice(sub) {
     return this.subdevices_.find(item => item.id === sub.id)
   }
 
-  generateTextClasses() {
-    switch (this.data_.signal_up_notification_type) {
-      case 'INFO': this.upTextClass_ = 'text-primary'; break
-      case 'WARN': this.upTextClass_ = 'text-warning'; break
-      case 'ALERT': this.upTextClass_ = 'text-danger'; break
+  /**
+   * Generate text colors depending on notification types
+   */
+  generateTextClass() {
+    switch (this.notification_type) {
+      case 'INFO': this.textClass_ = 'text-primary'; break
+      case 'WARN': this.textClass_ = 'text-warning'; break
+      case 'ALERT': this.textClass_ = 'text-danger'; break
     }
+  }
 
-    switch (this.data_.signal_down_notification_type) {
-      case 'INFO': this.downTextCalss_ = 'text-primary'; break
-      case 'WARN': this.downTextCalss_ = 'text-warning'; break
-      case 'ALERT': this.downTextCalss_ = 'text-danger'; break
-    }
+  /**
+   * Create new user notification on server
+   * @return {Promise} Empty promise or error
+   */
+  create() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'POST',
+        url: '/api/v1/notification_events/user_defined_notifications',
+        useBody: true,
+        data: this.data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      }).then(() => resolve()).catch(err => reject(err))
+    })
+  }
+
+  /**
+   * Save user notification data to server
+   * @return {Promise} Empty promise or error
+   */
+  save() {
+    return new Promise((resolve, reject) => {
+      return m.request({
+        method: 'PUT',
+        url: `/api/v1/notification_events/user_defined_notifications/${this.uuid}`,
+        data: this.data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      }).then(() => resolve()).catch(err => reject(err))
+    })
+  }
+
+  /**
+   * Delete user defined notification from server
+   * @return {Promise} empty promise or error
+   */
+  delete() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'DELETE',
+        url: `/api/v1/notification_events/user_defined_notifications/${this.uuid}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      }).then(() => resolve()).catch(err => reject(err))
+    })
   }
 }
 

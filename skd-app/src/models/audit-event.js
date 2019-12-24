@@ -94,6 +94,8 @@ class AuditEventModel extends EventModel {
         return m('a', { href: '/admin/access_profiles', oncreate: m.route.link }, this.object_name)
       case 'auth_users':
         return m('a', { href: '/skd/auth_users', oncreate: m.route.link }, this.object_name)
+      case 'notification_events/user_defined_notifications':
+        return m('a', { href: '/skd/notifications', oncreate: m.route.link }, this.object_name)
       default:
         return m(`a[href=${this.object_link}]`, { oncreate: m.route.link }, this.object_name)
     }

@@ -1,35 +1,35 @@
 type: object
 required:
   - uuid
-  - signal_up_notification_type
-  - signal_down_notification_type
-  - reason
+  - sensor_type
+  - notification_type
+  - state_description
   - signal_input_devices
 properties:
   uuid:
     type: string
     minLength: 36
     maxLength: 36
-  signal_up_notification_type:
+  sensor_type:
+    type: string
+    enum: [NC, NO]
+    description: Normally closed or normally opened sensor
+  notification_type:
     type: string
     enum: [INFO, WARN, ALERT]
-    description: Indicates which notification event type will be generated on input device signal goes up
-  signal_down_notification_type:
-    type: string
-    enum: [INFO, WARN, ALERT]
-    description: Indicates which notification event type will be generated on input device signal goes down
-  reason:
+    description: Indicates which notification event type will be generated on sensor response
+  state_description:
     type: string
     minLength: 1
-    description: Event description
+    description: State description on sensor triggered
+  error_code:
+    type: number
+    min: 4001
+    max: 4999
+    description: Notification error code
   signal_input_devices:
     type: array
     items:
       type: string
       minLength: 39
       description: 'Subdevice of type "input" that will trigger events generation in format: <device_uuid>:<subdevice_address>'
-  error_code:
-    type: number
-    min: 4001
-    max: 4999
-    description: Notification error code

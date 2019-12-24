@@ -4,7 +4,6 @@
 -- Checks user notification for existance and if it does not exist - creates new
 -- KEYS[1] - user notification UUID
 -- ARGV[1] - user notification data as JSON string
--- ARGV[2] -
 -- Returns nil if user notification already exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
@@ -23,7 +22,7 @@ params.signal_input_devices = nil
 
 -- Check subdevices
 redis.call('select', 1)
-for i, v in pairs(subdevices) do
+for i, v in ipairs(subdevices) do
   local subKey = 'device_subdev:'..v
   if redis.call('exists', subKey) == 0 then
     return { 'error', 'One or few of supplied devices does not exist' }
@@ -35,7 +34,7 @@ for i, v in pairs(subdevices) do
 end
 
 -- Setup devices
-for i, v in pairs(subdevices) do
+for i, v in ipairs(subdevices) do
   redis.call('hset', 'device_subdev:'..v, 'notification', uuid)
 end
 
@@ -50,7 +49,7 @@ end
 
 redis.call('hmset', key, unpack(args))
 redis.call('del', key..':subdevices')
-redis.call('rpush', key..':subdevices', unpack(subdevices))
+if #subdevices ~= 0 then redis.call('rpush', key..':subdevices', unpack(subdevices)) end
 redis.call('rpush', 'user_notifications_all', uuid)
 
 return 'ok'

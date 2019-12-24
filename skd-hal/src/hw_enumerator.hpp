@@ -1,0 +1,534 @@
+/**
+ * @file     hw_enumerator.hpp
+ * @brief    ...
+ * @details  ...
+ *  Copyright (c) 2019 RVI
+ * @author   a.shumov (shumovag@rvigroup.ru)
+ * @since
+ */
+//-------------------------------------------------------------------------------------------------
+#pragma once
+
+//-------------------------------------------------------------------------------------------------
+#include "mqtt_client.hpp"
+#include "osdp_common.h"
+#include "redis_client.hpp"
+#include "runtime/task_config.h"
+
+#include <jsoncpp/json/json.h>
+
+#include <list>
+#include <map>
+#include <mutex>
+#include <set>
+#include <string>
+
+#include <cstring>
+
+//-------------------------------------------------------------------------------------------------
+class DeviceEnumerator
+{
+public:
+  struct Device
+  {
+    int Addr = -1;
+    int Delay = 0;
+    uint64_t Timepoint = 0;
+
+    struct
+    {
+      std::string Address;
+      std::string Uuid;
+      std::string HwUuid;
+      size_t OuiCode;
+      std::set<std::string> Subdevices;
+    } Info;
+  };
+
+  using DevAddrType = size_t;
+
+public:
+  DeviceEnumerator(bool initFromRedis = true)
+  {
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+    Mqtt.OnMessageCallback =
+        std::bind(&DeviceEnumerator::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
+    Mqtt.OnConnectCallback = std::bind(&DeviceEnumerator::MqttOnConnectCallback, this);
+
+    if (initFromRedis)
+      Init();
+  };
+  virtual ~DeviceEnumerator()
+  {
+    Mqtt.unsubscribe(nullptr, CommandsTopic.c_str());
+    Mqtt.OnMessageCallback = 0;
+    Mqtt.OnConnectCallback = 0;
+  };
+
+  void Init(const Json::Value& jsonDevList)
+  {
+    std::list<Device> localDeviceList;
+    if (RootEntry::Instance()->Settings().PollZeroDevice)
+    {
+      Device newDevice;
+      newDevice.Addr = 0;
+      localDeviceList.push_back(newDevice);
+    }
+
+    InitListFlag = true;
+
+    if (!jsonDevList.empty())
+    {
+      for (int idx = 0; !jsonDevList[idx].empty(); idx++)
+      {
+        try
+        {
+          Device newDevice;
+
+          if (!jsonDevList[idx]["addr"].empty() && jsonDevList[idx]["addr"].isInt())
+            newDevice.Addr = jsonDevList[idx]["addr"].asInt();
+
+          if (!jsonDevList[idx]["delay"].empty() && jsonDevList[idx]["delay"].isInt())
+            newDevice.Delay = jsonDevList[idx]["delay"].asInt();
+
+          if (newDevice.Addr >= 0 && newDevice.Addr <= 0x7F)
+            localDeviceList.push_back(newDevice);
+        }
+        catch (std::exception& e)
+        {
+          Message(ml::error, "Parse data error: %s\n", e.what());
+        }
+      }
+    }
+
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    std::swap(localDeviceList, DeviceList);
+  }
+
+  void Init()
+  {
+    InitListFlag = true;
+
+    try
+    {
+      std::map<DevAddrType, Device> localDeviceMap;
+
+      Redis::Client rcli;
+      rcli.SELECT(1);
+
+      rcli.KEYS("device:*", [&](const std::string& element) {
+        Device newDevice;
+        std::string controllerID;
+
+        rcli.HGETALL(element, [&](const std::string& key, const std::string& val) {
+          if (key == "controller")
+            controllerID = val;
+          else if (key == "uuid")
+            newDevice.Info.Uuid = val;
+          else if (key == "address")
+            newDevice.Info.Address = val;
+          else if (key == "hw_uuid")
+            newDevice.Info.HwUuid = val;
+          else if (key == "oui_code")
+            newDevice.Info.OuiCode = std::stoi(val);
+          return false;
+        });
+
+        if (controllerID != RootEntry::Instance()->Settings().MachineId)
+          return false;
+        if (newDevice.Info.Uuid.empty())
+          return false;
+        int res = Osdp::GetDeviceAddressByString(newDevice.Info.Address);
+        if (res < 0)
+          return false;
+
+        Message(ml::info, "Device id = %s\n", newDevice.Info.Address.c_str());
+        newDevice.Addr = res;
+        newDevice.Delay = 0;
+
+        rcli.LRANGE("device_subdevs_all:" + newDevice.Info.Uuid, 0, -1, [&](const std::string& id) {
+          Message(ml::info, "Subdevice id = %s\n", id.c_str());
+          newDevice.Info.Subdevices.insert(id);
+          return false;
+        });
+
+        if (newDevice.Addr >= 0 && newDevice.Addr <= 0x7F)
+          localDeviceMap[newDevice.Addr] = newDevice;
+
+        return false;
+      });
+
+      if (RootEntry::Instance()->Settings().PollZeroDevice)
+      {
+        if (localDeviceMap.end() == localDeviceMap.find(0))
+        {
+          Device newDevice;
+          newDevice.Addr = 0;
+          localDeviceMap[newDevice.Addr] = newDevice;
+        }
+      }
+      else
+      {
+        localDeviceMap.erase(0);
+      }
+
+      std::list<Device> localDeviceList;
+      for (auto& x : localDeviceMap)
+        localDeviceList.push_back(x.second);
+
+      std::lock_guard<std::mutex> lk(DeviceListMutex);
+      std::swap(localDeviceList, DeviceList);
+      std::swap(localDeviceMap, DeviceMap);
+    }
+    catch (std::exception& e)
+    {
+      Message(ml::error, "Redis configuration error: %s\n", e.what());
+    }
+
+    // Make delays for Zero-address device, if no other devices present
+    if (DeviceList.size() == 1 && DeviceList.front().Addr == 0 && DeviceList.front().Delay == 0)
+      DeviceList.front().Delay = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
+  }
+
+  bool Empty() const
+  {
+    return DeviceList.empty();
+  }
+
+  int Size() const
+  {
+    return DeviceList.size();
+  }
+
+  const Device& GetCurrDevice() const
+  {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    return DeviceList.front();
+  };
+
+  const Device& GetNextDevice()
+  {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    DeviceList.push_back(DeviceList.front());
+    DeviceList.pop_front();
+    return DeviceList.front();
+  };
+
+  const Device& GetDeviceConf(DevAddrType addr) const
+  {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    auto res = DeviceMap.find(addr);
+    if (DeviceMap.end() == res)
+      throw std::logic_error("No device in device map");
+    return res->second;
+  };
+
+  template <typename __cb> void ForEach(__cb cb)
+  {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    for (const auto& x : DeviceList)
+    {
+      cb(x);
+    }
+  }
+
+protected:
+  void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
+  {
+    Message(ml::trace, ">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
+    if (topic == CommandsTopic)
+    {
+      try
+      {
+        std::string type = message["type"].asString();
+        if (type == "RELOAD HAL DEVICE LIST")
+        {
+          this->Init();
+        }
+      }
+      catch (std::exception& e)
+      {
+        Message(ml::error, "Error: %s\n", e.what());
+      }
+    }
+  }
+
+  void MqttOnConnectCallback()
+  {
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+  }
+
+protected:
+  bool InitListFlag = false;
+  std::list<Device> DeviceList;
+  std::map<DevAddrType, Device> DeviceMap;
+  mutable std::mutex DeviceListMutex;
+
+private:
+  DeviceEnumerator(DeviceEnumerator&&) = delete;
+  DeviceEnumerator(const DeviceEnumerator&) = delete;
+  DeviceEnumerator& operator=(DeviceEnumerator&&) = delete;
+  DeviceEnumerator& operator=(const DeviceEnumerator&) = delete;
+
+private:
+  Mqtt::Client Mqtt{Osdp::GetUuid(), true};
+  std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
+};
+
+//-------------------------------------------------------------------------------------------------
+class DevicePollEnumerator : public DeviceEnumerator
+{
+public:
+  DevicePollEnumerator() = default;
+  ~DevicePollEnumerator() = default;
+
+  const Device& GetNextPollDevice()
+  {
+    if (InitListFlag)
+      InitListFlag = false;
+    else
+      GetNextDevice();
+
+    if (Empty())
+      throw std::logic_error("Device poll list is empty");
+
+    auto& device = DeviceList.front();
+    if (DeviceList.size() > 1 && device.Addr == 0 && device.Delay == 0)
+    {
+      auto interval = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
+      auto timepoint = Osdp::GetTickCountMs();
+      if (timepoint - device.Timepoint > interval)
+      {
+        device.Timepoint = timepoint;
+      }
+      else
+      {
+        GetNextDevice();
+      }
+    }
+
+    return GetCurrDevice();
+  };
+
+private:
+  DevicePollEnumerator(DevicePollEnumerator&&) = delete;
+  DevicePollEnumerator(const DevicePollEnumerator&) = delete;
+  DevicePollEnumerator& operator=(DevicePollEnumerator&&) = delete;
+  DevicePollEnumerator& operator=(const DevicePollEnumerator&) = delete;
+};
+
+//-------------------------------------------------------------------------------------------------
+class DeviceSearchEnumerator
+{
+public:
+  struct Device
+  {
+    int Addr = -1;
+    int Delay = 0;
+    size_t Baudrate = 0;
+  };
+
+public:
+  DeviceSearchEnumerator()
+  {
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+    Mqtt.OnMessageCallback =
+        std::bind(&DeviceSearchEnumerator::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
+    Mqtt.OnConnectCallback = std::bind(&DeviceSearchEnumerator::MqttOnConnectCallback, this);
+  };
+  virtual ~DeviceSearchEnumerator()
+  {
+    Mqtt.unsubscribe(nullptr, CommandsTopic.c_str());
+    Mqtt.OnMessageCallback = 0;
+    Mqtt.OnConnectCallback = 0;
+  };
+
+  void Init(size_t startAddr = 0x01, size_t stopAddr = 0x7E, std::list<std::size_t> baudrates = {0},
+            bool touchZeroDevice = true)
+  {
+    std::list<Device> localDeviceList;
+
+    InitListFlag = true;
+
+    if (startAddr == 0x00)
+      startAddr = 0x01;
+
+    if (stopAddr > 0x7F)
+      stopAddr = 0x7F;
+
+    if (touchZeroDevice)
+    {
+      Device newDevice;
+      newDevice.Addr = 0;
+      newDevice.Delay = 0;
+      localDeviceList.push_back(newDevice);
+    }
+
+    if (baudrates.empty())
+      baudrates.push_back(0);
+
+    for (auto x : baudrates)
+    {
+      if (startAddr <= stopAddr)
+      {
+        for (size_t i = startAddr; i <= stopAddr; i++)
+        {
+          Device newDevice;
+          newDevice.Addr = i;
+          newDevice.Delay = 0;
+          newDevice.Baudrate = x;
+          localDeviceList.push_back(newDevice);
+        }
+      }
+    }
+
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    std::swap(localDeviceList, DeviceList);
+  }
+
+  void Release()
+  {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    DeviceList.clear();
+  }
+
+  inline bool Empty() const
+  {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    return DeviceList.empty();
+  }
+
+  const Device& GetCurrDevice() const
+  {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    return DeviceList.front();
+  };
+
+  const Device& GetNextDevice()
+  {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    DeviceList.pop_front();
+    return DeviceList.front();
+  };
+
+  Osdp::Packet GetNextIdPacket()
+  {
+    if (InitListFlag)
+      InitListFlag = false;
+    else
+      GetNextDevice();
+
+    if (Empty())
+      return Osdp::Packet();
+
+    const Device& device = GetCurrDevice();
+
+    Osdp::Packet packet;
+    packet.Header().ADDR = device.Addr;
+    packet.Header().CTRL.CRC = 1;
+    packet += {static_cast<unsigned char>(Osdp::CmdType::ID)};
+    return packet;
+  };
+
+protected:
+  void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
+  {
+    Message(ml::trace, ">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
+    if (topic == CommandsTopic)
+    {
+      try
+      {
+        std::string ifName = "if" + std::to_string(RootEntry::Instance()->Settings().ChannelId);
+        std::string type = message["type"].asString();
+
+        auto SendStatus = [&]() {
+          Json::Value newEvent;
+          newEvent["type"] = "STATUS";
+
+          if (Empty())
+          {
+            newEvent[ifName.c_str()]["status"] = "STOPPED";
+          }
+          else
+          {
+            newEvent[ifName.c_str()]["status"] = "STARTED";
+            newEvent[ifName.c_str()]["start_addr"] = LastSearch.StartAddr;
+            newEvent[ifName.c_str()]["stop_addr"] = LastSearch.StopAddr;
+          }
+
+          std::string NewMqttEvent = newEvent.toStyledString();
+          if (NewMqttEvent.size())
+          {
+            Message(ml::trace, "Send event: %s\n", NewMqttEvent.c_str());
+            Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+          }
+        };
+
+        if (type == "STATUS")
+        {
+          SendStatus();
+        }
+        else if (type == "START")
+        {
+          if (!message[ifName.c_str()].empty())
+          {
+            LastSearch.StartAddr = message[ifName.c_str()]["start_addr"].asInt();
+            LastSearch.StopAddr = message[ifName.c_str()]["stop_addr"].asInt();
+
+            std::list<std::size_t> baudrates;
+            for (auto x : message[ifName.c_str()]["baudrates"])
+            {
+              baudrates.push_back(x.asInt());
+            }
+
+            this->Init(LastSearch.StartAddr, LastSearch.StopAddr, baudrates);
+          }
+          SendStatus();
+        }
+        else if (type == "STOP")
+        {
+          this->Release();
+          SendStatus();
+        }
+        else
+        {
+          Message(ml::debug, "Temporary unsupported command type [%s]\n", type.c_str());
+        }
+      }
+      catch (std::exception& e)
+      {
+        Message(ml::error, "Error: %s\n", e.what());
+      }
+    }
+  }
+
+  void MqttOnConnectCallback()
+  {
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+  }
+
+private:
+  DeviceSearchEnumerator(DeviceSearchEnumerator&&) = delete;
+  DeviceSearchEnumerator(const DeviceSearchEnumerator&) = delete;
+  DeviceSearchEnumerator& operator=(DeviceSearchEnumerator&&) = delete;
+  DeviceSearchEnumerator& operator=(const DeviceSearchEnumerator&) = delete;
+
+private:
+  std::list<Device> DeviceList;
+  mutable std::mutex DeviceListMutex;
+
+  bool InitListFlag = false;
+
+  Mqtt::Client Mqtt{Osdp::GetUuid(), true};
+
+  std::string EventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/device_search/events";
+  std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/device_search/commands";
+
+  struct
+  {
+    int StartAddr;
+    int StopAddr;
+  } LastSearch = {};
+};
+
+//-------------------------------------------------------------------------------------------------

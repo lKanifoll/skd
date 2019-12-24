@@ -1,0 +1,31 @@
+bin_PROGRAMS = \
+  skd_hal
+
+AM_CXXFLAGS = \
+  $(all_includes) \
+  -std=c++11
+
+skd_hal_SOURCES = \
+  main.cpp \
+  advanced/entry_point.hpp \
+  runtime/task_config.cpp runtime/task_config.h \
+  runtime/locale.hpp \
+  serial_port.hpp \
+  osdp_link.hpp \
+  osdp_transport.hpp \
+  osdp_io_statistics.hpp \
+  osdp_command.hpp \
+  osdp_application.hpp \
+  osdp_service.hpp \
+  osdp_mkd_redundancy.hpp \
+  osdp_poll.hpp \
+  osdp_template.hpp \
+  osdp_common.cpp osdp_common.h \
+  osdp_packet.hpp \
+  mqtt_client.hpp \
+  redis_client.hpp \
+  wiegand.cpp wiegand.h \
+  hw_enumerator.hpp \
+  vendors.cpp vendors.h \
+  tasks/template.hpp \
+  tasks/mkd_firmware_upgrade.hpp
