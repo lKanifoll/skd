@@ -220,11 +220,11 @@ export default class SkdNotifications {
           m('select.custom-select', {
             value: notification.notification_type,
             class: notification.text_class,
-            onchange: m.withAttr('value', value => notification.up_type = value)
+            onchange: m.withAttr('value', value => notification.notification_type = value)
           }, [
-            m('option.text-primary', { value: 'INFO', selected: notification.up_type === 'INFO'}, 'Информационное сообщение'),
-            m('option.text-warning', { value: 'WARN', selected: notification.up_type === 'WARN' }, 'Предупреждение'),
-            m('option.text-danger', { value: 'ALERT', selected: notification.up_type === 'ALERT' }, 'Тревога')
+            m('option.text-primary', { value: 'INFO', selected: notification.notification_type === 'INFO'}, 'Информационное сообщение'),
+            m('option.text-warning', { value: 'WARN', selected: notification.notification_type === 'WARN' }, 'Предупреждение'),
+            m('option.text-danger', { value: 'ALERT', selected: notification.notification_type === 'ALERT' }, 'Тревога')
           ]),
         ]),
 
