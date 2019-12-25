@@ -24,7 +24,7 @@
   "network_iface_name": "eth0",
   "max_db_size_mb": 250,
   "events_cleanup_count": 100,
-  "events_cleanup_timeout_min": 10,
+  "events_cleanup_timeout_min": 1,
   "replication_retry_timeout_sec": 5,
   "max_replications_sends": 300,
   "images_path": "",

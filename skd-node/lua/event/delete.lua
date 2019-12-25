@@ -17,4 +17,8 @@ if redis.call('exists', key) == 0 then return nil end
 redis.call('del', key)
 redis.call('zrem', type, uuid)
 
+redis.call('select', 5)
+redis.call('lrem', 'commands_queue', 1, uuid)
+redis.call('del', 'command:'..uuid, 'command:'..uuid..':receivers')
+
 return 'ok'

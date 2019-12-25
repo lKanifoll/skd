@@ -19,4 +19,11 @@ for i, v in ipairs(events) do
   redis.call('del', type..'_event:'..v)
 end
 
+-- Remove events from replication retry queue
+redis.call('select', 5)
+for i, v in ipairs(events) do
+  redis.call('lrem', 'commands_queue', 1, v)
+  redis.call('del', 'command:'..v, 'command:'..v..':receivers')
+end
+
 return #events
