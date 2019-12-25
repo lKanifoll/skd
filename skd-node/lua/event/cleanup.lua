@@ -39,6 +39,15 @@ local earliest = events[eventsCount]
 for i = 1, eventsCount, 2 do
   redis.call('del', master..'_event:'..events[i])
 end
+
+-- Remove events from replication retry queue
+redis.call('select', 5)
+for i = 1, eventsCount, 2 do
+  redis.call('lrem', 'commands_queue', 1, events[i])
+  redis.call('del', 'command:'..events[i], 'command:'..events[i]..':receivers')
+end
+redis.call('select', 2)
+
 deleted = deleted + eventsCount/2
 
 -- Slave 1
@@ -47,6 +56,15 @@ for i, v in ipairs(events) do
   redis.call('zrem', slave1, v)
   redis.call('del', slave1..'_event:'..v)
 end
+
+-- Remove events from replication retry queue
+redis.call('select', 5)
+for i, v in ipairs(events) do
+  redis.call('lrem', 'commands_queue', 1, v)
+  redis.call('del', 'command:'..v, 'command:'..v..':receivers')
+end
+redis.call('select', 2)
+
 deleted = deleted + #events
 
 -- Slave 1
@@ -55,6 +73,14 @@ for i, v in ipairs(events) do
   redis.call('zrem', slave2, v)
   redis.call('del', slave2..'_event:'..v)
 end
+
+-- Remove events from replication retry queue
+redis.call('select', 5)
+for i, v in ipairs(events) do
+  redis.call('lrem', 'commands_queue', 1, v)
+  redis.call('del', 'command:'..v, 'command:'..v..':receivers')
+end
+redis.call('select', 2)
 deleted = deleted + #events
 
 if #events == count then
