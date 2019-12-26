@@ -102,9 +102,9 @@ router.get('/slave/status', (_req, res) => {
 
 
 /**
- * Start syncing with controller
+ * Queue syncing with controller
  */
-router.post('/master/sync/:serial/start', (req, res) => {
+router.post('/master/sync/:serial/queue', (req, res) => {
   if (req.params.serial === config.serial) {
     const message = `Synchronization makes scence only with another controller`
     log.error(message)
@@ -112,23 +112,26 @@ router.post('/master/sync/:serial/start', (req, res) => {
     return
   }
 
-  if (dataSyncMaster.stage !== 'STOPPED') {
-    log.error(`Error starting master synchronization: already in progress`)
-    res.status(409).json({ success: false, message: 'Synchronization is already in progress' })
-    return
-  }
-
-  log.info(`Starting synchronization with ${req.params.serial}`)
-  dataSyncMaster.start(req.params.serial)
+  log.info(`Adding ${req.params.serial} to sync queue`)
+  dataSyncMaster.dequeueControllerSync(req.params.serial)
   res.status(200).json({ success: true, message: 'OK' })
 })
 
 /**
  * Stop syncing with controller
  */
-router.post('/master/sync/:serial/stop', (req, res) => {
-  log.info(`Stopping sync with ${req.params.serial}`)
+router.post('/master/sync/stop', (_req, res) => {
+  log.info(`Stopping syncing`)
   dataSyncMaster.stop()
+  res.status(200).json({ success: true, message: 'OK' })
+})
+
+/**
+ * Stop syncing with controller
+ */
+router.post('/master/sync/:serial/dequeue', (req, res) => {
+  log.info(`Removing ${req.params.serial} from sync queue`)
+  dataSyncMaster.dequeueControllerSync(req.params.serial)
   res.status(200).json({ success: true, message: 'OK' })
 })
 

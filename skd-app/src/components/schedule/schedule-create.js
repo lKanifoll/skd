@@ -593,7 +593,7 @@ export default class ScheduleCreate {
           ]),
           // Short days
           m('.card.border-success.mb-2.text-success', { schedule_calendar: true }, [
-            m('.card-header', 'Доступ в сокращённый работчий день'),
+            m('.card-header', 'Доступ в сокращённый рабочий день'),
             m('.card-body#schedule_intervals_2_card', this.createIntervals('2', 'success'))
           ]),
           // Holydays

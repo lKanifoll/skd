@@ -1,3 +1,9 @@
+/**
+ * Data synchronization master module
+ * @module util/data-sync-master
+ * @see DataSyncMaster
+ */
+
 const mqtt = require('mqtt')
 const intel = require('intel')
 const redis = require('redis')
@@ -18,7 +24,15 @@ const OBJECTS_IN_ONE_SEND = config.sync_objects_in_one_send || 200
 const IMAGES_IN_ONE_SEND =  Math.round(OBJECTS_IN_ONE_SEND/10)
 const PACKET_RESEND_TIMEOUT = 3000
 
+/**
+ * @class DataSyncMaster implements controllers data synchronization master
+ * @alias DataSyncMaster
+ */
 class DataSyncMaster {
+
+  /**
+   * Create new DataSyncMaster instance
+   */
   constructor() {
     this.client_ = null
     this.cmdTopic_ = ''
@@ -54,18 +68,46 @@ class DataSyncMaster {
       this.lastError_ = ''
       this.endTs_ = 0
     })
+
+    this.syncQueue_ = []
   }
 
+  /** @type {string} */
   get stage() { return this.stage_ }
-
+  /** @type {string} */
+  get sync_queue() { return this.syncQueue_ }
+  /** @type {string} */
   get slave_serial() { return this.slaveSerial_ }
-
+  /** @type {string} */
   get last_error() { return this.lastError_ }
-
+  /** @type {number} */
   get sync_end_ts() { return this.endTs_ }
-
+  /** @type {number} */
   get progress() { return Math.floor(this.sentCount_*100/this.objectsCount_) }
 
+  queueControllerSync(serial) {
+    if (this.syncQueue_.find(entry => entry.serial === serial)) { return }
+
+    this.syncQueue_.push({ serial, last_error: '', retries: 0 })
+    if (this.syncQueue_.length === 1) {
+      this.start(serial)
+    }
+  }
+
+  dequeueControllerSync(serial) {
+    if (!this.syncQueue_.length) { return }
+
+    if (this.slave_serial === serial) {
+      this.stop()
+    } else {
+      this.syncQueue_ = this.syncQueue_.filter(item => item.serial !== serial)
+    }
+  }
+
+  /**
+   * Start synchronization with controller
+   * @param  {string} serial - controller to sync with
+   */
   start(serial) {
     if (this.stage_ !== 'STOPPED') {
       log.error(`Can't start syncing ${serial}: Busy with syncing ${this.slaveSerial_}`)
@@ -115,6 +157,9 @@ class DataSyncMaster {
       })
   }
 
+  /**
+   * Stop current synchronization
+   */
   stop() {
     clearTimeout(this.packetResendTimer_)
     this.packetResendTimer_ = null
@@ -128,7 +173,9 @@ class DataSyncMaster {
     if (this.stage_ !== 'STOPPED' && !this.lastError_) {
       this.lastError_ = 'Синхронизация принудительно остановлена пользователем'
       Notifier.notify(Notifier.ALERT, this.lastError_, Notifier.SRC_NETWORK, 'Ведущий синхрнизации', Notifier.ERR_SYNC_MASTER_STOPPED)
+      this.syncQueue_ = []
     } else if (this.lastError_) {
+      if (this.syncQueue_.length) { this.syncQueue_[0].last_error = this.lastError_ }
       Notifier.notify(Notifier.ALERT, `Ошибка синхрнизации: ${this.lastError_}`, Notifier.SRC_NETWORK, 'Ведущий синхрнизации', Notifier.ERR_SYNC_MASTER)
     }
 
@@ -137,8 +184,18 @@ class DataSyncMaster {
     this.stage_ = 'STOPPED'
     this.endTs_ = Date.now()
     this.progress_ = 0
+
+    if (this.lastError_ && this.syncQueue_.length > 0) {
+      const entry = this.syncQueue_.shift()
+      ++entry.retries
+      this.syncQueue_.push(entry)
+      this.start(this.syncQueue_[0].serial)
+    }
   }
 
+  /**
+   * Handle synchronization end
+   */
   onSyncEnd() {
     clearTimeout(this.packetResendTimer_)
     this.packetResendTimer_ = null
@@ -149,6 +206,13 @@ class DataSyncMaster {
     this.stage_ = 'STOPPED'
     this.endTs_ = Date.now()
     this.progress_ = 100
+
+    if (this.syncQueue_.length > 1) {
+      this.syncQueue_.shift()
+      this.start(this.syncQueue_[0].serial)
+    } else {
+      this.syncQueue_ = []
+    }
   }
 
   onPacketResend(packet) {
