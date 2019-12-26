@@ -243,7 +243,7 @@ class DataSyncSlave {
 
     // Sync stopped by user
     if (!this.masterSerial_ && cmd.stage !== 'HAND_SHAKE') {
-      this.client_.publish(resTopic + '/' + this.masterSerial_, JSON.stringify({ stage: 'STOPPED', master: cmd.master }, { qos: 2 }))
+      this.client_.publish(resTopic + '/' + cmd.master, JSON.stringify({ stage: 'STOPPED', master: cmd.master }, { qos: 2 }))
       return
     }
 
@@ -282,7 +282,7 @@ class DataSyncSlave {
             this.lastError_ = ''
             this.masterSerial_ = cmd.master
             this.lastMaster_ = cmd.master
-            this.packetIdx_ = 0
+            this.packetIdx_ = cmd.index
             this.sendSyncPacketResponse()
             Notifier.notify(Notifier.INFO, `Начата синхрнизация с контроллера ${cmd.master} на ${config.serial}`, Notifier.SRC_NETWORK, 'Ведомый синхнронзации')
           }
