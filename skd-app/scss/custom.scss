@@ -2,6 +2,10 @@
 @import '../node_modules/@glidejs/glide/src/assets/sass/glide.core';
 @import '../node_modules/@glidejs/glide/src/assets/sass/glide.theme';
 
+.opacity-50 {
+  opacity: .5;
+}
+
 .card-profile-point {
   margin-bottom:  1.5rem;
   box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
