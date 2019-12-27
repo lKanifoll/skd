@@ -16,11 +16,11 @@ const menus = [
   { path: 'info', name: 'О системе' },
   { path: 'network', name: 'Сеть' },
   { path: 'date_time', name: 'Дата/Время' },
+  { path: 'osdp', name: 'Настройки OSDP' },
   { path: 'device_search', name: 'Поиск устройств' },
   { path: 'firmware_update', name: 'Обновление' },
   { path: 'certificate', name: 'SSL сертификаты' },
   { path: 'log', name: 'Системный журнал' },
-  { path: 'osdp', name: 'Настройки OSDP' }
 ]
 
 export default class ControllerConfigView {

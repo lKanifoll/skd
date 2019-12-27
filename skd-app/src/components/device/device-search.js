@@ -69,7 +69,7 @@ export default class DeviceSearch {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/controller/device_search' }); return }
-        this.status_.error = `Ошибка при зпаросе статуса: ${err.message}`
+        this.status_.error = `Ошибка при запросе статуса: ${err.message}`
         this.onSearchStopped()
       })
   }
