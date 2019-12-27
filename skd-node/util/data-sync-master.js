@@ -74,7 +74,7 @@ class DataSyncMaster {
 
   /** @type {string} */
   get stage() { return this.stage_ }
-  /** @type {string} */
+  /** @type {object[]} */
   get sync_queue() { return this.syncQueue_ }
   /** @type {string} */
   get slave_serial() { return this.slaveSerial_ }
@@ -85,6 +85,10 @@ class DataSyncMaster {
   /** @type {number} */
   get progress() { return Math.floor(this.sentCount_*100/this.objectsCount_) }
 
+  /**
+   * Queue controller for synchronization
+   * @param  {string} serial - controller serial
+   */
   queueControllerSync(serial) {
     if (this.syncQueue_.find(entry => entry.serial === serial)) { return }
 
@@ -94,6 +98,10 @@ class DataSyncMaster {
     }
   }
 
+  /**
+   * Dequeue controller from synchronization or stop sync that in progress
+   * @param  {string} serial - controller serial
+   */
   dequeueControllerSync(serial) {
     if (!this.syncQueue_.length) { return }
 
@@ -166,7 +174,8 @@ class DataSyncMaster {
 
     if (this.client_) {
       const client = this.client_
-      const message = JSON.stringify({ index: this.packetIdx_, stage: 'STOPPED', master: config.serial, progress: this.progress })
+      ++this.packetIdx_
+      const message = JSON.stringify({ index: this.packetIdx_, stage: 'STOPPED', master: config.serial, progress: this.progress_ })
       this.client_.publish(this.cmdTopic_, message, { qos: 2 }, () => client.end())
       this.client_ = null
     }
@@ -215,6 +224,10 @@ class DataSyncMaster {
     }
   }
 
+  /**
+   * Resend packet to slave
+   * @param  {object} packet - packet to resend
+   */
   onPacketResend(packet) {
     if (!this.client_) { return }
 
@@ -224,8 +237,15 @@ class DataSyncMaster {
     this.packetResendTimer_ = setTimeout(this.onPacketResend.bind(this, packet), PACKET_RESEND_TIMEOUT)
   }
 
+  /**
+   * Send sync packet to slave
+   * @param  {object} [packet={}] extra data to send
+   */
   sendSyncPacket(packet = {}) {
     ++this.packetIdx_
+
+    this.progress_ = Math.round(this.sentCount_*100/this.objectsCount_)
+    if (this.progress_ > 100) { this.progress_ = 100 }
 
     packet.stage = this.stage_
     packet.index = this.packetIdx_
@@ -237,6 +257,10 @@ class DataSyncMaster {
     this.packetResendTimer_ = setTimeout(this.onPacketResend.bind(this, packet), PACKET_RESEND_TIMEOUT)
   }
 
+  /**
+   * Calculate object to be synced
+   * @return {Promise<number>} promise with objects count
+   */
   calculateSyncObjects() {
     return new Promise((resolve, reject) => {
       const multi = db.multi()
@@ -264,6 +288,9 @@ class DataSyncMaster {
     })
   }
 
+  /**
+   * Slave response timeout handler
+   */
   onResponseTimeout() {
     this.timer_ = null
     this.lastError_ = `No response from ${this.slaveSerial_} on stage ${this.stage_}`
@@ -271,6 +298,10 @@ class DataSyncMaster {
     this.stop()
   }
 
+  /**
+   * Start models synchronization
+   * @return {Promise} empty promise
+   */
   async startModelSync() {
     if (this.stage_ === 'DATA_SYNC') {
       this.Model_ = DataTypes.DATA_MODEL_MAP[DataTypes.DATA_MODEL_KEYS[this.nextModel_]]
@@ -283,6 +314,9 @@ class DataSyncMaster {
     this.stage_ === 'DATA_SYNC' ? this.sendNextDataChunk() : this.sendNextEventsChunk()
   }
 
+  /**
+   * Send next data objects portion to slave
+   */
   sendNextDataChunk() {
     const inc = this.Model_.TYPE === 'images' ? IMAGES_IN_ONE_SEND : OBJECTS_IN_ONE_SEND
     const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + inc)
@@ -318,6 +352,9 @@ class DataSyncMaster {
       })
   }
 
+  /**
+   * Handle data sync packet response
+   */
   onDataSyncResponse() {
     if (this.nextIdx_ < this.models_.length) {
       this.sendNextDataChunk()
@@ -333,6 +370,9 @@ class DataSyncMaster {
     }
   }
 
+  /**
+   * Send next events portion
+   */
   sendNextEventsChunk() {
     const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + OBJECTS_IN_ONE_SEND)
     log.debug(`Sending ${list.length} ${this.Model_.TYPE} events of ${Math.round(this.models_.length - this.nextIdx_)}`)
@@ -350,6 +390,9 @@ class DataSyncMaster {
       })
   }
 
+  /**
+   * Handle events packet response
+   */
   onEventsSyncResponse() {
     if (this.nextIdx_ < this.models_.length) {
       this.sendNextEventsChunk()
@@ -365,6 +408,10 @@ class DataSyncMaster {
     }
   }
 
+  /**
+   * Handle slave response
+   * @param  {object} res - data sync slave response
+   */
   onResponse(res) {
     log.debug(`Received ${res.stage} stage response with index ${res.index}`)
 
@@ -440,6 +487,8 @@ class DataSyncMaster {
     }
   }
 }
+
+// Singleton
 const syncer = new DataSyncMaster()
 
 process.on('SkdClose', () => {

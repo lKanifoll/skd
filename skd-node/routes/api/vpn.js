@@ -71,6 +71,7 @@ router.get('/members', (_req, res) => {
  */
 router.get('/master/status', (_req, res) => {
   const ret = {
+    queue: dataSyncMaster.sync_queue,
     stage: dataSyncMaster.stage,
     controller: dataSyncMaster.slave_serial,
     error: dataSyncMaster.last_error,
@@ -112,8 +113,15 @@ router.post('/master/sync/:serial/queue', (req, res) => {
     return
   }
 
+  if (!replicator.vpn_members.find(member => member !== req.params.serial)) {
+    const message = `${req.params.serial} is not in cluster`
+    log.error(`Error syncing: ${message}`)
+    res.status(400).json({ success: false, message })
+    return
+  }
+
   log.info(`Adding ${req.params.serial} to sync queue`)
-  dataSyncMaster.dequeueControllerSync(req.params.serial)
+  dataSyncMaster.queueControllerSync(req.params.serial)
   res.status(200).json({ success: true, message: 'OK' })
 })
 
