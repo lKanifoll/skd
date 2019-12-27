@@ -52,7 +52,7 @@ function onDownloadError(res, message, status = 500) {
   res.status(status).json({ success: false, message: message })
   status = 'STOPPED'
   downloadingFile = false
-  info.stage = 'Заргузка файла обновления'
+  info.stage = 'Загрузка файла обновления'
   info.error_status = 'Не удалось загрузить файл обновления'
   Notifier.notify(Notifier.ALERT, info.error_status, Notifier.SERVICE, 'REST API сервис', Notifier.ERR_FIRMWARE_UPDATE)
 }

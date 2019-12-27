@@ -132,6 +132,8 @@
   $ref: './vpn-members.yaml'
 /vpn/master/status:
   $ref: './vpn-master-status.yaml'
+/vpn/master/sync/stop:
+  $ref: './vpn-master-sync-stop.yaml'
 /vpn/master/sync/{serial}/{action}:
   $ref: './vpn-master-sync.yaml'
 /vpn/slave/status:

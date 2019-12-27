@@ -7,6 +7,7 @@ import { DateTime } from 'luxon'
 
 export default class SystemVpn {
   constructor() {
+    this.syncQueue_ = []
     this.members_ = []
     this.status_ = new Status()
     this.self_ = ''
@@ -55,6 +56,7 @@ export default class SystemVpn {
       this.members_.sort((a, b) => a.serial < b.serial ? -1 : 1)
       this.self_ = res.self
       this.loadingVpnMembers_ = false
+      this.setupSyncQueue()
       m.redraw()
     })
     .catch(err => {
@@ -62,6 +64,17 @@ export default class SystemVpn {
       this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
       this.loadingVpnMembers_ = false
       m.redraw()
+    })
+  }
+
+  setupSyncQueue() {
+    this.members_.forEach(member => {
+      const idx = this.syncQueue_.findIndex(item => item.serial === member.serial)
+      if (idx !== -1) {
+        member.queue_index = idx
+      } else {
+        delete member.queue_index
+      }
     })
   }
 
@@ -73,6 +86,9 @@ export default class SystemVpn {
       extract: Util.extractor
     })
     .then(res => {
+      this.syncQueue_ = res.queue
+      this.setupSyncQueue()
+
       this.masterStage_ = res.stage
       this.masterError_ = res.error
       this.syncSlave_ = res.controller
@@ -127,7 +143,7 @@ export default class SystemVpn {
   onMasterSyncData(serial) {
     m.request({
       method: 'POST',
-      url: '/api/v1/vpn/master/sync/' + serial + '/start',
+      url: '/api/v1/vpn/master/sync/' + serial + '/queue',
       headers: { 'Authorization': `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
@@ -141,31 +157,13 @@ export default class SystemVpn {
   onMasterSyncStop(serial) {
     m.request({
       method: 'POST',
-      url: '/api/v1/vpn/master/sync/' + serial + '/stop',
+      url: '/api/v1/vpn/master/sync/' + serial + '/dequeue',
       headers: { 'Authorization': `Bearer ${AuthService.token}` },
       extract: Util.extractor
-    })
-    .then(() => {
     })
     .catch(err => {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
       this.status_.error = `Ошибка при остановке синхронизации: ${err.message}`
-      m.redraw()
-    })
-  }
-
-  onSlaveSyncData() {
-    m.request({
-      method: 'POST',
-      url: '/api/v1/vpn/slave/sync/start',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
-      extract: Util.extractor
-    })
-    .then(() => {
-    })
-    .catch(err => {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' })  }
-      this.status_.error = `Ошибка при запуске синхронизации: ${err.message}`
       m.redraw()
     })
   }
@@ -201,12 +199,16 @@ export default class SystemVpn {
     })
   }
 
-  createMasterStatus(serial) {
-    if (this.syncSlave_ !== serial) {
+  createMasterStatus(member) {
+    if (member.queue_index) {
+      return m('span.font-weight-bold', `№${member.queue_index} в очереди на синхронизацию`)
+    }
+
+    if (this.syncSlave_ !== member.serial) {
       return ''
     }
 
-    if (this.masterError_ && this.syncSlave_ === serial) {
+    if (this.masterError_ && this.syncSlave_ === member.serial) {
       return m('span.text-danger.font-weight-bold', `Ошибка синхронизации: ${this.masterError_}` + this.lastMasterTs_)
     }
 
@@ -236,15 +238,15 @@ export default class SystemVpn {
     }, `${this.slaveProgress_}% синхронизировано: стадия ` + this.slaveStage_))
   }
 
-  createMasterButton(serial) {
-    if (this.masterStage_ === 'STOPPED' || this.syncSlave_ !== serial) {
+  createMasterButton(member) {
+    if ((this.masterStage_ === 'STOPPED' || this.syncSlave_ !== member.serial) && !member.queue_index) {
       return m('button.btn.btn-sm.btn-outline-dark', {
         onclick: () => {
           m.mount(document.getElementById('confirm_dialog'), { view: () => {
             return m(ConfirmDialog, {
-              question: 'Все данные на контроллере ' + serial + ' будут перезаписаны. Вы уверены, что хотите продолжить?',
-              id: 'confirm_sync_' + serial,
-              on_confirm_cb: () => { this.onMasterSyncData(serial) }
+              question: 'Все данные на контроллере ' + member.serial + ' будут перезаписаны. Вы уверены, что хотите продолжить?',
+              id: 'confirm_sync_' + member.serial,
+              on_confirm_cb: () => { this.onMasterSyncData(member.serial) }
             })
           } })
         }
@@ -255,12 +257,12 @@ export default class SystemVpn {
           m.mount(document.getElementById('confirm_dialog'), { view: () => {
             return m(ConfirmDialog, {
               question: 'Не все данные скопированы. Вы уверены, что хотите прервать синхронизацию?',
-              id: 'confirm_sync_stop_' + serial,
-              on_confirm_cb: () => { this.onMasterSyncStop(serial) }
+              id: 'confirm_sync_stop_' + member.serial,
+              on_confirm_cb: () => { this.onMasterSyncStop(member.serial) }
             })
           } })
         }
-      }, 'Остановить синхронизацию')
+      }, member.queue_index ? 'Удалить из очереди на синхронизацию' : 'Остановить синхронизацию')
     }
   }
 
@@ -287,12 +289,12 @@ export default class SystemVpn {
             m('tbody', [
               this.members_.map((member, idx) => {
                 const isSelf = member.serial === this.self_
-                return m('tr', { class: isSelf ? 'table-success' : '' }, [
+                return m('tr', { class: isSelf ? 'table-success' : (!member.online ? 'table-danger' : '') }, [
                   m('th.align-middle', idx + 1),
                   isSelf ? [
-                    m('td.align-middle', m('i.fa.fa-circle.text-success')),
+                    m('td.align-middle', m('i.fas.fa-home.text-success')),
                     m('td.align-middle', m('a', { href: `${window.location.protocol}//${member.address}` }, member.address)),
-                    m('td.align-middle', member.serial, m('i.fa.fa-home.text-success.ml-1')),
+                    m('td.align-middle', member.serial),
                     m('td.align-middle', this.createSlaveStatus()),
                     m('td.align-middle', this.createSlaveButtons()),
                     m('td.align-middle')
@@ -300,8 +302,8 @@ export default class SystemVpn {
                     m('td.align-middle', member.online ? m('i.fa.fa-circle.text-success') : m('.spinner-grow.spinner-grow-sm.text-danger')),
                     m('td.align-middle', m('a', { href: `${window.location.protocol}//${member.address}`}, member.address)),
                     m('td.align-middle', member.serial),
-                    m('td.align-middle', this.createMasterStatus(member.serial)),
-                    m('td.align-middle', this.createMasterButton(member.serial)),
+                    m('td.align-middle', this.createMasterStatus(member)),
+                    m('td.align-middle', this.createMasterButton(member)),
                     m('td.align-middle', m('button.btn.btn-sm.btn-outline-danger', {
                       onclick: () => {
                         m.mount(document.getElementById('confirm_dialog'), { view: () => {

@@ -335,7 +335,7 @@ class StaffList {
       view: () => {
         return m(ConfirmDialog, {
           id: 'del_staff_list',
-          question: `Вы действительно хотите удалть ${count} сотрудника(ов)?`,
+          question: `Вы действительно хотите удалить ${count} сотрудника(ов)?`,
           on_confirm_cb: () => this.deleteSelected()
         })
       }

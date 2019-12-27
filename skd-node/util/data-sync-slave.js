@@ -81,7 +81,7 @@ class DataSyncSlave {
 
     if (this.stage_ !== 'SYNC_END' && !this.lastError_) {
       this.lastError_ = 'Синхронизация принудительно остановлена пользователем'
-      Notifier.notify(Notifier.ALERT, this.lastError_, Notifier.SRC_NETWORK, 'Ведомый синхнронзации', Notifier.ERR_SYNC_SLAVE_STOPPED)
+      Notifier.notify(Notifier.ALERT, this.lastError_, Notifier.SRC_NETWORK, 'Ведомый синхронизации', Notifier.ERR_SYNC_SLAVE_STOPPED)
     }
     this.stage_ = 'STOPPED'
     this.endTs_ = Date.now()
@@ -243,7 +243,7 @@ class DataSyncSlave {
 
     // Sync stopped by user
     if (!this.masterSerial_ && cmd.stage !== 'HAND_SHAKE') {
-      this.client_.publish(resTopic + '/' + this.masterSerial_, JSON.stringify({ stage: 'STOPPED', master: cmd.master }, { qos: 2 }))
+      this.client_.publish(resTopic + '/' + cmd.master, JSON.stringify({ stage: 'STOPPED', master: cmd.master }, { qos: 2 }))
       return
     }
 
@@ -282,9 +282,9 @@ class DataSyncSlave {
             this.lastError_ = ''
             this.masterSerial_ = cmd.master
             this.lastMaster_ = cmd.master
-            this.packetIdx_ = 0
+            this.packetIdx_ = cmd.index
             this.sendSyncPacketResponse()
-            Notifier.notify(Notifier.INFO, `Начата синхрнизация с контроллера ${cmd.master} на ${config.serial}`, Notifier.SRC_NETWORK, 'Ведомый синхнронзации')
+            Notifier.notify(Notifier.INFO, `Начата синхронизация с контроллера ${cmd.master} на ${config.serial}`, Notifier.SRC_NETWORK, 'Ведомый синхронизации')
           }
         } else if (this.stage_ !== 'HAND_SHAKE' || cmd.master !== this.masterSerial_) {
           log.warn(`Got HAND_SHAKE during ${this.stage_} from ${cmd.master}, ignoring...`)
@@ -316,7 +316,7 @@ class DataSyncSlave {
       case 'SYNC_END':
         this.stage_ = 'SYNC_END'
         this.client_.publish(resTopic + '/' + this.masterSerial_, JSON.stringify({ stage: 'SYNC_END', master: this.masterSerial_, index: this.packetIdx_ }), { qos: 2 }, () => {
-          Notifier.notify(Notifier.INFO, `Контроллер ${config.serial} успешно синхронизован с ${this.masterSerial_}`, Notifier.SRC_NETWORK, 'Ведомый синхнронзации')
+          Notifier.notify(Notifier.INFO, `Контроллер ${config.serial} успешно синхронизирован с ${this.masterSerial_}`, Notifier.SRC_NETWORK, 'Ведомый синхронизации')
           log.info(`Successfully synced data`)
           this.stop()
         })
@@ -332,7 +332,7 @@ class DataSyncSlave {
   onError(stage, message) {
     this.lastError_ = message
     this.sendSyncPacketResponse({ error: message, stage })
-    Notifier.notify(Notifier.ALERT, `Ошибка синхронизации: ${message}`, Notifier.SRC_NETWORK, 'Ведомый синхнронзации', Notifier.ERR_SYNC_SLAVE)
+    Notifier.notify(Notifier.ALERT, `Ошибка синхронизации: ${message}`, Notifier.SRC_NETWORK, 'Ведомый синхронизации', Notifier.ERR_SYNC_SLAVE)
     log.error(`Sync failed, stopping`)
     this.stop()
   }

@@ -253,7 +253,7 @@ export default class Employee {
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/employee/' + this.employee_.uuid }) }
-        this.status_.error = `Ошибка при сохранинии данных: ${err.message}`
+        this.status_.error = `Ошибка при сохранении данных: ${err.message}`
         m.render(document.getElementById('save_employee_btn'), m('i.far.fa-save'))
       })
   }
@@ -311,7 +311,7 @@ export default class Employee {
           type: 'text',
           required: prop.required,
           value: this.employee_.getProperty(prop.name),
-          placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязатльно для заполнения',
+          placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
           oninput: m.withAttr('value', value => {
             document.getElementById(prop.id).classList.remove('is-invalid')
             if (value === '') {

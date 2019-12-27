@@ -337,7 +337,7 @@ export default class CardImport {
             m('button.btn.btn-outline-dark.my-2', {
               type: 'submit',
               disabled: !this.importData_.length || this.loading_
-            }, 'Импротировать')
+            }, 'Импортировать')
           ])
         ]) // card-body
       ]), // card

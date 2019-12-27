@@ -13,7 +13,7 @@ const setTopic = '/' + config.serial + config.config_set_topic
 const replyTopic = '/' + config.serial + config.config_reply_topic
 
 // Configure MQTT
-client = mqtt.connect(config.mqtt_server)
+const client = mqtt.connect(config.mqtt_server)
 client.on('connect', () => {
   log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
   client.subscribe(replyTopic, err => {

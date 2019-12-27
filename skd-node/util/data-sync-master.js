@@ -1,3 +1,9 @@
+/**
+ * Data synchronization master module
+ * @module util/data-sync-master
+ * @see DataSyncMaster
+ */
+
 const mqtt = require('mqtt')
 const intel = require('intel')
 const redis = require('redis')
@@ -18,7 +24,15 @@ const OBJECTS_IN_ONE_SEND = config.sync_objects_in_one_send || 200
 const IMAGES_IN_ONE_SEND =  Math.round(OBJECTS_IN_ONE_SEND/10)
 const PACKET_RESEND_TIMEOUT = 3000
 
+/**
+ * @class DataSyncMaster implements controllers data synchronization master
+ * @alias DataSyncMaster
+ */
 class DataSyncMaster {
+
+  /**
+   * Create new DataSyncMaster instance
+   */
   constructor() {
     this.client_ = null
     this.cmdTopic_ = ''
@@ -54,18 +68,54 @@ class DataSyncMaster {
       this.lastError_ = ''
       this.endTs_ = 0
     })
+
+    this.syncQueue_ = []
   }
 
+  /** @type {string} */
   get stage() { return this.stage_ }
-
+  /** @type {object[]} */
+  get sync_queue() { return this.syncQueue_ }
+  /** @type {string} */
   get slave_serial() { return this.slaveSerial_ }
-
+  /** @type {string} */
   get last_error() { return this.lastError_ }
-
+  /** @type {number} */
   get sync_end_ts() { return this.endTs_ }
-
+  /** @type {number} */
   get progress() { return Math.floor(this.sentCount_*100/this.objectsCount_) }
 
+  /**
+   * Queue controller for synchronization
+   * @param  {string} serial - controller serial
+   */
+  queueControllerSync(serial) {
+    if (this.syncQueue_.find(entry => entry.serial === serial)) { return }
+
+    this.syncQueue_.push({ serial, last_error: '', retries: 0 })
+    if (this.syncQueue_.length === 1) {
+      this.start(serial)
+    }
+  }
+
+  /**
+   * Dequeue controller from synchronization or stop sync that in progress
+   * @param  {string} serial - controller serial
+   */
+  dequeueControllerSync(serial) {
+    if (!this.syncQueue_.length) { return }
+
+    if (this.slave_serial === serial) {
+      this.stop()
+    } else {
+      this.syncQueue_ = this.syncQueue_.filter(item => item.serial !== serial)
+    }
+  }
+
+  /**
+   * Start synchronization with controller
+   * @param  {string} serial - controller to sync with
+   */
   start(serial) {
     if (this.stage_ !== 'STOPPED') {
       log.error(`Can't start syncing ${serial}: Busy with syncing ${this.slaveSerial_}`)
@@ -73,7 +123,7 @@ class DataSyncMaster {
     }
 
     log.info(`Starting syncing with ${serial}`)
-    Notifier.notify(Notifier.INFO, `Начата синхрнизация с контроллера ${config.serial} на ${serial}`, Notifier.SRC_NETWORK, 'Ведущий синхнронзации')
+    Notifier.notify(Notifier.INFO, `Начата синхронизация с контроллера ${config.serial} на ${serial}`, Notifier.SRC_NETWORK, 'Ведущий синхронизации')
 
     this.cmdTopic_ = cmdTopic + '/' + serial
     this.stage_ = 'HAND_SHAKE'
@@ -115,21 +165,27 @@ class DataSyncMaster {
       })
   }
 
+  /**
+   * Stop current synchronization
+   */
   stop() {
     clearTimeout(this.packetResendTimer_)
     this.packetResendTimer_ = null
 
     if (this.client_) {
       const client = this.client_
-      const message = JSON.stringify({ index: this.packetIdx_, stage: 'STOPPED', master: config.serial, progress: this.progress })
+      ++this.packetIdx_
+      const message = JSON.stringify({ index: this.packetIdx_, stage: 'STOPPED', master: config.serial, progress: this.progress_ })
       this.client_.publish(this.cmdTopic_, message, { qos: 2 }, () => client.end())
       this.client_ = null
     }
     if (this.stage_ !== 'STOPPED' && !this.lastError_) {
       this.lastError_ = 'Синхронизация принудительно остановлена пользователем'
-      Notifier.notify(Notifier.ALERT, this.lastError_, Notifier.SRC_NETWORK, 'Ведущий синхрнизации', Notifier.ERR_SYNC_MASTER_STOPPED)
+      Notifier.notify(Notifier.ALERT, this.lastError_, Notifier.SRC_NETWORK, 'Ведущий синхронизации', Notifier.ERR_SYNC_MASTER_STOPPED)
+      this.syncQueue_ = []
     } else if (this.lastError_) {
-      Notifier.notify(Notifier.ALERT, `Ошибка синхрнизации: ${this.lastError_}`, Notifier.SRC_NETWORK, 'Ведущий синхрнизации', Notifier.ERR_SYNC_MASTER)
+      if (this.syncQueue_.length) { this.syncQueue_[0].last_error = this.lastError_ }
+      Notifier.notify(Notifier.ALERT, `Ошибка синхронизации: ${this.lastError_}`, Notifier.SRC_NETWORK, 'Ведущий синхронизации', Notifier.ERR_SYNC_MASTER)
     }
 
     clearTimeout(this.timer_)
@@ -137,8 +193,18 @@ class DataSyncMaster {
     this.stage_ = 'STOPPED'
     this.endTs_ = Date.now()
     this.progress_ = 0
+
+    if (this.lastError_ && this.syncQueue_.length > 0) {
+      const entry = this.syncQueue_.shift()
+      ++entry.retries
+      this.syncQueue_.push(entry)
+      this.start(this.syncQueue_[0].serial)
+    }
   }
 
+  /**
+   * Handle synchronization end
+   */
   onSyncEnd() {
     clearTimeout(this.packetResendTimer_)
     this.packetResendTimer_ = null
@@ -149,8 +215,19 @@ class DataSyncMaster {
     this.stage_ = 'STOPPED'
     this.endTs_ = Date.now()
     this.progress_ = 100
+
+    if (this.syncQueue_.length > 1) {
+      this.syncQueue_.shift()
+      this.start(this.syncQueue_[0].serial)
+    } else {
+      this.syncQueue_ = []
+    }
   }
 
+  /**
+   * Resend packet to slave
+   * @param  {object} packet - packet to resend
+   */
   onPacketResend(packet) {
     if (!this.client_) { return }
 
@@ -160,8 +237,15 @@ class DataSyncMaster {
     this.packetResendTimer_ = setTimeout(this.onPacketResend.bind(this, packet), PACKET_RESEND_TIMEOUT)
   }
 
+  /**
+   * Send sync packet to slave
+   * @param  {object} [packet={}] extra data to send
+   */
   sendSyncPacket(packet = {}) {
     ++this.packetIdx_
+
+    this.progress_ = Math.round(this.sentCount_*100/this.objectsCount_)
+    if (this.progress_ > 100) { this.progress_ = 100 }
 
     packet.stage = this.stage_
     packet.index = this.packetIdx_
@@ -173,6 +257,10 @@ class DataSyncMaster {
     this.packetResendTimer_ = setTimeout(this.onPacketResend.bind(this, packet), PACKET_RESEND_TIMEOUT)
   }
 
+  /**
+   * Calculate object to be synced
+   * @return {Promise<number>} promise with objects count
+   */
   calculateSyncObjects() {
     return new Promise((resolve, reject) => {
       const multi = db.multi()
@@ -200,6 +288,9 @@ class DataSyncMaster {
     })
   }
 
+  /**
+   * Slave response timeout handler
+   */
   onResponseTimeout() {
     this.timer_ = null
     this.lastError_ = `No response from ${this.slaveSerial_} on stage ${this.stage_}`
@@ -207,6 +298,10 @@ class DataSyncMaster {
     this.stop()
   }
 
+  /**
+   * Start models synchronization
+   * @return {Promise} empty promise
+   */
   async startModelSync() {
     if (this.stage_ === 'DATA_SYNC') {
       this.Model_ = DataTypes.DATA_MODEL_MAP[DataTypes.DATA_MODEL_KEYS[this.nextModel_]]
@@ -219,6 +314,9 @@ class DataSyncMaster {
     this.stage_ === 'DATA_SYNC' ? this.sendNextDataChunk() : this.sendNextEventsChunk()
   }
 
+  /**
+   * Send next data objects portion to slave
+   */
   sendNextDataChunk() {
     const inc = this.Model_.TYPE === 'images' ? IMAGES_IN_ONE_SEND : OBJECTS_IN_ONE_SEND
     const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + inc)
@@ -254,6 +352,9 @@ class DataSyncMaster {
       })
   }
 
+  /**
+   * Handle data sync packet response
+   */
   onDataSyncResponse() {
     if (this.nextIdx_ < this.models_.length) {
       this.sendNextDataChunk()
@@ -269,6 +370,9 @@ class DataSyncMaster {
     }
   }
 
+  /**
+   * Send next events portion
+   */
   sendNextEventsChunk() {
     const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + OBJECTS_IN_ONE_SEND)
     log.debug(`Sending ${list.length} ${this.Model_.TYPE} events of ${Math.round(this.models_.length - this.nextIdx_)}`)
@@ -286,6 +390,9 @@ class DataSyncMaster {
       })
   }
 
+  /**
+   * Handle events packet response
+   */
   onEventsSyncResponse() {
     if (this.nextIdx_ < this.models_.length) {
       this.sendNextEventsChunk()
@@ -301,6 +408,10 @@ class DataSyncMaster {
     }
   }
 
+  /**
+   * Handle slave response
+   * @param  {object} res - data sync slave response
+   */
   onResponse(res) {
     log.debug(`Received ${res.stage} stage response with index ${res.index}`)
 
@@ -315,7 +426,7 @@ class DataSyncMaster {
     }
 
     if (res.master !== config.serial) {
-      this.lastError_ = `Контроллер уже в процессе синхнронзации с другим контроллером (${res.master})`
+      this.lastError_ = `Контроллер уже в процессе синхронизации с другим контроллером (${res.master})`
       log.error(this.lastError_)
       log.error(`Sync failed`)
       this.stop()
@@ -363,19 +474,21 @@ class DataSyncMaster {
       case 'SYNC_END':
         clearTimeout(this.timer_)
         this.timer_ = null
-        Notifier.notify(Notifier.INFO, `Контроллер ${this.slaveSerial_} успешно синхронизован с ${config.serial}`, Notifier.SRC_NETWORK, 'Ведущий синхнронзации')
+        Notifier.notify(Notifier.INFO, `Контроллер ${this.slaveSerial_} успешно синхронизирован с ${config.serial}`, Notifier.SRC_NETWORK, 'Ведущий синхронизации')
         log.info('Syncing completed')
         this.onSyncEnd()
         break
       case 'STOPPED':
         this.lastError_ = 'Синхронизация принудительно остановлена'
-        Notifier.notify(Notifier.ALERT, 'Синхронизация ведомого принудительно остановлена пользователем', Notifier.SRC_NETWORK, 'Ведущий синхрнизации', Notifier.ERR_SYNC_SLAVE_STOPPED)
+        Notifier.notify(Notifier.ALERT, 'Синхронизация ведомого принудительно остановлена пользователем', Notifier.SRC_NETWORK, 'Ведущий синхронизации', Notifier.ERR_SYNC_SLAVE_STOPPED)
         log.error(`Sync stopped on slave side`)
         this.stop()
         break
     }
   }
 }
+
+// Singleton
 const syncer = new DataSyncMaster()
 
 process.on('SkdClose', () => {

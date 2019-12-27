@@ -231,7 +231,7 @@ export default class SkdAuthUsers {
             event.target.classList.remove('is-invalid')
           }
         }),
-        m('.invalid-feedback', 'длина не менее 8 симсолов'),
+        m('.invalid-feedback', 'длина не менее 8 символов'),
         m('.invalid-feedback', 'допустимы только латинские буквы и цифры')
       ]),
 

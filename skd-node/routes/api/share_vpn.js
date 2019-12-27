@@ -52,7 +52,7 @@ client.on('message', (_topic, message) => {
         // Add new controller to vpn list and sync data
         replicator.addReplicationMember(event.controller)
           .then(() => {
-            dataSyncMaster.start(event.controller)
+            dataSyncMaster.queueControllerSync(event.controller)
           })
           .catch(err => {
             log.error(`Error accepting new VPN member: ${err.message}`)
