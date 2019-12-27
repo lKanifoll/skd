@@ -340,7 +340,7 @@ export default class StaffImport {
         }
 
         this.progress_ = 100
-        this.status_.success = `Успешно импротировано человек: ${imported}`
+        this.status_.success = `Успешно импортировано человек: ${imported}`
 
         return
       }
@@ -391,9 +391,9 @@ export default class StaffImport {
       }
 
       this.progress_ = 100
-      this.status_.success = `Успешно импротировано человек: ${imported}`
+      this.status_.success = `Успешно импортировано человек: ${imported}`
     } catch (err) {
-      this.status_.error = `Ошибка во время импрота: ${err.message}`
+      this.status_.error = `Ошибка во время импорта: ${err.message}`
     }
 
     this.importing_ = false
@@ -509,7 +509,7 @@ export default class StaffImport {
           type: 'text',
           required: prop.required,
           value: prop.import_default,
-          placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязатльно для заполнения',
+          placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
           oninput: event => {
             if (event.target.value === '') {
               prop.import_default = ''
@@ -721,7 +721,7 @@ export default class StaffImport {
         m('input.custom-control-input', { type: 'checkbox', checked: this.replacePresent_ }),
         m('label.custom-control-label', { onclick: () => { this.replacePresent_ = !this.replacePresent_ } }, 'Заменять существующие')
       ]),
-      m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.importData_.length || this.importing_ }, 'Импротировать')
+      m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.importData_.length || this.importing_ }, 'Импортировать')
     ])
   }
 

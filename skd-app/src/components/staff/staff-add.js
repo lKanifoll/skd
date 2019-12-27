@@ -151,7 +151,7 @@ export default class StaffForm {
           m(`input.form-control#${prop.id}`, {
             type: 'text',
             value: this.employee_.getProperty(prop.name),
-            placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязатльно для заполнения',
+            placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
             oninput: event => {
               event.target.classList.remove('is-invalid')
               if (event.target.value === '') {
