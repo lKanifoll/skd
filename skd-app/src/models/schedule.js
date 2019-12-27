@@ -52,27 +52,42 @@ class ScheduleModel {
     })
   }
 
+  fillYears(year) {
+    const calendar = {}
+    let date = DateTime.local(year)
+    while (date.year === year) {
+      calendar[`${date.day}.${date.month}`] = '1'
+      date = date.plus({ days: 1 })
+    }
+    this.data_.calendars.push({ year: year, calendar: calendar })
+  }
+
   constructor(data) {
+    const now = DateTime.local();
     this.data_ = {}
     if (data) {
-      this.data_ = data
+      this.data_ = data;
+      if (this.data_.calendars[0].year < now.year) {
+        let diff = now.year - this.data_.calendars[0].year; 
+        for (var i = 0; i <= (diff > 2 ? 2 : diff); i++) {
+          this.fillYears(now.year + i);
+        }
+        this.data_.access_intervals = {
+          '0': [],
+          '1': [{ from: '9:00', to: '17:00' }],
+          '2': [{ from: '9:00', to: '16:00' }],
+          '3': []
+        }
+      }
     } else {
       this.data_.uuid = genUuid()
       this.data_.name = null
 
       this.data_.calendars = []
-      const now = DateTime.local()
+      // const now = DateTime.local()
       const years = [now.year, now.year + 1, now.year + 2]
 
-      years.forEach(year => {
-        const calendar = {}
-        let date = DateTime.local(year)
-        while (date.year === year) {
-          calendar[`${date.day}.${date.month}`] = '1'
-          date = date.plus({ days: 1 })
-        }
-        this.data_.calendars.push({ year: year, calendar: calendar })
-      })
+      years.forEach(year => this.fillYears(year))
 
       this.data_.access_intervals = {
         '0': [],
@@ -94,7 +109,9 @@ class ScheduleModel {
   /** @type {string} */
   set name(value) { return this.data_.name = value }
 
-  getCalendar(year) { return this.data_.calendars.find(calendar => calendar.year === year).calendar }
+  getFirstYear() {return this.data_.calendars[0].year ? this.data_.calendars[0].year : NaN; }
+
+  getCalendar(year) {return this.data_.calendars.find(calendar => calendar.year === year).calendar }
 
   shiftYearsLater() {
     this.data_.calendars.shift()
@@ -124,6 +141,13 @@ class ScheduleModel {
     this.data_.access_intervals[dayType.toString()] = this.data_.access_intervals[dayType.toString()].filter((_inteval, idx) => idx !== index)
   }
 
+  verificationCalendars() {
+    if (this.data_.calendars.length > 3) {
+      let diff = this.data_.calendars.length - 3;
+      this.data_.calendars.splice(0, diff);
+    }
+  }
+
   /**
    * Create new schedule on server
    * @return {Promise} empty promise
@@ -147,6 +171,7 @@ class ScheduleModel {
    * @return {Promise} empty promise
    */
   save() {
+    this.verificationCalendars()
     return new Promise((resolve, reject) => {
       m.request({
         method: 'PUT',

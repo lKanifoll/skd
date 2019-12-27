@@ -12,6 +12,8 @@ export default class DropdownInput {
     this.required_ = false
     this.acceptNewValues_ = true
     this.id_ = genUuid()
+
+    this.filterDropdown_ = true
   }
 
   oninit(vnode) {
@@ -20,7 +22,8 @@ export default class DropdownInput {
     this.onInputCb_ = vnode.attrs.on_input_cb || (() => {})
     this.required_ = !!vnode.attrs.required
     this.acceptNewValues_ = !!vnode.attrs.accept_new_values
-    if (this.value_) {
+    this.filterDropdown_ = vnode.attrs.filter_dropdown == undefined ? true : !!vnode.attrs.filter_dropdown
+    if (this.value_ && this.filterDropdown_) {
       this.filtered_ = this.values_.filter(item => item.indexOf(this.value_) !== -1)
     } else {
       this.filtered_ = this.values_
@@ -71,7 +74,7 @@ export default class DropdownInput {
         style: { 'max-height': '250px', overflow: 'auto' }
       }, [
         this.filtered_.map(item => m('a.dropdown-item[href=#]', {
-          onclick: event => { event.preventDefault(); this.value_ = item; this.filtered_ = [item]; this.onInputCb_(item) }
+          onclick: event => { event.preventDefault(); this.value_ = item; if (this.filterDropdown_) {this.filtered_ = [item];} this.onInputCb_(item) }
         }, item))
       ])
     ])
