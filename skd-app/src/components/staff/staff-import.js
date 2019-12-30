@@ -89,7 +89,7 @@ export default class StaffImport {
      * Use surname and name to find duplicates
      * @type {boolean}
      */
-    this.checkSn_ = true
+    this.checkSn_ = false
 
     /**
      * Property to check duplicates
