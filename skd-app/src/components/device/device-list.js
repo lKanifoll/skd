@@ -3,6 +3,7 @@ import m from 'mithril'
 import DeviceModel from '../../models/device'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import InfoModel from '../../models/info'
+import UserNotificationModel from '../../models/user-notification'
 import Status from '../status'
 import AuthService from '../../services/auth'
 import Util from '../../util'
@@ -11,6 +12,7 @@ export default class DeviceList {
   constructor() {
     this.devices_ = []
     this.controllers_ = []
+    this.notifications_ = []
     this.selectedController_ = ''
     this.mCtrlDevices_ = new Map()
     this.points_ = new Map()
@@ -38,7 +40,11 @@ export default class DeviceList {
     // Close opened device card
     document.body.addEventListener('mousedown', this.onMouseDown_)
 
-    InfoModel.load()
+    UserNotificationModel.loadAll()
+      .then(notifications => {
+        this.notifications_ = notifications
+        return InfoModel.load()
+      })
       .then(info => {
         this.info_ = info
         return AccessPointsFactory.loadAll()
@@ -108,29 +114,37 @@ export default class DeviceList {
     this.controllers_.sort()
   }
 
-  onSaveDevice(device) {
-    if (!device.modifyed) { return }
+  async onSaveDevice(device) {
+    if (!device.modified) { return }
 
-    device.save()
-      .then(() => m.redraw())
-      .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/device_list' }) }
-        this.status_.error = `Ошибка при сохранении устройства "${device.name}": ${err.message}`
-      })
+    try {
+      for (let notification of this.notifications_) {
+        if (notification.modified) {
+          await notification.save()
+          notification.modified = false
+        }
+      }
+
+      await device.save()
+      m.redraw()
+    } catch(err) {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/device_list' }) }
+      this.status_.error = `Ошибка при сохранении устройства "${device.name}": ${err.message}`
+    }
   }
 
   onSaveModifiedDevices(devices) {
     this.status_.clear()
     const promises = []
     devices.forEach(device => {
-      if (device.modifyed) {
+      if (device.modified) {
         promises.push(device.save())
       }
     })
     if (promises.length) {
       Promise.all(promises)
         .then(() => {
-          devices.forEach(item => item.modifyed = false)
+          devices.forEach(item => item.modified = false)
           this.status_.success = `Изменения успешно сохранены`
         })
         .catch(err => {
@@ -178,6 +192,24 @@ export default class DeviceList {
     m.redraw()
   }
 
+  onSetSubdevNotification(subdev, uuid) {
+    if (subdev.notification && subdev.notification !== uuid) {
+      const old = this.notifications_.find(item => item.uuid === subdev.notification)
+      if (!old) { return }
+      old.removeSubdevice(subdev)
+      old.modified = true
+    }
+
+    if (uuid) {
+      const newNtf = this.notifications_.find(item => item.uuid === uuid)
+      newNtf.addSubdevice(subdev)
+      newNtf.modified = true
+    }
+
+    subdev.notification = uuid
+    subdev.device.modified = true
+  }
+
   createDeviceInput(device) {
     return m('', [
         m('.input-group.mb-1', [
@@ -186,7 +218,7 @@ export default class DeviceList {
             type: 'text',
             id: `${device.uuid}.dev_name`,
             value: device.name,
-            oninput: m.withAttr('value', value => { device.name = value; device.modifyed = true })
+            oninput: m.withAttr('value', value => { device.name = value; device.modified = true })
           }),
         ]),
         m('.input-group.mb-1', [
@@ -219,7 +251,7 @@ export default class DeviceList {
                 id: `${subdev.id}.name`,
                 value: subdev.name,
                 readonly: true,
-                oninput: m.withAttr('value', value => { subdev.name = value; device.modifyed = true })
+                oninput: m.withAttr('value', value => { subdev.name = value; device.modified = true })
               })
             ]),
             m('.col-auto.mb-1', [
@@ -237,11 +269,25 @@ export default class DeviceList {
               readonly: true,
               value: subdev.type_name
             })),
+
+            // User notification attachment
+            m('.col-auto.mb-1', m('select.custom-select', {
+              disabled: subdev.type !== 'input',
+              value: subdev.notification,
+              onchange: m.withAttr('value', this.onSetSubdevNotification.bind(this, subdev))
+            }, [
+              m('option', { value: '', selected: !subdev.notification }, 'Без оповещения'),
+              this.notifications_.map(notification => {
+                return m('option', { key: notification.uuid, selected: subdev.notification === notification.uuid, value: notification.uuid }, notification.description)
+              })
+            ])),
+
+            // Access point attachment
             m('.col-lg.mb-1', m('input.form-control', {
               type: 'text',
               id: `${subdev.id}_access_point`,
               readonly: true,
-              value: this.points_.get(subdev.access_point) ? this.points_.get(subdev.access_point) : 'Не используется'
+              value: this.points_.get(subdev.access_point) ? this.points_.get(subdev.access_point) : ''
             })),
             m('.col-md.mb-1', m('input.form-control', {
               type: 'text',
@@ -281,12 +327,12 @@ export default class DeviceList {
             return m('td.text-left', {
               colspan: 7,
               key: 'td_' + device.uuid,
-              class: device.modifyed ? 'table-warning' : '',
+              class: device.modified ? 'table-warning' : '',
             }, m('.card.shadow', m('.card-body', this.createDeviceInput(device))))
           } else {
             return m('tr', {
               key: 'tr_' + device.uuid,
-              class: device.modifyed ? 'table-warning' : '',
+              class: device.modified ? 'table-warning' : '',
               style: 'cursor: pointer',
               onclick: event => { this.selectedDevice_ = device.uuid; event.stopPropagation() }
             }, [
@@ -319,16 +365,16 @@ export default class DeviceList {
     const member = this.vpnMembers_.find(item => item.serial === controller)
     let status = null
     if (controller !== this.info_.serial && member) { status = member.online ?
-      m('span.badge.badge-pill.badge-success.ml-1', m('i.fas.fa-wifi')):
-      m('span.badge.badge-pill.badge-danger.ml-1', m('i.fas.fa-wifi'))
+      m('span.mr-2', m('i.fas.fa-wifi.text-success')):
+      m('span.mr-2', m('i.fas.fa-wifi.text-danger'))
     }
 
     return m('.card.mb-4.shadow', { key: 'card_' + controller, style: 'min-width: 700px' }, [
       m('.card-header', [
         m('h5', [
-          controller === this.info_.serial ? m('i.fa.fa-home.mr-1.text-success') : null,
+          controller === this.info_.serial ? m('i.fa.fa-home.mr-2.text-success') : null,
+          status,
           `Сегмент контроллера ${controller}`,
-           status,
           m('button.btn.btn-outline-dark.float-right.btn-sm', { onclick: this.onUpdateControllerDevices.bind(this, controller) }, m('i.fas.fa-sync-alt'))
         ]),
       ]),
