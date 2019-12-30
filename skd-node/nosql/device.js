@@ -92,7 +92,7 @@ class SubdeviceModel {
    */
   isUpdateValid(other) {
     for (let key of Object.keys(this.data_)) {
-      if (key === 'name') { continue }
+      if (key === 'name' || key === 'notification') { continue }
       if (this.data_[key] !== other.data_[key]) { return false }
     }
 

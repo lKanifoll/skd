@@ -65,6 +65,8 @@ router.put('/:uuid', (req, res) => {
     res.status(400).json({ success: false, message: message })
   }
 
+  req.body.subdevices.forEach(sub => delete sub.notification)
+
   DeviceModel.findById(req.params.uuid)
     .then(device => {
       if (device) {

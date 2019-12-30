@@ -115,7 +115,7 @@ class DeviceModel {
   /** @type {number} */
   get baudrate() { return this.data_.baudrate }
   /** @type {boolean} */
-  get modifyed() { return this.modifyed_ }
+  get modified() { return this.modifyed_ }
   /** @type {string} */
   get model_name() { return this.data_.model_name }
   /** @type {boolean} */
@@ -131,7 +131,7 @@ class DeviceModel {
   /** @type {number} */
   set baudrate(value) { this.data_.baudrate = value }
   /** @type {boolean} */
-  set modifyed(value) { this.modifyed_ = !!value }
+  set modified(value) { this.modifyed_ = !!value }
 
   /**
    * Save device from device search results in system

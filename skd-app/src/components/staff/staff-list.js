@@ -423,7 +423,6 @@ class StaffList {
       if (rect.bottom + 280 > window.innerHeight) { top = `${window.innerHeight - 290}px` }
     }
     return [
-      m(`a[href=/employee/${this.floatingEmployee_.uuid}]`, { oncreate: m.route.link }, this.floatingEmployee_.full_name),
       m('.floating-image.shadow-lg.p-2', { style: { top, left } }, m(StaffFloatingImage, { employee: this.floatingEmployee_ }))
     ]
   }
@@ -488,10 +487,14 @@ class StaffList {
                 onclick: () => { employee.checked = !employee.checked }
               }), m('label.custom-control-label', { for: employee.uuid + '_check' }))),
               m('td.align-middle.text-right', idx + this.startIdx_),
-              m('td.align-middle#staff_cell_' + employee.uuid, {
-                onmouseenter: () => this.onEmployeeEnter(employee),
-                onmouseleave: () => this.onEmployeeLeave()
-              }, this.drawFloating_ && this.floatingEmployee_ === employee ? this.createFloatingImage() : m(`a[href=/employee/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
+              m('td',
+                m('.h-100.align-middle#staff_cell_' + employee.uuid , {
+                  onmouseover: () => this.onEmployeeEnter(employee),
+                  onmouseleave: () => this.onEmployeeLeave()
+                }, m(`a[href=/employee/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
+                [
+                this.drawFloating_ && this.floatingEmployee_ === employee ? this.createFloatingImage() : ''
+                ]),
               m('td.align-middle', this.getProfileName(employee.access_profile)),
               this.tableProps_.map(prop => {
                 return m('td.align-middle', { key: prop.name }, employee.getProperty(prop.name))
@@ -529,7 +532,7 @@ class StaffList {
             style: { width: 'auto' },
             value: this.filterProp_ ? this.filterProp_.name : '',
             oninput: m.withAttr('value', value => {
-              if (!value) { this.filterProp_ = null; if (!this.loading_) { this.onStartSearch() }; return }
+              if (!value) { this.filterProp_ = null; if (!this.loading_) { this.onStartSearch() } return }
               this.filterProp_ = this.filters_.find(filter => filter.name === value)
               this.filterDirectory_ = this.directories_.find(dir => dir.name === this.filterProp_.value_directory)
               this.filterValue_ = this.filterDirectory_.values[0]
