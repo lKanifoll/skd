@@ -312,9 +312,10 @@ export default class StaffImport {
             if (!employee.hasProperty(prop.name)) {
               employee.setProperty(prop.name, prop.import_default)
             } else {
+              let value
               switch (prop.type) {
                 case 'directory_entry':
-                  const value = await this.handleDictProp(prop, employee.getProperty(prop.name))
+                  value = await this.handleDictProp(prop, employee.getProperty(prop.name))
                   employee.setProperty(prop.name, value)
                   break
                 case 'integer':
@@ -363,7 +364,10 @@ export default class StaffImport {
             let value = params[prop.mapping]
             switch (prop.type) {
               case 'directory_entry': value = await this.handleDictProp(prop, value); break
-              case 'integer': value = parseInt(value); if (value === null || Number.isNaN(value)) { value = '' }; break
+              case 'integer':
+                value = parseInt(value)
+                if (value === null || Number.isNaN(value)) { value = '' }
+                break
             }
 
             if (value === '') { value = prop.import_default }
@@ -377,8 +381,8 @@ export default class StaffImport {
         employee.access_profile = await this.handleAccessProfile(this.profileMapping_ > -1 ? params[this.profileMapping_] : '')
 
         // Cards
-        const cards = await this.handleCards(this.cardsMapping_ > -1 ? params[this.cardsMapping_].split(',') : [])
-        cards.forEach(card => employee.addCard(card))
+        const cards = await this.handleCards(this.cardsMapping_ > -1 ? params[this.cardsMapping_].split(',').forEach(code => code.trim()) : [])
+        cards.forEach(card => { employee.addCard(card) })
 
         // Check for duplicates
         if (this.checkSn_ || this.dupProp_) {
@@ -455,7 +459,7 @@ export default class StaffImport {
         if (err.status === 404) {
           if (this.createCards_) {
             const card = new CardModel({ code, privilege: 1, comment: `Создана при импорте персонала ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}` })
-            card.create()
+            await card.create()
             ret.push(code)
           }
         } else { throw err }
@@ -496,6 +500,7 @@ export default class StaffImport {
       return m('.input-group.mb-1', { key: prop.id }, [
         m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
         m(DropdownInput, {
+          disabled: this.importing_,
           values: dir.values,
           required: prop.required,
           current_value: prop.import_default,
@@ -509,6 +514,7 @@ export default class StaffImport {
           type: 'text',
           required: prop.required,
           value: prop.import_default,
+          disabled: this.importing_,
           placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
           oninput: event => {
             if (event.target.value === '') {
@@ -535,6 +541,7 @@ export default class StaffImport {
       m('.input-group.mt-2', [
         m('.input-group-prepend', m('span.input-group-text', 'Справочники')),
         m('select.custom-select', {
+          disabled: this.importing_,
           value: this.appendDicts_,
           oninput: m.withAttr('value', value => this.appendDicts_ = value === 'true')
         }, [
@@ -548,6 +555,7 @@ export default class StaffImport {
         m('.input-group-prepend', m('span.input-group-text', 'Профили доступа')),
         m('select.custom-select', {
           value: this.createProfiles_,
+          disabled: this.importing_,
           oninput: m.withAttr('value', value => this.createProfiles_ = value === 'true')
         }, [
           m('option', { value: false, selected: !this.createProfiles_ }, 'Заменять значением по-умолчанию'),
@@ -560,6 +568,7 @@ export default class StaffImport {
         m('.input-group-prepend', m('span.input-group-text', 'Карты')),
         m('select.custom-select', {
           value: this.createCards_,
+          disabled: this.importing_,
           oninput: m.withAttr('value', value => this.createCards_ = value === 'true')
         }, [
           m('option', { value: false, selected: !this.createCards_ }, 'Игнорировать'),
@@ -605,7 +614,7 @@ export default class StaffImport {
                 type: 'checkbox',
                 checked: this.generateUuid_
               }),
-              m('label.custom-control-label', { onclick: () => {
+              m('label.custom-control-label', { disabled: this.importing_, onclick: () => {
                 this.generateUuid_ = !this.generateUuid_
                 if (this.generateUuid_) { this.uuidMapping_ = -1 }
               } }, 'Генерировать автоматически')
@@ -614,7 +623,7 @@ export default class StaffImport {
         ]),
         m('select.custom-select', {
           value: this.uuidMapping_,
-          disabled: this.generateUuid_ || this.loading_,
+          disabled: this.generateUuid_ || this.loading_ || this.importing_,
           class: this.uuidMapping_ === -1 && !this.generateUuid_ ? 'is-invalid' : '',
           oninput: event => this.uuidMapping_ = parseInt(event.target.value, 10)
         }, [
@@ -632,7 +641,7 @@ export default class StaffImport {
           ])),
           m('select.custom-select', {
             value: prop.mapping,
-            disabled: this.loading_,
+            disabled: this.loading_ || this.importing_,
             oninput: m.withAttr('value', value => prop.mapping = parseInt(value, 10))
           }, [
             m('option', { value: -1, selected: prop.mapping === -1 }),
@@ -646,7 +655,7 @@ export default class StaffImport {
         m('.input-group-prepend', m('span.input-group-text', 'Профиль доступа')),
         m('select.custom-select', {
           value: this.profileMapping_,
-          disabled: this.loading_,
+          disabled: this.loading_ || this.importing_,
           oninput: event => this.profileMapping_ = parseInt(event.target.value, 10)
         }, [
           m('option', { value: -1, selected: this.profileMapping_ === -1 }),
@@ -659,7 +668,7 @@ export default class StaffImport {
         m('.input-group-prepend', m('span.input-group-text', 'Карты')),
         m('select.custom-select', {
           value: this.cardsMapping_,
-          disabled: this.loading_,
+          disabled: this.loading_ || this.importing_,
           oninput: event => this.cardsMapping_ = parseInt(event.target.value, 10)
         }, [
           m('option', { value: -1, selected: this.cardsMapping_ === -1 }),
@@ -671,18 +680,19 @@ export default class StaffImport {
       m('h5.card-title.mt-4', 'Анализ дубликатов'),
       m('.form-inline', [
         // By UUID
-        m('.custom-control.custom-checkbox.mb-1.mr-2', [
+        m('.custom-control.custom-checkbox.mb-1.mr-2', { disabled: this.importing_ }, [
           m('input.custom-control-input', { type: 'checkbox', disabled: true, checked: true }),
           m('label.custom-control-label', 'По UUID')
         ]),
         // Surname and name
-        m('.custom-control.custom-checkbox.mb-1', [
+        m('.custom-control.custom-checkbox.mb-1', { disabled: this.importing_ }, [
           m('input.custom-control-input', { type: 'checkbox', checked: this.checkSn_ }),
           m('label.custom-control-label', { onclick: () => { this.checkSn_ = !this.checkSn_ } }, 'По ФИО')
         ])
       ]),
       // Property
       m('select.custom-select', {
+        disabled: this.importing_,
         style: { width: 'auto' },
         value: this.dupProp_ ? this.dupProp_.name : '',
         oninput: m.withAttr('value', value => {

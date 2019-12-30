@@ -12,6 +12,7 @@ export default class DropdownInput {
     this.required_ = false
     this.acceptNewValues_ = true
     this.id_ = genUuid()
+    this.disabled_ = false
 
     this.filterDropdown_ = true
   }
@@ -22,6 +23,7 @@ export default class DropdownInput {
     this.onInputCb_ = vnode.attrs.on_input_cb || (() => {})
     this.required_ = !!vnode.attrs.required
     this.acceptNewValues_ = !!vnode.attrs.accept_new_values
+    this.disabled_ = vnode.attrs.disabled || false
     this.filterDropdown_ = vnode.attrs.filter_dropdown == undefined ? true : !!vnode.attrs.filter_dropdown
     if (this.value_ && this.filterDropdown_) {
       this.filtered_ = this.values_.filter(item => item.indexOf(this.value_) !== -1)
@@ -37,7 +39,7 @@ export default class DropdownInput {
   }
 
   onupdate(vnode) {
-    if (this.values_ !== vnode.attrs.values) {
+    if (this.values_ !== vnode.attrs.values || this.disabled_ !== vnode.attrs.disabled) {
       this.oninit(vnode)
       m.redraw()
     }
@@ -66,6 +68,7 @@ export default class DropdownInput {
         type: 'text',
         'data-toggle': 'dropdown',
         'aria-expanded': 'false',
+        disabled: this.disabled_,
         value: this.value_,
         required: this.required_,
         oninput: m.withAttr('value', value => this.onInput(value)),
