@@ -39,7 +39,7 @@ export default class DropdownInput {
   }
 
   onupdate(vnode) {
-    if (this.values_ !== vnode.attrs.values || this.disabled_ !== vnode.attrs.disabled) {
+    if (this.values_ !== vnode.attrs.values || ('disabled' in vnode.attrs && this.disabled_ !== vnode.attrs.disabled)) {
       this.oninit(vnode)
       m.redraw()
     }
