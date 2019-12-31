@@ -4,6 +4,7 @@ import AuditEventModel from '../../models/audit-event'
 import AccessEventModel from '../../models/access-event'
 import NotificationEventModel from '../../models/notification-event'
 import DateTimePicker from '.././date-time/date-time-picker'
+import DropdownInput from '../dropdown-input'
 import EventCard from '.././event-card'
 import Status from '.././status'
 import AuthService from '../../services/auth'
@@ -39,6 +40,9 @@ export default class Journal {
     this.searchCursor_ = ''
     this.searchCount_ = 0
 
+    this.eventTypeList_ = []
+    this.filter = ''
+
     this.selectedRow_ = null
     this.onClick_ = event => {
       if (this.selectedRow_ !== null && event.target.closest('[events_table]') === null) {
@@ -60,6 +64,7 @@ export default class Journal {
     }
     this.eventsType_ = sessionStorage.getItem('journal_event_type') || AccessEventModel.TYPE
 
+
     const from = sessionStorage.getItem('journal_from')
     if (from !== null) { this.from_ = DateTime.fromMillis(parseInt(from, 10)) }
     const to = sessionStorage.getItem('journal_to')
@@ -71,6 +76,12 @@ export default class Journal {
       this.searchCount_ = ctx.Model.last_count
       this.searchCursor_ = ctx.Model.last_cursor
     }
+
+    ctx.Model.loadTypeList().then(() => {
+      this.eventTypeList_ = ctx.Model.type_list
+    })
+
+
   }
 
   oncreate() {
@@ -250,6 +261,8 @@ export default class Journal {
   }
 
   async searchForEvents() {
+    console.log('start search');
+
     this.searchDisabled_ = true
 
     const element = document.getElementById('search_btn')
@@ -280,6 +293,19 @@ export default class Journal {
     ctx.Model.clearCache()
     ctx.events = ctx.Model.getCached()
     this.events_ = ctx.events
+  }
+
+  createFilter() {
+    return m('.input-group', [
+      m('.input-group-prepend', m('span.input-group-text', 'События')),
+      m(DropdownInput, {
+        values: this.eventTypeList_.map(type => {return type.description}),
+        current_value: this.filter,
+        on_input_cb: value => {
+          this.filter = value
+        }
+      })
+    ])
   }
 
   createEventsTable() {
@@ -317,127 +343,174 @@ export default class Journal {
 
       // Journal controls
       m('.navbar.bg-light.mb-4.align-middle', [
-        m('form.form-inline.flex-grow-1', { onsubmit: event => { event.preventDefault(); this.onStartSearch() } }, [
+        // m('form.form-inline.flex-grow-1', { onsubmit: event => { event.preventDefault(); this.onStartSearch() } }, [
+        m('form.w-100', { onsubmit: event => { event.preventDefault(); this.onStartSearch() } }, [
+          m('.row', [
+            m('.col-md-8', [ // 1-st col
+              m('.form-row.align-items-center.mb-3', [ // 1-st row
+                m('.col-3', [
+                  // Auto update
+                  m('.custom-control.custom-switch', [
+                    m('input', {
+                      type: 'checkbox',
+                      class: 'custom-control-input',
+                      id: 'auto_update_check',
+                      checked: this.autoUpdate_,
+                      onclick: () => { this.toggleAutoUpdate() }
+                    }),
+                    m('label.custom-control-label', { for: 'auto_update_check' }, 'Авто обновление'),
+                  ]),
+                ]),
 
-          // Auto update
-          m('.custom-control.custom-switch.my-3.mr-4', [
-            m('input', {
-              type: 'checkbox',
-              class: 'custom-control-input',
-              id: 'auto_update_check',
-              checked: this.autoUpdate_,
-              onclick: () => { this.toggleAutoUpdate() }
-            }),
-            m('label.custom-control-label', { for: 'auto_update_check' }, 'Авто обновление'),
-          ]),
+                  // Access events radio
+                m('.col-auto', [
+                  m('.custom-control.custom-radio.custom-control-inline', { style: this.autoUpdate_ ? 'display: none' : '' }, [
+                    m('input.custom-control-input', {
+                      type: 'radio',
+                      id: 'access_radio',
+                      checked: this.eventsType_ === 'access',
+                      onchange: event => {
+                        if (event.target.checked) { this.eventsType_ = 'access' }
+                        this.onEventsTypeChanged()
+                      }
+                    }),
+                    m('label.custom-control-label', { for: 'access_radio' }, 'Доступ'),
+                  ])
+                ]),
 
-          // Access events radio
-          m('.custom-control.custom-radio.custom-control-inline.my-2.mr-4', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-            m('input.custom-control-input', {
-              type: 'radio',
-              id: 'access_radio',
-              checked: this.eventsType_ === 'access',
-              onchange: event => {
-                if (event.target.checked) { this.eventsType_ = 'access' }
-                this.onEventsTypeChanged()
-              }
-            }),
-            m('label.custom-control-label', { for: 'access_radio' }, 'Доступ'),
-          ]),
+                // Audit events radio
+                m('.col-auto', [
+                  m('.custom-control.custom-radio.custom-control-inline', { style: this.autoUpdate_ ? 'display: none' : '' }, [
+                    m('input.custom-control-input', {
+                      type: 'radio',
+                      id: 'audit_radio',
+                      checked: this.eventsType_ === 'audit',
+                      onchange: event => {
+                        if (event.target.checked) { this.eventsType_ = 'audit' }
+                        this.onEventsTypeChanged()
+                      }
+                    }),
+                    m('label.custom-control-label', { for: 'audit_radio' }, 'Аудит'),
+                  ])
+                ]),
+      
+                // Notification events radio
+                m('.col-auto', [
+                  m('.custom-control.custom-radio.custom-control-inline', { style: this.autoUpdate_ ? 'display: none' : '' }, [
+                    m('input.custom-control-input', {
+                      type: 'radio',
+                      id: 'notification_radio',
+                      checked: this.eventsType_ === 'notification',
+                      onchange: event => {
+                        if (event.target.checked) { this.eventsType_ = 'notification' }
+                        this.onEventsTypeChanged()
+                      }
+                    }),
+                    m('label.custom-control-label', { for: 'notification_radio' }, 'Оповещения'),
+                  ]),
+                ]),
 
-          // Audit events radio
-          m('.custom-control.custom-radio.custom-control-inline.my-2.mr-4', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-            m('input.custom-control-input', {
-              type: 'radio',
-              id: 'audit_radio',
-              checked: this.eventsType_ === 'audit',
-              onchange: event => {
-                if (event.target.checked) { this.eventsType_ = 'audit' }
-                this.onEventsTypeChanged()
-              }
-            }),
-            m('label.custom-control-label', { for: 'audit_radio' }, 'Аудит'),
-          ]),
+                m('.col-md', [
+                  // Date from
+                  m('.input-group', { style: this.autoUpdate_ ? 'display: none' : 'width: auto' }, [
+                    m('.input-group-prepend', m('span.input-group-text', 'с')),
+                    m('.dropdown#from_date.flex-grow-1', [
+                      m('input.form-control', {
+                        type: 'text',
+                        disabled: this.buttonsDisabled_ || this.searchDisabled_,
+                        value: this.from_.toFormat('DDD t'),
+                        oninput: event => event.stopPropagation(),
+                        'data-toggle': 'dropdown',
+                        'aria-expanded': false,
+                        readonly: true,
+                        style: { width: '100%' }
+                      }),
+                      m('.dropdown-menu.py-0', {
+                        type: 'button',
+                        onclick: event => event.stopPropagation(),
+                      }, m(DateTimePicker, {
+                        date_time: this.from_,
+                        on_selected_cb: dt => {
+                          this.from_ = dt
+                          sessionStorage.setItem('journal_from', this.from_.toMillis())
+                          this.clearSearch()
+                        }
+                      }))
+                    ])
+                  ]),
+                ]),
+                m('.col-md', [
+                  // Date to
+                  m('.input-group', { style: this.autoUpdate_ ? 'display: none' : 'width: auto' }, [
+                    m('.input-group-prepend', m('span.input-group-text', 'по')),
+                    m('.dropdown#to_date.flex-grow-1', [
+                      m('input.form-control', {
+                        type: 'text',
+                        disabled: this.buttonsDisabled_ || this.searchDisabled_,
+                        value: this.to_.toFormat('DDD t'),
+                        oninput: event => { event.stopPropagation() },
+                        'data-toggle': 'dropdown',
+                        'aria-expanded': false,
+                        readonly: true,
+                        style: { width: '100%' }
+                      }),
+                      m('.dropdown-menu.py-0', {
+                        type: 'button',
+                        onclick: event => event.stopPropagation()
+                      }, [
+                        m(DateTimePicker, {
+                          date_time: this.to_,
+                          on_selected_cb: dt => {
+                            this.to_ = dt
+                            sessionStorage.setItem('journal_to', this.to_.toMillis())
+                            this.clearSearch()
+                          }
+                        })
+                      ])
+                    ])
+                  ]),
+                ]),
 
-          // Notification events radio
-          m('.custom-control.custom-radio.custom-control-inline.my-2.mr-4', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-            m('input.custom-control-input', {
-              type: 'radio',
-              id: 'notification_radio',
-              checked: this.eventsType_ === 'notification',
-              onchange: event => {
-                if (event.target.checked) { this.eventsType_ = 'notification' }
-                this.onEventsTypeChanged()
-              }
-            }),
-            m('label.custom-control-label', { for: 'notification_radio' }, 'Оповещения'),
-          ]),
+              ]),
+              // end 1-st row
 
-          // Date from
-          m('.input-group', { style: this.autoUpdate_ ? 'display: none' : 'width: 300px' }, [
-            m('.input-group-prepend', m('span.input-group-text', 'с')),
-            m('.dropdown#from_date.flex-grow-1', [
-              m('input.form-control', {
-                type: 'text',
+              // 2-st row
+              m('.form-row', [
+                m('.col', 
+                  this.createFilter()
+                  ),
+                m('.col', m('.row', [
+                  m('label.col-sm-auto.col-form-label',['Точка прохода']),
+                  m('.col-sm',
+                    m('select.custom-select', [
+                      m('option', '---2---')
+                    ])
+                  )
+                ])),
+                m('.col', m('.row', [
+                  m('label.col-sm-auto.col-form-label',['Персонал']),
+                  m('.col-sm',
+                    m('select.custom-select', [
+                      m('option', '---3---')
+                    ])
+                  )
+                ])),
+              ]),
+              // end 2-st row
+            ]),
+            // end 1-st col
+            
+            // 2-nd col
+            // Control buttons
+            m('.col-md', { style: this.autoUpdate_ ? 'display: none' : '' }, [
+              m('button#search_btn.btn.btn-outline-success', {
+                type: 'submit',
                 disabled: this.buttonsDisabled_ || this.searchDisabled_,
-                value: this.from_.toFormat('DDD t'),
-                oninput: event => event.stopPropagation(),
-                'data-toggle': 'dropdown',
-                'aria-expanded': false,
-                readonly: true,
-                style: { width: '100%' }
-              }),
-              m('.dropdown-menu.py-0', {
-                type: 'button',
-                onclick: event => event.stopPropagation(),
-              }, m(DateTimePicker, {
-                date_time: this.from_,
-                on_selected_cb: dt => {
-                  this.from_ = dt
-                  sessionStorage.setItem('journal_from', this.from_.toMillis())
-                  this.clearSearch()
-                }
-              }))
-            ])
+              }, m('i.fa.fa-search'))
+            ]),
+            // end 2-nd col
           ]),
 
-          // Date to
-          m('.input-group.mr-2', { style: this.autoUpdate_ ? 'display: none' : 'width: 300px' }, [
-            m('.input-group-prepend', m('span.input-group-text', 'по')),
-            m('.dropdown#to_date.flex-grow-1', [
-              m('input.form-control', {
-                type: 'text',
-                disabled: this.buttonsDisabled_ || this.searchDisabled_,
-                value: this.to_.toFormat('DDD t'),
-                oninput: event => { event.stopPropagation() },
-                'data-toggle': 'dropdown',
-                'aria-expanded': false,
-                readonly: true,
-                style: { width: '100%' }
-              }),
-              m('.dropdown-menu.py-0', {
-                type: 'button',
-                onclick: event => event.stopPropagation()
-              }, [
-                m(DateTimePicker, {
-                  date_time: this.to_,
-                  on_selected_cb: dt => {
-                    this.to_ = dt
-                    sessionStorage.setItem('journal_to', this.to_.toMillis())
-                    this.clearSearch()
-                  }
-                })
-              ])
-            ])
-          ]),
-
-          // Control buttons
-          m('', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-            m('button#search_btn.btn.btn-outline-success.mr-2.my-2', {
-              type: 'submit',
-              disabled: this.buttonsDisabled_ || this.searchDisabled_,
-            }, m('i.fa.fa-search'))
-          ])
         ]), // form
       ]),
       this.createEventsTable()
