@@ -167,7 +167,7 @@ export default class ScheduleCreate {
             else { this.skipNextRedraw_ = true }
           },
           onmousedown: event => {
-            if (event.button === 0 && relevanceDate < date.year) {
+            if (event.button === 0 && relevanceDate <= date.year) {
               this.haveSelection_ = true
               this.selecting_ = true
               this.start_ = savedDate; this.stop_ = savedDate
@@ -568,6 +568,8 @@ export default class ScheduleCreate {
   }
 
   view() {
+
+    // console.log(this)
 
     jquery(`#schedule_side`).on('show.bs.collapse', () => {
       m.render(document.getElementById(`#schedule_side_ctl`), [
