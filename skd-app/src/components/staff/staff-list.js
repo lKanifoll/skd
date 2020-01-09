@@ -502,8 +502,7 @@ class StaffList {
             ])
           }),
           this.loading_ ?
-            m('tr', m('td.text-center', { colspan: 9 }, m('.spinner-border.spinner-border-sm'))):
-            m('tr', m('td.text-center.font-weight-bold', { colspan: 9 }, 'Всего человек: ' + this.staffCount_))
+            m('tr', m('td.text-center', { colspan: 9 }, m('.spinner-border.spinner-border-sm'))) : null
         ]) // tbody
       ]) // table
     ])
@@ -562,11 +561,13 @@ class StaffList {
             m('button.btn.btn-outline-success.mb-2', {
               type: 'submit',
               id: 'search_button',
-            }, m('.spinner-grow.spinner-grow-sm')):
-            m('button.btn.btn-outline-success.mb-2', {
-              type: 'submit',
-              id: 'search_button',
-            }, m('i.fa.fa-search'))
+            }, m('.spinner-grow.spinner-grow-sm')) : [
+              m('button.btn.btn-outline-success.mb-2.mr-4', {
+                type: 'submit',
+                id: 'search_button',
+              }, m('i.fa.fa-search')),
+              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, 'Всего человек: ' + this.staffCount_)
+            ]
         ]),
       ]) // form
     ]) // navbar

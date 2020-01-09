@@ -334,7 +334,10 @@ class CardList {
           }),
           this.searching_ || this.loading_ ?
             m('button.btn.btn-outline-success.mr-2.mb-2', { type: 'submit', disabled: true }, m('.spinner-grow.spinner-grow-sm')):
-            m('button.btn.btn-outline-success.mr-2.mb-2', { type: 'submit', disabled: false }, m('i.fa.fa-search')),
+            [
+              m('button.btn.btn-outline-success.mr-4.mb-2', { type: 'submit', disabled: false }, m('i.fa.fa-search')),
+              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, 'Всего карт: ' + this.cardsCount_)
+            ]
         ]), // form
       ]),
 
@@ -411,8 +414,7 @@ class CardList {
         }),
         // Loding
         this.loading_ || this.searching_ ?
-          m('tr', m('td.text-center', { colspan: 6 }, m('.spinner-border.spinner-border-sm'))) :
-          m('tr', m('td.text-center', { colspan: 6 }, m('span.font-weight-bold', 'Всего карт: ' + this.cardsCount_)))
+          m('tr', m('td.text-center', { colspan: 6 }, m('.spinner-border.spinner-border-sm'))) : null
       ]) // tbody
       ]), // table
     ])

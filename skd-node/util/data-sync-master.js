@@ -385,7 +385,7 @@ class DataSyncMaster {
         const data = models.map(model => model.json())
         this.sendSyncPacket({ data_type: this.Model_.TYPE, data })
 
-        this.sentCount_ += 100
+        this.sentCount_ += models.length
         if (this.sentCount_ > this.objectsCount_) { this.sentCount_ = this.objectsCount_ }
       })
       .catch(err => {

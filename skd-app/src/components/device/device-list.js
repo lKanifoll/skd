@@ -271,7 +271,7 @@ export default class DeviceList {
             })),
 
             // User notification attachment
-            m('.col-auto.mb-1', m('select.custom-select', {
+            m('.col-auto.mb-1', { style: 'max-width: 250px' }, m('select.custom-select', {
               disabled: subdev.type !== 'input',
               value: subdev.notification,
               onchange: m.withAttr('value', this.onSetSubdevNotification.bind(this, subdev))

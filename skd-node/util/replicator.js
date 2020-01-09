@@ -250,11 +250,11 @@ class Replicator extends EventEmitter {
           createVpnMembersHash()
           this.client_.publish(vpnMembersTopic, JSON.stringify({ remove: serial }), { qos: 2 })
           resolve()
-        }
+        } // else
       })
     })
 
-    Notifier.notify(Notifier.WARN, `Контроллер ${serial} удалён кластера`, Notifier.SRC_NETWORK, 'REST API сервис')
+    Notifier.notify(Notifier.WARN, `Контроллер ${serial} удалён из кластера`, Notifier.SRC_NETWORK, 'REST API сервис')
 
     return
   }
@@ -263,7 +263,7 @@ class Replicator extends EventEmitter {
    * Replicate data adding/modifiction/deletion
    * @param  {string} script       - lua script relative path
    * @param  {string[]} keys       - lua script keys array
-   * @param  {string[]}  [args=[]] - lua script arguments
+   * @param  {string[]} [args=[]]  - lua script arguments
    * @return {Promise}           empty promise on successfull setting to replication queue
    */
   replicate(script, keys, args = []) {
@@ -490,6 +490,19 @@ class Replicator extends EventEmitter {
         }
 
         if (command === null) { continue }
+
+        // Remove queue entries for non members
+        for (let i = 0; i < receivers.length; ++i) {
+          const receiver = receivers[i]
+          if (!vpnMembers.find(member => member === receiver)) {
+            await new Promise(resolve => {
+              db.evalsha(this.remove_, 2, uuid, receiver, err => {
+                if (err) { return log.error(`Error removing replication queue entry for non member: ${err}`) }
+                resolve()
+              })
+            })
+          }
+        }
 
         if (Date.now() - command.timestamp >= RETRY_TIMEOUT) {
           command.keys = JSON.parse(command.keys)
