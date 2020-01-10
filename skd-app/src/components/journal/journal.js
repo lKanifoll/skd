@@ -3,6 +3,7 @@ import m from 'mithril'
 import AuditEventModel from '../../models/audit-event'
 import AccessEventModel from '../../models/access-event'
 import NotificationEventModel from '../../models/notification-event'
+import StaffModel from '../../models/staff'
 import DateTimePicker from '.././date-time/date-time-picker'
 import DropdownInput from '../dropdown-input'
 import EventCard from '.././event-card'
@@ -39,9 +40,14 @@ export default class Journal {
     this.to_ = DateTime.local().endOf('day')
     this.searchCursor_ = ''
     this.searchCount_ = 0
+    this.staffSearch_ = ''
 
     this.eventTypeList_ = []
+    this.staff_ = []
+
     this.filter = ''
+    this.eventFilter = ''
+    this.staffFilter = ''
 
     this.selectedRow_ = null
     this.onClick_ = event => {
@@ -178,6 +184,25 @@ export default class Journal {
     }
   }
 
+  async onStafftSearch() {
+    console.log('start staff search')
+    const [surname, name] = this.staffFilter.trim().split(' ')
+    const search = {
+      surname: surname,
+      name: name
+    }
+
+    try {
+      const res = await StaffModel.search(search)
+      this.staff_ = res.staff.slice(0).map(staff => {return staff.surname + ' ' + staff.name + ' ' + staff.second_name})
+
+      // console.log(this.staff_)
+    } catch (err) {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
+      this.status_.error = `Ошибка поиска: ${err.message}`
+    }
+  }
+
   async toggleAutoUpdate() {
     this.autoUpdate_ = !this.autoUpdate_
     sessionStorage.setItem('journal_auto_update', this.autoUpdate_.toString())
@@ -295,16 +320,42 @@ export default class Journal {
     this.events_ = ctx.events
   }
 
-  createFilter() {
+// onStafftSearch() - возвращает список персонала
+// осталось подсунуть его в createDropdownFilter()
+
+  createDropdownFilter(prop) {
     return m('.input-group', [
-      m('.input-group-prepend', m('span.input-group-text', 'События')),
+      m('.input-group-prepend', m('span.input-group-text', prop.label)),
       m(DropdownInput, {
-        values: this.eventTypeList_.map(type => {return type.description}),
-        current_value: this.filter,
+        values: this.staff_,
+        current_value: this.staffFilter,
         on_input_cb: value => {
-          this.filter = value
-        }
+          this.staffFilter = value
+          if(!!this.staffFilter) {
+            this.onStafftSearch()
+          }
+        },
+          accept_new_values: true
       })
+    ])
+  }
+
+  createFilter(prop) {
+    return m('.input-group', [
+      m('.input-group-prepend', m('span.input-group-text', prop.label)),
+      m('select.custom-select', {
+        onchange: m.withAttr('value', value => {this.eventFilter = value})
+      }, [
+        m('option', {value: ''}, ['все события']),
+        prop.eventTypeList_.map((eventType) => {
+          // console.log(eventType)
+          return m('option',
+            {
+              value: eventType.reason,
+            },
+            [eventType.description])
+        })
+      ])
     ])
   }
 
@@ -315,20 +366,23 @@ export default class Journal {
       ])), // thead
       m('tbody', [
         this.events_.map((event, idx) => {
-          if (this.selectedRow_ === idx) {
-            return m('tr', {
-              class: event.row_class,
-              key: event.uuid
-            }, m('td', { colspan: 5 }, m(EventCard, { event, on_close_cb: () => { this.selectedRow_ = null } })))
-          } else {
-            return m('tr', {
-              key: event.uuid,
-              class: event.row_class,
-              onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
-            }, [
-              m('td.text-center', m('strong', this.searchCount_ - idx)),
-              row.map(col => m('td', event[col]))
-            ])
+          // console.log(event)
+          if ((!this.eventFilter || this.eventFilter == event.reason) && (!this.staffFilter || this.staffFilter == event.user_name)) {
+            if (this.selectedRow_ === idx) {
+              return m('tr', {
+                class: event.row_class,
+                key: event.uuid
+              }, m('td', { colspan: 5 }, m(EventCard, { event, on_close_cb: () => { this.selectedRow_ = null } })))
+            } else {
+              return m('tr', {
+                key: event.uuid,
+                class: event.row_class,
+                onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
+              }, [
+                m('td.text-center', m('strong', this.searchCount_ - idx)),
+                row.map(col => m('td', event[col]))
+              ])
+            } 
           }
         }), // map
         this.searchDisabled_ && !this.autoUpdate_ ?
@@ -363,7 +417,7 @@ export default class Journal {
                 ]),
 
                   // Access events radio
-                m('.col-auto', [
+                m('.col-md-auto', [
                   m('.custom-control.custom-radio.custom-control-inline', { style: this.autoUpdate_ ? 'display: none' : '' }, [
                     m('input.custom-control-input', {
                       type: 'radio',
@@ -379,7 +433,7 @@ export default class Journal {
                 ]),
 
                 // Audit events radio
-                m('.col-auto', [
+                m('.col-md-auto', [
                   m('.custom-control.custom-radio.custom-control-inline', { style: this.autoUpdate_ ? 'display: none' : '' }, [
                     m('input.custom-control-input', {
                       type: 'radio',
@@ -395,7 +449,7 @@ export default class Journal {
                 ]),
       
                 // Notification events radio
-                m('.col-auto', [
+                m('.col-md-auto', [
                   m('.custom-control.custom-radio.custom-control-inline', { style: this.autoUpdate_ ? 'display: none' : '' }, [
                     m('input.custom-control-input', {
                       type: 'radio',
@@ -476,25 +530,28 @@ export default class Journal {
 
               // 2-st row
               m('.form-row', [
-                m('.col', 
-                  this.createFilter()
-                  ),
-                m('.col', m('.row', [
-                  m('label.col-sm-auto.col-form-label',['Точка прохода']),
-                  m('.col-sm',
-                    m('select.custom-select', [
-                      m('option', '---2---')
-                    ])
-                  )
-                ])),
-                m('.col', m('.row', [
-                  m('label.col-sm-auto.col-form-label',['Персонал']),
-                  m('.col-sm',
-                    m('select.custom-select', [
-                      m('option', '---3---')
-                    ])
-                  )
-                ])),
+                m('.col-md', 
+                  this.createFilter({label : 'Событие', eventTypeList_ : this.eventTypeList_})
+                ),
+                m('.col-md',
+                  this.createFilter({label : 'Точка прохода', eventTypeList_ : this.eventTypeList_})
+                ),
+                m('.col-md',
+                  this.createDropdownFilter({label : 'Персонал'}),
+                ),
+                // m('.col-md', m('.row', [
+                //   m('label.col-sm-auto.col-form-label',['Персонал']),
+                //   m('.col-sm', 
+                //     m('input.form-control#fio_search_input', {
+                //       type: 'text',
+                //       value: this.staffFilter,
+                //       oninput: m.withAttr('value', value => {
+                //         this.staffFilter = value
+                //         this.onStafftSearch()
+                //       })
+                //     })
+                //   )
+                // ])),
               ]),
               // end 2-st row
             ]),

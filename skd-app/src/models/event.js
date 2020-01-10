@@ -107,7 +107,6 @@ class EventModel {
       })
         .then(eventsTypeList => {
           this.type_list = eventsTypeList
-          console.log(this.type_list);
           resolve(this.type_list);
         })
         .catch(err => reject(err))
