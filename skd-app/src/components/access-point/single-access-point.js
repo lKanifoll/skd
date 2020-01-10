@@ -80,7 +80,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
       ]),
 
       // Identification method
-      m('.input-group', [
+      m('.input-group.mb-1', [
         m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
         m('select.custom-select', {
           value: this.point_.identification_method,
@@ -91,6 +91,9 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           m('option', { value: 'card_or_pin', selected: this.point_.identification_method === 'card_or_pin' }, 'по карте или пин коду'),
         ])
       ]),
+
+      // Controller
+      this.createControllerSelect(),
 
       m('h6.card-title.mt-3', 'Устройства:'),
 

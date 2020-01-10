@@ -22,7 +22,7 @@ class AbstractAccessPoint {
         placeholder: 'Введите минимальный уровень привилегий',
         oninput: event => {
           const priv = parseInt(event.target.value, 10)
-          if (isNaN(priv) || priv < 0) {
+          if (Number.isNaN(priv) || priv < 0) {
             this.point_.privilege = ''
             event.target.classList.add('is-invalid')
           } else {
@@ -36,6 +36,7 @@ class AbstractAccessPoint {
     this.status_ = new Status()
     this.selectedExtParam_ = ''
 
+    this.controllers_ = []
     this.controller_ = ''
   }
 
@@ -64,6 +65,7 @@ class AbstractAccessPoint {
     })
 
     // Setup controller
+    this.controllers_ = vnode.attrs.controllers || []
     this.controller_ = ''
     for (let dev of supportedDevices) {
       const id = this.point_[dev]
@@ -80,6 +82,7 @@ class AbstractAccessPoint {
   onupdate(vnode) {
     if (this.point_.uuid !== vnode.attrs.access_point.uuid) {
       this.oninit(vnode)
+      m.redraw()
     }
     this.zonesDir_ = vnode.attrs.zones_dir || []
     this.buildingsDir_ = vnode.attrs.buildings_dir || []
@@ -377,6 +380,19 @@ class AbstractAccessPoint {
             m('h5', `Точка прохода "${this.point_.name}"`)
         ),
         m('.col.text-right', this.createControlButtons()),
+      ])
+    ])
+  }
+
+  createControllerSelect() {
+    return m('.input-group', [
+      m('.input-group-prepend', m('span.input-group-text', 'Контроллер')),
+      m('select.custom-select', {
+        value: this.controller_,
+        onchange: m.withAttr('value', value => this.controller_ = value)
+      }, [
+        m('option', { value: '', selected: !this.controller_ }),
+        this.controllers_.map(ctl => m('option', { key: ctl, value: ctl, selected: this.controller_ === ctl }, ctl))
       ])
     ])
   }

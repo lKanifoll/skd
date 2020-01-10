@@ -4,6 +4,10 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import ApExtParams from '../../models/access-point/access-points-ext-params'
 import DeviceModel from '../../models/device'
 import Status from '../status'
+import AuthService from '../../services/auth'
+import Util from '../../util'
+
+const PAGE_SIZE = 11
 
 function sortNumber(a, b) {
   a = parseInt(a, 10)
@@ -30,6 +34,7 @@ export default class AccessPointList {
     this.filter_ = ''
     this.filteredPoints_ = []
     this.newPoint_ = AccessPointsFactory.createNew()
+    this.page_ = 0
 
     this.status_ = new Status()
     this.tableView_ = true
@@ -89,6 +94,24 @@ export default class AccessPointList {
   oninit() {
     const tv = sessionStorage.getItem('access_point_list_table_view')
     if (tv) { this.tableView_ = tv === 'true' }
+
+    // Load vpn members
+    m.request({
+      method: 'GET',
+      url: '/api/v1/vpn/members',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+    .then(res => {
+      this.controllers_ = res.vpn_members.map(item => item.serial)
+      this.controllers_.sort()
+      m.redraw()
+    })
+    .catch(err => {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/access_points' }) }
+      this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
+      m.redraw()
+    })
   }
 
   updateZonesAndBuildingsDirs() {
@@ -96,7 +119,7 @@ export default class AccessPointList {
     this.buildingsDir_ = []
     this.points_.forEach(point => {
       point.tags.forEach(tag => {
-        const [zone, floor, building] = tag.split(':')
+        const [zone, _floor, building] = tag.split(':')
         if (zone && !this.zonesDir_.find(item => item === zone)) { this.zonesDir_.push(zone) }
         if (building && !this.buildingsDir_.find(item => item === building)) { this.buildingsDir_.push(building) }
       })
@@ -222,6 +245,7 @@ export default class AccessPointList {
                   zones_dir: this.zonesDir_,
                   buildings_dir: this.buildingsDir_,
                   ext_params: this.apExtParams_,
+                  controllers: this.controllers_,
                   on_save_callback: () => { this.onAccessPointSaved() },
                   on_delete_callback: point => { this.onAccessPointDelete(point) },
                 }))
@@ -273,7 +297,8 @@ export default class AccessPointList {
                 locks: this.locks_,
                 zones_dir: this.zonesDir_,
                 buildings_dir: this.buildingsDir_,
-                ext_params: this.apExtParams_
+                ext_params: this.apExtParams_,
+                controllers: this.controllers_
               })) :
               m('th.text-center', { colspan: 9 }, 'Создать новую')
           ])
@@ -283,33 +308,56 @@ export default class AccessPointList {
   }
 
   createPointsCards() {
+    const pages = []
+    for (let i = 0; i < Math.ceil(this.filteredPoints_.length/PAGE_SIZE); ++i) {
+      pages.push(i)
+    }
+
     return [
-      this.filteredPoints_.map(point => {
-        return m('.mb-4.col-lg-6', { key: point.uuid }, [
-          m(point.VIEW_CLASS, {
-            access_point: point,
-            readers: this.readers_,
-            inputs: this.inputs_,
-            locks: this.locks_,
-            zones_dir: this.zonesDir_,
-            buildings_dir: this.buildingsDir_,
-            ext_params: this.apExtParams_,
-            on_delete_callback: point => { this.onAccessPointDelete(point) },
-            on_save_callback: () => { this.onAccessPointSaved() }
-          })
-        ])
-      }),
-      m('.mb-4.col-lg-6', m(this.newPoint_.VIEW_CLASS, {
-        on_type_changed: type => { this.newPoint_ = AccessPointsFactory.createNew(type) },
-        on_created_cb: () => { this.onAccessPointCreated() },
-        access_point: this.newPoint_,
-        readers: this.readers_,
-        inputs: this.inputs_,
-        locks: this.locks_,
-        zones_dir: this.zonesDir_,
-        buildings_dir: this.buildingsDir_,
-        ext_params: this.apExtParams_
-      }))
+      m('.row', [
+        this.filteredPoints_.map((point, idx) => {
+          if (idx < this.page_*PAGE_SIZE || idx >= (this.page_ + 1)*PAGE_SIZE) { return null }
+          return m('.mb-4.col-lg-6', { key: point.uuid }, [
+            m(point.VIEW_CLASS, {
+              access_point: point,
+              readers: this.readers_,
+              inputs: this.inputs_,
+              locks: this.locks_,
+              zones_dir: this.zonesDir_,
+              buildings_dir: this.buildingsDir_,
+              ext_params: this.apExtParams_,
+              controllers: this.controllers_,
+              on_delete_callback: point => { this.onAccessPointDelete(point) },
+              on_save_callback: () => { this.onAccessPointSaved() }
+            })
+          ])
+        }),
+        m('.mb-4.col-lg-6', m(this.newPoint_.VIEW_CLASS, {
+          on_type_changed: type => { this.newPoint_ = AccessPointsFactory.createNew(type) },
+          on_created_cb: () => { this.onAccessPointCreated() },
+          access_point: this.newPoint_,
+          readers: this.readers_,
+          inputs: this.inputs_,
+          locks: this.locks_,
+          zones_dir: this.zonesDir_,
+          buildings_dir: this.buildingsDir_,
+          ext_params: this.apExtParams_,
+          controllers: this.controllers_
+        })),
+      ]),
+
+      // Pagination
+      m('nav.flex-grow-1', m('ul.pagination.justify-content-center', [
+        m('li.page-item', { class: this.page_ <= 0 ? 'disabled' : '' }, m('a.page-link', { href: '#', onclick: e => {
+          e.preventDefault(); if (this.page_ > 0) { --this.page_; this.drawPoints() }
+        } }, m('i.fa.fa-angle-left'))),
+        pages.map(page => m('li.page-item', { class: this.page_ == page ? 'active' : '' }, m('a.page-link', { href: '#', onclick: e => {
+          e.preventDefault(); this.page_ = page; this.drawPoints()
+        } }, page + 1))),
+        m('li.page-item', { class: this.page_ >= pages.length - 1 ? 'disabled' : '' }, m('a.page-link', { href: '#', onclick: e => {
+          e.preventDefault(); if (this.page_ < pages.length - 1) { ++this.page_; this.drawPoints() }
+        } }, m('i.fa.fa-angle-right'))),
+      ]))
     ]
   }
 
