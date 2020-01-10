@@ -349,13 +349,14 @@ class AbstractAccessPoint {
       return m('button.btn.btn-outline-success', { type: 'submit', onmousedown: event => event.stopPropagation() }, m('i.fa.fa-plus'))
     } else {
       return [
+        m('button.btn.btn-outline-primary.mr-1', { type: 'button', onmousedown: event => event.stopPropagation(), onclick: this.onClone.bind(this) }, m('i.far.fa-clone')),
         m('button.btn.btn-outline-dark.mr-1', { type: 'submit', id: 'ap_save_btn_' + this.point_.uuid, onmousedown: event => event.stopPropagation() }, m('i.far.fa-save')),
         m('button.btn.btn-outline-danger', {
           type: 'button',
           'data-toggle': 'modal',
           'data-target': `#delete_${this.point_.uuid}`,
           onclick: () => {
-            m.mount(document.getElementById('confirm_delete_dialog'), {
+            m.mount(document.getElementById(`${this.point_.uuid}_confirm_delete_dialog`), {
               view: () => {
                 return m(ConfirmDialog, {
                   id: `delete_${this.point_.uuid}`,
@@ -512,7 +513,8 @@ class AbstractAccessPoint {
         this.createInputs(),
         this.createExtParamsInputs()
       ]), // card-body
-      m('#confirm_delete_dialog')
+      m(`#${this.point_.uuid}_confirm_delete_dialog`),
+      m(`#${this.point_.uuid}_clone_dialog_container`)
     ]) // card
   }
 }

@@ -35,6 +35,10 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
     return ok
   }
 
+  onClone() {
+    
+  }
+
   createInputs() {
     return m('div', [
       this.createTypeInput(),

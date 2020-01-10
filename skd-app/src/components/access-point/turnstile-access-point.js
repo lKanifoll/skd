@@ -51,6 +51,10 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     return ok
   }
 
+  onClone() {
+    
+  }
+
   createTerra(side) {
     return m('.input-group.mb-1', [
       m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
