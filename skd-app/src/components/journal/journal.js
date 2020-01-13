@@ -46,6 +46,7 @@ export default class Journal {
     this.AccessPointsList_ = []
     this.staff_ = []
 
+    this.showSubFilter_ = false
     this.filter = ''
     this.eventFilter = ''
     this.accessPointFilter = ''
@@ -345,6 +346,10 @@ export default class Journal {
   }
 
   createFilter(prop) {
+    if (prop.filterName == 'eventFilter') {
+      console.log(prop.optionsList)
+    }
+
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', prop.label)),
       m('select.custom-select', {
@@ -354,7 +359,11 @@ export default class Journal {
         prop.optionsList.map((option) => {
           return m('option',
             {
-              'value': option[prop.optValue]
+              class : prop.filterName == 'eventFilter' ? 
+                        option.type == 'REQUEST' ? 'text-warning' :
+                          option.type == 'ALLOWED' ? 'text-success' :
+                            option.type == 'FORBIDDEN' ? 'text-danger' : '' : '',
+              value: option[prop.optValue]
             },
             [
               option[prop.optTitle]
@@ -420,7 +429,7 @@ export default class Journal {
         m('form.w-100', { onsubmit: event => { event.preventDefault(); this.onStartSearch() } }, [
           m('.row', [
             m('.col-md-8', [ // 1-st col
-              m('.form-row.align-items-center.mb-3', [ // 1-st row
+              m('.form-row.align-items-center', [ // 1-st row
                 m('.col-3', [
                   // Auto update
                   m('.custom-control.custom-switch', [
@@ -548,17 +557,19 @@ export default class Journal {
               // end 1-st row
 
               // 2-st row
-              m('.form-row', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-                m('.col-md', 
-                  this.createFilter({label : 'Событие', filterName : 'eventFilter', defaultText : 'все события', optionsList : this.eventTypeList_, optValue : 'reason', optTitle : 'description'})
-                ),
-                m('.col-md',
-                  this.createFilter({label : 'Точка прохода', filterName : 'accessPointFilter', defaultText : 'все точки прохода', optionsList : this.AccessPointsList_, optValue : 'uuid', optTitle : 'name'})
-                ),
-                m('.col-md',
-                  this.createDropdownFilter({label : 'Персонал'}),
-                ),
-              ]),
+              m('#subFilterRow.collapse', 
+                m('.form-row.mt-3', { style: this.autoUpdate_ ? 'display: none' : '' }, [
+                  m('.col-md', 
+                    this.createFilter({label : 'Событие', filterName : 'eventFilter', defaultText : 'все события', optionsList : this.eventTypeList_, optValue : 'reason', optTitle : 'description'})
+                  ),
+                  m('.col-md',
+                    this.createFilter({label : 'Точка прохода', filterName : 'accessPointFilter', defaultText : 'все точки прохода', optionsList : this.AccessPointsList_, optValue : 'uuid', optTitle : 'name'})
+                  ),
+                  m('.col-md',
+                    this.createDropdownFilter({label : 'Персонал'}),
+                  ),
+                ])
+              )
               // end 2-st row
             ]),
             // end 1-st col
@@ -566,6 +577,15 @@ export default class Journal {
             // 2-nd col
             // Control buttons
             m('.col-md', { style: this.autoUpdate_ ? 'display: none' : '' }, [
+              m('button#subfilter_btn.btn.btn-outline-secondary.mr-3', {
+                'type': 'button',
+                'data-toggle': 'collapse',
+                'data-target': '#subFilterRow',
+                'aria-expanded': 'false',
+                'aria-controls': 'subFilterRow',
+
+                onclick : () => this.showSubFilter_ = !this.showSubFilter_
+              }, this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down')),
               m('button#search_btn.btn.btn-outline-success', {
                 type: 'submit',
                 disabled: this.buttonsDisabled_ || this.searchDisabled_,
