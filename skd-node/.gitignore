@@ -4,3 +4,4 @@ log
 firmware.update
 osdp*.update
 images/*
+public/*

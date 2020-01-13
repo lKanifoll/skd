@@ -51,6 +51,10 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     return ok
   }
 
+  onClone() {
+    
+  }
+
   createTerra(side) {
     return m('.input-group.mb-1', [
       m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
@@ -66,7 +70,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       }),
       m('.input-group-prepend', m('span.input-group-text', 'Этаж')),
       m('input.form-control', {
-        id: `${this.point_.uuid}_floor_a_input`,
+        id: `${this.point_.uuid}_${side}_floor_input`,
         type: 'text',
         value: this[side + '_floor_'],
         oninput: event => {
@@ -279,6 +283,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     return m('div', [
       this.createTypeInput(),
       this.createTextFieldsInputs(),
+      m('.mt-1', this.createControllerSelect()),
 
       m('h6.card-title.mt-3', 'Сторона А'),
 

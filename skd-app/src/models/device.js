@@ -67,6 +67,26 @@ class DeviceModel {
   }
 
   /**
+   * Find device on controller by address
+   * @param  {string} controller - controller serial
+   * @param  {string} address    - device address
+   * @return {Promise<DeviceModel>}            found device model
+   */
+  static findByAddr(controller, address) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/devices/find',
+        data: { controller, device_address: address},
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(data => resolve(new DeviceModel(data)))
+        .catch(err => reject(err))
+    })
+  }
+
+  /**
    * Create new device model from device parameters
    * @param {DeviceModel.DeviceParameters} data - device parameters
    */
@@ -132,6 +152,10 @@ class DeviceModel {
   set baudrate(value) { this.data_.baudrate = value }
   /** @type {boolean} */
   set modified(value) { this.modifyed_ = !!value }
+
+  hasSubdevice(address) {
+    return this.subdevices_.find(sub => sub.address === address) !== undefined
+  }
 
   /**
    * Save device from device search results in system

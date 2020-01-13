@@ -221,7 +221,7 @@ async function startServer() {
     log.info(`Successfully initialized API routes`)
 
     // Error handling
-    app.use((err, _req, res) => {
+    app.use((err, _req, res, next) => {
       err.status = err.status || 500
       log.error(`Error with status ${err.status}: ${err.message}`)
       res.status(err.status).json({ success: false, message: err.message })

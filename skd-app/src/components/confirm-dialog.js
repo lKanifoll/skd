@@ -3,11 +3,25 @@ import m from 'mithril'
 import jquery from 'jquery'
 
 export default class ConfirmDialog {
-  constructor(vnode) {
+  constructor() {
+    this.question_ = ''
+    this.callback_ = (() => {})
+    this.id_ = ''
+    this.bHide_ = false
+  }
+
+  oninit(vnode) {
     this.question_ = vnode.attrs.question
-    this.callback_ = vnode.attrs.on_confirm_cb
+    this.callback_ = vnode.attrs.on_confirm_cb || (() => {})
     this.id_ = vnode.attrs.id
     this.bHide_ = false
+  }
+
+  onupdate(vnode) {
+    if (this.id_ !== vnode.attrs.id || this.question_ !== vnode.attrs.question) {
+      this.oninit(vnode)
+      m.redraw()
+    }
   }
 
   oncreate() {
