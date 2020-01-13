@@ -149,7 +149,7 @@ export default class AccessProfileList {
             ])
           }
 
-          let aaa = this.countSchedules_(profile.access_points);
+          let anyName_variable = this.countSchedules_(profile.access_points);
 
           return m('tr', {
               onclick: event => {
@@ -160,7 +160,7 @@ export default class AccessProfileList {
               m('td', [idx + 1]),
               m('td', [profile.name]),
               m('td', [profile.access_points.length]),
-              m('td', [aaa.name + (function() {return (profile.access_points.length - aaa.count > 0) ? ' ...' : ''})()]),
+              m('td', [anyName_variable.name + (function() {return (profile.access_points.length - anyName_variable.count > 0) ? ' ...' : ''})()]),
             ])
         }),
         m('tr', {
