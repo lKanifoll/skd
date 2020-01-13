@@ -35,18 +35,20 @@ export default class Journal {
     this.eventsType_ = AccessEventModel.TYPE
 
     this.events_ = []
+    this.resultEventsFilter_ = []
     this.status_ = new Status()
     this.from_ = DateTime.local().startOf('day')
     this.to_ = DateTime.local().endOf('day')
     this.searchCursor_ = ''
     this.searchCount_ = 0
-    this.staffSearch_ = ''
 
     this.eventTypeList_ = []
+    this.AccessPointsList_ = []
     this.staff_ = []
 
     this.filter = ''
     this.eventFilter = ''
+    this.accessPointFilter = ''
     this.staffFilter = ''
 
     this.selectedRow_ = null
@@ -81,13 +83,16 @@ export default class Journal {
       this.events_ = ctx.Model.getCached()
       this.searchCount_ = ctx.Model.last_count
       this.searchCursor_ = ctx.Model.last_cursor
+
+      this.resultEventsFilter_ = this.events_
     }
 
     ctx.Model.loadTypeList().then(() => {
       this.eventTypeList_ = ctx.Model.type_list
     })
-
-
+    ctx.Model.loadAccessPointsList().then(() => {
+      this.AccessPointsList_ = ctx.Model.accessPoints_list
+    })
   }
 
   oncreate() {
@@ -182,10 +187,10 @@ export default class Journal {
       this.events_.push(this.eventsCtx_[keys[idx]].events[its[idx]])
       ++its[idx]
     }
+    this.resultEventsFilter_ = this.events_
   }
 
   async onStafftSearch() {
-    console.log('start staff search')
     const [surname, name] = this.staffFilter.trim().split(' ')
     const search = {
       surname: surname,
@@ -195,8 +200,6 @@ export default class Journal {
     try {
       const res = await StaffModel.search(search)
       this.staff_ = res.staff.slice(0).map(staff => {return staff.surname + ' ' + staff.name + ' ' + staff.second_name})
-
-      // console.log(this.staff_)
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
       this.status_.error = `Ошибка поиска: ${err.message}`
@@ -245,6 +248,7 @@ export default class Journal {
       this.buttonsDisabled_ = false
       this.status_.clear()
       this.events_ = this.eventsCtx_[this.eventsType_].events
+      this.resultEventsFilter_ = this.events_
     }
   }
 
@@ -286,7 +290,6 @@ export default class Journal {
   }
 
   async searchForEvents() {
-    console.log('start search');
 
     this.searchDisabled_ = true
 
@@ -299,12 +302,15 @@ export default class Journal {
       ctx.events = ctx.Model.getCached()
       this.searchCursor_ = res.cursor
       this.events_ = ctx.events
+      this.resultEventsFilter_ = ctx.events
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
       this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
     }
     m.render(element, m('i.fa.fa-search'))
     this.searchDisabled_ = false
+
+    this.applySubFilter()
     m.redraw()
   }
 
@@ -320,9 +326,6 @@ export default class Journal {
     this.events_ = ctx.events
   }
 
-// onStafftSearch() - возвращает список персонала
-// осталось подсунуть его в createDropdownFilter()
-
   createDropdownFilter(prop) {
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', prop.label)),
@@ -333,6 +336,7 @@ export default class Journal {
           this.staffFilter = value
           if(!!this.staffFilter) {
             this.onStafftSearch()
+            this.applySubFilter()
           }
         },
           accept_new_values: true
@@ -344,30 +348,46 @@ export default class Journal {
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', prop.label)),
       m('select.custom-select', {
-        onchange: m.withAttr('value', value => {this.eventFilter = value})
+        onchange: m.withAttr('value', value => {this[prop.filterName] = value; this.applySubFilter()})
       }, [
-        m('option', {value: ''}, ['все события']),
-        prop.eventTypeList_.map((eventType) => {
-          // console.log(eventType)
+        m('option', {value: ''}, [prop.defaultText]),
+        prop.optionsList.map((option) => {
           return m('option',
             {
-              value: eventType.reason,
+              'value': option[prop.optValue]
             },
-            [eventType.description])
+            [
+              option[prop.optTitle]
+            ])
         })
       ])
     ])
   }
 
-  createEventsTable() {
+  applySubFilter() {
+    let tempEvents = []
+    this.events_.map(event => {
+      if ((!this.eventFilter || this.eventFilter == event.reason) && (!this.accessPointFilter || this.accessPointFilter == event.access_point_uuid) && (!this.staffFilter || this.staffFilter == event.user_name)) {
+        tempEvents.push(event)
+      }
+    })
+
+    this.resultEventsFilter_ = tempEvents
+
+    if (!this.searchDisabled_ && this.searchCursor_ && tempEvents.length < 50) {
+      this.resultEventsFilter_ = tempEvents
+      this.searchForEvents()
+    }
+  }
+
+  createEventsTable() {    
     return m('table.table.table-sm.table-hover', { events_table: true, style: 'cursor: pointer;' }, [
       m('thead', { onclick: () => this.selectedRow_ = null }, m('tr', [
         headers.map(header => m('th.bg-white', { key: `header_${header}`, style: 'position: sticky; top: 0;' }, header))
       ])), // thead
       m('tbody', [
-        this.events_.map((event, idx) => {
-          // console.log(event)
-          if ((!this.eventFilter || this.eventFilter == event.reason) && (!this.staffFilter || this.staffFilter == event.user_name)) {
+        this.resultEventsFilter_.map((event, idx) => {
+          if (true) {
             if (this.selectedRow_ === idx) {
               return m('tr', {
                 class: event.row_class,
@@ -397,7 +417,6 @@ export default class Journal {
 
       // Journal controls
       m('.navbar.bg-light.mb-4.align-middle', [
-        // m('form.form-inline.flex-grow-1', { onsubmit: event => { event.preventDefault(); this.onStartSearch() } }, [
         m('form.w-100', { onsubmit: event => { event.preventDefault(); this.onStartSearch() } }, [
           m('.row', [
             m('.col-md-8', [ // 1-st col
@@ -529,29 +548,16 @@ export default class Journal {
               // end 1-st row
 
               // 2-st row
-              m('.form-row', [
+              m('.form-row', { style: this.autoUpdate_ ? 'display: none' : '' }, [
                 m('.col-md', 
-                  this.createFilter({label : 'Событие', eventTypeList_ : this.eventTypeList_})
+                  this.createFilter({label : 'Событие', filterName : 'eventFilter', defaultText : 'все события', optionsList : this.eventTypeList_, optValue : 'reason', optTitle : 'description'})
                 ),
                 m('.col-md',
-                  this.createFilter({label : 'Точка прохода', eventTypeList_ : this.eventTypeList_})
+                  this.createFilter({label : 'Точка прохода', filterName : 'accessPointFilter', defaultText : 'все точки прохода', optionsList : this.AccessPointsList_, optValue : 'uuid', optTitle : 'name'})
                 ),
                 m('.col-md',
                   this.createDropdownFilter({label : 'Персонал'}),
                 ),
-                // m('.col-md', m('.row', [
-                //   m('label.col-sm-auto.col-form-label',['Персонал']),
-                //   m('.col-sm', 
-                //     m('input.form-control#fio_search_input', {
-                //       type: 'text',
-                //       value: this.staffFilter,
-                //       oninput: m.withAttr('value', value => {
-                //         this.staffFilter = value
-                //         this.onStafftSearch()
-                //       })
-                //     })
-                //   )
-                // ])),
               ]),
               // end 2-st row
             ]),
