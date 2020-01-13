@@ -6,6 +6,11 @@ import DeviceModel from '../../models/device'
 import Status from '../status'
 import AuthService from '../../services/auth'
 import Util from '../../util'
+import AbstractAccessPoint from './abstract-access-point'
+import SingleAccessPoint from './single-access-point'
+import DoubleAccessPoint from './double-access-point'
+import TurnstileAccessPoint from './turnstile-access-point'
+import TurnstileWithCardBoxAccessPoint from './turnstile-with-card-box-access-point'
 
 const PAGE_SIZE = 11
 
@@ -15,6 +20,16 @@ function sortNumber(a, b) {
   if (a < b) { return -1 }
   if (a > b) { return 1 }
   if (a === b) { return 0 }
+}
+
+function getViewClass(point) {
+  switch (point.type) {
+    case 'single': return SingleAccessPoint
+    case 'double': return DoubleAccessPoint
+    case 'turnstile': return TurnstileAccessPoint
+    case 'turnstile_with_card_box': return TurnstileWithCardBoxAccessPoint
+    default: return AbstractAccessPoint
+  }
 }
 
 export default class AccessPointList {
@@ -237,7 +252,7 @@ export default class AccessPointList {
                 m(`td#selected_card_${point.uuid}`, {
                   colspan: 9,
                   oncreate: () => { document.getElementById(`selected_card_${point.uuid}`).scrollIntoView({ behavior: 'smooth', block: 'start' }) }
-                }, m(point.VIEW_CLASS, {
+                }, m(getViewClass(point), {
                   access_point: point,
                   readers: this.readers_,
                   inputs: this.inputs_,
@@ -246,6 +261,7 @@ export default class AccessPointList {
                   buildings_dir: this.buildingsDir_,
                   ext_params: this.apExtParams_,
                   controllers: this.controllers_,
+                  on_clone_callback: point => { this.newPoint_ = point; this.selectedPoint_ = point.uuid; m.redraw() },
                   on_save_callback: () => { this.onAccessPointSaved() },
                   on_delete_callback: point => { this.onAccessPointDelete(point) },
                 }))
@@ -288,7 +304,7 @@ export default class AccessPointList {
               m('td#new_point_card', {
                 colspan: 9,
                 oncreate: () => { document.getElementById('new_point_card').scrollIntoView({ behavior: 'smooth', block: 'start' }) },
-              }, m(this.newPoint_.VIEW_CLASS, {
+              }, m(getViewClass(this.newPoint_), {
                 on_type_changed: type => { this.newPoint_ = AccessPointsFactory.createNew(type); this.selectedPoint_ = this.newPoint_.uuid },
                 on_created_cb: () => { this.onAccessPointCreated(); m.redraw() },
                 access_point: this.newPoint_,
@@ -318,7 +334,7 @@ export default class AccessPointList {
         this.filteredPoints_.map((point, idx) => {
           if (idx < this.page_*PAGE_SIZE || idx >= (this.page_ + 1)*PAGE_SIZE) { return null }
           return m('.mb-4.col-lg-6', { key: point.uuid }, [
-            m(point.VIEW_CLASS, {
+            m(getViewClass(point), {
               access_point: point,
               readers: this.readers_,
               inputs: this.inputs_,
@@ -332,7 +348,7 @@ export default class AccessPointList {
             })
           ])
         }),
-        m('.mb-4.col-lg-6', m(this.newPoint_.VIEW_CLASS, {
+        m('.mb-4.col-lg-6', m(getViewClass(this.newPoint_), {
           on_type_changed: type => { this.newPoint_ = AccessPointsFactory.createNew(type) },
           on_created_cb: () => { this.onAccessPointCreated() },
           access_point: this.newPoint_,

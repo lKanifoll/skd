@@ -90,6 +90,18 @@ describe('devices', () => {
     })
   })
 
+  it('should find divice by address on controller on /api/v1/devices/find GET', done => {
+    chai.request(server).get('/api/v1/devices/find').query({ controller: config.serial, device_address: testDevice.address }).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.deep.equal(testDevice)
+      done()
+    })
+  })
+
   it('should modify device on /api/v1/devices/<UUID> PUT', done => {
     chai.request(server).put(`/api/v1/devices/${testDevice.uuid}`).send(update).end((err, res) => {
       should.not.exist(err)

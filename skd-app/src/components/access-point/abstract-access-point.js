@@ -45,7 +45,8 @@ class AbstractAccessPoint {
     this.point_ = vnode.attrs.access_point
     this.onCreated_ = vnode.attrs.on_created_cb
     this.onDeleted_ = vnode.attrs.on_delete_callback || (() => {})
-    this.onSave_ = vnode.attrs.on_save_callback
+    this.onSave_ = vnode.attrs.on_save_callback || (() => {})
+    this.onClone_ = vnode.attrs.on_clone_callback || (() => {})
     this.zonesDir_ = vnode.attrs.zones_dir || []
     this.buildingsDir_ = vnode.attrs.buildings_dir || []
 

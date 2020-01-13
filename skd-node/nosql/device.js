@@ -179,6 +179,25 @@ class DeviceModel {
   }
 
   /**
+   * Find device on controller by address
+   * @param  {string}  controller - controller to search for device
+   * @param  {string}  address    - device address
+   * @return {Promise<DeviceModel>}            - promise with found device or null
+   */
+  static async findByAddr(controller, address) {
+    const uuid = await new Promise((resolve, reject) => {
+      db.get(`device_search:${controller}:${address}`, (err, res) => {
+        if (err) { return reject(new Error(`Error searching for device id db: ${err}`)) }
+        resolve(res || null)
+      })
+    })
+
+    if (!uuid) { return null }
+
+    return this.findById(uuid)
+  }
+
+  /**
    * Create default (on-board) device with address /0
    * @return {Promise} empty pormise
    */
