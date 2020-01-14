@@ -2,7 +2,6 @@
 import m from 'mithril'
 import AbstractAccessPoint from './abstract-access-point'
 import DropdownInput from '../dropdown-input'
-import jquery from 'jquery'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import DeviceModel from '../../models/device'
 
@@ -38,60 +37,14 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
     return ok
   }
 
-  onClone() {
-    const element = document.getElementById(`${this.point_.uuid}_clone_dialog_container`)
-    const controllers = this.controllers_.filter(ctl => ctl !== this.controller_)
-    let name = `Сделана на основе "${this.point_.name}"`
-    let controller = controllers.length ? controllers[0] : ''
-
-    m.mount(element, { oncreate: () => jquery(`#${this.point_.uuid}_clone_dialog`).modal('show'), view: () => {
-      return m('.modal', { tabindex: '-1', role: 'dialog', id: `${this.point_.uuid}_clone_dialog` }, [
-        m('.modal-dialog', { role: 'document' }, [
-          m('.modal-content', [
-            m('.modal-header', [
-              m('h5.modal-title', `Сделать новую точку на основе "${this.point_.name}"`),
-              m('button.close', { 'data-dismiss': 'modal' }, m('span', { 'aria-hidden': 'true' }, m('i.fas.fa-times')))
-            ]),
-            m('.modal-body', [
-
-              // Set name to new point
-              m('.input-group.mb-1', [
-                m('.input-group-prepend', m('span.input-group-text', 'Имя')),
-                m('input.form-control', {
-                  type: 'text',
-                  value: name,
-                  oninput: m.withAttr('value', value => name = value)
-                })
-              ]),
-
-              // Select controller to get devices from
-              m('.input-group', [
-                m('.input-group-prepend', m('span.input-group-text', 'Контроллер')),
-                m('select.custom-select', {
-                  value: controller,
-                  onchange: m.withAttr('value', value => controller = value)
-                }, controllers.map(ctl => m('option', { key: ctl, value: ctl, selected: ctl === controller }, ctl)))
-              ]),
-            ]), //body
-            m('.modal-footer', [
-              m('button.btn.btn-outline-secondary', { type: 'button', 'data-dismiss': 'modal' }, 'Отмена'),
-              m('button.btn.btn-outline-primary', { type: 'button', onclick: this.cloneAccessPoint.bind(this, name, controller) }, 'Создать')
-            ])
-          ]) // content
-        ]) // dialog
-      ])
-    } })
-  }
-
-  async cloneAccessPoint(name, controller) {
-    jquery(`#${this.point_.uuid}_clone_dialog`).modal('hide')
+  async cloneModel(name, controller) {
     const point = AccessPointsFactory.createNew(this.point_.type)
     point.name = name
     point.terra = this.point_.terra
     point.privilege = this.point_.privilege
     point.identification_method = this.point_.identification_method
 
-    const devs = ['reader', 'button', 'lock', 'open_sensor']
+    const devs = ['reader', 'button', 'lock', 'open_sensor', 'remote_button']
     let mainDev = ''
     for (let dev of devs) {
       const sub = this.point_[dev]
@@ -106,6 +59,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
         const device = await DeviceModel.load(mainDev)
         if (device.model_name.toLocaleLowerCase().indexOf('str20-ip') !== -1) {
           let num = Number.parseInt(device.address.charAt(device.address.length - 1), 10)
+          if (controller === this.controller_) { ++num }
           const addr = device.address.substr(0, device.address.length - 1) + num.toString()
           const next = await DeviceModel.findByAddr(controller, addr)
           if (next) {
