@@ -10,7 +10,7 @@ get:
     - in: queue
       name: device_address
       type: string
-      require: true
+      required: true
   responses:
     200:
       description: Successfully found specified device

@@ -52,9 +52,9 @@ class AbstractAccessPoint {
 
     const checkDevice = dev => dev.access_point === '' || dev.access_point === this.point_.uuid
 
-    this.readers_ = vnode.attrs.readers.filter(checkDevice)
-    this.inputs_ = vnode.attrs.inputs.filter(checkDevice)
-    this.locks_ = vnode.attrs.locks.filter(checkDevice)
+    this.readers_ = (vnode.attrs.readers || []).filter(checkDevice)
+    this.inputs_ = (vnode.attrs.inputs || []).filter(checkDevice)
+    this.locks_ = (vnode.attrs.locks || []).filter(checkDevice)
 
     this.extParams_ = vnode.attrs.ext_params
     this.usedExtParams_ = this.point_.getUsedExtParams(this.extParams_)
@@ -207,7 +207,7 @@ class AbstractAccessPoint {
           m('.modal-content', [
             m('.modal-header', [
               m('h5.modal-title', `Сделать новую точку на основе "${this.point_.name}"`),
-              m('button.close', { 'data-dismiss': 'modal' }, m('span', { 'aria-hidden': 'true' }, m('i.fas.fa-times')))
+              m('button.close', { type: 'button', 'data-dismiss': 'modal' }, m('span', { 'aria-hidden': 'true' }, m('i.fas.fa-times')))
             ]),
             m('.modal-body', [
 
@@ -561,7 +561,7 @@ class AbstractAccessPoint {
       m('.card-body', [
         m(`#${this.point_.uuid}_status_container`),
         this.createInputs(),
-        this.createExtParamsInputs()
+        this.extParams_.empty ? null : this.createExtParamsInputs()
       ]), // card-body
       m(`#${this.point_.uuid}_confirm_delete_dialog`),
       m(`#${this.point_.uuid}_clone_dialog_container`)

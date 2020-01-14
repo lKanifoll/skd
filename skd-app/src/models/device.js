@@ -116,6 +116,8 @@ class DeviceModel {
 
       delete this.data_.subdevices
     }
+
+    this.isStr20_ = this.data_.model_name ? this.data_.model_name.toLocaleLowerCase().indexOf('str20-ip') !== -1 : false
   }
 
   /** @type {string} */
@@ -144,6 +146,8 @@ class DeviceModel {
   get has_link() { return this.has_link_ }
   /** @type {boolean} */
   get has_error() { return this.has_error_ }
+  /** @type {boolean} */
+  get is_str20() { return this.isStr20_ }
 
 
   /** @type {string} */
