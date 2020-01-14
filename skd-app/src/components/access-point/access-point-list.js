@@ -343,6 +343,12 @@ export default class AccessPointList {
               buildings_dir: this.buildingsDir_,
               ext_params: this.apExtParams_,
               controllers: this.controllers_,
+              on_clone_callback: point => {
+                const uuid = this.newPoint_.uuid
+                this.newPoint_ = point
+                this.selectedPoint_ = point.uuid
+                document.getElementById(`${uuid}_card`).scrollIntoView({ behavior: 'smooth', block: 'start' })
+              },
               on_delete_callback: point => { this.onAccessPointDelete(point) },
               on_save_callback: () => { this.onAccessPointSaved() }
             })
@@ -381,9 +387,7 @@ export default class AccessPointList {
     const element = document.getElementById('points_list')
     if (!element) { return }
     m.mount(element, {
-      view: () => {
-        return this.tableView_ ? this.createPointsTable() : this.createPointsCards()
-      }
+      view: () => this.tableView_ ? this.createPointsTable() : this.createPointsCards()
     })
   }
 
