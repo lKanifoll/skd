@@ -48,8 +48,6 @@ export default class Journal {
     this.eventTypeList_ = []
     this.AccessPointsList_ = []
     this.staff_ = []
-    this.cashEventTypeList_ = []
-    this.cashAccessPointsList_ = []
 
     this.showSubFilter_ = false
     this.filter = ''
@@ -381,7 +379,8 @@ export default class Journal {
               class : prop.filterName == 'eventFilter' ? 
                         option.type == 'REQUEST' ? 'text-primary' :
                           option.type == 'ALLOWED' ? 'text-success' :
-                            option.type == 'FORBIDDEN' ? 'text-danger' : '' : ''
+                            option.type == 'FORBIDDEN' ? 'text-danger' : '' : '',
+              value: option[prop.optValue]
             },
             [
               option[prop.optTitle]
