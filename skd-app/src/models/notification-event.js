@@ -16,7 +16,7 @@ class NotificationEventModel extends EventModel {
 
   /** @type {string} */
   static get TYPE() { return 'notification' }
-  static get TYPE_FILTER_PROP() { return 'type' }
+  static get TYPE_FILTER_PROP() { return 'notification_type' }
 
   /**
    * Create new NotificationEventModel instance
@@ -43,6 +43,8 @@ class NotificationEventModel extends EventModel {
   get controller() { return this.data_.controller }
   /** @type {string} */
   get reason() { return this.data_.reason || '' }
+  /** @type {string} */
+  get notification_type() { return this.data_.type }
   /** @type {object} */
   get href() { return m('a', { href: '/skd/cluster', oncreate: m.route.link }, `Контроллер ${this.controller}`) }
   /** @type {string|object} */

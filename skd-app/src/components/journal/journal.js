@@ -363,13 +363,14 @@ export default class Journal {
   }
 
   createFilter(prop) {
+
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', prop.label)),
       m('select.custom-select', {
-        onchange: m.withAttr('value', value => {this[prop.filterName] = value; this.applySubFilter()})
+        onchange: event => {this[prop.filterName] = event.target.value; this.applySubFilter()},
       }, [
         m('option', {value: '', selected: this[prop.filterName] === ''}, [prop.defaultText]),
-        prop.optionsList.map((option) => {
+        prop.optionsList.map(option => {
           return m('option',
             {
               value: option[prop.optValue],
@@ -377,10 +378,7 @@ export default class Journal {
                         option.type == 'REQUEST' ? 'text-primary' :
                           option.type == 'ALLOWED' ? 'text-success' :
                             option.type == 'FORBIDDEN' ? 'text-danger' : '' : ''
-            },
-            [
-              option[prop.optTitle]
-            ])
+            }, option[prop.optTitle])
         })
       ])
     ])
@@ -573,7 +571,7 @@ export default class Journal {
               m('#subFilterRow.collapse',
                 m('.form-row.mt-3', { style: this.autoUpdate_ ? 'display: none' : '' }, [
                   m('.col-md',
-                    this.createFilter({label : 'Событие', filterName : 'eventFilter', defaultText : 'все события', optionsList : this.eventTypeList_, optValue : this.eventsCtx_[this.eventsType_].Model.TYPE_FILTER_PROP, optTitle : 'description'})
+                    this.createFilter({label : 'Событие', filterName : 'eventFilter', defaultText : 'все события', optionsList : this.eventTypeList_, optValue : this.eventsType_ === NotificationEventModel.TYPE ? 'type' : 'reason', optTitle : 'description'})
                   ),
                   m('.col-md', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createFilter({label : 'Точка прохода', filterName : 'accessPointFilter', defaultText : 'все точки прохода', optionsList : this.AccessPointsList_, optValue : 'uuid', optTitle : 'name'})
