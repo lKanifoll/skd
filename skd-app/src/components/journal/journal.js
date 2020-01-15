@@ -3,6 +3,7 @@ import m from 'mithril'
 import AuditEventModel from '../../models/audit-event'
 import AccessEventModel from '../../models/access-event'
 import NotificationEventModel from '../../models/notification-event'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import StaffModel from '../../models/staff'
 import DateTimePicker from '.././date-time/date-time-picker'
 import DropdownInput from '../dropdown-input'
@@ -32,6 +33,8 @@ export default class Journal {
       [AuditEventModel.TYPE]: { events: [], Model: AuditEventModel, on_event: message => this.onAuditorNotificationEvent(message, AuditEventModel) },
       [NotificationEventModel.TYPE]: { events: [], Model: NotificationEventModel, on_event: message => this.onAuditorNotificationEvent(message, NotificationEventModel) },
     }
+    this.accessPoint_ = { Model: AccessPointsFactory }
+
     this.eventsType_ = AccessEventModel.TYPE
 
     this.events_ = []
@@ -45,6 +48,8 @@ export default class Journal {
     this.eventTypeList_ = []
     this.AccessPointsList_ = []
     this.staff_ = []
+    this.cashEventTypeList_ = []
+    this.cashAccessPointsList_ = []
 
     this.showSubFilter_ = false
     this.filter = ''
@@ -88,12 +93,7 @@ export default class Journal {
       this.resultEventsFilter_ = this.events_
     }
 
-    ctx.Model.loadTypeList().then(() => {
-      this.eventTypeList_ = ctx.Model.type_list
-    })
-    ctx.Model.loadAccessPointsList().then(() => {
-      this.AccessPointsList_ = ctx.Model.accessPoints_list
-    })
+    this.initFilterList(ctx.Model)
   }
 
   oncreate() {
@@ -267,9 +267,11 @@ export default class Journal {
     })
     const ctx = this.eventsCtx_[this.eventsType_]
     this.events_ = ctx.events
+    this.resultEventsFilter_ = this.events_
     this.searchCount_ = ctx.Model.last_count
     this.searchCursor_ = ctx.Model.last_cursor
     sessionStorage.setItem('journal_event_type', this.eventsType_)
+    this.initFilterList(ctx.Model)
   }
 
   async onStartSearch() {
@@ -303,7 +305,7 @@ export default class Journal {
       ctx.events = ctx.Model.getCached()
       this.searchCursor_ = res.cursor
       this.events_ = ctx.events
-      this.resultEventsFilter_ = ctx.events
+      this.resultEventsFilter_ = this.events_
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
       this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
@@ -322,9 +324,30 @@ export default class Journal {
     this.searchCount_ = 0
 
     const ctx = this.eventsCtx_[this.eventsType_]
+    console.log(ctx.Model.getCached())
     ctx.Model.clearCache()
     ctx.events = ctx.Model.getCached()
     this.events_ = ctx.events
+  }
+
+  initFilterList(model) {
+    model.loadTypeList().then(() => {
+      this.eventTypeList_ = model.type_list
+    })
+    // this.AccessPointsList_ = []
+    // model.loadAccessPointsList().then(() => {
+    //   this.AccessPointsList_ = model.accessPoints_list
+    // })
+    this.accessPoint_.Model.loadAll().then(points => {
+      let arr = []
+      // this.AccessPointsList_ = accessPoint_.Model.accessPoints_list
+      points.map(point => arr.push(point))
+      this.AccessPointsList_ = arr
+    })
+    
+    this.eventFilter =''
+    this.accessPointFilter =''
+    this.staffFilter =''
   }
 
   createDropdownFilter(prop) {
@@ -346,24 +369,19 @@ export default class Journal {
   }
 
   createFilter(prop) {
-    if (prop.filterName == 'eventFilter') {
-      console.log(prop.optionsList)
-    }
-
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', prop.label)),
       m('select.custom-select', {
         onchange: m.withAttr('value', value => {this[prop.filterName] = value; this.applySubFilter()})
       }, [
-        m('option', {value: ''}, [prop.defaultText]),
+        m('option', {value: '', selected: this[prop.filterName] === ''}, [prop.defaultText]),
         prop.optionsList.map((option) => {
           return m('option',
             {
               class : prop.filterName == 'eventFilter' ? 
-                        option.type == 'REQUEST' ? 'text-warning' :
+                        option.type == 'REQUEST' ? 'text-primary' :
                           option.type == 'ALLOWED' ? 'text-success' :
-                            option.type == 'FORBIDDEN' ? 'text-danger' : '' : '',
-              value: option[prop.optValue]
+                            option.type == 'FORBIDDEN' ? 'text-danger' : '' : ''
             },
             [
               option[prop.optTitle]
@@ -562,10 +580,10 @@ export default class Journal {
                   m('.col-md', 
                     this.createFilter({label : 'Событие', filterName : 'eventFilter', defaultText : 'все события', optionsList : this.eventTypeList_, optValue : 'reason', optTitle : 'description'})
                   ),
-                  m('.col-md',
+                  m('.col-md', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createFilter({label : 'Точка прохода', filterName : 'accessPointFilter', defaultText : 'все точки прохода', optionsList : this.AccessPointsList_, optValue : 'uuid', optTitle : 'name'})
                   ),
-                  m('.col-md',
+                  m('.col-md', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createDropdownFilter({label : 'Персонал'}),
                   ),
                 ])
