@@ -35,6 +35,11 @@ class Pinger {
   }
 
   /**
+   * @type {number}
+   */
+  get available_count() { return Object.keys(this.members_).length }
+
+  /**
    * Check if specified controller available
    * @param  {string}  serial - controller serial
    * @return {Boolean}        controller availability flag

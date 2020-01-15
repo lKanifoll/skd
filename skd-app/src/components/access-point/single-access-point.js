@@ -2,6 +2,8 @@
 import m from 'mithril'
 import AbstractAccessPoint from './abstract-access-point'
 import DropdownInput from '../dropdown-input'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import DeviceModel from '../../models/device'
 
 export default class SingleAccessPoint extends AbstractAccessPoint {
   constructor(vnode) {
@@ -33,6 +35,46 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
     }
 
     return ok
+  }
+
+  async cloneModel(name, controller) {
+    const point = AccessPointsFactory.createNew(this.point_.type)
+    point.name = name
+    point.terra = this.point_.terra
+    point.privilege = this.point_.privilege
+    point.identification_method = this.point_.identification_method
+
+    const devs = ['reader', 'button', 'lock', 'open_sensor', 'remote_button']
+    let mainDev = ''
+    for (let dev of devs) {
+      const sub = this.point_[dev]
+      if (!sub) { continue }
+      const id = sub.split(':')[0]
+      if (mainDev && mainDev !== id) { mainDev = ''; break }
+      mainDev = id
+    }
+
+    try {
+      if (mainDev) {
+        const device = await DeviceModel.load(mainDev)
+        if (device.model_name.toLocaleLowerCase().indexOf('str20-ip') !== -1) {
+          let num = Number.parseInt(device.address.charAt(device.address.length - 1), 10)
+          if (controller === this.controller_) { ++num }
+          const addr = device.address.substr(0, device.address.length - 1) + num.toString()
+          const next = await DeviceModel.findByAddr(controller, addr)
+          if (next) {
+            for (let dev of devs) {
+              const sub = this.point_[dev]
+              if (!sub) { continue }
+              const subAddr = sub.split(':')[1]
+              if (next.hasSubdevice(subAddr)) { point[dev] = next.uuid + ':' + subAddr }
+            }
+          }
+        }
+      }
+    } catch (err) { /**/ }
+
+    this.onClone_(point)
   }
 
   createInputs() {
@@ -80,7 +122,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
       ]),
 
       // Identification method
-      m('.input-group', [
+      m('.input-group.mb-1', [
         m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
         m('select.custom-select', {
           value: this.point_.identification_method,
@@ -91,6 +133,9 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           m('option', { value: 'card_or_pin', selected: this.point_.identification_method === 'card_or_pin' }, 'по карте или пин коду'),
         ])
       ]),
+
+      // Controller
+      this.createControllerSelect(),
 
       m('h6.card-title.mt-3', 'Устройства:'),
 

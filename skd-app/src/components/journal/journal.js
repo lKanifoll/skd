@@ -189,7 +189,7 @@ export default class Journal {
     this.resultEventsFilter_ = this.events_
   }
 
-  async onStafftSearch() {
+  async onStaffSearch() {
     const [surname, name] = this.staffFilter.trim().split(' ')
     const search = {
       surname: surname,
@@ -322,7 +322,6 @@ export default class Journal {
     this.searchCount_ = 0
 
     const ctx = this.eventsCtx_[this.eventsType_]
-    console.log(ctx.Model.getCached())
     ctx.Model.clearCache()
     ctx.events = ctx.Model.getCached()
     this.events_ = ctx.events
@@ -332,17 +331,12 @@ export default class Journal {
     model.loadTypeList().then(() => {
       this.eventTypeList_ = model.type_list
     })
-    // this.AccessPointsList_ = []
-    // model.loadAccessPointsList().then(() => {
-    //   this.AccessPointsList_ = model.accessPoints_list
-    // })
     this.accessPoint_.Model.loadAll().then(points => {
       let arr = []
-      // this.AccessPointsList_ = accessPoint_.Model.accessPoints_list
       points.map(point => arr.push(point))
       this.AccessPointsList_ = arr
     })
-    
+
     this.eventFilter =''
     this.accessPointFilter =''
     this.staffFilter =''
@@ -356,8 +350,8 @@ export default class Journal {
         current_value: this.staffFilter,
         on_input_cb: value => {
           this.staffFilter = value
-          if(!!this.staffFilter) {
-            this.onStafftSearch()
+          if(this.staffFilter) {
+            this.onStaffSearch()
             this.applySubFilter()
           }
         },
@@ -376,7 +370,8 @@ export default class Journal {
         prop.optionsList.map((option) => {
           return m('option',
             {
-              class : prop.filterName == 'eventFilter' ? 
+              value: option[prop.optValue],
+              class : prop.filterName == 'eventFilter' ?
                         option.type == 'REQUEST' ? 'text-primary' :
                           option.type == 'ALLOWED' ? 'text-success' :
                             option.type == 'FORBIDDEN' ? 'text-danger' : '' : '',
@@ -392,8 +387,10 @@ export default class Journal {
 
   applySubFilter() {
     let tempEvents = []
-    this.events_.map(event => {
-      if ((!this.eventFilter || this.eventFilter == event.reason) && (!this.accessPointFilter || this.accessPointFilter == event.access_point_uuid) && (!this.staffFilter || this.staffFilter == event.user_name)) {
+    this.events_.forEach(event => {
+      if ((!this.eventFilter || this.eventFilter == event[event.constructor.TYPE_FILTER_PROP]) &&
+          (!this.accessPointFilter || this.accessPointFilter == event.access_point_uuid) &&
+          (!this.staffFilter || this.staffFilter == event.user_name)) {
         tempEvents.push(event)
       }
     })
@@ -406,29 +403,27 @@ export default class Journal {
     }
   }
 
-  createEventsTable() {    
+  createEventsTable() {
     return m('table.table.table-sm.table-hover', { events_table: true, style: 'cursor: pointer;' }, [
       m('thead', { onclick: () => this.selectedRow_ = null }, m('tr', [
         headers.map(header => m('th.bg-white', { key: `header_${header}`, style: 'position: sticky; top: 0;' }, header))
       ])), // thead
       m('tbody', [
         this.resultEventsFilter_.map((event, idx) => {
-          if (true) {
-            if (this.selectedRow_ === idx) {
-              return m('tr', {
-                class: event.row_class,
-                key: event.uuid
-              }, m('td', { colspan: 5 }, m(EventCard, { event, on_close_cb: () => { this.selectedRow_ = null } })))
-            } else {
-              return m('tr', {
-                key: event.uuid,
-                class: event.row_class,
-                onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
-              }, [
-                m('td.text-center', m('strong', this.searchCount_ - idx)),
-                row.map(col => m('td', event[col]))
-              ])
-            } 
+          if (this.selectedRow_ === idx) {
+            return m('tr', {
+              class: event.row_class,
+              key: event.uuid
+            }, m('td', { colspan: 5 }, m(EventCard, { event, on_close_cb: () => { this.selectedRow_ = null } })))
+          } else {
+            return m('tr', {
+              key: event.uuid,
+              class: event.row_class,
+              onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
+            }, [
+              m('td.text-center', m('strong', this.searchCount_ - idx)),
+              row.map(col => m('td', event[col]))
+            ])
           }
         }), // map
         this.searchDisabled_ && !this.autoUpdate_ ?
@@ -492,7 +487,7 @@ export default class Journal {
                     m('label.custom-control-label', { for: 'audit_radio' }, 'Аудит'),
                   ])
                 ]),
-      
+
                 // Notification events radio
                 m('.col-md-auto', [
                   m('.custom-control.custom-radio.custom-control-inline', { style: this.autoUpdate_ ? 'display: none' : '' }, [
@@ -574,10 +569,10 @@ export default class Journal {
               // end 1-st row
 
               // 2-st row
-              m('#subFilterRow.collapse', 
+              m('#subFilterRow.collapse',
                 m('.form-row.mt-3', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-                  m('.col-md', 
-                    this.createFilter({label : 'Событие', filterName : 'eventFilter', defaultText : 'все события', optionsList : this.eventTypeList_, optValue : 'reason', optTitle : 'description'})
+                  m('.col-md',
+                    this.createFilter({label : 'Событие', filterName : 'eventFilter', defaultText : 'все события', optionsList : this.eventTypeList_, optValue : this.eventsCtx_[this.eventsType_].Model.TYPE_FILTER_PROP, optTitle : 'description'})
                   ),
                   m('.col-md', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createFilter({label : 'Точка прохода', filterName : 'accessPointFilter', defaultText : 'все точки прохода', optionsList : this.AccessPointsList_, optValue : 'uuid', optTitle : 'name'})
@@ -590,7 +585,7 @@ export default class Journal {
               // end 2-st row
             ]),
             // end 1-st col
-            
+
             // 2-nd col
             // Control buttons
             m('.col-md', { style: this.autoUpdate_ ? 'display: none' : '' }, [
@@ -609,8 +604,8 @@ export default class Journal {
               }, m('i.fa.fa-search'))
             ]),
             // end 2-nd col
-          ]),
 
+          ]), // navbar
         ]), // form
       ]),
       this.createEventsTable()

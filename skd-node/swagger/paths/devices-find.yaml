@@ -1,0 +1,30 @@
+get:
+  tags:
+    - devices
+  description: Returns list of devices
+  parameters:
+    - in: queue
+      name: controller
+      type: string
+      required: true
+    - in: queue
+      name: device_address
+      type: string
+      required: true
+  responses:
+    200:
+      description: Successfully found specified device
+      schema:
+        $ref: '../definitions/device.yaml'
+    400:
+      description: Bad parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified device does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'

@@ -423,7 +423,6 @@ class StaffList {
       if (rect.bottom + 280 > window.innerHeight) { top = `${window.innerHeight - 290}px` }
     }
     return [
-      // m(`a[href=/employee/${this.floatingEmployee_.uuid}]`, { oncreate: m.route.link }, this.floatingEmployee_.full_name),
       m('.floating-image.shadow-lg.p-2', { style: { top, left } }, m(StaffFloatingImage, { employee: this.floatingEmployee_ }))
     ]
   }
@@ -488,7 +487,7 @@ class StaffList {
                 onclick: () => { employee.checked = !employee.checked }
               }), m('label.custom-control-label', { for: employee.uuid + '_check' }))),
               m('td.align-middle.text-right', idx + this.startIdx_),
-              m('td', 
+              m('td',
                 m('.h-100.align-middle#staff_cell_' + employee.uuid , {
                   onmouseover: () => this.onEmployeeEnter(employee),
                   onmouseleave: () => this.onEmployeeLeave()
@@ -503,8 +502,7 @@ class StaffList {
             ])
           }),
           this.loading_ ?
-            m('tr', m('td.text-center', { colspan: 9 }, m('.spinner-border.spinner-border-sm'))):
-            m('tr', m('td.text-center.font-weight-bold', { colspan: 9 }, 'Всего человек: ' + this.staffCount_))
+            m('tr', m('td.text-center', { colspan: 9 }, m('.spinner-border.spinner-border-sm'))) : null
         ]) // tbody
       ]) // table
     ])
@@ -533,7 +531,7 @@ class StaffList {
             style: { width: 'auto' },
             value: this.filterProp_ ? this.filterProp_.name : '',
             oninput: m.withAttr('value', value => {
-              if (!value) { this.filterProp_ = null; if (!this.loading_) { this.onStartSearch() }; return }
+              if (!value) { this.filterProp_ = null; if (!this.loading_) { this.onStartSearch() } return }
               this.filterProp_ = this.filters_.find(filter => filter.name === value)
               this.filterDirectory_ = this.directories_.find(dir => dir.name === this.filterProp_.value_directory)
               this.filterValue_ = this.filterDirectory_.values[0]
@@ -563,11 +561,13 @@ class StaffList {
             m('button.btn.btn-outline-success.mb-2', {
               type: 'submit',
               id: 'search_button',
-            }, m('.spinner-grow.spinner-grow-sm')):
-            m('button.btn.btn-outline-success.mb-2', {
-              type: 'submit',
-              id: 'search_button',
-            }, m('i.fa.fa-search'))
+            }, m('.spinner-grow.spinner-grow-sm')) : [
+              m('button.btn.btn-outline-success.mb-2.mr-4', {
+                type: 'submit',
+                id: 'search_button',
+              }, m('i.fa.fa-search')),
+              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, 'Всего человек: ' + this.staffCount_)
+            ]
         ]),
       ]) // form
     ]) // navbar

@@ -115,6 +115,8 @@ class UserNotificationModel {
   get subdevices() { return this.subdevices_ }
   /** @type {string} */
   get text_class() { return this.textClass_ }
+  /** @type {string} */
+  get description() { return `Норма <-> ${this.state_description} (код ${this.error_code})` }
 
 
   /** @type {string} */

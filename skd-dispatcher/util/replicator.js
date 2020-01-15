@@ -196,6 +196,10 @@ class Replicator extends EventEmitter {
     this.emit(cmd.event_type + 'Event', cmd)
   }
 
+  /**
+   * Send replication reply
+   * @param  {object} cmd - replication command to reply to
+   */
   sendReplicaReply(cmd) {
     const reply = {
       req_id: cmd.req_id,
@@ -271,10 +275,14 @@ class Replicator extends EventEmitter {
       return
     }
 
+    // Skip retry if no one is available
+    if (pinger.available_count === 0) {
+      this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
+      return
+    }
+
     try {
       const ids = await this.getRetryWindow()
-
-      // log.verbose(`Got replication window: ${this.replicaCursor_} - ${this.replicaCursor_ + MAX_REPLICATIONS - 1}, length: ${ids.length}`)
 
       // Nothing to replicate
       if (!ids.length) {
@@ -299,8 +307,23 @@ class Replicator extends EventEmitter {
         // Event does not need to be resent if it does not exist or too recent
         if (res === null || (now - parseInt(res[0], 10) < RETRY_TIMEOUT)) { continue }
 
+        // Remove queue entries for non members
+        let receivers = res[2]
+        for (let i = 0; i < receivers.length; ++i) {
+          const receiver = receivers[i]
+          if (!vpnMembers.find(member => member === receiver)) {
+            log.verbose(`Removing replication queue entry ${id} for non member ${receiver}`)
+            await new Promise(resolve => {
+              db.evalsha(this.remove_, 2, id, receiver, err => {
+                if (err) { return log.error(`Error removing replication queue entry for non member: ${err}`) }
+                resolve()
+              })
+            })
+          }
+        }
+
         // Check if receivers available
-        const receivers = res[2].filter(rcv => pinger.isAvailable(rcv))
+        receivers = res[2].filter(rcv => pinger.isAvailable(rcv))
         if (!receivers.length) { continue }
 
         const timestamp = res[0]

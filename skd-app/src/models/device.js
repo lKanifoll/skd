@@ -67,6 +67,26 @@ class DeviceModel {
   }
 
   /**
+   * Find device on controller by address
+   * @param  {string} controller - controller serial
+   * @param  {string} address    - device address
+   * @return {Promise<DeviceModel>}            found device model
+   */
+  static findByAddr(controller, address) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/devices/find',
+        data: { controller, device_address: address},
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(data => resolve(new DeviceModel(data)))
+        .catch(err => reject(err))
+    })
+  }
+
+  /**
    * Create new device model from device parameters
    * @param {DeviceModel.DeviceParameters} data - device parameters
    */
@@ -96,6 +116,8 @@ class DeviceModel {
 
       delete this.data_.subdevices
     }
+
+    this.isStr20_ = this.data_.model_name ? this.data_.model_name.toLocaleLowerCase().indexOf('str20-ip') !== -1 : false
   }
 
   /** @type {string} */
@@ -115,7 +137,7 @@ class DeviceModel {
   /** @type {number} */
   get baudrate() { return this.data_.baudrate }
   /** @type {boolean} */
-  get modifyed() { return this.modifyed_ }
+  get modified() { return this.modifyed_ }
   /** @type {string} */
   get model_name() { return this.data_.model_name }
   /** @type {boolean} */
@@ -124,6 +146,8 @@ class DeviceModel {
   get has_link() { return this.has_link_ }
   /** @type {boolean} */
   get has_error() { return this.has_error_ }
+  /** @type {boolean} */
+  get is_str20() { return this.isStr20_ }
 
 
   /** @type {string} */
@@ -131,7 +155,11 @@ class DeviceModel {
   /** @type {number} */
   set baudrate(value) { this.data_.baudrate = value }
   /** @type {boolean} */
-  set modifyed(value) { this.modifyed_ = !!value }
+  set modified(value) { this.modifyed_ = !!value }
+
+  hasSubdevice(address) {
+    return this.subdevices_.find(sub => sub.address === address) !== undefined
+  }
 
   /**
    * Save device from device search results in system

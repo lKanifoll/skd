@@ -16,6 +16,8 @@
   $ref: './cards-code.yaml'
 /devices:
   $ref: './devices.yaml'
+/devices/find:
+  $ref: './devices-find.yaml'
 /devices/{uuid}:
   $ref: './devices-uuid.yaml'
 /access_points:

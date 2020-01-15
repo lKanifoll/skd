@@ -2,6 +2,8 @@
 import m from 'mithril'
 import AbstractAccessPoint from './abstract-access-point'
 import DropdownInput from '../dropdown-input'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import DeviceModel from '../../models/device'
 
 export default class DoubleAccessPoint extends AbstractAccessPoint {
   constructor(vnode) {
@@ -35,12 +37,53 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
     return ok
   }
 
+  async cloneModel(name, controller) {
+    const point = AccessPointsFactory.createNew(this.point_.type)
+    point.name = name
+    const fields = ['privilege', 'side_a_terra', 'side_b_terra', 'side_a_identification_method', 'side_b_identification_method', 'side_a_apb', 'side_b_apb']
+    fields.forEach(field => point[field] = this.point_[field])
+
+    const devs = ['side_a_reader', 'side_b_reader', 'lock', 'open_sensor', 'remote_button']
+    let mainDev = ''
+    for (let dev of devs) {
+      const sub = this.point_[dev]
+      if (!sub) { continue }
+      const id = sub.split(':')[0]
+      if (mainDev && mainDev !== id) { mainDev = ''; break }
+      mainDev = id
+    }
+
+    try {
+      if (mainDev) {
+        const device = await DeviceModel.load(mainDev)
+        if (device.model_name.toLocaleLowerCase().indexOf('str20-ip') !== -1) {
+          let num = Number.parseInt(device.address.charAt(device.address.length - 1), 10)
+          if (controller === this.controller_) { ++num }
+          const addr = device.address.substr(0, device.address.length - 1) + num.toString()
+          const next = await DeviceModel.findByAddr(controller, addr)
+          if (next) {
+            for (let dev of devs) {
+              const sub = this.point_[dev]
+              if (!sub) { continue }
+              const subAddr = sub.split(':')[1]
+              if (next.hasSubdevice(subAddr)) { point[dev] = next.uuid + ':' + subAddr }
+            }
+          }
+        }
+      }
+    } catch (err) { /**/ }
+
+    this.onClone_(point)
+  }
+
   createInputs() {
     return m('div', [
       this.createTypeInput(),
       this.createTextFieldsInputs(),
       this.createLockAndSensorInputs(),
-      m('.mt-1', this.createRemoteButtonSelect()),
+      m('.mt-1.mb-1', this.createRemoteButtonSelect()),
+      // Controller
+      this.createControllerSelect(),
 
       m('h6.card-title.mt-3', 'Сторона А'),
 

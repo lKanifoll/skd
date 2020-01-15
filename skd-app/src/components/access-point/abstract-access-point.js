@@ -22,7 +22,7 @@ class AbstractAccessPoint {
         placeholder: 'Введите минимальный уровень привилегий',
         oninput: event => {
           const priv = parseInt(event.target.value, 10)
-          if (isNaN(priv) || priv < 0) {
+          if (Number.isNaN(priv) || priv < 0) {
             this.point_.privilege = ''
             event.target.classList.add('is-invalid')
           } else {
@@ -36,6 +36,7 @@ class AbstractAccessPoint {
     this.status_ = new Status()
     this.selectedExtParam_ = ''
 
+    this.controllers_ = []
     this.controller_ = ''
   }
 
@@ -44,15 +45,16 @@ class AbstractAccessPoint {
     this.point_ = vnode.attrs.access_point
     this.onCreated_ = vnode.attrs.on_created_cb
     this.onDeleted_ = vnode.attrs.on_delete_callback || (() => {})
-    this.onSave_ = vnode.attrs.on_save_callback
+    this.onSave_ = vnode.attrs.on_save_callback || (() => {})
+    this.onClone_ = vnode.attrs.on_clone_callback || (() => {})
     this.zonesDir_ = vnode.attrs.zones_dir || []
     this.buildingsDir_ = vnode.attrs.buildings_dir || []
 
     const checkDevice = dev => dev.access_point === '' || dev.access_point === this.point_.uuid
 
-    this.readers_ = vnode.attrs.readers.filter(checkDevice)
-    this.inputs_ = vnode.attrs.inputs.filter(checkDevice)
-    this.locks_ = vnode.attrs.locks.filter(checkDevice)
+    this.readers_ = (vnode.attrs.readers || []).filter(checkDevice)
+    this.inputs_ = (vnode.attrs.inputs || []).filter(checkDevice)
+    this.locks_ = (vnode.attrs.locks || []).filter(checkDevice)
 
     this.extParams_ = vnode.attrs.ext_params
     this.usedExtParams_ = this.point_.getUsedExtParams(this.extParams_)
@@ -64,6 +66,7 @@ class AbstractAccessPoint {
     })
 
     // Setup controller
+    this.controllers_ = vnode.attrs.controllers || []
     this.controller_ = ''
     for (let dev of supportedDevices) {
       const id = this.point_[dev]
@@ -80,6 +83,7 @@ class AbstractAccessPoint {
   onupdate(vnode) {
     if (this.point_.uuid !== vnode.attrs.access_point.uuid) {
       this.oninit(vnode)
+      m.redraw()
     }
     this.zonesDir_ = vnode.attrs.zones_dir || []
     this.buildingsDir_ = vnode.attrs.buildings_dir || []
@@ -190,6 +194,54 @@ class AbstractAccessPoint {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка при удалении ${this.point_.name}: ${err.message}`
       })
+  }
+
+  onClone() {
+    const element = document.getElementById(`${this.point_.uuid}_clone_dialog_container`)
+    let name = `Сделана на основе ${this.point_.name}`
+    let controller = this.controllers_.length ? this.controllers_[0] : ''
+
+    m.mount(element, { oncreate: () => jquery(`#${this.point_.uuid}_clone_dialog`).modal('show'), view: () => {
+      return m('.modal', { tabindex: '-1', role: 'dialog', id: `${this.point_.uuid}_clone_dialog` }, [
+        m('.modal-dialog', { role: 'document' }, [
+          m('.modal-content', [
+            m('.modal-header', [
+              m('h5.modal-title', `Сделать новую точку на основе "${this.point_.name}"`),
+              m('button.close', { type: 'button', 'data-dismiss': 'modal' }, m('span', { 'aria-hidden': 'true' }, m('i.fas.fa-times')))
+            ]),
+            m('.modal-body', [
+
+              // Set name to new point
+              m('.input-group.mb-1', [
+                m('.input-group-prepend', m('span.input-group-text', 'Имя')),
+                m('input.form-control', {
+                  type: 'text',
+                  value: name,
+                  oninput: m.withAttr('value', value => name = value)
+                })
+              ]),
+
+              // Select controller to get devices from
+              m('.input-group', [
+                m('.input-group-prepend', m('span.input-group-text', 'Контроллер')),
+                m('select.custom-select', {
+                  value: controller,
+                  onchange: m.withAttr('value', value => controller = value)
+                }, this.controllers_.map(ctl => m('option', { key: ctl, value: ctl, selected: ctl === controller }, ctl)))
+              ]),
+            ]), //body
+            m('.modal-footer', [
+              m('button.btn.btn-outline-secondary', { type: 'button', 'data-dismiss': 'modal' }, 'Отмена'),
+              m('button.btn.btn-outline-primary', { type: 'button', onclick: () => {
+                jquery(`#${this.point_.uuid}_clone_dialog`).modal('hide')
+                m.mount(element, null)
+                this.cloneModel(name, controller)
+              } }, 'Создать')
+            ])
+          ]) // content
+        ]) // dialog
+      ])
+    } })
   }
 
   createTypeInput() {
@@ -346,13 +398,14 @@ class AbstractAccessPoint {
       return m('button.btn.btn-outline-success', { type: 'submit', onmousedown: event => event.stopPropagation() }, m('i.fa.fa-plus'))
     } else {
       return [
+        m('button.btn.btn-outline-primary.mr-1', { type: 'button', onmousedown: event => event.stopPropagation(), onclick: this.onClone.bind(this) }, m('i.far.fa-clone')),
         m('button.btn.btn-outline-dark.mr-1', { type: 'submit', id: 'ap_save_btn_' + this.point_.uuid, onmousedown: event => event.stopPropagation() }, m('i.far.fa-save')),
         m('button.btn.btn-outline-danger', {
           type: 'button',
           'data-toggle': 'modal',
           'data-target': `#delete_${this.point_.uuid}`,
           onclick: () => {
-            m.mount(document.getElementById('confirm_delete_dialog'), {
+            m.mount(document.getElementById(`${this.point_.uuid}_confirm_delete_dialog`), {
               view: () => {
                 return m(ConfirmDialog, {
                   id: `delete_${this.point_.uuid}`,
@@ -377,6 +430,19 @@ class AbstractAccessPoint {
             m('h5', `Точка прохода "${this.point_.name}"`)
         ),
         m('.col.text-right', this.createControlButtons()),
+      ])
+    ])
+  }
+
+  createControllerSelect() {
+    return m('.input-group', [
+      m('.input-group-prepend', m('span.input-group-text', 'Контроллер')),
+      m('select.custom-select', {
+        value: this.controller_,
+        onchange: m.withAttr('value', value => this.controller_ = value)
+      }, [
+        m('option', { value: '', selected: !this.controller_ }),
+        this.controllers_.map(ctl => m('option', { key: ctl, value: ctl, selected: this.controller_ === ctl }, ctl))
       ])
     ])
   }
@@ -488,15 +554,17 @@ class AbstractAccessPoint {
         event.preventDefault()
         this.onCreated_ ? this.onCreateAccessPoint() : this.onSaveAccessPoint()
       },
-      key: this.point_.uuid
+      key: this.point_.uuid,
+      id: `${this.point_.uuid}_card`
     }, [
       this.createCardHeader(),
       m('.card-body', [
         m(`#${this.point_.uuid}_status_container`),
         this.createInputs(),
-        this.createExtParamsInputs()
+        this.extParams_.empty ? null : this.createExtParamsInputs()
       ]), // card-body
-      m('#confirm_delete_dialog')
+      m(`#${this.point_.uuid}_confirm_delete_dialog`),
+      m(`#${this.point_.uuid}_clone_dialog_container`)
     ]) // card
   }
 }

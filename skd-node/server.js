@@ -215,10 +215,13 @@ async function startServer() {
     app.use('/api/v1/serial', serial)
     app.use('/api/v1/tt_export', AuthCheck.manager_check, tt_export)
 
+    // SSE
+    app.use('/sse', AuthCheck.user_check, (req, res) => sseEmitter.onConnection(req, res))
+
     log.info(`Successfully initialized API routes`)
 
     // Error handling
-    app.use((err, _req, res, _next) => {
+    app.use((err, _req, res, next) => {
       err.status = err.status || 500
       log.error(`Error with status ${err.status}: ${err.message}`)
       res.status(err.status).json({ success: false, message: err.message })
@@ -256,9 +259,6 @@ async function startServer() {
     srv.listen(config.port, () => {
       log.info(`Started server on port ${config.port}`)
       app.emit('SkdStarted', srv)
-
-      // Inject SSE emitter
-      sseEmitter.inject(srv)
 
       // Notify about server start
       Notifier.notify(Notifier.INFO, 'REST API сервер запущен', Notifier.SRC_SERVICE, 'REST API сервер')

@@ -89,6 +89,7 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
     return m('', [
       this.createTypeInput(),
       this.createTextFieldsInputs(),
+      m('.mt-1', this.createControllerSelect()),
       m('h6.card-title.mt-3', 'Сторона А'),
 
       this.createTerra('side_a'),

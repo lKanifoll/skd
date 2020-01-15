@@ -15,6 +15,7 @@ import EventModel from './event'
 class AccessEventModel extends EventModel {
 
   static get TYPE() { return 'access' }
+  static get TYPE_FILTER_PROP() { return 'reason' }
 
   /**
    * Create new event model instance from event raw data

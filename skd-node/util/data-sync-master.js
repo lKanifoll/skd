@@ -196,8 +196,11 @@ class DataSyncMaster {
 
     if (this.lastError_ && this.syncQueue_.length > 0) {
       const entry = this.syncQueue_.shift()
-      ++entry.retries
-      this.syncQueue_.push(entry)
+      if (++entry.retries < 5) {
+        this.syncQueue_.push(entry)
+      } else {
+        if (!this.syncQueue_.length) { return }
+      }
       this.start(this.syncQueue_[0].serial)
     }
   }
@@ -382,7 +385,7 @@ class DataSyncMaster {
         const data = models.map(model => model.json())
         this.sendSyncPacket({ data_type: this.Model_.TYPE, data })
 
-        this.sentCount_ += 100
+        this.sentCount_ += models.length
         if (this.sentCount_ > this.objectsCount_) { this.sentCount_ = this.objectsCount_ }
       })
       .catch(err => {

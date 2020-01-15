@@ -1,4 +1,4 @@
-const SSE = require('sse')
+const SseStream = require('ssestream')
 const mqtt = require('mqtt')
 const intel = require('intel')
 const config = require('config')
@@ -26,42 +26,35 @@ class SseEmitter {
         try {
           if (this.clients_.length) {
             const replica = JSON.parse(message)
-            this.clients_.forEach(client => client.send({ event: replica.event_type, data: JSON.stringify(replica.event) }))
+            this.clients_.forEach(client => client.write({ event: replica.event_type, data: JSON.stringify(replica.event) }))
           }
-        } catch (err) {
-          ;;
-        }
+        } catch (err) { /* skip */ }
       } else {
-        this.clients_.forEach(client => client.send({ event: 'log', data: message.toString() }))
+        this.clients_.forEach(client => client.write({ event: 'log', data: message.toString() }))
       }
     })
 
     // SSE ping timer
     this.timer_ = setInterval(() => {
-      this.clients_.forEach(client => client.send({ event: 'ping', data: 'ping' }))
+      this.clients_.forEach(client => client.write({ event: 'ping', data: 'ping' }))
     }, 30000)
   }
 
-  inject(server, verifyRequest) {
-    if (this.sse_) { this.close() }
+  onConnection(req, res) {
+    const sse = new SseStream(req)
+    sse.pipe(res)
+    this.clients_.push(sse)
+    log.debug(`New SSE client connected, now connected clients: ${this.clients_.length}`)
 
-    this.sse_ = new SSE(server, { verifyRequest })
-    this.sse_.on('connection', client => {
-      this.clients_.push(client)
-      client.on('close', () => {
-        this.clients_ = this.clients_.filter(item => item !== client)
-        log.debug(`SSE client disconnected, now connected clients: ${this.clients_.length}`)
-      })
-      log.debug(`New SSE client connected, now connected clients: ${this.clients_.length}`)
+    res.on('close', () => {
+      this.clients_ = this.clients_.filter(client => client !== sse)
+      log.debug(`SSE client disconnected, now connected clients: ${this.clients_.length}`)
     })
   }
 
   close() {
-    if (this.sse_) {
-      this.clients_.forEach(client => client.close())
-      this.clients_ = []
-      this.sse_ = null
-    }
+    this.clients_.forEach(client => client.close())
+    this.clients_ = []
     clearInterval(this.timer_)
   }
 

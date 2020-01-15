@@ -92,7 +92,7 @@ class SubdeviceModel {
    */
   isUpdateValid(other) {
     for (let key of Object.keys(this.data_)) {
-      if (key === 'name') { continue }
+      if (key === 'name' || key === 'notification') { continue }
       if (this.data_[key] !== other.data_[key]) { return false }
     }
 
@@ -176,6 +176,25 @@ class DeviceModel {
     }
 
     return model
+  }
+
+  /**
+   * Find device on controller by address
+   * @param  {string}  controller - controller to search for device
+   * @param  {string}  address    - device address
+   * @return {Promise<DeviceModel>}            - promise with found device or null
+   */
+  static async findByAddr(controller, address) {
+    const uuid = await new Promise((resolve, reject) => {
+      db.get(`device_search:${controller}:${address}`, (err, res) => {
+        if (err) { return reject(new Error(`Error searching for device id db: ${err}`)) }
+        resolve(res || null)
+      })
+    })
+
+    if (!uuid) { return null }
+
+    return this.findById(uuid)
   }
 
   /**

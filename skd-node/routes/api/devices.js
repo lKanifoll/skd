@@ -24,6 +24,27 @@ router.get('/', (_req, res) => {
 })
 
 /**
+ * Find device on controller by address
+ */
+router.get('/find', (req, res) => {
+  const log = intel.getLogger('REST.API.DEVICES.FIND')
+
+  DeviceModel.findByAddr(req.query.controller, req.query.device_address)
+    .then(device => {
+      if (!device) {
+        res.status(404).json({ success: false, message: 'Specified device does not exist' })
+        return
+      }
+
+      res.status(200).json(device.json())
+    })
+    .catch(err => {
+      log.error(`Error getting device by address: ${err.message}`)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
  * Get device by UUID
  */
 router.get('/:uuid', (req, res) => {
@@ -65,6 +86,8 @@ router.put('/:uuid', (req, res) => {
     res.status(400).json({ success: false, message: message })
   }
 
+  req.body.subdevices.forEach(sub => delete sub.notification)
+
   DeviceModel.findById(req.params.uuid)
     .then(device => {
       if (device) {
@@ -103,7 +126,7 @@ router.put('/:uuid', (req, res) => {
  * Delete device by uuid
  */
 router.delete('/:uuid', (req, res) => {
-  log = intel.getLogger('REST.API.DEVICE.DELETE')
+  const log = intel.getLogger('REST.API.DEVICE.DELETE')
 
   if (!validator.isUUID(req.params.uuid)) {
     const message = `${req.params.uuid} is not a valid UUID`
