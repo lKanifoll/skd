@@ -26,7 +26,7 @@ export default class ApExtParams {
       this.descriptions_ = data.descriptions
       delete data.descriptions
       this.object_ = data
-      this.empty_ = Object.keys().length
+      this.empty_ = Object.keys(this.object_).length
     }
   }
 

@@ -28,10 +28,12 @@ export default class CreateApDialog {
     this.zonesDir_ = []
     this.buildingsDir_ = []
     this.apExtParams_ = new ApExtParams()
+    this.onClose_ = (() => {})
   }
 
   oninit(vnode) {
     this.device_ = vnode.attrs.device || {}
+    this.onClose_ = vnode.attrs.on_close || (() => {})
     this.point_ = AccessPointsFactory.createNew('single')
 
     this.device_.subdevices.forEach(sub => {
@@ -42,29 +44,62 @@ export default class CreateApDialog {
       }
     })
 
-    this.point_.reader = this.readers_.length ? this.readers_[0].id : ''
-    this.point_.lock = this.locks_.length ? this.locks_[0].id : ''
-    // this.point_
+    this.setupSingle()
+  }
+
+  onupdate(vnode) {
+    const device = vnode.attrs.device || {}
+    this.onClose_ = vnode.attrs.on_close || (() => {})
+    if (this.device_.uuid !== device.uuid) {
+      this.oninit(vnode)
+      m.redraw()
+    }
   }
 
   oncreate() {
-    jquery(`#${this.device_.uuid}_create_ap_dialog`).modal('show')
+    const element = jquery(`#${this.device_.uuid}_create_ap_dialog`)
+    element.modal('show')
+    element.on('hidden.bs.modal', () => this.onClose_())
+  }
+
+  findSubdevice(subs, addr1, addr2) {
+    let sub = subs.find(reader => reader.address === addr1)
+    if (sub && addr2) { if (sub.access_point) { sub = subs.find(reader => reader.address === addr2) } }
+    return sub && !sub.access_point ? sub.id : ''
   }
 
   setupSingle() {
-
+    this.point_.reader = this.findSubdevice(this.readers_, '/reader/1', '/reader/2')
+    this.point_.button = this.findSubdevice(this.inputs_, '/input/1', '/input/4')
+    this.point_.lock = this.findSubdevice(this.locks_, '/output/1', '/output/2')
+    this.point_.open_sensor = this.findSubdevice(this.inputs_, '/input/2', '/input/5')
   }
 
   setupDouble() {
-
+    this.point_.side_a_reader = this.findSubdevice(this.readers_, '/reader/1')
+    this.point_.side_b_reader = this.findSubdevice(this.readers_, '/reader/2')
+    this.point_.lock = this.findSubdevice(this.locks_, '/output/1', '/output/2')
+    this.point_.open_sensor = this.findSubdevice(this.inputs_, '/input/2', '/input/5')
   }
 
   setupTurnstile() {
-
+    this.point_.side_a_reader = this.findSubdevice(this.readers_, '/reader/1')
+    this.point_.side_b_reader = this.findSubdevice(this.readers_, '/reader/2')
+    this.point_.side_a_lock = this.findSubdevice(this.locks_, '/output/1')
+    this.point_.side_b_lock = this.findSubdevice(this.locks_, '/output/2')
+    this.point_.side_a_open_sensor = this.findSubdevice(this.inputs_, '/input/2')
+    this.point_.side_b_open_sensor = this.findSubdevice(this.inputs_, '/input/5')
   }
 
   onTypeChanged(type) {
     this.point_ = AccessPointsFactory.createNew(type)
+
+    switch (type) {
+      case 'single': this.setupSingle(); break
+      case 'double': this.setupDouble(); break;
+      case 'turnstile':
+      case 'turnstile_with_card_box': this.setupTurnstile(); break
+    }
   }
 
   view() {
@@ -84,7 +119,7 @@ export default class CreateApDialog {
             buildings_dir: this.buildingsDir_,
             ext_params: this.apExtParams_,
             controllers: [this.device_.controller],
-            on_created_cb: () => { jquery(`#${this.device_.uuid}_create_ap_dialog`).modal('hide') },
+            on_created_cb: () => { this.onClose_(this.point_); jquery(`#${this.device_.uuid}_create_ap_dialog`).modal('hide') },
             on_type_changed: this.onTypeChanged.bind(this)
           })) // modal-body
         ]) // modal-content

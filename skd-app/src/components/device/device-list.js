@@ -20,9 +20,10 @@ export default class DeviceList {
     this.status_ = new Status()
     this.selectedDevice_ = null
     this.info_ = {}
+    this.inModal_ = false
 
     this.onMouseDown_ = event => {
-      if (this.selectedDevice_ !== null && event.target.closest('[device_table]') === null) {
+      if (!this.inModal_ && this.selectedDevice_ !== null && event.target.closest('[device_table]') === null) {
         this.selectedDevice_ = null
         m.redraw()
       }
@@ -314,8 +315,12 @@ export default class DeviceList {
   }
 
   onCreateAccessPoint(device) {
+    this.inModal_ = true
     m.mount(document.getElementById('create_ap_dialog'), {
-      view: () => { return m(CreateApDialog, { device }) }
+      view: () => { return m(CreateApDialog, { device, on_close: point => {
+        this.inModal_ = false
+        if (point) { this.points_.set(point.uuid, point.name); this.onUpdateDevice(device) }
+      } }) }
     })
   }
 
