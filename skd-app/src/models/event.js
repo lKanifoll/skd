@@ -22,10 +22,10 @@ const commonData = {
   audit_lastCount: 0,
   audit_lastCursor: '',
   audit_typeList: [],
-  accessPoints_list: [],
   notification_cache: [],
   notification_lastCount: 0,
   notification_lastCursor: '',
+  notification_typeList: [],
 }
 
 class EventModel {
@@ -34,13 +34,11 @@ class EventModel {
   static get last_count() { return commonData[`${this.TYPE}_lastCount`] }
   static get last_cursor() { return commonData[`${this.TYPE}_lastCursor`] }
   static get type_list() { return commonData[`${this.TYPE}_typeList`] }
-  static get accessPoints_list() { return commonData[`accessPoints_list`] }
 
   static set cache(value) { commonData[`${this.TYPE}_cache`]  = value }
   static set last_count(value) { commonData[`${this.TYPE}_lastCount`] = value }
   static set last_cursor(value) { commonData[`${this.TYPE}_lastCursor`] = value }
   static set type_list(value) {commonData[`${this.TYPE}_typeList`] = value }
-  static set accessPoints_list(value) {commonData[`accessPoints_list`] = value }
 
   /**
    * Get events count occured in time interval (clears cache)
@@ -101,6 +99,8 @@ class EventModel {
   *
   */
   static loadTypeList() {
+    if (this.type_list.length) { return Promise.resolve(this.type_list) }
+      
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
@@ -111,21 +111,6 @@ class EventModel {
         .then(eventsTypeList => {
           this.type_list = eventsTypeList
           resolve(this.type_list);
-        })
-        .catch(err => reject(err))
-    });
-  }
-  static loadAccessPointsList() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: `/api/v1/access_points`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(accessPointsList => {
-          this.accessPoints_list = accessPointsList
-          resolve(this.accessPoints_list);
         })
         .catch(err => reject(err))
     });
