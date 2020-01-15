@@ -14,11 +14,6 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 import Util from '../../util'
 import AuthService from '../../services/auth'
-import AbstractAccessPoint from '../../components/access-point/abstract-access-point'
-import SingleAccessPoint from '../../components/access-point/single-access-point'
-import DoubleAccessPoint from '../../components/access-point/double-access-point'
-import TurnstileAccessPoint from '../../components/access-point/turnstile-access-point'
-import TurnstileWithCardBoxAccessPoint from '../../components/access-point/turnstile-with-card-box-access-point'
 
 /**
  * @class AbstractAccessPointModel represents common for any access point type implementation
@@ -97,16 +92,8 @@ class AbstractAccessPointModel {
     this.tags_ = []
     this.building_ = ''
     this.floor_ = ''
-  }
 
-  get VIEW_CLASS() {
-    switch (this.type) {
-      case 'single': return SingleAccessPoint
-      case 'double': return DoubleAccessPoint
-      case 'turnstile': return TurnstileAccessPoint
-      case 'turnstile_with_card_box': return TurnstileWithCardBoxAccessPoint
-      default: return AbstractAccessPoint
-    }
+    this.view_class_ = ''
   }
 
   /**

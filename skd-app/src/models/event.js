@@ -17,12 +17,15 @@ const commonData = {
   access_cache: [],
   access_lastCount: 0,
   access_lastCursor: [],
+  access_typeList: [],
   audit_cache: [],
   audit_lastCount: 0,
   audit_lastCursor: '',
+  audit_typeList: [],
   notification_cache: [],
   notification_lastCount: 0,
   notification_lastCursor: '',
+  notification_typeList: [],
 }
 
 class EventModel {
@@ -30,10 +33,13 @@ class EventModel {
   static get cache() { return commonData[`${this.TYPE}_cache`]  }
   static get last_count() { return commonData[`${this.TYPE}_lastCount`] }
   static get last_cursor() { return commonData[`${this.TYPE}_lastCursor`] }
+  static get type_list() { return commonData[`${this.TYPE}_typeList`] }
+  static get TYPE_FILTER_PROP() { return 'reason' }
 
   static set cache(value) { commonData[`${this.TYPE}_cache`]  = value }
   static set last_count(value) { commonData[`${this.TYPE}_lastCount`] = value }
   static set last_cursor(value) { commonData[`${this.TYPE}_lastCursor`] = value }
+  static set type_list(value) {commonData[`${this.TYPE}_typeList`] = value }
 
   /**
    * Get events count occured in time interval (clears cache)
@@ -88,6 +94,27 @@ class EventModel {
         })
         .catch(err => reject(err))
     })
+  }
+  /**
+  *
+  *
+  */
+  static loadTypeList() {
+    if (this.type_list.length) { return Promise.resolve(this.type_list) }
+
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/${this.TYPE}_events/types`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(eventsTypeList => {
+          this.type_list = eventsTypeList
+          resolve(this.type_list);
+        })
+        .catch(err => reject(err))
+    });
   }
 
   /**

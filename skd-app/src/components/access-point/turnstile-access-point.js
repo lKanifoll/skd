@@ -2,6 +2,8 @@
 import m from 'mithril'
 import AbstractAccessPoint from './abstract-access-point'
 import DropdownInput from '../dropdown-input'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import DeviceModel from '../../models/device'
 
 export default class TurnstileAccessPoint extends AbstractAccessPoint {
   constructor(vnode) {
@@ -51,6 +53,45 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     return ok
   }
 
+  async cloneModel(name, controller) {
+    const point = AccessPointsFactory.createNew(this.point_.type)
+    point.name = name
+    const fields = ['privilege', 'side_a_terra', 'side_b_terra', 'side_a_identification_method', 'side_b_identification_method', 'side_a_apb', 'side_b_apb']
+    fields.forEach(field => point[field] = this.point_[field])
+
+    const devs = ['side_a_reader', 'side_b_reader', 'side_a_lock', 'side_b_lock', 'side_a_open_sensor', 'side_b_open_sensor', 'side_a_remote_button', 'side_b_remote_button']
+    let mainDev = ''
+    for (let dev of devs) {
+      const sub = this.point_[dev]
+      if (!sub) { continue }
+      const id = sub.split(':')[0]
+      if (mainDev && mainDev !== id) { mainDev = ''; break }
+      mainDev = id
+    }
+
+    try {
+      if (mainDev) {
+        const device = await DeviceModel.load(mainDev)
+        if (device.model_name.toLocaleLowerCase().indexOf('str20-ip') !== -1) {
+          let num = Number.parseInt(device.address.charAt(device.address.length - 1), 10)
+          if (controller === this.controller_) { ++num }
+          const addr = device.address.substr(0, device.address.length - 1) + num.toString()
+          const next = await DeviceModel.findByAddr(controller, addr)
+          if (next) {
+            for (let dev of devs) {
+              const sub = this.point_[dev]
+              if (!sub) { continue }
+              const subAddr = sub.split(':')[1]
+              if (next.hasSubdevice(subAddr)) { point[dev] = next.uuid + ':' + subAddr }
+            }
+          }
+        }
+      }
+    } catch (err) { /**/ }
+
+    this.onClone_(point)
+  }
+
   createTerra(side) {
     return m('.input-group.mb-1', [
       m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
@@ -66,7 +107,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       }),
       m('.input-group-prepend', m('span.input-group-text', 'Этаж')),
       m('input.form-control', {
-        id: `${this.point_.uuid}_floor_a_input`,
+        id: `${this.point_.uuid}_${side}_floor_input`,
         type: 'text',
         value: this[side + '_floor_'],
         oninput: event => {
@@ -279,6 +320,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     return m('div', [
       this.createTypeInput(),
       this.createTextFieldsInputs(),
+      m('.mt-1', this.createControllerSelect()),
 
       m('h6.card-title.mt-3', 'Сторона А'),
 

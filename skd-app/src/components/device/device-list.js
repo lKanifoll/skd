@@ -7,6 +7,7 @@ import UserNotificationModel from '../../models/user-notification'
 import Status from '../status'
 import AuthService from '../../services/auth'
 import Util from '../../util'
+import CreateApDialog from './create-ap-dialog'
 
 export default class DeviceList {
   constructor() {
@@ -19,9 +20,10 @@ export default class DeviceList {
     this.status_ = new Status()
     this.selectedDevice_ = null
     this.info_ = {}
+    this.inModal_ = false
 
     this.onMouseDown_ = event => {
-      if (this.selectedDevice_ !== null && event.target.closest('[device_table]') === null) {
+      if (!this.inModal_ && this.selectedDevice_ !== null && event.target.closest('[device_table]') === null) {
         this.selectedDevice_ = null
         m.redraw()
       }
@@ -229,7 +231,7 @@ export default class DeviceList {
             readonly: true
           })
         ]),
-        m('.input-group.mb-3', [
+        m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Модель')),
           m('input.form-control', {
             type: 'text',
@@ -237,6 +239,7 @@ export default class DeviceList {
             readonly: true
           })
         ]),
+
         m('.card-title.my-2.font-weight-bold', 'Периферия'),
         device.subdevices.map(subdev => {
           if (subdev.type === 'enclosure') { return }
@@ -298,6 +301,7 @@ export default class DeviceList {
             })),
           ])
         }), // subdevices
+        device.is_str20 ? m('button.btn.btn-link', { type: 'button', onclick: this.onCreateAccessPoint.bind(this, device) }, m('i.fas.fa-plus.mr-2.text-success'), m('span', 'создать точку прохода')) : null,
         m('button.btn.btn-outline-dark.float-right.my-2.mx-1', { onclick: () => this.selectedDevice_ = null }, m('i.far.fa-window-minimize')),
         m('button.btn.btn-outline-dark.float-right.my-2', {
           type: 'button',
@@ -308,6 +312,16 @@ export default class DeviceList {
         }, m('i.fa.fa-sync-alt')),
         m('button.btn.btn-outline-dark.float-right.my-2.mx-1', { onclick: this.onSaveDevice.bind(this, device) }, m('i.far.fa-save')),
       ]) // div
+  }
+
+  onCreateAccessPoint(device) {
+    this.inModal_ = true
+    m.mount(document.getElementById('create_ap_dialog'), {
+      view: () => { return m(CreateApDialog, { device, on_close: point => {
+        this.inModal_ = false
+        if (point) { this.points_.set(point.uuid, point.name); this.onUpdateDevice(device) }
+      } }) }
+    })
   }
 
   createDevicesTable(devices) {
@@ -432,7 +446,8 @@ export default class DeviceList {
         ])
       ]),
       m('#device_list_status'),
-      cards
+      cards,
+      m('#create_ap_dialog')
     ])
   }
 }

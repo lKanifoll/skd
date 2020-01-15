@@ -312,6 +312,7 @@ class Replicator extends EventEmitter {
         for (let i = 0; i < receivers.length; ++i) {
           const receiver = receivers[i]
           if (!vpnMembers.find(member => member === receiver)) {
+            log.verbose(`Removing replication queue entry ${id} for non member ${receiver}`)
             await new Promise(resolve => {
               db.evalsha(this.remove_, 2, id, receiver, err => {
                 if (err) { return log.error(`Error removing replication queue entry for non member: ${err}`) }

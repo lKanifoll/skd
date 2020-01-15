@@ -68,9 +68,15 @@ class ScheduleModel {
     if (data) {
       this.data_ = data;
       if (this.data_.calendars[0].year < now.year) {
-        let diff = now.year - this.data_.calendars[0].year; 
-        for (var i = 0; i <= (diff > 2 ? 2 : diff); i++) {
-          this.fillYears(now.year + i);
+        let diff = now.year - this.data_.calendars[0].year;
+        if (diff > 2) {
+          for (var i = 0; i <= 2; i++) {
+            this.fillYears(now.year + i);
+          }
+        } else {
+          for (var i = 1; i <= diff; i++) {
+            this.fillYears(this.data_.calendars[2].year + i);
+          }
         }
         this.data_.access_intervals = {
           '0': [],

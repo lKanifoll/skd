@@ -2,6 +2,22 @@
 @import '../node_modules/@glidejs/glide/src/assets/sass/glide.core';
 @import '../node_modules/@glidejs/glide/src/assets/sass/glide.theme';
 
+.input-group {
+  & > div:not(:first-child) {
+    & > .custom-select, & > .form-control {
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+    }
+  }
+}
+.input-group {
+  & > div:not(:last-child) {
+    & > .custom-select, & > .form-control {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+  }
+}
 
 .opacity-50 {
   opacity: .5;
