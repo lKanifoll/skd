@@ -15,6 +15,7 @@ import EventModel from './event'
 class AuditEventModel extends EventModel {
 
   static get TYPE() { return 'audit' }
+  static get TYPE_FILTER_PROP() { return 'reason' }
 
   /**
    * @typedef AuditEventModel.EventParameters
