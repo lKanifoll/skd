@@ -99,9 +99,6 @@ export default class ScheduleCreate {
         jquery('#schedule_to_input_' + i + '_' + idx).on('shown.bs.dropdown', () => m.redraw())
       })
     }
-
-    jquery('#earlier_year_link').tooltip()
-    jquery('#later_year_link').tooltip()
   }
 
   onremove() {
@@ -135,7 +132,7 @@ export default class ScheduleCreate {
     let relevanceDate = new Date().getFullYear();
     const days = [1, 2, 3, 4, 5, 6, 7]
     return m('tr', [
-      days.map(_weekday => {
+      days.map(() => {
         let cls = ''
         const dayType = this.calendar_[`${date.day}.${date.month}`]
         if (month !== date.month) {
@@ -247,9 +244,7 @@ export default class ScheduleCreate {
 
     return m('.container', {
       style: { 'user-select': 'none', '-moz-user-select': 'none', '-ms-user-select': 'none' }
-    } , m('.row', [
-      months.map((month, idx) => m('.col-sm', { key: `month_${idx}`}, month))
-    ]))
+    } , m('.row', months.map((month, idx) => m('.col-sm', { key: `month_${idx}`}, month))))
   }
 
   createToolbox() {
@@ -480,7 +475,7 @@ export default class ScheduleCreate {
             if (year === this.selectedYear_) {
               return m('li', {
                 class : year < relevanceDate ? 'page-item active opacity-50' : 'page-item active',
-                key: `year_${year}` 
+                key: `year_${year}`
               }, m('a.page-link', year))
             } else {
               return m('li.page-item', {
@@ -493,8 +488,6 @@ export default class ScheduleCreate {
                   this.start_ = this.start_.set({ year: this.selectedYear_ })
                   this.stop_ = this.stop_.set({ year: this.selectedYear_ })
                 } }, year))
-            }
-            if (year <= relevanceDate) {
             }
           }) // map
         ]) // ul
@@ -568,9 +561,6 @@ export default class ScheduleCreate {
   }
 
   view() {
-
-    // console.log(this)
-
     jquery(`#schedule_side`).on('show.bs.collapse', () => {
       m.render(document.getElementById(`#schedule_side_ctl`), [
         m('i.fa.fa-angle-double-up'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-up')
@@ -584,7 +574,7 @@ export default class ScheduleCreate {
 
     return m('schedule_create', [
       m('#schedule_status_container'),
-      m('.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.py-3.shadow', 
+      m('.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.py-3.shadow',
         this.createToolbox()
       ),
       m('.row', [
