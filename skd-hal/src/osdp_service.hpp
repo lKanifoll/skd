@@ -275,6 +275,7 @@ protected:
     };
 
     SendReportRequest(CmdType::ID, {0x00});
+    SendReportRequest(CmdType::CAP, {0x00});
     SendReportRequest(CmdType::LSTAT);
     SendReportRequest(CmdType::ISTAT);
     SendReportRequest(CmdType::OSTAT);
@@ -861,6 +862,11 @@ public:
 
           std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
           Actions.List.push_back(action);
+          { // Send CAP request also
+            Action preAction = action;
+            preAction.packet[0] = static_cast<char>(CmdType::CAP);
+            Actions.List.push_back(preAction);
+          }
         }
       }
     }

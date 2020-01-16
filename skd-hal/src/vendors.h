@@ -42,6 +42,7 @@ public:
    * }
    */
   Json::Value MakeDeviceDescription(const unsigned char* osdp_PDID);
+  Json::Value CompleteDeviceDescription(const unsigned char* osdp_PDID, const unsigned char* osdp_PDCAP, size_t pdCapSize);
 
 private:
   using VendorCode_t = size_t;
