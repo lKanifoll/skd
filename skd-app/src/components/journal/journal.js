@@ -374,19 +374,11 @@ export default class Journal {
   }
 
   applySubFilter() {
-    let tempEvents = []
-    this.events_.forEach(event => {
-      if ((!this.eventFilter || this.eventFilter == event[event.constructor.TYPE_FILTER_PROP]) &&
+    this.events_ = this.events_.filter(event => (!this.eventFilter || this.eventFilter == event[event.constructor.TYPE_FILTER_PROP]) &&
           (!this.accessPointFilter || this.accessPointFilter == event.access_point_uuid) &&
-          (!this.staffFilter || this.staffFilter == event.user_name)) {
-        tempEvents.push(event)
-      }
-    })
+          (!this.staffFilter || this.staffFilter == event.user_name))
 
-    this.events_ = tempEvents
-
-    if (!this.searchDisabled_ && this.searchCursor_ && tempEvents.length < 50) {
-      this.events_ = tempEvents
+    if (!this.searchDisabled_ && this.searchCursor_ && this.events_.length < 50) {
       this.searchForEvents()
     }
   }
@@ -563,7 +555,7 @@ export default class Journal {
                     this.createFilter({label : 'Событие', filterName : 'eventFilter', defaultText : 'все события', optionsList : this.eventTypeList_, optValue : this.eventsType_ === NotificationEventModel.TYPE ? 'type' : 'reason', optTitle : 'description'})
                   ),
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
-                    this.createFilter({label : 'Точка прохода', filterName : 'accessPointFilter', defaultText : 'все точки прохода', optionsList : this.AccessPointsList_, optValue : 'uuid', optTitle : 'name'})
+                    this.createFilter({label : 'Точка прохода', filterName : 'accessPointFilter', defaultText : 'все точки прохода', optionsList : this.accessPointsList_, optValue : 'uuid', optTitle : 'name'})
                   ),
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createDropdownFilter({label : 'Персонал'}),
