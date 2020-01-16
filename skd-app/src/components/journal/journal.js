@@ -95,6 +95,11 @@ export default class Journal {
     if (!AuthService.token) { return m.route.set('/login', { redirect: '/journal' }) }
 
     AccessPointsFactory.loadAll().then(points => this.accessPointsList_ = points)
+      .catch(err => {
+        this.status_.error = `Ошибка во время загрузки точек доступа: ${err.message}`
+      })
+          
+
 
     window.addEventListener('scroll', this.onScrollCb_)
     document.body.addEventListener('click', this.onClick_)
@@ -326,6 +331,7 @@ export default class Journal {
   initFilterList(model) {
     model.loadTypeList().then(() => {
       this.eventTypeList_ = model.type_list
+      m.redraw()
     })
 
     this.eventFilter =''
