@@ -117,7 +117,7 @@ class DeviceModel {
       delete this.data_.subdevices
     }
 
-    this.isStr20_ = this.data_.model_name ? this.data_.model_name.toLocaleLowerCase().indexOf('str20-ip') !== -1 : false
+    this.isStr20_ = this.data_.model_name ? this.data_.model_name.toLocaleLowerCase().indexOf('str1-ap') !== -1 : false
   }
 
   /** @type {string} */
