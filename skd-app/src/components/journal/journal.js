@@ -33,7 +33,6 @@ export default class Journal {
       [AuditEventModel.TYPE]: { events: [], Model: AuditEventModel, on_event: message => this.onAuditorNotificationEvent(message, AuditEventModel) },
       [NotificationEventModel.TYPE]: { events: [], Model: NotificationEventModel, on_event: message => this.onAuditorNotificationEvent(message, NotificationEventModel) },
     }
-    this.accessPoint_ = { Model: AccessPointsFactory }
 
     this.eventsType_ = AccessEventModel.TYPE
 
@@ -45,7 +44,7 @@ export default class Journal {
     this.searchCount_ = 0
 
     this.eventTypeList_ = []
-    this.AccessPointsList_ = []
+    this.accessPointsList_ = []
     this.staff_ = []
 
     this.showSubFilter_ = false
@@ -94,6 +93,8 @@ export default class Journal {
 
   oncreate() {
     if (!AuthService.token) { return m.route.set('/login', { redirect: '/journal' }) }
+
+    AccessPointsFactory.loadAll().then(points => this.accessPointsList_ = points)
 
     window.addEventListener('scroll', this.onScrollCb_)
     document.body.addEventListener('click', this.onClick_)
@@ -319,16 +320,12 @@ export default class Journal {
     ctx.Model.clearCache()
     ctx.events = ctx.Model.getCached()
     this.events_ = ctx.events
+    this.resultEventsFilter_ = []
   }
 
   initFilterList(model) {
     model.loadTypeList().then(() => {
       this.eventTypeList_ = model.type_list
-    })
-    this.accessPoint_.Model.loadAll().then(points => {
-      let arr = []
-      points.map(point => arr.push(point))
-      this.AccessPointsList_ = arr
     })
 
     this.eventFilter =''
