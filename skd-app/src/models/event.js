@@ -125,10 +125,10 @@ class EventModel {
   }
 
   static addToCache(event) {
-    if (cache.length > CACHE_APPEND_SIZE_LIMIT - 1) {
-      cache.pop()
+    if (this.constructor.cache.length > CACHE_APPEND_SIZE_LIMIT - 1) {
+      this.constructor.cache.pop()
     }
-    this.cache.unshift(event)
+    this.constructor.cache.unshift(event)
   }
 
   /**

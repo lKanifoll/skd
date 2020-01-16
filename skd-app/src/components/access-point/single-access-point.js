@@ -57,7 +57,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
     try {
       if (mainDev) {
         const device = await DeviceModel.load(mainDev)
-        if (device.model_name.toLocaleLowerCase().indexOf('str20-ip') !== -1) {
+        if (device.model_name.toLocaleLowerCase().indexOf('str1-ap') !== -1) {
           let num = Number.parseInt(device.address.charAt(device.address.length - 1), 10)
           if (controller === this.controller_) { ++num }
           const addr = device.address.substr(0, device.address.length - 1) + num.toString()
