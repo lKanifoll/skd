@@ -29,23 +29,43 @@ class DeviceModel {
    * @property {SubdeviceModel.SubdeviceParameters[]} [subdevices]  - device subdevices array
    */
 
-  /**
-   * Load all devices from server
-   * @return {Promise<DeviceModel[]>} promise with all system devices
-   */
-  static loadAll() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: '/api/v1/devices',
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
+  static get DEFAULT_PAGE_SIZE() { return 100 }
+
+   /**
+    * Load devices page from server
+    * @param  {number} page                                      - page number
+    * @param  {number} [page_size=DeviceModel.DEFAULT_PAGE_SIZE] - page size
+    * @return {Promise<DeviceModel[]>}                           devices page
+    */
+   static loadPage(page, page_size = DeviceModel.DEFAULT_PAGE_SIZE) {
+     return new Promise((resolve, reject) => {
+       m.request({
+         method: 'GET',
+         url: '/api/v1/devices',
+         data: { page, page_size },
+         headers: { 'Authorization': `Bearer ${AuthService.token}` },
+         extract: Util.extractor
+       })
         .then(devices => {
           resolve(devices.map(device => new DeviceModel(device)))
         })
         .catch(err => reject(err))
-    })
+     })
+   }
+
+  /**
+   * Load all devices from server
+   * @return {Promise<DeviceModel[]>} promise with all system devices
+   */
+  static async loadAll() {
+    const all = []
+    for (let i = 1 ;; ++i) {
+      const page = await DeviceModel.loadPage(i)
+      if (!page.length) { break }
+      all.push(...page)
+    }
+
+    return all
   }
 
   /**

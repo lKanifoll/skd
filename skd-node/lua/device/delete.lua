@@ -24,4 +24,10 @@ local address = redis.call('hget', key, 'address')
 redis.call('del', key, 'device_search:'..controller..':'..address, subdevsKey)
 redis.call('lrem', 'devices_all', 1, uuid)
 
+-- Conroller list
+redis.call('lrem', 'controller_devices:'..controller, 1, uuid)
+if redis.call('llen', 'controller_devices:'..controller) == 0 then
+  redis.call('lrem', 'devices_controllers', 1, controller)
+end
+
 return 'ok'

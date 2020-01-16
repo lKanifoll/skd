@@ -154,6 +154,18 @@ class DeviceModel {
   }
 
   /**
+   * Read devices page
+   * @param  {number}  id   - page id
+   * @param  {number}  size - page size
+   * @return {Promise<DeviceModel[]>}      devices models page
+   */
+  static async readPage(id, size) {
+    const deices = await Util.readModelsPage(db, id, size, DeviceModel.LIST_KEY, 'device:', DeviceModel, 'device')
+    await Promise.all(deices.map(device => device.readSubdevices()))
+    return deices
+  }
+
+  /**
    * Read list of devices
    * @param  {number[]} devices - devices UUIDs list
    * @return {Promise<DeviceModel[]>}       promise with read models array
@@ -176,6 +188,17 @@ class DeviceModel {
     }
 
     return model
+  }
+
+  /**
+   * Get devices on specified controller
+   * @param  {string}  serial - controller serial
+   * @return {Promise<DeviceModel[]>}        devices on controller
+   */
+  static async findByController(serial) {
+    const models = await Util.listModels(db, 'controller_devices:' + serial, 'device:', DeviceModel, 'device')
+    await Promise.all(models.map(model => model.readSubdevices()))
+    return models
   }
 
   /**

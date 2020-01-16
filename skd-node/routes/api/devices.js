@@ -10,16 +10,30 @@ const RequestError = require(path.join(__dirname, '../../util/request-error'))
 /**
  * Returns all devices in system [{device}, ...]
  */
-router.get('/', (_req, res) => {
+router.get('/', (req, res) => {
   const log = intel.getLogger('REST.API.DEVICES.GET')
 
-  DeviceModel.readAll()
+  DeviceModel.readPage(req.query.page, req.query.page_size)
     .then(devices => {
-      res.status(200).json(devices.map(device => { return device.json() }))
+      res.status(200).json(devices.map(device => device.json()))
     })
     .catch(err => {
       log.error(`Error getting devices: ${err}`)
       res.status(500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Get devices on specific controller
+ */
+router.get('/by_controller/:serial', (req, res) => {
+  const log = intel.getLogger('REST.API.DEVICES.GET')
+
+  DeviceModel.findByController(req.params.serial)
+    .then(devices => res.status(200).json(devices.map(dev => dev.json())))
+    .catch(err => {
+      log.error(`Error getting devices on controller ${req.params.serial}: ${err.message}`)
+      res.status(err.status || 500).json({ success: false, message: err.message })
     })
 })
 
