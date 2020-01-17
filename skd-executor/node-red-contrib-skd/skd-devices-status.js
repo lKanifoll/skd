@@ -17,16 +17,26 @@ function findDeviceByAddr(db, controller, devAddr, log) {
 }
 
 function setSubdeviceStatus(db, uuid, subdevAddr, status, description) {
+  const multi = db.multi()
   if (status === 'OK') {
+    // Unset error
+    multi.hdel(`device_subdev:${uuid}:${subdevAddr}`, 'error_status')
+    multi.lrem('devices_has_errors', 1, uuid)
+
     return new Promise((resolve, reject) => {
-      db.hdel(`device_subdev:${uuid}:${subdevAddr}`, 'error_status', err => {
-        if (err) { return reject(new Error(`Error deleting error status from ${uuid}:${subdevAddr}: ${err}`)) }
+      multi.exec(err => {
+        if (err) { return reject(new Error(`Error removing error status from ${uuid}:${subdevAddr}: ${err}`)) }
         resolve()
       })
     })
   } else {
+    // Set error
+    multi.hset(`device_subdev:${uuid}:${subdevAddr}`, 'error_status', description)
+    multi.lrem('devices_has_errors', 1, uuid)
+    multi.rpush('devices_has_errors', uuid)
+
     return new Promise((resolve, reject) => {
-      db.hset(`device_subdev:${uuid}:${subdevAddr}`, 'error_status', description, err => {
+      multi.exec(err => {
         if (err) { return reject(new Error(`Error setting error status to ${uuid}:${subdevAddr}: ${err}`)) }
         resolve()
       })

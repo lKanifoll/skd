@@ -106,6 +106,19 @@ describe('devices', () => {
     })
   })
 
+  it('should get devices controllers list on /api/v1/devices/controllers_list GET', done => {
+    chai.request(server).get('/api/v1/devices/controllers_list').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(2)
+      res.body.should.deep.equal([config.serial, '22222222222'])
+      done()
+    })
+  })
+
   it('should get devices on specified controller on /api/v1/devices/by_controller/<serial> GET', done => {
     chai.request(server).get('/api/v1/devices/by_controller/' + config.serial).end((err, res) => {
       should.not.exist(err)

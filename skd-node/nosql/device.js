@@ -221,6 +221,19 @@ class DeviceModel {
   }
 
   /**
+   * Get devices controllers list
+   * @return {Promise<string[]>} controllers serials list
+   */
+  static getControllersList() {
+    return new Promise((resolve, reject) => {
+      db.lrange('devices_controllers', 0, -1, (err, res) => {
+        if (err) { return reject(new Error(`Error reading controllers list from db: ${err}`)) }
+        resolve(res)
+      })
+    })
+  }
+
+  /**
    * Create default (on-board) device with address /0
    * @return {Promise} empty pormise
    */

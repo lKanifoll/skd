@@ -23,6 +23,7 @@ end
 local address = redis.call('hget', key, 'address')
 redis.call('del', key, 'device_search:'..controller..':'..address, subdevsKey)
 redis.call('lrem', 'devices_all', 1, uuid)
+redis.call('lrem', 'devices_has_errors', 1, uuid)
 
 -- Conroller list
 redis.call('lrem', 'controller_devices:'..controller, 1, uuid)
