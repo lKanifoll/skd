@@ -441,11 +441,10 @@ export default class Journal {
                     m('label.custom-control-label', { for: 'auto_update_check' }, 'Авто обновление'),
                   ]),
                 ]),
-                
+
+                m('.col-md-8.col-lg-9.col-xl-4', m('.switch-field.mb-2', { style: this.autoUpdate_ ? 'display: none' : '' }, [
                   // Access events radio
-                m('.col-md.mb-2', [
-                  m('.custom-control.custom-radio.custom-control-inline', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-                    m('input.custom-control-input', {
+                    m('input', {
                       type: 'radio',
                       id: 'access_radio',
                       checked: this.eventsType_ === 'access',
@@ -454,14 +453,10 @@ export default class Journal {
                         this.onEventsTypeChanged()
                       }
                     }),
-                    m('label.custom-control-label', { for: 'access_radio' }, 'Доступ'),
-                  ])
-                ]),
+                    m('label', { for: 'access_radio' }, 'Доступ'),
 
                 // Audit events radio
-                m('.col-md.mb-2', [
-                  m('.custom-control.custom-radio.custom-control-inline', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-                    m('input.custom-control-input', {
+                    m('input', {
                       type: 'radio',
                       id: 'audit_radio',
                       checked: this.eventsType_ === 'audit',
@@ -470,14 +465,10 @@ export default class Journal {
                         this.onEventsTypeChanged()
                       }
                     }),
-                    m('label.custom-control-label', { for: 'audit_radio' }, 'Аудит'),
-                  ])
-                ]),
+                    m('label', { for: 'audit_radio' }, 'Аудит'),
 
                 // Notification events radio
-                m('.col-md.mb-2', [
-                  m('.custom-control.custom-radio.custom-control-inline', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-                    m('input.custom-control-input', {
+                    m('input', {
                       type: 'radio',
                       id: 'notification_radio',
                       checked: this.eventsType_ === 'notification',
@@ -486,9 +477,8 @@ export default class Journal {
                         this.onEventsTypeChanged()
                       }
                     }),
-                    m('label.custom-control-label', { for: 'notification_radio' }, 'Оповещения'),
-                  ]),
-                ]),
+                    m('label', { for: 'notification_radio' }, 'Оповещения'),
+                ])),
 
                 m('.col-md-6.col-xl-3.mb-2', [
                   // Date from
