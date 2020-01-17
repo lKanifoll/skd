@@ -4,6 +4,8 @@ import AuditEventModel from '../../models/audit-event'
 import AccessEventModel from '../../models/access-event'
 import NotificationEventModel from '../../models/notification-event'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AuthUserModel from '../../models/auth-user'
+import DeviceModel from '../../models/device'
 import StaffModel from '../../models/staff'
 import DateTimePicker from '.././date-time/date-time-picker'
 import DropdownInput from '../dropdown-input'
@@ -45,6 +47,8 @@ export default class Journal {
 
     this.eventTypeList_ = []
     this.accessPointsList_ = []
+    this.usersList_ = []
+    this.devicesList_ = []
     this.staff_ = []
 
     this.showSubFilter_ = false
@@ -52,6 +56,7 @@ export default class Journal {
     this.eventFilter = ''
     this.accessPointFilter = ''
     this.staffFilter = ''
+    this.actionUserFilter = ''
 
     this.selectedRow_ = null
     this.onClick_ = event => {
@@ -94,8 +99,29 @@ export default class Journal {
   oncreate() {
     if (!AuthService.token) { return m.route.set('/login', { redirect: '/journal' }) }
 
-    AccessPointsFactory.loadAll().then(points => this.accessPointsList_ = points)
-      .catch(err => {
+    AccessPointsFactory.loadAll().then(points => {
+        this.accessPointsList_ = points
+        return AuthUserModel.loadAll()
+      }).then(users_list => {
+          users_list.forEach((user, idx) => {
+              this.usersList_.push({
+                login: user.login,
+                role: user.role
+              })
+              if (user.user.length > 0) {
+                StaffModel.load(user.user).then((staff) => {
+                  this.usersList_[idx].fullname = `${user.login} (${staff.surname} ${staff.name} ${staff.second_name})`
+                })
+              } else {
+                this.usersList_[idx].fullname = user.login
+              }
+            }
+          )
+          
+          return DeviceModel.loadAll()
+      }).then(devices_list => {
+        console.log(devices_list)
+      }).catch(err => {
         this.status_.error = `Ошибка во время загрузки точек доступа: ${err.message}`
       })
           
@@ -337,6 +363,7 @@ export default class Journal {
     this.eventFilter =''
     this.accessPointFilter =''
     this.staffFilter =''
+    this.actionUserFilter =''
   }
 
   createDropdownFilter(prop) {
@@ -382,7 +409,8 @@ export default class Journal {
   applySubFilter() {
     this.events_ = this.events_.filter(event => (!this.eventFilter || this.eventFilter == event[event.constructor.TYPE_FILTER_PROP]) &&
           (!this.accessPointFilter || this.accessPointFilter == event.access_point_uuid) &&
-          (!this.staffFilter || this.staffFilter == event.user_name))
+          (!this.staffFilter || this.staffFilter == event.user_name) &&
+          (!this.actionUserFilter || this.actionUserFilter == event.author_name))
 
     if (!this.searchDisabled_ && this.searchCursor_ && this.events_.length < 50) {
       this.searchForEvents()
@@ -531,6 +559,9 @@ export default class Journal {
                   ),
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createFilter({label : 'Точка прохода', filterName : 'accessPointFilter', defaultText : 'все точки прохода', optionsList : this.accessPointsList_, optValue : 'uuid', optTitle : 'name'})
+                  ),
+                  m('.col-xl-4.mb-2', { style: this.eventsType_ != 'audit' ? 'display: none' : '' },
+                    this.createFilter({label : 'Точка прохода', filterName : 'actionUserFilter', defaultText : 'все пользователи', optionsList : this.usersList_, optValue : 'login', optTitle : 'fullname'})
                   ),
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createDropdownFilter({label : 'Персонал'}),
