@@ -16,6 +16,7 @@ class AuditEventModel extends EventModel {
 
   static get TYPE() { return 'audit' }
   static get TYPE_FILTER_PROP() { return 'reason' }
+  static get UI_NAME() { return 'Аудит' }
 
   /**
    * @typedef AuditEventModel.EventParameters

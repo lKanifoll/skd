@@ -443,41 +443,20 @@ export default class Journal {
                 ]),
 
                 m('.col-md-8.col-lg-9.col-xl-4', m('.switch-field.mb-2', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-                  // Access events radio
-                    m('input', {
-                      type: 'radio',
-                      id: 'access_radio',
-                      checked: this.eventsType_ === 'access',
-                      onchange: event => {
-                        if (event.target.checked) { this.eventsType_ = 'access' }
-                        this.onEventsTypeChanged()
-                      }
-                    }),
-                    m('label', { for: 'access_radio' }, 'Доступ'),
-
-                // Audit events radio
-                    m('input', {
-                      type: 'radio',
-                      id: 'audit_radio',
-                      checked: this.eventsType_ === 'audit',
-                      onchange: event => {
-                        if (event.target.checked) { this.eventsType_ = 'audit' }
-                        this.onEventsTypeChanged()
-                      }
-                    }),
-                    m('label', { for: 'audit_radio' }, 'Аудит'),
-
-                // Notification events radio
-                    m('input', {
-                      type: 'radio',
-                      id: 'notification_radio',
-                      checked: this.eventsType_ === 'notification',
-                      onchange: event => {
-                        if (event.target.checked) { this.eventsType_ = 'notification' }
-                        this.onEventsTypeChanged()
-                      }
-                    }),
-                    m('label', { for: 'notification_radio' }, 'Оповещения'),
+                  Object.keys(this.eventsCtx_).map(key => {
+                    return m('.switch', [
+                      m('input', {
+                        type: 'radio',
+                        id: `${this.eventsCtx_[key].Model.TYPE}_radio`,
+                        checked: this.eventsType_ === this.eventsCtx_[key].Model.TYPE,
+                        onchange: event => {
+                          if (event.target.checked) { this.eventsType_ = this.eventsCtx_[key].Model.TYPE }
+                          this.onEventsTypeChanged()
+                        }
+                      }),
+                      m('label', { for: `${this.eventsCtx_[key].Model.TYPE}_radio` }, this.eventsCtx_[key].Model.UI_NAME)
+                    ])
+                  })
                 ])),
 
                 m('.col-md-6.col-xl-3.mb-2', [
