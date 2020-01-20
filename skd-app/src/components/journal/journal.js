@@ -7,6 +7,7 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import AuthUserModel from '../../models/auth-user'
 import DeviceModel from '../../models/device'
 import StaffModel from '../../models/staff'
+import VpnMember from '../../models/vpn-members'
 import DateTimePicker from '.././date-time/date-time-picker'
 import DropdownInput from '../dropdown-input'
 import EventCard from '.././event-card'
@@ -48,7 +49,7 @@ export default class Journal {
     this.eventTypeList_ = []
     this.accessPointsList_ = []
     this.usersList_ = []
-    this.devicesList_ = []
+    this.controllersList_ = []
     this.staff_ = []
 
     this.showSubFilter_ = false
@@ -57,6 +58,7 @@ export default class Journal {
     this.accessPointFilter = ''
     this.staffFilter = ''
     this.actionUserFilter = ''
+    this.controllersFilter = ''
 
     this.selectedRow_ = null
     this.onClick_ = event => {
@@ -118,9 +120,9 @@ export default class Journal {
             }
           )
           
-          return DeviceModel.loadAll()
-      }).then(devices_list => {
-        console.log(devices_list)
+          return VpnMember.loadAll()
+      }).then(members_list => {
+        this.controllersList_ = members_list.members
       }).catch(err => {
         this.status_.error = `Ошибка во время загрузки точек доступа: ${err.message}`
       })
@@ -364,6 +366,7 @@ export default class Journal {
     this.accessPointFilter =''
     this.staffFilter =''
     this.actionUserFilter =''
+    this.controllersFilter =''
   }
 
   createDropdownFilter(prop) {
@@ -410,7 +413,8 @@ export default class Journal {
     this.events_ = this.events_.filter(event => (!this.eventFilter || this.eventFilter == event[event.constructor.TYPE_FILTER_PROP]) &&
           (!this.accessPointFilter || this.accessPointFilter == event.access_point_uuid) &&
           (!this.staffFilter || this.staffFilter == event.user_name) &&
-          (!this.actionUserFilter || this.actionUserFilter == event.author_name))
+          (!this.actionUserFilter || this.actionUserFilter == event.author_name) &&
+          (!this.controllersFilter || this.controllersFilter == event.controller))
 
     if (!this.searchDisabled_ && this.searchCursor_ && this.events_.length < 50) {
       this.searchForEvents()
@@ -561,7 +565,10 @@ export default class Journal {
                     this.createFilter({label : 'Точка прохода', filterName : 'accessPointFilter', defaultText : 'все точки прохода', optionsList : this.accessPointsList_, optValue : 'uuid', optTitle : 'name'})
                   ),
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'audit' ? 'display: none' : '' },
-                    this.createFilter({label : 'Точка прохода', filterName : 'actionUserFilter', defaultText : 'все пользователи', optionsList : this.usersList_, optValue : 'login', optTitle : 'fullname'})
+                    this.createFilter({label : 'Кто совершил', filterName : 'actionUserFilter', defaultText : 'все пользователи', optionsList : this.usersList_, optValue : 'login', optTitle : 'fullname'})
+                  ),
+                  m('.col-xl-4.mb-2', { style: this.eventsType_ != 'notification' ? 'display: none' : '' },
+                    this.createFilter({label : 'Объект', filterName : 'controllersFilter', defaultText : 'все объекты', optionsList : this.controllersList_, optValue : 'serial_', optTitle : 'serial_'})
                   ),
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createDropdownFilter({label : 'Персонал'}),
