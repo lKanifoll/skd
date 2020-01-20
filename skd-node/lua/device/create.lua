@@ -49,6 +49,7 @@ redis.call('hmset', key, createArgs(params))
 -- Write subdevices
 for i, v in ipairs(subdevs) do
   redis.call('rpush', 'device_subdevs_all:'..uuid, v.address)
+  v.error_status = nil
   redis.call('hmset', 'device_subdev:'..uuid..':'..v.address, createArgs(v))
 end
 

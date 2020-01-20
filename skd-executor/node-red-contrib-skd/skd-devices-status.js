@@ -21,7 +21,7 @@ function setSubdeviceStatus(db, uuid, subdevAddr, status, description) {
   if (status === 'OK') {
     // Unset error
     multi.hdel(`device_subdev:${uuid}:${subdevAddr}`, 'error_status')
-    multi.lrem('devices_has_errors', 1, uuid)
+    multi.lrem('devices_have_errors', 1, uuid)
 
     return new Promise((resolve, reject) => {
       multi.exec(err => {
@@ -32,8 +32,8 @@ function setSubdeviceStatus(db, uuid, subdevAddr, status, description) {
   } else {
     // Set error
     multi.hset(`device_subdev:${uuid}:${subdevAddr}`, 'error_status', description)
-    multi.lrem('devices_has_errors', 1, uuid)
-    multi.rpush('devices_has_errors', uuid)
+    multi.lrem('devices_have_errors', 1, uuid)
+    multi.rpush('devices_have_errors', uuid)
 
     return new Promise((resolve, reject) => {
       multi.exec(err => {

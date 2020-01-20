@@ -20,6 +20,10 @@
   $ref: './devices-controllers_list.yaml'
 /devices/by_controller/{controller}:
   $ref: './devices-by_controller.yaml'
+/devices/have_errors:
+  $ref: './devices-have_errors.yaml'
+/devices/have_notifications:
+  $ref: './devices-have_notifications.yaml'
 /devices/find:
   $ref: './devices-find.yaml'
 /devices/{uuid}:

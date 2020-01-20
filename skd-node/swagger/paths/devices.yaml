@@ -14,7 +14,7 @@ get:
       schema:
         type: integer
         min: 1
-        max: 200
+        max: 50
   responses:
     200:
       description: Successfully returned list of registered devices

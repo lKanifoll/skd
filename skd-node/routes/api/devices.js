@@ -52,6 +52,34 @@ router.get('/controllers_list', (_req, res) => {
 })
 
 /**
+ * Get devices with errors
+ */
+router.get('/have_errors', (req, res) => {
+  const log = intel.getLogger('REST.API.DEVICES.ERROR')
+
+  DeviceModel.readErrorPage(req.query.page, req.query.page_size)
+    .then(devices => res.status(200).json(devices.map(dev => dev.json())))
+    .catch(err => {
+      log.error(`Error getting devices with errors: ${err.message}`)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Get devices with errors
+ */
+router.get('/have_notifications', (req, res) => {
+  const log = intel.getLogger('REST.API.DEVICES.ERROR')
+
+  DeviceModel.readNotificationsPage(req.query.page, req.query.page_size)
+    .then(devices => res.status(200).json(devices.map(dev => dev.json())))
+    .catch(err => {
+      log.error(`Error getting devices with notifications: ${err.message}`)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
  * Find device on controller by address
  */
 router.get('/find', (req, res) => {

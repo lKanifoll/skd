@@ -80,6 +80,9 @@ class SubdeviceModel {
   get address() { return this.data_.address }
 
   /** @type string */
+  get error_status() { return this.data_.error_status }
+
+  /** @type string */
   set device(uuid) { this.deviceUuid_ = uuid }
 
   /** @type string */
@@ -160,9 +163,9 @@ class DeviceModel {
    * @return {Promise<DeviceModel[]>}      devices models page
    */
   static async readPage(id, size) {
-    const deices = await Util.readModelsPage(db, id, size, DeviceModel.LIST_KEY, 'device:', DeviceModel, 'device')
-    await Promise.all(deices.map(device => device.readSubdevices()))
-    return deices
+    const devices = await Util.readModelsPage(db, id, size, DeviceModel.LIST_KEY, 'device:', DeviceModel, 'device')
+    await Promise.all(devices.map(device => device.readSubdevices()))
+    return devices
   }
 
   /**
@@ -174,6 +177,30 @@ class DeviceModel {
     const models = await Util.readModels(db, devices.map(uuid => `device:${uuid}`), DeviceModel, 'device')
     await Promise.all(models.map(model => model.readSubdevices()))
     return models
+  }
+
+  /**
+   * Read devices with error page
+   * @param  {number}  id   - page id
+   * @param  {number}  size - page size
+   * @return {Promise<DeviceModel[]>}      devices models page
+   */
+  static async readErrorPage(id, size) {
+    const devices = await Util.readModelsPage(db, id, size, 'devices_have_errors', 'device:', DeviceModel, 'device')
+    await Promise.all(devices.map(device => device.readSubdevices()))
+    return devices
+  }
+
+  /**
+   * Read devices with notification page
+   * @param  {number}  id   - page id
+   * @param  {number}  size - page size
+   * @return {Promise<DeviceModel[]>}      devices models page
+   */
+  static async readNotificationsPage(id, size) {
+    const devices = await Util.readModelsPage(db, id, size, 'devices_have_notifications', 'device:', DeviceModel, 'device')
+    await Promise.all(devices.map(device => device.readSubdevices()))
+    return devices
   }
 
   /**
@@ -318,6 +345,8 @@ class DeviceModel {
   get access_point() { return this.data_.access_point }
   /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
+  /** @type {SubdeviceModel[]} */
+  get subdevices() { return this.subdevices_ }
 
   /**
    * Create device in db

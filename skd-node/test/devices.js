@@ -43,7 +43,7 @@ const testDevice2 = {
     type: 'reader',
     address: '0x1',
     access_point: '',
-    notification: ''
+    notification: genUuid()
   }]
 }
 
@@ -68,7 +68,14 @@ function writeDevice(device) {
     db.eval(script, 2, device.uuid, device.controller, JSON.stringify(device), (err, res) => {
       if (err) { reject(new Error(`Error creating device ${device.uuid}: ${err}`)); return }
       if (res) {
-        resolve()
+        if (device.controller === '22222222222') {
+          db.multi()
+            .rpush('devices_have_errors', device.uuid)
+            .rpush('devices_have_notifications', device.uuid)
+            .exec(() => resolve)
+        } else {
+          resolve()
+        }
       } else {
         reject(new Error(`Device ${device.uuid} already exists`))
       }
@@ -128,6 +135,32 @@ describe('devices', () => {
       res.body.should.be.a('array')
       res.body.length.should.equal(1)
       res.body[0].should.deep.equal(testDevice)
+      done()
+    })
+  })
+
+  it('should get devices with errors on /api/v1/devices/have_errors GET', done => {
+    chai.request(server).get('/api/v1/devices/have_errors').query({ page: 1, page_size: 10 }).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.deep.equal(testDevice2)
+      done()
+    })
+  })
+
+  it('should get devices with errors on /api/v1/devices/have_notifications GET', done => {
+    chai.request(server).get('/api/v1/devices/have_notifications').query({ page: 1, page_size: 10 }).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.deep.equal(testDevice2)
       done()
     })
   })

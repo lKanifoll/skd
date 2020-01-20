@@ -36,7 +36,7 @@ export default class HomePage {
           this.createLastAccess(events)
         }
         if (AuthService.role === 'admin') {
-          return DeviceModel.loadAll()
+          return DeviceModel.loadAllErrors()
         } else {
           return []
         }
@@ -48,8 +48,6 @@ export default class HomePage {
             this.failureDevs_.push(device)
           }
         })
-
-        // alert(`Failure devs: ${this.failureDevs_}`)
 
         if (this.failureDevs_.length) { this.createFailureCard() }
       })

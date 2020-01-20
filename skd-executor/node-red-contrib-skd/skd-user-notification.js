@@ -1,10 +1,13 @@
 const redis = require('redis')
 
-function recordSubdeviceState(db, id, config, state) {
+function recordSubdeviceState(db, uuid, addr, config, state) {
+  const id = `device_subdev:${uuid}:${addr}`
   return new Promise((resolve, reject) => {
     const multi = db.multi()
     multi.select(config.redis_config.db)
     multi.hset(id, 'state', state)
+    multi.lrem('devices_have_notifications', 1, uuid)
+    if (state) { multi.rpush('devices_have_notifications', uuid) }
     multi.select(config.redis_main.db)
     multi.exec(err => {
       if (err) { return reject(new Error(`Error setting device state: ${err}`)) }
@@ -41,7 +44,7 @@ module.exports = function(RED) {
         // Record  state
         const state = event.data.state ? 1 : 0
         if (!('state' in event.subdevice)) {
-          await recordSubdeviceState(db, `device_subdev:${event.device.uuid}:${event.subdev_addr}`, config, state)
+          await recordSubdeviceState(db, event.device.uuid, event.subdev_addr, config, state)
           return
         }
 
@@ -66,7 +69,7 @@ module.exports = function(RED) {
             }
           }
           node.send(msg)
-          await recordSubdeviceState(db, `device_subdev:${event.device.uuid}:${event.subdev_addr}`, config, state)
+          await recordSubdeviceState(db, event.device.uuid, event.subdev_addr, config, state)
         }
 
       } catch (err) {

@@ -138,7 +138,7 @@ export default class SkdNotifications {
         // Added
         notification.subdevices.map(sub => m('li.list-group-item.text-left.form-inline', [
           m('button.btn.btn-outline-danger.mr-2', { type: 'button', onclick: () => notification.removeSubdevice(sub) }, m('i.fas.fa-trash-alt')),
-          `${sub.device.name} -> ${sub.name}`
+          sub.name ? `${sub.device.name} -> ${sub.name}` : sub
         ])),
 
         // Add new
