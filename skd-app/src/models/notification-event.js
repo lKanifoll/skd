@@ -17,6 +17,7 @@ class NotificationEventModel extends EventModel {
   /** @type {string} */
   static get TYPE() { return 'notification' }
   static get TYPE_FILTER_PROP() { return 'notification_type' }
+  static get UI_NAME() { return 'Оповещения' }
 
   /**
    * Create new NotificationEventModel instance

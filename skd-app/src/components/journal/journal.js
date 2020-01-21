@@ -4,7 +4,10 @@ import AuditEventModel from '../../models/audit-event'
 import AccessEventModel from '../../models/access-event'
 import NotificationEventModel from '../../models/notification-event'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AuthUserModel from '../../models/auth-user'
+import DeviceModel from '../../models/device'
 import StaffModel from '../../models/staff'
+import VpnMember from '../../models/vpn-members'
 import DateTimePicker from '.././date-time/date-time-picker'
 import DropdownInput from '../dropdown-input'
 import EventCard from '.././event-card'
@@ -45,6 +48,8 @@ export default class Journal {
 
     this.eventTypeList_ = []
     this.accessPointsList_ = []
+    this.usersList_ = []
+    this.controllersList_ = []
     this.staff_ = []
 
     this.showSubFilter_ = false
@@ -52,6 +57,8 @@ export default class Journal {
     this.eventFilter = ''
     this.accessPointFilter = ''
     this.staffFilter = ''
+    this.actionUserFilter = ''
+    this.controllersFilter = ''
 
     this.selectedRow_ = null
     this.onClick_ = event => {
@@ -94,8 +101,29 @@ export default class Journal {
   oncreate() {
     if (!AuthService.token) { return m.route.set('/login', { redirect: '/journal' }) }
 
-    AccessPointsFactory.loadAll().then(points => this.accessPointsList_ = points)
-      .catch(err => {
+    AccessPointsFactory.loadAll().then(points => {
+        this.accessPointsList_ = points
+        return AuthUserModel.loadAll()
+      }).then(users_list => {
+          users_list.forEach((user, idx) => {
+              this.usersList_.push({
+                login: user.login,
+                role: user.role
+              })
+              if (user.user.length > 0) {
+                StaffModel.load(user.user).then((staff) => {
+                  this.usersList_[idx].fullname = `${user.login} (${staff.surname} ${staff.name} ${staff.second_name})`
+                })
+              } else {
+                this.usersList_[idx].fullname = user.login
+              }
+            }
+          )
+          
+          return VpnMember.loadAll()
+      }).then(members_list => {
+        this.controllersList_ = members_list.members
+      }).catch(err => {
         this.status_.error = `Ошибка во время загрузки точек доступа: ${err.message}`
       })
           
@@ -337,6 +365,8 @@ export default class Journal {
     this.eventFilter =''
     this.accessPointFilter =''
     this.staffFilter =''
+    this.actionUserFilter =''
+    this.controllersFilter =''
   }
 
   createDropdownFilter(prop) {
@@ -382,7 +412,9 @@ export default class Journal {
   applySubFilter() {
     this.events_ = this.events_.filter(event => (!this.eventFilter || this.eventFilter == event[event.constructor.TYPE_FILTER_PROP]) &&
           (!this.accessPointFilter || this.accessPointFilter == event.access_point_uuid) &&
-          (!this.staffFilter || this.staffFilter == event.user_name))
+          (!this.staffFilter || this.staffFilter == event.user_name) &&
+          (!this.actionUserFilter || this.actionUserFilter == event.author_name) &&
+          (!this.controllersFilter || this.controllersFilter == event.controller))
 
     if (!this.searchDisabled_ && this.searchCursor_ && this.events_.length < 50) {
       this.searchForEvents()
@@ -443,41 +475,20 @@ export default class Journal {
                 ]),
 
                 m('.col-md-8.col-lg-9.col-xl-4', m('.switch-field.mb-2', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-                  // Access events radio
-                    m('input', {
-                      type: 'radio',
-                      id: 'access_radio',
-                      checked: this.eventsType_ === 'access',
-                      onchange: event => {
-                        if (event.target.checked) { this.eventsType_ = 'access' }
-                        this.onEventsTypeChanged()
-                      }
-                    }),
-                    m('label', { for: 'access_radio' }, 'Доступ'),
-
-                // Audit events radio
-                    m('input', {
-                      type: 'radio',
-                      id: 'audit_radio',
-                      checked: this.eventsType_ === 'audit',
-                      onchange: event => {
-                        if (event.target.checked) { this.eventsType_ = 'audit' }
-                        this.onEventsTypeChanged()
-                      }
-                    }),
-                    m('label', { for: 'audit_radio' }, 'Аудит'),
-
-                // Notification events radio
-                    m('input', {
-                      type: 'radio',
-                      id: 'notification_radio',
-                      checked: this.eventsType_ === 'notification',
-                      onchange: event => {
-                        if (event.target.checked) { this.eventsType_ = 'notification' }
-                        this.onEventsTypeChanged()
-                      }
-                    }),
-                    m('label', { for: 'notification_radio' }, 'Оповещения'),
+                  Object.keys(this.eventsCtx_).map(key => {
+                    return m('.switch', [
+                      m('input', {
+                        type: 'radio',
+                        id: `${this.eventsCtx_[key].Model.TYPE}_radio`,
+                        checked: this.eventsType_ === this.eventsCtx_[key].Model.TYPE,
+                        onchange: event => {
+                          if (event.target.checked) { this.eventsType_ = this.eventsCtx_[key].Model.TYPE }
+                          this.onEventsTypeChanged()
+                        }
+                      }),
+                      m('label', { for: `${this.eventsCtx_[key].Model.TYPE}_radio` }, this.eventsCtx_[key].Model.UI_NAME)
+                    ])
+                  })
                 ])),
 
                 m('.col-md-6.col-xl-3.mb-2', [
@@ -552,6 +563,12 @@ export default class Journal {
                   ),
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createFilter({label : 'Точка прохода', filterName : 'accessPointFilter', defaultText : 'все точки прохода', optionsList : this.accessPointsList_, optValue : 'uuid', optTitle : 'name'})
+                  ),
+                  m('.col-xl-4.mb-2', { style: this.eventsType_ != 'audit' ? 'display: none' : '' },
+                    this.createFilter({label : 'Кто совершил', filterName : 'actionUserFilter', defaultText : 'все пользователи', optionsList : this.usersList_, optValue : 'login', optTitle : 'fullname'})
+                  ),
+                  m('.col-xl-4.mb-2', { style: this.eventsType_ != 'notification' ? 'display: none' : '' },
+                    this.createFilter({label : 'Объект', filterName : 'controllersFilter', defaultText : 'все объекты', optionsList : this.controllersList_, optValue : 'serial_', optTitle : 'serial_'})
                   ),
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createDropdownFilter({label : 'Персонал'}),
