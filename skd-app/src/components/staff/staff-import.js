@@ -164,6 +164,8 @@ export default class StaffImport {
     this.encoding_ = 'UTF-8'
 
     this.importing_ = false
+
+    this.fioMode = 1
   }
 
   oncreate() {
@@ -632,9 +634,63 @@ export default class StaffImport {
         ])
       ]),
 
+      m('.input-group.mb-1', m('.switch-field.w-100', [
+          m('.switch', [
+            m('input', {
+              type: 'radio',
+              id: 'radio-manual',
+              checked: this.fioMode === 1,
+              disabled: this.loading_ || this.importing_,
+              onchange: event => {
+                if (event.target.checked) { this.fioMode = 1 }
+                m.redraw()
+              }
+            }),
+            m('label', {for: 'radio-manual'}, 'Выбрать поля ФИО')
+          ]),
+          m('.switch', [
+            m('input', {
+              type: 'radio',
+              id: 'radio-auto',
+              checked: this.fioMode === 2,
+              disabled: this.loading_ || this.importing_,
+              onchange: event => {
+                if (event.target.checked) { this.fioMode = 2 }
+                m.redraw()
+              }
+            }),
+            m('label', {for: 'radio-auto'}, 'Искать ФИО в поле')
+          ])
+        ])
+      ),
+
+      m('.input-group.mb-1', {style: this.fioMode !== 2 ? 'display: none' : ''}, [
+        m('.input-group-prepend', m('span.input-group-text', [
+          'Шаблон ФИО',
+          m('sup', m('i.fa.fa-asterisk.ml-1.text-danger'))
+        ])),
+        m('select.custom-select', {
+          disabled: this.loading_ || this.importing_,
+        }, [
+          m('option', 'Фамилия Имя Отчество'),
+          m('option', 'Имя Отчество Фамилия')
+        ])
+      ]),
+      m('.input-group.mb-1', {style: this.fioMode !== 2 ? 'display: none' : ''}, [
+        m('.input-group-prepend', m('span.input-group-text', [
+          'ФИО',
+          m('sup', m('i.fa.fa-asterisk.ml-1.text-danger'))
+        ])),
+        m('select.custom-select', {
+          disabled: this.loading_ || this.importing_,
+        }, [
+          this.importCols_.map((col, idx) => m('option', { value: idx}, col + ' (поле ' + (idx+1) + ')'))
+        ])
+      ]),
+
       // Staff properties
       this.props_.map(prop => {
-        return m('.input-group.mb-1', { key: prop.name }, [
+        return m('.input-group.mb-1',  {style: (this.fioMode !== 1 && (prop.name == 'surname' || prop.name == 'name' || prop.name == 'second_name')) ? 'display: none' : '', key: prop.name }, [
           m('.input-group-prepend', m('span.input-group-text', [
             prop.display_name,
             prop.required ? m('sup', m('i.fa.fa-asterisk.ml-1.text-danger')) : null
