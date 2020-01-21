@@ -64,10 +64,6 @@ intel.config({
 const tzHandler = new TzHandler()
 tzHandler.start()
 
-function getLogger(name) {
-  return intel.getLogger(name)
-}
-
 const app = express()
 let server
 if (config.https) {
@@ -86,7 +82,7 @@ const settings = {
   httpNodeRoot: '/api',
   flowFile: 'skd-flows.json',
   userDir: opt.options.path,
-  functionGlobalContext: { getLogger: getLogger, requestId: 0, skdConfig: config },
+  functionGlobalContext: { getLogger: name => intel.getLogger(name), requestId: 0, skdConfig: config },
   adminAuth: {
     sessionExpiryTime: 36000,
     type: 'credentials',

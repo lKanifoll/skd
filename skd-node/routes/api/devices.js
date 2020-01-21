@@ -10,16 +10,72 @@ const RequestError = require(path.join(__dirname, '../../util/request-error'))
 /**
  * Returns all devices in system [{device}, ...]
  */
-router.get('/', (_req, res) => {
+router.get('/', (req, res) => {
   const log = intel.getLogger('REST.API.DEVICES.GET')
 
-  DeviceModel.readAll()
+  DeviceModel.readPage(req.query.page, req.query.page_size)
     .then(devices => {
-      res.status(200).json(devices.map(device => { return device.json() }))
+      res.status(200).json(devices.map(device => device.json()))
     })
     .catch(err => {
       log.error(`Error getting devices: ${err}`)
       res.status(500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Get devices on specific controller
+ */
+router.get('/by_controller/:serial', (req, res) => {
+  const log = intel.getLogger('REST.API.DEVICES.GET')
+
+  DeviceModel.findByController(req.params.serial)
+    .then(devices => res.status(200).json(devices.map(dev => dev.json())))
+    .catch(err => {
+      log.error(`Error getting devices on controller ${req.params.serial}: ${err.message}`)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Get devices controllers list
+ */
+router.get('/controllers_list', (_req, res) => {
+  const log = intel.getLogger(`REST.API.DEVICES.CTLS`)
+
+  DeviceModel.getControllersList()
+    .then(ctls => res.status(200).json(ctls))
+    .catch(err => {
+      log.error(`Error getting devices controllers list: ${err.message}`)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Get devices with errors
+ */
+router.get('/have_errors', (req, res) => {
+  const log = intel.getLogger('REST.API.DEVICES.ERROR')
+
+  DeviceModel.readErrorPage(req.query.page, req.query.page_size)
+    .then(devices => res.status(200).json(devices.map(dev => dev.json())))
+    .catch(err => {
+      log.error(`Error getting devices with errors: ${err.message}`)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
+ * Get devices with errors
+ */
+router.get('/have_notifications', (req, res) => {
+  const log = intel.getLogger('REST.API.DEVICES.ERROR')
+
+  DeviceModel.readNotificationsPage(req.query.page, req.query.page_size)
+    .then(devices => res.status(200).json(devices.map(dev => dev.json())))
+    .catch(err => {
+      log.error(`Error getting devices with notifications: ${err.message}`)
+      res.status(err.status || 500).json({ success: false, message: err.message })
     })
 })
 
@@ -50,12 +106,15 @@ router.get('/find', (req, res) => {
 router.get('/:uuid', (req, res) => {
   const log = intel.getLogger(`REST.API.DEVICES.GET.${req.params.uuid}`)
 
-  if (!validator.isUUID(req.params.uuid)) {
-    res.status(400).json({ success: false, message: `${req.params.uuid} is not valid UUID`})
+  const uuid = req.params.uuid.toLowerCase()
+  if (!validator.isUUID(uuid)) {
+    const message = `${req.params.uuid} is not valid UUID`
+    log.error(`Error getting device: ${req.params.uuid} is not valid UUID`)
+    res.status(400).json({ success: false, message })
     return
   }
 
-  DeviceModel.findById(req.params.uuid)
+  DeviceModel.findById(uuid)
     .then(device => {
       if (device) {
         res.status(200).json(device.json())
@@ -75,7 +134,8 @@ router.get('/:uuid', (req, res) => {
 router.put('/:uuid', (req, res) => {
   const log = intel.getLogger(`REST.API.DEVICE.PUT.${req.params.uuid}`)
 
-  if (!validator.isUUID(req.params.uuid)) {
+  const uuid = req.params.uuid.toLowerCase()
+  if (!validator.isUUID(uuid)) {
     res.status(400).json({ success: false, message: `${req.params.uuid} is not valid UUID`})
     return
   }
@@ -88,7 +148,7 @@ router.put('/:uuid', (req, res) => {
 
   req.body.subdevices.forEach(sub => delete sub.notification)
 
-  DeviceModel.findById(req.params.uuid)
+  DeviceModel.findById(uuid)
     .then(device => {
       if (device) {
         const data = req.body
@@ -128,7 +188,8 @@ router.put('/:uuid', (req, res) => {
 router.delete('/:uuid', (req, res) => {
   const log = intel.getLogger('REST.API.DEVICE.DELETE')
 
-  if (!validator.isUUID(req.params.uuid)) {
+  const uuid = req.params.uuid.toLowerCase()
+  if (!validator.isUUID(uuid)) {
     const message = `${req.params.uuid} is not a valid UUID`
     log.error(`Error deleting device: ${message}`)
     res.status(400).json({ success: false, message: message })
@@ -136,7 +197,7 @@ router.delete('/:uuid', (req, res) => {
   }
 
   log.debug(`Deleting device ${req.params.uuid}`)
-  DeviceModel.findById(req.params.uuid)
+  DeviceModel.findById(uuid)
     .then(device => {
       if (device) {
         return device.delete().then(() => device)

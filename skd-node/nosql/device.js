@@ -80,6 +80,9 @@ class SubdeviceModel {
   get address() { return this.data_.address }
 
   /** @type string */
+  get error_status() { return this.data_.error_status }
+
+  /** @type string */
   set device(uuid) { this.deviceUuid_ = uuid }
 
   /** @type string */
@@ -154,6 +157,18 @@ class DeviceModel {
   }
 
   /**
+   * Read devices page
+   * @param  {number}  id   - page id
+   * @param  {number}  size - page size
+   * @return {Promise<DeviceModel[]>}      devices models page
+   */
+  static async readPage(id, size) {
+    const devices = await Util.readModelsPage(db, id, size, DeviceModel.LIST_KEY, 'device:', DeviceModel, 'device')
+    await Promise.all(devices.map(device => device.readSubdevices()))
+    return devices
+  }
+
+  /**
    * Read list of devices
    * @param  {number[]} devices - devices UUIDs list
    * @return {Promise<DeviceModel[]>}       promise with read models array
@@ -162,6 +177,30 @@ class DeviceModel {
     const models = await Util.readModels(db, devices.map(uuid => `device:${uuid}`), DeviceModel, 'device')
     await Promise.all(models.map(model => model.readSubdevices()))
     return models
+  }
+
+  /**
+   * Read devices with error page
+   * @param  {number}  id   - page id
+   * @param  {number}  size - page size
+   * @return {Promise<DeviceModel[]>}      devices models page
+   */
+  static async readErrorPage(id, size) {
+    const devices = await Util.readModelsPage(db, id, size, 'devices_have_errors', 'device:', DeviceModel, 'device')
+    await Promise.all(devices.map(device => device.readSubdevices()))
+    return devices
+  }
+
+  /**
+   * Read devices with notification page
+   * @param  {number}  id   - page id
+   * @param  {number}  size - page size
+   * @return {Promise<DeviceModel[]>}      devices models page
+   */
+  static async readNotificationsPage(id, size) {
+    const devices = await Util.readModelsPage(db, id, size, 'devices_have_notifications', 'device:', DeviceModel, 'device')
+    await Promise.all(devices.map(device => device.readSubdevices()))
+    return devices
   }
 
   /**
@@ -176,6 +215,17 @@ class DeviceModel {
     }
 
     return model
+  }
+
+  /**
+   * Get devices on specified controller
+   * @param  {string}  serial - controller serial
+   * @return {Promise<DeviceModel[]>}        devices on controller
+   */
+  static async findByController(serial) {
+    const models = await Util.listModels(db, 'controller_devices:' + serial, 'device:', DeviceModel, 'device')
+    await Promise.all(models.map(model => model.readSubdevices()))
+    return models
   }
 
   /**
@@ -195,6 +245,19 @@ class DeviceModel {
     if (!uuid) { return null }
 
     return this.findById(uuid)
+  }
+
+  /**
+   * Get devices controllers list
+   * @return {Promise<string[]>} controllers serials list
+   */
+  static getControllersList() {
+    return new Promise((resolve, reject) => {
+      db.lrange('devices_controllers', 0, -1, (err, res) => {
+        if (err) { return reject(new Error(`Error reading controllers list from db: ${err}`)) }
+        resolve(res)
+      })
+    })
   }
 
   /**
@@ -282,6 +345,8 @@ class DeviceModel {
   get access_point() { return this.data_.access_point }
   /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
+  /** @type {SubdeviceModel[]} */
+  get subdevices() { return this.subdevices_ }
 
   /**
    * Create device in db

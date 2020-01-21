@@ -143,6 +143,15 @@ class UserNotificationModel {
         }
       })
     })
+
+    // Filter non-existent devices
+    const tmp = this.data_.signal_input_devices
+    this.data_.signal_input_devices = []
+    tmp.forEach(id => {
+      if (this.subdevices_.find(sub => `${sub.device.uuid}:${sub.address}` === id)) {
+        this.data_.signal_input_devices.push(id)
+      }
+    })
   }
 
   /**
