@@ -69,12 +69,12 @@ class DeviceStatusUpdater {
       if (!this.client_) { return }
 
       const status = {}
-      for (let i = 0; i < res.length; i += 2) {
+      for (let i = 0; i < res[0].length; i += 2) {
         status[res[0][i]] = res[0][i+1]
       }
 
       const state = {}
-      for (let i = 0; i < res.length; i += 2) {
+      for (let i = 0; i < res[1].length; i += 2) {
         state[res[1][i]] = res[1][i+1]
       }
 
