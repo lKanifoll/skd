@@ -234,8 +234,8 @@ protected:
     Packet newPacket;
     newPacket.Header().ADDR = addr;
     newPacket.Header().CTRL.CRC = 1;
-    newPacket += {static_cast<unsigned char>(CmdType::COMSET)};
-    newPacket += {0};
+    newPacket += {static_cast<char>(CmdType::COMSET)};
+    newPacket += {static_cast<char>(addr)};
     newPacket += {br[0], br[1], br[2], br[3]};
     newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
@@ -863,9 +863,8 @@ public:
           std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
           Actions.List.push_back(action);
           { // Send CAP request also
-            Action preAction = action;
-            preAction.packet[0] = static_cast<char>(CmdType::CAP);
-            Actions.List.push_back(preAction);
+            action.packet[0] = static_cast<char>(CmdType::CAP);
+            Actions.List.push_back(action);
           }
         }
       }
