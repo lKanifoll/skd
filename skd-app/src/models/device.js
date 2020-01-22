@@ -30,22 +30,116 @@ class DeviceModel {
    */
 
   /**
-   * Load all devices from server
-   * @return {Promise<DeviceModel[]>} promise with all system devices
+   * Default devices loading page size
+   * @type {number}
    */
-  static loadAll() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: '/api/v1/devices',
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
+  static get DEFAULT_PAGE_SIZE() { return 30 }
+
+   /**
+    * Load devices page from server
+    * @param  {number} page                                      - page number
+    * @param  {number} [page_size=DeviceModel.DEFAULT_PAGE_SIZE] - page size
+    * @return {Promise<DeviceModel[]>}                           devices page
+    */
+   static loadPage(page, page_size = DeviceModel.DEFAULT_PAGE_SIZE) {
+     return new Promise((resolve, reject) => {
+       m.request({
+         method: 'GET',
+         url: '/api/v1/devices',
+         data: { page, page_size },
+         headers: { 'Authorization': `Bearer ${AuthService.token}` },
+         extract: Util.extractor
+       })
         .then(devices => {
           resolve(devices.map(device => new DeviceModel(device)))
         })
         .catch(err => reject(err))
-    })
+     })
+   }
+
+   /**
+    * Load devices with errors page from server
+    * @param  {number} page                                      - page number
+    * @param  {number} [page_size=DeviceModel.DEFAULT_PAGE_SIZE] - page size
+    * @return {Promise<DeviceModel[]>}                           devices page
+    */
+   static loadErrorsPage(page, page_size = DeviceModel.DEFAULT_PAGE_SIZE) {
+     return new Promise((resolve, reject) => {
+       m.request({
+         method: 'GET',
+         url: '/api/v1/devices/have_errors',
+         data: { page, page_size },
+         headers: { 'Authorization': `Bearer ${AuthService.token}` },
+         extract: Util.extractor
+       })
+        .then(devices => resolve(devices.map(device => new DeviceModel(device))))
+        .catch(err => reject(err))
+     })
+   }
+
+   /**
+   * Load devices with notifications page from server
+   * @param  {number} page                                      - page number
+   * @param  {number} [page_size=DeviceModel.DEFAULT_PAGE_SIZE] - page size
+   * @return {Promise<DeviceModel[]>}                           devices page
+   */
+   static loadNotificationsPage(page, page_size = DeviceModel.DEFAULT_PAGE_SIZE) {
+     return new Promise((resolve, reject) => {
+       m.request({
+         method: 'GET',
+         url: '/api/v1/devices/have_notifications',
+         data: { page, page_size },
+         headers: { 'Authorization': `Bearer ${AuthService.token}` },
+         extract: Util.extractor
+       })
+       .then(devices => resolve(devices.map(device => new DeviceModel(device))))
+       .catch(err => reject(err))
+     })
+   }
+
+  /**
+   * Load all devices from server
+   * @return {Promise<DeviceModel[]>} promise with all system devices
+   */
+  static async loadAll() {
+    const all = []
+    for (let i = 1 ;; ++i) {
+      const page = await DeviceModel.loadPage(i)
+      all.push(...page)
+      if (page.length < DeviceModel.DEFAULT_PAGE_SIZE) { break }
+    }
+
+    return all
+  }
+
+  /**
+   * Load all devices with errors from server
+   * @return {Promise<DeviceModel[]>} promise with all devices with error status
+   */
+  static async loadAllErrors() {
+    const all = []
+    for (let i = 1 ;; ++i) {
+      const page = await DeviceModel.loadErrorsPage(i)
+      all.push(...page)
+      if (page.length < DeviceModel.DEFAULT_PAGE_SIZE) { break }
+    }
+
+    return all
+  }
+
+  /**
+   * Load all devices with notifications from server
+   * @return {Promise<DeviceModel[]>} promise with all devices with error status
+   */
+  static async loadAllNotifications() {
+    const all = []
+    for (let i = 1 ;; ++i) {
+      const page = await DeviceModel.loadNotificationsPage(i)
+      all.push(...page)
+      if (page.length < DeviceModel.DEFAULT_PAGE_SIZE) { break }
+    }
+
+    return all
   }
 
   /**

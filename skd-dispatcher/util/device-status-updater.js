@@ -54,8 +54,8 @@ class DeviceStatusUpdater {
       // Skip ourselves
       if (data.serial === config.serial) { return }
 
-      log.verbose(`Got devices status update from ${data.serial}`)
-      db.evalsha(this.setStatus_, 1, data.serial, JSON.stringify(data.status), err => {
+      log.verbose(`Got devices status update from ${data.serial}: ${JSON.stringify(data)}`)
+      db.evalsha(this.setStatus_, 1, data.serial, JSON.stringify(data.status || {}), JSON.stringify(data.state || {}), err => {
         if (err) { return log.error(`Error setting devices status from ${data.serial}: ${err}`) }
       })
     } catch (err) {
@@ -70,10 +70,15 @@ class DeviceStatusUpdater {
 
       const status = {}
       for (let i = 0; i < res.length; i += 2) {
-        status[res[i]] = res[i+1]
+        status[res[0][i]] = res[0][i+1]
       }
 
-      this.client_.publish(STATUS_TOPIC, JSON.stringify({ serial: config.serial, status }), { qos: 2 })
+      const state = {}
+      for (let i = 0; i < res.length; i += 2) {
+        state[res[1][i]] = res[1][i+1]
+      }
+
+      this.client_.publish(STATUS_TOPIC, JSON.stringify({ serial: config.serial, status, state }), { qos: 2 })
     })
   }
 }

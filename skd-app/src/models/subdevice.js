@@ -72,6 +72,8 @@ class SubdeviceModel {
   get controller() { return this.device_.controller }
   /** @type {string} */
   get notification() { return this.data_.notification }
+  /** @type {string} */
+  get state() { return this.data_.state }
 
   /** @type {string} */
   set name(value) { this.data_.name = value }

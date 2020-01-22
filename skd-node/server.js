@@ -231,9 +231,7 @@ async function startServer() {
     try {
       log.debug('Loading LUA scripts')
       const loaded = await LuaLoader.loadScripts()
-      Object.keys(loaded).forEach(item => {
-        log.debug(`${item} -> ${loaded[item]}`)
-      })
+      Object.keys(loaded).forEach(item => log.info(`${item} -> ${loaded[item]}`))
       replicator.init(ImageModel)
     } catch (err) {
       log.error(`Error loading LUA scripts to Redis: ${err.message}`)

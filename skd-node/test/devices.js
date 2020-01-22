@@ -32,6 +32,21 @@ const testDevice = {
   }]
 }
 
+const testDevice2 = {
+  uuid: genUuid(),
+  controller: '22222222222',
+  address: '0x33',
+  name: 'reader 0x33',
+  baudrate: 115200,
+  subdevices: [{
+    name: 'reader 0x1',
+    type: 'reader',
+    address: '0x1',
+    access_point: '',
+    notification: genUuid()
+  }]
+}
+
 const update = {
   uuid: testDevice.uuid,
   controller: config.serial,
@@ -50,10 +65,17 @@ const update = {
 function writeDevice(device) {
   return new Promise((resolve, reject) => {
     const script = fs.readFileSync(path.join(__dirname, '../lua/device/create.lua'), 'utf-8')
-    db.eval(script, 2, device.uuid, config.serial, JSON.stringify(device), (err, res) => {
+    db.eval(script, 2, device.uuid, device.controller, JSON.stringify(device), (err, res) => {
       if (err) { reject(new Error(`Error creating device ${device.uuid}: ${err}`)); return }
       if (res) {
-        resolve()
+        if (device.controller === '22222222222') {
+          db.multi()
+            .rpush('devices_have_errors', device.uuid)
+            .rpush('devices_have_notifications', device.uuid)
+            .exec(() => resolve)
+        } else {
+          resolve()
+        }
       } else {
         reject(new Error(`Device ${device.uuid} already exists`))
       }
@@ -65,7 +87,7 @@ describe('devices', () => {
   before(done => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
-      writeDevice(testDevice).then(() => done())
+      writeDevice(testDevice).then(() => writeDevice(testDevice2)).then(done())
     })
   })
 
@@ -78,7 +100,34 @@ describe('devices', () => {
   })
 
   it('should get all system devices on /api/v1/devices GET', done => {
-    chai.request(server).get('/api/v1/devices').end((err, res) => {
+    chai.request(server).get('/api/v1/devices').query({ page: 1, page_size: 100 }).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(2)
+      res.body[0].should.deep.equal(testDevice)
+      res.body[1].should.deep.equal(testDevice2)
+      done()
+    })
+  })
+
+  it('should get devices controllers list on /api/v1/devices/controllers_list GET', done => {
+    chai.request(server).get('/api/v1/devices/controllers_list').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(2)
+      res.body.should.deep.equal([config.serial, '22222222222'])
+      done()
+    })
+  })
+
+  it('should get devices on specified controller on /api/v1/devices/by_controller/<serial> GET', done => {
+    chai.request(server).get('/api/v1/devices/by_controller/' + config.serial).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -86,6 +135,32 @@ describe('devices', () => {
       res.body.should.be.a('array')
       res.body.length.should.equal(1)
       res.body[0].should.deep.equal(testDevice)
+      done()
+    })
+  })
+
+  it('should get devices with errors on /api/v1/devices/have_errors GET', done => {
+    chai.request(server).get('/api/v1/devices/have_errors').query({ page: 1, page_size: 10 }).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.deep.equal(testDevice2)
+      done()
+    })
+  })
+
+  it('should get devices with errors on /api/v1/devices/have_notifications GET', done => {
+    chai.request(server).get('/api/v1/devices/have_notifications').query({ page: 1, page_size: 10 }).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.deep.equal(testDevice2)
       done()
     })
   })
