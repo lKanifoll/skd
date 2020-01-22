@@ -76,6 +76,7 @@ export default class DeviceSearch {
 
   onremove() {
     document.body.removeEventListener('click', this.onClick_)
+    this.onSearchStopped()
   }
 
   oncreate() {
@@ -91,20 +92,16 @@ export default class DeviceSearch {
     })
       .then(info => {
         this.controller_ = info.serial
-        return DeviceModel.loadAll()
+        return DeviceModel.loadByController(this.controller_)
       })
       .then(devices => {
-        this.devices_ = devices.filter(device => device.controller === this.controller_)
+        this.devices_ = devices
         this.startPolling()
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/controller/device_search' }); return }
         this.status_.error = `Не удалось получить список добавленных устройств: ${err.message}`
       })
-  }
-
-  onremove() {
-    this.onSearchStopped()
   }
 
   startSearch() {

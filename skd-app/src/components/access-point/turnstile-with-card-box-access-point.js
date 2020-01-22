@@ -119,7 +119,7 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
         m('.input-group-prepend', m('span.input-group-text', 'Тип')),
         m('select.custom-select', {
           value: this.point_.card_box_type,
-          oninput: m.withAttr('value', value => {
+          onchange: m.withAttr('value', value => {
             this.point_.card_box_type = value
             this.cardHolderType_ = value === 'taking' ? 'забора' : 'возврата'
           })
@@ -136,7 +136,7 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
           id: this.point_.uuid + '_side_b_card_box_reader',
           class: this.point_.side_b_card_box_reader && this.readers_.find(reader => reader.id === this.point_.side_b_card_box_reader) === undefined ? 'is-invalid' : '',
           value: this.point_.side_b_card_box_reader,
-          oninput: event => this.onCardBoxReaderInput(event)
+          onchange: event => this.onCardBoxReaderInput(event)
         }, [
           m('option', { selected: this.point_.side_b_card_box_reader === '',  value: '' }, ''),
           this.readers_.map(reader => {
@@ -156,7 +156,7 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
           id: this.point_.uuid + '_side_b_card_box_lock',
           class: this.point_.side_b_card_box_lock && this.locks_.find(lock => lock.id === this.point_.side_b_card_box_lock) === undefined ? 'is-invalid' : '',
           value: this.point_.side_b_card_box_lock,
-          oninput: event => this.onCardBoxRelayInput(event)
+          onchange: event => this.onCardBoxRelayInput(event)
         }, [
           m('option', { value: '', selected: this.point_.side_b_card_box_lock === '' }, ''),
           this.locks_.map(lock => {
@@ -177,7 +177,7 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
         m('select.custom-select', {
           id: this.point_.uuid + '_side_b_card_box_sensor',
           class: this.point_.side_b_card_box_sensor && this.inputs_.find(input => input.id === this.point_.side_b_card_box_sensor) === undefined ? 'is-invalid' : '',
-          oninput: event => this.onCardBoxSensorInput(event)
+          onchange: event => this.onCardBoxSensorInput(event)
         }, [
           m('option', { value: '', selected: this.point_.side_b_card_box_sensor === '' }, ''),
           this.inputs_.map(input => {

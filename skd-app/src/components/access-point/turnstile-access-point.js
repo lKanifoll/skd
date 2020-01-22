@@ -140,7 +140,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       ])),
       m('select.custom-select', {
         value: this.point_[side + '_apb'],
-        oninput: m.withAttr('value', value => {
+        onchange: m.withAttr('value', value => {
           this.point_[side + '_apb'] = value === 'true'
         })
       }, [
@@ -170,7 +170,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
         id: this.point_.uuid + '_' + side + '_reader_select',
         class: this.point_[side + '_reader'] && this.readers_.find(reader => reader.id === this.point_[side + '_reader']) === undefined ? 'is-invalid' : '',
         value: this.point_[side + '_reader'],
-        oninput: event => this.onReaderInput(side, event)
+        onchange: event => this.onReaderInput(side, event)
       }, [
         m('option', { selected: this.point_[side + '_reader'] === '',  value: '' }, ''),
         this.readers_.map(reader => {
@@ -205,7 +205,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
         id: this.point_.uuid + '_' + side + '_lock_select',
         class: this.point_[side + '_lock'] && this.locks_.find(lock => lock.id === this.point_[side + '_lock']) === undefined ? 'is-invalid' : '',
         value: this.point_[side + '_lock'],
-        oninput: event => this.onLockInupt(side, event)
+        onchange: event => this.onLockInupt(side, event)
       }, [
         m('option', { value: '', selected: this.point_[side + '_lock'] === '' }, ''),
         this.locks_.map(lock => {
@@ -245,7 +245,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
         id: this.point_.uuid + '_' + side + '_open_sensor_select',
         class: this.point_[side + '_open_sensor'] && this.inputs_.find(input => input.id === this.point_[side + '_open_sensor']) === undefined ? 'is-invalid' : '',
         value: this.point_[side + '_open_sensor'],
-        oninput: event => this.onOpenSensorInput(side, event)
+        onchange: event => this.onOpenSensorInput(side, event)
       }, [
         m('option', { value: '', selected: this.point_[side + '_open_sensor'] === '' }, ''),
         this.inputs_.map(input => {
@@ -286,7 +286,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
         id: this.point_.uuid + '_' + side + '_remote_button_select',
         class: this.point_[side + '_remote_button'] && !this.inputs_.find(input => input.id === this.point_[side + '_remote_button']) ? 'is-invalid' : '',
         value: this.point_[side + '_remote_button'],
-        oninput: event => this.onRemoteButtonInput(side, event)
+        onchange: event => this.onRemoteButtonInput(side, event)
       }, [
         m('option', { value: '', selected: this.point_[side + '_remote_button'] === '' }, ''),
         this.inputs_.map(input => {
@@ -307,7 +307,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
       m('select.custom-select', {
         value: this.point_[side + '_identification_method'],
-        oninput: m.withAttr('value', value => this.point_[side + '_identification_method'] = value)
+        onchange: m.withAttr('value', value => this.point_[side + '_identification_method'] = value)
       }, [
         m('option', { value: 'card', selected: this.point_[side + '_identification_method'] === 'card' }, 'по карте'),
         m('option', { value: 'card_and_pin', selected: this.point_[side + '_identification_method'] === 'card_and_pin' }, 'по карте и пин коду'),
