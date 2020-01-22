@@ -51,9 +51,9 @@ module.exports = function(RED) {
         // Create notification
         if (event.subdevice.state != state) {
           const notification = await readNotification(db, event.subdevice.notification)
-          if (state != 0) {
+          if ((state != 0 && notification.sensor_type === 'NO') || (state == 0 && notification.sensor_type === 'NC')) {
             msg.payload = {
-              type: notification.sensor_type === 'NC' ? notification.notification_type : 'INFO',
+              type: notification.notification_type,
               reason: `Переход в состояние "${notification.state_description}"`,
               source: `${event.device.uuid}:${event.subdev_addr}`,
               source_type: 'HARDWARE',
@@ -61,7 +61,7 @@ module.exports = function(RED) {
             }
           } else {
             msg.payload = {
-              type: notification.sensor_type === 'NC' ? 'INFO' : notification.notification_type,
+              type: 'INFO',
               reason: `Сброс состояния "${notification.state_description}"`,
               source: `${event.device.uuid}:${event.subdev_addr}`,
               source_type: 'HARDWARE',

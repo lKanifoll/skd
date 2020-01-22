@@ -2,6 +2,7 @@ const path = require('path')
 
 module.exports = {
   entry: [
+    'babel-polyfill',
     './src/index.js'
   ],
   output: {
@@ -11,6 +12,13 @@ module.exports = {
   module: {
     rules: [
       {
+        test: /\.m?js/,
+        exclude: /(node_modules)/,
+        use: {
+          loader: 'babel-loader',
+          options: { presets: ['@babel/preset-env'] }
+        }
+      }, {
         test: /\.(scss)$/,
         use: [{
           loader: 'style-loader'
