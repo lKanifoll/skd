@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- GET SUBDEVICES STATUS LUA REDIS EXTENSION                                  --
 --------------------------------------------------------------------------------
--- Sets the youngest apb data
+-- Sets subdevices status
 -- KEYS[1] - controller serial
 -- ARGV[1] - status as JSON string
 -- ARGV[2] - state as JSON string
@@ -37,7 +37,19 @@ for i, uuid in ipairs(devices) do
       redis.call('hset', 'device_subdev:'..subdevKey, 'state', '')
     else
       redis.call('hset', 'device_subdev:'..subdevKey, 'state', state)
-      hasNotifications = true
+    end
+
+    -- Arm notification flag
+    if not hasNotifications then
+      local notification = redis.call('hget', 'device_subdev:'..subdevKey, 'notification')
+      if notification ~= '' and notification ~= false and notification ~= nil then
+        redis.call('select', 0)
+        local type = redis.call('hget', 'user_notification:'..notification, 'sensor_type')
+        redis.call('select', 1)
+        local nc = type == 'NC' and state ~= '1'
+        local no = type == 'NO' and state == '1'
+        hasNotifications = nc or no
+      end
     end
 
   end -- for subs

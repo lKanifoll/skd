@@ -1,13 +1,23 @@
 const redis = require('redis')
 
-function recordSubdeviceState(db, uuid, addr, config, state) {
+function unsetNotification(db, script, uuid, addr, state) {
+  if (!script) { return Promise.reject(new Error(`Skript remove-notification.lua not loaded!`)) }
+  return new Promise((resolve, reject) => {
+    db.evalsha(script, 3, uuid, addr, state, err => {
+      if (err) { return reject(new Error(`Error removing device notification active state: ${err}`)) }
+      resolve()
+    })
+  })
+}
+
+function setNotification(db, uuid, addr, config, state) {
   const id = `device_subdev:${uuid}:${addr}`
   return new Promise((resolve, reject) => {
     const multi = db.multi()
     multi.select(config.redis_config.db)
     multi.hset(id, 'state', state)
     multi.lrem('devices_have_notifications', 1, uuid)
-    if (state) { multi.rpush('devices_have_notifications', uuid) }
+    multi.rpush('devices_have_notifications', uuid)
     multi.select(config.redis_main.db)
     multi.exec(err => {
       if (err) { return reject(new Error(`Error setting device state: ${err}`)) }
@@ -32,6 +42,7 @@ module.exports = function(RED) {
     const node = this
     const log = node.context().global.getLogger('EXECUTOR.USER_NOTIFICATION')
     const config = node.context().global.skdConfig
+    const script = node.context().global.LuaLoader.getScriptSha('remove-notification.lua')
 
     const db = redis.createClient(config.redis_main.db)
     db.on('error', err => log.error(`Redis error: ${err}`))
@@ -43,10 +54,7 @@ module.exports = function(RED) {
 
         // Record  state
         const state = event.data.state ? 1 : 0
-        if (!('state' in event.subdevice)) {
-          await recordSubdeviceState(db, event.device.uuid, event.subdev_addr, config, state)
-          return
-        }
+        if (!('state' in event.subdevice)) { event.subdevice.state = state ? 0 : 1 }
 
         // Create notification
         if (event.subdevice.state != state) {
@@ -59,6 +67,7 @@ module.exports = function(RED) {
               source_type: 'HARDWARE',
               error_code: notification.error_code
             }
+            await setNotification(db, event.device.uuid, event.subdev_addr, config, state)
           } else {
             msg.payload = {
               type: 'INFO',
@@ -67,9 +76,9 @@ module.exports = function(RED) {
               source_type: 'HARDWARE',
               error_code: notification.error_code
             }
+            await unsetNotification(db, script, event.device.uuid, event.subdev_addr, state)
           }
           node.send(msg)
-          await recordSubdeviceState(db, event.device.uuid, event.subdev_addr, config, state)
         }
 
       } catch (err) {
