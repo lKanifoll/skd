@@ -165,7 +165,10 @@ export default class StaffImport {
 
     this.importing_ = false
 
-    this.fioMode = 1
+    this.fullNameMode = 1
+    this.fullNameMapping = -1
+    this.fullNameMask = 1
+    // this.fullNameMask = /\s(?=(.*)$)/
   }
 
   oncreate() {
@@ -278,6 +281,46 @@ export default class StaffImport {
     return valid
   }
 
+  saveLocalImportLog(fullName) {
+    let ls = localStorage.getItem('importPersonalLog')
+    if (!ls) {
+      localStorage.setItem('importPersonalLog', JSON.stringify([fullName]))
+    } else {
+      ls = JSON.parse(ls)
+      if (ls.indexOf(fullName) === -1) {
+        ls.push(fullName)
+        localStorage.setItem('importPersonalLog', JSON.stringify(ls))
+      }
+    }
+  }
+  
+  check_fulNameMode() {
+    if (this.fullNameMode === 2) {
+      this.props_.forEach(prop => {
+        if (prop.name == 'surname' || prop.name == 'name' || prop.name == 'second_name') {
+          prop.mapping = -1
+        }
+      })
+    }
+  }
+
+  parseFullName(fullName, dataName) {
+    let resVal = ''
+    fullName = fullName.split(' ')
+
+    if (fullName.length < 2 || fullName.length > 3) this.saveLocalImportLog(fullName.join(' '))
+
+    switch (dataName) {
+      case 'surname': resVal = this.fullNameMask === 1 ? fullName[0] : fullName.pop()
+                      break
+      case 'name':    resVal = this.fullNameMask === 1 ? fullName.slice(1, fullName.length - 1).join(' ') : fullName[0]
+                      break
+      case 'second_name':  resVal = this.fullNameMask === 1 ? fullName.pop() : fullName.slice(1, fullName.length - 1).join(' ')
+                      break
+    }
+    return resVal ? resVal : ''
+  }
+
   async importEmployee(employee) {
     try {
       await employee.create()
@@ -351,17 +394,22 @@ export default class StaffImport {
       // Invalid UUID configuration
       if (!this.generateUuid_ && this.uuidMapping_ === -1) { return }
 
+
       // CSV
+      this.check_fulNameMode()
+
       for (let i = this.skipHeader_ ? 1 : 0; i < this.importData_.length; ++i) {
         if (this.stop_) { return }
 
         const employee = new StaffModel()
         const params = this.importData_[i]
 
+
         // UUID
         employee.uuid = this.generateUuid_ ? genUuid() : params[this.uuidMapping_]
         // Dynamic props
         for (let prop of this.props_) {
+
           if (prop.mapping > -1) {
             let value = params[prop.mapping]
             switch (prop.type) {
@@ -375,8 +423,14 @@ export default class StaffImport {
             if (value === '') { value = prop.import_default }
 
             employee.setProperty(prop.name, value)
-          }
-          else { employee.setProperty(prop.name, prop.import_default) }
+
+          } else if ((prop.name == 'surname' || prop.name == 'name' || prop.name == 'second_name') && prop.mapping === -1 && this.fullNameMode === 2) {
+            
+            let value = this.parseFullName(params[this.fullNameMapping], prop.name)
+            if (value === '') { value = prop.import_default }
+            employee.setProperty(prop.name, value)
+
+          } else { employee.setProperty(prop.name, prop.import_default) }
         }
 
         // Access profile
@@ -393,6 +447,7 @@ export default class StaffImport {
         }
 
         if (await this.importEmployee(employee)) { ++imported }
+        // ++imported
         this.progress_ = Math.round(i*100/this.importData_.length) || 1
       }
 
@@ -403,6 +458,8 @@ export default class StaffImport {
     }
 
     this.importing_ = false
+
+    console.log(JSON.parse(localStorage.getItem('importPersonalLog')))
 
     m.redraw()
   }
@@ -639,10 +696,12 @@ export default class StaffImport {
             m('input', {
               type: 'radio',
               id: 'radio-manual',
-              checked: this.fioMode === 1,
+              checked: this.fullNameMode === 1,
               disabled: this.loading_ || this.importing_,
               onchange: event => {
-                if (event.target.checked) { this.fioMode = 1 }
+                if (event.target.checked) {
+                  this.fullNameMode = 1
+                }
                 m.redraw()
               }
             }),
@@ -652,10 +711,12 @@ export default class StaffImport {
             m('input', {
               type: 'radio',
               id: 'radio-auto',
-              checked: this.fioMode === 2,
+              checked: this.fullNameMode === 2,
               disabled: this.loading_ || this.importing_,
               onchange: event => {
-                if (event.target.checked) { this.fioMode = 2 }
+                if (event.target.checked) {
+                  this.fullNameMode = 2
+                }
                 m.redraw()
               }
             }),
@@ -664,33 +725,35 @@ export default class StaffImport {
         ])
       ),
 
-      m('.input-group.mb-1', {style: this.fioMode !== 2 ? 'display: none' : ''}, [
+      m('.input-group.mb-1', {style: this.fullNameMode !== 2 ? 'display: none' : ''}, [
         m('.input-group-prepend', m('span.input-group-text', [
           'Шаблон ФИО',
           m('sup', m('i.fa.fa-asterisk.ml-1.text-danger'))
         ])),
         m('select.custom-select', {
           disabled: this.loading_ || this.importing_,
+          oninput: m.withAttr('value', value => this.fullNameMask = parseInt(value, 10))
         }, [
-          m('option', 'Фамилия Имя Отчество'),
-          m('option', 'Имя Отчество Фамилия')
+          m('option', {value: 1}, 'Фамилия Имя Отчество'),
+          m('option', {value: 2}, 'Имя Отчество Фамилия')
         ])
       ]),
-      m('.input-group.mb-1', {style: this.fioMode !== 2 ? 'display: none' : ''}, [
+      m('.input-group.mb-1', {style: this.fullNameMode !== 2 ? 'display: none' : ''}, [
         m('.input-group-prepend', m('span.input-group-text', [
           'ФИО',
           m('sup', m('i.fa.fa-asterisk.ml-1.text-danger'))
         ])),
         m('select.custom-select', {
           disabled: this.loading_ || this.importing_,
+          oninput: m.withAttr('value', value => this.fullNameMapping = parseInt(value, 10))
         }, [
-          this.importCols_.map((col, idx) => m('option', { value: idx}, col + ' (поле ' + (idx+1) + ')'))
+          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.fullNameMapping === idx}, col + ' (поле ' + (idx+1) + ')'))
         ])
       ]),
 
       // Staff properties
       this.props_.map(prop => {
-        return m('.input-group.mb-1',  {style: (this.fioMode !== 1 && (prop.name == 'surname' || prop.name == 'name' || prop.name == 'second_name')) ? 'display: none' : '', key: prop.name }, [
+        return m('.input-group.mb-1',  {style: (this.fullNameMode !== 1 && (prop.name == 'surname' || prop.name == 'name' || prop.name == 'second_name')) ? 'display: none' : '', key: prop.name }, [
           m('.input-group-prepend', m('span.input-group-text', [
             prop.display_name,
             prop.required ? m('sup', m('i.fa.fa-asterisk.ml-1.text-danger')) : null
