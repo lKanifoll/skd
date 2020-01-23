@@ -25,10 +25,10 @@ export default class ControllerOsdpUpdate {
     InfoModel.load()
       .then(info => {
         this.info_ = info
-        return DeviceModel.loadAll()
+        return DeviceModel.loadByController(info.serial)
       })
       .then(devices => {
-        this.devices_ = devices.filter(device => device.controller === this.info_.serial && device.address !== '/0')
+        this.devices_ = devices
         this.checkStatus()
         this.timer_ = setInterval(() => { this.checkStatus() }, 2000)
       })

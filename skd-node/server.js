@@ -229,12 +229,12 @@ async function startServer() {
 
     // Load lua scripts to Redis
     try {
-      log.debug('Loading LUA scripts')
+      log.info('Loading LUA scripts')
       const loaded = await LuaLoader.loadScripts()
       Object.keys(loaded).forEach(item => log.info(`${item} -> ${loaded[item]}`))
       replicator.init(ImageModel)
     } catch (err) {
-      log.error(`Error loading LUA scripts to Redis: ${err.message}`)
+      log.critical(`Error loading LUA scripts to Redis: ${err.message}`)
     }
 
     // Default auth user

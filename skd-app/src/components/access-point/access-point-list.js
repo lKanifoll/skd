@@ -230,7 +230,7 @@ export default class AccessPointList {
   }
 
   createPointsTable() {
-    return m('.container-fluid', [
+    return m('', [
       m('table.table.table-bordered.shadow', { access_points_table: true } ,[
         m('thead', [
           m('tr', [
@@ -369,17 +369,19 @@ export default class AccessPointList {
       ]),
 
       // Pagination
-      m('nav.flex-grow-1', m('ul.pagination.justify-content-center', [
-        m('li.page-item', { class: this.page_ <= 0 ? 'disabled' : '' }, m('a.page-link', { href: '#', onclick: e => {
-          e.preventDefault(); if (this.page_ > 0) { --this.page_; this.drawPoints() }
-        } }, m('i.fa.fa-angle-left'))),
-        pages.map(page => m('li.page-item', { class: this.page_ == page ? 'active' : '' }, m('a.page-link', { href: '#', onclick: e => {
-          e.preventDefault(); this.page_ = page; this.drawPoints()
-        } }, page + 1))),
-        m('li.page-item', { class: this.page_ >= pages.length - 1 ? 'disabled' : '' }, m('a.page-link', { href: '#', onclick: e => {
-          e.preventDefault(); if (this.page_ < pages.length - 1) { ++this.page_; this.drawPoints() }
-        } }, m('i.fa.fa-angle-right'))),
-      ]))
+      m('.row', [
+        m('nav.flex-grow-1', m('ul.pagination.justify-content-center', [
+          m('li.page-item', { class: this.page_ <= 0 ? 'disabled' : '' }, m('a.page-link', { href: '#', onclick: e => {
+            e.preventDefault(); if (this.page_ > 0) { --this.page_; this.drawPoints() }
+          } }, m('i.fa.fa-angle-left'))),
+          pages.map(page => m('li.page-item', { class: this.page_ == page ? 'active' : '' }, m('a.page-link', { href: '#', onclick: e => {
+            e.preventDefault(); this.page_ = page; this.drawPoints()
+          } }, page + 1))),
+          m('li.page-item', { class: this.page_ >= pages.length - 1 ? 'disabled' : '' }, m('a.page-link', { href: '#', onclick: e => {
+            e.preventDefault(); if (this.page_ < pages.length - 1) { ++this.page_; this.drawPoints() }
+          } }, m('i.fa.fa-angle-right'))),
+        ]))
+      ])
     ]
   }
 
@@ -392,7 +394,7 @@ export default class AccessPointList {
   }
 
   view() {
-    return m('.container-fluid', [
+    return m('', [
       m('#ap_list_status_container'),
       m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.shadow', [
         this.tableView_ ?
@@ -440,7 +442,7 @@ export default class AccessPointList {
 
         ]), // form-inline
       ]), // nav
-      m('.row#points_list')
+      m('#points_list')
     ])
   }
 }

@@ -30,6 +30,7 @@ export default class DeviceList {
     }
 
     this.vpnMembers_ = []
+    this.loading_ = false
   }
 
   onremove() {
@@ -42,6 +43,7 @@ export default class DeviceList {
     // Close opened device card
     document.body.addEventListener('mousedown', this.onMouseDown_)
 
+    this.loading_ = true
     UserNotificationModel.loadAll()
       .then(notifications => {
         this.notifications_ = notifications
@@ -63,10 +65,12 @@ export default class DeviceList {
         this.makeDeviceMap(this.devices_)
 
         this.getVpnMembers()
+        this.loading_ = false
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось загрузить данные: ${err.message}`
+        this.loading_ = false
       })
   }
 
@@ -245,7 +249,7 @@ export default class DeviceList {
           if (subdev.type === 'enclosure') { return }
 
           let statusClass = 'text-secondary'
-          if (subdev.access_point || subdev.type === 'tamper' || subdev.type === 'link') { subdev.error_status ? statusClass = 'text-danger' : statusClass = 'text-success' }
+          if (subdev.access_point || subdev.notification || subdev.type === 'tamper' || subdev.type === 'link') { subdev.error_status ? statusClass = 'text-danger' : statusClass = 'text-success' }
           return m('.form-row.align-items-center', [
             m('.col-auto.mb-1', m('i.fas.fa-circle', { class: subdev.error_status ? 'text-danger' : 'text-success' })),
             m('.col-lg.mb-1', [
@@ -446,6 +450,7 @@ export default class DeviceList {
         ])
       ]),
       m('#device_list_status'),
+      this.loading_ ? m('.d-flex.justify-content-center.mb-4', m('.spinner-border', { role: 'status' })) : null,
       cards,
       m('#create_ap_dialog')
     ])

@@ -143,6 +143,41 @@ class DeviceModel {
   }
 
   /**
+   * Load all devices controllers list
+   * @return {Promise<string[]>} controllers list
+   */
+  static loadControllersList() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/devices/controllers_list`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(data => resolve(data))
+        .catch(err => reject(err))
+    })
+  }
+
+  /**
+   * Load all devices on specified controller
+   * @param  {string} serial - controller serial
+   * @return {Promise<DeviceModel[]>}        devices on controller
+   */
+  static loadByController(serial) {
+      return new Promise((resolve, reject) => {
+        m.request({
+          method: 'GET',
+          url: `/api/v1/devices/by_controller/${serial}`,
+          headers: { 'Authorization': `Bearer ${AuthService.token}` },
+          extract: Util.extractor
+        })
+          .then(devices => resolve(devices.map(device => new DeviceModel(device))))
+          .catch(err => reject(err))
+      })
+  }
+
+  /**
    * Load device by UUID
    * @param  {string} uuid - device UUID
    * @return {Promise<DeviceModel>}      promise with specified device

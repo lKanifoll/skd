@@ -126,7 +126,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
         m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
         m('select.custom-select', {
           value: this.point_.identification_method,
-          oninput: m.withAttr('value', value => this.point_.identification_method = value)
+          onchange: m.withAttr('value', value => this.point_.identification_method = value)
         }, [
           m('option', { value: 'card', selected: this.point_.identification_method === 'card' }, 'по карте'),
           m('option', { value: 'card_and_pin', selected: this.point_.identification_method === 'card_and_pin' }, 'по карте и пин коду'),
@@ -146,7 +146,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           id: this.point_.uuid + '_reader_select',
           class: this.point_.reader && this.readers_.find(reader => reader.id === this.point_.reader) === undefined ? 'is-invalid' : '',
           value: this.point_.reader,
-          oninput: event => {
+          onchange: event => {
             const value = event.target.value
             event.target.classList.remove('is-invalid')
             this.point_.reader = value
@@ -173,7 +173,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           id: this.point_.uuid + '_button_select',
           class: this.point_.button && this.inputs_.find(input => input.id === this.point_.button) === undefined ? 'is-invalid' : '',
           value: this.point_.button,
-          oninput: event => {
+          onchange: event => {
             const value = event.target.value
             event.target.classList.remove('is-invalid')
 

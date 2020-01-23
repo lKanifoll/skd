@@ -492,7 +492,7 @@ class AbstractAccessPoint {
               m('select.custom-select', {
                 id: this.point_.uuid + '_ext_param_' + dsc.name,
                 value: paramValue,
-                oninput: m.withAttr('value', value => { this.point_.setExtParam(dsc.name, value === 'true'); m.redraw() })
+                onchange: m.withAttr('value', value => { this.point_.setExtParam(dsc.name, value === 'true'); m.redraw() })
               }, [
                 m('option', { value: 'true', selected: paramValue }, 'Да'),
                 m('option', { value: 'false', selected: paramValue }, 'Нет')

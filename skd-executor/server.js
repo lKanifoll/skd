@@ -10,6 +10,7 @@ const intel = require('intel')
 const getopt = require('node-getopt')
 const fs = require('fs')
 const { DateTime } = require('luxon')
+const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
 
 process.env.TZ_OFFSET = DateTime.local().offset
 const TzHandler = require(path.join(__dirname, './util/tz-handler'))
@@ -82,7 +83,7 @@ const settings = {
   httpNodeRoot: '/api',
   flowFile: 'skd-flows.json',
   userDir: opt.options.path,
-  functionGlobalContext: { getLogger: name => intel.getLogger(name), requestId: 0, skdConfig: config },
+  functionGlobalContext: { getLogger: name => intel.getLogger(name), requestId: 0, skdConfig: config, LuaLoader },
   adminAuth: {
     sessionExpiryTime: 36000,
     type: 'credentials',
@@ -94,15 +95,28 @@ const settings = {
   }
 }
 
-RED.init(server, settings)
+function startServer() {
+  RED.init(server, settings)
 
-app.use(settings.httpAdminRoot, RED.httpAdmin)
-app.use(settings.httpNodeRoot, RED.httpNode)
+  app.use(settings.httpAdminRoot, RED.httpAdmin)
+  app.use(settings.httpNodeRoot, RED.httpNode)
 
-server.listen(8000)
+  server.listen(8000)
 
-RED.start()
+  RED.start()
 
-if (opt.options.configure) {
-  setTimeout(() => { RED.stop(); server.close() }, 3000)
+  if (opt.options.configure) {
+    setTimeout(() => { RED.stop(); server.close() }, 3000)
+  }
 }
+
+log.info('Loading LUA scripts')
+LuaLoader.loadScripts()
+  .then(loaded => {
+    Object.keys(loaded).forEach(item => log.info(`${item} -> ${loaded[item]}`))
+    startServer()
+  })
+  .catch(err => {
+    log.critical(`Error loading Lua scripts for redis: ${err.message}`)
+    startServer()
+  })

@@ -132,7 +132,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
           id: this.point_.uuid + '_side_a_reader_select',
           class: this.point_.side_a_reader && this.readers_.find(reader => reader.id === this.point_.side_a_reader) === undefined ? 'is-invalid' : '',
           value: this.point_.side_a_reader,
-          oninput: event => {
+          onchange: event => {
             const value = event.target.value
             event.target.classList.remove('is-invalid')
             this.point_.side_a_reader = value
@@ -163,7 +163,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
         ])),
         m('select.custom-select', {
           value: this.point_.side_a_apb,
-          oninput: m.withAttr('value', value => {
+          onchange: m.withAttr('value', value => {
             this.point_.side_a_apb = (value === 'true')
           })
         }, [
@@ -177,7 +177,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
         m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
         m('select.custom-select', {
           value: this.point_.side_a_identification_method,
-          oninput: m.withAttr('value', value => this.point_.side_a_identification_method = value)
+          onchange: m.withAttr('value', value => this.point_.side_a_identification_method = value)
         }, [
           m('option', { value: 'card', selected: this.point_.side_a_identification_method === 'card' }, 'по карте'),
           m('option', { value: 'card_and_pin', selected: this.point_.side_a_identification_method === 'card_and_pin' }, 'по карте и пин коду'),
@@ -232,7 +232,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
           id: this.point_.uuid + '_side_b_reader_select',
           class: this.point_.side_b_reader && this.readers_.find(reader => reader.id === this.point_.side_b_reader) === undefined ? 'is-invalid' : '',
           value: this.point_.side_b_reader,
-          oninput: event => {
+          onchange: event => {
             const value = event.target.value
             event.target.classList.remove('is-invalid')
 
@@ -263,7 +263,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
         ])),
         m('select.custom-select', {
           value: this.point_.side_b_apb,
-          oninput: m.withAttr('value', value => {
+          onchange: m.withAttr('value', value => {
               this.point_.side_b_apb = (value === 'true')
             })
           }, [
@@ -277,7 +277,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
         m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
         m('select.custom-select', {
           value: this.point_.side_b_identification_method,
-          oninput: m.withAttr('value', value => this.point_.side_b_identification_method = value)
+          onchange: m.withAttr('value', value => this.point_.side_b_identification_method = value)
         }, [
           m('option', { value: 'card', selected: this.point_.side_b_identification_method === 'card' }, 'по карте'),
           m('option', { value: 'card_and_pin', selected: this.point_.side_b_identification_method === 'card_and_pin' }, 'по карте и пин коду'),

@@ -60,9 +60,12 @@ export default class HomePage {
       .then(notifications => {
         this.activeNotifications_ = []
         notifyDevices.forEach(device => device.subdevices.forEach(sub => {
-          if (sub.notification && sub.state == 1) {
+          if (sub.notification) {
             const notification = notifications.find(item => item.uuid === sub.notification)
-            if (notification) { this.activeNotifications_.push(notification) }
+            if (!notification) { return }
+            if ((notification.sensor_type === 'NC' && sub.state != 1) || (notification.sensor_type === 'NO' && sub.state == '1')) {              
+              this.activeNotifications_.push(notification)
+            }
           }
         }))
 
