@@ -135,6 +135,13 @@
   text-align: center;
 }
 
+.sticky {
+  &-bottom {
+    position: sticky;
+    bottom: 0;
+  }
+}
+
 @keyframes image-float {
   from { height: 0%; width: 0%; }
   to { height: 100%; width: 100%; }
