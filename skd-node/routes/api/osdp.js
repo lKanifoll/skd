@@ -5,19 +5,27 @@ const config = require('config')
 const path = require('path')
 const genUuid = require('uuid/v1')
 const configurator = require(path.join(__dirname, '../../util/configurator'))
+// const mqtt = require('mqtt')
 
 const log = intel.getLogger('REST.API.RS_485')
 const db = redis.createClient(config.redis_private)
 db.on('error', err => log.error(`Redis error: ${err}`))
 
+// const client = mqtt.connect(config.mqtt_server)
+// client.on('connect', () => {
+//   log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
+//   client.subscribe(config.serial + '/' + config.)
+// })
+
 process.on('SkdClose', () => {
   db.quit()
+  // client.end()
 })
 
 /**
  * Get OSDP configuration
  */
-router.get('/', (_req, res) => {
+router.get('/config', (_req, res) => {
   db.hgetall('osdp-config', (err, config) => {
     if (err) {
       const message = `Error reading params from db: ${err}`
@@ -48,7 +56,7 @@ router.get('/', (_req, res) => {
 /**
  * Set OSDP configuration
  */
-router.post('/', (req, res) => {
+router.post('/config', (req, res) => {
   log.info(`Setting OSDP configuration: ${JSON.stringify(req.body)}`)
   const id = genUuid()
 
@@ -76,6 +84,10 @@ router.post('/', (req, res) => {
   req.body.type = 'OSDP'
 
   configurator.sendRequest(request)
+})
+
+router.get('/stats', (_req, res) => {
+  res.status(501).json({ success: false, message: 'Method not implemented' })
 })
 
 module.exports = router

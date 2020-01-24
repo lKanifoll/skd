@@ -150,8 +150,10 @@
   $ref: './vpn-slave-status.yaml'
 /vpn/slave/sync/{action}:
   $ref: './vpn-slave-sync.yaml'
-/osdp:
-  $ref: './osdp.yaml'
+/osdp/config:
+  $ref: './osdp-config.yaml'
+/osdp/stats:
+  $ref: './osdp-stats.yaml'
 /serial:
   $ref: './serial.yaml'
 /tt_export/configs/{uuid}:
