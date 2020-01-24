@@ -63,7 +63,7 @@ export default class HomePage {
           if (sub.notification) {
             const notification = notifications.find(item => item.uuid === sub.notification)
             if (!notification) { return }
-            if ((notification.sensor_type === 'NC' && sub.state != 1) || (notification.sensor_type === 'NO' && sub.state == '1')) {              
+            if ((notification.sensor_type === 'NC' && sub.state != 1) || (notification.sensor_type === 'NO' && sub.state == '1')) {
               this.activeNotifications_.push(notification)
             }
           }
@@ -92,23 +92,29 @@ export default class HomePage {
     m.render(document.getElementById('week_access_btn'), m('.spinner-grow.spinner-grow-sm'))
     this.createWeekAccessChart()
       .then(() => {
-        m.render(document.getElementById('week_access_btn'), m('i.fas.fa-sync-alt'))
+        const element = document.getElementById('week_access_btn')
+        m.render(element, m('i.fas.fa-sync-alt'))
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
         this.status_.error = `Ошибка при загрузке проходов за неделю ${err.message}`
-        m.render(document.getElementById('week_access_btn'), m('i.fas.fa-sync-alt'))
+        const element = document.getElementById('week_access_btn')
+        m.render(element, m('i.fas.fa-sync-alt'))
       })
   }
 
   onUpdateDayAccess() {
     m.render(document.getElementById('day_access_btn'), m('.spinner-grow.spinner-grow-sm'))
     this.createDayAccessChart()
-      .then(() => m.render(document.getElementById('day_access_btn'), m('i.fas.fa-sync-alt')))
+      .then(() => {
+        const element = document.getElementById('day_access_btn')
+        m.render(element, m('i.fas.fa-sync-alt'))
+      })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
         this.status_.error = `Ошибка при загрузке проходов за неделю ${err.message}`
-        m.render(document.getElementById('day_access_btn'), m('i.fas.fa-sync-alt'))
+        const element = document.getElementById('day_access_btn')
+        if (element) { m.render(element, m('i.fas.fa-sync-alt')) }
       })
   }
 
