@@ -22,7 +22,8 @@
       "skd-devices-status": "skd-devices-status.js",
       "skd-notifier": "skd-notifier.js",
       "skd-device": "skd-device.js",
-      "skd-user-notification": "skd-user-notification.js"
+      "skd-user-notification": "skd-user-notification.js",
+      "skd-osdp-stats-recorder": "skd-osdp-stats-recorder.js"
     }
   },
   "dependencies": {

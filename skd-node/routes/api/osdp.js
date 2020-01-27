@@ -5,6 +5,7 @@ const config = require('config')
 const path = require('path')
 const genUuid = require('uuid/v1')
 const configurator = require(path.join(__dirname, '../../util/configurator'))
+const mqtt = require('mqtt')
 
 const log = intel.getLogger('REST.API.RS_485')
 const db = redis.createClient(config.redis_private)
@@ -17,7 +18,7 @@ process.on('SkdClose', () => {
 /**
  * Get OSDP configuration
  */
-router.get('/', (_req, res) => {
+router.get('/config', (_req, res) => {
   db.hgetall('osdp-config', (err, config) => {
     if (err) {
       const message = `Error reading params from db: ${err}`
@@ -48,7 +49,7 @@ router.get('/', (_req, res) => {
 /**
  * Set OSDP configuration
  */
-router.post('/', (req, res) => {
+router.post('/config', (req, res) => {
   log.info(`Setting OSDP configuration: ${JSON.stringify(req.body)}`)
   const id = genUuid()
 
@@ -76,6 +77,36 @@ router.post('/', (req, res) => {
   req.body.type = 'OSDP'
 
   configurator.sendRequest(request)
+})
+
+router.get('/stats', (_req, res) => {
+  const client = mqtt.connect(config.mqtt_server)
+  client.on('connect', () => {
+    log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
+    client.publish('/' + config.serial + config.hardware_commands_topic, { qos: 2 }, () => client.end())
+  })
+
+  db.hgetall('osdp-stats', (err, stats) => {
+    if (err) { return res.status(500).json({ success: false, message: `DB error: ${err}` }) }
+    res.status(200).json(stats ? Object.keys(stats).map(key => {
+      const data = JSON.parse(stats[key])
+      data.device_addr = key
+      return data
+    }): [])
+  })
+})
+
+router.delete('/stats', (_req, res) => {
+  const client = mqtt.connect(config.mqtt_server)
+  client.on('connect', () => {
+    log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
+    client.publish('/' + config.serial + config.hardware_commands_topic, { qos: 2 }, () => client.end())
+  })
+
+  db.del('osdp-stats', err => {
+    if (err) { return res.status(500).json({ success: false, message: `DB error: ${err.message}` }) }
+    res.status(200).json({ success: true, message: 'OK' })
+  })
 })
 
 module.exports = router

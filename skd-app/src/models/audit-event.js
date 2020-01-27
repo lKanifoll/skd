@@ -61,6 +61,16 @@ class AuditEventModel extends EventModel {
         this.rowClass_ = 'table-danger'
         this.textClass_ = 'text-danger'
         break
+      case 'EXECUTE_TOKEN_ACCEPTED':
+        this.humanType_ = 'вход в систему пользователя ' + this.data_.author_name
+        this.rowClass_ = 'table-success'
+        this.textClass_ = 'text-success'
+        break
+      case 'EXECUTE_TOKEN_REJECTED':
+        this.humanType_ = 'неудачная попытка входа в систему пользователя ' + this.data_.author_name
+        this.rowClass_ = 'table-warning'
+        this.textClass_ = 'text-warning'
+        break
       default: this.rowClass_ = ''
     }
   }

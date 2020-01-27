@@ -1,0 +1,26 @@
+get:
+  tags:
+    - OSDP
+  description: Get OSDP communication statistics for devices on this controller
+  responses:
+    200:
+      description: Successfully received OSDP communication statistics
+      schema:
+        $ref: '../definitions/osdp-stats.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
+delete:
+  tags:
+    - OSDP
+  description: Clear osdp communication statistics for devices on this controller
+  responses:
+    200:
+      description: Successfully cleared OSDP communication statistics
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'

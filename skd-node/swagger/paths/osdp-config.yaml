@@ -6,7 +6,7 @@ get:
     200:
       description: Successfully received OSDP configuration
       schema:
-        $ref: '../definitions/osdp.yaml'
+        $ref: '../definitions/osdp-config.yaml'
     500:
       description: Server error
       schema:
@@ -19,7 +19,7 @@ post:
     - in: body
       name: configuration
       schema:
-        $ref: '../definitions/osdp.yaml'
+        $ref: '../definitions/osdp-config.yaml'
       required: true
   responses:
     200:

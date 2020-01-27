@@ -1,0 +1,114 @@
+import m from 'mithril'
+import InfoModel from '../../models/info'
+import DeviceModel from '../../models/device'
+import Status from '../status'
+import AuthService from '../../services/auth'
+import Util from '../../util'
+
+export default class OsdpStats {
+  constructor() {
+    this.serial_ = ''
+    this.status_ = new Status()
+    this.devices_ = []
+    this.loading_ = false
+  }
+
+  oncreate() {
+    m.mount(document.getElementById('osdp_stats_status'), this.status_)
+
+    this.loading_ = true
+    InfoModel.load()
+      .then(info => {
+        this.serial_ = info.serial
+        return DeviceModel.loadByController(this.serial_)
+      })
+      .then(devices => {
+        this.devices_ = devices
+        return this.loadDeviceStats()
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/controller/osdp_stats' }) }
+        this.status_.error = `Ошибка во время загрузки данных: ${err.message}`
+        this.loading_ = false
+      })
+  }
+
+  loadDeviceStats() {
+    this.loading_ = true
+    return new Promise(resolve => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/osdp/stats',
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+      .then(stats => {
+        stats.forEach(stat => {
+          const device = this.devices_.find(dev => dev.address === stat.device_addr)
+          device.link_stat = Math.ceil(stat.rx*100/stat.tx)
+          device.link_rx = stat.rx
+          device.link_tx = stat.tx
+          if (device.link_stat > 100) { device.link_stat = 100 }
+
+          device.link_color = 'bg-danger'
+          if (device.link_stat > 50) { device.link_color = 'bg-warning' }
+          if (device.link_stat > 80) { device.link_color = 'bg-success' }
+        })
+        this.devices_.sort((a, b) => {
+          if (a.link_stat < b.link_stat) { return -1 }
+          if (a.link_stat === b.link_stat) { return 0 }
+          return 1
+        })
+        this.loading_ = false
+        m.redraw()
+        resolve()
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/controller/osdp_stats' }) }
+        this.status_.error = `Ошибка во время загрузки данных: ${err.message}`
+        this.loading_ = false
+      })
+    })
+  }
+
+  clearDeviceStats() {
+    m.request({
+      method: 'DELETE',
+      url: '/api/v1/osdp/stats',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+    .then(() => {
+      this.devices_.forEach(dev => dev.link_stat = 0)
+      setTimeout(this.loadDeviceStats.bind(this), 2000)
+    })
+    .catch(err => {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/controller/osdp_stats' }) }
+      this.status_.error = `Ошибка сброса статистики: ${err.message}`
+    })
+  }
+
+  view() {
+    return m('osdp_stats', [
+      m('#osdp_stats_status'),
+      m('.card.shadow', [
+        m('.card-header.d-flex.align-items-center', [
+          m('span.h5.flex-grow-1', 'Качество OSDP связи'),
+          this.loading_ ?
+            m('button.btn.btn-outline-dark.mr-1', { type: 'button', disabled: true }, m('.spinner-grow.spinner-grow-sm')):
+            m('button.btn.btn-outline-dark.mr-1', { type: 'button', onclick: this.loadDeviceStats.bind(this) }, m('i.fas.fa-sync-alt')),
+          m('button.btn.btn-outline-danger', { type: 'button', onclick: this.clearDeviceStats.bind(this) }, m('i.fas.fa-trash-alt'))
+        ]),
+        m('.card-body', [
+          this.devices_.map(device => {
+            return m('.row.mb-1', [
+              m('.col-md-4', `${device.name} (адрес ${device.address})`),
+              m('.col-md-4', `${device.link_rx || 0}/${device.link_tx || 0} (принято/отправлено)`),
+              m('.col-md-4', m('.progress', m('.progress-bar', { class: device.link_color || '', style: `width: ${device.link_stat || 0}%` }, device.link_stat + '%')))
+            ])
+          })
+        ]) // card-body
+      ]) // card
+    ])
+  }
+}
