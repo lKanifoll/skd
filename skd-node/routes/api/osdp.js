@@ -5,21 +5,14 @@ const config = require('config')
 const path = require('path')
 const genUuid = require('uuid/v1')
 const configurator = require(path.join(__dirname, '../../util/configurator'))
-// const mqtt = require('mqtt')
+const mqtt = require('mqtt')
 
 const log = intel.getLogger('REST.API.RS_485')
 const db = redis.createClient(config.redis_private)
 db.on('error', err => log.error(`Redis error: ${err}`))
 
-// const client = mqtt.connect(config.mqtt_server)
-// client.on('connect', () => {
-//   log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
-//   client.subscribe(config.serial + '/' + config.)
-// })
-
 process.on('SkdClose', () => {
   db.quit()
-  // client.end()
 })
 
 /**
@@ -87,7 +80,33 @@ router.post('/config', (req, res) => {
 })
 
 router.get('/stats', (_req, res) => {
-  res.status(501).json({ success: false, message: 'Method not implemented' })
+  const client = mqtt.connect(config.mqtt_server)
+  client.on('connect', () => {
+    log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
+    client.publish('/' + config.serial + config.hardware_commands_topic, { qos: 2 }, () => client.end())
+  })
+
+  db.hgetall('osdp-stats', (err, stats) => {
+    if (err) { return res.status(500).json({ success: false, message: `DB error: ${err}` }) }
+    res.status(200).json(stats ? Object.keys(stats).map(key => {
+      const data = JSON.parse(stats[key])
+      data.device_addr = key
+      return data
+    }): [])
+  })
+})
+
+router.delete('/stats', (_req, res) => {
+  const client = mqtt.connect(config.mqtt_server)
+  client.on('connect', () => {
+    log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
+    client.publish('/' + config.serial + config.hardware_commands_topic, { qos: 2 }, () => client.end())
+  })
+
+  db.del('osdp-stats', err => {
+    if (err) { return res.status(500).json({ success: false, message: `DB error: ${err.message}` }) }
+    res.status(200).json({ success: true, message: 'OK' })
+  })
 })
 
 module.exports = router

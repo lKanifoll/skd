@@ -60,8 +60,8 @@ describe('rs_485', () => {
     db.flushdb(() => { db.quit(); done() })
   })
 
-  it('should get OSDP configuration on /api/v1/osdp GET', done => {
-    chai.request(server).get('/api/v1/osdp').end((err, res) => {
+  it('should get OSDP configuration on /api/v1/osdp/config GET', done => {
+    chai.request(server).get('/api/v1/osdp/config').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -72,8 +72,8 @@ describe('rs_485', () => {
     })
   })
 
-  it('should set OSDP configuration on /api/v1/osdp POST', done => {
-    chai.request(server).post('/api/v1/osdp').send(newConfig).end((err, res) => {
+  it('should set OSDP configuration on /api/v1/osdp/config POST', done => {
+    chai.request(server).post('/api/v1/osdp/config').send(newConfig).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
