@@ -94,6 +94,17 @@
   }
 }
 
+.list-group {
+  .row {
+    margin: -.75rem -1.25rem;
+
+   .col, [class ^= 'col-'] {
+      padding-top:  .75rem;
+      padding-bottom:  .75rem;
+    }
+  }
+}
+
 .table {
   .card-profile-point {
     .list-group {
@@ -136,9 +147,13 @@
 }
 
 .sticky {
+  transform: all .1s;
   &-bottom {
     position: sticky;
     bottom: 0;
+    &.sticky-with-border {
+      bottom: -1px;
+    }
   }
 }
 

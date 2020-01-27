@@ -10,6 +10,7 @@ import DropdownInput from '../dropdown-input'
 import genUuid from 'uuid/v1'
 import Papa from 'papaparse'
 import { DateTime } from 'luxon'
+import jquery from 'jquery'
 
 export default class StaffImport {
   constructor() {
@@ -284,7 +285,7 @@ export default class StaffImport {
     return valid
   }
 
-  saveLocalImportLog(employee) {
+  saveLocalLogImport(employee) {
     let ls = localStorage.getItem('importPersonalLog')
     if (!ls) {
       localStorage.setItem('importPersonalLog', JSON.stringify([employee]))
@@ -292,6 +293,27 @@ export default class StaffImport {
       ls = JSON.parse(ls)
         ls.push(employee)
         localStorage.setItem('importPersonalLog', JSON.stringify(ls))
+    }
+  }
+  deleteLocalLogImport(uuid) {
+    let ls = localStorage.getItem('importPersonalLog')
+    if (!!ls) {
+      ls = JSON.parse(ls)
+      let idx = ls.findIndex(employee => {return employee.uuid == uuid})
+      ls.splice(idx, 1)
+
+      if (ls.length > 0) {
+        localStorage.setItem('importPersonalLog', JSON.stringify(ls))
+      } else {
+        this.clearLocalLogImport()      
+      }
+    }
+  }
+
+  clearLocalLogImport() {
+    let ls = localStorage.getItem('importPersonalLog')
+    if (!!ls) {
+      localStorage.removeItem('importPersonalLog')
     }
   }
   
@@ -453,11 +475,11 @@ export default class StaffImport {
           if (dupUuid) { employee.uuid = dupUuid }
         }
 
-        // if (await this.importEmployee(employee)) { ++imported }
-        ++imported
+        if (await this.importEmployee(employee)) { ++imported }
+        // ++imported
         
         if (this.fullNameParse_Warning) {
-          this.saveLocalImportLog(employee.data_)
+          this.saveLocalLogImport(employee.data_)
         }
 
         this.progress_ = Math.round(i*100/this.importData_.length) || 1
@@ -951,29 +973,56 @@ export default class StaffImport {
           ]) : null // col
       ]), // row
 
+      m('#forScrollToLog'),
       localStorage.getItem('importPersonalLog') ?
-        m('.row.sticky-bottom',
+        m('#warningLog.row.sticky-bottom sticky-with-border',
           m('.col-12',
             m('.card.shadow',
-              m('.card-header.bg-danger.text-white', {onclick: () => {
-                    this.showWarningLog = !this.showWarningLog
-                    if (this.showWarningLog) {
-                      document.getElementById('warningLog').style.display = 'block'
-                      document.getElementById('warningLog').scrollIntoView({ behavior: 'smooth', block: 'center' })
-                    } else {
-                      document.getElementById('warningLog').style.display = 'none'
-                    }
+              m('.card-header.bg-danger.text-white', {
+                    onclick: () => {
+                      this.showWarningLog = !this.showWarningLog
+                      if (this.showWarningLog) {
+                          document.getElementById('warningLogBody').style.display = 'block'
+                          document.getElementById('warningLog').style.bottom = '-' + (JSON.parse(localStorage.getItem('importPersonalLog')).length * 49) + 'px'
+                          document.getElementById('forScrollToLog').scrollIntoView({ behavior: 'smooth', block: 'start', inline: "nearest" })
+                      } else {
+                          document.getElementById('warningLogBody').style.display = 'none'
+                          document.getElementById('warningLog').style.bottom = '-1px'
+                      }
                   }
                 },
-                m('i.fas fa-exclamation-circle'),
-                m('span', ' Сомнительные записи')),
-              m('#warningLog.list-group.list-group-flush', {style: 'display: none'}, [
+                m('i.fas.fa-exclamation-circle'),
+                m('span', [' Необходимо проверить ФИО ('+JSON.parse(localStorage.getItem('importPersonalLog')).length] + ') сотрудников'),
+                m('i.fa.float-right.py-1', {class: this.showWarningLog ? 'fa-caret-up' : 'fa-caret-down'})),
+              m('#warningLogBody.list-group.list-group-flush', {
+                style: this.showWarningLog ? 'display: block' : 'display: none'
+                }, [
                 JSON.parse(localStorage.getItem('importPersonalLog')).map(employee => {
-                  return m('a.list-group-item.list-group-item-action', {href: `/#!/employee/${employee.uuid}`}, m('.col',
-                    m('span.text-danger', 'Рекомендуем проверить следующую запись: '),
-                    m('span', [`фамилия - ${employee.surname},  имя - ${employee.name}, отчество - ${employee.second_name}`])
-                  ))
-                })
+                  return m('li.list-group-item', [
+                    m('.row', [
+                      m('.col.list-group-item-action', 
+                        m('a.stretched-link.text-secondary', {
+                          href: `/#!/employee/${employee.uuid}`
+                        },[
+                          m('span.text-danger', 'Рекомендуем проверить следующую запись: '),
+                          m('span', [`фамилия - ${employee.surname},  имя - ${employee.name}, отчество - ${employee.second_name}`]),
+                        ])
+                      ),
+                      m('.col-auto.list-group-item-action.w-auto', {
+                        style: 'cursor: pointer;',
+                        onclick: () => {
+                          this.deleteLocalLogImport(employee.uuid)
+                        }
+                      }, 'запись верна')
+                    ])
+                  ])
+                }),
+                m('li.list-group-item.li.list-group-item-action.text-right', m('span', {
+                    style: 'cursor: pointer;',
+                    onclick: () => {
+                      this.clearLocalLogImport(employee.uuid)
+                    }
+                }, ['Все верно']))
               ])
             )
           )
