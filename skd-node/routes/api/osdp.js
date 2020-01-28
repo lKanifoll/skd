@@ -83,7 +83,7 @@ router.get('/stats', (_req, res) => {
   const client = mqtt.connect(config.mqtt_server)
   client.on('connect', () => {
     log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
-    client.publish('/' + config.serial + config.hardware_commands_topic, { qos: 2 }, () => client.end())
+    client.publish('/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'GET HAL DEVICE STATISTICS' }), { qos: 2 }, () => client.end())
   })
 
   db.hgetall('osdp-stats', (err, stats) => {
