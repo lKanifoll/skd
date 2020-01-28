@@ -84,6 +84,7 @@ class AbstractAccessPointModel {
       uuid: genUuid(),
       name: '',
       privilege: 1,
+      state: 'NORMAL'
     }
 
     const tn = AbstractAccessPointModel.TYPES_NAMES.find(item => item.type === this.type)

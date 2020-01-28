@@ -95,6 +95,7 @@ const testDoublePoint = {
   name: 'Дверь в туалет',
   type: 'double',
   privilege: 1,
+  state: 'NORMAL',
   remote_button: '',
   side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
   side_b_reader: `${testDevice2.uuid}:${testDevice2.subdevices[0].address}`,
@@ -113,6 +114,7 @@ const updateDoublePoint = {
   name: 'Дверь из проходной в офис',
   type: 'double',
   privilege: 2,
+  state: 'NORMAL',
   remote_button: '',
   side_a_reader: testDoublePoint.side_b_reader,
   side_b_reader: testDoublePoint.side_a_reader,
@@ -131,6 +133,7 @@ const testSinglePoint = {
   name: 'Кабинет 1',
   type: 'single',
   privilege: 1,
+  state: 'NORMAL',
   terra: '1 этаж',
   remote_button: '',
   reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
@@ -145,6 +148,7 @@ const updateSinglePoint = {
   name: 'Кабинет 2',
   type: 'single',
   privilege: 2,
+  state: 'NORMAL',
   terra: '1 этаж',
   remote_button: '',
   reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
@@ -159,6 +163,7 @@ const testTurnstilePoint = {
   name: 'Проходная',
   type: 'turnstile',
   privilege: 1,
+  state: 'NORMAL',
   side_a_terra: 'Улица',
   side_b_terra: '1 этаж',
   side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
@@ -180,6 +185,7 @@ const updateTurnstilePoint = {
   name: 'Проходная',
   type: 'turnstile',
   privilege: 2,
+  state: 'NORMAL',
   side_a_terra: 'Улица',
   side_b_terra: '1 этаж',
   side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
@@ -201,6 +207,7 @@ const testBoxPoint = {
   name: 'Проходная',
   type: 'turnstile_with_card_box',
   privilege: 1,
+  state: 'NORMAL',
   side_a_terra: 'Улица',
   side_b_terra: '1 этаж',
   side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
@@ -226,6 +233,7 @@ const updateBoxPoint = {
   name: 'Проходная',
   type: 'turnstile_with_card_box',
   privilege: 1,
+  state: 'NORMAL',
   side_a_terra: 'Улица',
   side_b_terra: '1 этаж',
   side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
@@ -539,6 +547,32 @@ describe('access_points', () => {
       res.should.json
       res.body.should.be.a('object')
       res.body.should.deep.equal(updateBoxPoint)
+      done()
+    })
+  })
+
+  it('should set access point state on /api/v1/access_points/<UUID>/state/<state> POST', done => {
+    chai.request(server).post(`/api/v1/access_points/${updateBoxPoint.uuid}/state/BLOCKED`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get access point on /api/v1/access_points/<UUID> GET', done => {
+    chai.request(server).get(`/api/v1/access_points/${updateBoxPoint.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('state')
+      res.body.state.should.equal('BLOCKED')
       done()
     })
   })

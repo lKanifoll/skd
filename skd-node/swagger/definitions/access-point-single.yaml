@@ -4,6 +4,7 @@ required:
   - type
   - name
   - privilege
+  - state
   - remote_button
   - reader
   - button
@@ -25,6 +26,9 @@ properties:
   privilege:
     type: integer
     min: 0
+  state:
+    type: string
+    enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED, GUARDED]
   remote_button:
     $ref: '#/subdevice'
   reader:

@@ -141,6 +141,7 @@ class AccessPointModel {
    */
   constructor(data) {
     this.data_ = data
+    this.data_.state = data.state || 'NORMAL'
 
     if ('side_a_apb' in this.data_) {
       this.data_.side_a_apb = !!this.data_.side_a_apb
@@ -156,7 +157,7 @@ class AccessPointModel {
       if (value !== undefined) {
         switch (param.type) {
           case 'integer': this.data_[param.name] = parseInt(value, 10); break
-          case 'boolean': if (typeof value === 'string') { this.data_[param.name] = value === '1'}; break
+          case 'boolean': if (typeof value === 'string') { this.data_[param.name] = value === '1'} break
         }
       }
     })
