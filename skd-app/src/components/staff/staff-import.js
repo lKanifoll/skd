@@ -739,7 +739,7 @@ export default class StaffImport {
                 m.redraw()
               }
             }),
-            m('label', {for: 'radio-manual'}, 'Выбрать поля ФИО')
+            m('label', {for: 'radio-manual'}, 'ФИО в раздельных полях')
           ]),
           m('.switch', [
             m('input', {
@@ -754,7 +754,7 @@ export default class StaffImport {
                 m.redraw()
               }
             }),
-            m('label', {for: 'radio-auto'}, 'Искать ФИО в поле')
+            m('label', {for: 'radio-auto'}, 'ФИО в одном поле')
           ])
         ])
       ),
@@ -998,26 +998,26 @@ export default class StaffImport {
                 style: this.showWarningLog ? 'display: block' : 'display: none'
                 }, [
                 JSON.parse(localStorage.getItem('importPersonalLog')).map(employee => {
-                  return m('li.list-group-item', [
+                  return m('.list-group-item', [
                     m('.row', [
-                      m('.col.list-group-item-action', 
-                        m('a.stretched-link.text-secondary', {
-                          href: `/#!/employee/${employee.uuid}`
-                        },[
-                          m('span.text-danger', 'Рекомендуем проверить следующую запись: '),
-                          m('span', [`фамилия - ${employee.surname},  имя - ${employee.name}, отчество - ${employee.second_name}`]),
-                        ])
-                      ),
-                      m('.col-auto.list-group-item-action.w-auto', {
-                        style: 'cursor: pointer;',
-                        onclick: () => {
-                          this.deleteLocalLogImport(employee.uuid)
-                        }
-                      }, 'запись верна')
+                      m('a.d-flex.align-items-center.col.list-group-item-action', {
+                        href: `/#!/employee/${employee.uuid}`
+                      },[
+                        m('span.text-danger', 'Рекомендуем проверить следующую запись: '),
+                        m('span', [`фамилия - ${employee.surname},  имя - ${employee.name}, отчество - ${employee.second_name}`]),
+                      ]),
+                      m('.col-auto.w-auto',
+                        m('button.btn-secondary.btn btn-success', {
+                          style: 'cursor: pointer;',
+                          onclick: () => {
+                            this.deleteLocalLogImport(employee.uuid)
+                          }
+                        },'запись верна')
+                      )
                     ])
                   ])
                 }),
-                m('li.list-group-item.li.list-group-item-action.text-right', m('span', {
+                m('.list-group-item.list-group-item-action.text-right', m('span', {
                     style: 'cursor: pointer;',
                     onclick: () => {
                       this.clearLocalLogImport(employee.uuid)
