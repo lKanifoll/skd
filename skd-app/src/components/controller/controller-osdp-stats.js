@@ -23,7 +23,7 @@ export default class OsdpStats {
         return DeviceModel.loadByController(this.serial_)
       })
       .then(devices => {
-        this.devices_ = devices
+        this.devices_ = devices.filter(dev => dev.address !== '/0')
         return this.loadDeviceStats()
       })
       .catch(err => {
@@ -45,14 +45,14 @@ export default class OsdpStats {
       .then(stats => {
         stats.forEach(stat => {
           const device = this.devices_.find(dev => dev.address === stat.device_addr)
-          device.link_stat = Math.ceil(stat.rx*100/stat.tx)
+          device.link_stat = Math.ceil(stat.rx*100/(stat.tx || 1))
           device.link_rx = stat.rx
           device.link_tx = stat.tx
           if (device.link_stat > 100) { device.link_stat = 100 }
 
           device.link_color = 'bg-danger'
-          if (device.link_stat > 50) { device.link_color = 'bg-warning' }
-          if (device.link_stat > 80) { device.link_color = 'bg-success' }
+          if (device.link_stat > 60) { device.link_color = 'bg-warning' }
+          if (device.link_stat > 95) { device.link_color = 'bg-success' }
         })
         this.devices_.sort((a, b) => {
           if (a.link_stat < b.link_stat) { return -1 }
@@ -103,7 +103,7 @@ export default class OsdpStats {
           this.devices_.map(device => {
             return m('.row.mb-1', [
               m('.col-md-4', `${device.name} (адрес ${device.address})`),
-              m('.col-md-4', `${device.link_rx || 0}/${device.link_tx || 0} (принято/отправлено)`),
+              m('.col-md-4', `${device.link_tx || 0}/${device.link_rx || 0}`),
               m('.col-md-4', m('.progress', m('.progress-bar', { class: device.link_color || '', style: `width: ${device.link_stat || 0}%` }, device.link_stat + '%')))
             ])
           })
