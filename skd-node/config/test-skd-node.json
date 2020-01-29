@@ -48,6 +48,7 @@
   "log_error_topic": "/test/log/error",
   "events_topic": "/test/events/audit",
   "hardware_commands_topic": "/test/commands/hardware",
+  "hardware_events_topic": "/test/events/hardware",
   "notification_events_topic": "/test/events/notification",
   "config_set_topic": "/test/config/set",
   "config_reply_topic": "/test/config/reply",

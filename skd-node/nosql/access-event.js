@@ -25,6 +25,7 @@ class AccessEventModel extends EventModel
       { reason: 'PIN CODE', type: 'ALLOWED', description: 'Разрешён проход по пин коду точки прохода' },
       { reason: 'BUTTON PRESSED', type: 'ALLOWED', description: 'Разрешён проход по нажатию кнопки' },
       { reason: 'REMOTE BUTTON PRESSED', type: 'ALLOWED', description: 'Разрешён проход по нажатию кнопки удалённого открытия' },
+      { reason: 'ACCESS POINT UNBLOCKED', type: 'ALLOWED', description: 'Разрешён проход через разблокированную точку прохода' },
       { reason: 'REQUEST TIMEOUT', type: 'FORBIDDEN', description: 'Проход запрещён из-за долгой обработки запроса' },
       { reason: 'NO PROFILE', type: 'FORBIDDEN', description: 'Проход запрещён из-за отсутствия профиля доступа' },
       { reason: 'APB', type: 'FORBIDDEN', description: 'Проход запрещён из-за нарушения правил зонального контроля' },
@@ -35,7 +36,9 @@ class AccessEventModel extends EventModel
       { reason: 'UNKNOWN CARD', type: 'FORBIDDEN', description: 'Проход запрещён для неизвестной карты' },
       { reason: 'LOW CARD PRIVILEGE', type: 'FORBIDDEN', description: 'Проход запрещён из-за низких привилегий карты' },
       { reason: 'CARD EXPIRED', type: 'FORBIDDEN', description: 'Проход запрещён из-за окончания срока действия карты' },
-      { reason: 'WRONG PIN CODE', type: 'FORBIDDEN', description: 'Проход запрещён из-за неверного пин кода' }
+      { reason: 'WRONG PIN CODE', type: 'FORBIDDEN', description: 'Проход запрещён из-за неверного пин кода' },
+      { reason: 'ACCESS POINT BLOCKED', type: 'FORBIDDEN', description: 'Проход запрещён: точка прохода заблокирована' },
+      { reason: 'ACCESS POINT SIDE BLOCKED', type: 'FORBIDDEN', description: 'Проход запрещён: точка прохода частично заблокирована' }
     ]
   }
 

@@ -110,6 +110,35 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: false, reason: 'REQUEST TIMEOUT' }
     }
 
+    const accessPoint = await new Promise((resolve, reject) => {
+      this.mainDb_.hgetall(`access_point:${event.access_point_uuid}`, (err, res) => {
+        if (err) { reject(new Error(`Error getting access point data: ${err}`)) }
+        else { resolve(res) }
+      })
+    })
+
+    // Check access point state
+    switch (accessPoint.state) {
+      case 'BLOCKED': return { access: false, reason: 'ACCESS POINT BLOCKED' }
+      case 'BLOCKED_SIDE_A':
+        if (accessPoint.type === 'single') {
+          if (event.card_code) { return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' } }
+        } else {
+          if (event.from === accessPoint.side_a_terra) { return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' } }
+        }
+        break
+      case 'BLOCKED_SIDE_B':
+        if (accessPoint.type === 'single') {
+          if (event.type === 'BUTTON PRESSED') { return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' } }
+        } else {
+          if (event.from === accessPoint.side_b_terra) { return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' } }
+        }
+        break
+      case 'GUARDED': return { access: false, reason: 'ACCESS POINT GUARDED' }
+      case 'UNBLOCKED': return { access: true, reason: 'ACCESS POINT UNBLOCKED' }
+      default: break
+    }
+
     // Button pressed
     if (event.reason === 'BUTTON PRESSED' || event.reason === 'REMOTE BUTTON PRESSED') {
       return { access: true, reason: event.reason }
@@ -186,13 +215,6 @@ class AccessEventsHandler extends EventsHandlerImpl {
       this.log_.warn(`No access profile for user ${event.user_uuid}`)
       return { access: false, reason: 'NO PROFILE' }
     }
-
-    const accessPoint = await new Promise((resolve, reject) => {
-      this.mainDb_.hgetall(`access_point:${event.access_point_uuid}`, (err, res) => {
-        if (err) { reject(new Error(`Error getting access point data: ${err}`)) }
-        else { resolve(res) }
-      })
-    })
 
     // Checking card has privilege to pass this access point
     if (checkCard && event.card_privilege < accessPoint.privilege) {
@@ -273,7 +295,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
           if (err) { this.log_.error(`Error merging user terra: ${err}`) }
         })
       } else {
-        log.error(`Error merging APB data: 'apb-merge.lua' script not loaded`)
+        this.log_.error(`Error merging APB data: 'apb-merge.lua' script not loaded`)
       }
     }
     super.onReplica(cmd)

@@ -56,7 +56,7 @@ router.get('/', (_req, res) => {
 
       fs.readFile('/etc/systemd/timesyncd.conf', (err, ntpDataBuff) => {
         if (err) {
-          log.error(`Error getting ntp configuration: ${err.message}, stderr: ${stderr}`)
+          log.error(`Error getting ntp configuration: ${err.message}, stderr: ${err}`)
           res.status(500).json({ success: false, message: err.message })
           return
         }
@@ -82,14 +82,14 @@ router.get('/', (_req, res) => {
  */
 router.post('/', (req, res) => {
   if (Object.keys(tz).find(zone => zone.name === req.timezone) === undefined) {
-    message = 'Invalid timezone'
+    const message = 'Invalid timezone'
     log.error(`Error setting date/time: ${message}`)
     res.status(400).json({ success: false, message: message })
     return
   }
 
   if (req.body.ntp && !req.body.ntp_server) {
-    message = 'NTP server not specified'
+    const message = 'NTP server not specified'
     log.error(`Error setting date/time: ${message}`)
     res.status(400).json({ success: false, message: message })
   }

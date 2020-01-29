@@ -40,7 +40,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
   async cloneModel(name, controller) {
     const point = AccessPointsFactory.createNew(this.point_.type)
     point.name = name
-    const fields = ['privilege', 'side_a_terra', 'side_b_terra', 'side_a_identification_method', 'side_b_identification_method', 'side_a_apb', 'side_b_apb']
+    const fields = ['state', 'privilege', 'side_a_terra', 'side_b_terra', 'side_a_identification_method', 'side_b_identification_method', 'side_a_apb', 'side_b_apb']
     fields.forEach(field => point[field] = this.point_[field])
 
     const devs = ['side_a_reader', 'side_b_reader', 'lock', 'open_sensor', 'remote_button']

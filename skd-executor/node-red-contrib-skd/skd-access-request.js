@@ -50,11 +50,12 @@ class AccessRequestCreator {
     const point = event.access_point
     let from = '', to = ''
     const active = `${event.device_uuid}:${event.subdev_addr}`
+    let reader, button, remote_button
     switch (point.type) {
       case 'single':
-        const reader = point.reader ? `${point.reader.device_uuid}:${point.reader.subdev_addr}` : ''
-        const button = point.button ? `${point.button.device_uuid}:${point.button.subdev_addr}` : ''
-        const remote_button = point.remote_button ? `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` : ''
+        reader = point.reader ? `${point.reader.device_uuid}:${point.reader.subdev_addr}` : ''
+        button = point.button ? `${point.button.device_uuid}:${point.button.subdev_addr}` : ''
+        remote_button = point.remote_button ? `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` : ''
         from = point.terra
         to = point.terra
         if (active !== reader && active !== button && active !== remote_button) {
@@ -320,7 +321,7 @@ class AccessRequestCreator {
     // Get user full name
     this.log_.verbose(`Getting user ${uuid} full name and terra`)
 
-    return new Promise(resolve => {
+    return new Promise((resolve, reject) => {
       const multi = this.mainDb_.multi()
       multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name', (err, res) => {
         if (err) { this.log_.error(`Error getting user ${uuid} full name: ${err}`) }

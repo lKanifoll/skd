@@ -261,9 +261,9 @@ class CardModel {
       })
     })
 
-    return new Promise(resolve => {
+    return new Promise((resolve, reject) => {
       multi.exec((err, results) => {
-        if (err) { reject(new Error(`Error checking cards for existance: ${err}`)); return }
+        if (err) { return reject(new Error(`Error checking cards for existance: ${err}`)) }
 
         let exist = true
         for (let res of results) {
@@ -288,7 +288,6 @@ class CardModel {
    */
   constructor(options) {
     this.data_ = options
-    this.data_.code = this.data_.code
     this.data_.privilege = parseInt(this.data_.privilege, 10)
     this.data_.disposable = !!options.disposable
     this.data_.expire = options.expire ? parseInt(options.expire, 10) : 0

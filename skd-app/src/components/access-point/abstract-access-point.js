@@ -548,6 +548,23 @@ class AbstractAccessPoint {
     ])
   }
 
+  createStateInput() {
+    return m('.input-group.mb-1', [
+      m('.input-group-prepend', m('span.input-group-text', m('strong', 'Режим работы'))),
+      m('select.custom-select', {
+        value: this.point_.state,
+        onchange: m.withAttr('value', value => this.point_.state = value)
+      }, [
+        m('option', { value: 'NORMAL', selected: this.point_.state === 'NORMAL' }, 'Рабочий'),
+        m('option', { value: 'BLOCKED', selected: this.point_.state === 'BLOCKED' }, 'Заблокирована'),
+        m('option', { value: 'BLOCKED_SIDE_A', selected: this.point_.state === 'BLOCKED_SIDE_A' }, this.point_.type === 'single' ? 'Считыватель заблокирован': 'Заблокирована со стороны A'),
+        m('option', { value: 'BLOCKED_SIDE_B', selected: this.point_.state === 'BLOCKED_SIDE_B' }, this.point_.type === 'single' ? 'Кнопка заблокирована' : 'Заблокирована со стороны B'),
+        m('option', { value: 'UNBLOCKED', selected: this.point_.state === 'UNBLOCKED' }, 'Разблокирована'),
+        m('option', { value: 'GUARDED', selected: this.point_.state === 'GUARDED' }, 'На охране'),
+      ])
+    ])
+  }
+
   view() {
     return m('form.card.shadow', {
       onsubmit: event => {
@@ -560,6 +577,7 @@ class AbstractAccessPoint {
       this.createCardHeader(),
       m('.card-body', [
         m(`#${this.point_.uuid}_status_container`),
+        this.createStateInput(),
         this.createInputs(),
         this.extParams_.empty ? null : this.createExtParamsInputs()
       ]), // card-body
