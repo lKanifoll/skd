@@ -117,9 +117,10 @@ class AccessPointReader {
         if (err) { return this.log_.error(`Error getting device ${devUuid} subdevice ${subdevAddr} data: ${err}`) }
         point[id].type = res
       })
-      multi.hget(`device:${devUuid}`, 'address', (err, res) => {
+      multi.hmget(`device:${devUuid}`, 'address', 'controller', (err, res) => {
         if (err) { return this.log_.error(`Error getting device ${devUuid} address: ${err}`) }
-        point[id].device_addr = res
+        point[id].device_addr = res[0]
+        point.controller = res[1]
       })
     })
 

@@ -48,7 +48,7 @@ class AccessRequestCreator {
 
   getAccessDirection(event) {
     const point = event.access_point
-    let from = '', to = ''
+    let from = '', to = '', fromSide = ''
     const active = `${event.device_uuid}:${event.subdev_addr}`
     let reader, button, remote_button
     switch (point.type) {
@@ -66,9 +66,11 @@ class AccessRequestCreator {
         if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {
           from = point.side_a_terra
           to = point.side_b_terra
+          fromSide = 'a'
         } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active) {
           from = point.side_b_terra
           to = point.side_a_terra
+          fromSide = 'b'
         } else if (point.remote_button && `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` === active) {
           from = ''
           to = ''
@@ -81,10 +83,12 @@ class AccessRequestCreator {
             `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === active) {
           from = point.side_a_terra
           to = point.side_b_terra
+          fromSide = 'a'
         } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||
                    `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === active) {
           from = point.side_b_terra
           to = point.side_a_terra
+          fromSide = 'b'
         } else {
           throw new Error(`Reader and terra mismatch for access point}`)
         }
@@ -94,11 +98,13 @@ class AccessRequestCreator {
             `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === active) {
           from = point.side_a_terra
           to = point.side_b_terra
+          fromSide = 'a'
         } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||
                    `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ||
                    `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === active) {
           from = point.side_b_terra
           to = point.side_a_terra
+          fromSide = 'b'
         } else {
           throw new Error(`Reader and terra mismatch for access point}`)
         }
@@ -106,7 +112,7 @@ class AccessRequestCreator {
       default: throw new Error(`Unsupported access point ${point.uuid} type ${point.type}!`)
     }
 
-    return [from, to]
+    return [from, to, fromSide]
   }
 
   /**
@@ -163,7 +169,7 @@ class AccessRequestCreator {
       this.log_.debug(`Got access creds: ${point.uuid} (${point.name}), ${user.uuid} (${user.name})`)
     }
 
-    const [from, to] = this.getAccessDirection(event)
+    const [from, to, fromSide] = this.getAccessDirection(event)
     const accessRequest = {
       req_id: requestId,
       timestamp: Date.now(),
@@ -177,6 +183,7 @@ class AccessRequestCreator {
       device_uuid: event.device_uuid,
       from: from,
       to: to,
+      from_side: fromSide,
       access_point_uuid: point.uuid,
       access_point_name: `ТП "${point.name}"`,
       access_point_privilege: point.privilege,

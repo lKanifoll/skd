@@ -124,14 +124,14 @@ class AccessEventsHandler extends EventsHandlerImpl {
         if (accessPoint.type === 'single') {
           if (event.card_code) { return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' } }
         } else {
-          if (event.from === accessPoint.side_a_terra) { return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' } }
+          if (event.from_side === 'a') { return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' } }
         }
         break
       case 'BLOCKED_SIDE_B':
         if (accessPoint.type === 'single') {
           if (event.type === 'BUTTON PRESSED') { return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' } }
         } else {
-          if (event.from === accessPoint.side_b_terra) { return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' } }
+          if (event.from_side === 'b') { return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' } }
         }
         break
       case 'GUARDED': return { access: false, reason: 'ACCESS POINT GUARDED' }
@@ -312,7 +312,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return
     }
 
+    const fromSide = event.from_side
+    delete event.from_side
     this.recordEvent(event)
+    event.from_side = fromSide
 
     const reply = {
       uuid: event.uuid,
