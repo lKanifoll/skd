@@ -60,5 +60,6 @@
   "osdp_update_events": "/test/osdp_update/events",
   "vpn_cmd": "/test/vpn/commands",
   "vpn_events": "/test/vpn/events",
-  "vpn_members_update": "/test/vpn/members/update"
+  "vpn_members_update": "/test/vpn/members/update",
+  "access_point_state_topic": "/test/access_point_update"
 }

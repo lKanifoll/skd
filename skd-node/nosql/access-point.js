@@ -240,6 +240,7 @@ class AccessPointModel {
             if (res === 'ok') {
               replicator.replicate('access-point/create.lua', [this.uuid], [dataStr, devListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/create.lua': ${err.message}`))
+              replicator.onAccessPointUpdate(this.uuid)
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -281,6 +282,7 @@ class AccessPointModel {
               this.data_ = data
               replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/update.lua': ${err.message}`))
+              replicator.onAccessPointUpdate(this.uuid)
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -311,6 +313,7 @@ class AccessPointModel {
             if (res === 'ok') {
               replicator.replicate('access-point/delete.lua', [this.uuid], [])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/delete.lua': ${err.message}`))
+              replicator.onAccessPointUpdate(this.uuid)
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
