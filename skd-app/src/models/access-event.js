@@ -55,6 +55,10 @@ class AccessEventModel extends EventModel {
       case 'CARD EXPIRED': this.humanType_ = 'доступ запрещён: время действия карты истекло'; break
       case 'WRONG PIN CODE': this.humanType_ = 'доступ запрещён: неверный пин код'; break
       case 'ERROR': this.humanType_ = 'Ошибка системы!'; break;
+      case 'ACCESS POINT BLOCKED': this.humanType_ = 'доступ запрещён: точка прохода заблокирована'; break
+      case 'ACCESS POINT SIDE BLOCKED': this.humanType_ = 'доступ запрещён: точка прохода частично заблокирована'; break
+      case 'ACCESS POINT GUARDED': this.humanType_ = 'доступ запрещён: точка прохода на охране'; break
+      case 'ACCESS POINT UNBLOCKED': this.humanType_ = 'доступ разрешён: точка прохода разблокирована'; break
       default: this.humanType_ = this.data_.reason
     }
   }

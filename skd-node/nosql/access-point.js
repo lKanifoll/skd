@@ -141,6 +141,7 @@ class AccessPointModel {
    */
   constructor(data) {
     this.data_ = data
+    this.data_.state = data.state || 'NORMAL'
 
     if ('side_a_apb' in this.data_) {
       this.data_.side_a_apb = !!this.data_.side_a_apb
@@ -156,7 +157,7 @@ class AccessPointModel {
       if (value !== undefined) {
         switch (param.type) {
           case 'integer': this.data_[param.name] = parseInt(value, 10); break
-          case 'boolean': if (typeof value === 'string') { this.data_[param.name] = value === '1'}; break
+          case 'boolean': if (typeof value === 'string') { this.data_[param.name] = value === '1'} break
         }
       }
     })
@@ -239,6 +240,7 @@ class AccessPointModel {
             if (res === 'ok') {
               replicator.replicate('access-point/create.lua', [this.uuid], [dataStr, devListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/create.lua': ${err.message}`))
+              replicator.onAccessPointUpdate(this.uuid)
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -280,6 +282,7 @@ class AccessPointModel {
               this.data_ = data
               replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/update.lua': ${err.message}`))
+              replicator.onAccessPointUpdate(this.uuid)
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -310,6 +313,7 @@ class AccessPointModel {
             if (res === 'ok') {
               replicator.replicate('access-point/delete.lua', [this.uuid], [])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/delete.lua': ${err.message}`))
+              replicator.onAccessPointUpdate(this.uuid)
               resolve()
             } else {
               reject(new RequestError(400, res[1]))

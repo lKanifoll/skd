@@ -48,6 +48,8 @@
   $ref: './access_points-turnstile_with_card_box-uuid.yaml'
 /access_points/ext_parameters:
   $ref: './access_points-ext_parameters.yaml'
+/access_points/{uuid}/state/{state}:
+  $ref: './access_points-uuid-state.yaml'
 /access_points/{uuid}:
   $ref: './access_points-uuid.yaml'
 /access_profiles/:
@@ -76,6 +78,8 @@
   $ref: './access_events-uuid.yaml'
 /notification_events/:
   $ref: './notification_events.yaml'
+/notification_events/error_codes:
+  $ref: './notification_events-error_codes.yaml'
 /notification_events/user_defined_notifications/{uuid}:
   $ref: './notification_events-user_notifications-uuid.yaml'
 /notification_events/user_defined_notifications/:

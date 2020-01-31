@@ -71,7 +71,7 @@ class ScheduleModel {
   static async readAll() {
     const uuids = await new Promise((resolve, reject) => {
       db.lrange('schedules_all', 0, -1, (err, results) => {
-        if (err) { reject(new Error(`Error getting ${name} list: ${err}`)); return }
+        if (err) { reject(new Error(`Error getting schedules list: ${err}`)); return }
         resolve(results)
       })
     })

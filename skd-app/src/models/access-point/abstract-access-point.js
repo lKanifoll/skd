@@ -84,6 +84,7 @@ class AbstractAccessPointModel {
       uuid: genUuid(),
       name: '',
       privilege: 1,
+      state: 'NORMAL'
     }
 
     const tn = AbstractAccessPointModel.TYPES_NAMES.find(item => item.type === this.type)
@@ -119,14 +120,20 @@ class AbstractAccessPointModel {
   /** @type {string} */
   get building() { return this.building_ }
 
-  /** @type{string[]} */
+  /** @type {string[]} */
   get tags() { return this.tags_ }
+
+  /** @type {string} */
+  get state() { return this.data_.state }
 
   /** @type {string} */
   set name(value)  { this.data_.name = value }
 
   /** @type {nubmer} */
   set privilege(value) { this.data_.privilege = value }
+
+  /** @type {string} */
+  set state(value) { this.data_.state = value }
 
   getUsedExtParams(extParams) {
     const used = []

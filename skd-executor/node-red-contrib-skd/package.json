@@ -23,7 +23,8 @@
       "skd-notifier": "skd-notifier.js",
       "skd-device": "skd-device.js",
       "skd-user-notification": "skd-user-notification.js",
-      "skd-osdp-stats-recorder": "skd-osdp-stats-recorder.js"
+      "skd-osdp-stats-recorder": "skd-osdp-stats-recorder.js",
+      "skd-ap-state-listener": "skd-ap-state-listener.js"
     }
   },
   "dependencies": {

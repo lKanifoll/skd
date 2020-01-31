@@ -48,6 +48,7 @@
   "log_error_topic": "/test/log/error",
   "events_topic": "/test/events/audit",
   "hardware_commands_topic": "/test/commands/hardware",
+  "hardware_events_topic": "/test/events/hardware",
   "notification_events_topic": "/test/events/notification",
   "config_set_topic": "/test/config/set",
   "config_reply_topic": "/test/config/reply",
@@ -59,5 +60,6 @@
   "osdp_update_events": "/test/osdp_update/events",
   "vpn_cmd": "/test/vpn/commands",
   "vpn_events": "/test/vpn/events",
-  "vpn_members_update": "/test/vpn/members/update"
+  "vpn_members_update": "/test/vpn/members/update",
+  "access_point_state_topic": "/test/access_point_update"
 }

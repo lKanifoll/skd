@@ -39,7 +39,7 @@ class TzHandler {
     this.client_.on('connect', () => {
       this.log_.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
       this.client_.subscribe(TzHandler.TOPICS, { qos: 2 }, err => {
-        if (err) { return log.error(`Error subscribing to topics: ${JSON.stringify(TzHandler.TOPICS)}`) }
+        if (err) { return this.log_.error(`Error subscribing to topics: ${JSON.stringify(TzHandler.TOPICS)}`) }
       })
     })
     this.client_.on('message', (_topic, message) => {

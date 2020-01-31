@@ -51,14 +51,15 @@ router.get('/ext_parameters', (_req, res) => {
 router.get('/:uuid', (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.GET.${req.params.uuid}`)
 
-  if (!validator.isUUID(req.params.uuid)) {
+  const uuid = req.params.uuid.toLowerCase()
+  if (!validator.isUUID(uuid)) {
     const message = `Invalid UUID ${req.params.uuid}`
     log.error(message)
     res.status(400).json({ success: false, message: message })
     return
   }
 
-  AccessPointModel.findById(req.params.uuid)
+  AccessPointModel.findById(uuid)
     .then(point => {
       if (point) {
         const data = point.json()
@@ -74,11 +75,48 @@ router.get('/:uuid', (req, res) => {
 })
 
 /**
+ * Set access point state
+ */
+router.post('/:uuid/state/:state', (req, res) => {
+  const log = intel.getLogger(`REST.API.ACCESS_POINT.STATE`)
+
+  const uuid = req.params.uuid.toLowerCase()
+  if (!validator.isUUID(uuid)) {
+    log.error(`Error setting access point state: ${req.params.uuid} is not a valid UUID`)
+    res.status(400).json({ success: false, message: `${req.params.uuid} is not a valid UUID` })
+    return
+  }
+
+  AccessPointModel.findById(uuid)
+    .then(point => {
+      const data = { ...point.json() }
+      data.state = req.params.state
+      point.update(data)
+    })
+    .then(() => {
+      log.info(`Successfully set state to point ${uuid} to ${req.params.state}`)
+      res.status(200).json({ success: true, message: 'OK' })
+    })
+    .catch(err => {
+      log.error(`Error setting access point state: ${err.message}`)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
  * Add new access point
  */
 router.post('/:type', (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.POST`)
 
+  const uuid = req.body.uuid.toLowerCase()
+  if (!validator.isUUID(uuid)) {
+    log.error(`Error creating access point: ${req.body.uuid} is not a valid UUID`)
+    res.status(400).json({ success: false, message: `${req.body.uuid} is not a valid UUID` })
+    return
+  }
+
+  req.body.uuid = uuid
   const point = new AccessPointModel(req.body)
   point.create()
     .then(() => {
@@ -100,8 +138,9 @@ router.post('/:type', (req, res) => {
 router.put('/:type/:uuid', (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.PUT`)
 
-  if (!validator.isUUID(req.params.uuid)) {
-    const message = `${req.params.uuid} is not valid UUID`
+  const uuid = req.params.uuid.toLowerCase()
+  if (!validator.isUUID(uuid)) {
+    const message = `${req.params.uuid} is not a valid UUID`
     log.error(message)
     res.status(400).json({ success: false, message: message })
     return
@@ -114,10 +153,11 @@ router.put('/:type/:uuid', (req, res) => {
     return
   }
 
-  AccessPointModel.findById(req.params.uuid)
+  AccessPointModel.findById(uuid)
     .then(point => {
       if (point) {
         log.debug(`Updating access point ${req.params.uuid} with: ${JSON.stringify(req.body)}`)
+        req.body.uuid = uuid
         return point.update(req.body).then(() => point)
       } else {
         return Promise.reject(new RequestError(404, `Access point ${req.params.uuid} does not exist`))
@@ -143,7 +183,8 @@ router.put('/:type/:uuid', (req, res) => {
 router.delete('/:uuid', (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.uuid}`)
 
-  if (!validator.isUUID(req.params.uuid)) {
+  const uuid = req.params.uuid.toLowerCase()
+  if (!validator.isUUID(uuid)) {
     const message = `${req.params.uuid} is not valid UUID`
     log.error(message)
     res.status(400).json({ success: false, message: message })
@@ -152,7 +193,7 @@ router.delete('/:uuid', (req, res) => {
 
   log.debug(`Deleting access point ${req.params.uuid}`)
 
-  AccessPointModel.findById(req.params.uuid)
+  AccessPointModel.findById(uuid)
     .then(point => {
       if (point) {
         return point.delete().then(() => point)

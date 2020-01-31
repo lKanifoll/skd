@@ -26,6 +26,7 @@ const resTopic = config.replica_res
 const myResTopic = config.replica_res + '/' + config.serial
 const retryTopic = config.replica_cmd + '/' + config.serial
 const vpnMembersTopic = '/' + config.serial + config.vpn_members_update
+const apUpdateTopic = '/' + config.serial + config.access_point_state_topic
 
 db.on('error', err => log.error(`Redis error: ${err}`))
 
@@ -166,6 +167,14 @@ class Replicator extends EventEmitter {
    */
   onDevicesUpdate() {
     this.emit('devicesListChanged')
+  }
+
+  /**
+   * Send notification about access point creation/updation
+   * @param  {string} uuid - access point uuid
+   */
+  onAccessPointUpdate(uuid) {
+    if (this.client_) { this.client_.publish(apUpdateTopic, uuid, { qos: 2 }) }
   }
 
   /**
@@ -392,13 +401,15 @@ class Replicator extends EventEmitter {
           this.onDevicesUpdate()
         } else if (cmd.script === 'auth-user/delete.lua') {
           this.emit('authUserDeleted')
-        } if (imageReplica && res !== null) {
+        } else if (imageReplica && res !== null) {
           const image = new ImageModel({ uuid: cmd.keys[0], path: cmd.args[0], image_data: imageData })
           image.writeImage().catch(err => log.error(`Error writing image ${cmd.keys[0]} to disk: ${err.message}`))
         } else if (vpnAdd) {
           this.handleVpnAddReplica(cmd.keys[0])
         } else if (vpnRemove) {
           this.handleVpnRemoveReplica(cmd.keys[0])
+        } else if (cmd.script.indexOf('access_point/') !== -1 && res !== null) {
+          this.onAccessPointUpdate(cmd.keys[0])
         }
 
         const reply = {
