@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <list>
 #include <string>
 
 #include <cstring>
@@ -33,7 +34,7 @@ public:
 
   void ParseData(const char* data, size_t size)
   {
-    return ParseBufferedData(data, size);
+    return ParseBufferedDataWithoutRecurse(data, size);
   }
 
   void BindExternalParser(const std::function<void(const char* data, size_t size)>& callback)
@@ -194,6 +195,119 @@ private:
     Buffer.Size -= shiftInBuffer;
   }
 
+  void ParseBufferedDataWithoutRecurse(const char* data, size_t size)
+  {
+    if (!data && size)
+      return;
+
+    size_t shiftInBuffer = 0;
+    size_t LastBufferSize = Buffer.Size;
+
+    // Clean cached values if the buffer is emptied
+    if (0 == LastBufferSize)
+    {
+      SearchCache.ValidHeaders.clear();
+      SearchCache.BufferShift = 0;
+    }
+
+    // Add new bytes into the end of the buffer
+    if (Buffer.Size + size < Buffer.MaxSize)
+    {
+      memcpy(&Buffer.Array[Buffer.Size], data, size);
+      Buffer.Size += size;
+    }
+    else
+    {
+      Buffer.Size = 0;
+    }
+
+    while (Buffer.Size > SearchCache.BufferShift)
+    {
+      // 1. Lookup valid OSDP packet headers
+      auto res = ValidPacketHeaderLookup(&Buffer.Array[SearchCache.BufferShift], Buffer.Size - SearchCache.BufferShift);
+
+      SearchCache.BufferShift += res.shift;
+
+      if (res.ok)
+      {
+        const PacketHeader* currHeader = reinterpret_cast<const PacketHeader*>(&Buffer.Array[SearchCache.BufferShift]);
+        SearchCache.ValidHeaders.push_back({SearchCache.BufferShift, currHeader->LEN});
+        if (Buffer.Size > SearchCache.BufferShift)
+        {
+          SearchCache.BufferShift += 1;
+        }
+        else
+        {
+          break;
+        }
+      }
+      else if (!res.shift)
+      {
+        break;
+      }
+    }
+
+    // Check the earlier found headers
+    if (1)
+    {
+      auto itr = SearchCache.ValidHeaders.begin();
+      while (itr != SearchCache.ValidHeaders.end())
+      {
+        auto& x = *itr;
+        // If the buffer contains needed quantity of data
+        if (x.Shift + x.Size <= Buffer.Size)
+        {
+          // Check the packet integrity
+          auto res = CheckPacketIntegrity(&Buffer.Array[x.Shift], x.Size);
+
+          if (0 == res)
+          {
+            // OSDP packet is found. Run the external callback
+            RunExternalCallbacks(&Buffer.Array[x.Shift], x.Size);
+            SearchCache.BufferShift = x.Shift + x.Size;
+            shiftInBuffer = SearchCache.BufferShift;
+          }
+
+          itr = SearchCache.ValidHeaders.erase(itr);
+        }
+        else
+        {
+          break;
+        }
+      }
+    }
+
+    if (SearchCache.BufferShift > Buffer.Size)
+    {
+      Buffer.Size = 0;
+      return;
+    }
+
+    memcpy(&Buffer.Array[0], &Buffer.Array[shiftInBuffer], Buffer.Size - shiftInBuffer);
+    Buffer.Size -= shiftInBuffer;
+
+    // Delete invalid headers
+    if (1)
+    {
+      auto itr = SearchCache.ValidHeaders.begin();
+      while (itr != SearchCache.ValidHeaders.end())
+      {
+        auto& x = *itr;
+        x.Shift -= SearchCache.BufferShift;
+
+        if ((x.Shift < 0) || (x.Size <= 0))
+        {
+          itr = SearchCache.ValidHeaders.erase(itr);
+        }
+        else
+        {
+          itr++;
+        }
+      }
+      SearchCache.BufferShift -= SearchCache.BufferShift;
+    }
+  }
+
   void RunExternalCallbacks(const char* data, size_t size)
   {
     try
@@ -248,6 +362,19 @@ private:
     const size_t MaxSize = InternalBufferSize;
     std::array<char, InternalBufferSize> Array;
   } Buffer;
+
+  // Search cache for the non-recursive search
+  struct
+  {
+    struct Params
+    {
+      int Shift;
+      int Size;
+    };
+    std::list<Params> ValidHeaders;
+    int BufferShift;
+
+  } SearchCache = {};
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -317,6 +444,82 @@ private:
 
 private:
   std::function<void(const char* data, size_t size)> ExternalWriterCallback = nullptr;
+};
+
+//-------------------------------------------------------------------------------------------------
+
+struct Test
+{
+  void Run()
+  {
+    ReaderTest1();
+    ReaderTest2();
+  }
+
+  void ReaderTest1()
+  {
+    Message(ml::error, "----- Run ReaderTest1 ------\n");
+
+    Osdp::Link::Reader<10000> reader;
+    Osdp::Link::Writer writer;
+
+    reader.BindExternalParser([](Packet&& packet) {
+      packet.print();
+      return;
+    });
+
+    writer.BindExternalWriter([&](const char* data, size_t size) {
+      reader.ParseData(data, size);
+      return;
+    });
+
+    Packet input;
+    input.Header().ADDR = 4;
+    input += {(char)0xFF, 0x53, 0x53, 0x53, 0x53, 0x53,       0x04, 0x5D, 0x00, 0x00, (char)0xFF, 0x53, 0x53,
+              0x53,       0x00, 0x53, 0x53, 0x53, 0x53,       0x53, 0x53, 0x53, 0x53, 0x53,       0x53, 0x00,
+              0x53,       0x53, 0x53, 0x53, 0x53, 0x00,       0x0D, 0x01, 0x02, 0x53, 0x53,       0x53, 0x53,
+              0x53,       0x04, 0x5D, 0x00, 0x00, (char)0xFF, 0x53, 0x00, 0x53, 0x53, 0x53,       0x53, 0x53,
+              0x53,       0x53, 0x53, 0x53, 0x53, 0x53,       0x53, 0x53, 0x53, 0x53, 0x53,       0x00, 0x53,
+              0x53,       0x53, 0x53, 0x00, 0x53, 0x53,       0x53, 0x53, 0x53, 0x53, 0x53,       0x53, 0x53,
+              0x53,       0x04, 0x5D, 0x00, 0x00, (char)0xFF, 0x53, 0x53, 0x53, 0x53, 0x53,       0x53, 0x53,
+              0x53,       0x53, 0x53, 0x53, 0x53, 0x53,       0x04, 0x5D, 0x00, 0x00, (char)0xFF, 0x53, 0x53,
+              0x00,       0x53, 0x53, 0x53, 0x00, 0x53,       0x53, 0x53, 0x53, 0x0E, 0x3A};
+
+    writer.WriteData(input);
+  }
+
+  void ReaderTest2()
+  {
+    Message(ml::error, "----- Run ReaderTest2 ------\n");
+
+    Osdp::Link::Reader<10000> reader;
+    Osdp::Link::Writer writer;
+
+    reader.BindExternalParser([](Packet&& packet) {
+      packet.print();
+      return;
+    });
+
+    writer.BindExternalWriter([&](const char* data, size_t size) {
+      for (int i = 0; i < size; i++)
+        reader.ParseData(&data[i], 1);
+      return;
+    });
+
+    Packet input;
+    input.Header().ADDR = 4;
+    input += {(char)0xFF, 0x53, 0x53, 0x53, 0x53, 0x53,       0x04, 0x5D, 0x00, 0x00, (char)0xFF, 0x53, 0x53,
+              0x53,       0x00, 0x53, 0x53, 0x53, 0x53,       0x53, 0x53, 0x53, 0x53, 0x53,       0x53, 0x00,
+              0x53,       0x53, 0x53, 0x53, 0x53, 0x00,       0x0D, 0x01, 0x02, 0x53, 0x53,       0x53, 0x53,
+              0x53,       0x04, 0x5D, 0x00, 0x00, (char)0xFF, 0x53, 0x00, 0x53, 0x53, 0x53,       0x53, 0x53,
+              0x53,       0x53, 0x53, 0x53, 0x53, 0x53,       0x53, 0x53, 0x53, 0x53, 0x53,       0x00, 0x53,
+              0x53,       0x53, 0x53, 0x00, 0x53, 0x53,       0x53, 0x53, 0x53, 0x53, 0x53,       0x53, 0x53,
+              0x53,       0x04, 0x5D, 0x00, 0x00, (char)0xFF, 0x53, 0x53, 0x53, 0x53, 0x53,       0x53, 0x53,
+              0x53,       0x53, 0x53, 0x53, 0x53, 0x53,       0x04, 0x5D, 0x00, 0x00, (char)0xFF, 0x53, 0x53,
+              0x00,       0x53, 0x53, 0x53, 0x00, 0x53,       0x53, 0x53, 0x53, 0x0E, 0x3A};
+
+    writer.WriteData(input);
+  }
 };
 
 //-------------------------------------------------------------------------------------------------
