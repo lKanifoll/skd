@@ -74,7 +74,7 @@ export default class Journal {
     }
 
     this.dd_values_list_ = []
-    this.search_value_ = ''
+    this.search_staff_value_ = ''
   }
 
   oninit() {
@@ -225,7 +225,7 @@ export default class Journal {
   }
 
   async onStaffSearch() {
-    const [surname, name] = this.staffFilter.trim().split(' ')
+    const [surname, name] = this.search_staff_value_.trim().split(' ')
     const search = {
       surname: surname,
       name: name
@@ -394,21 +394,21 @@ export default class Journal {
   createNewDropdownFilter(prop) {
     return m(DropdownInputSearch, {
       values: this.staff_,
-      current_value: this.dd_values_list_,
-      search_value: this.search_value_,
+      current_value: this.staffFilter,
+      search_value: this.search_staff_value_,
       func_mode_: 'searchInput, multiselect',
-      input_label_: 'Персонал',
+      input_label_: prop.label,
       on_input_cb: value => {
-        this.search_value_ = value
+        this.search_staff_value_ = value
 
-        this.staffFilter = value
-        if(this.staffFilter) {
+        // this.staffFilter = value
+        if(this.search_staff_value_) {
           this.onStaffSearch()
-          this.onStartSearch()
+          // this.onStartSearch()
         }
       },
       on_input_cb_2: value => {
-        this.dd_values_list_ = value
+        this.staffFilter = value
       },
       accept_new_values: true
     })
@@ -419,7 +419,7 @@ export default class Journal {
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', prop.label)),
       m('select.custom-select', {
-        onchange: event => {this[prop.filterName] = event.target.value; this.onStartSearch()},
+        onchange: event => {this[prop.filterName] = event.target.value;},
       }, [
         m('option', {value: '', selected: this[prop.filterName] === ''}, [prop.defaultText]),
         prop.optionsList.map(option => {
@@ -597,15 +597,15 @@ export default class Journal {
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'notification' ? 'display: none' : '' },
                     this.createFilter({label : 'Объект', filterName : 'controllersFilter', defaultText : 'все объекты', optionsList : this.controllersList_, optValue : 'serial_', optTitle : 'serial_'})
                   ),
-                  m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
-                    this.createDropdownFilter({label : 'Персонал'}),
-                  ),
+                  // m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
+                  //   this.createDropdownFilter({label : 'Персонал'}),
+                  // ),
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createNewDropdownFilter({label : 'Персонал'}),
                   ),
-                  m('.col-xl-4.mb-2', { style: this.eventsType_ != 'notification' ? 'display: none' : '' },
-                    this.createNewDropdownFilter()
-                  ),
+                  // m('.col-xl-4.mb-2', { style: this.eventsType_ != 'notification' ? 'display: none' : '' },
+                  //   this.createNewDropdownFilter()
+                  // ),
                 ])
               )
               // end 2-st row

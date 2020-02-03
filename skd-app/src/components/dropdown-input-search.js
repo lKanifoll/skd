@@ -50,10 +50,15 @@ export default class DropdownInputSearch {
 	oncreate() {
 		jquery('#' + this.id_).on('shown.bs.dropdown', () => m.redraw())
 		jquery('#' + this.id_).on('hidden.bs.dropdown', () => m.redraw())
-		jquery('#dropdown' + this.id_ + '.dropdown').on('click', '.dropdown-item.multiselect', event => {
+		jquery('#dropdown' + this.id_ + ' .dropdown-menu').on('click', event => {
 			event.stopPropagation()
 
 		})
+		// jquery('#dropdown' + this.id_ + '.dropdown').on('click', '.dropdown-item.multiselect', event => {
+		// 	event.stopPropagation()
+
+		// })
+		// jquery('#dropdown' + this.id_).dropdown()
 		jquery('#toggleDD' + this.id_).dropdown()
 	}
 
@@ -122,10 +127,11 @@ export default class DropdownInputSearch {
 
 	view() {
 		// console.log(this.value_)
+		// return m('.dropdown.multifunc#dropdown' + this.id_,{'data-toggle': 'dropdown'}, [
 		return m('.dropdown.multifunc#dropdown' + this.id_, [
 			m('.btn-group.input-group.w-100', [
 
-				this.inputLabel_ ? m('span.input-group-prepend.m-0', m('span.input-group-text', this.inputLabel_ + ' 2')) : null,
+				this.inputLabel_ ? m('span.input-group-prepend.m-0', m('span.input-group-text', this.inputLabel_)) : null,
 				m('.form-control.overflow-hidden.text-nowrap', [
 					this.value_.length > 0 ? this.value_.map(val => m('span.badge.badge-fullsize.badge-secondary.selected', val)) : null,
 					this.value_.length > 1 ?m('span.badge-more', m('span.badge.badge-fullsize.badge-secondary','...')) : null
