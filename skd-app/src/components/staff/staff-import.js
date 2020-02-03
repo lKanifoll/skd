@@ -10,6 +10,7 @@ import DropdownInput from '../dropdown-input'
 import genUuid from 'uuid/v1'
 import Papa from 'papaparse'
 import { DateTime } from 'luxon'
+import jquery from 'jquery'
 
 export default class StaffImport {
   constructor() {
@@ -164,6 +165,14 @@ export default class StaffImport {
     this.encoding_ = 'UTF-8'
 
     this.importing_ = false
+
+    this.fullNameMode = 1
+    this.fullNameMapping = -1
+    this.fullNameMask = 1
+    this.fullNameParse_Warning = false
+    // this.fullNameMask = /\s(?=(.*)$)/
+
+    this.showWarningLog = false
   }
 
   oncreate() {
@@ -276,6 +285,66 @@ export default class StaffImport {
     return valid
   }
 
+  saveLocalLogImport(employee) {
+    let ls = localStorage.getItem('importPersonalLog')
+    if (!ls) {
+      localStorage.setItem('importPersonalLog', JSON.stringify([employee]))
+    } else {
+      ls = JSON.parse(ls)
+        ls.push(employee)
+        localStorage.setItem('importPersonalLog', JSON.stringify(ls))
+    }
+  }
+  deleteLocalLogImport(uuid) {
+    let ls = localStorage.getItem('importPersonalLog')
+    if (!!ls) {
+      ls = JSON.parse(ls)
+      let idx = ls.findIndex(employee => {return employee.uuid == uuid})
+      ls.splice(idx, 1)
+
+      if (ls.length > 0) {
+        localStorage.setItem('importPersonalLog', JSON.stringify(ls))
+      } else {
+        this.clearLocalLogImport()      
+      }
+    }
+  }
+
+  clearLocalLogImport() {
+    let ls = localStorage.getItem('importPersonalLog')
+    if (!!ls) {
+      localStorage.removeItem('importPersonalLog')
+    }
+  }
+  
+  check_fulNameMode() {
+    if (this.fullNameMode === 2) {
+      this.props_.forEach(prop => {
+        if (prop.name == 'surname' || prop.name == 'name' || prop.name == 'second_name') {
+          prop.mapping = -1
+        }
+      })
+    }
+  }
+
+  parseFullName(fullName, dataName) {
+    let resObj = {}
+    fullName = fullName.split(' ')
+
+    resObj.warning = (fullName.length < 2 || fullName.length > 3) ? true : false
+    resObj.val = ''
+
+    switch (dataName) {
+      case 'surname': resObj.val = this.fullNameMask === 1 ? fullName[0] : fullName.pop()
+                      break
+      case 'name':    resObj.val = this.fullNameMask === 1 ? fullName.slice(1, fullName.length - 1).join(' ') : fullName[0]
+                      break
+      case 'second_name':  resObj.val = this.fullNameMask === 1 ? fullName.pop() : fullName.slice(1, fullName.length - 1).join(' ')
+                      break
+    }
+    return resObj
+  }
+
   async importEmployee(employee) {
     try {
       await employee.create()
@@ -349,17 +418,23 @@ export default class StaffImport {
       // Invalid UUID configuration
       if (!this.generateUuid_ && this.uuidMapping_ === -1) { return }
 
+
       // CSV
+      this.check_fulNameMode()
+
       for (let i = this.skipHeader_ ? 1 : 0; i < this.importData_.length; ++i) {
         if (this.stop_) { return }
 
         const employee = new StaffModel()
         const params = this.importData_[i]
+        this.fullNameParse_Warning = false
+
 
         // UUID
         employee.uuid = this.generateUuid_ ? genUuid() : params[this.uuidMapping_]
         // Dynamic props
         for (let prop of this.props_) {
+
           if (prop.mapping > -1) {
             let value = params[prop.mapping]
             switch (prop.type) {
@@ -373,8 +448,18 @@ export default class StaffImport {
             if (value === '') { value = prop.import_default }
 
             employee.setProperty(prop.name, value)
-          }
-          else { employee.setProperty(prop.name, prop.import_default) }
+
+          } else if ((prop.name == 'surname' || prop.name == 'name' || prop.name == 'second_name') && prop.mapping === -1 && this.fullNameMode === 2) {
+            
+            let parseResult = this.parseFullName(params[this.fullNameMapping], prop.name)
+            let value = parseResult.val
+
+            if (!this.fullNameParse_Warning) this.fullNameParse_Warning = parseResult.warning
+
+            if (value === '') { value = prop.import_default }
+            employee.setProperty(prop.name, value)
+
+          } else { employee.setProperty(prop.name, prop.import_default) }
         }
 
         // Access profile
@@ -391,6 +476,12 @@ export default class StaffImport {
         }
 
         if (await this.importEmployee(employee)) { ++imported }
+        // ++imported
+        
+        if (this.fullNameParse_Warning) {
+          this.saveLocalLogImport(employee.data_)
+        }
+
         this.progress_ = Math.round(i*100/this.importData_.length) || 1
       }
 
@@ -401,6 +492,8 @@ export default class StaffImport {
     }
 
     this.importing_ = false
+
+    console.log(JSON.parse(localStorage.getItem('importPersonalLog')))
 
     m.redraw()
   }
@@ -632,9 +725,69 @@ export default class StaffImport {
         ])
       ]),
 
+      m('.input-group.mb-1', m('.switch-field.w-100', [
+          m('.switch', [
+            m('input', {
+              type: 'radio',
+              id: 'radio-manual',
+              checked: this.fullNameMode === 1,
+              disabled: this.loading_ || this.importing_,
+              onchange: event => {
+                if (event.target.checked) {
+                  this.fullNameMode = 1
+                }
+                m.redraw()
+              }
+            }),
+            m('label', {for: 'radio-manual'}, 'ФИО в раздельных полях')
+          ]),
+          m('.switch', [
+            m('input', {
+              type: 'radio',
+              id: 'radio-auto',
+              checked: this.fullNameMode === 2,
+              disabled: this.loading_ || this.importing_,
+              onchange: event => {
+                if (event.target.checked) {
+                  this.fullNameMode = 2
+                }
+                m.redraw()
+              }
+            }),
+            m('label', {for: 'radio-auto'}, 'ФИО в одном поле')
+          ])
+        ])
+      ),
+
+      m('.input-group.mb-1', {style: this.fullNameMode !== 2 ? 'display: none' : ''}, [
+        m('.input-group-prepend', m('span.input-group-text', [
+          'Шаблон ФИО',
+          m('sup', m('i.fa.fa-asterisk.ml-1.text-danger'))
+        ])),
+        m('select.custom-select', {
+          disabled: this.loading_ || this.importing_,
+          oninput: m.withAttr('value', value => this.fullNameMask = parseInt(value, 10))
+        }, [
+          m('option', {value: 1}, 'Фамилия Имя Отчество'),
+          m('option', {value: 2}, 'Имя Отчество Фамилия')
+        ])
+      ]),
+      m('.input-group.mb-1', {style: this.fullNameMode !== 2 ? 'display: none' : ''}, [
+        m('.input-group-prepend', m('span.input-group-text', [
+          'ФИО',
+          m('sup', m('i.fa.fa-asterisk.ml-1.text-danger'))
+        ])),
+        m('select.custom-select', {
+          disabled: this.loading_ || this.importing_,
+          oninput: m.withAttr('value', value => this.fullNameMapping = parseInt(value, 10))
+        }, [
+          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.fullNameMapping === idx}, col + ' (поле ' + (idx+1) + ')'))
+        ])
+      ]),
+
       // Staff properties
       this.props_.map(prop => {
-        return m('.input-group.mb-1', { key: prop.name }, [
+        return m('.input-group.mb-1',  {style: (this.fullNameMode !== 1 && (prop.name == 'surname' || prop.name == 'name' || prop.name == 'second_name')) ? 'display: none' : '', key: prop.name }, [
           m('.input-group-prepend', m('span.input-group-text', [
             prop.display_name,
             prop.required ? m('sup', m('i.fa.fa-asterisk.ml-1.text-danger')) : null
@@ -818,7 +971,62 @@ export default class StaffImport {
               ]) // card-body
             ]) // card
           ]) : null // col
-      ]) // row
+      ]), // row
+
+      m('#forScrollToLog'),
+      localStorage.getItem('importPersonalLog') ?
+        m('#warningLog.row.sticky-bottom sticky-with-border',
+          m('.col-12',
+            m('.card.shadow',
+              m('.card-header.bg-danger.text-white', {
+                    onclick: () => {
+                      this.showWarningLog = !this.showWarningLog
+                      if (this.showWarningLog) {
+                          document.getElementById('warningLogBody').style.display = 'block'
+                          document.getElementById('warningLog').style.bottom = '-' + (JSON.parse(localStorage.getItem('importPersonalLog')).length * 49) + 'px'
+                          document.getElementById('forScrollToLog').scrollIntoView({ behavior: 'smooth', block: 'start', inline: "nearest" })
+                      } else {
+                          document.getElementById('warningLogBody').style.display = 'none'
+                          document.getElementById('warningLog').style.bottom = '-1px'
+                      }
+                  }
+                },
+                m('i.fas.fa-exclamation-circle'),
+                m('span', [' Необходимо проверить ФИО ('+JSON.parse(localStorage.getItem('importPersonalLog')).length] + ') сотрудников'),
+                m('i.fa.float-right.py-1', {class: this.showWarningLog ? 'fa-caret-up' : 'fa-caret-down'})),
+              m('#warningLogBody.list-group.list-group-flush', {
+                style: this.showWarningLog ? 'display: block' : 'display: none'
+                }, [
+                JSON.parse(localStorage.getItem('importPersonalLog')).map(employee => {
+                  return m('.list-group-item', [
+                    m('.row', [
+                      m('a.d-flex.align-items-center.col.list-group-item-action', {
+                        href: `/#!/employee/${employee.uuid}`
+                      },[
+                        m('span.text-danger', 'Рекомендуем проверить следующую запись: '),
+                        m('span', [`фамилия - ${employee.surname},  имя - ${employee.name}, отчество - ${employee.second_name}`]),
+                      ]),
+                      m('.col-auto.w-auto',
+                        m('button.btn-secondary.btn btn-success', {
+                          style: 'cursor: pointer;',
+                          onclick: () => {
+                            this.deleteLocalLogImport(employee.uuid)
+                          }
+                        },'запись верна')
+                      )
+                    ])
+                  ])
+                }),
+                m('.list-group-item.list-group-item-action.text-right', m('span', {
+                    style: 'cursor: pointer;',
+                    onclick: () => {
+                      this.clearLocalLogImport(employee.uuid)
+                    }
+                }, ['Все верно']))
+              ])
+            )
+          )
+        ) : null
     ]) // staff_import
   }
 }
