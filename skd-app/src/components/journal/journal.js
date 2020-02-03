@@ -10,6 +10,7 @@ import StaffModel from '../../models/staff'
 import VpnMember from '../../models/vpn-members'
 import DateTimePicker from '.././date-time/date-time-picker'
 import DropdownInput from '../dropdown-input'
+import DropdownInputSearch from '../dropdown-input-search'
 import EventCard from '.././event-card'
 import Status from '.././status'
 import AuthService from '../../services/auth'
@@ -71,6 +72,9 @@ export default class Journal {
     this.onScrollCb_ = event => {
       this.onScroll(event)
     }
+
+    this.dd_values_list_ = []
+    this.search_value_ = ''
   }
 
   oninit() {
@@ -387,6 +391,29 @@ export default class Journal {
     ])
   }
 
+  createNewDropdownFilter(prop) {
+    return m(DropdownInputSearch, {
+      values: this.staff_,
+      current_value: this.dd_values_list_,
+      search_value: this.search_value_,
+      func_mode_: 'searchInput, multiselect',
+      input_label_: 'Персонал',
+      on_input_cb: value => {
+        this.search_value_ = value
+
+        this.staffFilter = value
+        if(this.staffFilter) {
+          this.onStaffSearch()
+          this.onStartSearch()
+        }
+      },
+      on_input_cb_2: value => {
+        this.dd_values_list_ = value
+      },
+      accept_new_values: true
+    })
+  }
+
   createFilter(prop) {
 
     return m('.input-group', [
@@ -412,7 +439,7 @@ export default class Journal {
   applySubFilter() {
     this.events_ = this.events_.filter(event => (!this.eventFilter || this.eventFilter == event[event.constructor.TYPE_FILTER_PROP]) &&
           (!this.accessPointFilter || this.accessPointFilter == event.access_point_uuid) &&
-          (!this.staffFilter || this.staffFilter == event.user_name) &&
+          (!this.staffFilter || this.staffFilter.includes(event.user_name)) &&
           (!this.actionUserFilter || this.actionUserFilter == event.author_name) &&
           (!this.controllersFilter || this.controllersFilter == event.controller))
 
@@ -572,6 +599,12 @@ export default class Journal {
                   ),
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createDropdownFilter({label : 'Персонал'}),
+                  ),
+                  m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
+                    this.createNewDropdownFilter({label : 'Персонал'}),
+                  ),
+                  m('.col-xl-4.mb-2', { style: this.eventsType_ != 'notification' ? 'display: none' : '' },
+                    this.createNewDropdownFilter()
                   ),
                 ])
               )
