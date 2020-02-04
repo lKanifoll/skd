@@ -11,7 +11,6 @@ const adminMenus = [
   { path: 'admin', name: 'Администрирование доступа' },
   { path: 'skd', name: 'Настройки СКД' },
   { path: 'controller', name: 'Настройки контроллера'},
-  // { path: 'territories', name: 'Территории' }
 ]
 
 const managerMenus = [
@@ -21,12 +20,10 @@ const managerMenus = [
   { path: 'reports', name: 'Отчёты' },
   { path: 'admin', name: 'Администрирование доступа' },
   { path: 'skd', name: 'Настройки СКД' },
-  // { path: 'territories', name: 'Территории' }
 ]
 
 const userMenus = [
   { path: 'journal', name: 'Журнал событий' }
-  // { path: 'territories', name: 'Территории' },
 ]
 
 function checkCanLeave() {

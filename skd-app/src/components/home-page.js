@@ -8,6 +8,7 @@ import DeviceModel from '../models/device'
 import EventsCarousel from './events-carousel'
 import AuthService from '../services/auth'
 import UserNotificationModel from '../models/user-notification'
+import QRCode from 'qrcode'
 
 export default class HomePage {
   constructor() {
@@ -27,6 +28,7 @@ export default class HomePage {
 
   oncreate() {
     m.mount(document.getElementById('home_page_status'), this.status_)
+    QRCode.toCanvas(document.getElementById('qr_canvas'), window.location.toString(), { errorCorrectionLevel: 'H' })
 
     this.onUpdateWeekAccess()
     this.onUpdateDayAccess()
@@ -274,7 +276,7 @@ export default class HomePage {
       m('#home_page_status'),
       m('.row', [
         m('.col-md-2', [
-          m('.card.shadow.mb-2', [
+          m('.card.shadow.mb-4', [
             m('.card-header', m('h5', 'Быстрый доступ')),
             m('.list-group', [
               m('a.list-group-item.list-group-item-action', { href: '/employee/add', oncreate: m.route.link }, m('i.fas.fa-user.mr-2'), m('span', 'Добавить сотрудника')),
@@ -284,7 +286,8 @@ export default class HomePage {
               m('a.list-group-item.list-group-item-action', { href: '/skd/auth_users', oncreate: m.route.link }, m('i.fas.fa-sign-in-alt.mr-2'), 'Профили входа'),
               m('a.list-group-item.list-group-item-action', { href: '/login', oncreate: m.route.link }, m('i.fas.fa-sign-out-alt.mr-2'), 'Выход'),
             ])
-          ])
+          ]),
+          m('canvas.shadow#qr_canvas.mb-2')
         ]),
         m('.col-md-10', [
           m('.row', [

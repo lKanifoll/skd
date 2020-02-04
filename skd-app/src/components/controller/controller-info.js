@@ -4,7 +4,7 @@ import Chart from 'chart.js'
 import InfoModel from '../../models/info'
 import CommandModel from '../../models/command'
 import Status from '../status'
-import { DateTime, Interval, Duration } from 'luxon'
+import { Duration } from 'luxon'
 
 export default class ControllerInfo {
   constructor() {
