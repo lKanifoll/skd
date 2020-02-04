@@ -44,7 +44,7 @@ class SseEmitter {
     const sse = new SseStream(req)
     sse.pipe(res)
     this.clients_.push(sse)
-    log.debug(`New SSE client connected, now connected clients: ${this.clients_.length}`)
+    log.debug(`New SSE client connected from ${req.ip}, now connected clients: ${this.clients_.length}`)
 
     res.on('close', () => {
       this.clients_ = this.clients_.filter(client => client !== sse)
