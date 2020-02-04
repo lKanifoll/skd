@@ -65,7 +65,7 @@ export default class CardExport {
     this.progress_ = 1
     do {
       next = await CardModel.loadPage(++page)
-      Array.prototype.push.apply(rows, next.map(card => `${card.code}${this.delimeter_}${card.privilege}${this.delimeter_}${card.disposable}${this.delimeter_}${card.expire}${this.delimeter_}${card.comment}\n` ))
+      Array.prototype.push.apply(rows, next.map(card => `${card.code}${this.delimeter_}${card.privilege}${this.delimeter_}${card.disposable}${this.delimeter_}${DateTime.fromMillis(card.expire).toFormat('"dd.MM.yyyy HH:mm:ss"')}${this.delimeter_}${card.comment}\n` ))
       this.progress_ = Math.ceil(page*100/pages) - 1 || 1
       m.redraw()
     } while(next.length)

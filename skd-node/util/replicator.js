@@ -408,7 +408,7 @@ class Replicator extends EventEmitter {
           this.handleVpnAddReplica(cmd.keys[0])
         } else if (vpnRemove) {
           this.handleVpnRemoveReplica(cmd.keys[0])
-        } else if (cmd.script.indexOf('access_point/') !== -1 && res !== null) {
+        } else if (cmd.script.indexOf('access-point/') !== -1 && res !== null) {
           this.onAccessPointUpdate(cmd.keys[0])
         }
 
