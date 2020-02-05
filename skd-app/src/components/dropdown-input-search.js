@@ -7,7 +7,9 @@ import jquery from 'jquery'
 
 export default class DropdownInputSearch {
 	constructor() {
-		this.values_ = []
+		this.optVal_ = ''
+		this.optTitle_ = ''
+		this.optionsList_ = []
 		this.searchValue_ = ''
 		this.value_ = []
 		this.filtered_ = []
@@ -25,7 +27,14 @@ export default class DropdownInputSearch {
 	}
 
 	oninit(vnode) {
-    	this.values_ = vnode.attrs.values || []
+		this.optVal_ = vnode.attrs.val_cell || ''
+		this.optTitle_ = vnode.attrs.title_cell || ''
+		if (this.optVal_ && this.optTitle_) {
+			this.optionsList_ =  vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => {return {val: item[this.optVal_], title: item[this.optTitle_]}}) : []
+		} else {
+			this.optionsList_ = vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => {return {val: item, title: item}}) : []
+		}
+
 		this.searchValue_ = vnode.attrs.search_value || []
 		this.value_ = vnode.attrs.current_value || []
 		// this.funcMode_ = ['searchInput']
@@ -34,10 +43,11 @@ export default class DropdownInputSearch {
 		this.acceptNewValues_ = !!vnode.attrs.accept_new_values
 		this.disabled_ = vnode.attrs.disabled || false
 		this.filterDropdown_ = vnode.attrs.filter_dropdown == undefined ? true : !!vnode.attrs.filter_dropdown
+
 		if (this.searchValue_ && this.filterDropdown_) {
 			this.filterValues()
 		} else {
-		  this.filtered_ = this.values_
+		  this.filtered_ = this.optionsList_
 		}
 
 		this.inputLabel_ = vnode.attrs.input_label_ || ''
@@ -63,10 +73,8 @@ export default class DropdownInputSearch {
 	}
 
 	onupdate(vnode) {
-		// if (this.values_ !== vnode.attrs.values || ('disabled' in vnode.attrs && this.disabled_ !== vnode.attrs.disabled)) {
-		if (this.values_ !== vnode.attrs.values) {
+		if (this.optionsList_ !== vnode.attrs.optionsList) {
 			this.oninit(vnode)
-		  	// this.filtered_ = this.values_.filter(item => !this.value_.includes(item))
 			m.redraw()
 		}
 	}
@@ -76,21 +84,21 @@ export default class DropdownInputSearch {
 		this.searchValue_ = value // may be drop variable
 	    if (value) {
 	      const lower = value.toLocaleLowerCase()
-	      this.filtered_ = this.values_.filter(item => item.toLocaleLowerCase().indexOf(lower) !== -1)
+	      this.filtered_ = this.optionsList_.filter(item => {item.title.toLocaleLowerCase().indexOf(lower) !== -1})
 	      if (this.acceptNewValues_) {
 	        this.onInputCb_(value)
 	      } else if (this.filtered_.length && value === this.filtered_[0]) {
 	        this.onInputCb_(value)
 	      }
 	    } else {
-	      this.filtered_ = this.values_
+	      this.filtered_ = this.optionsList_
 	      if (!this.required_) { this.onInputCb_('') }
 	    }
 	}
 
 	filterValues() {
-		this.filtered_ = this.values_.filter(item => item.indexOf(this.searchValue_) !== -1)
-		this.filtered_ = this.filtered_.filter(item => !this.value_.includes(item))
+		this.filtered_ = this.optionsList_.filter(item => item.title.indexOf(this.searchValue_) !== -1)
+		this.filtered_ = this.filtered_.filter(item => this.value_.findIndex(it => it.title == item.title) === -1)
 	}
 
 	drawItemSingl(value, title, idx, selected = false) {
@@ -101,11 +109,11 @@ export default class DropdownInputSearch {
 		}, m('span', {class: selected ? 'font-weight-bold' : ''}, title))
 	}
 
-	drawItemMulti(value, title, idx, selected = false) {
+	drawItemMulti(item, idx, selected = false) {
 		return m('.dropdown-item.multiselect', {
 				onclick: event => {
 					event.preventDefault()
-					selected ? this.value_.splice(idx, 1) : this.value_.push(value)
+					selected ? this.value_.splice(idx, 1) : this.value_.push(item)
 					this.onInputCb_2_(this.value_)
 					this.filterValues()
 				}
@@ -120,20 +128,18 @@ export default class DropdownInputSearch {
 					m('label.custom-control-label',{
 						class: selected ? 'font-weight-bold' : '',
 						for: this.id_ + 'checkbox' + idx
-					}, title)
+					}, item.title)
 				])
 			])
 	}
 
 	view() {
-		// console.log(this.value_)
-		// return m('.dropdown.multifunc#dropdown' + this.id_,{'data-toggle': 'dropdown'}, [
 		return m('.dropdown.multifunc#dropdown' + this.id_, [
 			m('.btn-group.input-group.w-100', [
 
 				this.inputLabel_ ? m('span.input-group-prepend.m-0', m('span.input-group-text', this.inputLabel_)) : null,
 				m('.form-control.overflow-hidden.text-nowrap', [
-					this.value_.length > 0 ? this.value_.map(val => m('span.badge.badge-fullsize.badge-secondary.selected', val)) : null,
+					this.value_.length > 0 ? this.value_.map(val => m('span.badge.badge-fullsize.badge-secondary.selected', val.title)) : null,
 					this.value_.length > 1 ?m('span.badge-more', m('span.badge.badge-fullsize.badge-secondary','...')) : null
 				]),
 				m('button#toggleDD' + this.id_ + '.input-group-append.btn.btn-append.dropdown-toggle.dropdown-toggle-split', {
@@ -157,13 +163,13 @@ export default class DropdownInputSearch {
 
 					this.value_.length > 0 ?
 						this.funcMode_.indexOf('multiselect') == -1 ?
-							this.value_.map((val, idx) => this.drawItemSingl(val, val, idx, true)) :
-							this.value_.map((val, idx) => this.drawItemMulti(val, val, idx, true))
+							this.value_.map((val, idx) => this.drawItemSingl(val, idx, true)) :
+							this.value_.map((val, idx) => this.drawItemMulti(val, idx, true))
 					: null,
 
 					this.funcMode_.indexOf('multiselect') == -1 ?
-						this.filtered_.map((item, idx) => this.drawItemSingl(item, item, idx)) :
-						this.filtered_.map((item, idx) => this.drawItemMulti(item, item, idx))
+						this.filtered_.map((item, idx) => this.drawItemSingl(item, idx)) :
+						this.filtered_.map((item, idx) => this.drawItemMulti(item, idx))
 				])
 			])
 		])
