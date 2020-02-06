@@ -10,7 +10,6 @@ import DropdownInput from '../dropdown-input'
 import genUuid from 'uuid/v1'
 import Papa from 'papaparse'
 import { DateTime } from 'luxon'
-import jquery from 'jquery'
 
 export default class StaffImport {
   constructor() {
@@ -170,7 +169,6 @@ export default class StaffImport {
     this.fullNameMapping = -1
     this.fullNameMask = 1
     this.fullNameParse_Warning = false
-    // this.fullNameMask = /\s(?=(.*)$)/
 
     this.showWarningLog = false
   }
@@ -276,7 +274,7 @@ export default class StaffImport {
       }
 
       if (!ok) {
-        const element = document.getElementById(prop.id)
+        const element = document.getElementById('input_' + prop.id)
         if (element) { element.classList.add('is-invalid') }
         valid = false
       }
@@ -297,7 +295,7 @@ export default class StaffImport {
   }
   deleteLocalLogImport(uuid) {
     let ls = localStorage.getItem('importPersonalLog')
-    if (!!ls) {
+    if (ls) {
       ls = JSON.parse(ls)
       let idx = ls.findIndex(employee => {return employee.uuid == uuid})
       ls.splice(idx, 1)
@@ -305,18 +303,18 @@ export default class StaffImport {
       if (ls.length > 0) {
         localStorage.setItem('importPersonalLog', JSON.stringify(ls))
       } else {
-        this.clearLocalLogImport()      
+        this.clearLocalLogImport()
       }
     }
   }
 
   clearLocalLogImport() {
     let ls = localStorage.getItem('importPersonalLog')
-    if (!!ls) {
+    if (ls) {
       localStorage.removeItem('importPersonalLog')
     }
   }
-  
+
   check_fulNameMode() {
     if (this.fullNameMode === 2) {
       this.props_.forEach(prop => {
@@ -450,7 +448,7 @@ export default class StaffImport {
             employee.setProperty(prop.name, value)
 
           } else if ((prop.name == 'surname' || prop.name == 'name' || prop.name == 'second_name') && prop.mapping === -1 && this.fullNameMode === 2) {
-            
+
             let parseResult = this.parseFullName(params[this.fullNameMapping], prop.name)
             let value = parseResult.val
 
@@ -477,7 +475,7 @@ export default class StaffImport {
 
         if (await this.importEmployee(employee)) { ++imported }
         // ++imported
-        
+
         if (this.fullNameParse_Warning) {
           this.saveLocalLogImport(employee.data_)
         }
@@ -593,6 +591,7 @@ export default class StaffImport {
       return m('.input-group.mb-1', { key: prop.id }, [
         m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
         m(DropdownInput, {
+          input_id: prop.id,
           disabled: this.importing_,
           values: dir.values,
           required: prop.required,
@@ -1020,7 +1019,7 @@ export default class StaffImport {
                 m('.list-group-item.list-group-item-action.text-right', m('span', {
                     style: 'cursor: pointer;',
                     onclick: () => {
-                      this.clearLocalLogImport(employee.uuid)
+                      this.clearLocalLogImport()
                     }
                 }, ['Все верно']))
               ])

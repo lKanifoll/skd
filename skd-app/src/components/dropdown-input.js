@@ -13,11 +13,13 @@ export default class DropdownInput {
     this.acceptNewValues_ = true
     this.id_ = genUuid()
     this.disabled_ = false
+    this.inputId_ = genUuid()
 
     this.filterDropdown_ = true
   }
 
   oninit(vnode) {
+    this.inputId_ = vnode.attrs.input_id || genUuid()
     this.values_ = vnode.attrs.values || []
     this.value_ = vnode.attrs.current_value || ''
     this.onInputCb_ = vnode.attrs.on_input_cb || (() => {})
@@ -64,7 +66,7 @@ export default class DropdownInput {
 
   view() {
     return m('.dropdown.flex-grow-1#' + this.id_, [
-      m('input.form-control#input_' + this.id_, {
+      m('input.form-control#input_' + this.inputId_, {
         type: 'text',
         'data-toggle': 'dropdown',
         'aria-expanded': 'false',
