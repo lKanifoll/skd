@@ -331,16 +331,27 @@ export default class StaffImport {
     let resObj = {}
     fullName = fullName.split(' ')
 
-    resObj.warning = (fullName.length < 2 || fullName.length > 3) ? true : false
+    resObj.warning = (fullName.length <= 2 || fullName.length > 3) ? true : false
     resObj.val = ''
 
     switch (dataName) {
       case 'surname': resObj.val = this.fullNameMask === 1 ? fullName[0] : fullName.pop()
                       break
-      case 'name':    resObj.val = this.fullNameMask === 1 ? fullName.slice(1, fullName.length - 1).join(' ') : fullName[0]
+      case 'name':    if (fullName.length >= 3) {
+                        resObj.val = this.fullNameMask === 1 ? fullName.slice(1, fullName.length - 1).join(' ') : fullName.slice(0, fullName.length - 2).join(' ')
+                      } else {
+                        this.fullNameMask === 1 ? fullName.splice(0, 1) : fullName.splice(-1, 1)
+                        resObj.val = fullName.length > 0 ? fullName.join(' ') : 'Б.И.'
+                      }
                       break
-      case 'second_name':  resObj.val = this.fullNameMask === 1 ? fullName.pop() : fullName.slice(1, fullName.length - 1).join(' ')
-                      break
+                      
+      case 'second_name': if (fullName.length >= 3) {
+                              resObj.val = this.fullNameMask === 1 ? fullName.pop() : fullName.slice(fullName.length - 2, fullName.length - 1).join(' ')
+                          } else {
+                              resObj.val = 'Б.О.'
+                          }
+                          break
+                          
     }
     return resObj
   }
@@ -1020,7 +1031,7 @@ export default class StaffImport {
                 m('.list-group-item.list-group-item-action.text-right', m('span', {
                     style: 'cursor: pointer;',
                     onclick: () => {
-                      this.clearLocalLogImport(employee.uuid)
+                      this.clearLocalLogImport()
                     }
                 }, ['Все верно']))
               ])
