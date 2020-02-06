@@ -7,7 +7,6 @@ const log = intel.getLogger('REST.SSE_EMITTER')
 
 class SseEmitter {
   constructor() {
-    this.sse_ = null
     this.clients_ = []
     this.mqttClient_ = mqtt.connect(config.mqtt_server)
     this.mqttClient_.on('connect', () => {
@@ -49,11 +48,12 @@ class SseEmitter {
     res.on('close', () => {
       this.clients_ = this.clients_.filter(client => client !== sse)
       log.debug(`SSE client disconnected, now connected clients: ${this.clients_.length}`)
+      res.end()
     })
   }
 
   close() {
-    this.clients_.forEach(client => client.close())
+    this.clients_.forEach(client => client.end())
     this.clients_ = []
     clearInterval(this.timer_)
   }
