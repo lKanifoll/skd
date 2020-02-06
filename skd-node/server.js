@@ -289,6 +289,7 @@ async function startServer() {
 
     process.on('CloseSkd', () => {
       log.info(`Closing server`)
+      
       eventCleaner.disarmCleanupTimer()
       replicator.cleanup()
       process.emit('SkdClose')
@@ -296,10 +297,11 @@ async function startServer() {
       if (redirHttp) {
         httpSrv.close()
       }
+
       setTimeout(() => {
-        log.warn(`Server close timeout expired, forcing to shut down...`)
+        log.critical(`Server close timeout expired, forcing to shut down...`)
         process.exit()
-      }, 3000)
+      }, 5000)
     })
   })
 }
