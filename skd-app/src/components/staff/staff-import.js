@@ -602,7 +602,7 @@ export default class StaffImport {
     } else {
       return m('.input-group.mb-1', { key: prop.id }, [
         m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
-        m(`input.form-control#${prop.id}`, {
+        m(`input.form-control#input_${prop.id}`, {
           type: 'text',
           required: prop.required,
           value: prop.import_default,
