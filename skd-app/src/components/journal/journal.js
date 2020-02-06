@@ -10,6 +10,7 @@ import StaffModel from '../../models/staff'
 import VpnMember from '../../models/vpn-members'
 import DateTimePicker from '.././date-time/date-time-picker'
 import DropdownInput from '../dropdown-input'
+import DropdownInputSearch from '../dropdown-input-search'
 import EventCard from '.././event-card'
 import Status from '.././status'
 import AuthService from '../../services/auth'
@@ -53,10 +54,11 @@ export default class Journal {
     this.staff_ = []
 
     this.showSubFilter_ = false
-    this.filter = ''
-    this.eventFilter = ''
-    this.accessPointFilter = ''
-    this.staffFilter = ''
+    // this.filter = ''
+    this.autoFilter = []
+    this.eventFilter = []
+    this.accessPointFilter = []
+    this.staffFilter = []
     this.actionUserFilter = ''
     this.controllersFilter = ''
 
@@ -71,6 +73,10 @@ export default class Journal {
     this.onScrollCb_ = event => {
       this.onScroll(event)
     }
+
+    this.dd_values_list_ = []
+    this.search_staff_value_ = ''
+    this.search_accessPoint_value_ = ''
   }
 
   oninit() {
@@ -135,7 +141,7 @@ export default class Journal {
     document.getElementById('search_btn').focus()
 
     const element = document.getElementById('journal_status_container')
-    if (element) { m.mount(element, this.status_) }
+    if (element) {m.mount(element, this.status_)}
 
     jquery('#from_date').on('shown.bs.dropdown', () => m.redraw())
     jquery('#to_date').on('shown.bs.dropdown', () => m.redraw())
@@ -167,12 +173,15 @@ export default class Journal {
 
     if (this.events_.length > MAX_AUTO_UPDATE_EVENTS) { this.events_.pop() }
 
-    // Glue events if needed
-    if (!this.events_.find((item, idx) => item.uuid === event.uuid ? this.events_[idx] = event : false )) {
-      this.events_.unshift(event)
-      if (this.selectedRow_ === null) { this.selectedRow_ = 0 }
-      else { if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 } }
+    if (this.applyAutoFilter(event)) {
+      // Glue events if needed
+      if (!this.events_.find((item, idx) => item.uuid === event.uuid ? this.events_[idx] = event : false )) {
+        this.events_.unshift(event)
+        if (this.selectedRow_ === null) { this.selectedRow_ = 0 }
+        else { if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 } }
+      }
     }
+
     this.searchCount_ = this.events_.length
 
     m.redraw()
@@ -221,7 +230,7 @@ export default class Journal {
   }
 
   async onStaffSearch() {
-    const [surname, name] = this.staffFilter.trim().split(' ')
+    const [surname, name] = this.search_staff_value_.trim().split(' ')
     const search = {
       surname: surname,
       name: name
@@ -252,6 +261,7 @@ export default class Journal {
           const res = await ctx.Model.find(ts)
           ctx.events = res.events
           this.mergeEvents()
+
           this.searchCount_ = this.events_.length
 
           Object.keys(this.eventsCtx_).forEach(key => {
@@ -362,11 +372,27 @@ export default class Journal {
       m.redraw()
     })
 
+    this.autoFilter =[]
     this.eventFilter =''
-    this.accessPointFilter =''
-    this.staffFilter =''
+    this.accessPointFilter =[]
+    this.staffFilter = []
     this.actionUserFilter =''
     this.controllersFilter =''
+  }
+
+  applySubFilter() {
+    this.events_ = this.events_.filter(event => (!this.eventFilter || this.eventFilter == event[event.constructor.TYPE_FILTER_PROP]) &&
+          (this.accessPointFilter.length === 0 || this.accessPointFilter.findIndex(item => item.val == event.access_point_uuid) != -1) &&
+          (this.staffFilter.length === 0 || this.staffFilter.findIndex(item => item.val == event.user_name) != -1) &&
+          (!this.actionUserFilter || this.actionUserFilter == event.author_name) &&
+          (!this.controllersFilter || this.controllersFilter == event.controller))
+    if (!this.searchDisabled_ && this.searchCursor_ && this.events_.length < 50) {
+      this.searchForEvents()
+    }
+  }
+
+  applyAutoFilter(event) {
+    return (this.autoFilter.length === 0 || this.autoFilter.findIndex(item => item.val == event.access_point_uuid) != -1)
   }
 
   createDropdownFilter(prop) {
@@ -387,12 +413,34 @@ export default class Journal {
     ])
   }
 
+  createNewDropdownFilter(prop) {
+    return m(DropdownInputSearch, {
+      val_cell: prop.val_cell || '',
+      title_cell: prop.title_cell || '',
+      optionsList: prop.optionsList,
+      current_value: this[prop.filterName],
+      search_value: this[prop.search_value],
+      func_mode_: prop.func_mode,
+      input_label_: prop.label,
+      on_input_cb: value => {
+        this[prop.search_value] = value
+        if(prop.funcSearch && this[prop.search_value]) {
+          this[prop.funcSearch]()
+        }
+      },
+      on_input_cb_2: value => {
+        this[prop.filterName] = value
+      },
+      accept_new_values: true
+    })
+  }
+
   createFilter(prop) {
 
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', prop.label)),
       m('select.custom-select', {
-        onchange: event => {this[prop.filterName] = event.target.value; this.onStartSearch()},
+        onchange: event => {this[prop.filterName] = event.target.value;},
       }, [
         m('option', {value: '', selected: this[prop.filterName] === ''}, [prop.defaultText]),
         prop.optionsList.map(option => {
@@ -407,18 +455,6 @@ export default class Journal {
         })
       ])
     ])
-  }
-
-  applySubFilter() {
-    this.events_ = this.events_.filter(event => (!this.eventFilter || this.eventFilter == event[event.constructor.TYPE_FILTER_PROP]) &&
-          (!this.accessPointFilter || this.accessPointFilter == event.access_point_uuid) &&
-          (!this.staffFilter || this.staffFilter == event.user_name) &&
-          (!this.actionUserFilter || this.actionUserFilter == event.author_name) &&
-          (!this.controllersFilter || this.controllersFilter == event.controller))
-
-    if (!this.searchDisabled_ && this.searchCursor_ && this.events_.length < 50) {
-      this.searchForEvents()
-    }
   }
 
   createEventsTable() {
@@ -473,6 +509,9 @@ export default class Journal {
                     m('label.custom-control-label', { for: 'auto_update_check' }, 'Авто обновление'),
                   ]),
                 ]),
+                m('.col-xl-4.mb-2', { style: this.autoUpdate_ ? '' : 'display: none' },
+                  this.createNewDropdownFilter({label : 'Точка прохода', func_mode : 'searchInput, multiselect', optionsList : this.accessPointsList_, val_cell : 'uuid', title_cell : 'name', filterName : 'autoFilter', search_value : 'search_accessPoint_value_'}),
+                ),
 
                 m('.col-md-8.col-lg-9.col-xl-4', m('.switch-field.mb-2', { style: this.autoUpdate_ ? 'display: none' : '' }, [
                   Object.keys(this.eventsCtx_).map(key => {
@@ -562,7 +601,7 @@ export default class Journal {
                     this.createFilter({label : 'Событие', filterName : 'eventFilter', defaultText : 'все события', optionsList : this.eventTypeList_, optValue : this.eventsType_ === NotificationEventModel.TYPE ? 'type' : 'reason', optTitle : 'description'})
                   ),
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
-                    this.createFilter({label : 'Точка прохода', filterName : 'accessPointFilter', defaultText : 'все точки прохода', optionsList : this.accessPointsList_, optValue : 'uuid', optTitle : 'name'})
+                    this.createNewDropdownFilter({label : 'Точка прохода', func_mode : 'searchInput, multiselect', optionsList : this.accessPointsList_, val_cell : 'uuid', title_cell : 'name', filterName : 'accessPointFilter', search_value : 'search_accessPoint_value_'}),
                   ),
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'audit' ? 'display: none' : '' },
                     this.createFilter({label : 'Кто совершил', filterName : 'actionUserFilter', defaultText : 'все пользователи', optionsList : this.usersList_, optValue : 'login', optTitle : 'fullname'})
@@ -571,7 +610,7 @@ export default class Journal {
                     this.createFilter({label : 'Объект', filterName : 'controllersFilter', defaultText : 'все объекты', optionsList : this.controllersList_, optValue : 'serial_', optTitle : 'serial_'})
                   ),
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
-                    this.createDropdownFilter({label : 'Персонал'}),
+                    this.createNewDropdownFilter({label : 'Персонал', func_mode : 'searchInput, multiselect', optionsList : this.staff_, filterName : 'staffFilter', search_value : 'search_staff_value_', funcSearch : 'onStaffSearch'}),
                   ),
                 ])
               )
