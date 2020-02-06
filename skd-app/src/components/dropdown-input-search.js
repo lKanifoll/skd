@@ -23,7 +23,7 @@ export default class DropdownInputSearch {
 		this.searchLabel_ = ''
 
 		this.onInputCb_ = () => {}
-		this.onInputCb_2_ = () => {} //в процессе вспомню зачем хотел её добавить
+		this.onInputCb_2_ = () => {}
 	}
 
 	oninit(vnode) {
@@ -37,7 +37,6 @@ export default class DropdownInputSearch {
 
 		this.searchValue_ = vnode.attrs.search_value || []
 		this.value_ = vnode.attrs.current_value || []
-		// this.funcMode_ = ['searchInput']
 		this.funcMode_ = (vnode.attrs.func_mode_ && vnode.attrs.func_mode_ != 'default') ? vnode.attrs.func_mode_.split(', ') : 'default'
 		this.required_ = !!vnode.attrs.required
 		this.acceptNewValues_ = !!vnode.attrs.accept_new_values
@@ -47,7 +46,7 @@ export default class DropdownInputSearch {
 		if (this.searchValue_ && this.filterDropdown_) {
 			this.filterValues()
 		} else {
-		  this.filtered_ = this.optionsList_
+			this.filtered_ = this.optionsList_
 		}
 
 		this.inputLabel_ = vnode.attrs.input_label_ || ''
@@ -64,11 +63,6 @@ export default class DropdownInputSearch {
 			event.stopPropagation()
 
 		})
-		// jquery('#dropdown' + this.id_ + '.dropdown').on('click', '.dropdown-item.multiselect', event => {
-		// 	event.stopPropagation()
-
-		// })
-		// jquery('#dropdown' + this.id_).dropdown()
 		jquery('#toggleDD' + this.id_).dropdown()
 	}
 
@@ -81,7 +75,7 @@ export default class DropdownInputSearch {
 
 	onInput(value) {
 	    this.filtered_ = []
-		this.searchValue_ = value // may be drop variable
+		this.searchValue_ = value
 	    if (value) {
 	      const lower = value.toLocaleLowerCase()
 	      this.filtered_ = this.optionsList_.filter(item => {item.title.toLocaleLowerCase().indexOf(lower) !== -1})
