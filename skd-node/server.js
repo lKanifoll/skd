@@ -248,9 +248,6 @@ async function startServer() {
     let redirHttp
     let httpSrv
     if (config.https) {
-      // const key = fs.readFileSync(path.join(__dirname, 'cert/server.key')).toString()
-      // const cert = fs.readFileSync(path.join(__dirname, 'cert/server.crt')).toString()
-      // srv = https.createServer({ key: certificate.key, cert: certificate.cert, passphrase: 'test' }, app)
       srv = https.createServer(certificate, app)
       redirHttp = express()
       redirHttp.get('*', (req, res) => { res.redirect('https://' + req.headers.host + req.url) })

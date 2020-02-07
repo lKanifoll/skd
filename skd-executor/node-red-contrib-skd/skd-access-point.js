@@ -12,7 +12,8 @@ const extParams = {
   'minimal_privilage_to_cancel_apb': 100,
   'out_of_schedule_access_terra': '',
   'host_mode': false,
-  'pin_code': ''
+  'pin_code': '',
+  'open_sesor_inversion': false
 }
 
 class AccessPointReader {
