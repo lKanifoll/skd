@@ -11,7 +11,7 @@ required:
   - out_of_schedule_access_terra
   - host_mode
   - pin_code
-  - open_sensor_inversion
+  - open_sensor_nc
 properties:
   close_timeout:
     type: integer
@@ -54,9 +54,9 @@ properties:
   pin_code:
     type: string
     description: Use access point pin code to verify access
-  open_sensor_inversion:
-    type: string
-    description: Open sensor inversion on/off
+  open_sensor_nc:
+    type: boolean
+    description: Open sensor normally closed
   descriptions:
     type: array
     items:

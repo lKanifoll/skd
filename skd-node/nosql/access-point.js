@@ -38,7 +38,7 @@ const extParams = [
   { name: 'out_of_schedule_access_terra', type: 'string', default_value: '', description: 'Территория на которую разрешён проход вне расписания' },
   { name: 'host_mode', type: 'boolean', default_value: false, description: 'Режим хозяина' },
   { name: 'pin_code', type: 'string', default_value: '', description: 'Пин код точки прохода' },
-  { name: 'open_sensor_inversion', type: 'boolean', default_value: false, description: 'Инверсия датчика прохода/положения двери' }
+  { name: 'open_sensor_nc', type: 'boolean', default_value: true, description: 'Датчика прохода/положения двери нормально замкнутый' }
 ]
 
 {

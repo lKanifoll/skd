@@ -13,7 +13,7 @@ const extParams = {
   'out_of_schedule_access_terra': '',
   'host_mode': false,
   'pin_code': '',
-  'open_sesor_inversion': false
+  'open_sensor_nc': true
 }
 
 class AccessPointReader {
