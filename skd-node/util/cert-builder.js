@@ -105,7 +105,8 @@ class CertBuilder {
         serviceKeyPassword: config.ca_password,
         clientKey: csrData.clientKey,
         csr: csrData.csr,
-        altNames: ip ? [ip] : undefined
+        altNames: ip ? [ip] : undefined,
+        days: 1825
       }, (err, data) => {
         if (err) { reject(new Error(`Error generating certificate: ${err.message}`)) }
         else {
