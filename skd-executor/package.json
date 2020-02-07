@@ -16,6 +16,7 @@
     "mqtt": "^3.0.0",
     "node-getopt": "^0.3.2",
     "node-red": "^0.20.8",
+    "pem": "^1.14.4",
     "redis": "^2.8.0"
   },
   "devDependencies": {

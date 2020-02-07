@@ -8,9 +8,9 @@ const config = require('config')
 const RED = require('node-red')
 const intel = require('intel')
 const getopt = require('node-getopt')
-const fs = require('fs')
 const { DateTime } = require('luxon')
 const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
+const CertBuilder = require(path.join(__dirname, './util/cert-builder'))
 
 process.env.TZ_OFFSET = DateTime.local().offset
 const TzHandler = require(path.join(__dirname, './util/tz-handler'))
@@ -66,14 +66,6 @@ const tzHandler = new TzHandler()
 tzHandler.start()
 
 const app = express()
-let server
-if (config.https) {
-  const key = fs.readFileSync(path.join(__dirname, './cert/server.key')).toString()
-  const cert = fs.readFileSync(path.join(__dirname, './cert/server.crt')).toString()
-  server = https.createServer({ key, cert }, app)
-} else {
-  server = http.createServer(app)
-}
 
 const log = intel.getLogger('EXECUTOR')
 log.info(`Using node-red path: ${opt.options.path}`)
@@ -95,13 +87,23 @@ const settings = {
   }
 }
 
-function startServer() {
+async function startServer() {
+  let server
+  if (config.https) {
+    await CertBuilder.createCert()
+    server = https.createServer({ key: CertBuilder.key, cert: CertBuilder.cert }, app)
+  } else {
+    server = http.createServer(app)
+  }
+
   RED.init(server, settings)
 
   app.use(settings.httpAdminRoot, RED.httpAdmin)
   app.use(settings.httpNodeRoot, RED.httpNode)
 
-  server.listen(8000)
+  server.listen(8000, () => {
+    log.info(`Started server on ${8000}`)
+  })
 
   RED.start()
 
@@ -114,9 +116,9 @@ log.info('Loading LUA scripts')
 LuaLoader.loadScripts()
   .then(loaded => {
     Object.keys(loaded).forEach(item => log.info(`${item} -> ${loaded[item]}`))
-    startServer()
+    startServer().catch(err => log.critical(`Error starting server: ${err.message}`))
   })
   .catch(err => {
     log.critical(`Error loading Lua scripts for redis: ${err.message}`)
-    startServer()
+    startServer().catch(err => log.critical(`Error starting server: ${err.message}`))
   })
