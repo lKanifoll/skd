@@ -8,7 +8,7 @@ router.get('/', (req, res) => {
   const log = intel.getLogger('REST.API.CERTIFICATE')
 
   if (req.query.type === 'root') {
-    fs.readFile(path.join(__dirname, './cert/ca.crt'), (err, data) => {
+    fs.readFile(path.join(__dirname, '../../cert/ca.crt'), (err, data) => {
       if (err) {
         const message = `Error reading certificate file: ${err.message}`
         log.error(message)
