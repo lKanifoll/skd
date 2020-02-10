@@ -4,12 +4,36 @@ import StaffPropertyModel from '../../models/staff-property'
 import StaffModel from '../../models/staff'
 import DirectoryModel from '../../models/directory'
 import AccessProfileModel from '../../models/access-profile'
+import ImageModel from '../../models/image'
 import CardModel from '../../models/card'
 import Status from '../status'
 import DropdownInput from '../dropdown-input'
 import genUuid from 'uuid/v1'
 import Papa from 'papaparse'
 import { DateTime } from 'luxon'
+
+const WIDTH = 320
+const HEIGHT = 240
+
+function drawImageProp(ctx, image) {
+  ctx.fillStyle = '#FFFFFF'
+  ctx.fillRect(0, 0, WIDTH, HEIGHT)
+  if (image.width <= WIDTH && image.height <= HEIGHT) { return ctx.drawImage(image, 0, 0, WIDTH, HEIGHT) }
+
+  let x = 0
+  let y = 0
+  let width = WIDTH
+  let height = HEIGHT
+  if (image.width/WIDTH >= image.height/HEIGHT) {
+    height = image.height*WIDTH/image.width
+    y = (HEIGHT - height)/2
+  } else {
+    width = image.width*HEIGHT/image.height
+    x = (WIDTH - width)/2
+  }
+
+  ctx.drawImage(image, 0, 0, image.width, image.height, x, y, width, height)
+}
 
 export default class StaffImport {
   constructor() {
@@ -152,6 +176,12 @@ export default class StaffImport {
     this.cardsMapping_ = -1
 
     /**
+     * Image path field mapping on import data
+     * @type {number}
+     */
+    this.imageMapping_ = -1
+
+    /**
      * On component removing stop flag
      * @type {boolean}
      */
@@ -162,6 +192,9 @@ export default class StaffImport {
      * @type {String}
      */
     this.encoding_ = 'UTF-8'
+
+    this.photoAccordance_ = {}
+    this.photoFiles_ = []
 
     this.importing_ = false
 
@@ -234,9 +267,11 @@ export default class StaffImport {
         }
 
         let left = this.importCols_.length - this.props_.length
-        this.profileMapping_ = left > -1 ? this.props_.length + 1 : -1
+        this.profileMapping_ = left > 0 ? this.props_.length + 1 : -1
         --left
-        this.cardsMapping_ = left > -1 ? this.props_.length + 2 : - 1
+        this.cardsMapping_ = left > 0 ? this.props_.length + 2 : -1
+        --left
+        this.imageMapping_ = left > 0 ? this.props_.length + 3 : -1
       }
     } catch (err) {
       this.status_.error = `Ошибка при загрузке файла импорта: ${err.message}`
@@ -342,14 +377,14 @@ export default class StaffImport {
                         resObj.val = fullName.length > 0 ? fullName.join(' ') : 'Б.И.'
                       }
                       break
-                      
+
       case 'second_name': if (fullName.length >= 3) {
                               resObj.val = this.fullNameMask === 1 ? fullName.pop() : fullName.slice(fullName.length - 2, fullName.length - 1).join(' ')
                           } else {
                               resObj.val = 'Б.О.'
                           }
                           break
-                          
+
     }
     return resObj
   }
@@ -377,6 +412,8 @@ export default class StaffImport {
     this.progress_ = 1
     let imported = 0
     this.importing_ = true
+    this.photoAccordance_ = {}
+    const photoCanvas = document.getElementById('photo_canvas')
 
     try {
       if (this.format_ === 'JSON') {
@@ -422,11 +459,10 @@ export default class StaffImport {
         this.status_.success = `Успешно импортировано человек: ${imported}`
 
         return
-      }
+      } // JSON
 
       // Invalid UUID configuration
       if (!this.generateUuid_ && this.uuidMapping_ === -1) { return }
-
 
       // CSV
       this.check_fulNameMode()
@@ -487,12 +523,21 @@ export default class StaffImport {
         if (await this.importEmployee(employee)) { ++imported }
         // ++imported
 
+        // Photo
+        if (this.imageMapping_ > -1) {
+          const name = params[this.imageMapping_].replace(/^.*[\\/]/, '')
+          if (this.photoFiles_.length) {
+            const file = this.photoFiles_.find(item => item.name === name)
+            if (file) { await this.importImage(employee.uuid, file, photoCanvas) }
+          }
+        }
+
         if (this.fullNameParse_Warning) {
           this.saveLocalLogImport(employee.data_)
         }
 
         this.progress_ = Math.round(i*100/this.importData_.length) || 1
-      }
+      } // for staff
 
       this.progress_ = 100
       this.status_.success = `Успешно импортировано человек: ${imported}`
@@ -593,6 +638,27 @@ export default class StaffImport {
     if (dup.length > 1) { throw new Error(`Найдено больше одного дубликата для персоны "${employee.full_name}"`) }
 
     return dup[0].uuid
+  }
+
+  async importImage(uuid, file, canvas) {
+    const photo = await new Promise((resolve, reject) => {
+      const reader = new FileReader()
+
+      reader.onload = event => {
+        const image = new Image()
+        image.onload = () => {
+          const ctx = canvas.getContext('2d')
+          drawImageProp(ctx, image)
+          resolve(new ImageModel({ uuid, image_data: canvas.toDataURL('image/jpeg', 0.7) }))
+        }
+        image.src = event.target.result
+      }
+      reader.onerror = err => reject(new Error(`Ошибка при загрузке фото ${file.name}: ${err.type}`))
+
+      reader.readAsDataURL(file)
+    })
+
+    await photo.create()
   }
 
   createPropInput(prop) {
@@ -827,7 +893,7 @@ export default class StaffImport {
       ]),
 
       // Cards
-      m('.input-group', [
+      m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Карты')),
         m('select.custom-select', {
           value: this.cardsMapping_,
@@ -838,6 +904,34 @@ export default class StaffImport {
           this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.cardsMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
         ])
       ]),
+
+      // Photo
+      m('.input-group', [
+        m('.input-group-prepend', m('span.input-group-text', 'Путь к файлу с фото сотрудника')),
+        m('select.custom-select', {
+          value: this.imageMapping_,
+          disabled: this.loading_ || this.importing_,
+          oninput: event => this.imageMapping_ = parseInt(event.target.value, 10)
+        }, [
+          m('option', { value: -1, selected: this.imageMapping_ === -1 }),
+          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.imageMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
+        ])
+      ]),
+
+      this.imageMapping_ > -1 ?
+        m('.custom-file.mt-1', [
+          m('input.custom-file-input#image_files_input', {
+            type: 'file',
+            multiple: true,
+            onchange: m.withAttr('files', files => {
+              this.photoFiles_ = []
+              for (let i = 0; i < files.length; ++i) {
+                this.photoFiles_.push(files[i])
+              }
+            })
+          }),
+          m('label.custom-file-label', { for: 'image_files_input', 'data-browse': 'Выбрать файлы для импорта фото' }, 'Использовать файлы для фото (' + this.photoFiles_.length + ' шт.)')
+        ]) : null,
 
       // Duplicates
       m('h5.card-title.mt-4', 'Анализ дубликатов'),
@@ -1036,7 +1130,8 @@ export default class StaffImport {
               ])
             )
           )
-        ) : null
+        ) : null,
+      m('canvas#photo_canvas', { width: 320, height: 240, style: 'display: none;' })
     ]) // staff_import
   }
 }
