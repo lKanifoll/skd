@@ -2,7 +2,6 @@
 import m from 'mithril'
 import AuthService from '../services/auth'
 import Status from './status'
-import LogoImage from '../../images/logo.png'
 
 export default class Login {
   constructor() {

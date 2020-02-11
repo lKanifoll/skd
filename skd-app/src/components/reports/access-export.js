@@ -179,7 +179,7 @@ export default class AccessExport {
       link.download = 'journal_export_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + '.csv'
       document.body.append(link)
       link.click()
-      setImmediate(() => {
+      window.setImmediate(() => {
         document.body.removeChild(link)
         window.URL.revokeObjectURL(url)
       })

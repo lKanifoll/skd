@@ -420,7 +420,7 @@ class StaffList {
       const rect = element.getBoundingClientRect()
       top = `${rect.bottom}px`
       left = `${rect.left}px`
-      if (rect.bottom + 280 > window.innerHeight) { top = `${window.innerHeight - 290}px` }
+      if (rect.bottom + 280 > window.innerHeight) { top = `${rect.top - 265}px` }
     }
     return [
       m('.floating-image.shadow-lg.p-2', { style: { top, left } }, m(StaffFloatingImage, { employee: this.floatingEmployee_ }))

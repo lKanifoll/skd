@@ -5,7 +5,6 @@ import AccessEventModel from '../../models/access-event'
 import NotificationEventModel from '../../models/notification-event'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import AuthUserModel from '../../models/auth-user'
-import DeviceModel from '../../models/device'
 import StaffModel from '../../models/staff'
 import VpnMember from '../../models/vpn-members'
 import DateTimePicker from '.././date-time/date-time-picker'
@@ -125,14 +124,14 @@ export default class Journal {
               }
             }
           )
-          
+
           return VpnMember.loadAll()
       }).then(members_list => {
         this.controllersList_ = members_list.members
       }).catch(err => {
         this.status_.error = `Ошибка во время загрузки точек доступа: ${err.message}`
       })
-          
+
 
 
     window.addEventListener('scroll', this.onScrollCb_)

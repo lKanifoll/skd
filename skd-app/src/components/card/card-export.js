@@ -92,7 +92,7 @@ export default class CardExport {
       link.download = 'cards_export_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + ext
       document.body.append(link)
       link.click()
-      setImmediate(() => {
+      window.setImmediate(() => {
         document.body.removeChild(link)
         window.URL.revokeObjectURL(url)
       })

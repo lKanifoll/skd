@@ -18,9 +18,7 @@ export default class AccessProfileList {
     this.filteredProfiles_ = []
     this.pointsList_ = []
     this.filterPoints_ = null
-    // this.newProfil_ = AccessProfilFactory.createNew()
 
-    // this.status_ = new Status()
     this.tableView_ = true
     this.selectedProfile_ = ''
 
@@ -31,7 +29,7 @@ export default class AccessProfileList {
       }
     }
   }
-  
+
   filterProfiles() {
     if (!this.filter_ && this.filterPoints_ === null) {
       this.filteredProfiles_ = this.profiles_
@@ -45,23 +43,8 @@ export default class AccessProfileList {
     if (this.filterPoints_ !== null) {
       this.filteredProfiles_ = this.filteredProfiles_.filter(profile => profile.access_points.some(point => point.uuid === this.filterPoints_))
     }
-    // if (this.filterFloor_ !== null) {
-    //   this.filteredPoints_ = this.filteredPoints_.filter(point => point.floor === this.filterFloor_)
-    // }
-    // if (this.filterBuilding_ !== null) {
-    //   this.filteredPoints_ = this.filteredPoints_.filter(point => point.building === this.filterBuilding_)
-    // }
 
     this.drawProfiles()
-  }
-
-  getPointsList() {
-    this.pointsList_ = []
-    this.points_.forEach(point => {
-      if (point.name && this.name ){
-
-      }
-    })
   }
 
   countSchedules_(tempvar) {
@@ -88,8 +71,6 @@ export default class AccessProfileList {
         return {name: this.schedules_[i].data_.name, count: j}
       }
     }
-    // this.schedules_.map((schedule) => {
-    // });
     return {name: 'fig', count: 'vam'}
   }
 

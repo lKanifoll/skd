@@ -70,11 +70,11 @@ class ScheduleModel {
       if (this.data_.calendars[0].year < now.year) {
         let diff = now.year - this.data_.calendars[0].year;
         if (diff > 2) {
-          for (var i = 0; i <= 2; i++) {
+          for (let i = 0; i <= 2; i++) {
             this.fillYears(now.year + i);
           }
         } else {
-          for (var i = 1; i <= diff; i++) {
+          for (let i = 1; i <= diff; i++) {
             this.fillYears(this.data_.calendars[2].year + i);
           }
         }

@@ -44,7 +44,7 @@ export default class StaffFloatingImage {
           m.redraw()
         }
       })
-      .catch(_err => {
+      .catch(() => {
         this.loading_ = false
         this.src_ = NoPhotoImage
         m.redraw()
@@ -52,7 +52,7 @@ export default class StaffFloatingImage {
   }
 
   view() {
-    if (this.src_) { setImmediate(() => this.skipAnimation_ = true)  }
+    if (this.src_) { window.setImmediate(() => this.skipAnimation_ = true)  }
     return [
       this.loading_ ? m('.spinner-border.spinner-border-lg.text-dark') :
       m('img', { src: this.src_, style: this.skipAnimation_ ? '' : 'animation: image-float 1s 1;' }),
