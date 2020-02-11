@@ -182,7 +182,7 @@ export default class Employee {
       }
 
       if (!ok) {
-        document.getElementById(prop.id).classList.add('is-invalid')
+        document.getElementById('input_' + prop.id).classList.add('is-invalid')
         valid = false
       }
     }
@@ -229,7 +229,7 @@ export default class Employee {
       .then(() => {
         if (this.photo_ !== null) {
           return this.photo_.save()
-            .catch(_err => this.photo_.create())
+            .catch(() => this.photo_.create())
         }
       })
       // Save auth user attachment if any
@@ -298,6 +298,7 @@ export default class Employee {
       return m('.input-group.mb-2', { key: prop.id }, [
         m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
         m(DropdownInput, {
+          input_id: prop.id,
           values: dir.values,
           required: prop.required,
           current_value: this.employee_.getProperty(prop.name),
@@ -307,19 +308,20 @@ export default class Employee {
     } else {
       return m('.input-group.mb-2', { key: prop.id }, [
         m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
-        m(`input.form-control#${prop.id}`, {
+        m(`input.form-control#input_${prop.id}`, {
           type: 'text',
           required: prop.required,
           value: this.employee_.getProperty(prop.name),
           placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
-          oninput: m.withAttr('value', value => {
-            document.getElementById(prop.id).classList.remove('is-invalid')
+          oninput: event => {
+            event.target.classList.remove('is-invalid')
+            const value = event.target.value
             if (value === '') {
               delete this.employee_.deleteProperty(prop.name)
             } else {
               this.employee_.setProperty(prop.name, value)
             }
-          })
+          }
         }),
         prop.type === 'integer' ?
           m('.invalid-feedback', `Введите число`)

@@ -138,7 +138,7 @@ export default class PhotoPicker {
       this.clearStatus()
       const reader = new FileReader()
       reader.onload = event => {
-        const image = new Image
+        const image = new Image()
         image.onload = () => this.takePhoto(image)
         image.src = event.target.result
         m.render(document.getElementById('photo_input_label'), files[0].name)
@@ -160,14 +160,17 @@ export default class PhotoPicker {
         if (this.removed_) { stream.getTracks().forEach(track => track.stop()) }
         else { this.tracks_ = stream.getTracks().slice(0)}
       })
-      .catch(_err => {
+      .catch(() => {
         this.error = 'Ошибка просмотра веб камеры'
 
         if (this.fallBackPhoto_ === null) {
+          const photo = document.getElementById('photo')
+          if (!photo) { return }
           photo.setAttribute('src', NoPhotoImage)
           photo.removeAttribute('style')
 
           const container = document.getElementById('photo_container')
+          if (!container) { return }
           m.render(container, null)
           document.getElementById('retake_btn').removeAttribute('style')
         } else {
