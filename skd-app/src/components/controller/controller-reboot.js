@@ -49,7 +49,7 @@ export default class ControllerReboot {
     Command.sendCommand('REBOOT')
       .then(() => {
         this.progress_ = 1
-        this.timer_ = window.setInterval(this.onTimer.bind(this), 1000)
+        this.timer_ = window.setInterval(this.onTimer.bind(this), 2000)
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/controller/reboot' }) }
