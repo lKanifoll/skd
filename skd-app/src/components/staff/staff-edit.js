@@ -426,6 +426,7 @@ export default class Employee {
               m('input.form-control', {
                 type: 'password',
                 value: this.employee_.pin,
+                autocomplete: 'off',
                 id: 'pin_code_input',
                 oninput: event => {
                   const value = event.target.value

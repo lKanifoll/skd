@@ -32,7 +32,7 @@ export default class ControllerCertificate {
         a.download = `skd-${type}.crt`
         document.body.append(a)
         a.click()
-        setImmediate(() => {
+        window.setImmediate(() => {
           document.body.removeChild(a)
           window.URL.revokeObjectURL(a.url)
         })

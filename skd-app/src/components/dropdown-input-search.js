@@ -3,8 +3,6 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 import jquery from 'jquery'
 
-// this.funcMode - default, multiselect, searchInput
-
 export default class DropdownInputSearch {
 	constructor() {
 		this.optVal_ = ''
@@ -74,20 +72,20 @@ export default class DropdownInputSearch {
 	}
 
 	onInput(value) {
-	    this.filtered_ = []
+		this.filtered_ = []
 		this.searchValue_ = value
-	    if (value) {
-	      const lower = value.toLocaleLowerCase()
-	      this.filtered_ = this.optionsList_.filter(item => {item.title.toLocaleLowerCase().indexOf(lower) !== -1})
-	      if (this.acceptNewValues_) {
-	        this.onInputCb_(value)
-	      } else if (this.filtered_.length && value === this.filtered_[0]) {
-	        this.onInputCb_(value)
-	      }
-	    } else {
-	      this.filtered_ = this.optionsList_
-	      if (!this.required_) { this.onInputCb_('') }
-	    }
+		if (value) {
+			const lower = value.toLocaleLowerCase()
+			this.filtered_ = this.optionsList_.filter(item => {item.title.toLocaleLowerCase().indexOf(lower) !== -1})
+			if (this.acceptNewValues_) {
+				this.onInputCb_(value)
+			} else if (this.filtered_.length && value === this.filtered_[0]) {
+				this.onInputCb_(value)
+			}
+		} else {
+			this.filtered_ = this.optionsList_
+			if (!this.required_) { this.onInputCb_('') }
+		}
 	}
 
 	filterValues() {
@@ -148,11 +146,11 @@ export default class DropdownInputSearch {
 							m('label.input-group-prepend.m-0', {for: ''}, m('span.input-group-text', 'Поиск')),
 							m('input.form-control', {
 								type: 'text',
-        						oninput: m.withAttr('value', value => this.onInput(value)),
+								oninput: m.withAttr('value', value => this.onInput(value)),
 							})
 						])
 					]) : null,
-					
+
 					m('.dropdown-divider'),
 
 					this.value_.length > 0 ?

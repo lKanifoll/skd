@@ -82,7 +82,7 @@ export default class ControllerSystemLog {
     const date = DateTime.local()
     a.setAttribute('download', `system_log__${date.toFormat('dd_MM_yyyy')}.txt`)
     a.click()
-    setImmediate(() => { URL.revokeObjectURL(url) })
+    window.setImmediate(() => { URL.revokeObjectURL(url) })
   }
 
   view() {

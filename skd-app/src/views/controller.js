@@ -12,6 +12,7 @@ import ControllerCertificate from '../components/controller/controller-certifica
 import ControllerSystemLog from '../components/controller/controller-system-log'
 import ControllerOsdp from '../components/controller/controller-osdp'
 import ControllerOsdpStats from '../components/controller/controller-osdp-stats'
+import ControllerReboot from '../components/controller/controller-reboot'
 
 const menus = [
   { path: 'info', name: 'О системе' },
@@ -23,6 +24,7 @@ const menus = [
   { path: 'firmware_update', name: 'Обновление' },
   { path: 'certificate', name: 'SSL сертификаты' },
   { path: 'log', name: 'Системный журнал' },
+  { path: 'reboot', name: 'Перезагрузка'}
 ]
 
 export default class ControllerConfigView {
@@ -61,6 +63,10 @@ export default class ControllerConfigView {
       case 'osdp_stats':
         submenu = m('.container', m(ControllerOsdpStats))
         path = 'osdp_stats'
+        break
+      case 'reboot':
+        submenu = m('.container', m(ControllerReboot))
+        path = 'reboot'
         break
       default: submenu = m(ControllerInfo); path = 'info'
     }
