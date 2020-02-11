@@ -40,8 +40,8 @@ staff:
       show_in_search: true
       type: string
       required: false
+      value_directory: Марки авто
       display_name: Марка Авто
-      value_directory: Авто из файла
     city:
       show_in_search: true
       type: string

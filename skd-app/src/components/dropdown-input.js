@@ -79,7 +79,7 @@ export default class DropdownInput {
         style: { 'max-height': '250px', overflow: 'auto' }
       }, [
         this.filtered_.map(item => m('a.dropdown-item[href=#]', {
-          onclick: event => { event.preventDefault(); this.value_ = item; if (this.filterDropdown_) {this.filtered_ = [item];} this.onInputCb_(item) }
+          onclick: event => { event.preventDefault(); this.value_ = item; if (this.filterDropdown_) { this.filtered_ = [item] } this.onInputCb_(item) }
         }, item))
       ])
     ])
