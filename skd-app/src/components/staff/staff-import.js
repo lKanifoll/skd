@@ -261,7 +261,13 @@ export default class StaffImport {
       else {
         this.importData_ = Papa.parse(data, { delimeter: this.delimeter_, skipEmptyLines: true }).data
         this.importCols_ = this.importData_[0]
-        this.uuidMapping_ = !this.generateUuid_ && this.importCols_.length ? 0 : -1
+        if (this.generateUuid_) {
+            this.uuidMapping_ = this.importCols_.length ? 0 : -1
+            this.fullNameMapping = this.importCols_.length > 1 ? 1 : -1
+        } else {
+          this.uuidMapping_ = -1
+          this.fullNameMapping = this.importCols_.length ? 1 : -1
+        }
         for (let i = 0; i < this.importCols_.length - 1 && i < this.props_.length; ++i) {
           this.props_[i].mapping = i + 1
         }
@@ -368,7 +374,7 @@ export default class StaffImport {
     resObj.val = ''
 
     switch (dataName) {
-      case 'surname': resObj.val = this.fullNameMask === 1 ? fullName[0] : fullName.pop()
+      case 'surname': resObj.val = this.fullNameMask === 1 ? fullName[0] || 'Б.Ф.' : fullName.pop()
                       break
       case 'name':    if (fullName.length >= 3) {
                         resObj.val = this.fullNameMask === 1 ? fullName.slice(1, fullName.length - 1).join(' ') : fullName.slice(0, fullName.length - 2).join(' ')
@@ -474,7 +480,6 @@ export default class StaffImport {
         const params = this.importData_[i]
         this.fullNameParse_Warning = false
 
-
         // UUID
         employee.uuid = this.generateUuid_ ? genUuid() : params[this.uuidMapping_]
         // Dynamic props
@@ -496,7 +501,7 @@ export default class StaffImport {
 
           } else if ((prop.name == 'surname' || prop.name == 'name' || prop.name == 'second_name') && prop.mapping === -1 && this.fullNameMode === 2) {
 
-            let parseResult = this.parseFullName(params[this.fullNameMapping], prop.name)
+            let parseResult = this.parseFullName(params[this.fullNameMapping] || '', prop.name)
             let value = parseResult.val
 
             if (!this.fullNameParse_Warning) this.fullNameParse_Warning = parseResult.warning
@@ -511,7 +516,7 @@ export default class StaffImport {
         employee.access_profile = await this.handleAccessProfile(this.profileMapping_ > -1 ? params[this.profileMapping_] : '')
 
         // Cards
-        const cards = await this.handleCards(this.cardsMapping_ > -1 ? params[this.cardsMapping_].split(',').forEach(code => code.trim()) : [])
+        const cards = await this.handleCards(this.cardsMapping_ > -1 ? params[this.cardsMapping_].split(',').map(code => code.trim()) : [])
         cards.forEach(card => { employee.addCard(card) })
 
         // Check for duplicates
@@ -546,8 +551,6 @@ export default class StaffImport {
     }
 
     this.importing_ = false
-
-    console.log(JSON.parse(localStorage.getItem('importPersonalLog')))
 
     m.redraw()
   }
@@ -857,6 +860,7 @@ export default class StaffImport {
           disabled: this.loading_ || this.importing_,
           oninput: m.withAttr('value', value => this.fullNameMapping = parseInt(value, 10))
         }, [
+          m('option', { value: -1, selected: this.fullNameMapping === -1 }, ''),
           this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.fullNameMapping === idx}, col + ' (поле ' + (idx+1) + ')'))
         ])
       ]),
