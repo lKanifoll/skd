@@ -264,7 +264,7 @@ export default class StaffImport {
         this.importCols_ = this.importData_[0]
         if (this.generateUuid_) {
           this.uuidMapping_ = -1
-          this.fullNameMapping = this.importCols_.length ? 1 : -1
+          this.fullNameMapping = this.importCols_.length ? 0 : -1
         } else {
           this.uuidMapping_ = this.importCols_.length ? 0 : -1
           this.fullNameMapping = this.importCols_.length > 1 ? 1 : -1
