@@ -29,7 +29,7 @@ export default class HomePage {
   oncreate() {
     m.mount(document.getElementById('home_page_status'), this.status_)
     const canvas = document.getElementById('qr_canvas')
-    QRCode.toCanvas(canvas, window.location.toString(), { errorCorrectionLevel: 'H' })
+    QRCode.toCanvas(canvas, window.location.toString(), { errorCorrectionLevel: 'H', width: 250 })
       .then(() => { canvas.style.width = '100%'; canvas.style.height = 'auto' })
 
     this.onUpdateWeekAccess()

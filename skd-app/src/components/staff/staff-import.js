@@ -11,6 +11,7 @@ import DropdownInput from '../dropdown-input'
 import genUuid from 'uuid/v1'
 import Papa from 'papaparse'
 import { DateTime } from 'luxon'
+import validator from 'validator'
 
 const WIDTH = 320
 const HEIGHT = 240
@@ -262,11 +263,11 @@ export default class StaffImport {
         this.importData_ = Papa.parse(data, { delimeter: this.delimeter_, skipEmptyLines: true }).data
         this.importCols_ = this.importData_[0]
         if (this.generateUuid_) {
-            this.uuidMapping_ = this.importCols_.length ? 0 : -1
-            this.fullNameMapping = this.importCols_.length > 1 ? 1 : -1
-        } else {
           this.uuidMapping_ = -1
           this.fullNameMapping = this.importCols_.length ? 1 : -1
+        } else {
+          this.uuidMapping_ = this.importCols_.length ? 0 : -1
+          this.fullNameMapping = this.importCols_.length > 1 ? 1 : -1
         }
         for (let i = 0; i < this.importCols_.length - 1 && i < this.props_.length; ++i) {
           this.props_[i].mapping = i + 1
@@ -601,14 +602,19 @@ export default class StaffImport {
 
     const ret = []
     for (let code of cards) {
-      if (!code) { continue }
+      if (!validator.isNumeric(code)) { continue }
       try {
         await CardModel.load(code)
         ret.push(code)
       } catch (err) {
         if (err.status === 404) {
           if (this.createCards_) {
-            const card = new CardModel({ code, privilege: 1, comment: `Создана при импорте персонала ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}` })
+            const card = new CardModel({
+              code,
+              privilege: 1,
+              comment: `Создана при импорте персонала ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`,
+              expire: DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
+            })
             await card.create()
             ret.push(code)
           }
@@ -661,7 +667,13 @@ export default class StaffImport {
       reader.readAsDataURL(file)
     })
 
-    await photo.create()
+    try {
+      await photo.create()
+    } catch (err) {
+      if (err.status === 409) {
+        if (this.replacePresent_) { await photo.save() }
+      } else { throw err }
+    }
   }
 
   createPropInput(prop) {
