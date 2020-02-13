@@ -141,7 +141,7 @@ export default class DropdownInputSearch {
 					'data-toggle': 'dropdown'
 				}),
 
-				m('.dropdown-menu.dropdown-menu-right.w-100',[
+				m('.dropdown-menu', {style: 'min-width: 100%'},[
 
 					this.funcMode_.indexOf('searchInput') != -1 ? m('.px-4.py-2', [
 						m('.input-group', [
@@ -153,7 +153,7 @@ export default class DropdownInputSearch {
 						])
 					]) : null,
 					
-					m('.dropdown-divider'),
+					this.funcMode_.indexOf('searchInput') != -1 ? m('.dropdown-divider') : null,
 
 					this.value_.length > 0 ?
 						this.funcMode_.indexOf('multiselect') == -1 ?

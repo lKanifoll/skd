@@ -373,7 +373,7 @@ export default class Journal {
     })
 
     this.autoFilter =[]
-    this.eventFilter =''
+    this.eventFilter =[]
     this.accessPointFilter =[]
     this.staffFilter = []
     this.actionUserFilter =''
@@ -381,7 +381,8 @@ export default class Journal {
   }
 
   applySubFilter() {
-    this.events_ = this.events_.filter(event => (!this.eventFilter || this.eventFilter == event[event.constructor.TYPE_FILTER_PROP]) &&
+    console.log(this.eventFilter)
+    this.events_ = this.events_.filter(event => (this.eventFilter.length === 0 || this.eventFilter.findIndex(item => item.val == event[event.constructor.TYPE_FILTER_PROP]) != -1) &&
           (this.accessPointFilter.length === 0 || this.accessPointFilter.findIndex(item => item.val == event.access_point_uuid) != -1) &&
           (this.staffFilter.length === 0 || this.staffFilter.findIndex(item => item.val == event.user_name) != -1) &&
           (!this.actionUserFilter || this.actionUserFilter == event.author_name) &&
@@ -414,6 +415,8 @@ export default class Journal {
   }
 
   createNewDropdownFilter(prop) {
+    console.log(prop.optionsList)
+
     return m(DropdownInputSearch, {
       val_cell: prop.val_cell || '',
       title_cell: prop.title_cell || '',
@@ -598,7 +601,8 @@ export default class Journal {
               m('#subFilterRow.collapse',
                 m('.form-row', { style: this.autoUpdate_ ? 'display: none' : '' }, [
                   m('.col-xl-4.mb-2',
-                    this.createFilter({label : 'Событие', filterName : 'eventFilter', defaultText : 'все события', optionsList : this.eventTypeList_, optValue : this.eventsType_ === NotificationEventModel.TYPE ? 'type' : 'reason', optTitle : 'description'})
+                    this.createNewDropdownFilter({label : 'Событие', func_mode : 'multiselect', optionsList : this.eventTypeList_, filterName : 'eventFilter', val_cell: this.eventsType_ === NotificationEventModel.TYPE ? 'type' : 'reason', title_cell: 'description', search_value : 'search_accessPoint_value_'})
+                    // this.createFilter({label : 'Событие', filterName : 'eventFilter', defaultText : 'все события', optionsList : this.eventTypeList_, optValue : this.eventsType_ === NotificationEventModel.TYPE ? 'type' : 'reason', optTitle : 'description'})
                   ),
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createNewDropdownFilter({label : 'Точка прохода', func_mode : 'searchInput, multiselect', optionsList : this.accessPointsList_, val_cell : 'uuid', title_cell : 'name', filterName : 'accessPointFilter', search_value : 'search_accessPoint_value_'}),
