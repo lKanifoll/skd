@@ -3,6 +3,7 @@ const intel = require('intel')
 const path = require('path')
 const validator = require('validator')
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
+const ImageModel = require(path.join(__dirname, '../../nosql/image'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
@@ -184,20 +185,24 @@ router.delete('/:uuid', (req, res) => {
   const log = intel.getLogger(`REST.API.STAFF.DELETE.${req.params.uuid}`)
 
   log.debug(`Deleting emplyee ${req.params.uuid}`)
-  if (!validator.isUUID(req.params.uuid)) {
+  const uuid = req.params.uuid.toLowerCase()
+  if (!validator.isUUID(uuid)) {
     log.error(`Error deleting employee: "${req.params.uuid}" is not valid UUID!`)
     res.status(400).send({ success: false, message: `"${req.params.uuid}" is not valid UUID`})
     return
   }
 
-  StaffModel.findById(req.params.uuid)
-    .then(employee => {
-      if (employee) {
-        return employee.delete().then(() => { return employee })
-      } else {
-        return Promise.reject(new RequestError(404, `Employee ${req.params.uuid} does not exists`))
-      }
-    }).then(employee => {
+  let employee = null
+  StaffModel.findById(uuid)
+    .then(found => {
+      if (!found) { return Promise.reject(new RequestError(404, `Employee ${req.params.uuid} does not exists`)) }
+      employee = found
+      return ImageModel.deleteById(uuid).catch(err => {
+        if (err.status !== 404) { throw err }
+      })
+    })
+    .then(() => employee.delete())
+    .then(() => {
       log.info(`Successfully deleted employee ${req.params.uuid}`)
 
       // Send audit event

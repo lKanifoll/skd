@@ -21,7 +21,7 @@ router.get('/', (req, res) => {
     })
   } else {
     log.info(`Sending ${req.query.type} certificate`)
-    res.status(200).json({ certificate_file: CertBuilder.certificate })
+    res.status(200).json({ certificate_file: CertBuilder.certificate, type: req.query.type })
   }
 })
 

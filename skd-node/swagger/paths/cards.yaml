@@ -11,8 +11,9 @@ get:
       required: true
     - in: query
       name: page_size
+      type: integer
       min: 1
-      max: 50
+      max: 200
       description: Maximum number of cards in page
       required: true
   responses:
