@@ -39,6 +39,9 @@ class StaffList {
     this.imageTimer_ = null
     this.floatingEmployee_ = null
     this.needSearch_ = false
+    
+    this.imageSkipAnimation_ = false
+    this.imageSkipAnimationTimer_ = null
   }
 
   oncreate() {
@@ -413,37 +416,65 @@ class StaffList {
   createFloatingImage() {
     if (!this.floatingEmployee_) { return m('') }
 
+    let position = 'fixed'
     let top
     let left
+    let right
+    let width
+    let height
     const element = document.getElementById('staff_cell_' + this.floatingEmployee_.uuid)
     if (element) {
       const rect = element.getBoundingClientRect()
+<<<<<<< HEAD
       top = `${rect.bottom}px`
       left = `${rect.left}px`
       if (rect.bottom + 280 > window.innerHeight) { top = `${rect.top - 265}px` }
+=======
+      const parentRect = element.parentNode.parentNode.getBoundingClientRect()
+      width = parentRect.left - 38 >= 338 ? 338 : parentRect.left - 38
+      right = `${window.innerWidth - parentRect.left}px`
+      top = `${parentRect.top}px`
+      if (rect.top + 268 > window.innerHeight) { top = `${parentRect.bottom - 240}px` }
+      width = `${width}px`
+      height = '240px'
+
+
+>>>>>>> 40fcd1683ad9abb9ae02138a82fff2830d78fb1c
     }
     return [
-      m('.floating-image.shadow-lg.p-2', { style: { top, left } }, m(StaffFloatingImage, { employee: this.floatingEmployee_ }))
+      m('.floating-image.border.p-2', { style: { position, top, right , width, height} }, m(StaffFloatingImage, { employee: this.floatingEmployee_, skipAnimation: this.imageSkipAnimation_ }))
     ]
   }
 
   onEmployeeEnter(employee) {
+    if (this.imageSkipAnimationTimer_) {
+      clearTimeout(this.imageSkipAnimationTimer_)
+      this.imageSkipAnimationTimer_ = null
+      this.imageSkipAnimation_ = true
+    }
     if (this.floatingEmployee_ === employee) { return }
 
     clearTimeout(this.imageTimer_)
     if (this.floatingEmployee_) {
+      
       // Clear old photo
       this.onEmployeeLeave()
     }
     this.floatingEmployee_ = employee
 
     this.imageTimer_ = setTimeout(() => {
+      
       this.drawFloating_ = true
       m.redraw()
-    }, 800)
+    }, 0)
   }
 
   onEmployeeLeave() {
+    this.imageSkipAnimationTimer_ = setTimeout(() => {
+      this.imageSkipAnimationTimer_ = null
+      this.imageSkipAnimation_ = false
+    }, 300)
+
     clearTimeout(this.imageTimer_)
     this.imageTimer_ = null
     this.drawFloating_ = false
@@ -478,8 +509,10 @@ class StaffList {
             return m('tr', {
               key: `${employee.uuid}`,
               class: employee.deleted ? 'table-danger' : employee.checked || this.allChecked_ ? 'table-warning' : '',
-              onclick: () => { employee.checked = !employee.checked }
-            }, [
+              onclick: () => { employee.checked = !employee.checked },
+              onmouseover: () => this.onEmployeeEnter(employee),
+              onmouseleave: () => this.onEmployeeLeave()
+              }, [
               m('td.align-middle', m('.custom-control.custom-checkbox', m('input.custom-control-input', {
                 type: 'checkbox',
                 id: employee.uuid + '_check',
@@ -487,13 +520,11 @@ class StaffList {
                 onclick: () => { employee.checked = !employee.checked }
               }), m('label.custom-control-label', { for: employee.uuid + '_check' }))),
               m('td.align-middle.text-right', idx + this.startIdx_),
-              m('td',
-                m('.h-100.align-middle#staff_cell_' + employee.uuid , {
-                  onmouseover: () => this.onEmployeeEnter(employee),
-                  onmouseleave: () => this.onEmployeeLeave()
-                }, m(`a[href=/employee/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
+              m('td.position-relative',
+                m('.h-100.align-middle#staff_cell_' + employee.uuid ,
+                  m(`a[href=/employee/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
                 [
-                this.drawFloating_ && this.floatingEmployee_ === employee ? this.createFloatingImage() : ''
+                // this.drawFloating_ && this.floatingEmployee_ === employee ? this.createFloatingImage() : ''
                 ]),
               m('td.align-middle', this.getProfileName(employee.access_profile)),
               this.tableProps_.map(prop => {
@@ -504,7 +535,8 @@ class StaffList {
           this.loading_ ?
             m('tr', m('td.text-center', { colspan: 9 }, m('.spinner-border.spinner-border-sm'))) : null
         ]) // tbody
-      ]) // table
+      ]), // table
+      !!this.drawFloating_ && !!this.floatingEmployee_ ? this.createFloatingImage() : ''
     ])
   }
 
