@@ -117,6 +117,7 @@ class CardAdd {
           m('.input-group-prepend', m('span.input-group-text', 'Код карты')),
           m('input.form-control#card_code_' + id, {
             type: 'text',
+            autocomplete: 'off',
             value: card.code,
             readonly: manual ? false : true,
             oninput: event => {

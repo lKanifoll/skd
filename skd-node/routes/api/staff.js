@@ -114,6 +114,7 @@ router.get('/:uuid', (req, res) => {
  */
 router.post('/', (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.POST')
+  req.body.uuid = req.body.uuid.toLowerCase()
   const employee = new StaffModel(req.body)
 
   log.info(`Adding staff: ${JSON.stringify(employee.json())}`)

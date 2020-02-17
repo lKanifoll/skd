@@ -6,7 +6,6 @@ staff:
     - second_name
     - department
     - city
-    - age
     - position
     - uuid
     - access_point
@@ -34,36 +33,43 @@ staff:
       show_in_search: true
       type: string
       required: true
-      display_name: Подразделение
       value_directory: Подразделения
+      display_name: Подразделение
     car:
       show_in_search: true
       type: string
-      required: false
-      value_directory: Марки авто
       display_name: Марка Авто
+      value_directory: Марки авто
+      required: false
     city:
       show_in_search: true
       type: string
       required: true
-      display_name: Город
       value_directory: Города
+      display_name: Город
     birthday:
       show_in_search: false
       type: string
-      required: false
       display_name: День рождения
+      required: false
     age:
       show_in_search: true
       type: integer
-      required: true
+      required: false
+      value_directory: ''
       display_name: Возраст
     position:
       show_in_search: true
       type: string
+      required: true
       display_name: Должность
       value_directory: Должности
-      required: true
+    novoe_pole:
+      show_in_search: true
+      type: integer
+      required: false
+      value_directory: new
+      display_name: новое поле
     uuid:
       type: string
       required: true

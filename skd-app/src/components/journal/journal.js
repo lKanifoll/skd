@@ -380,7 +380,6 @@ export default class Journal {
   }
 
   applySubFilter() {
-    console.log(this.eventFilter)
     this.events_ = this.events_.filter(event => (this.eventFilter.length === 0 || this.eventFilter.findIndex(item => item.val == event[event.constructor.TYPE_FILTER_PROP]) != -1) &&
           (this.accessPointFilter.length === 0 || this.accessPointFilter.findIndex(item => item.val == event.access_point_uuid) != -1) &&
           (this.staffFilter.length === 0 || this.staffFilter.findIndex(item => item.val == event.user_name) != -1) &&
@@ -414,7 +413,6 @@ export default class Journal {
   }
 
   createNewDropdownFilter(prop) {
-    console.log(prop.optionsList)
 
     return m(DropdownInputSearch, {
       val_cell: prop.val_cell || '',

@@ -100,7 +100,7 @@ describe('devices', () => {
   })
 
   it('should get all system devices on /api/v1/devices GET', done => {
-    chai.request(server).get('/api/v1/devices').query({ page: 1, page_size: 100 }).end((err, res) => {
+    chai.request(server).get('/api/v1/devices').query({ page: 1, page_size: 50 }).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
