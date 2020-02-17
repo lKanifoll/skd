@@ -39,7 +39,7 @@ class StaffList {
     this.imageTimer_ = null
     this.floatingEmployee_ = null
     this.needSearch_ = false
-    
+
     this.imageSkipAnimation_ = false
     this.imageSkipAnimationTimer_ = null
   }
@@ -417,19 +417,10 @@ class StaffList {
     if (!this.floatingEmployee_) { return m('') }
 
     let position = 'fixed'
-    let top
-    let left
-    let right
-    let width
-    let height
+    let top, right, width, height
     const element = document.getElementById('staff_cell_' + this.floatingEmployee_.uuid)
     if (element) {
       const rect = element.getBoundingClientRect()
-<<<<<<< HEAD
-      top = `${rect.bottom}px`
-      left = `${rect.left}px`
-      if (rect.bottom + 280 > window.innerHeight) { top = `${rect.top - 265}px` }
-=======
       const parentRect = element.parentNode.parentNode.getBoundingClientRect()
       width = parentRect.left - 38 >= 338 ? 338 : parentRect.left - 38
       right = `${window.innerWidth - parentRect.left}px`
@@ -437,9 +428,6 @@ class StaffList {
       if (rect.top + 268 > window.innerHeight) { top = `${parentRect.bottom - 240}px` }
       width = `${width}px`
       height = '240px'
-
-
->>>>>>> 40fcd1683ad9abb9ae02138a82fff2830d78fb1c
     }
     return [
       m('.floating-image.border.p-2', { style: { position, top, right , width, height} }, m(StaffFloatingImage, { employee: this.floatingEmployee_, skipAnimation: this.imageSkipAnimation_ }))
@@ -456,14 +444,14 @@ class StaffList {
 
     clearTimeout(this.imageTimer_)
     if (this.floatingEmployee_) {
-      
+
       // Clear old photo
       this.onEmployeeLeave()
     }
     this.floatingEmployee_ = employee
 
     this.imageTimer_ = setTimeout(() => {
-      
+
       this.drawFloating_ = true
       m.redraw()
     }, 0)

@@ -150,13 +150,8 @@ export default class DropdownInputSearch {
 							})
 						])
 					]) : null,
-<<<<<<< HEAD
 
-					m('.dropdown-divider'),
-=======
-					
 					this.funcMode_.indexOf('searchInput') != -1 ? m('.dropdown-divider') : null,
->>>>>>> 40fcd1683ad9abb9ae02138a82fff2830d78fb1c
 
 					this.value_.length > 0 ?
 						this.funcMode_.indexOf('multiselect') == -1 ?
