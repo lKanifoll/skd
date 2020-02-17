@@ -555,7 +555,7 @@ class AbstractAccessPoint {
         value: this.point_.state,
         onchange: m.withAttr('value', value => this.point_.state = value)
       }, [
-        m('option', { value: 'NORMAL', selected: this.point_.state === 'NORMAL' }, 'Рабочий'),
+        m('option', { value: 'NORMAL', selected: this.point_.state === 'NORMAL' }, 'Дежурный'),
         m('option', { value: 'BLOCKED', selected: this.point_.state === 'BLOCKED' }, 'Заблокирована'),
         m('option', { value: 'BLOCKED_SIDE_A', selected: this.point_.state === 'BLOCKED_SIDE_A' }, this.point_.type === 'single' ? 'Считыватель заблокирован': 'Заблокирована со стороны A'),
         m('option', { value: 'BLOCKED_SIDE_B', selected: this.point_.state === 'BLOCKED_SIDE_B' }, this.point_.type === 'single' ? 'Кнопка заблокирована' : 'Заблокирована со стороны B'),

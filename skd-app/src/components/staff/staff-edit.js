@@ -302,7 +302,13 @@ export default class Employee {
           values: dir.values,
           required: prop.required,
           current_value: this.employee_.getProperty(prop.name),
-          on_input_cb: value => this.employee_.setProperty(prop.name, value)
+          on_input_cb: value => {
+            if (dir.value_type === 'integer' && value === '') {
+              this.employee_.setProperty(prop.name, undefined)
+            } else {
+              this.employee_.setProperty(prop.name, value)
+            }
+          }
         })
       ])
     } else {
@@ -310,6 +316,7 @@ export default class Employee {
         m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
         m(`input.form-control#input_${prop.id}`, {
           type: 'text',
+          autocomplete: 'new-password',
           required: prop.required,
           value: this.employee_.getProperty(prop.name),
           placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
@@ -426,7 +433,7 @@ export default class Employee {
               m('input.form-control', {
                 type: 'password',
                 value: this.employee_.pin,
-                autocomplete: 'off',
+                autocomplete: 'new-password',
                 id: 'pin_code_input',
                 oninput: event => {
                   const value = event.target.value

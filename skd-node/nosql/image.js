@@ -182,7 +182,10 @@ class ImageModel {
    * @param  {string} uuid - image UUID
    * @return {Promise}      empty promise
    */
-  static async deleteById(uuid) {
+  static async deleteById(uuid, skipReplica = false) {
+    const sha = LuaLoader.getScriptSha('image/delete.lua')
+    if (!sha) { throw new Error(`'image/delete.lua' sha1 was not found`) }
+
     const path = await new Promise((resolve, reject) => {
       db.hget(`image:${uuid}`, 'path', (err, res) => {
         if (err) { return reject(new Error(`Error getting image path from db: ${path}`)) }
@@ -193,9 +196,13 @@ class ImageModel {
     if (path) { await ImageModel.removeImageFile(path) }
 
     return new Promise((resolve, reject) => {
-      db.del(`image:${uuid}`, (err, res) => {
+      db.evalsha(sha, 1, uuid, (err, res) => {
         if (err) { reject(new Error(`Error deleting image data from db: ${err}`)); return }
-        if (res === 0) { reject(new RequestError(404, `Image ${uuid} does not exist`)); return }
+        if (res === null) { reject(new RequestError(404, `Image ${uuid} does not exist`)); return }
+        if (!skipReplica) {
+          replicator.replicate('image/delete.lua', [uuid], [])
+            .catch(err => log.error(`Error replicating 'image/delete.lua': ${err.message}`))
+        }
         resolve()
       })
     })
@@ -309,7 +316,7 @@ class ImageModel {
       await ImageModel.deleteById(this.uuid)
     }
 
-    replicator.replicate('image/create.lua', [this.uuid], [this.path, this.hash, this.image_data])
+    replicator.replicate('image/create.lua', [this.uuid], [this.path, hash, this.image_data])
       .catch(err => log.error(`Error replicating 'image/create.lua': ${err.message}`))
   }
 

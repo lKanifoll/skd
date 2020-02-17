@@ -20,8 +20,8 @@ get:
             type: string
           progress:
             type: number
-            min: 0
-            max: 100
+            minimum: 0
+            maximum: 100
             description: Sync progress in percentage
           error:
             description: In case of error occured during last sync process, this field will contain error description

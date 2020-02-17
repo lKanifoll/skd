@@ -185,13 +185,24 @@
 }
 
 @keyframes image-float {
-  from { height: 0%; width: 0%; }
-  to { height: 100%; width: 100%; }
+  from { width: 0%; }
+  to { width: 100%; }
 }
 
 .floating-image {
-  position: fixed;
+  position: absolute;
+  z-index: 100;
   background: white;
+  text-align: right;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  img {
+    max-width: 100%
+
+  }
 }
 
 @media (max-width: 920px) {

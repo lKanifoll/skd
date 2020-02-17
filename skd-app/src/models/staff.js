@@ -223,7 +223,7 @@ class StaffModel {
   /**
    * Set staff property (one of properties defined by user)
    * @param {string} name         - property name
-   * @param {string|number} value - property value
+   * @param {string|number|undefined} value - property value
    */
   setProperty(name, value) {
     this.data_[name] = value

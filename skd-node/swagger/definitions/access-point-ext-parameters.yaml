@@ -15,23 +15,23 @@ required:
 properties:
   close_timeout:
     type: integer
-    min: 3
-    max: 30
+    minimum: 3
+    maximum: 30
     description: Access point locks close timeout in seconds
   remote_close_timeout:
     type: integer
-    min: 3
-    max: 30
+    minimum: 3
+    maximum: 30
     description: Access point locks close timeout after been opened programmatically in seconds
   unclosed_sound_indication_timeout:
     type: integer
-    min: 3
-    max: 1800
+    minimum: 3
+    maximum: 1800
     description: Timout for sound indication of unclosed door
   pass_throug_min_time:
     type: integer
-    min: 3
-    max: 30
+    minimum: 3
+    maximum: 30
     description: Access point locks close timeout after been opened programmatically in seconds
   extended_open_sensor:
     type: boolean

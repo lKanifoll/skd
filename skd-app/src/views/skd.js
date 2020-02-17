@@ -34,8 +34,15 @@ export default class SkdView {
   }
 
   view() {
-    let submenu = m('div', m(SkdVpn), m('br'), m(SkdControllerSearch))
-    let path = 'cluster'
+    let path, submenu
+
+    if (AuthService.role !== 'admin') {
+      submenu = m(SkdDirectories)
+      path = 'directories'
+    } else {
+      submenu = m('div', m(SkdVpn), m('br'), m(SkdControllerSearch))
+      path = 'cluster'
+    }
 
     switch (m.route.param('submenu')) {
       case 'directories':

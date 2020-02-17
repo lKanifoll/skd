@@ -61,6 +61,7 @@ export default class AccessPointList {
         m.redraw()
       }
     }
+    this.loading_ = false
   }
 
   onAccessPointDelete(point) {
@@ -147,6 +148,7 @@ export default class AccessPointList {
 
     document.addEventListener('mousedown', this.onMouseDown_)
 
+    this.loading_ = true
     ApExtParams.load()
       .then(params => {
         this.apExtParams_ = params
@@ -165,8 +167,10 @@ export default class AccessPointList {
         this.filterPoints()
         return this.loadDevices()
       })
+      .then(() => this.loading_ = false)
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/access_points' }) }
+        this.loading_ = false
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
         m.redraw()
       })
@@ -442,6 +446,10 @@ export default class AccessPointList {
 
         ]), // form-inline
       ]), // nav
+
+      // Loading spinner
+      this.loading_ ? m('.d-flex.justify-content-center.mb-4', m('.spinner-border.spinner-border-lg')) : null,
+
       m('#points_list')
     ])
   }
