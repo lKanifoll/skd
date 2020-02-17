@@ -6,13 +6,13 @@ get:
     - in: query
       name: page
       type: integer
-      min: 1
+      minimum: 1
       required: true
     - in: query
       name: page_size
       type: integer
-      min: 1
-      max: 50
+      minimum: 1
+      maximum: 50
   responses:
     200:
       description: Successfully returned list of registered devices

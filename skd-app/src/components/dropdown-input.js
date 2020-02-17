@@ -68,6 +68,7 @@ export default class DropdownInput {
     return m('.dropdown.flex-grow-1#' + this.id_, [
       m('input.form-control#input_' + this.inputId_, {
         type: 'text',
+        autocomplete: 'off',
         'data-toggle': 'dropdown',
         'aria-expanded': 'false',
         disabled: this.disabled_,

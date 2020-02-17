@@ -24,8 +24,8 @@ properties:
     description: State description on sensor triggered
   error_code:
     type: number
-    min: 4001
-    max: 4999
+    minimum: 4001
+    maximum: 4999
     description: Notification error code
   signal_input_devices:
     type: array

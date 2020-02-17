@@ -404,8 +404,8 @@ class Replicator extends EventEmitter {
         } else if (imageReplica && res !== null) {
           const image = new ImageModel({ uuid: cmd.keys[0], path: cmd.args[0], image_data: imageData })
           image.writeImage().catch(err => log.error(`Error writing image ${cmd.keys[0]} to disk: ${err.message}`))
-        } else if (cmd.script === 'image/delete.lua') {
-          ImageModel.deleteById(cmd.keys[0], true).catch(err => log.error(`Error deleting image ${cmd.keys[0]} on disk: ${err.message}`))
+        } else if (cmd.script === 'image/delete.lua' && res) {
+          ImageModel.removeImageFile(res).catch(err => log.error(`Error deleting image ${res} on disk: ${err.message}`))
         } else if (cmd.script === 'staff/delete.lua') {
           ImageModel.deleteById(cmd.keys[0], true).catch(err => {
             if (err.status !== 404) { log.error(`Error deleting image ${cmd.keys[0]} on disk: ${err.message}`) }

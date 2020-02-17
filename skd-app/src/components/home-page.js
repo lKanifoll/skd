@@ -311,7 +311,7 @@ export default class HomePage {
             ])),
             m('.col-lg-6', m('.card.shadow', [
               m('.card-header', [
-                m('span.h4', 'Статистика проходов по за сутки'),
+                m('span.h4', 'Статистика проходов за сутки'),
                 m('span.float-right', m('button.btn.btn-outline-dark', {
                   id: 'day_access_btn',
                   type: 'button',

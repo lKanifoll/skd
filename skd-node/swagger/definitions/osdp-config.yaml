@@ -15,13 +15,13 @@ properties:
     enum: [9600, 19200, 38400, 57600, 115200]
   interval-line1:
     type: integer
-    min: 0
+    minimum: 0
   interval-line2:
     type: integer
-    min: 0
+    minimum: 0
   err-time-line1:
     type: integer
-    min: 10
+    minimum: 10
   err-time-line2:
     type: integer
-    min: 10
+    minimum: 10
