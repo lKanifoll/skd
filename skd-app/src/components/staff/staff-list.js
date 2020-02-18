@@ -5,6 +5,7 @@ import AccessProfileModel from '../../models/access-profile'
 import StaffPropertiesModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import Status from '../status'
+import TableList from '../table-list'
 import ConfirmDialog from '../confirm-dialog'
 import StaffFloatingImage from './staff-floating-image'
 
@@ -42,6 +43,8 @@ class StaffList {
     
     this.imageSkipAnimation_ = false
     this.imageSkipAnimationTimer_ = null
+
+    this._tableProps_ = []
   }
 
   oncreate() {
@@ -478,8 +481,52 @@ class StaffList {
     m.redraw()
   }
 
+  setStyle4Table() {
+    this._tableProps_ = [{name: 'checkbox', display_name: ''}, {name: 'full_name', display_name: 'ФИО'}, {name: 'access_profile', display_name: 'Профиль доступа'}].concat(this.tableProps_.map(prop => { return {name: prop.name, display_name: prop.display_name} }))
+    this._tableProps_[1].setAttr = {width: '400'}
+  }
+
+  setRow4Table(employee) {
+    let obj = {}
+    obj.checkbox = m('.custom-control.custom-checkbox', m('input.custom-control-input', {
+                type: 'checkbox',
+                id: employee.uuid + '_check',
+                checked: employee.checked || this.allChecked_,
+                onclick: () => { employee.checked = !employee.checked }
+              }), m('label.custom-control-label', { for: employee.uuid + '_check' }) )
+    obj.uuid = employee.uuid
+    obj.full_name = m('a',{href: '/employee/'+employee.uuid, oncreate: m.route.link}, employee.full_name)
+    obj.Dolzhnost = employee.getProperty('Dolzhnost')
+    obj.Otdel = employee.getProperty('Otdel')
+    obj.access_profile = this.getProfileName(employee.access_profile)
+    // this._tableProps_.forEach(prop => {
+    //   if (prop.name == 'full_name') {
+    //     obj[prop.name] = m('a',{href: '/employee/'+employee.uuid, oncreate: m.route.link}, employee[prop.name])
+    //   } else {
+    //     obj[prop.name] = employee[prop.name] || employee.getProperty(prop.name)
+    //   }
+    // })
+    obj.onclick_func = () => { employee.checked = !employee.checked },
+    obj.onmouseover_func = () => this.onEmployeeEnter(employee),
+    obj.onmouseleave_func = () => this.onEmployeeLeave()
+    return obj
+  }
+
   createStaffTable() {
+    this.setStyle4Table()
+    // console.log(this._tableProps_)
     return m('div', { onwheel: event => { this.onTableScroll(event); event.preventDefault() } }, [
+
+      m(TableList, {
+        data_title: this._tableProps_,
+        data_rows: this.staff_.map(employee => {return this.setRow4Table(employee) } ),
+        button_group: [
+          {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/employee/add')},
+          {class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport()},
+          {class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected()}
+        ]
+      }),
+
       m('.form-inline.mb-2', [
         m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-success', { type: 'button', onclick: () => m.route.set('/employee/add') }, m('i.fa.fa-plus'))),
         m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-dark', { type: 'button', onclick: () => this.onExport() }, m('i.fa.fa-download'))),

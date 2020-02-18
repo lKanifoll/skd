@@ -17,9 +17,6 @@ export default class StaffFloatingImage {
   oncreate(vnode) {
     this.skipAnimation_ = vnode.attrs.skipAnimation
     this.load(vnode.attrs.employee)
-
-    console.log('floating-image')
-    console.log(this.skipAnimation_)
   }
 
   onupdate(vnode) {
