@@ -2,7 +2,8 @@ const yaml = require('js-yaml')
 const path = require('path')
 const intel = require('intel')
 const fs = require('fs')
-const StaffPropertiesModel = require(path.join(__dirname, '../nosql/staff-property'))
+const StaffPropertyModel = require(path.join(__dirname, '../nosql/staff-property'))
+const DirectoryModel = require(path.join(__dirname, '../nosql/directory'))
 
 let basePath = path.join(__dirname, '../swagger')
 const log = intel.getLogger('REST.SWAGGER-GENERATOR')
@@ -43,11 +44,17 @@ class SwaggerGenerator {
   static set basePath(path) { basePath = path }
 
   static async generateStaff() {
-    const props = await StaffPropertiesModel.readAll()
+    const props = await StaffPropertyModel.readAll()
+    const dirs = await DirectoryModel.readAll()
 
+    let dir
     props.forEach(prop => {
       switch (prop.type) {
-        case 'directory_entry': prop.type = 'string'; break
+        case 'directory_entry':
+          dir = dirs.find(item => item.name === prop.value_directory)
+          if (dir) { prop.type = dir.value_type === 'integer' ? 'integer' : 'string' }
+          else { prop.type = 'string' }
+          break
         case 'string': prop.type = 'string'; prop.minLength = 1; break
       }
     })

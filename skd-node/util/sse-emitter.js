@@ -5,6 +5,8 @@ const config = require('config')
 
 const log = intel.getLogger('REST.SSE_EMITTER')
 
+const NOTIFICATION_EVENTS_TOPIC = '/' + config.serial + config.notification_events_topic
+
 class SseEmitter {
   constructor() {
     this.clients_ = []
@@ -17,6 +19,9 @@ class SseEmitter {
       this.mqttClient_.subscribe(config.events_replica, err => {
         if (err) { return log.error(`Error subscribing to events: ${err.message}`) }
       }, { qos: 2 })
+      this.mqttClient_.subscribe(NOTIFICATION_EVENTS_TOPIC, err => {
+        if (err) { return log.error(`Error subscribing to notification events: ${err.message}`) }
+      }, { qos: 2 })
     })
 
     this.mqttClient_.on('error', err => log.error(`MQTT error: ${err.message}`))
@@ -27,6 +32,11 @@ class SseEmitter {
             const replica = JSON.parse(message)
             this.clients_.forEach(client => client.write({ event: replica.event_type, data: JSON.stringify(replica.event) }))
           }
+        } catch (err) { /* skip */ }
+      } else if (topic === NOTIFICATION_EVENTS_TOPIC) {
+        try {
+          const event = JSON.parse(message)
+          if (event.error_code === 2001) { this.clients_.forEach(client => client.write({ event: 'notification', message })) }
         } catch (err) { /* skip */ }
       } else {
         this.clients_.forEach(client => client.write({ event: 'log', data: message.toString() }))

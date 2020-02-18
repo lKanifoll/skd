@@ -16,6 +16,11 @@ class Util {
         err.status = xhr.status
         throw err
       }
+
+      if (res === undefined) {
+        throw new Error(`Ошибка сети`)
+      }
+
       return res
     }
   }

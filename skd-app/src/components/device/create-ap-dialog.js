@@ -69,24 +69,24 @@ export default class CreateApDialog {
   }
 
   setupSingle() {
-    this.point_.reader = this.findSubdevice(this.readers_, '/reader/1', '/reader/2')
+    this.point_.reader = this.findSubdevice(this.readers_, '/reader/0', '/reader/1')
     this.point_.button = this.findSubdevice(this.inputs_, '/input/1', '/input/4')
-    this.point_.lock = this.findSubdevice(this.locks_, '/output/1', '/output/2')
+    this.point_.lock = this.findSubdevice(this.locks_, '/output/0', '/output/1')
     this.point_.open_sensor = this.findSubdevice(this.inputs_, '/input/2', '/input/5')
   }
 
   setupDouble() {
-    this.point_.side_a_reader = this.findSubdevice(this.readers_, '/reader/1')
-    this.point_.side_b_reader = this.findSubdevice(this.readers_, '/reader/2')
-    this.point_.lock = this.findSubdevice(this.locks_, '/output/1', '/output/2')
+    this.point_.side_a_reader = this.findSubdevice(this.readers_, '/reader/0')
+    this.point_.side_b_reader = this.findSubdevice(this.readers_, '/reader/1')
+    this.point_.lock = this.findSubdevice(this.locks_, '/output/0', '/output/1')
     this.point_.open_sensor = this.findSubdevice(this.inputs_, '/input/2', '/input/5')
   }
 
   setupTurnstile() {
-    this.point_.side_a_reader = this.findSubdevice(this.readers_, '/reader/1')
-    this.point_.side_b_reader = this.findSubdevice(this.readers_, '/reader/2')
-    this.point_.side_a_lock = this.findSubdevice(this.locks_, '/output/1')
-    this.point_.side_b_lock = this.findSubdevice(this.locks_, '/output/2')
+    this.point_.side_a_reader = this.findSubdevice(this.readers_, '/reader/0')
+    this.point_.side_b_reader = this.findSubdevice(this.readers_, '/reader/1')
+    this.point_.side_a_lock = this.findSubdevice(this.locks_, '/output/0')
+    this.point_.side_b_lock = this.findSubdevice(this.locks_, '/output/1')
     this.point_.side_a_open_sensor = this.findSubdevice(this.inputs_, '/input/2')
     this.point_.side_b_open_sensor = this.findSubdevice(this.inputs_, '/input/5')
   }

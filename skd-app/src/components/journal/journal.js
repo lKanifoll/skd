@@ -5,7 +5,6 @@ import AccessEventModel from '../../models/access-event'
 import NotificationEventModel from '../../models/notification-event'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import AuthUserModel from '../../models/auth-user'
-import DeviceModel from '../../models/device'
 import StaffModel from '../../models/staff'
 import VpnMember from '../../models/vpn-members'
 import DateTimePicker from '.././date-time/date-time-picker'
@@ -125,14 +124,14 @@ export default class Journal {
               }
             }
           )
-          
+
           return VpnMember.loadAll()
       }).then(members_list => {
         this.controllersList_ = members_list.members
       }).catch(err => {
         this.status_.error = `Ошибка во время загрузки точек доступа: ${err.message}`
       })
-          
+
 
 
     window.addEventListener('scroll', this.onScrollCb_)
@@ -381,7 +380,6 @@ export default class Journal {
   }
 
   applySubFilter() {
-    console.log(this.eventFilter)
     this.events_ = this.events_.filter(event => (this.eventFilter.length === 0 || this.eventFilter.findIndex(item => item.val == event[event.constructor.TYPE_FILTER_PROP]) != -1) &&
           (this.accessPointFilter.length === 0 || this.accessPointFilter.findIndex(item => item.val == event.access_point_uuid) != -1) &&
           (this.staffFilter.length === 0 || this.staffFilter.findIndex(item => item.val == event.user_name) != -1) &&

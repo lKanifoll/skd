@@ -96,7 +96,7 @@ export default class ControllerDateTime {
         dt = DateTime.fromFormat(`${this.timeStr_} ${this.dateStr_}`, 'HH:mm:ss dd.MM.yyyy', { zone: this.config_.timezone }).setZone()
       }
 
-      const ok = true
+      let ok = true
       if (!DateTime.fromFormat(this.timeStr_, 'HH:mm:ss').isValid) {
         document.getElementById('time_input').classList.add('is-invalid')
         ok = false

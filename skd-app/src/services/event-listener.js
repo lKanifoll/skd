@@ -47,22 +47,21 @@ class EventListener {
     try {
       this.client_.disconnect()
     } catch (err) {
-      ;;
+      // Skip
     }
   }
 
   onMessage(message) {
     try {
       const event = JSON.parse(message.payloadString)
+      let access, audit
       switch (message.destinationName) {
-        case this.accessTopic_:
         case this.accessCmdTopic_:
-          const access = new AccessEventModel(event)
+          access = new AccessEventModel(event)
           this.onEvent_(access)
           break;
         case this.auditTopic_:
-        case this.accessCmdTopic_:
-          const audit = new AuditEventModel(event)
+          audit = new AuditEventModel(event)
           this.onEvent_(audit)
           break;
       }

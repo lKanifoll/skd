@@ -1,5 +1,11 @@
 {
+  "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
+
   "https": true,
+  "ca_password": "test",
+  "server_key_path": "cert/server.key",
+  "server_cert_path": "cert/server.crt",
+
   "port": 5000,
   "redis_main": {
     "db": 0
@@ -19,9 +25,9 @@
   "redis_private": {
     "db": 6
   },
-  "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
+
   "upnp_udn_prefix": "7537abe7-e9e7-4170-",
-  "network_iface_name": "eth0",
+  "network_iface_name": "enp0s17",
   "max_db_size_mb": 250,
   "events_cleanup_count": 100,
   "events_cleanup_timeout_min": 10,

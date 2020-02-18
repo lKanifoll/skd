@@ -26,7 +26,7 @@ export default class AccessProfileList {
         ]),
       m('.card-body', [
         m('.list-group.list-group-flush',[
-          
+
           ])
         ])
       ]
@@ -66,7 +66,6 @@ export default class AccessProfileList {
   }
 
   view() {
-    // console.log(this);
     return m('#access_profiles_list', [
       m('#profile_list_status_container'),
       m('.row', [

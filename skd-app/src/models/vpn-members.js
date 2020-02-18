@@ -23,7 +23,7 @@ class VpnMember {
 				members.sort((a, b) => a.serial < b.serial ? -1 : 1)
 				resolve({members : members, self: res.self})
 			})
-        	.catch(err => reject(err))
+      .catch(err => reject(err))
 		})
 	}
 

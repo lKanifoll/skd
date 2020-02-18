@@ -9,7 +9,6 @@ const config = require('config')
 const swaggerUi = require('swagger-ui-express')
 const yamljs = require('yamljs')
 const request = require('request')
-const fs = require('fs')
 const https = require('https')
 const http = require('http')
 const getopt = require('node-getopt')
@@ -105,6 +104,7 @@ const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
 const AuthCheck = require(path.join(__dirname, './util/auth-check'))
 const sseEmitter = require(path.join(__dirname, './util/sse-emitter'))
 const Notifier = require(path.join(__dirname, './util/notifier'))
+const CertBuilder = require(path.join(__dirname, './util/cert-builder'))
 
 const opt = getopt.create([
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -240,13 +240,14 @@ async function startServer() {
     // Default auth user
     AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
 
+    // Create server certificate
+    const certificate = await CertBuilder.createCert()
+
     let srv
     let redirHttp
     let httpSrv
     if (config.https) {
-      const key = fs.readFileSync(path.join(__dirname, 'cert/server.key')).toString()
-      const cert = fs.readFileSync(path.join(__dirname, 'cert/server.crt')).toString()
-      srv = https.createServer({ key, cert }, app)
+      srv = https.createServer(certificate, app)
       redirHttp = express()
       redirHttp.get('*', (req, res) => { res.redirect('https://' + req.headers.host + req.url) })
       httpSrv = redirHttp.listen(8080)
@@ -289,7 +290,7 @@ async function startServer() {
 
     process.on('CloseSkd', () => {
       log.info(`Closing server`)
-      
+
       eventCleaner.disarmCleanupTimer()
       replicator.cleanup()
       process.emit('SkdClose')

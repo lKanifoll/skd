@@ -69,7 +69,12 @@ client.on('message', (topic, message) => {
   if (topic === replyTopic) {
     try {
       log.verbose(`Got config reply message: ${message}`)
-      configurator.handleReply(JSON.parse(message))
+      const event = JSON.parse(message)
+      if (event.type === 'IP ADDRESS CHANGED') {
+        process.emit('CloseSkd')
+      } else {
+        configurator.handleReply(event)
+      }
     } catch (err) {
       log.error(`Error parsing config reply message ${message}: ${err.message}`)
     }

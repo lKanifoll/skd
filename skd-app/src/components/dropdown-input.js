@@ -52,7 +52,7 @@ export default class DropdownInput {
     this.value_ = value
     if (value) {
       const lower = value.toLocaleLowerCase()
-      this.filtered_ = this.values_.filter(item => item.toLocaleLowerCase().indexOf(lower) !== -1)
+      this.filtered_ = this.values_.filter(item => item.toString().toLocaleLowerCase().indexOf(lower) !== -1)
       if (this.acceptNewValues_) {
         this.onInputCb_(value)
       } else if (this.filtered_.length && value === this.filtered_[0]) {
@@ -68,6 +68,7 @@ export default class DropdownInput {
     return m('.dropdown.flex-grow-1#' + this.id_, [
       m('input.form-control#input_' + this.inputId_, {
         type: 'text',
+        autocomplete: 'off',
         'data-toggle': 'dropdown',
         'aria-expanded': 'false',
         disabled: this.disabled_,
@@ -79,7 +80,7 @@ export default class DropdownInput {
         style: { 'max-height': '250px', overflow: 'auto' }
       }, [
         this.filtered_.map(item => m('a.dropdown-item[href=#]', {
-          onclick: event => { event.preventDefault(); this.value_ = item; if (this.filterDropdown_) {this.filtered_ = [item];} this.onInputCb_(item) }
+          onclick: event => { event.preventDefault(); this.value_ = item; if (this.filterDropdown_) { this.filtered_ = [item] } this.onInputCb_(item) }
         }, item))
       ])
     ])

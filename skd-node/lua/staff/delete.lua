@@ -46,6 +46,6 @@ if pin ~= false and pin ~= nil and pin ~= '' then
 end
 
 redis.call('lrem', 'staff_all', 1, uuid)
-redis.call('del', staffKey, tokenKey, 'image:'..uuid, tokenKey..':apb')
+redis.call('del', staffKey, tokenKey, tokenKey..':apb')
 
 return 'ok'

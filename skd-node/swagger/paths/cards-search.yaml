@@ -12,14 +12,14 @@ get:
     - in: query
       name: page_size
       type: integer
-      min: 1
-      max: 50
+      minimum: 1
+      maximum: 50
       required: true
       description: Search results maximum page size
     - in: query
       name: cursor
       type: integer
-      min: 0
+      minimum: 0
       required: false
       description: Cursor to proceed search from, if skipped, starts search from beginning and calculates all results count
   responses:
@@ -34,15 +34,15 @@ get:
         properties:
           count:
             type: integer
-            min: 0
+            minimum: 0
             description: Overall search results count, calculated only when cursor was not specified in requst
           page:
             type: integer
-            min: 1
-            max: 50
+            minimum: 1
+            maximum: 50
           cursor:
             type: integer
-            min: 0
+            minimum: 0
             description: Next element to search from to get next search page, or 0 if search stopped
           cards:
             type: array

@@ -14,24 +14,47 @@ function sendTestFlashCommand() {
   })
 }
 
+function sendRebootCommand() {
+  const client = mqtt.connect(config.mqtt_server)
+  client.on('connect', () => {
+    client.publish('/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'REBOOT' }), { qos: 2 }, () => {
+      client.end()
+    })
+  })
+}
+
 router.post('/:command', (req, res) => {
   const log = intel.getLogger('REST.API.COMMANDS.POST')
 
   log.info(`Got command ${JSON.stringify(req.params.command)}`)
-  res.status(200).json({ success: false, message: 'OK' })
 
-  if (req.params.command === 'APPLY STAFF PROPERTIES') {
-    SwaggerGenerator.generateStaff()
-      .then(() => {
-        log.info('Emitting close')
-        process.emit('CloseSkd')
-      })
-      .catch(err => {
-        log.error(`Error generating staff: ${err.message}`)
-      })
-  } else if (req.params.command === 'TEST_FLASH') {
-    sendTestFlashCommand()
+  switch (req.params.command) {
+    case 'APPLY_STAFF_PROPERTIES':
+      SwaggerGenerator.generateStaff()
+        .then(() => {
+          log.info('Emitting close')
+          res.status(200).json({ success: true, message: 'OK' })
+          process.emit('CloseSkd')
+        })
+        .catch(err => {
+          res.status(500).json({ success: false, message: err.message })
+          log.error(`Error generating staff: ${err.message}`)
+        })
+      return
+    case 'TEST_FLASH':
+      sendTestFlashCommand()
+      break
+    case 'REBOOT':
+      sendRebootCommand()
+      break
+    case 'RESTART_REST_API':
+      res.status(200).json({ success: true, message: 'OK' })
+      process.emit('CloseSkd')
+      return
+    default: res.status(400).json({ success: false, message: `Unknown command: ${req.params.command}` }); return
   }
+
+  res.status(200).json({ success: true, message: 'OK' })
 })
 
 module.exports = router

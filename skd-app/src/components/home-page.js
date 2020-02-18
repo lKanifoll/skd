@@ -28,7 +28,9 @@ export default class HomePage {
 
   oncreate() {
     m.mount(document.getElementById('home_page_status'), this.status_)
-    QRCode.toCanvas(document.getElementById('qr_canvas'), window.location.toString(), { errorCorrectionLevel: 'H' })
+    const canvas = document.getElementById('qr_canvas')
+    QRCode.toCanvas(canvas, window.location.toString(), { errorCorrectionLevel: 'H', width: 250 })
+      .then(() => { canvas.style.width = '100%'; canvas.style.height = 'auto' })
 
     this.onUpdateWeekAccess()
     this.onUpdateDayAccess()
@@ -309,7 +311,7 @@ export default class HomePage {
             ])),
             m('.col-lg-6', m('.card.shadow', [
               m('.card-header', [
-                m('span.h4', 'Статистика проходов по за сутки'),
+                m('span.h4', 'Статистика проходов за сутки'),
                 m('span.float-right', m('button.btn.btn-outline-dark', {
                   id: 'day_access_btn',
                   type: 'button',
