@@ -1,5 +1,5 @@
 /**
- * Device model module
+ * Access point model module
  * @module nosql/access-point
  * @see module:nosql/access-point
  * @see AccessPointModel
@@ -18,7 +18,7 @@ const replicator  = require(path.join(__dirname, '../util/replicator'))
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = redis.createClient(config.redis_main)
 
-db.on('error', err => log.error(`Redis main db error: ${err}`))
+db.on('error', err => log.critical(`Redis main db error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
@@ -79,7 +79,7 @@ class AccessPointModel {
    */
 
    /**
-    * Audit event object type
+    * Access point object type
     * @type {string}
     * @readonly
     */
@@ -125,6 +125,10 @@ class AccessPointModel {
     return Util.readModel(db, `access_point:${uuid}`, AccessPointModel, 'access point')
   }
 
+  /**
+   * Get access points extended parameters description
+   * @return {object} - extended parameters description
+   */
   static getExtParamsDsc() {
     const ret = {}
     extParams.forEach(param => {

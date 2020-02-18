@@ -99,6 +99,19 @@ describe('devices', () => {
     })
   })
 
+  it('should get devices count on /api/v1/devices/count GET', done => {
+    chai.request(server).get('/api/v1/devices/count').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('count')
+      res.body.count.should.equal(2)
+      done()
+    })
+  })
+
   it('should get all system devices on /api/v1/devices GET', done => {
     chai.request(server).get('/api/v1/devices').query({ page: 1, page_size: 50 }).end((err, res) => {
       should.not.exist(err)

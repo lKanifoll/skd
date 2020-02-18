@@ -15,7 +15,7 @@ const RequestError = require(path.join(__dirname, '../util/request-error'))
 
 const log = intel.getLogger('REST.MODEL.TT_EXPORT_CONFIG')
 const db = redis.createClient(config.redis_config)
-db.on('error', err => log.error(`Redis error: ${err.message}`))
+db.on('error', err => log.critical(`Redis error: ${err.message}`))
 
 /**
  * @class TtExportConfigModel represents time tracking export configuration

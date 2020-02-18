@@ -45,7 +45,7 @@ module.exports = function(RED) {
     const script = node.context().global.LuaLoader.getScriptSha('remove-notification.lua')
 
     const db = redis.createClient(config.redis_main.db)
-    db.on('error', err => log.error(`Redis error: ${err}`))
+    db.on('error', err => log.critical(`Redis error: ${err}`))
 
     node.on('input', async msg => {
       const event = msg.payload

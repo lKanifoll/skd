@@ -22,7 +22,8 @@ const tests = {
   certificate: () => { require(path.join(__dirname, './certificate')) },
   osdp: () => { require(path.join(__dirname, './osdp')) },
   apb_export: () => { require(path.join(__dirname, './tt_export')) },
-  user_notifications: () => { require(path.join(__dirname, './user_notifications')) }
+  user_notifications: () => { require(path.join(__dirname, './user_notifications')) },
+  access_points_automations: () => { require(path.join(__dirname, './access_points_automations')) }
 }
 
 let server = null

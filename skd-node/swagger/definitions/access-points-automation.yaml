@@ -1,0 +1,36 @@
+type: object
+required:
+  - uuid
+  - name
+  - access_points
+  - access_points_state
+properties:
+  uuid:
+    type: string
+    minLength: 36
+    maxLength: 36
+    required: true
+  name:
+    type: string
+    required: true
+  access_points:
+    type: array
+    items:
+      type: string
+      minLength: 36
+      maxLength: 36
+  sensor:
+    description: Sensor to trigger automation
+    type: string
+  sensor_type:
+    type: string
+    enum: [NC, NO]
+  access_points_state:
+    type: string
+    enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED, GUARDED]
+    required: true
+    description: State to which access points will be set on automation being triggered
+  state_return_timeout_sec:
+    type: integer
+    minimal: 1
+    description: Timeout after which to return access points back to initial state
