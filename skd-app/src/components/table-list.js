@@ -10,14 +10,14 @@ export default class TableList {
   	this.dataTitle_ = []
   	this.dataRows_ = []
   	this.buttonGroup_ = []
-  	this.multitool = true
+  	this.loading_ = false
   }
 
   oninit(vnode) {
   	this.dataTitle_ = vnode.attrs.data_title
   	this.dataRows_ = vnode.attrs.data_rows || []
   	this.buttonGroup_ = vnode.attrs.button_group || []
-  	// this.multitool = !!vnode.attrs.data_rows || false
+  	this.loading_ = vnode.attrs.loading == undefined ? false : vnode.attrs.loading
   }
 
   onupdate(vnode) {
@@ -45,12 +45,16 @@ export default class TableList {
   		)
   }
   createRow(row, idx) {
-  	return m('tr', {
-		onclick: row.onclick_func
-  	}, [ this.dataTitle_.map(item => {return m('td', {
-			class: item.setClass ? item.setClass : '',
-			...item.setAttr
-  		}, row[item.name] )}) ])
+  	return m(`tr.${row.class}`, {
+  		onclick: row.onclick_func,
+      onmouseover: row.onmouseover_func ? row.onmouseover_func : () => {},
+      onmouseleave: row.onmouseleave_func ? row.onmouseleave_func : () => {}
+  	}, [ this.dataTitle_.map(item => {
+        return m('td', {
+        class: item.setClass ? item.setClass : '',
+        ...item.setAttr
+        }, row[item.name] )})
+      ])
   }
 
   createCol(item) {
@@ -58,15 +62,17 @@ export default class TableList {
   	return m('td', item.display_name)
   }
 
-  view(vnode) {
+  view() {
   	return m('div', [
   		m('.form-inline.mb-2', [
   			this.buttonGroup_.map(btn => m(`button.btn${btn.class}.mr-1`, {type: 'button', onclick: btn.onclick_func}, m(`i.fa${btn.icon}`)))
   		]),
-		m('table.table.table-hover.table-sm', [
-			this.createTitleRow(this.dataTitle_),
-			this.dataRows_.map((item, idx) => { return this.createRow(item, idx)})
-		])
+      m('table.table.table-hover.table-sm', [
+        this.createTitleRow(this.dataTitle_),
+        this.dataRows_.map((item, idx) => { return this.createRow(item, idx)}),
+        this.loading_ ?
+          m('tr', m('td.text-center', { colspan: 9 }, m('.spinner-border.spinner-border-sm'))) : null
+		  ])
   	])
   }
 }
