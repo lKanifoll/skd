@@ -415,8 +415,6 @@ export default class Journal {
   }
 
   createNewDropdownFilter(prop) {
-    console.log(prop.optionsList)
-
     return m(DropdownInputSearch, {
       val_cell: prop.val_cell || '',
       title_cell: prop.title_cell || '',
@@ -479,7 +477,7 @@ export default class Journal {
               onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
             }, [
               m('td.text-center', m('strong', this.searchCount_ - idx)),
-              row.map(col => m('td', event[col]))
+              row.map((col, idx) => m('td', {class: idx===0 ? 'text-nowrap' : null}, event[col]))
             ])
           }
         }), // map
