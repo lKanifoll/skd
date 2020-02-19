@@ -129,9 +129,9 @@ export default class Journal {
       }).then(members_list => {
         this.controllersList_ = members_list.members
       }).catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
         this.status_.error = `Ошибка во время загрузки точек доступа: ${err.message}`
       })
-
 
 
     window.addEventListener('scroll', this.onScrollCb_)
@@ -239,7 +239,7 @@ export default class Journal {
       const res = await StaffModel.search(search)
       this.staff_ = res.staff.slice(0).map(staff => {return staff.surname + ' ' + staff.name + ' ' + staff.second_name})
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
       this.status_.error = `Ошибка поиска: ${err.message}`
     }
   }

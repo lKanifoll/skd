@@ -14,6 +14,7 @@ const path = require('path')
 const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_POINTS_AUTOMATION')
 const db = redis.createClient(config.redis_main)
@@ -74,6 +75,17 @@ class AccessPointsAutomationModel {
   }
 
   /**
+   * Read list of access points automations
+   * @param  {string[]} automations - automatisation UUIDs list
+   * @return {Promise<AccessPointsAutomationModel[]>}       promise with read models array
+   */
+  static async readList(autos) {
+    const models = await Util.readModels(db, autos.map(uuid => `access_points_automation:${uuid}`), AccessPointsAutomationModel, 'access points automation')
+    await Promise.all(models.map(model => model.readAccessPoints()))
+    return models
+  }
+
+  /**
    * Delete access points automation UUIDS
    * @param  {string} uuid - UUID
    * @return {Promise}      empty promise
@@ -86,6 +98,8 @@ class AccessPointsAutomationModel {
       db.evalsha(sha, 1, uuid, (err, res) => {
         if (err) { return reject(new Error(`Db error: ${err}`)) }
         if (!res) { return reject(new RequestError(404, `Access points automation ${uuid} does not exists`)) }
+        replicator.replicate('access-points-automation/delete.lua', [this.uuid])
+          .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-points-automation/delete.lua': ${err.message}`))
         resolve()
       })
     })
@@ -113,10 +127,13 @@ class AccessPointsAutomationModel {
       const sha = LuaLoader.getScriptSha('access-points-automation/update.lua')
       if (!sha) { throw new Error(`'access-points-automation/update.lua' sha was not found`) }
 
-      db.evalsha(sha, 1, data.uuid, JSON.stringify(data), (err, res) => {
+      const dataStr = JSON.stringify(data)
+      db.evalsha(sha, 1, data.uuid, dataStr, (err, res) => {
         if (err) { return reject(new Error(`Db error: ${err}`)) }
         if (!res) { return reject(new RequestError(404, `Access points automation ${data.uuid} does not exists`)) }
         if (res !== 'ok') { return reject(new RequestError(400, res[1])) }
+        replicator.replicate('access-points-automation/update.lua', [this.uuid], [dataStr])
+          .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-points-automation/update.lua': ${err.message}`))
         resolve()
       })
     })
@@ -144,10 +161,13 @@ class AccessPointsAutomationModel {
       const sha = LuaLoader.getScriptSha('access-points-automation/create.lua')
       if (!sha) { throw new Error(`'access-points-automation/create.lua' sha was not found`) }
 
-      db.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), (err, res) => {
+      const dataStr = JSON.stringify(this.data_)
+      db.evalsha(sha, 1, this.uuid, dataStr, (err, res) => {
         if (err) { return reject(new Error(`Db error: ${err}`)) }
         if (!res) { return reject(new RequestError(409, `Access points automation ${this.uuid} already exists`)) }
         if (res !== 'ok') { return reject(new RequestError(400, res[1])) }
+        replicator.replicate('access-points-automation/create.lua', [this.uuid], [dataStr])
+          .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-points-automation/create.lua': ${err.message}`))
         resolve()
       })
     })
@@ -162,6 +182,20 @@ class AccessPointsAutomationModel {
       db.lrange('access_points_automation_points:' + this.uuid, 0, -1, (err, res) => {
         if (err) { return reject(new Error(`Error reading access points list from db: ${err}`)) }
         this.data_.access_points = res
+        resolve()
+      })
+    })
+  }
+
+  /**
+   * Set data replication revision
+   * @param {number|string} revision - access profile revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset('access_points_automation:' + this.uuid, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to access points automation ${this.uuid}: ${err.message}`)) }
         resolve()
       })
     })

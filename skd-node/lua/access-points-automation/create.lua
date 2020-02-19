@@ -30,7 +30,9 @@ end
 
 redis.call('rpush', 'access_points_automations_all', uuid)
 redis.call('hmset', key, unpack(args))
-redis.call('rpush', 'access_points_automation_points:'..uuid, unpack(points))
+if #points > 0 then
+  redis.call('rpush', 'access_points_automation_points:'..uuid, unpack(points))
+end
 if params.sensor ~= nil and params.sensor ~= '' then
   redis.call('rpush', 'access_points_automation_sensor:'..params.sensor, uuid)
 end

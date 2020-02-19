@@ -68,11 +68,76 @@ class AccessPointsAutomationModel {
   get access_points() { return this.data_.access_points }
   /** @type {string} */
   get access_points_state() { return this.data_.access_points_state }
+  /** @type {string} */
+  get sensor() { return this.data_.sensor }
+  /** @type {string} */
+  get sensor_type() { return this.data_.sensor_type }
 
   /** @type {string} */
   set uuid(value) { this.data_.uuid = value }
   /** @type {string} */
   set name(value) { this.data_.name = value }
+  /** @type {string} */
+  set access_points(value) { this.data_.access_points = value }
+  /** @type {string} */
+  set access_points_state(value) { this.data_.access_points_state = value }
+  /** @type {string} */
+  set sensor(value) { if (value) { this.data_.sensor = value } else { delete this.data_.sensor } }
+  /** @type {string} */
+  set sensor_type(value) { this.sensor_type = value }
+
+  /**
+   * Save access points automation on server
+   * @return {Promise} empty promise
+   */
+  save() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'PUT',
+        url: `/api/v1/access_points_automations/${this.uuid}`,
+        data: this.data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+      .then(() => resolve())
+      .catch(err => reject(err))
+    })
+  }
+
+  /**
+   * Create new access points automation on server
+   * @return {Promise} empty promise
+   */
+  create() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'POST',
+        url: '/api/v1/access_points_automations',
+        data: this.data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+      .then(() => resolve())
+      .catch(err => reject(err))
+    })
+  }
+
+  /**
+   * Delete access points automation from server
+   * @return {Promise} empty promise
+   */
+  delete() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'DELETE',
+        url: `/api/v1/access_points_automations/${this.uuid}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+      .then(() => resolve())
+      .catch(err => reject(err))
+    })
+  }
 }
 
 export default AccessPointsAutomationModel

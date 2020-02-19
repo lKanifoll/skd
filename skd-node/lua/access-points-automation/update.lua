@@ -52,7 +52,9 @@ for k, v in pairs(params) do
 end
 
 redis.call('hmset', key, unpack(args))
-redis.call('rpush', 'access_points_automation_points:'..uuid, unpack(points))
+if #points > 0 then
+  redis.call('rpush', 'access_points_automation_points:'..uuid, unpack(points))
+end
 if replica and not exists then
   redis.call('rpush', 'access_points_automations_all', uuid)
 end

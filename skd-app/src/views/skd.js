@@ -22,7 +22,7 @@ export default class SkdView {
         { path: 'device_list', name: 'Карта устройств' },
         { path: 'notifications', name: 'Оповещения и тревоги' },
         { path: 'access_points', name: 'Точки прохода' },
-        { path: 'access_points_automations', name: 'Автоматизация точек прохода' },
+        { path: 'access_points_automations', name: 'Автоматизация' },
         { path: 'staff_properties', name: 'Поля персонала' },
         { path: 'directories', name: 'Справочники' },
         { path: 'auth_users', name: 'Профили входа' },

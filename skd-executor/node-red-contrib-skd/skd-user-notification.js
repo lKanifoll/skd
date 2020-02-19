@@ -44,7 +44,7 @@ module.exports = function(RED) {
     const config = node.context().global.skdConfig
     const script = node.context().global.LuaLoader.getScriptSha('remove-notification.lua')
 
-    const db = redis.createClient(config.redis_main.db)
+    const db = redis.createClient(config.redis_main)
     db.on('error', err => log.critical(`Redis error: ${err}`))
 
     node.on('input', async msg => {
@@ -59,8 +59,9 @@ module.exports = function(RED) {
         // Create notification
         if (event.subdevice.state != state) {
           const notification = await readNotification(db, event.subdevice.notification)
+          const newMsg = {}
           if ((state != 0 && notification.sensor_type === 'NO') || (state == 0 && notification.sensor_type === 'NC')) {
-            msg.payload = {
+            newMsg.payload = {
               type: notification.notification_type,
               reason: `Переход в состояние "${notification.state_description}"`,
               source: `${event.device.uuid}:${event.subdev_addr}`,
@@ -69,7 +70,7 @@ module.exports = function(RED) {
             }
             await setNotification(db, event.device.uuid, event.subdev_addr, config, state)
           } else {
-            msg.payload = {
+            newMsg.payload = {
               type: 'INFO',
               reason: `Сброс состояния "${notification.state_description}"`,
               source: `${event.device.uuid}:${event.subdev_addr}`,
@@ -78,7 +79,7 @@ module.exports = function(RED) {
             }
             await unsetNotification(db, script, event.device.uuid, event.subdev_addr, state)
           }
-          node.send(msg)
+          node.send(newMsg)
         }
 
       } catch (err) {
