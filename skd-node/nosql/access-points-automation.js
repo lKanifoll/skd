@@ -118,28 +118,6 @@ class AccessPointsAutomationModel {
   }
 
   /**
-   * Update access point automation data by UUID
-   * @param  {AccessPointsAutomationModel.AccessPointsAutomationParameters} data - raw data
-   * @return {Promise}      empty promise
-   */
-  static update(data) {
-    return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('access-points-automation/update.lua')
-      if (!sha) { throw new Error(`'access-points-automation/update.lua' sha was not found`) }
-
-      const dataStr = JSON.stringify(data)
-      db.evalsha(sha, 1, data.uuid, dataStr, (err, res) => {
-        if (err) { return reject(new Error(`Db error: ${err}`)) }
-        if (!res) { return reject(new RequestError(404, `Access points automation ${data.uuid} does not exists`)) }
-        if (res !== 'ok') { return reject(new RequestError(400, res[1])) }
-        replicator.replicate('access-points-automation/update.lua', [this.uuid], [dataStr])
-          .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-points-automation/update.lua': ${err.message}`))
-        resolve()
-      })
-    })
-  }
-
-  /**
    * Create new instance of AccessPointsAutomationModel
    * @param {AccessPointsAutomationModel.AccessPointsAutomationParameters} data - raw data
    */
@@ -171,6 +149,29 @@ class AccessPointsAutomationModel {
         if (res !== 'ok') { return reject(new RequestError(400, res[1])) }
         replicator.replicate('access-points-automation/create.lua', [this.uuid], [dataStr])
           .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-points-automation/create.lua': ${err.message}`))
+        resolve()
+      })
+    })
+  }
+
+  /**
+   * Update access point automation data by UUID
+   * @param  {AccessPointsAutomationModel.AccessPointsAutomationParameters} data - raw data
+   * @return {Promise}      empty promise
+   */
+  update(data) {
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('access-points-automation/update.lua')
+      if (!sha) { throw new Error(`'access-points-automation/update.lua' sha was not found`) }
+
+      data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
+      const dataStr = JSON.stringify(data)
+      db.evalsha(sha, 1, this.uuid, dataStr, (err, res) => {
+        if (err) { return reject(new Error(`Db error: ${err}`)) }
+        if (!res) { return reject(new RequestError(404, `Access points automation ${this.uuid} does not exists`)) }
+        if (res !== 'ok') { return reject(new RequestError(400, res[1])) }
+        replicator.replicate('access-points-automation/update.lua', [this.uuid], [dataStr])
+          .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-points-automation/update.lua': ${err.message}`))
         resolve()
       })
     })

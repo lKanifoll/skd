@@ -104,6 +104,28 @@ async function getInitialStates(db, auto) {
   return Object.keys(saved).map(uuid => { return { uuid, state: saved[uuid] } })
 }
 
+// async function checkAutomationsTimeout(db, log) {
+//   try {
+//     const ids = await new Promise((resolve, reject) => {
+//       db.lrange('access_points_automations_all', 0, -1, (err, res) => {
+//         if (err) { reject(new Error(`Error listing automations: ${err}`)) }
+//         else { resolve(res || []) }
+//       })
+//     })
+//
+//     const multi = db.multi()
+//     const autos = []
+//     for (let uuid of ids) {
+//       await new Promise((resolve, reject) => {
+//         db.hget('')
+//       })
+//     }
+//
+//   } catch (err) {
+//     log.error(`Error checking automations timeout: ${err.message}`)
+//   }
+// }
+
 module.exports = function(RED) {
   function automation(nodeConfig) {
     RED.nodes.createNode(this, nodeConfig)
@@ -114,6 +136,7 @@ module.exports = function(RED) {
     const db = redis.createClient(config.redis_main)
     const client = mqtt.connect(config.mqtt_server)
     const autoTopic = '/' + config.serial + config.automation_topic
+    // const timer = setInterval(() => checkAutomationsTimeout(db, log) ,5000)
 
     db.on('error', err => log.critical(`Redis error: ${err}`))
 
@@ -146,7 +169,7 @@ module.exports = function(RED) {
             auto.access_points.forEach(point => {
               client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: point, state: auto.access_points_state }))
             })
-          } else if (auto.return_to_initial_state) {
+          } else if (auto.return_to_initial_state && !auto.state_return_timout_sec) {
             //  Send notification
             node.send({
               payload: {
@@ -169,7 +192,10 @@ module.exports = function(RED) {
       }
     })
 
-    node.on('close', done => db.quit(done))
+    node.on('close', done => {
+      // clearInterval(timer)
+      db.quit(done)
+    })
   }
 
   RED.nodes.registerType('skd-ap-automation', automation)

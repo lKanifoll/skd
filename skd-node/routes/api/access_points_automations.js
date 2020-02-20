@@ -3,6 +3,7 @@ const intel = require('intel')
 const validator = require('validator')
 const path = require('path')
 const AccessPointsAutomationModel = require(path.join(__dirname, '../../nosql/access-points-automation'))
+const RequestError = require(path.join(__dirname, '../../util/request-error'))
 
 /**
  * Get all access points automations
@@ -93,7 +94,11 @@ router.put('/:uuid', (req, res) => {
     return
   }
 
-  AccessPointsAutomationModel.update(req.body)
+  AccessPointsAutomationModel.findById(uuid)
+    .then(auto => {
+      if (!auto) { throw new RequestError(404, `Automation ${req.params.uuid} does not exist`) }
+      return auto.update(req.body)
+    })
     .then(() => res.status(200).json({ success: true, message: 'OK' }))
     .catch(err => {
       log.error(`Error updating automation ${req.params.uuid}: ${err.message}`)
