@@ -104,27 +104,64 @@ async function getInitialStates(db, auto) {
   return Object.keys(saved).map(uuid => { return { uuid, state: saved[uuid] } })
 }
 
-// async function checkAutomationsTimeout(db, log) {
-//   try {
-//     const ids = await new Promise((resolve, reject) => {
-//       db.lrange('access_points_automations_all', 0, -1, (err, res) => {
-//         if (err) { reject(new Error(`Error listing automations: ${err}`)) }
-//         else { resolve(res || []) }
-//       })
-//     })
-//
-//     const multi = db.multi()
-//     const autos = []
-//     for (let uuid of ids) {
-//       await new Promise((resolve, reject) => {
-//         db.hget('')
-//       })
-//     }
-//
-//   } catch (err) {
-//     log.error(`Error checking automations timeout: ${err.message}`)
-//   }
-// }
+async function checkAutomationsTimeout(db, client, log) {
+  try {
+    const ids = await new Promise((resolve, reject) => {
+      db.lrange('access_points_automations_all', 0, -1, (err, res) => {
+        if (err) { reject(new Error(`Error listing automations: ${err}`)) }
+        else { resolve(res || []) }
+      })
+    })
+
+    // const multi = db.multi()
+    for (let uuid of ids) {
+      try {
+        const ts = await new Promise((resolve, reject) => {
+          db.get('access_points_automation_time:' + uuid, (err, res) => {
+            if (err) { reject(new Error(`Error reading timestamp: ${err}`)) }
+            else { resolve(res) }
+          })
+        })
+
+        const time = Number.parseInt(ts, 10)
+        if (!ts || Number.isNaN(time) || time < Date.now()) { continue }
+
+        // Handle state returning timeout
+        let auto = null
+        const multi = db.multi()
+        multi.hgetall('access_points_automation:' + uuid, (err, res) => {
+          if (err || res) { log.error(`Error reading automation ${uuid}: ${err || ' null data'}`) }
+        })
+
+        multi.lrange('access_points_automation_points:' + uuid, 0, -1, (err, res) => {
+          if (err || !res) { auto.access_points = [] }
+          else { auto.access_points = res }
+        })
+
+        await new Promise((resolve, reject) => {
+          multi.exec(err => {
+            if (err) { reject(new Error(`Error reading auto data from db: ${err}`)) }
+            else { resolve() }
+          })
+        })
+
+        if (!auto) { continue }
+
+        // const states = await getInitialStates(db, auto)
+        // states.forEach(state => {
+          //   client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: state.uuid, state: state.state }))
+          // })
+
+      } catch (err) {
+        log.error(`Error getting automation timeout: ${err.message}`)
+        continue
+      }
+    } // for
+
+  } catch (err) {
+    log.error(`Error checking automations timeout: ${err.message}`)
+  }
+}
 
 module.exports = function(RED) {
   function automation(nodeConfig) {
@@ -136,7 +173,6 @@ module.exports = function(RED) {
     const db = redis.createClient(config.redis_main)
     const client = mqtt.connect(config.mqtt_server)
     const autoTopic = '/' + config.serial + config.automation_topic
-    // const timer = setInterval(() => checkAutomationsTimeout(db, log) ,5000)
 
     db.on('error', err => log.critical(`Redis error: ${err}`))
 
@@ -146,6 +182,7 @@ module.exports = function(RED) {
       node.status({ fill: 'green', shape: 'dot', text: 'connected' })
     })
 
+    const timer = setInterval(() => checkAutomationsTimeout(db, client, log) ,5000)
     node.on('input', async msg => {
       const event = msg.payload
       try {
@@ -163,7 +200,9 @@ module.exports = function(RED) {
               }
             })
 
-            if (auto.return_to_initial_state) { await saveInitialState(db, auto) }
+            if (auto.return_to_initial_state) {
+              await saveInitialState(db, auto)
+            }
 
             // Set access points state
             auto.access_points.forEach(point => {
@@ -193,7 +232,7 @@ module.exports = function(RED) {
     })
 
     node.on('close', done => {
-      // clearInterval(timer)
+      clearInterval(timer)
       db.quit(done)
     })
   }
