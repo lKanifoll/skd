@@ -10,6 +10,7 @@ const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
 const path = require('path')
+const mqtt = require('mqtt')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
@@ -60,6 +61,35 @@ const extParams = [
     }
   })
 }
+
+// Handle automation
+const client = mqtt.connect(config.mqtt_server)
+client.on('connect', () => {
+  client.subscribe('/' + config.serial + config.automation_topic, { qos: 2 }, err => {
+    if (err) { log.critical(`Error subscribing to automation topic: ${err.messagae}`) }
+    log.info(`Successfully subscribed to MQTT automation topic`)
+  })
+})
+
+client.on('message', (_topic, message) => {
+  try {
+    const event = JSON.parse(message)
+    if (event.type === 'ACCESS POINT') {
+      AccessPointModel.findById(event.access_point)
+        .then(point => {
+          if (!point) { return }
+          const data = { ...point.json() }
+          data.state = event.state
+          point.update(data)
+        })
+        .catch(err => {
+          log.error(`Error setting access point ${event.access_point} state on automation: ${err.message}`)
+        })
+    }
+  } catch (err) {
+    log.error(`Error handling access points automation command "${message}": ${err.message}`)
+  }
+})
 
 /**
  * Class AccessPointModel represents access point
@@ -338,8 +368,9 @@ class AccessPointModel {
    * @return {AccessPointModel.AccessPointParameters}
    */
   json() {
-    delete this.data_.rev_id
-    return this.data_
+    const ret = { ...this.data_ }
+    delete ret.rev_id
+    return ret
   }
 }
 

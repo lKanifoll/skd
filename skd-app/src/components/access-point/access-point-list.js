@@ -167,7 +167,10 @@ export default class AccessPointList {
         this.filterPoints()
         return this.loadDevices()
       })
-      .then(() => this.loading_ = false)
+      .then(() => {
+        this.loading_ = false
+        m.redraw()
+      })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/access_points' }) }
         this.loading_ = false

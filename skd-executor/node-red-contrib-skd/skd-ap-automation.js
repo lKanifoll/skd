@@ -1,4 +1,5 @@
 const redis = require('redis')
+const mqtt = require('mqtt')
 
 async function getAutomations(db, deviceUuid, subdevAddr) {
   const uuids = await new Promise((resolve, reject) => {
@@ -12,7 +13,7 @@ async function getAutomations(db, deviceUuid, subdevAddr) {
   const autos = []
   uuids.forEach(uuid => {
     multi.hgetall('access_points_automation:' + uuid, (err, res) => {
-      if (!err) { autos.push(res) }
+      if (!err && res) { res.return_to_initial_state = res.return_to_initial_state == '1'; autos.push(res) }
     })
   })
 
@@ -25,7 +26,7 @@ async function getAutomations(db, deviceUuid, subdevAddr) {
 
   autos.forEach(auto => {
     multi.lrange('access_points_automation_points:' + auto.uuid, 0, -1, (err, res) => {
-      if (err) { auto.access_points = [] }
+      if (err || !res) { auto.access_points = [] }
       else { auto.access_points = res }
     })
   })
@@ -40,6 +41,69 @@ async function getAutomations(db, deviceUuid, subdevAddr) {
   return autos
 }
 
+async function saveInitialState(db, auto) {
+  const multi = db.multi()
+
+  // Get access points current state
+  const states = []
+  auto.access_points.forEach(point => {
+    multi.hget('access_point:' + point, 'state', (err, res) => {
+      if (!err && res) { states.push({ uuid: point, state: res }) }
+    })
+  })
+
+  await new Promise((resolve, reject) => {
+    multi.exec(err => {
+      if (err) { reject(new Error(`Error getting access points state: ${err}`)) }
+      else { resolve() }
+    })
+  })
+
+  // Save state
+  const key = 'access_points_automation_initial:' + auto.uuid
+  multi.del(key)
+  states.forEach(state => {
+    multi.hset(key, state.uuid, state.state)
+  })
+
+  return new Promise((resolve, reject) => {
+    multi.exec(err => {
+      if (err) { reject(new Error(`Error saving access points state: ${err}`)) }
+      else { resolve() }
+    })
+  })
+}
+
+async function getInitialStates(db, auto) {
+  const multi = db.multi()
+  const key = 'access_points_automation_initial:' + auto.uuid
+
+  // Read saved state
+  const saved = await new Promise((resolve, reject) => {
+    db.hgetall(key, (err, res) => {
+      if (err) { reject(new Error(`Error reading saved state from db for ${auto.uuid}: ${err}`)) }
+      else { resolve(res || {}) }
+    })
+  })
+
+  // Read current states
+  Object.keys(saved).forEach(point => {
+    multi.hget('access_point:' + point, 'state', (err, res) => {
+      if (err || res !== auto.access_points_state) { delete saved[point] }
+    })
+  })
+  multi.del(key)
+
+  await new Promise((resolve, reject) => {
+    multi.exec(err => {
+      if (err) { reject(new Error(`Error collecting initial states: ${err}`)) }
+      else { resolve() }
+    })
+  })
+
+  return Object.keys(saved).map(uuid => { return { uuid, state: saved[uuid] } })
+}
+
 module.exports = function(RED) {
   function automation(nodeConfig) {
     RED.nodes.createNode(this, nodeConfig)
@@ -48,14 +112,22 @@ module.exports = function(RED) {
     const log = node.context().global.getLogger('EXECUTOR.SKD_AP_AUTOMATION')
     const config = node.context().global.skdConfig
     const db = redis.createClient(config.redis_main)
+    const client = mqtt.connect(config.mqtt_server)
+    const autoTopic = '/' + config.serial + config.automation_topic
 
     db.on('error', err => log.critical(`Redis error: ${err}`))
+
+    node.status({ fill: 'yellow', shape: 'ring', text: 'disconnected' })
+    client.on('connect', () => {
+      log.info(`Successfully connected to MQTT server: ${config.mqtt_server}`)
+      node.status({ fill: 'green', shape: 'dot', text: 'connected' })
+    })
 
     node.on('input', async msg => {
       const event = msg.payload
       try {
         const autos = await getAutomations(db, event.device.uuid, event.subdev_addr)
-        autos.forEach(auto => {
+        for (let auto of autos) {
           if ((auto.sensor_type === 'NC' && !event.data.state) || (auto.sensor_type === 'NO' && event.data.state)) {
             //  Send notification
             node.send({
@@ -68,9 +140,30 @@ module.exports = function(RED) {
               }
             })
 
+            if (auto.return_to_initial_state) { await saveInitialState(db, auto) }
+
             // Set access points state
+            auto.access_points.forEach(point => {
+              client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: point, state: auto.access_points_state }))
+            })
+          } else if (auto.return_to_initial_state) {
+            //  Send notification
+            node.send({
+              payload: {
+                type: 'INFO',
+                reason: `Отмена автоматизации точек прохода "${auto.name}"`,
+                source: auto.uuid,
+                source_type: 'SERVICE',
+                error_code: 3003
+              }
+            })
+
+            const states = await getInitialStates(db, auto)
+            states.forEach(state => {
+              client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: state.uuid, state: state.state }))
+            })
           }
-        })
+        }
       } catch (err) {
         log.error(`Error handling automation on device: ${event.device.uuid}:${event.subdev_addr}: ${err.message}`)
       }

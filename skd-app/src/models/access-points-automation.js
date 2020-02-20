@@ -56,7 +56,8 @@ class AccessPointsAutomationModel {
       name: '',
       access_points: [],
       access_points_state: 'NORMAL',
-      sensor_type: 'NC'
+      sensor_type: 'NC',
+      return_to_initial_state: false
     }
   }
 
@@ -72,6 +73,10 @@ class AccessPointsAutomationModel {
   get sensor() { return this.data_.sensor }
   /** @type {string} */
   get sensor_type() { return this.data_.sensor_type }
+  /** @type {boolean} */
+  get return_to_initial_state() { return this.data_.return_to_initial_state }
+  /** @type {number} */
+  get state_return_timout_sec() { return this.data_.state_return_timout_sec }
 
   /** @type {string} */
   set uuid(value) { this.data_.uuid = value }
@@ -84,7 +89,14 @@ class AccessPointsAutomationModel {
   /** @type {string} */
   set sensor(value) { if (value) { this.data_.sensor = value } else { delete this.data_.sensor } }
   /** @type {string} */
-  set sensor_type(value) { this.sensor_type = value }
+  set sensor_type(value) { this.data_.sensor_type = value }
+  /** @type {boolean} */
+  set return_to_initial_state(value) {
+    this.data_.return_to_initial_state = value
+    if (!value) { delete this.data_.state_return_timout_sec }
+  }
+  /** @type {number} */
+  set state_return_timout_sec(value) { this.data_.state_return_timout_sec = value }
 
   /**
    * Save access points automation on server

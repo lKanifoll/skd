@@ -18,7 +18,7 @@ if sensor ~= false and sensor ~= '' then
   redis.call('lrem', 'access_points_automation_sensor:'..sensor, 1, uuid)
 end
 
-redis.call('del', key, 'access_points_automation_points:'..uuid)
+redis.call('del', key, 'access_points_automation_points:'..uuid, 'access_points_automation_initial:'..uuid)
 redis.call('lrem', 'access_points_automations_all', 1, uuid)
 
 return 'ok'

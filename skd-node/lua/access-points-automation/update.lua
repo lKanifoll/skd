@@ -44,6 +44,15 @@ end
 -- Clear access points list
 redis.call('del', 'access_points_automation_points:'..uuid)
 
+if params.return_to_initial_state ~= nil then
+  params.return_to_inital_state = nil
+  if params.return_to_initial_state == true then
+    params.return_to_initial_state = '1'
+  else
+    params.return_to_initial_state = '0'
+  end
+end
+
 -- Set new parameters
 local args = {}
 for k, v in pairs(params) do
@@ -51,6 +60,7 @@ for k, v in pairs(params) do
   table.insert(args, v)
 end
 
+redis.call('del', key, 'access_points_automation_initial:'..uuid)
 redis.call('hmset', key, unpack(args))
 if #points > 0 then
   redis.call('rpush', 'access_points_automation_points:'..uuid, unpack(points))

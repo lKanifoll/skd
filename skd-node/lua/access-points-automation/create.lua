@@ -22,6 +22,14 @@ local points = params.access_points
 params.access_points = nil
 params.rev_id = 0
 
+if params.return_to_initial_state ~= nil then
+  if params.return_to_initial_state == true then
+    params.return_to_initial_state = '1'
+  else
+    params.return_to_initial_state = '0'
+  end
+end
+
 local args = {}
 for k, v in pairs(params) do
   table.insert(args, k)

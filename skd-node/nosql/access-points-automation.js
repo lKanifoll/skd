@@ -147,6 +147,9 @@ class AccessPointsAutomationModel {
     this.data_ = data
 
     this.data_.sensor_type = data.sensor_type || 'NC'
+    if (typeof this.data_.return_to_initial_state === 'string') {
+      this.data_.return_to_initial_state = this.data_.return_to_initial_state == '1'
+    }
   }
 
   /** @type {string} **/

@@ -85,9 +85,20 @@ export default class SkdApAutomation {
   onError(err, message) {
     if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/access_points_automations' }) }
     this.status_.error = message
+    m.redraw()
+  }
+
+  validate(auto) {
+    if (auto.state_return_timout_sec !== undefined &&
+       (typeof auto.state_return_timout_sec !== 'number' || auto.state_return_timout_sec < 1)) {
+      return false
+    }
+
+    return true
   }
 
   onCreateNew() {
+    if (!this.validate(this.newAuto_)) { return }
     this.newAuto_.create()
       .then(() => {
         this.autos_.push(this.newAuto_)
@@ -99,6 +110,7 @@ export default class SkdApAutomation {
   }
 
   onSave(auto) {
+    if (!this.validate(auto)) { return }
     auto.saving = true
     auto.save()
       .then(() => auto.saving = false)
@@ -115,7 +127,7 @@ export default class SkdApAutomation {
   }
 
   crateAutoCard(auto) {
-    return m('form.card.shadow.card-profile-point', { onsubmit: event => { event.preventDefault(); auto === this.newAuto_ ? this.onCreateNew() : this.onSave(auto) } }, [
+    return m('form.card.shadow.card-profile-point.mb-4', { onsubmit: event => { event.preventDefault(); auto === this.newAuto_ ? this.onCreateNew() : this.onSave(auto) } }, [
       m('.card-header.form-inline.align-middle', [
         m('h5.flex-grow-1', auto.name),
         auto === this.newAuto_ ?
@@ -172,7 +184,7 @@ export default class SkdApAutomation {
         ]),
 
         // Acess point state
-        m('.input-group', [
+        m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Сменить режим работы на')),
           m('select.custom-select', {
             value: auto.access_points_state,
@@ -186,6 +198,51 @@ export default class SkdApAutomation {
             m('option', { value: 'GUARDED', selected: auto.access_points_state === 'GUARDED' }, 'На охране'),
           ])
         ]),
+
+        m('.input-group', [
+          m('.input-group-prepend', m('span.input-group-text', 'Возвращать в исходный режим')),
+          m('select.custom-select', {
+            value: auto.return_to_initial_state ? (auto.state_return_timout_sec ? 'timer' : 'sensor') : 'no',
+            onchange: m.withAttr('value', value => {
+              switch(value) {
+                case 'sensor':
+                  auto.return_to_initial_state = true
+                  auto.state_return_timout_sec = undefined
+                  break
+                case 'timer':
+                  auto.return_to_initial_state = true
+                  if (!auto.state_return_timout_sec) { auto.state_return_timout_sec = 30 }
+                  break
+                default: auto.return_to_initial_state = false
+              }
+            })
+          }, [
+            m('option', { value: 'sensor', selected: auto.return_to_initial_state && auto.state_return_timout_sec === undefined }, 'По датчику'),
+            m('option', { value: 'timer', selected: auto.state_return_timout_sec !== undefined }, 'По таймеру'),
+            m('option', { value: 'no', selected: !auto.return_to_initial_state }, 'Нет')
+          ])
+        ]),
+
+        // Return timeout
+        auto.state_return_timout_sec !== undefined ?
+          m('.input-group.mt-1', [
+            m('.input-group-prepend', m('span.input-group-text', 'Таймаут возврата в исходный режим, сек.')),
+            m('input.form-control', {
+              type: 'text',
+              value: auto.state_return_timout_sec,
+              oninput: event => {
+                const value = event.target.value
+                auto.state_return_timout_sec = value
+                if (!value || !validator.isInt(value) || value == '0') {
+                  event.target.classList.add('is-invalid')
+                } else {
+                  auto.state_return_timout_sec = Number.parseInt(value, 10)
+                  event.target.classList.remove('is-invalid')
+                }
+              }
+            }),
+            m('.invalid-feedback', 'Введите целое число больше 1')
+          ]) : null,
 
         this.createApList(auto)
 
@@ -219,7 +276,10 @@ export default class SkdApAutomation {
           return m('li.list-group-item.form-inline.text-left', [
             m('button.btn.btn-outline-danger.mr-2', {
               type: 'button',
-              onclick: () => auto.access_points = auto.access_points.filter(item => item !== point)
+              onclick: () => {
+                auto.access_points = auto.access_points.filter(item => item !== point)
+                if (!auto.selected_point) { auto.selected_point = Object.keys(this.mPoints_)[0] }
+              }
             }, m('i.fas.fa-trash-alt')),
             name
           ])

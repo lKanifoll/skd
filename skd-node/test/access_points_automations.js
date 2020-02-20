@@ -20,7 +20,8 @@ const testAuto = {
   uuid: genUuid(),
   name: 'Alarm Unblock',
   access_points: [genUuid()],
-  access_points_state: 'UNBLOCKED'
+  access_points_state: 'UNBLOCKED',
+  sensor_type: 'NC'
 }
 
 const update = {
@@ -29,7 +30,8 @@ const update = {
   access_points: [genUuid(), genUuid()],
   access_points_state: 'NORMAL',
   sensor: genUuid() + ':' + '/input/2',
-  sensor_type: 'NC'
+  sensor_type: 'NO',
+  return_to_initial_state: false
 }
 
 describe('access_points_automations', () => {
