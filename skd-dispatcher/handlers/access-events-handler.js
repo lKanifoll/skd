@@ -352,6 +352,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       reply.type = 'FORBIDDEN'
     }
     reply.timestamp = eventTs
+    reply.tz_offset = process.env.TZ_OFFSET
 
     const message = JSON.stringify(reply)
     this.log_.info(`Sending ${reply.type} for ${event.user_uuid} through ${event.access_point_uuid}`)

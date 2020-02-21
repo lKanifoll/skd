@@ -84,6 +84,7 @@ class EventSender {
    */
   static sendEvent(params) {
     params.timestamp = Math.round(Date.now())
+    params.tz_offset = process.env.TZ_OFFSET || 0
     switch(params.reason) {
       case EVENT_TYPE_CREATE:
       case EVENT_TYPE_DELETE:
@@ -99,7 +100,7 @@ class EventSender {
         break
     }
     const message = JSON.stringify(params)
-    client.publish(topic, message, {qos: 2 }, err => {
+    client.publish(topic, message, { qos: 2 }, err => {
       if (err) {
         log.error(`Error sending event "${message}" to MQTT server: ${err}`)
       }

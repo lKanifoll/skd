@@ -173,6 +173,7 @@ class AccessRequestCreator {
     const accessRequest = {
       req_id: requestId,
       timestamp: Date.now(),
+      tz_offset: process.env.TZ_OFFSET,
       reason: buttonEvent ? event.type : 'ACCESS REQUEST' ,
       type: 'REQUEST',
       user_uuid: user.uuid,
