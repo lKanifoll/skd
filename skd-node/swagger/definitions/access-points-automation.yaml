@@ -35,5 +35,5 @@ properties:
     description: Return access points to initial by sensor back to normal or by timeout (if specified)
   state_return_timeout_sec:
     type: integer
-    minimal: 1
+    minimal: 5
     description: Timeout after which to return access points back to initial state

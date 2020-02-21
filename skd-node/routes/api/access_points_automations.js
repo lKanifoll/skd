@@ -4,6 +4,19 @@ const validator = require('validator')
 const path = require('path')
 const AccessPointsAutomationModel = require(path.join(__dirname, '../../nosql/access-points-automation'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
+const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+
+const sendAuditEvent = (reason, auto, user) => {
+  // Send audit event
+  EventSender.sendEvent({
+    reason: reason,
+    object_type: AccessPointsAutomationModel.TYPE,
+    object_id: auto.uuid,
+    object_name: `Автоматизация "${auto.name}"`,
+    author_id: user.login,
+    author_name: user.login
+  })
+}
 
 /**
  * Get all access points automations
@@ -67,6 +80,7 @@ router.post('/', (req, res) => {
   const auto = new AccessPointsAutomationModel(req.body)
   auto.create()
     .then(() => {
+      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, auto, req.user)
       res.status(201).json({ success: true, message: 'OK' })
     })
     .catch(err => {
@@ -97,9 +111,12 @@ router.put('/:uuid', (req, res) => {
   AccessPointsAutomationModel.findById(uuid)
     .then(auto => {
       if (!auto) { throw new RequestError(404, `Automation ${req.params.uuid} does not exist`) }
-      return auto.update(req.body)
+      return auto.update(req.body).then(() => auto)
     })
-    .then(() => res.status(200).json({ success: true, message: 'OK' }))
+    .then(auto => {
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, auto, req.user)
+      res.status(200).json({ success: true, message: 'OK' })
+    })
     .catch(err => {
       log.error(`Error updating automation ${req.params.uuid}: ${err.message}`)
       res.status(err.status || 500).json({ success: false, message: err.message })
@@ -119,8 +136,12 @@ router.delete('/:uuid', (req, res) => {
     return
   }
 
-  AccessPointsAutomationModel.deleteById(uuid)
-    .then(() => res.status(200).json({ success: true, message: 'OK' }))
+  AccessPointsAutomationModel.findById(uuid)
+    .then(auto => AccessPointsAutomationModel.deleteById(uuid).then(() => auto))
+    .then(auto => {
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, auto, req.user)
+      res.status(200).json({ success: true, message: 'OK' })
+    })
     .catch(err => {
       log.error(`Error deleting automation ${req.params.uuid}: ${err.message}`)
       res.status(err.status || 500).json({ success: false, message: err.message })

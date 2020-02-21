@@ -66,7 +66,7 @@ class AccessPointReader {
   async readByDevice(devUuid, subdevAddr) {
     const uuid = await this.getAccessPointByDevice(devUuid, subdevAddr)
     if (!uuid) {
-      this.log_.warn(`Subdevice ${devUuid}:${subdevAddr} is not attached to any access point`)
+      this.log_.debug(`Subdevice ${devUuid}:${subdevAddr} is not attached to any access point`)
       return null
     }
 

@@ -104,7 +104,7 @@ async function getInitialStates(db, auto) {
   return Object.keys(saved).map(uuid => { return { uuid, state: saved[uuid] } })
 }
 
-async function checkAutomationsTimeout(db, client, log) {
+async function checkAutomationsTimeout(db, client, autoTopic, node, log) {
   try {
     const ids = await new Promise((resolve, reject) => {
       db.lrange('access_points_automations_all', 0, -1, (err, res) => {
@@ -113,7 +113,6 @@ async function checkAutomationsTimeout(db, client, log) {
       })
     })
 
-    // const multi = db.multi()
     for (let uuid of ids) {
       try {
         const ts = await new Promise((resolve, reject) => {
@@ -124,19 +123,22 @@ async function checkAutomationsTimeout(db, client, log) {
         })
 
         const time = Number.parseInt(ts, 10)
-        if (!ts || Number.isNaN(time) || time < Date.now()) { continue }
+        if (!ts || Number.isNaN(time) || time > Date.now()) { continue }
 
         // Handle state returning timeout
-        let auto = null
+        let auto = {}
         const multi = db.multi()
         multi.hgetall('access_points_automation:' + uuid, (err, res) => {
-          if (err || res) { log.error(`Error reading automation ${uuid}: ${err || ' null data'}`) }
+          if (err || !res) { log.error(`Error reading automation ${uuid}: ${err || ' null data'}`) }
+          else { auto = res }
         })
 
         multi.lrange('access_points_automation_points:' + uuid, 0, -1, (err, res) => {
           if (err || !res) { auto.access_points = [] }
           else { auto.access_points = res }
         })
+
+        multi.del('access_points_automation_time:' + uuid)
 
         await new Promise((resolve, reject) => {
           multi.exec(err => {
@@ -145,15 +147,28 @@ async function checkAutomationsTimeout(db, client, log) {
           })
         })
 
-        if (!auto) { continue }
+        if (!auto.uuid) { continue }
 
-        // const states = await getInitialStates(db, auto)
-        // states.forEach(state => {
-          //   client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: state.uuid, state: state.state }))
-          // })
+        log.info(`Reverting automation ${auto.uuid} (${auto.name})`)
+        //  Send notification
+        node.send({
+          payload: {
+            type: 'INFO',
+            reason: `Отмена автоматизации точек прохода "${auto.name}"`,
+            source: auto.uuid,
+            source_type: 'SERVICE',
+            error_code: 3003
+          }
+        })
+
+        // Set access points state
+        const states = await getInitialStates(db, auto)
+        states.forEach(state => {
+          client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: state.uuid, state: state.state }))
+        })
 
       } catch (err) {
-        log.error(`Error getting automation timeout: ${err.message}`)
+        log.error(`Error processing automation ${uuid} timeout: ${err.message}`)
         continue
       }
     } // for
@@ -182,7 +197,7 @@ module.exports = function(RED) {
       node.status({ fill: 'green', shape: 'dot', text: 'connected' })
     })
 
-    const timer = setInterval(() => checkAutomationsTimeout(db, client, log) ,5000)
+    const timer = setInterval(() => checkAutomationsTimeout(db, client, autoTopic, node, log), 5000)
     node.on('input', async msg => {
       const event = msg.payload
       try {
@@ -202,6 +217,15 @@ module.exports = function(RED) {
 
             if (auto.return_to_initial_state) {
               await saveInitialState(db, auto)
+              if (auto.state_return_timout_sec) {
+                // Write timestamp
+                await new Promise(resolve => {
+                  db.set('access_points_automation_time:' + auto.uuid, Date.now() + Number.parseInt(auto.state_return_timout_sec, 10)*1000, err => {
+                    if (err) { log.error(`Error setting automation state return timestamp: ${err}`) }
+                    resolve()
+                  })
+                })
+              }
             }
 
             // Set access points state

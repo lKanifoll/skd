@@ -60,7 +60,7 @@ for k, v in pairs(params) do
   table.insert(args, v)
 end
 
-redis.call('del', key, 'access_points_automation_initial:'..uuid)
+redis.call('del', key, 'access_points_automation_initial:'..uuid, 'access_points_automation_time:'..uuid)
 redis.call('hmset', key, unpack(args))
 if #points > 0 then
   redis.call('rpush', 'access_points_automation_points:'..uuid, unpack(points))

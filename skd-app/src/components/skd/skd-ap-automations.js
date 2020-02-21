@@ -90,7 +90,7 @@ export default class SkdApAutomation {
 
   validate(auto) {
     if (auto.state_return_timout_sec !== undefined &&
-       (typeof auto.state_return_timout_sec !== 'number' || auto.state_return_timout_sec < 1)) {
+       (typeof auto.state_return_timout_sec !== 'number' || auto.state_return_timout_sec < 5)) {
       return false
     }
 
@@ -233,7 +233,7 @@ export default class SkdApAutomation {
               oninput: event => {
                 const value = event.target.value
                 auto.state_return_timout_sec = value
-                if (!value || !validator.isInt(value) || value == '0') {
+                if (!value || !validator.isInt(value) || Number.parseInt(value, 10) < 5) {
                   event.target.classList.add('is-invalid')
                 } else {
                   auto.state_return_timout_sec = Number.parseInt(value, 10)
@@ -241,7 +241,7 @@ export default class SkdApAutomation {
                 }
               }
             }),
-            m('.invalid-feedback', 'Введите целое число больше 1')
+            m('.invalid-feedback', 'Введите целое число не меньше 5')
           ]) : null,
 
         this.createApList(auto)

@@ -132,6 +132,8 @@ class AccessPointsAutomationModel {
 
   /** @type {string} **/
   get uuid() { return this.data_.uuid }
+  /** @type {string} **/
+  get name() { return this.data_.name || '' }
 
   /**
    * Create new access points automation in db
