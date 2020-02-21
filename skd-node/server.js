@@ -91,6 +91,7 @@ const serial = require(path.join(__dirname, 'routes/api/serial'))
 const tt_export = require(path.join(__dirname, 'routes/api/tt_export'))
 const error_codes = require(path.join(__dirname, 'routes/api/error_codes'))
 const user_defined_notifications = require(path.join(__dirname, 'routes/api/user_defined_notifications'))
+const access_points_automations = require(path.join(__dirname, 'routes/api/access_points_automations'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -214,6 +215,7 @@ async function startServer() {
     app.use('/api/v1/osdp', AuthCheck.admin_check, osdp)
     app.use('/api/v1/serial', serial)
     app.use('/api/v1/tt_export', AuthCheck.manager_check, tt_export)
+    app.use('/api/v1/access_points_automations', AuthCheck.admin_check, access_points_automations)
 
     // SSE
     app.use('/sse', AuthCheck.user_check, (req, res) => sseEmitter.onConnection(req, res))

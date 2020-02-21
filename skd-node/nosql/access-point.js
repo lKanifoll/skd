@@ -1,5 +1,5 @@
 /**
- * Device model module
+ * Access point model module
  * @module nosql/access-point
  * @see module:nosql/access-point
  * @see AccessPointModel
@@ -10,6 +10,7 @@ const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
 const path = require('path')
+const mqtt = require('mqtt')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
@@ -18,7 +19,7 @@ const replicator  = require(path.join(__dirname, '../util/replicator'))
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = redis.createClient(config.redis_main)
 
-db.on('error', err => log.error(`Redis main db error: ${err}`))
+db.on('error', err => log.critical(`Redis main db error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
@@ -61,6 +62,35 @@ const extParams = [
   })
 }
 
+// Handle automation
+const client = mqtt.connect(config.mqtt_server)
+client.on('connect', () => {
+  client.subscribe('/' + config.serial + config.automation_topic, { qos: 2 }, err => {
+    if (err) { log.critical(`Error subscribing to automation topic: ${err.messagae}`) }
+    log.info(`Successfully subscribed to MQTT automation topic`)
+  })
+})
+
+client.on('message', (_topic, message) => {
+  try {
+    const event = JSON.parse(message)
+    if (event.type === 'ACCESS POINT') {
+      AccessPointModel.findById(event.access_point)
+        .then(point => {
+          if (!point) { return }
+          const data = { ...point.json() }
+          data.state = event.state
+          point.update(data)
+        })
+        .catch(err => {
+          log.error(`Error setting access point ${event.access_point} state on automation: ${err.message}`)
+        })
+    }
+  } catch (err) {
+    log.error(`Error handling access points automation command "${message}": ${err.message}`)
+  }
+})
+
 /**
  * Class AccessPointModel represents access point
  * @alias AccessPointModel
@@ -79,7 +109,7 @@ class AccessPointModel {
    */
 
    /**
-    * Audit event object type
+    * Access point object type
     * @type {string}
     * @readonly
     */
@@ -125,6 +155,10 @@ class AccessPointModel {
     return Util.readModel(db, `access_point:${uuid}`, AccessPointModel, 'access point')
   }
 
+  /**
+   * Get access points extended parameters description
+   * @return {object} - extended parameters description
+   */
   static getExtParamsDsc() {
     const ret = {}
     extParams.forEach(param => {
@@ -334,8 +368,9 @@ class AccessPointModel {
    * @return {AccessPointModel.AccessPointParameters}
    */
   json() {
-    delete this.data_.rev_id
-    return this.data_
+    const ret = { ...this.data_ }
+    delete ret.rev_id
+    return ret
   }
 }
 

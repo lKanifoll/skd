@@ -21,7 +21,7 @@ module.exports = function(RED) {
     const topic = '/' + config.serial + config.access_point_state_topic
     const db = redis.createClient(config.redis_main)
 
-    db.on('error', err => log.error(`Redis error: ${err}`))
+    db.on('error', err => log.critical(`Redis error: ${err}`))
     readApList(db)
       .then(uuids => {
         uuids.forEach(uuid => node.send({ payload: { type: 'ACCESS POINT STATE CHANGED', access_point_uuid: uuid } }))

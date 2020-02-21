@@ -9,7 +9,7 @@ module.exports = function(RED) {
     const config = node.context().global.skdConfig
 
     const db = redis.createClient(config.redis_private)
-    db.on('error', err => log.error(`Redis error: ${err}`))
+    db.on('error', err => log.critical(`Redis error: ${err}`))
 
     node.on('input', msg => {
       if (!msg.payload.devices) { return }

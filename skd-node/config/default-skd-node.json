@@ -65,5 +65,6 @@
   "vpn_cmd": "/vpn/commands",
   "vpn_events": "/vpn/events",
   "vpn_members_update": "/vpn/members/update",
-  "access_point_state_topic": "/access_point_update"
+  "access_point_state_topic": "/access_point_update",
+  "automation_topic": "/automation"
 }

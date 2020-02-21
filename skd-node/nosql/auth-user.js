@@ -17,7 +17,7 @@ const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.AUTH')
 const db = redis.createClient(config.redis_main)
-db.on('error', err => log.error(`Redis main db error: ${err}`))
+db.on('error', err => log.critical(`Redis main db error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {

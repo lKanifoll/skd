@@ -14,7 +14,7 @@ const fs = require('fs')
 chai.use(chaiHttp)
 
 const db = redis.createClient(config.redis_main)
-const log = intel.getLogger('TEST.CARDS')
+const log = intel.getLogger('TEST.ACCESS_POINTS')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
 const testDevice1 = {

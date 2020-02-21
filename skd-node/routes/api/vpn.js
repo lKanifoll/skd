@@ -10,7 +10,7 @@ const pinger = require(path.join(__dirname, '../../util/pinger'))
 
 const log = intel.getLogger('REST.API.VPN')
 const db = redis.createClient(config.redis_replica_queue)
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 /**
  * Get VPN members list

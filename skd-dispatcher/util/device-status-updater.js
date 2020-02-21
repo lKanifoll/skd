@@ -10,7 +10,7 @@ const UPDATE_TIMEOUT = config.device_status_update_timeout_sec*1000
 
 const log = intel.getLogger('DISPATCHER.DEVICE_STATUS')
 const db = redis.createClient(config.redis_main)
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 class DeviceStatusUpdater {
   constructor() {

@@ -16,7 +16,7 @@ chai.use(deepEqualInAnyOrder)
 
 const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('TEST.USER_NOTIFICATIONS')
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 const input1 = {
   uuid: genUuid(),
