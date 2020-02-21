@@ -16,7 +16,7 @@ const replicator = require(path.join(__dirname, '../util/replicator'))
 const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('REST.MODEL.CARD')
 
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {

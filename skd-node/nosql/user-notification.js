@@ -16,7 +16,7 @@ const RequestError = require(path.join(__dirname, '../util/request-error'))
 
 const log = intel.getLogger('REST.MODEL.USER_NOTIFICATION')
 const db = redis.createClient(config.redis_main)
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 process.on('SkdClose', () => db.quit())
 

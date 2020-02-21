@@ -16,6 +16,8 @@
   $ref: './cards-code.yaml'
 /devices:
   $ref: './devices.yaml'
+/devices/count:
+  $ref: './devices_count.yaml'
 /devices/controllers_list:
   $ref: './devices-controllers_list.yaml'
 /devices/by_controller/{controller}:
@@ -52,6 +54,10 @@
   $ref: './access_points-uuid-state.yaml'
 /access_points/{uuid}:
   $ref: './access_points-uuid.yaml'
+/access_points_automations:
+  $ref: './access_points_automations.yaml'
+/access_points_automations/{uuid}:
+  $ref: './access_points_automations-uuid.yaml'
 /access_profiles/:
   $ref: './access_profiles.yaml'
 /access_profiles/{uuid}:

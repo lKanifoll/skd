@@ -54,7 +54,7 @@ module.exports = function(RED) {
     const script = LuaLoader.getScriptSha('remove-error-status.lua')
 
     const db = redis.createClient(config.redis_config)
-    db.on('error', err => log.error(`Redis error: ${err}`))
+    db.on('error', err => log.critical(`Redis error: ${err}`))
 
     node.on('close', () => db.quit())
 

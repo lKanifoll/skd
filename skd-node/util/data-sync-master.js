@@ -17,7 +17,7 @@ const log = intel.getLogger('REST.DATA_SYNC.MASTER')
 const cmdTopic = config.data_sync_cmd
 const resTopic = config.data_sync_res
 const db = redis.createClient(config.redis_main)
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 const TIMEOUT = 180000
 const OBJECTS_IN_ONE_SEND = config.sync_objects_in_one_send || 200

@@ -7,10 +7,11 @@ import DeviceList from '../components/device/device-list'
 import SkdControllerSearch from '../components/skd/skd-controller-search'
 import SkdVpn from '../components/skd/skd-vpn'
 import SkdDirectories from '../components/skd/skd-directories'
-import SkdStaffProps from '../components/skd/skd-staff-pops'
+import SkdStaffProps from '../components/skd/skd-staff-props'
 import AccessPointList from '../components/access-point/access-point-list'
 import AuthService from '../services/auth'
 import SkdNotifications from '../components/skd/skd-notifications'
+import AccessPointsAutomation from '../components/skd/skd-ap-automations'
 
 let menus = []
 export default class SkdView {
@@ -21,6 +22,7 @@ export default class SkdView {
         { path: 'device_list', name: 'Карта устройств' },
         { path: 'notifications', name: 'Оповещения и тревоги' },
         { path: 'access_points', name: 'Точки прохода' },
+        { path: 'access_points_automations', name: 'Автоматизация' },
         { path: 'staff_properties', name: 'Поля персонала' },
         { path: 'directories', name: 'Справочники' },
         { path: 'auth_users', name: 'Профили входа' },
@@ -72,6 +74,10 @@ export default class SkdView {
       case 'notifications':
         submenu = m(SkdNotifications)
         path = 'notifications'
+        break
+      case 'access_points_automations':
+        submenu = m(AccessPointsAutomation)
+        path = 'access_points_automations'
         break
     }
 

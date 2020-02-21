@@ -89,12 +89,13 @@ router.post('/:uuid/state/:state', (req, res) => {
 
   AccessPointModel.findById(uuid)
     .then(point => {
+      if (!point) { throw new RequestError(404, `Access point ${req.params.uuid} does not exist`)}
       const data = { ...point.json() }
       data.state = req.params.state
       point.update(data)
     })
     .then(() => {
-      log.info(`Successfully set state to point ${uuid} to ${req.params.state}`)
+      log.info(`Successfully set state of point ${uuid} to ${req.params.state}`)
       res.status(200).json({ success: true, message: 'OK' })
     })
     .catch(err => {

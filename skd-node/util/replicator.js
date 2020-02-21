@@ -28,7 +28,7 @@ const retryTopic = config.replica_cmd + '/' + config.serial
 const vpnMembersTopic = '/' + config.serial + config.vpn_members_update
 const apUpdateTopic = '/' + config.serial + config.access_point_state_topic
 
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 const vpnMembers = [config.serial]
 let vpnMembersHash = ''

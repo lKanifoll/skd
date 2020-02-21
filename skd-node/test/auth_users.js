@@ -14,7 +14,7 @@ chai.use(chaiHttp)
 
 const log = intel.getLogger('TEST.AUTH_USERS')
 const db = redis.createClient(config.redis_main)
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 const testUser = {
   login: 'testUser',

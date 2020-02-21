@@ -19,7 +19,7 @@ const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.DEVICE')
 const db = redis.createClient(config.redis_config)
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
@@ -143,7 +143,15 @@ class DeviceModel {
    * @return {Promise<string[]>} - devices UUIDs list
    */
   static readAllIds() {
-    return Util.readModelList(db, 'devices_all')
+    return Util.readModelList(db, DeviceModel.LIST_KEY)
+  }
+
+  /**
+   * Get devices count
+   * @return {number}  devices count
+   */
+  static count() {
+    return Util.countModels(db, DeviceModel.LIST_KEY)
   }
 
   /**
@@ -151,7 +159,7 @@ class DeviceModel {
    * @return {Promise<DeviceModel[]>} promise with array of devices or error
    */
   static async readAll() {
-    const models = await Util.listModels(db, 'devices_all', 'device:', DeviceModel, 'device')
+    const models = await Util.listModels(db, DeviceModel.LIST_KEY, 'device:', DeviceModel, 'device')
     await Promise.all(models.map(model => model.readSubdevices()))
     return models
   }

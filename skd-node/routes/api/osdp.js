@@ -9,7 +9,7 @@ const mqtt = require('mqtt')
 
 const log = intel.getLogger('REST.API.RS_485')
 const db = redis.createClient(config.redis_private)
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 process.on('SkdClose', () => {
   db.quit()

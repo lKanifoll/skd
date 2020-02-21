@@ -24,6 +24,20 @@ router.get('/', (req, res) => {
 })
 
 /**
+ * Get devices count
+ */
+router.get('/count', (_req, res) => {
+  const log = intel.getLogger('REST.API.DEVICES.GET.COUNT')
+
+  DeviceModel.count()
+    .then(count => res.status(200).json({ count }))
+    .catch(err => {
+      log.error(`Error counting devices: ${err.message}`)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
  * Get devices on specific controller
  */
 router.get('/by_controller/:serial', (req, res) => {
