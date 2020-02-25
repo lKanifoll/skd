@@ -69,7 +69,7 @@ staff:
       type: integer
       required: false
       value_directory: new
-      display_name: новое поле
+      display_name: маркер
     uuid:
       type: string
       required: true

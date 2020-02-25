@@ -28,7 +28,7 @@ export default class DropdownInput {
     this.disabled_ = vnode.attrs.disabled || false
     this.filterDropdown_ = vnode.attrs.filter_dropdown == undefined ? true : !!vnode.attrs.filter_dropdown
     if (this.value_ && this.filterDropdown_) {
-      this.filtered_ = this.values_.filter(item => item.indexOf(this.value_) !== -1)
+      this.filtered_ = this.values_.filter(item => item.toString().indexOf(this.value_) !== -1)
     } else {
       this.filtered_ = this.values_
     }
