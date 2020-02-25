@@ -73,6 +73,7 @@ class Notifier {
     const event = {
       uuid: genUuid(),
       timestamp: Date.now(),
+      tz_offset: process.env.TZ_OFFSET || 0,
       type,
       reason,
       controller: config.serial,

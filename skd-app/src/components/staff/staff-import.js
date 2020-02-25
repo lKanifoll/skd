@@ -653,7 +653,7 @@ export default class StaffImport {
     const photo = await new Promise((resolve, reject) => {
       const reader = new FileReader()
 
-      reader.onload = event => {
+      reader.onload = () => {
         const image = new Image()
         image.onload = () => {
           const ctx = canvas.getContext('2d')
@@ -661,7 +661,7 @@ export default class StaffImport {
           resolve(new ImageModel({ uuid, image_data: canvas.toDataURL('image/jpeg', 0.7) }))
         }
         image.onerror = err => reject(new Error(`Ошибка при обработке фото ${file.name}: ${err.type}`))
-        image.src = event.target.result
+        image.src = reader.result
       }
       reader.onerror = err => reject(new Error(`Ошибка при загрузке фото ${file.name}: ${err.type}`))
 

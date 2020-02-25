@@ -163,7 +163,7 @@ class CertBuilder {
         clientKey: csrData.clientKey,
         csr: csrData.csr,
         altNames: ip ? [ip] : undefined,
-        days: 1825
+        days: 398
       }, (err, data) => {
         if (err) { reject(new Error(`Error generating certificate: ${err.message}`)) }
         else {
