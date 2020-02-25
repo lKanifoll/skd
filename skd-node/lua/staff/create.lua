@@ -31,6 +31,12 @@ tokenParams.rev_id = 0
 local cards = {}
 for i, v in ipairs(tokenParams.cards) do
   local id = 'card:'..v
+
+  local user = redis.call('hget', id, 'user_uuid')
+  if user ~= '' and user ~= false and user ~= uuid then
+    return { 'error', 'One or few of supplied cards alreay attached to another user' }
+  end
+
   table.insert(cards, id)
   tokenParams[id] = v
 end
