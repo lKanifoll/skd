@@ -48,6 +48,10 @@
   $ref: './access_points-turnstile_with_card_box.yaml'
 /access_points/turnstile_with_card_box/{uuid}:
   $ref: './access_points-turnstile_with_card_box-uuid.yaml'
+/access_points/barrier:
+  $ref: './access_points-barrier.yaml'
+/access_points/barrier/{uuid}:
+  $ref: './access_points-barrier-uuid.yaml'
 /access_points/ext_parameters:
   $ref: './access_points-ext_parameters.yaml'
 /access_points/{uuid}/state/{state}:

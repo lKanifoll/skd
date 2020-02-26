@@ -1,3 +1,15 @@
+/**
+ * Access points factory module
+ * @module models/access-point/access-points-factory
+ * @see AccessPointsFactory
+ * @see AbstractAccessPointModel
+ * @see SingleAccessPointModel
+ * @see DoubleAccessPointModel
+ * @see TurnstileAccessPointModel
+ * @see TurnstileWithCardBoxAccessPointModel
+ * @see BarrierAccessPointModel
+ */
+
 'use strict'
 import m from 'mithril'
 import Util from '../../util'
@@ -7,6 +19,7 @@ import SingleAccessPointModel from './single-access-point'
 import DoubleAccessPointModel from './double-access-point'
 import TurnstileAccessPointModel from './turnstile-access-point'
 import TurnstileWithCardBoxAccessPointModel from './turnstile-with-card-box-access-point'
+import BarrierAccessPointModel from './barrier-access-point'
 
 /**
  * Create new access point model instance depending on it's type
@@ -19,10 +32,15 @@ function createNew(point) {
     case 'double': return new DoubleAccessPointModel(point)
     case 'turnstile': return new TurnstileAccessPointModel(point)
     case 'turnstile_with_card_box': return new TurnstileWithCardBoxAccessPointModel(point)
+    case 'barrier': return new BarrierAccessPointModel(point)
     default: return new AbstractAccessPointModel(point)
   }
 }
 
+/**
+ * AccessPointsFactory implements access points factory
+ * @alias AccessPointsFactory
+ */
 class AccessPointsFactory {
   /**
    * Get all access points
@@ -72,6 +90,7 @@ class AccessPointsFactory {
       case 'double': return new DoubleAccessPointModel()
       case 'turnstile': return new TurnstileAccessPointModel()
       case 'turnstile_with_card_box': return new TurnstileWithCardBoxAccessPointModel()
+      case 'barrier': return new BarrierAccessPointModel()
       default: return new SingleAccessPointModel()
     }
   }

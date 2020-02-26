@@ -7,7 +7,8 @@ import jquery from 'jquery'
 
 const supportedDevices = ['button', 'remote_button', 'lock', 'reader', 'open_sensor', 'side_a_reader', 'side_b_reader',
                           'side_a_lock', 'side_b_lock', 'side_a_open_sensor', 'side_b_open_sensor', 'side_a_remote_button',
-                          'side_b_remote_button', 'side_b_card_box_reader', 'side_b_card_box_lock', 'side_b_card_box_sensor']
+                          'side_b_remote_button', 'side_b_card_box_reader', 'side_b_card_box_lock', 'side_b_card_box_sensor',
+                          'up_lock', 'down_lock', 'side_a_sensor', 'side_b_sensor', 'block_button']
 
 class AbstractAccessPoint {
   constructor() {
@@ -247,7 +248,7 @@ class AbstractAccessPoint {
   createTypeInput() {
     if (this.onTypeChanged_) {
       return m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Тип')),
+        m('.input-group-prepend', m('span.input-group-text', m('strong', 'Тип'))),
         m('select.custom-select', {
           value: this.point_.type,
           onchange: m.withAttr('value', value => { this.onTypeChanged_(value) })

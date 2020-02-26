@@ -43,6 +43,9 @@ class TurnstileAccessPoint extends AbstractAccessPoint {
     if (this.side_b_terra) { this.tags_.push(this.side_b_terra) }
   }
 
+  /**
+   * Update access point zones tags
+   */
   updateTags() {
     this.tags_ = []
     if (this.side_a_terra) { this.tags_.push(this.side_a_terra) }
