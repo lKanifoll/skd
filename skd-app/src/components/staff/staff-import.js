@@ -591,6 +591,7 @@ export default class StaffImport {
       profile = new AccessProfileModel()
       profile.name = name
       await profile.create()
+      this.profiles_.push(profile)
       return profile.uuid
     }
 
