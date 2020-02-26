@@ -1,7 +1,6 @@
 'use strict'
 import m from 'mithril'
 import validator from 'validator'
-// import Status from '../status'
 import ConfirmDialog from './confirm-dialog'
 import StaffFloatingImage from './staff/staff-floating-image'
 
@@ -21,10 +20,6 @@ export default class TableList {
   }
 
   onupdate(vnode) {
-  	// console.log(this.dataTitle_ != vnode.attrs.data_title)
-  	// console.log(this.dataRows_ != vnode.attrs.data_rows)
-  	// console.log(this.dataRows_)
-  	// console.log(vnode.attrs.data_title)
   	if(this.dataTitle_ != vnode.attrs.data_title || this.dataRows_ != vnode.attrs.data_rows) {
 		this.oninit(vnode)
 		m.redraw()
@@ -32,9 +27,6 @@ export default class TableList {
   }
 
   createTitleRow(row) {
-  	// console.log(row)
-  	// row.map(item => createCol(item))
-
   	return m('tr.thead-dark',{
   		}, [
   		row.map(item => m('th', {
@@ -45,20 +37,20 @@ export default class TableList {
   		)
   }
   createRow(row, idx) {
-  	return m(`tr.${row.class}`, {
-  		onclick: row.onclick_func,
+  	return m('tr', {
+      class: row.class ? row.class : '',
+  		onclick: row.onclick_func ? row.onclick_func : () => {},
       onmouseover: row.onmouseover_func ? row.onmouseover_func : () => {},
       onmouseleave: row.onmouseleave_func ? row.onmouseleave_func : () => {}
   	}, [ this.dataTitle_.map(item => {
         return m('td', {
         class: item.setClass ? item.setClass : '',
         ...item.setAttr
-        }, row[item.name] )})
+        },row[item.name] )})
       ])
   }
 
   createCol(item) {
-  	// console.log(item)
   	return m('td', item.display_name)
   }
 
