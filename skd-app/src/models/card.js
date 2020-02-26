@@ -130,6 +130,7 @@ class CardModel {
    * @param {CardModel.CardParameters} data - card parameters
    */
   constructor(data) {
+    this.checked_ = false
     this.deleted_ = false
     if (data) {
       this.code_ = data.code
@@ -171,6 +172,8 @@ class CardModel {
   }
   /** @type {boolean} */
   get deleted() { return this.deleted_ }
+  /** @type {boolean} */
+  get checked() { return this.checked_ }
   /** @type {string} */
   get expire_string() { return DateTime.fromMillis(this.expire).toFormat('до dd.MM.yyyy') }
 
@@ -198,6 +201,9 @@ class CardModel {
   }
   /** @type {string} */
   set comment(value) { this.comment_ = value }
+  
+  /** @type {boolean} */
+  set checked(value) { this.checked_ = value }
 
   /**
    * Is card data valid

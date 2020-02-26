@@ -521,7 +521,6 @@ class StaffList {
 
   createStaffTable() {
     this.setStyle4Table()
-    // console.log(this._tableProps_)
     return m('div', { onwheel: event => { this.onTableScroll(event); event.preventDefault() } }, [
 
       m(TableList, {
