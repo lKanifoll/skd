@@ -300,18 +300,13 @@ class AbstractAccessPoint {
           this.point_.remote_button = value
           this.setControllerFromDevice(value)
           // Remove collisions with button and open sensors
-          if (this.point_.button && this.point_.button === this.point_.remote_button) {
-            this.point_.button = ''
-          }
-          if (this.point_.open_sensor && this.point_.open_sensor === this.point_.remote_button) {
-            this.point_.open_sensor = ''
-          }
-          if (this.point_.side_a_open_sensor && this.point_.side_a_open_sensor === this.point_.remote_button) {
-            this.point_.side_a_open_sensor = ''
-          }
-          if (this.point_.side_b_open_sensor && this.point_.side_b_open_sensor === this.point_.remote_button) {
-            this.point_.side_b_open_sensor = ''
-          }
+          const collisions = ['button', 'open_sensor', 'side_a_open_sensor', 'side_b_open_sensor',
+                              'side_a_sensor', 'side_b_sensor', 'block_button']
+          collisions.forEach(dev => {
+            if (this.point_[dev] && this.point_[dev] === this.point_.remote_button) {
+              this.point_[dev] = ''
+            }
+          })
         }
       }, [
         m('option', { value: '', selected: this.point_.remote_button === '' }, ''),

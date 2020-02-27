@@ -3,6 +3,8 @@
 import m from 'mithril'
 import AbstractAccessPoint from './abstract-access-point'
 import DropdownInput from '../dropdown-input'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import DeviceModel from '../../models/device'
 
 export default class BarrierAccessPoint extends AbstractAccessPoint {
   constructor(vnode) {
@@ -22,8 +24,43 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
     this.side_b_building_ = split[2] || ''
   }
 
-  async cloneModel() {
+  async cloneModel(name, controller) {
+    const point = AccessPointsFactory.createNew(this.point_.type)
+    point.name = name
+    const fields = ['state', 'privilege', 'side_a_terra', 'side_b_terra', 'side_a_identification_method', 'side_b_identification_method', 'side_a_apb', 'side_b_apb']
+    fields.forEach(field => point[field] = this.point_[field])
 
+    const devs = ['side_a_reader', 'side_b_reader', 'up_lock', 'down_lock', 'side_a_sensor', 'side_b_sensor', 'remote_button', 'block_button']
+    let mainDev = ''
+    for (let dev of devs) {
+      const sub = this.point_[dev]
+      if (!sub) { continue }
+      const id = sub.split(':')[0]
+      if (mainDev && mainDev !== id) { mainDev = ''; break }
+      mainDev = id
+    }
+
+    try {
+      if (mainDev) {
+        const device = await DeviceModel.load(mainDev)
+        if (device.model_name.toLocaleLowerCase().indexOf('str1-ap') !== -1) {
+          let num = Number.parseInt(device.address.charAt(device.address.length - 1), 10)
+          if (controller === this.controller_) { ++num }
+          const addr = device.address.substr(0, device.address.length - 1) + num.toString()
+          const next = await DeviceModel.findByAddr(controller, addr)
+          if (next) {
+            for (let dev of devs) {
+              const sub = this.point_[dev]
+              if (!sub) { continue }
+              const subAddr = sub.split(':')[1]
+              if (next.hasSubdevice(subAddr)) { point[dev] = next.uuid + ':' + subAddr }
+            }
+          }
+        }
+      }
+    } catch (err) { /**/ }
+
+    this.onClone_(point)
   }
 
   createUpDownControls() {
@@ -38,7 +75,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
             const value = event.target.value
             event.target.classList.remove('is-invalid')
             this.point_.up_lock = value
-            if (this.point_.down_lock === this.point_.up_lock) { this.down_lock = '' }
+            if (this.point_.down_lock === this.point_.up_lock) { this.point_.down_lock = '' }
             this.setControllerFromDevice(value)
           }
         }, [
@@ -56,7 +93,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
       ]),
 
       m('.input-group.mb-1', [
-        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Кнопка опускания')),
+        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Реле опускания')),
         m('select.custom-select', {
           id: this.point_.uuid + '_down_lock_select',
           class: this.point_.down_lock && this.locks_.find(lock => lock.id === this.point_.down_lock) === undefined ? 'is-invalid' : '',
@@ -65,7 +102,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
             const value = event.target.value
             event.target.classList.remove('is-invalid')
             this.point_.down_lock = value
-            if (this.point_.down_lock === this.point_.up_lock) { this.up_lock = '' }
+            if (this.point_.down_lock === this.point_.up_lock) { this.point_.up_lock = '' }
             this.setControllerFromDevice(value)
           }
         }, [
@@ -90,8 +127,44 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
       this.createTextFieldsInputs(),
       m('.mt-1.mb-1', this.createRemoteButtonSelect()),
 
+      // Block button
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Кнопка блокировки')),
+        m('select.custom-select', {
+          id: this.point_.uuid + '_remote_button_select',
+          class: this.point_.block_button && this.inputs_.find(input => input.id === this.point_.block_button) === undefined ? 'is-invalid' : '',
+          value: this.point_.block_button,
+          onchange: event => {
+            const value = event.target.value
+            event.target.classList.remove('is-invalid')
+
+            this.point_.block_button = value
+            this.setControllerFromDevice(value)
+            // Remove collisions with button and open sensors
+            const collisions = ['remote_button', 'side_a_sensor', 'side_b_sensor']
+            collisions.forEach(dev => {
+              if (this.point_[dev] && this.point_[dev] === this.point_.block_button) {
+                this.point_[dev] = ''
+              }
+            })
+          }
+        }, [
+          m('option', { value: '', selected: this.point_.block_button === '' }, ''),
+          this.inputs_.map(input => {
+            if (this.controller_ && input.controller !== this.controller_) { return null }
+            return m('option', {
+              key: input.id,
+              value: input.id,
+              selected: input.id === this.point_.block_button.id
+            }, input.description)
+          })
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+      ]),
+
       // Up/Down controls
       this.createUpDownControls(),
+
       this.createControllerSelect(),
 
       m('h6.card-title.mt-3', 'Сторона А'),
@@ -159,6 +232,44 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
               value: reader.id,
               selected: this.point_.side_a_reader === reader.id
             }, reader.description)
+          })
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+      ]),
+
+      // Sensor
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Датчик автомобиля')),
+        m('select.custom-select', {
+          id: this.point_.uuid + '_open_sensor_select',
+          class: this.point_.side_a_sensor && this.inputs_.find(input => input.id === this.point_.side_a_sensor) === undefined ? 'is-invalid' : '',
+          value: this.point_.side_a_sensor,
+          onchange: event => {
+            const value = event.target.value
+            event.target.classList.remove('is-invalid')
+
+            this.point_.side_a_sensor = value
+            this.setControllerFromDevice(value)
+            // Remove collisions with button and remote button
+            if (this.point_.remote_button && value === this.point_.remote_button) {
+              this.point_.remote_button = ''
+            }
+            if (this.point_.block_button && value === this.point_.block_button) {
+              this.point_.block_button = ''
+            }
+            if (this.point_.side_b_sensor && value === this.point_.side_b_sensor) {
+              this.point_.side_b_sensor = ''
+            }
+          }
+        }, [
+          m('option', { value: '', selected: this.point_.side_a_sensor === '' }, ''),
+          this.inputs_.map(input => {
+            if (this.controller_ && input.controller !== this.controller_) { return null }
+            return m('option', {
+              key: input.id,
+              value: input.id,
+              selected: this.point_.side_a_sensor === input.id
+            }, input.description)
           })
         ]),
         m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
@@ -244,11 +355,11 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
           onchange: event => {
             const value = event.target.value
             event.target.classList.remove('is-invalid')
-
             this.point_.side_b_reader = value
             if (value && this.point_.side_b_reader === this.point_.side_a_reader) {
               this.point_.side_a_reader = ''
             }
+            this.setControllerFromDevice(value)
           }
         }, [
           m('option', { selected: this.point_.side_b_reader === '',  value: '' }, ''),
@@ -259,6 +370,44 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
               value: reader.id,
               key: reader.id,
             }, reader.description)
+          })
+        ]),
+        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+      ]),
+
+      // Sensor
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Датчик автомобиля')),
+        m('select.custom-select', {
+          id: this.point_.uuid + '_open_sensor_select',
+          class: this.point_.side_b_sensor && this.inputs_.find(input => input.id === this.point_.side_b_sensor) === undefined ? 'is-invalid' : '',
+          value: this.point_.side_b_sensor,
+          onchange: event => {
+            const value = event.target.value
+            event.target.classList.remove('is-invalid')
+
+            this.point_.side_b_sensor = value
+            this.setControllerFromDevice(value)
+            // Remove collisions with button and remote button
+            if (this.point_.remote_button && value === this.point_.remote_button) {
+              this.point_.remote_button = ''
+            }
+            if (this.point_.block_button && value === this.point_.block_button) {
+              this.point_.block_button = ''
+            }
+            if (this.point_.side_a_sensor && value === this.point_.side_a_sensor) {
+              this.point_.side_a_sensor = ''
+            }
+          }
+        }, [
+          m('option', { value: '', selected: this.point_.side_b_sensor === '' }, ''),
+          this.inputs_.map(input => {
+            if (this.controller_ && input.controller !== this.controller_) { return null }
+            return m('option', {
+              key: input.id,
+              value: input.id,
+              selected: this.point_.side_b_sensor === input.id
+            }, input.description)
           })
         ]),
         m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')

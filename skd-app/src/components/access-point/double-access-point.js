@@ -235,11 +235,11 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
           onchange: event => {
             const value = event.target.value
             event.target.classList.remove('is-invalid')
-
             this.point_.side_b_reader = value
             if (value && this.point_.side_b_reader === this.point_.side_a_reader) {
               this.point_.side_a_reader = ''
             }
+            this.setControllerFromDevice(value)
           }
         }, [
           m('option', { selected: this.point_.side_b_reader === '',  value: '' }, ''),
