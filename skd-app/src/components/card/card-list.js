@@ -175,7 +175,7 @@ class CardList {
       view: () => {
         return m(ConfirmDialog, {
           id: 'del_staff_list',
-          question: `Вы действительно хотите удалить ${count} карт?`,
+          question: `Вы действительно хотите удалить ${count} карт(ы)?`,
           on_confirm_cb: () => this.deleteSelected()
         })
       }
