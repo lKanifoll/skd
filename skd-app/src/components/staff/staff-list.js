@@ -489,12 +489,10 @@ class StaffList {
       {name: 'access_profile', display_name: 'Профиль доступа'}
     ].concat(this.tableProps_.map(prop => { return {name: prop.name, display_name: prop.display_name} }))
 
+    this._tableProps_[0].setAttr = {width: '30'}
     this._tableProps_[1].setClass = 'text-right'
-    this._tableProps_[1].setAttr = {width: '50'}
+    this._tableProps_[1].setAttr = {width: '75'}
     this._tableProps_[2].setAttr = {width: '30%'}
-    this._tableProps_[3].setAttr = {width: '20%'}
-    this._tableProps_.length > 4 ? this._tableProps_[4].setAttr = {width: '23%'} : null
-    this._tableProps_.length > 5 ? this._tableProps_[5].setAttr = {width: '23%'} : null
   }
 
   setRow4Table(employee, idx) {
@@ -508,9 +506,13 @@ class StaffList {
     obj.uuid = employee.uuid
     obj._idx = idx
     obj.full_name = m('a#staff_cell_' + employee.uuid, {href: '/employee/'+employee.uuid, oncreate: m.route.link}, employee.full_name)
-    obj.Dolzhnost = employee.getProperty('Dolzhnost')
-    obj.Otdel = employee.getProperty('Otdel')
     obj.access_profile = this.getProfileName(employee.access_profile)
+
+    this._tableProps_.forEach(prop => {
+      if (!obj[prop.name]) {
+        obj[prop.name] = employee.getProperty(prop.name)
+      }
+    })
 
     obj.class = employee.deleted ? 'table-danger' : employee.checked || this.allChecked_ ? 'table-warning' : '',
     obj.onclick_func = () => { employee.checked = !employee.checked },
