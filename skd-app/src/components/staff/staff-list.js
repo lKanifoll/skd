@@ -5,6 +5,7 @@ import AccessProfileModel from '../../models/access-profile'
 import StaffPropertiesModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import Status from '../status'
+import TableList from '../table-list'
 import ConfirmDialog from '../confirm-dialog'
 import StaffFloatingImage from './staff-floating-image'
 
@@ -42,6 +43,8 @@ class StaffList {
 
     this.imageSkipAnimation_ = false
     this.imageSkipAnimationTimer_ = null
+
+    this._tableProps_ = []
   }
 
   oncreate() {
@@ -472,58 +475,64 @@ class StaffList {
     m.redraw()
   }
 
-  createStaffTable() {
-    return m('div', { onwheel: event => { this.onTableScroll(event); event.preventDefault() } }, [
-      m('.form-inline.mb-2', [
-        m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-success', { type: 'button', onclick: () => m.route.set('/employee/add') }, m('i.fa.fa-plus'))),
-        m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-dark', { type: 'button', onclick: () => this.onExport() }, m('i.fa.fa-download'))),
-        m('.form-group', m('button.btn.btn-sm.btn-outline-danger', { type: 'button', onclick: () => this.onDeleteSelected() }, m('i.fas.fa-trash-alt')))
-      ]),
-      m('table.table.table-hover.table-sm', [
-        m('thead.thead-dark', m('tr', [
-          m('th', m('.custom-control.custom-checkbox', m('input.custom-control-input', {
-            type: 'checkbox',
-            id: 'staff_all_check',
-            checked: this.allChecked_,
-            onclick: () => { this.allChecked_ = !this.allChecked_ }
-          }), m('label.custom-control-label', { for: 'staff_all_check' }))),
-          ['#', { display_name: 'ФИО' }, { display_name: 'Профиль доступа' }].concat(this.tableProps_).map((item, idx) => {
-            if (idx === 0) { return m('th.text-right', { key: `thead_${idx}` }, item) }
-            return m('th', { key: `thead_${idx}`, scope: 'col' }, item.display_name)
-          })]
-        )),
-        m('tbody', [
-          this.staff_.map((employee, idx) => {
-            return m('tr', {
-              key: `${employee.uuid}`,
-              class: employee.deleted ? 'table-danger' : employee.checked || this.allChecked_ ? 'table-warning' : '',
-              onclick: () => { employee.checked = !employee.checked },
-              onmouseover: () => this.onEmployeeEnter(employee),
-              onmouseleave: () => this.onEmployeeLeave()
-              }, [
-              m('td.align-middle', m('.custom-control.custom-checkbox', m('input.custom-control-input', {
+  setStyle4Table() {
+    this._tableProps_ = [
+      {name: 'checkbox', display_name: m('.custom-control.custom-checkbox',
+        m('input.custom-control-input', {
+          type: 'checkbox',
+          id: 'staff_all_check',
+          checked: this.allChecked_,
+          onclick: () => { this.allChecked_ = !this.allChecked_ }
+        }), m('label.custom-control-label', { for: 'staff_all_check' }))},
+      {name: '_idx', display_name: '#'},
+      {name: 'full_name', display_name: 'ФИО'},
+      {name: 'access_profile', display_name: 'Профиль доступа'}
+    ].concat(this.tableProps_.map(prop => { return {name: prop.name, display_name: prop.display_name} }))
+
+    this._tableProps_[1].setClass = 'text-right'
+    this._tableProps_[1].setAttr = {width: '50'}
+    this._tableProps_[2].setAttr = {width: '30%'}
+    this._tableProps_[3].setAttr = {width: '20%'}
+    this._tableProps_.length > 4 ? this._tableProps_[4].setAttr = {width: '23%'} : null
+    this._tableProps_.length > 5 ? this._tableProps_[5].setAttr = {width: '23%'} : null
+  }
+
+  setRow4Table(employee, idx) {
+    let obj = {}
+    obj.checkbox = m('.custom-control.custom-checkbox', m('input.custom-control-input', {
                 type: 'checkbox',
                 id: employee.uuid + '_check',
                 checked: employee.checked || this.allChecked_,
                 onclick: () => { employee.checked = !employee.checked }
-              }), m('label.custom-control-label', { for: employee.uuid + '_check' }))),
-              m('td.align-middle.text-right', idx + this.startIdx_),
-              m('td.position-relative',
-                m('.h-100.align-middle#staff_cell_' + employee.uuid ,
-                  m(`a[href=/employee/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
-                [
-                // this.drawFloating_ && this.floatingEmployee_ === employee ? this.createFloatingImage() : ''
-                ]),
-              m('td.align-middle', this.getProfileName(employee.access_profile)),
-              this.tableProps_.map(prop => {
-                return m('td.align-middle', { key: prop.name }, employee.getProperty(prop.name))
-              })
-            ])
-          }),
-          this.loading_ ?
-            m('tr', m('td.text-center', { colspan: 9 }, m('.spinner-border.spinner-border-sm'))) : null
-        ]) // tbody
-      ]), // table
+              }), m('label.custom-control-label', { for: employee.uuid + '_check' }) )
+    obj.uuid = employee.uuid
+    obj._idx = idx
+    obj.full_name = m('a#staff_cell_' + employee.uuid, {href: '/employee/'+employee.uuid, oncreate: m.route.link}, employee.full_name)
+    obj.Dolzhnost = employee.getProperty('Dolzhnost')
+    obj.Otdel = employee.getProperty('Otdel')
+    obj.access_profile = this.getProfileName(employee.access_profile)
+
+    obj.class = employee.deleted ? 'table-danger' : employee.checked || this.allChecked_ ? 'table-warning' : '',
+    obj.onclick_func = () => { employee.checked = !employee.checked },
+    obj.onmouseover_func = () => this.onEmployeeEnter(employee),
+    obj.onmouseleave_func = () => this.onEmployeeLeave()
+    return obj
+  }
+
+  createStaffTable() {
+    this.setStyle4Table()
+    return m('div', { onwheel: event => { this.onTableScroll(event); event.preventDefault() } }, [
+
+      m(TableList, {
+        data_title: this._tableProps_,
+        data_rows: this.staff_.map((employee, idx) => {return this.setRow4Table(employee, idx + this.startIdx_) } ),
+        loading : this.loading_,
+        button_group: [
+          {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/employee/add')},
+          {class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport()},
+          {class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected()}
+        ]
+      }),
       !!this.drawFloating_ && !!this.floatingEmployee_ ? this.createFloatingImage() : ''
     ])
   }
