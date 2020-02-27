@@ -248,6 +248,10 @@ class AccessPointModel {
                      data.side_a_open_sensor, data.side_b_open_sensor, data.side_b_card_box_sensor,
                      data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button)
         break
+      case 'barrier':
+        devices.push(data.side_a_reader, data.side_b_reader, data.up_lock, data.down_lock, data.side_a_sensor,
+                     data.side_b_sensor, data.remote_button, data.block_button)
+        break
     }
 
     return devices.filter(dev => dev !== '')
