@@ -140,13 +140,13 @@ class CertBuilder {
         if (err) { reject(err) } else { resolve(res) }
       }))
 
-      if (valid && ip && info.san.ip.find(item => item === ip)) {
+      if (!valid || (ip && !info.san.ip.find(item => item === ip))) {
+        log.info(`Creating new certificate`)
+      } else {
         log.info(`Read old certificate. OK`)
         key = old.key
         cert = old.cert
         return old
-      } else {
-        log.info(`Creating new certificate`)
       }
     } catch (err) {
       log.warn(`Error reading old server certificate: ${err.message}, creating new`)
