@@ -63,6 +63,7 @@ class AccessRequestCreator {
         }
         break
       case 'double':
+      case 'barrier':
         if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {
           from = point.side_a_terra
           to = point.side_b_terra
