@@ -1,3 +1,10 @@
+/**
+ * Double access point model module
+ * @module models/access-point/double-access-point
+ * @see DoubleAccessPointModel
+ * @see AbstractAccessPointModel
+ * @see AccessPointsFactory
+ */
 'use strict'
 import AbstractAccessPointModel from './abstract-access-point'
 
@@ -11,7 +18,38 @@ function parseFloor(terra) {
   return floor
 }
 
+/**
+ * DoubleAccessPointModel implementes double sided access point model
+ * @extends AbstractAccessPointModel
+ * @alias DoubleAccessPointModel
+ */
 class DoubleAccessPointModel extends AbstractAccessPointModel {
+
+  /**
+   * @typedef DoubleAccessPointModel.DoubleParams
+   * @type {object}
+   * @property {string} uuid                - access point ID
+   * @property {string} type                - access point type (barrier)
+   * @property {string} name                - access point name
+   * @property {number} privilege           - access point privilege level
+   * @property {string} side_a_reader
+   * @property {string} side_b_reader
+   * @property {boolean} side_a_abp         - zone controll on side a
+   * @property {boolean} side_b_abp         - zone controll on side b
+   * @property {string} side_a_terra        - zone on side a
+   * @property {string} side_b_terra        - zone on side b
+   * @property {string} side_a_open_sensor
+   * @property {string} side_b_open_sensor
+   * @property {string} side_a_identification_method
+   * @property {string} side_b_identification_method
+   * @property {string} remote_button
+   * @property {string} lock
+   */
+
+  /**
+   * Create new DoubleAccessPointModel instance from raw data
+   * @param {DoubleAccessPointModel.DoubleParams} data - raw data
+   */
   constructor(data) {
     super(data)
     if (!data) {
@@ -40,6 +78,9 @@ class DoubleAccessPointModel extends AbstractAccessPointModel {
     if (this.side_b_terra) { this.tags_.push(this.side_b_terra) }
   }
 
+  /**
+   * Update access point zones tags
+   */
   updateTags() {
     this.tags_ = []
     if (this.side_a_terra) { this.tags_.push(this.side_a_terra) }

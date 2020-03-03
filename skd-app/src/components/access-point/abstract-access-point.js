@@ -7,7 +7,8 @@ import jquery from 'jquery'
 
 const supportedDevices = ['button', 'remote_button', 'lock', 'reader', 'open_sensor', 'side_a_reader', 'side_b_reader',
                           'side_a_lock', 'side_b_lock', 'side_a_open_sensor', 'side_b_open_sensor', 'side_a_remote_button',
-                          'side_b_remote_button', 'side_b_card_box_reader', 'side_b_card_box_lock', 'side_b_card_box_sensor']
+                          'side_b_remote_button', 'side_b_card_box_reader', 'side_b_card_box_lock', 'side_b_card_box_sensor',
+                          'up_lock', 'down_lock', 'side_a_sensor', 'side_b_sensor', 'block_button']
 
 class AbstractAccessPoint {
   constructor() {
@@ -247,7 +248,7 @@ class AbstractAccessPoint {
   createTypeInput() {
     if (this.onTypeChanged_) {
       return m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Тип')),
+        m('.input-group-prepend', m('span.input-group-text', m('strong', 'Тип'))),
         m('select.custom-select', {
           value: this.point_.type,
           onchange: m.withAttr('value', value => { this.onTypeChanged_(value) })
@@ -299,18 +300,13 @@ class AbstractAccessPoint {
           this.point_.remote_button = value
           this.setControllerFromDevice(value)
           // Remove collisions with button and open sensors
-          if (this.point_.button && this.point_.button === this.point_.remote_button) {
-            this.point_.button = ''
-          }
-          if (this.point_.open_sensor && this.point_.open_sensor === this.point_.remote_button) {
-            this.point_.open_sensor = ''
-          }
-          if (this.point_.side_a_open_sensor && this.point_.side_a_open_sensor === this.point_.remote_button) {
-            this.point_.side_a_open_sensor = ''
-          }
-          if (this.point_.side_b_open_sensor && this.point_.side_b_open_sensor === this.point_.remote_button) {
-            this.point_.side_b_open_sensor = ''
-          }
+          const collisions = ['button', 'open_sensor', 'side_a_open_sensor', 'side_b_open_sensor',
+                              'side_a_sensor', 'side_b_sensor', 'block_button']
+          collisions.forEach(dev => {
+            if (this.point_[dev] && this.point_[dev] === this.point_.remote_button) {
+              this.point_[dev] = ''
+            }
+          })
         }
       }, [
         m('option', { value: '', selected: this.point_.remote_button === '' }, ''),

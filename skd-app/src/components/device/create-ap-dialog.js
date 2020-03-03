@@ -2,11 +2,11 @@ import m from 'mithril'
 import jquery from 'jquery'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import ApExtParams from '../../models/access-point/access-points-ext-params'
-import AbstractAccessPoint from '../access-point/abstract-access-point'
 import SingleAccessPoint from '../access-point/single-access-point'
 import DoubleAccessPoint from '../access-point/double-access-point'
 import TurnstileAccessPoint from '../access-point/turnstile-access-point'
 import TurnstileWithCardBoxAccessPoint from '../access-point/turnstile-with-card-box-access-point'
+import BarrierAccessPoint from '../access-point/barrier-access-point'
 
 function getViewClass(point) {
   switch (point.type) {
@@ -14,7 +14,8 @@ function getViewClass(point) {
     case 'double': return DoubleAccessPoint
     case 'turnstile': return TurnstileAccessPoint
     case 'turnstile_with_card_box': return TurnstileWithCardBoxAccessPoint
-    default: return AbstractAccessPoint
+    case 'barrier': return BarrierAccessPoint
+    default: return SingleAccessPoint
   }
 }
 
@@ -91,14 +92,24 @@ export default class CreateApDialog {
     this.point_.side_b_open_sensor = this.findSubdevice(this.inputs_, '/input/5')
   }
 
+  setupBarrier() {
+    this.point_.side_a_reader = this.findSubdevice(this.readers_, '/reader/0')
+    this.point_.side_b_reader = this.findSubdevice(this.readers_, '/reader/1')
+    this.point_.up_lock = this.findSubdevice(this.locks_, '/output/0')
+    this.point_.down_lock = this.findSubdevice(this.locks_, '/output/1')
+    this.point_.side_a_sensor = this.findSubdevice(this.inputs_, '/input/2')
+    this.point_.side_b_sensor = this.findSubdevice(this.inputs_, '/input/5')
+  }
+
   onTypeChanged(type) {
     this.point_ = AccessPointsFactory.createNew(type)
 
     switch (type) {
       case 'single': this.setupSingle(); break
-      case 'double': this.setupDouble(); break;
+      case 'double': this.setupDouble(); break
       case 'turnstile':
       case 'turnstile_with_card_box': this.setupTurnstile(); break
+      case 'barrier': this.setupBarrier(); break
     }
   }
 

@@ -16,7 +16,7 @@ export default class DateTimePicker {
   }
 
   onupdate(vnode) {
-    if (!this.dt_.equals(vnode.attrs.date_time)) {
+    if (vnode.attrs.date_time && !this.dt_.equals(vnode.attrs.date_time)) {
       this.dt_ = vnode.attrs.date_time
     }
   }
@@ -42,7 +42,6 @@ export default class DateTimePicker {
           timestamp: cursor.toMillis(),
           style: 'cursor: pointer',
           key: `${cursor.toMillis()}`,
-          scope: 'row',
           class: (cursor.month === this.dt_.month ? 'font-weight-bold' : '') +
                  (cursor.weekday === 6 || cursor.weekday === 7 ? ' text-danger' : '') +
                  (cursor.day === this.dt_.day && cursor.month === this.dt_.month && cursor.year === this.dt_.year ? ' bg-dark rounded-circle text-white' : '') +

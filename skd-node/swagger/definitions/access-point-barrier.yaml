@@ -1,0 +1,111 @@
+type: object
+required:
+  - uuid
+  - type
+  - name
+  - privilege
+  - state
+  - side_a_reader
+  - side_b_reader
+  - side_a_terra
+  - side_b_terra
+  - side_a_apb
+  - side_b_apb
+  - up_lock
+  - down_lock
+  - side_a_sensor
+  - side_b_sensor
+  - remote_button
+  - block_button
+properties:
+  uuid:
+    type: string
+    minLength: 36
+    maxLength: 36
+  type:
+    type: string
+    enum: [barrier]
+  name:
+    type: string
+    minLength: 1
+  privilege:
+    type: integer
+    minimum: 0
+  state:
+    type: string
+    enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED, GUARDED]
+  side_a_reader:
+    $ref: '#/subdevice'
+  side_b_reader:
+    $ref: '#/subdevice'
+  side_a_terra:
+    type: string
+  side_b_terra:
+    type: string
+  side_a_apb:
+    type: boolean
+  side_b_apb:
+    type: boolean
+  up_lock:
+    $ref: '#/subdevice'
+  down_lock:
+    $ref: '#/subdevice'
+  side_a_sensor:
+    $ref: '#/subdevice'
+  side_b_sensor:
+    $ref: '#/subdevice'
+  remote_button:
+    $ref: '#/subdevice'
+  block_button:
+    $ref: '#/subdevice'
+  side_a_identification_method:
+    type: string
+    enum: [card, card_and_pin, card_or_pin]
+  side_b_identification_method:
+    type: string
+    enum: [card, card_and_pin, card_or_pin]
+  close_timeout:
+    type: integer
+    minimum: 3
+    maximum: 30
+    description: Access point locks close timeout in seconds
+  remote_close_timeout:
+    type: integer
+    minimum: 3
+    maximum: 30
+    description: Access point locks close timeout after been opened programmatically in seconds
+  unclosed_sound_indication_timeout:
+    type: integer
+    minimum: 3
+    maximum: 1800
+    description: Timout for sound indication of unclosed door
+  pass_throug_min_time:
+    type: integer
+    minimum: 3
+    maximum: 30
+    description: Access point locks close timeout after been opened programmatically in seconds
+  extended_open_sensor:
+    type: boolean
+    description: Indicates if open sensor with state control is used
+  reader_activation_sound:
+    type: boolean
+    description: Reader activation sound on or off
+  reader_activation_light:
+    type: boolean
+    description: Reader activation light on or off
+  minimal_privilage_to_skip_apb:
+    type: integer
+    description: Minimum card prevelege level to cancel APB check
+  out_of_schedule_access_terra:
+    type: string
+    description: Territory to which out of schedule access allowed
+  host_mode:
+    type: boolean
+    description: Turn on/off host mode
+  pin_code:
+    type: string
+    description: Access point pin code
+
+subdevice:
+  type: string
+  description: "Subdevice description in form: \\\x3cdevice UUID\\\x3e:\\\x3csubdevice address\\\x3e"
