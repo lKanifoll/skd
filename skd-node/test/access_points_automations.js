@@ -31,6 +31,7 @@ const update = {
   access_points_state: 'NORMAL',
   sensor: genUuid() + ':' + '/input/2',
   sensor_type: 'NO',
+  sensor_line_control: true,
   return_to_initial_state: false
 }
 

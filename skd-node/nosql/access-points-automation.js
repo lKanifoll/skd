@@ -128,6 +128,17 @@ class AccessPointsAutomationModel {
     if (typeof this.data_.return_to_initial_state === 'string') {
       this.data_.return_to_initial_state = this.data_.return_to_initial_state == '1'
     }
+
+    if (this.data_.sensor_line_control !== undefined) {
+      this.data_.sensor_line_control = !!this.data_.sensor_line_control
+    }
+
+    if (this.data_.state_return_timout_sec && typeof this.data_.state_return_timout_sec !== 'number') {
+      this.data_.state_return_timout_sec = Number.parseInt(this.data_.state_return_timout_sec, 10)
+      if (Number.isNaN(this.data_.state_return_timout_sec) || this.data_.state_return_timout_sec < 5) {
+        delete this.data_.state_return_timout_sec
+      }
+    }
   }
 
   /** @type {string} **/

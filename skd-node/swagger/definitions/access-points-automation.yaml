@@ -25,6 +25,9 @@ properties:
   sensor_type:
     type: string
     enum: [NC, NO]
+  sensor_line_control:
+    type: boolean
+    description: Check sensor to work properly
   access_points_state:
     type: string
     enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED, GUARDED]
