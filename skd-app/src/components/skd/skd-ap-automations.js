@@ -183,6 +183,18 @@ export default class SkdApAutomation {
           ])
         ]),
 
+        // Sensor line control
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Контроль линии')),
+          m('select.custom-select', {
+            value: auto.sensor_line_control,
+            onchange: m.withAttr('value', value => auto.sensor_line_control = (value === 'true'))
+          }, [
+            m('option', { value: 'true', selected: auto.sensor_line_control }, 'Включен'),
+            m('option', { value: 'false', selected: !auto.sensor_line_control }, 'Выключен')
+          ])
+        ]),
+
         // Acess point state
         m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Сменить режим работы на')),

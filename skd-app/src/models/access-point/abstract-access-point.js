@@ -128,6 +128,18 @@ class AbstractAccessPointModel {
   get state() { return this.data_.state }
 
   /** @type {string} */
+  get table_class() {
+    switch (this.data_.state) {
+      case 'BLOCKED':
+      case 'BLOCKED_SIDE_A':
+      case 'BLOCKED_SIDE_B': return 'table-danger'
+      case 'GUARDED': return 'table-warning'
+      case 'UNBLOCKED': return 'table-success'
+      default: return ''
+    }
+  }
+
+  /** @type {string} */
   set name(value)  { this.data_.name = value }
 
   /** @type {nubmer} */

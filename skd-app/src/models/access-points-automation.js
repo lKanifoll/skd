@@ -77,6 +77,8 @@ class AccessPointsAutomationModel {
   get return_to_initial_state() { return this.data_.return_to_initial_state }
   /** @type {number} */
   get state_return_timout_sec() { return this.data_.state_return_timout_sec }
+  /** @type {boolean} */
+  get sensor_line_control() { return this.data_.sensor_line_control }
 
   /** @type {string} */
   set uuid(value) { this.data_.uuid = value }
@@ -97,6 +99,8 @@ class AccessPointsAutomationModel {
   }
   /** @type {number} */
   set state_return_timout_sec(value) { this.data_.state_return_timout_sec = value }
+  /** @type {boolean} */
+  set sensor_line_control(value) { this.data_.sensor_line_control = !!value }
 
   /**
    * Save access points automation on server

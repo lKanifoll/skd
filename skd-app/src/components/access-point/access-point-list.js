@@ -257,7 +257,7 @@ export default class AccessPointList {
         m('tbody', { style: 'cursor: pointer' }, [
           this.filteredPoints_.map((point, idx) => {
             if (this.selectedPoint_ === point.uuid) {
-              return m('tr', { key: point.uuid }, [
+              return m('tr', { key: point.uuid, class: point.table_class }, [
                 m(`td#selected_card_${point.uuid}`, {
                   colspan: 9,
                   oncreate: () => { document.getElementById(`selected_card_${point.uuid}`).scrollIntoView({ behavior: 'smooth', block: 'start' }) }
@@ -287,7 +287,8 @@ export default class AccessPointList {
               onclick: event => {
                 this.selectedPoint_ = point.uuid
                 event.stopPropagation()
-              }
+              },
+              class: point.table_class
             }, [
               m('th', idx + 1),
               m('td', point.name),
@@ -407,8 +408,8 @@ export default class AccessPointList {
       m('#ap_list_status_container'),
       m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.shadow', [
         this.tableView_ ?
-          m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-table')):
-          m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-bars')),
+          m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) }, title: 'Перейти в режим просмотра карточек' }, m('i.fa.fa-table')):
+          m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) }, title: 'Перейти в табличный режим' }, m('i.fa.fa-bars')),
 
         // Filters
         m('.form-inline', [

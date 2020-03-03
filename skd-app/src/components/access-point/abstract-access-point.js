@@ -391,13 +391,14 @@ class AbstractAccessPoint {
 
   createControlButtons() {
     if (this.onCreated_) {
-      return m('button.btn.btn-outline-success', { type: 'submit', onmousedown: event => event.stopPropagation() }, m('i.fa.fa-plus'))
+      return m('button.btn.btn-outline-success', { type: 'submit', onmousedown: event => event.stopPropagation(), title: 'Создать' }, m('i.fa.fa-plus'))
     } else {
       return [
-        m('button.btn.btn-outline-primary.mr-1', { type: 'button', onmousedown: event => event.stopPropagation(), onclick: this.onClone.bind(this) }, m('i.far.fa-clone')),
-        m('button.btn.btn-outline-dark.mr-1', { type: 'submit', id: 'ap_save_btn_' + this.point_.uuid, onmousedown: event => event.stopPropagation() }, m('i.far.fa-save')),
+        m('button.btn.btn-outline-primary.mr-1', { type: 'button', onmousedown: event => event.stopPropagation(), onclick: this.onClone.bind(this), title: 'Создать новую точку прохода на основе этой' }, m('i.far.fa-clone')),
+        m('button.btn.btn-outline-dark.mr-1', { type: 'submit', id: 'ap_save_btn_' + this.point_.uuid, onmousedown: event => event.stopPropagation(), title: 'Сохранить изменения' }, m('i.far.fa-save')),
         m('button.btn.btn-outline-danger', {
           type: 'button',
+          title: 'Удалить',
           'data-toggle': 'modal',
           'data-target': `#delete_${this.point_.uuid}`,
           onclick: () => {

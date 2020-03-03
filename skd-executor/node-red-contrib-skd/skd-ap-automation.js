@@ -203,7 +203,23 @@ module.exports = function(RED) {
       try {
         const autos = await getAutomations(db, event.device.uuid, event.subdev_addr)
         for (let auto of autos) {
+          if (auto.sensor_line_control == '1' && event.data.error_status) {
+            log.warning(`Automation trigger device has error status: ${event.data.error_status}, skipping signal`)
+            continue
+          }
+
           if ((auto.sensor_type === 'NC' && !event.data.state) || (auto.sensor_type === 'NO' && event.data.state)) {
+            const triggered = await new Promise((resolve, reject) => {
+              db.exists('access_points_automation_initial:' + auto.uuid, (err, res) => {
+                if (err) { reject(new Error(`Error checking saved state in db for ${auto.uuid}: ${err}`)) }
+                else { resolve(!!res) }
+              })
+            })
+            if (triggered) {
+              log.warning(`Automation ${auto.uuid} (${auto.name}) double triggering detected`)
+              continue
+            }
+
             //  Send notification
             node.send({
               payload: {

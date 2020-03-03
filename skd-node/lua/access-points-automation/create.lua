@@ -30,6 +30,14 @@ if params.return_to_initial_state ~= nil then
   end
 end
 
+if params.sensor_line_control ~= nil then
+  if params.sensor_line_control == true then
+    params.sensor_line_control = '1'
+  else
+    params.sensor_line_control = nil
+  end
+end
+
 local args = {}
 for k, v in pairs(params) do
   table.insert(args, k)
