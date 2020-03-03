@@ -32,7 +32,7 @@ client.on('message', (_topic, message) => {
     const event = JSON.parse(message)
     if (event.type === 'STATUS') {
       if (status !== event.status && event.status === 'STOPPED' && !info.error_status) {
-        Notifier.notify(Notifier.INFO, 'Прошивка контроллера успешно обновлена', Notifier.SERVICE, 'REST API сервис')
+        Notifier.notify(Notifier.INFO, 'ПО контроллера успешно обновлено', Notifier.SERVICE, 'REST API сервис')
       }
 
       status = event.status
@@ -80,7 +80,7 @@ router.post('/', (req, res) => {
     res.status(409).json({ success: false, message: 'Firmware update already started' })
     return
   } else {
-    Notifier.notify(Notifier.INFO, 'Начато обновления прошивки контроллера', Notifier.SERVICE, 'REST API сервис')
+    Notifier.notify(Notifier.INFO, 'Запуск обновления ПО контроллера', Notifier.SERVICE, 'REST API сервис')
     status = 'STARTED'
     info.progress = 0; info.stage = 0; delete info.error_status
     downloadingFile = true
