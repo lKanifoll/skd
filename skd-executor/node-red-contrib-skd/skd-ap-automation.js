@@ -203,8 +203,8 @@ module.exports = function(RED) {
       try {
         const autos = await getAutomations(db, event.device.uuid, event.subdev_addr)
         for (let auto of autos) {
-          if (auto.sensor_line_control == '1' && event.data.error_status) {
-            log.warning(`Automation trigger device has error status: ${event.data.error_status}, skipping signal`)
+          if (auto.sensor_line_control == '1' && event.data.error) {
+            log.warning(`Automation trigger device has error status: ${event.data.error}, skipping signal`)
             continue
           }
 
