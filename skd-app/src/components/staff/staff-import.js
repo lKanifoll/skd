@@ -17,6 +17,7 @@ const WIDTH = 320
 const HEIGHT = 240
 
 let PREV_IMPORT_IMAGE = ''
+let PREV_FILE_DATA = ''
 
 function drawImageProp(ctx, image) {
   ctx.fillStyle = '#FFFFFF'
@@ -660,12 +661,14 @@ export default class StaffImport {
         const image = new Image()
         image.onload = () => {
           let raw = ''
-          do {
-            const ctx = canvas.getContext('2d')
-            drawImageProp(ctx, image)
-            raw = canvas.toDataURL('image/jpeg', 0.7)
-          } while(raw === PREV_IMPORT_IMAGE)
+          const ctx = canvas.getContext('2d')
+          drawImageProp(ctx, image)
+          raw = canvas.toDataURL('image/jpeg', 0.7)
+          if (raw === PREV_IMPORT_IMAGE) {
+            alert(`Image duplicate for ${uuid}, ${file.name}, Old file eq new file: ${PREV_FILE_DATA === reader.result}`)
+          }
           PREV_IMPORT_IMAGE = raw.slice(0)
+          PREV_FILE_DATA = reader.result
           resolve(new ImageModel({ uuid, image_data: raw }))
         }
         image.onerror = err => reject(new Error(`Ошибка при обработке фото ${file.name}: ${err.type}`))
