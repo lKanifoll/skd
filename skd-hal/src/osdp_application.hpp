@@ -42,7 +42,7 @@ public:
   virtual ~Base() = default;
 
 protected:
-  Mqtt::Client Mqtt{GetUuid(), true};
+  Mqtt::Client Mqtt{"AppBase" + GetUuid(), true};
   std::string EventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
   std::string DeviceSearchEventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/device_search/events";

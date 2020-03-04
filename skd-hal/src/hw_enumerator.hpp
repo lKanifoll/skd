@@ -271,7 +271,7 @@ private:
   DeviceEnumerator& operator=(const DeviceEnumerator&) = delete;
 
 private:
-  Mqtt::Client Mqtt{Osdp::GetUuid(), true};
+  Mqtt::Client Mqtt{"DevEnum:" + Osdp::GetUuid(), true};
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
 };
 
@@ -519,7 +519,7 @@ private:
 
   bool InitListFlag = false;
 
-  Mqtt::Client Mqtt{Osdp::GetUuid(), true};
+  Mqtt::Client Mqtt{"DevSearchEnum:" + Osdp::GetUuid(), true};
 
   std::string EventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/device_search/events";
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/device_search/commands";
