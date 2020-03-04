@@ -16,6 +16,8 @@ import validator from 'validator'
 const WIDTH = 320
 const HEIGHT = 240
 
+let PREV_IMPORT_IMAGE = ''
+
 function drawImageProp(ctx, image) {
   ctx.fillStyle = '#FFFFFF'
   ctx.fillRect(0, 0, WIDTH, HEIGHT)
@@ -657,9 +659,14 @@ export default class StaffImport {
       reader.onload = () => {
         const image = new Image()
         image.onload = () => {
-          const ctx = canvas.getContext('2d')
-          drawImageProp(ctx, image)
-          resolve(new ImageModel({ uuid, image_data: canvas.toDataURL('image/jpeg', 0.7) }))
+          let raw = ''
+          do {
+            const ctx = canvas.getContext('2d')
+            drawImageProp(ctx, image)
+            raw = canvas.toDataURL('image/jpeg', 0.7)
+          } while(raw === PREV_IMPORT_IMAGE)
+          PREV_IMPORT_IMAGE = raw.slice(0)
+          resolve(new ImageModel({ uuid, image_data: raw }))
         }
         image.onerror = err => reject(new Error(`Ошибка при обработке фото ${file.name}: ${err.type}`))
         image.src = reader.result

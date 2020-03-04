@@ -529,9 +529,9 @@ class CardList {
           data_rows: this.cards_.map((card, idx) => {return this.setRow4Table(card, idx)}),
           loading : this.loading_,
           button_group: [
-            {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/cards/add')},
-            {class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport()},
-            {class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected()}
+            {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/cards/add'), title: 'Добавить'},
+            {class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'},
+            {class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить'}
           ]
         })
       ]),
