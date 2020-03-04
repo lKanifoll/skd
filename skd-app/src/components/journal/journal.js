@@ -16,6 +16,7 @@ import AuthService from '../../services/auth'
 import listener from '../../services/sse-listener'
 import jquery from 'jquery'
 import { DateTime } from 'luxon'
+import DateTimeInput from './date-time-input'
 
 const headers = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
 const row = ['date_time_string', 'type', 'href', 'author_link']
@@ -533,60 +534,14 @@ export default class Journal {
                   // Date from
                   m('.input-group', { style: this.autoUpdate_ ? 'display: none' : 'width: auto' }, [
                     m('.input-group-prepend', m('span.input-group-text', 'с')),
-                    m('.dropdown#from_date.flex-grow-1', [
-                      m('input.form-control', {
-                        type: 'text',
-                        disabled: this.buttonsDisabled_ || this.searchDisabled_,
-                        value: this.from_.toFormat('DDD t'),
-                        oninput: event => event.stopPropagation(),
-                        'data-toggle': 'dropdown',
-                        'aria-expanded': false,
-                        readonly: true,
-                        style: { width: '100%' }
-                      }),
-                      m('.dropdown-menu.py-0', {
-                        type: 'button',
-                        onclick: event => event.stopPropagation(),
-                      }, m(DateTimePicker, {
-                        date_time: this.from_,
-                        on_selected_cb: dt => {
-                          this.from_ = dt
-                          sessionStorage.setItem('journal_from', this.from_.toMillis())
-                          this.clearSearch()
-                        }
-                      }))
-                    ])
+                    m(DateTimeInput, { date_time: this.from_, on_change: dt => this.from_ = dt })
                   ]),
                 ]),
                 m('.col-md-6.col-xl-3.mb-2', [
                   // Date to
                   m('.input-group', { style: this.autoUpdate_ ? 'display: none' : 'width: auto' }, [
                     m('.input-group-prepend', m('span.input-group-text', 'по')),
-                    m('.dropdown#to_date.flex-grow-1', [
-                      m('input.form-control', {
-                        type: 'text',
-                        disabled: this.buttonsDisabled_ || this.searchDisabled_,
-                        value: this.to_.toFormat('DDD t'),
-                        oninput: event => { event.stopPropagation() },
-                        'data-toggle': 'dropdown',
-                        'aria-expanded': false,
-                        readonly: true,
-                        style: { width: '100%' }
-                      }),
-                      m('.dropdown-menu.py-0', {
-                        type: 'button',
-                        onclick: event => event.stopPropagation()
-                      }, [
-                        m(DateTimePicker, {
-                          date_time: this.to_,
-                          on_selected_cb: dt => {
-                            this.to_ = dt
-                            sessionStorage.setItem('journal_to', this.to_.toMillis())
-                            this.clearSearch()
-                          }
-                        })
-                      ])
-                    ])
+                    m(DateTimeInput, { date_time: this.to_, on_change: dt => this.to_ = dt })
                   ]),
                 ]),
 
@@ -622,7 +577,8 @@ export default class Journal {
             // Control buttons
             m('.col-sm-auto', { style: this.autoUpdate_ ? 'display: none' : '' }, [
               m('button#subfilter_btn.btn.btn-outline-secondary.mr-3', {
-                'type': 'button',
+                type: 'button',
+                title: 'Фильтры результатов поиска',
                 'data-toggle': 'collapse',
                 'data-target': '#subFilterRow',
                 'aria-expanded': 'false',
@@ -632,6 +588,7 @@ export default class Journal {
               }, this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down')),
               m('button#search_btn.btn.btn-outline-success', {
                 type: 'submit',
+                title: 'Начать поиск',
                 disabled: this.buttonsDisabled_ || this.searchDisabled_,
               }, m('i.fa.fa-search'))
             ]),

@@ -8,33 +8,41 @@ export default class DateTimePicker {
   constructor(vnode) {
     this.dt_ = vnode.attrs.date_time || DateTime.local()
     this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
+    this.rows_ = []
   }
 
   oncreate(vnode) {
     this.dt_ = vnode.attrs.date_time || DateTime.local()
     this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
+    this.onNewDate()
   }
 
   onupdate(vnode) {
-    if (vnode.attrs.date_time && !this.dt_.equals(vnode.attrs.date_time)) {
+    const update = vnode.attrs.date_time
+    if (update && (this.dt_.month !== update.month || this.dt_.year !== update.year || this.dt_.day !== update.day )) {
       this.dt_ = vnode.attrs.date_time
+      this.onNewDate()
+      m.redraw()
     }
   }
 
   set date_time(dt) {
     this.dt_ = dt
+    this.onNewDate()
   }
 
   onToday() {
     const now = DateTime.local()
     this.dt_ = this.dt_.set({ year: now.year, month: now.month, day: now.day })
     this.onSelected_(this.dt_)
+    this.onNewDate()
   }
 
-  view() {
-    let cursor = DateTime.local(this.dt_.year, this.dt_.month).startOf('week')
+  onNewDate() {
+    this.rows_ = []
+
+    let cursor = this.dt_.startOf('month').startOf('week')
     const stop = this.dt_.endOf('month').endOf('week')
-    const rows = []
     while (cursor <= stop) {
       const week = []
       for (let i = 1; i <= 7; ++i) {
@@ -49,13 +57,16 @@ export default class DateTimePicker {
           onclick: event => {
             this.dt_ = DateTime.fromMillis(parseInt(event.target.getAttribute('timestamp'), 10))
             this.onSelected_(this.dt_)
+            this.onNewDate()
           }
         }, cursor.day))
         cursor = cursor.plus({ days: 1 })
       }
-      rows.push(week)
+      this.rows_.push(week)
     }
+  }
 
+  view() {
     return m('date_picker', [
       m('.card.border-0.rounded-0', {
         onwheel: event => {
@@ -67,23 +78,26 @@ export default class DateTimePicker {
           event.preventDefault()
           event.stopPropagation()
           this.onSelected_(this.dt_)
+          this.onNewDate()
         }
       }, [
         m('.card-header.rounded-0.border-0.text-center.bg-dark.text-white.d-flex.justify-content-between.align-items-center', [
           m('button.btn.btn-dark', { type: 'button', onclick: () => {
             this.dt_ = this.dt_.minus({ months: 1 })
             this.onSelected_(this.dt_)
+            this.onNewDate()
           } }, m('i.fa.fa-caret-left')),
           m('h5', this.dt_.toLocaleString({ month: 'long' }), ` ${this.dt_.year}`),
           m('button.btn.btn-dark', { type: 'button', onclick: () => {
             this.dt_ = this.dt_.plus({ months: 1 })
             this.onSelected_(this.dt_)
+            this.onNewDate()
           } }, m('i.fa.fa-caret-right')),
         ]),
         m('.card-body', [
           m('table.table.table-borderless', [
             m('thead', m('tr', days.map(day => m('th', day)))),
-            m('tbody', rows.map(row => m('tr', row)))
+            m('tbody', this.rows_.map((row, idx) => m('tr', { key: idx }, row)))
           ])
         ]) // card-body
       ]), // card
