@@ -7,7 +7,6 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import AuthUserModel from '../../models/auth-user'
 import StaffModel from '../../models/staff'
 import VpnMember from '../../models/vpn-members'
-import DateTimePicker from '.././date-time/date-time-picker'
 import DropdownInput from '../dropdown-input'
 import DropdownInputSearch from '../dropdown-input-search'
 import EventCard from '.././event-card'
@@ -476,7 +475,7 @@ export default class Journal {
               onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
             }, [
               m('td.text-center', m('strong', this.searchCount_ - idx)),
-              row.map((col, idx) => m('td', {class: idx===0 ? 'text-nowrap' : null}, event[col]))
+              row.map((col, idx) => m('td', { class: idx <= 1 ? 'text-nowrap' : null }, event[col]))
             ])
           }
         }), // map
@@ -534,14 +533,20 @@ export default class Journal {
                   // Date from
                   m('.input-group', { style: this.autoUpdate_ ? 'display: none' : 'width: auto' }, [
                     m('.input-group-prepend', m('span.input-group-text', 'с')),
-                    m(DateTimeInput, { date_time: this.from_, on_change: dt => this.from_ = dt })
+                    m(DateTimeInput, { date_time: this.from_, on_change: dt => {
+                      this.from_ = dt
+                      sessionStorage.setItem('journal_from', this.from_.toMillis())
+                    } })
                   ]),
                 ]),
                 m('.col-md-6.col-xl-3.mb-2', [
                   // Date to
                   m('.input-group', { style: this.autoUpdate_ ? 'display: none' : 'width: auto' }, [
                     m('.input-group-prepend', m('span.input-group-text', 'по')),
-                    m(DateTimeInput, { date_time: this.to_, on_change: dt => this.to_ = dt })
+                    m(DateTimeInput, { date_time: this.to_, on_change: dt => {
+                      this.to_ = dt
+                      sessionStorage.setItem('journal_to', this.to_.toMillis())
+                    } })
                   ]),
                 ]),
 

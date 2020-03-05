@@ -8,7 +8,7 @@
 import m from 'mithril'
 import Util from '../util'
 import AuthService from '../services/auth'
-import { DateTime } from 'luxon'
+import { DateTime, FixedOffsetZone } from 'luxon'
 
 const CACHE_APPEND_SIZE_LIMIT = 1000
 const DEFAULT_PAGE_SIZE = 100
@@ -95,10 +95,11 @@ class EventModel {
         .catch(err => reject(err))
     })
   }
+
   /**
-  *
-  *
-  */
+   * Load events reasons list with descriptions
+   * @return {Promise<object[]>} reasons with descriptions
+   */
   static loadTypeList() {
     if (this.type_list.length) { return Promise.resolve(this.type_list) }
 
@@ -114,7 +115,7 @@ class EventModel {
           resolve(this.type_list);
         })
         .catch(err => reject(err))
-    });
+    })
   }
 
   /**
@@ -143,9 +144,15 @@ class EventModel {
     this.data_ = data
     this.dateTime_ = new Date(parseInt(this.data_.timestamp, 10))
     this.dateTimeString_ = this.dateTime_.toLocaleString()
+
     const dt = DateTime.fromMillis(this.dateTime_.getTime())
     this.dateString_ = dt.toFormat('dd.MM.yyyy')
     this.timeString_ = dt.toFormat('HH:mm:ss')
+    if (this.data_.tz_offset !== undefined && this.data_.tz_offset !== dt.offset) {
+      this.dateString_ += ` (локальная: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('dd.MM.yyyy')})`
+      this.timeString_ += ` (локальное: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('HH:mm:ss')})`
+    }
+
     this.humanType_ = this.data_.type || ''
     this.rowClass_ = ''
     this.textClass_ = ''

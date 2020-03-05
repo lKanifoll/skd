@@ -133,7 +133,7 @@ class AbstractAccessPointModel {
       case 'BLOCKED':
       case 'BLOCKED_SIDE_A':
       case 'BLOCKED_SIDE_B': return 'table-danger'
-      case 'GUARDED': return 'table-warning'
+      case 'GUARDED': return 'table-primary'
       case 'UNBLOCKED': return 'table-success'
       default: return ''
     }

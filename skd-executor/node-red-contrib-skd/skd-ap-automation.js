@@ -188,6 +188,7 @@ module.exports = function(RED) {
     const db = redis.createClient(config.redis_main)
     const client = mqtt.connect(config.mqtt_server)
     const autoTopic = '/' + config.serial + config.automation_topic
+    const mergeSha = node.context().global.LuaLoader.getScriptSha('merge-automation-states.lua')
 
     db.on('error', err => log.critical(`Redis error: ${err}`))
 
@@ -210,14 +211,14 @@ module.exports = function(RED) {
 
           if ((auto.sensor_type === 'NC' && !event.data.state) || (auto.sensor_type === 'NO' && event.data.state)) {
             const triggered = await new Promise((resolve, reject) => {
-              db.exists('access_points_automation_initial:' + auto.uuid, (err, res) => {
-                if (err) { reject(new Error(`Error checking saved state in db for ${auto.uuid}: ${err}`)) }
+              db.evalsha(mergeSha, 1, auto.uuid, (err, res) => {
+                if (err) { reject(new Error(`Error checking/merging saved state in db for ${auto.uuid}: ${err}`)) }
                 else { resolve(!!res) }
               })
             })
+
             if (triggered) {
               log.warning(`Automation ${auto.uuid} (${auto.name}) double triggering detected`)
-              continue
             }
 
             //  Send notification

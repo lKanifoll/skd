@@ -530,9 +530,9 @@ class StaffList {
         data_rows: this.staff_.map((employee, idx) => {return this.setRow4Table(employee, idx + this.startIdx_) } ),
         loading : this.loading_,
         button_group: [
-          {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/employee/add')},
-          {class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport()},
-          {class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected()}
+          {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/employee/add'), title: 'Добавить'},
+          {class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'},
+          {class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить'}
         ]
       }),
       !!this.drawFloating_ && !!this.floatingEmployee_ ? this.createFloatingImage() : ''
