@@ -1,20 +1,27 @@
 const redis = require('redis')
 const validator = require('validator')
 
-const extParams = {
-  'close_timeout': 5,
-  'remote_close_timeout': 5,
-  'unclosed_sound_indication_timeout': 0,
-  'pass_throug_min_time': 3,
-  'extended_open_sensor': false,
-  'reader_activation_sound': true,
-  'reader_activation_light': true,
-  'minimal_privilage_to_cancel_apb': 100,
-  'out_of_schedule_access_terra': '',
-  'host_mode': false,
-  'pin_code': '',
-  'open_sensor_nc': true
-}
+// const extParams = {
+//   'close_timeout': 5,
+//   'remote_close_timeout': 5,
+//   'unclosed_sound_indication_timeout': 0,
+//   'pass_throug_min_time': 3,
+//   'extended_open_sensor': false,
+//   'reader_activation_sound': true,
+//   'reader_activation_light': true,
+//   'minimal_privilage_to_cancel_apb': 100,
+//   'out_of_schedule_access_terra': '',
+//   'host_mode': false,
+//   'pin_code': '',
+//   'open_sensor_nc': true
+// }
+
+const extParams = [
+  { name: 'close_timeout', default: 5, type: 'integer' },
+  { name: 'remote_close_timeout', default: 5, type: 'integer' },
+  { name: 'pin_code', default: '', type: 'string' },
+  { name: 'open_sensor_nc', default: true, type: 'boolean' }
+]
 
 class AccessPointReader {
   constructor(config, log) {
@@ -103,9 +110,13 @@ class AccessPointReader {
     await this.readSubdevicesData(point, subdevices)
 
     // Set extended parameters
-    Object.entries(extParams).forEach(([key, value]) => {
-      if (!(key in point)) { point[key] = value }
-    })
+    for (let param of extParams) {
+      if (!(param.name in point)) { point[param.name] = param.default; continue }
+      switch (param.type) {
+        case 'integer': point[param.name] = Number.parseInt(point[param.name], 10); break
+        case 'boolean': point[param.name] = point[param.name] === '1'; break
+      }
+    }
 
     return point
   }
