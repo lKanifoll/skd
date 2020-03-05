@@ -664,9 +664,6 @@ export default class StaffImport {
           const ctx = canvas.getContext('2d')
           drawImageProp(ctx, image)
           raw = canvas.toDataURL('image/jpeg', 0.7)
-          if (raw === PREV_IMPORT_IMAGE) {
-            alert(`Image duplicate for ${uuid}, ${file.name}, Old file eq new file: ${PREV_FILE_DATA === reader.result}`)
-          }
           PREV_IMPORT_IMAGE = raw.slice(0)
           PREV_FILE_DATA = reader.result
           resolve(new ImageModel({ uuid, image_data: raw }))
