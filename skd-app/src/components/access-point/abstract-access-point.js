@@ -8,7 +8,7 @@ import jquery from 'jquery'
 const supportedDevices = ['button', 'remote_button', 'lock', 'reader', 'open_sensor', 'side_a_reader', 'side_b_reader',
                           'side_a_lock', 'side_b_lock', 'side_a_open_sensor', 'side_b_open_sensor', 'side_a_remote_button',
                           'side_b_remote_button', 'side_b_card_box_reader', 'side_b_card_box_lock', 'side_b_card_box_sensor',
-                          'up_lock', 'down_lock', 'side_a_sensor', 'side_b_sensor', 'block_button']
+                          'up_lock', 'down_lock', 'side_a_sensor', 'side_b_sensor']
 
 class AbstractAccessPoint {
   constructor() {
@@ -301,7 +301,7 @@ class AbstractAccessPoint {
           this.setControllerFromDevice(value)
           // Remove collisions with button and open sensors
           const collisions = ['button', 'open_sensor', 'side_a_open_sensor', 'side_b_open_sensor',
-                              'side_a_sensor', 'side_b_sensor', 'block_button']
+                              'side_a_sensor', 'side_b_sensor']
           collisions.forEach(dev => {
             if (this.point_[dev] && this.point_[dev] === this.point_.remote_button) {
               this.point_[dev] = ''

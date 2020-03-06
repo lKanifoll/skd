@@ -82,8 +82,7 @@ local function getDevicesList()
       redis.call('hget', key, 'down_lock'),
       redis.call('hget', key, 'side_a_sensor'),
       redis.call('hget', key, 'side_b_sensor'),
-      redis.call('hget', key, 'remote_button'),
-      redis.call('hget', key, 'block_button')
+      redis.call('hget', key, 'remote_button')
     }
   end
 

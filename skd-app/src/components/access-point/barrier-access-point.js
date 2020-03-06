@@ -30,7 +30,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
     const fields = ['state', 'privilege', 'side_a_terra', 'side_b_terra', 'side_a_identification_method', 'side_b_identification_method', 'side_a_apb', 'side_b_apb']
     fields.forEach(field => point[field] = this.point_[field])
 
-    const devs = ['side_a_reader', 'side_b_reader', 'up_lock', 'down_lock', 'side_a_sensor', 'side_b_sensor', 'remote_button', 'block_button']
+    const devs = ['side_a_reader', 'side_b_reader', 'up_lock', 'down_lock', 'side_a_sensor', 'side_b_sensor', 'remote_button']
     let mainDev = ''
     for (let dev of devs) {
       const sub = this.point_[dev]
@@ -127,41 +127,6 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
       this.createTextFieldsInputs(),
       m('.mt-1.mb-1', this.createRemoteButtonSelect()),
 
-      // Block button
-      m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Кнопка блокировки')),
-        m('select.custom-select', {
-          id: this.point_.uuid + '_remote_button_select',
-          class: this.point_.block_button && this.inputs_.find(input => input.id === this.point_.block_button) === undefined ? 'is-invalid' : '',
-          value: this.point_.block_button,
-          onchange: event => {
-            const value = event.target.value
-            event.target.classList.remove('is-invalid')
-
-            this.point_.block_button = value
-            this.setControllerFromDevice(value)
-            // Remove collisions with button and open sensors
-            const collisions = ['remote_button', 'side_a_sensor', 'side_b_sensor']
-            collisions.forEach(dev => {
-              if (this.point_[dev] && this.point_[dev] === this.point_.block_button) {
-                this.point_[dev] = ''
-              }
-            })
-          }
-        }, [
-          m('option', { value: '', selected: this.point_.block_button === '' }, ''),
-          this.inputs_.map(input => {
-            if (this.controller_ && input.controller !== this.controller_) { return null }
-            return m('option', {
-              key: input.id,
-              value: input.id,
-              selected: input.id === this.point_.block_button.id
-            }, input.description)
-          })
-        ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
-      ]),
-
       // Up/Down controls
       this.createUpDownControls(),
 
@@ -253,9 +218,6 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
             // Remove collisions with button and remote button
             if (this.point_.remote_button && value === this.point_.remote_button) {
               this.point_.remote_button = ''
-            }
-            if (this.point_.block_button && value === this.point_.block_button) {
-              this.point_.block_button = ''
             }
             if (this.point_.side_b_sensor && value === this.point_.side_b_sensor) {
               this.point_.side_b_sensor = ''
@@ -391,9 +353,6 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
             // Remove collisions with button and remote button
             if (this.point_.remote_button && value === this.point_.remote_button) {
               this.point_.remote_button = ''
-            }
-            if (this.point_.block_button && value === this.point_.block_button) {
-              this.point_.block_button = ''
             }
             if (this.point_.side_a_sensor && value === this.point_.side_a_sensor) {
               this.point_.side_a_sensor = ''

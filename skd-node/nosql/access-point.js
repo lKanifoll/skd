@@ -39,7 +39,10 @@ const EXT_PARAMS = [
   // { name: 'out_of_schedule_access_terra', type: 'string', default_value: '', description: 'Территория на которую разрешён проход вне расписания' },
   // { name: 'host_mode', type: 'boolean', default_value: false, description: 'Режим хозяина' },
   { name: 'pin_code', type: 'string', default_value: '', description: 'Пин код точки прохода' },
-  { name: 'open_sensor_nc', type: 'boolean', default_value: true, description: 'Датчика прохода/положения двери нормально замкнутый' }
+  { name: 'open_sensor_nc', type: 'boolean', default_value: true, description: 'Датчика прохода/проезда/положения двери нормально замкнутый' },
+  { name: 'barrier_up_lock_impulse', type: 'boolean', default_value: false, description: 'Импульсное реле подъёма шлагбаума' },
+  { name: 'lock_impulse_time_ms', type: 'integer', default_value: 1000, description: 'Длительность импульса на реле шлагбаума, мс.' },
+  { name: 'barrier_has_auto_close', type: 'boolean', default_value: false, description: 'Шлагбаум закрывается самостоятельно' }
 ]
 
 {
@@ -250,7 +253,7 @@ class AccessPointModel {
         break
       case 'barrier':
         devices.push(data.side_a_reader, data.side_b_reader, data.up_lock, data.down_lock, data.side_a_sensor,
-                     data.side_b_sensor, data.remote_button, data.block_button)
+                     data.side_b_sensor, data.remote_button)
         break
     }
 
