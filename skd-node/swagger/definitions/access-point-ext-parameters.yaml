@@ -12,6 +12,8 @@ required:
   - host_mode
   - pin_code
   - open_sensor_nc
+  - barrier_up_lock_impulse
+  - barrier_down_lock_impulse
 properties:
   close_timeout:
     type: integer
@@ -61,6 +63,13 @@ properties:
     type: array
     items:
       $ref: '#/parameter'
+  barrier_up_lock_impulse:
+    type: boolean
+    description: Barrier up relay is impulse
+  lock_impulse_time_ms:
+    type: integer
+    min: 0
+    description: Lock impulse length in milliseconds
 
 parameter:
   type: object

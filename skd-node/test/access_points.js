@@ -321,7 +321,6 @@ const testBarrierPoint = {
   side_a_sensor: `${testDevice3.uuid}:${testDevice3.subdevices[6].address}`,
   side_b_sensor: `${testDevice3.uuid}:${testDevice3.subdevices[7].address}`,
   remote_button: `${testDevice3.uuid}:${testDevice3.subdevices[4].address}`,
-  block_button: `${testDevice3.uuid}:${testDevice3.subdevices[5].address}`,
   side_a_identification_method: 'card_or_pin',
   side_b_identification_method: 'card'
 }
@@ -343,7 +342,6 @@ const updateBarrierPoint = {
   side_a_sensor: `${testDevice3.uuid}:${testDevice3.subdevices[6].address}`,
   side_b_sensor: `${testDevice3.uuid}:${testDevice3.subdevices[7].address}`,
   remote_button: '',
-  block_button: '',
   side_a_identification_method: 'card',
   side_b_identification_method: 'card'
 }

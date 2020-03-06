@@ -1,28 +1,16 @@
 const redis = require('redis')
 const validator = require('validator')
 
-// const EXT_PARAMS = {
-//   'close_timeout': 5,
-//   'remote_close_timeout': 5,
-//   'unclosed_sound_indication_timeout': 0,
-//   'pass_throug_min_time': 3,
-//   'extended_open_sensor': false,
-//   'reader_activation_sound': true,
-//   'reader_activation_light': true,
-//   'minimal_privilage_to_cancel_apb': 100,
-//   'out_of_schedule_access_terra': '',
-//   'host_mode': false,
-//   'pin_code': '',
-//   'open_sensor_nc': true
-// }
-
 const EXT_PARAMS = [
   { name: 'close_timeout', default: 5, type: 'integer' },
   { name: 'remote_close_timeout', default: 5, type: 'integer' },
   { name: 'pin_code', default: '', type: 'string' },
   { name: 'open_sensor_nc', default: true, type: 'boolean' },
   { name: 'reader_activation_sound', default: true, type: 'boolean' },
-  { name: 'reader_activation_light', default: true, type: 'boolean' }
+  { name: 'reader_activation_light', default: true, type: 'boolean' },
+  { name: 'barrier_up_lock_impulse', default: true, type: 'boolean' },
+  { name: 'lock_impulse_time_ms', default: 1000, type: 'integer' },
+  { name: 'barrier_has_auto_close', default: false, type: 'boolean' }
 ]
 
 class AccessPointReader {
@@ -104,7 +92,7 @@ class AccessPointReader {
                                        'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
                                        'side_b_remote_button']; break
       case 'barrier': subdevices = ['side_a_reader', 'side_b_reader', 'up_lock', 'down_lock', 'side_a_sensor',
-                                    'side_b_sensor', 'remote_button', 'block_button']
+                                    'side_b_sensor', 'remote_button']
         break
       default: this.log_.warn(`Unexpected access point type: ${point.type}!`)
     }
@@ -192,8 +180,8 @@ module.exports = function(RED) {
         }
 
         if (point) {
-          msg.delay = event.type !== 'REMOTE BUTTON PRESSED' ? point.close_timeout : point.remote_close_timeout
-          if (typeof msg.delay !== 'number' || Number.isNaN(msg.delay)) { msg.delay = 5 }
+          point.close_timeout = event.type !== 'REMOTE BUTTON PRESSED' ? point.close_timeout : point.remote_close_timeout
+          if (typeof point.close_timeout !== 'number' || Number.isNaN(point.close_timeout)) { point.close_timeout = 5 }
           event.access_point = point
 
           // Create default context if none present

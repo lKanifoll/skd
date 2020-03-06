@@ -16,7 +16,6 @@ required:
   - side_a_sensor
   - side_b_sensor
   - remote_button
-  - block_button
 properties:
   uuid:
     type: string
@@ -55,8 +54,6 @@ properties:
   side_b_sensor:
     $ref: '#/subdevice'
   remote_button:
-    $ref: '#/subdevice'
-  block_button:
     $ref: '#/subdevice'
   side_a_identification_method:
     type: string
@@ -105,6 +102,13 @@ properties:
   pin_code:
     type: string
     description: Access point pin code
+  barrier_up_lock_impulse:
+    type: boolean
+    description: Barrier up relay is impulse
+  lock_impulse_time_ms:
+    type: integer
+    min: 0
+    description: Lock impulse length in milliseconds
 
 subdevice:
   type: string

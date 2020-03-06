@@ -39,12 +39,11 @@ class BarrierAccessPointModel extends AbstractAccessPointModel {
    * @property {boolean} side_b_abp    - zone controll on side b
    * @property {string} side_a_terra   - zone on side a
    * @property {string} side_b_terra   - zone on side b
-   * @property {string} side_a_sensor
-   * @property {string} side_b_sensor
-   * @property {string} up_lock
-   * @property {string} down_lock
+   * @property {string} side_a_sensor  - car sensor from side a
+   * @property {string} side_b_sensor  - car sensor from side b
+   * @property {string} up_lock        - relay to open barrier
+   * @property {string} down_lock      - relay to close barrier
    * @property {string} remote_button
-   * @property {string} block_button
    * @property {string} side_a_identification_method
    * @property {string} side_b_identification_method
    */
@@ -70,7 +69,6 @@ class BarrierAccessPointModel extends AbstractAccessPointModel {
       this.data_.side_a_sensor = ''
       this.data_.side_b_sensor = ''
       this.data_.remote_button = ''
-      this.data_.block_button = ''
     }
 
     this.data_.side_a_identification_method = this.data_.side_a_identification_method || 'card'
@@ -116,8 +114,6 @@ class BarrierAccessPointModel extends AbstractAccessPointModel {
   /** @type {string} */
   get remote_button() { return this.data_.remote_button }
   /** @type {string} */
-  get block_button() { return this.data_.block_button }
-  /** @type {string} */
   get up_lock() { return this.data_.up_lock }
   /** @type {string} */
   get down_lock() { return this.data_.down_lock }
@@ -158,8 +154,6 @@ class BarrierAccessPointModel extends AbstractAccessPointModel {
   set side_b_identification_method(value) { this.data_.side_b_identification_method = value }
   /** @type {string} */
   set remote_button(value) { this.data_.remote_button = value }
-  /** @type {string} */
-  set block_button(value) { this.data_.block_button = value }
   /** @type {string} */
   set up_lock(value) { this.data_.up_lock = value }
   /** @type {string} */
