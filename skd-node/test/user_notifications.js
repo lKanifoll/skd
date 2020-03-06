@@ -36,7 +36,8 @@ const testNotification = {
   notification_type: 'ALERT',
   error_code: 4001,
   state_description: 'Пожар',
-  signal_input_devices: [input1.uuid + ':' + input1.address]
+  signal_input_devices: [input1.uuid + ':' + input1.address],
+  guarded_access_point: genUuid()
 }
 
 const updateNotification = {

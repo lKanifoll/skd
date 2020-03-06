@@ -71,6 +71,7 @@ for k, v in pairs(params) do
 end
 
 if params.error_code == nil then redis.call('hdel', key, 'error_code') end
+redis.call('del', key)
 redis.call('hmset', key, unpack(args))
 redis.call('del', key..':subdevices')
 if #subdevices ~= 0 then redis.call('rpush', key..':subdevices', unpack(subdevices)) end
