@@ -35,6 +35,15 @@ function readNotification(db, uuid) {
   })
 }
 
+function readAccessPointState(db, uuid) {
+  return new Promise((resolve, reject) => {
+    db.hget(`access_point:${uuid}`, 'state', (err, res) => {
+      if (err) { return reject(new Error(`Error reading access point ${uuid} state: ${err}`)) }
+      resolve(res)
+    })
+  })
+}
+
 module.exports = function(RED) {
   function userNotification(nodeConfig) {
     RED.nodes.createNode(this, nodeConfig)
@@ -59,6 +68,12 @@ module.exports = function(RED) {
         // Create notification
         if (event.subdevice.state != state) {
           const notification = await readNotification(db, event.subdevice.notification)
+          if (notification.guarded_access_point) {
+            const apState = await readAccessPointState(db, notification.guarded_access_point)
+            if (apState !== 'GUARDED') {
+              return
+            }
+          }
           const newMsg = {}
           if ((state != 0 && notification.sensor_type === 'NO') || (state == 0 && notification.sensor_type === 'NC')) {
             newMsg.payload = {

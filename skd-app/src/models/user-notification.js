@@ -41,6 +41,7 @@ class UserNotificationModel {
    * @property {string} state_description                                 - state description on sensor triggered
    * @property {string[]} signal_input_devices                            - array of connected input subdevices in format: <device_uuid>:<subdevice_address>
    * @property {number} [error_code]                                      - notification error code
+   * @property {string} [guarded_access_point]                            - guarded access point as notifcation condition
    * @see DeviceModel
    * @see SubdeviceModel
    */
@@ -97,6 +98,7 @@ class UserNotificationModel {
     }
 
     this.subdevices_ = []
+    this.conditional_ = !!this.data_.guarded_access_point
 
     this.generateTextClass()
   }
@@ -117,6 +119,10 @@ class UserNotificationModel {
   get text_class() { return this.textClass_ }
   /** @type {string} */
   get description() { return `Норма <-> ${this.state_description} (код ${this.error_code})` }
+  /** @type {string} */
+  get access_point() { return this.data_.guarded_access_point }
+  /** @type {boolean} */
+  get conditional() { return this.conditional_ }
 
 
   /** @type {string} */
@@ -130,6 +136,26 @@ class UserNotificationModel {
   set state_description(value) { this.data_.state_description = value }
   /** @type {number} */
   set error_code(value) { this.data_.error_code = value; if (!value) { delete this.data_.error_code } }
+  /** @type {string} */
+  set access_point(value) {
+    if (!value) {
+      delete this.data_.guarded_access_point
+      this.conditional_ = false
+    } else {
+      this.data_.guarded_access_point = value
+      this.conditional_ = true
+    }
+  }
+  /** @type {boolean} */
+  set conditional(value) {
+    if (!value) {
+      delete this.data_.guarded_access_point
+      this.conditional_ = false
+    } else {
+      this.data_.guarded_access_point = ''
+      this.conditional_ = true
+    }
+  }
 
   /**
    * Generate array of signal subdevices populated with SubdeviceModel instances

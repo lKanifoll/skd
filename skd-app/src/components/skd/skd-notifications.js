@@ -3,6 +3,7 @@ import m from 'mithril'
 import Status from '../status'
 import UserNotificationModel from '../../models/user-notification'
 import DeviceModel from '../../models/device'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import validator from 'validator'
 import jquery from 'jquery'
 
@@ -13,10 +14,13 @@ export default class SkdNotifications {
     this.controllers_ = []
     this.status_ = new Status()
     this.newNotification_ = new UserNotificationModel()
+    this.points_ = []
+    this.loading_ = false
   }
 
   oncreate() {
     m.mount(document.getElementById('skd_notifications_status'), this.status_)
+    this.loading_ = true
     UserNotificationModel.loadAll()
       .then(notifications => {
         this.notifications_ = notifications
@@ -34,8 +38,16 @@ export default class SkdNotifications {
         this.mCtlDevices_.forEach((value, key) => { this.controllers_.push(key); value.sort() })
         this.controllers_.sort()
         this.notifications_.forEach(notification => notification.setupDevices(devices))
+        return AccessPointsFactory.loadAll()
       })
-      .catch(err => this.onError(err, 'Ошибка при загрузке данных'))
+      .then(points => {
+        this.points_ = points
+        this.loading_ = false
+      })
+      .catch(err => {
+        this.onError(err, 'Ошибка при загрузке данных')
+        this.loading_ = false
+      })
   }
 
   onremove() {
@@ -213,6 +225,30 @@ export default class SkdNotifications {
             m('option', { value: 'NO', selected: notification.sensor_type === 'NO' }, 'Нормально разомкнутый')
           ])
         ]),
+
+        // Access point to check
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Дополнительное условие сработки')),
+          m('select.custom-select', {
+            value: notification.conditional,
+            onchange: m.withAttr('value', value => notification.conditional = value === 'true')
+          }, [
+            m('option', { value: 'false', selected: !notification.conditional }, 'Нет'),
+            m('option', { value: 'true', selected: notification.conditional }, 'Точка прохода на охране')
+          ])
+        ]),
+
+        notification.conditional ?
+          m('.input-group.mb-1', [
+            m('.input-group-prepend', m('span.input-group-text', 'Точка прохода на охране')),
+            m('select.custom-select', {
+              value: notification.access_point,
+              onchange: m.withAttr('value', value => notification.access_point = value)
+            }, [
+              m('option', { value: '', selected: notification.access_point }, ''),
+              this.points_.map(point => m('option', { key: point.uuid, value: point.uuid, selected: notification.access_point === point.uuid }, point.name))
+            ])
+          ]) : null,
 
         // Notification type
         m('.input-group.mb-1', [

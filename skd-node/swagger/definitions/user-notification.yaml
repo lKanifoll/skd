@@ -22,6 +22,10 @@ properties:
     type: string
     minLength: 1
     description: State description on sensor triggered
+  guarded_access_point:
+    type: string
+    maxLength: 36
+    description: Generate alarm only if specified access point (UUID) guarded
   error_code:
     type: number
     minimum: 4001
