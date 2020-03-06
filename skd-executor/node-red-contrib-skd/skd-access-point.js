@@ -1,7 +1,7 @@
 const redis = require('redis')
 const validator = require('validator')
 
-// const extParams = {
+// const EXT_PARAMS = {
 //   'close_timeout': 5,
 //   'remote_close_timeout': 5,
 //   'unclosed_sound_indication_timeout': 0,
@@ -16,11 +16,13 @@ const validator = require('validator')
 //   'open_sensor_nc': true
 // }
 
-const extParams = [
+const EXT_PARAMS = [
   { name: 'close_timeout', default: 5, type: 'integer' },
   { name: 'remote_close_timeout', default: 5, type: 'integer' },
   { name: 'pin_code', default: '', type: 'string' },
-  { name: 'open_sensor_nc', default: true, type: 'boolean' }
+  { name: 'open_sensor_nc', default: true, type: 'boolean' },
+  { name: 'reader_activation_sound', default: true, type: 'boolean' },
+  { name: 'reader_activation_light', default: true, type: 'boolean' }
 ]
 
 class AccessPointReader {
@@ -110,7 +112,7 @@ class AccessPointReader {
     await this.readSubdevicesData(point, subdevices)
 
     // Set extended parameters
-    for (let param of extParams) {
+    for (let param of EXT_PARAMS) {
       if (!(param.name in point)) { point[param.name] = param.default; continue }
       switch (param.type) {
         case 'integer': point[param.name] = Number.parseInt(point[param.name], 10); break
@@ -171,26 +173,28 @@ module.exports = function(RED) {
     const apReader = new AccessPointReader(config, log)
 
     node.on('input', async msg => {
+      const event = msg.payload
       try {
-        const uuid = msg.payload.access_point_uuid
-        const name = msg.payload.access_request ? msg.payload.access_request.access_point_name : ''
+        const uuid = event.access_point_uuid
+        const name = event.access_request ? event.access_request.access_point_name : ''
         if (uuid) { log.debug(`Reading access point ${uuid} ${name} data`) }
-        else { log.debug(`Reading access point by device: ${msg.payload.device_addr}/${msg.payload.subdev_addr}`) }
+        else { log.debug(`Reading access point by device: ${event.device_addr}/${event.subdev_addr}`) }
 
         let point = null
-        if (msg.payload.access_point_uuid) {
-          point = await apReader.readById(msg.payload.access_point_uuid)
+        if (event.access_point_uuid) {
+          point = await apReader.readById(event.access_point_uuid)
         } else {
-          const devUuid = await apReader.findDeviceByAddr(config.serial, msg.payload.device_addr)
+          const devUuid = await apReader.findDeviceByAddr(config.serial, event.device_addr)
           if (devUuid) {
-            msg.payload.device_uuid = devUuid
-            point = await apReader.readByDevice(devUuid, msg.payload.subdev_addr)
+            event.device_uuid = devUuid
+            point = await apReader.readByDevice(devUuid, event.subdev_addr)
           }
         }
 
         if (point) {
-          msg.delay = parseInt(point.close_timeout, 10)*1000 || extParams.close_timeout*1000
-          msg.payload.access_point = point
+          msg.delay = event.type !== 'REMOTE BUTTON PRESSED' ? point.close_timeout : point.remote_close_timeout
+          if (typeof msg.delay !== 'number' || Number.isNaN(msg.delay)) { msg.delay = 5 }
+          event.access_point = point
 
           // Create default context if none present
           const ctxId = 'ap_ctx_' + point.uuid
@@ -208,7 +212,7 @@ module.exports = function(RED) {
           node.send(msg)
         }
       } catch (err) {
-        const message = `Error reading access point ${msg.payload.access_point_uuid}: ${err.message}`
+        const message = `Error reading access point ${event.access_point_uuid}: ${err.message}`
         log.error(message)
         node.error(message)
       }
