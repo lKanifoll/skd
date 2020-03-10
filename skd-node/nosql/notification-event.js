@@ -30,7 +30,11 @@ class NotificationEventModel extends EventModel {
       // SERVICE
       { code: 3001, source_type: 'SERVICE', description: 'Ошибка обновления прошивки контроллера' },
       { code: 3002, source_type: 'SERVICE', description: 'Ошибка обновления прошивки OSDP устройства' },
-      { code: 3003, source_type: 'SERVICE', description: 'Сработала автоматизация точек прохода' }
+      { code: 3003, source_type: 'SERVICE', description: 'Сработала автоматизация точек прохода' },
+      { code: 3004, source_type: 'SERVICE', description: 'Аварийное выключение при потере питания' }
+
+      // SECURITY VIOLATION
+      // { code: 5001,  }
     ]
   }
 
