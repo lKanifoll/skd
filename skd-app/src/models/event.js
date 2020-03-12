@@ -148,7 +148,7 @@ class EventModel {
     const dt = DateTime.fromMillis(this.dateTime_.getTime())
     this.dateString_ = dt.toFormat('dd.MM.yyyy')
     this.timeString_ = dt.toFormat('HH:mm:ss')
-    if (this.data_.tz_offset !== undefined && this.data_.tz_offset !== dt.offset) {
+    if (this.data_.tz_offset !== undefined && this.data_.tz_offset != dt.offset) {
       this.dateString_ += ` (локальная: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('dd.MM.yyyy')})`
       this.timeString_ += ` (локальное: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('HH:mm:ss')})`
     }

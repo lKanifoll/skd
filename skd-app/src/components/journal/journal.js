@@ -53,7 +53,6 @@ export default class Journal {
     this.staff_ = []
 
     this.showSubFilter_ = false
-    // this.filter = ''
     this.autoFilter = []
     this.eventFilter = []
     this.accessPointFilter = []
@@ -329,7 +328,6 @@ export default class Journal {
   }
 
   async searchForEvents() {
-
     this.searchDisabled_ = true
 
     const element = document.getElementById('search_btn')

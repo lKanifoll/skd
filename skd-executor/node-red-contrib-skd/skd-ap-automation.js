@@ -233,7 +233,7 @@ module.exports = function(RED) {
             })
 
             if (auto.return_to_initial_state) {
-              await saveInitialState(db, auto)
+              if (!triggered) { await saveInitialState(db, auto) }
               if (auto.state_return_timout_sec) {
                 // Write timestamp
                 await new Promise(resolve => {

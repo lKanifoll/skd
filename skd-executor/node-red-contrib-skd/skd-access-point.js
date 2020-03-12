@@ -184,18 +184,6 @@ module.exports = function(RED) {
           if (typeof point.close_timeout !== 'number' || Number.isNaN(point.close_timeout)) { point.close_timeout = 5 }
           event.access_point = point
 
-          // Create default context if none present
-          const ctxId = 'ap_ctx_' + point.uuid
-          if (!node.context().flow.get(ctxId)) {
-            node.context().flow.set(ctxId, {
-              pin: '',
-              pin_timeout: 0,
-              pin_card: '',
-              ap_pin: '',
-              ap_pin_timeout: 0
-            })
-          }
-
           log.debug(`Successfully read access point ${point.uuid} "${point.name}"`)
           node.send(msg)
         }
