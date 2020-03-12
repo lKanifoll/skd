@@ -497,7 +497,7 @@ class CardList {
               disabled: this.page_ === 1,
               onclick: event => { event.preventDefault(); this.onPrevPage() }
             }, m('i.fa.fa-angle-left'))),
-            pages.map(page => {
+            pages.map((page, idx) => {
               let cls = ''
               if (page === this.page_ ||
                 (this.pageOffset_ < 0 && page === this.page_ - 1 && !this.loading_) ||
@@ -505,7 +505,7 @@ class CardList {
                   cls = 'active'
               }
               if (this.searchMode_ && !this.pages_[page]) { cls += ' disabled' }
-              return m('li.page-item', { class: cls }, m('a.page-link', {
+              return m('li.page-item', { class: cls, key: idx }, m('a.page-link', {
                 href: '#',
                 onclick: event => { event.preventDefault(); this.onPageSelected(page) }
               }, page))

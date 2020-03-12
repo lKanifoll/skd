@@ -45,6 +45,7 @@ class StaffList {
     this.imageSkipAnimationTimer_ = null
 
     this._tableProps_ = []
+    this.navPages_ = []
   }
 
   oncreate() {
@@ -122,6 +123,31 @@ class StaffList {
       this.pages_[page] = []
       m.redraw()
     }
+
+    this.updatePages()
+  }
+
+  updatePages() {
+    this.navPages_ = []
+    if (this.pagesCount_ <= MAX_PAGES) {
+      for (let i = 0; i < this.pagesCount_; ++i) {
+        this.navPages_.push(i + 1)
+      }
+    } else {
+      if (this.page_ <= (MAX_PAGES-1)/2) {
+        for (let i = 0; i < MAX_PAGES; ++i) {
+          this.navPages_.push(i + 1)
+        }
+      } else if (this.page_ >= this.pagesCount_ - (MAX_PAGES-1)/2) {
+        for (let i = 0; i < MAX_PAGES; ++i) {
+          this.navPages_.push(i + this.pagesCount_ - MAX_PAGES + 1)
+        }
+      } else {
+        for (let i = 0; i < MAX_PAGES; ++i) {
+          this.navPages_.push(i + this.page_ - (MAX_PAGES-1)/2)
+        }
+      }
+    }
   }
 
   onFirstPage() {
@@ -151,7 +177,6 @@ class StaffList {
 
     this.page_ = page
     await this.loadStaff(page)
-    if (this.page_ !== page) { await this.loadStaff(this.page_) }
     this.staff_ = this.pages_[this.page_].slice(0)
     this.prev_ = []
     this.next_ = []
@@ -170,6 +195,7 @@ class StaffList {
       sessionStorage.setItem('staff_list_page', this.page_.toString())
     }
 
+    this.updatePages()
     m.redraw()
   }
 
@@ -217,6 +243,7 @@ class StaffList {
     }
 
     this.loading_ = false
+    this.updatePages()
     m.redraw()
 
     if (this.needSearch_) { this.needSearch_ = false; this.onStartSearch() }
@@ -605,27 +632,6 @@ class StaffList {
   }
 
   view() {
-    const pages = []
-    if (this.pagesCount_ <= MAX_PAGES) {
-      for (let i = 0; i < this.pagesCount_; ++i) {
-        pages.push(i + 1)
-      }
-    } else {
-      if (this.page_ <= (MAX_PAGES-1)/2) {
-        for (let i = 0; i < MAX_PAGES; ++i) {
-          pages.push(i + 1)
-        }
-      } else if (this.page_ >= this.pagesCount_ - (MAX_PAGES-1)/2) {
-        for (let i = 0; i < MAX_PAGES; ++i) {
-          pages.push(i + this.pagesCount_ - MAX_PAGES + 1)
-        }
-      } else {
-        for (let i = 0; i < MAX_PAGES; ++i) {
-          pages.push(i + this.page_ - (MAX_PAGES-1)/2)
-        }
-      }
-    }
-
     return m('staff_list', [
       m('#staff_list_status'),
 
@@ -646,7 +652,7 @@ class StaffList {
               disabled: this.page_ === 1,
               onclick: event => { event.preventDefault(); this.onPrevPage() }
             }, m('i.fa.fa-angle-left'))),
-            pages.map(page => {
+            this.navPages_.map((page, idx) => {
               let cls = ''
               if (page === this.page_ ||
                 (this.pageOffset_ < 0 && page === this.page_ - 1 && !this.loading_) ||
@@ -654,7 +660,7 @@ class StaffList {
                   cls = 'active'
               }
               if (this.searchMode_ && !this.pages_[page]) { cls += ' disabled' }
-              return m('li.page-item', { class: cls, key: page }, m('a.page-link', {
+              return m('li.page-item', { class: cls, key: idx }, m('a.page-link', {
                 href: '#',
                 onclick: event => { event.preventDefault(); this.onPageSelected(page) }
               }, page))
