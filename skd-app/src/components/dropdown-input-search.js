@@ -7,6 +7,7 @@ export default class DropdownInputSearch {
 	constructor() {
 		this.optVal_ = ''
 		this.optTitle_ = ''
+		this.initList_ = []
 		this.optionsList_ = []
 		this.searchValue_ = ''
 		this.value_ = []
@@ -27,6 +28,7 @@ export default class DropdownInputSearch {
 	oninit(vnode) {
 		this.optVal_ = vnode.attrs.val_cell || ''
 		this.optTitle_ = vnode.attrs.title_cell || ''
+		this.initList_ = vnode.attrs.optionsList || []
 		if (this.optVal_ && this.optTitle_) {
 			this.optionsList_ =  vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => {return {val: item[this.optVal_], title: item[this.optTitle_]}}) : []
 		} else {
@@ -65,7 +67,7 @@ export default class DropdownInputSearch {
 	}
 
 	onupdate(vnode) {
-		if (this.optionsList_ !== vnode.attrs.optionsList) {
+		if (this.initList_ !== vnode.attrs.optionsList) {
 			this.oninit(vnode)
 			m.redraw()
 		}
@@ -93,12 +95,12 @@ export default class DropdownInputSearch {
 		this.filtered_ = this.filtered_.filter(item => this.value_.findIndex(it => it.title == item.title) === -1)
 	}
 
-	drawItemSingl(value, title, idx, selected = false) {
+	drawItemSingl(value, title, selected = false) {
 		return m('a.dropdown-item[href=#]', {
 			onclick: event => {
 				event.preventDefault(); this.value_[0] = value;
 			}
-		}, m('span', {class: selected ? 'font-weight-bold' : ''}, title))
+		}, m('span', { class: selected ? 'font-weight-bold' : '' }, title))
 	}
 
 	drawItemMulti(item, idx, selected = false) {
@@ -131,7 +133,7 @@ export default class DropdownInputSearch {
 
 				this.inputLabel_ ? m('span.input-group-prepend.m-0', m('span.input-group-text', this.inputLabel_)) : null,
 				m('.form-control.overflow-hidden.text-nowrap', [
-					this.value_.length > 0 ? this.value_.map(val => m('span.badge.badge-fullsize.badge-secondary.selected', val.title)) : null,
+					this.value_.length > 0 ? this.value_.map((val, idx) => m('span.badge.badge-fullsize.badge-secondary.selected', { key: idx }, val.title)) : null,
 					this.value_.length > 1 ?m('span.badge-more', m('span.badge.badge-fullsize.badge-secondary','...')) : null
 				]),
 				m('button#toggleDD' + this.id_ + '.input-group-append.btn.btn-append.dropdown-toggle.dropdown-toggle-split', {
