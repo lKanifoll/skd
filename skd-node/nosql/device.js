@@ -67,10 +67,8 @@ class SubdeviceModel {
    */
   constructor(data, device) {
     this.data_ = data
-    this.deviceUuid_ = ''
-    if (device) {
-      this.deviceUuid_ = device
-    }
+    this.deviceUuid_ = device ?  device : ''
+    delete this.data_.is_in_use
   }
 
   /** @type string */
