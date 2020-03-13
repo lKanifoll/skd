@@ -43,7 +43,7 @@ function innerAndOuterSpecified(event, inner, outer) {
   const fromInOuter = !!outer.find(terra => terra === event.from)
 
   if (toInInner && !toInOuter && fromInOuter && !fromInInner) { return 'ENTRANCE' }
-  if (toInOuter && !toInInner && fromInInner && !toInOuter) { return 'EXIT' }
+  if (toInOuter && !toInInner && fromInInner && !fromInOuter) { return 'EXIT' }
 
   return ''
 }

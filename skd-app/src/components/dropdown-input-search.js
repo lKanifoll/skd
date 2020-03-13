@@ -7,11 +7,12 @@ export default class DropdownInputSearch {
 	constructor() {
 		this.optVal_ = ''
 		this.optTitle_ = ''
+		this.initList_ = []
 		this.optionsList_ = []
 		this.searchValue_ = ''
 		this.value_ = []
 		this.filtered_ = []
-		this.funcMode_ = 'default'
+		this.funcMode_ = {multiselect: false, searchInput: false}
 		this.required_ = false
 		this.acceptNewValues_ = true
 		this.id_ = genUuid()
@@ -27,6 +28,7 @@ export default class DropdownInputSearch {
 	oninit(vnode) {
 		this.optVal_ = vnode.attrs.val_cell || ''
 		this.optTitle_ = vnode.attrs.title_cell || ''
+		this.initList_ = vnode.attrs.optionsList || []
 		if (this.optVal_ && this.optTitle_) {
 			this.optionsList_ =  vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => {return {val: item[this.optVal_], title: item[this.optTitle_]}}) : []
 		} else {
@@ -35,7 +37,10 @@ export default class DropdownInputSearch {
 
 		this.searchValue_ = vnode.attrs.search_value || []
 		this.value_ = vnode.attrs.current_value || []
-		this.funcMode_ = (vnode.attrs.func_mode_ && vnode.attrs.func_mode_ != 'default') ? vnode.attrs.func_mode_.split(', ') : 'default'
+		if (vnode.attrs.func_mode_ && vnode.attrs.func_mode_ != 'default') {
+			this.funcMode_.multiselect = vnode.attrs.func_mode_.indexOf('multiselect') != -1 ?  true : false
+			this.funcMode_.searchInput = vnode.attrs.func_mode_.indexOf('searchInput') != -1 ?  true : false
+		}
 		this.required_ = !!vnode.attrs.required
 		this.acceptNewValues_ = !!vnode.attrs.accept_new_values
 		this.disabled_ = vnode.attrs.disabled || false
@@ -65,7 +70,7 @@ export default class DropdownInputSearch {
 	}
 
 	onupdate(vnode) {
-		if (this.optionsList_ !== vnode.attrs.optionsList) {
+		if (this.initList_ !== vnode.attrs.optionsList) {
 			this.oninit(vnode)
 			m.redraw()
 		}
@@ -93,12 +98,15 @@ export default class DropdownInputSearch {
 		this.filtered_ = this.filtered_.filter(item => this.value_.findIndex(it => it.title == item.title) === -1)
 	}
 
-	drawItemSingl(value, title, idx, selected = false) {
+	drawItemSingl(item, selected = false) {
 		return m('a.dropdown-item[href=#]', {
 			onclick: event => {
-				event.preventDefault(); this.value_[0] = value;
+				event.preventDefault()
+				selected ? this.value_.splice(0, 1) : this.value_[0] = item
+				this.onInputCb_2_(this.value_)
+				this.filterValues()
 			}
-		}, m('span', {class: selected ? 'font-weight-bold' : ''}, title))
+		}, m('span', { class: selected ? 'font-weight-bold' : '' }, item.title))
 	}
 
 	drawItemMulti(item, idx, selected = false) {
@@ -131,7 +139,7 @@ export default class DropdownInputSearch {
 
 				this.inputLabel_ ? m('span.input-group-prepend.m-0', m('span.input-group-text', this.inputLabel_)) : null,
 				m('.form-control.overflow-hidden.text-nowrap', [
-					this.value_.length > 0 ? this.value_.map(val => m('span.badge.badge-fullsize.badge-secondary.selected', val.title)) : null,
+					this.value_.length > 0 ? this.value_.map((val, idx) => m('span.badge.badge-fullsize.badge-secondary.selected', { key: idx }, val.title)) : null,
 					this.value_.length > 1 ?m('span.badge-more', m('span.badge.badge-fullsize.badge-secondary','...')) : null
 				]),
 				m('button#toggleDD' + this.id_ + '.input-group-append.btn.btn-append.dropdown-toggle.dropdown-toggle-split', {
@@ -141,7 +149,7 @@ export default class DropdownInputSearch {
 
 				m('.dropdown-menu', {style: 'min-width: 100%'},[
 
-					this.funcMode_.indexOf('searchInput') != -1 ? m('.px-4.py-2', [
+					(this.funcMode_.searchInput) ? m('.px-4.py-2', [
 						m('.input-group', [
 							m('label.input-group-prepend.m-0', {for: ''}, m('span.input-group-text', 'Поиск')),
 							m('input.form-control', {
@@ -151,16 +159,16 @@ export default class DropdownInputSearch {
 						])
 					]) : null,
 
-					this.funcMode_.indexOf('searchInput') != -1 ? m('.dropdown-divider') : null,
+					(this.funcMode_.multiselect) ? m('.dropdown-divider') : null,
 
 					this.value_.length > 0 ?
-						this.funcMode_.indexOf('multiselect') == -1 ?
-							this.value_.map((val, idx) => this.drawItemSingl(val, idx, true)) :
+						(!this.funcMode_.multiselect) ?
+							this.value_.map((val, idx) => this.drawItemSingl(val, true)) :
 							this.value_.map((val, idx) => this.drawItemMulti(val, idx, true))
 					: null,
 
-					this.funcMode_.indexOf('multiselect') == -1 ?
-						this.filtered_.map((item, idx) => this.drawItemSingl(item, idx)) :
+					(!this.funcMode_.multiselect) ?
+						this.filtered_.map((item, idx) => this.drawItemSingl(item)) :
 						this.filtered_.map((item, idx) => this.drawItemMulti(item, idx))
 				])
 			])

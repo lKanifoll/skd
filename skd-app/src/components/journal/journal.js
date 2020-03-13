@@ -13,7 +13,6 @@ import EventCard from '.././event-card'
 import Status from '.././status'
 import AuthService from '../../services/auth'
 import listener from '../../services/sse-listener'
-import jquery from 'jquery'
 import { DateTime } from 'luxon'
 import DateTimeInput from './date-time-input'
 
@@ -139,10 +138,7 @@ export default class Journal {
     document.getElementById('search_btn').focus()
 
     const element = document.getElementById('journal_status_container')
-    if (element) {m.mount(element, this.status_)}
-
-    jquery('#from_date').on('shown.bs.dropdown', () => m.redraw())
-    jquery('#to_date').on('shown.bs.dropdown', () => m.redraw())
+    if (element) { m.mount(element, this.status_) }
   }
 
   onupdate() {
@@ -507,7 +503,7 @@ export default class Journal {
                   ]),
                 ]),
                 m('.col-xl-4.mb-2', { style: this.autoUpdate_ ? '' : 'display: none' },
-                  this.createNewDropdownFilter({label : 'Точка прохода', func_mode : 'searchInput, multiselect', optionsList : this.accessPointsList_, val_cell : 'uuid', title_cell : 'name', filterName : 'autoFilter', search_value : 'search_accessPoint_value_'}),
+                  this.createNewDropdownFilter({ label : 'Точка прохода', func_mode : 'searchInput, multiselect', optionsList : this.accessPointsList_, val_cell : 'uuid', title_cell : 'name', filterName : 'autoFilter', search_value : 'search_accessPoint_value_'}),
                 ),
 
                 m('.col-md-8.col-lg-9.col-xl-4', m('.switch-field.mb-2', { style: this.autoUpdate_ ? 'display: none' : '' }, [
@@ -555,8 +551,7 @@ export default class Journal {
               m('#subFilterRow.collapse',
                 m('.form-row', { style: this.autoUpdate_ ? 'display: none' : '' }, [
                   m('.col-xl-4.mb-2',
-                    this.createNewDropdownFilter({label : 'Событие', func_mode : 'multiselect', optionsList : this.eventTypeList_, filterName : 'eventFilter', val_cell: this.eventsType_ === NotificationEventModel.TYPE ? 'type' : 'reason', title_cell: 'description', search_value : 'search_accessPoint_value_'})
-                    // this.createFilter({label : 'Событие', filterName : 'eventFilter', defaultText : 'все события', optionsList : this.eventTypeList_, optValue : this.eventsType_ === NotificationEventModel.TYPE ? 'type' : 'reason', optTitle : 'description'})
+                    this.createNewDropdownFilter({label : 'Событие', func_mode : 'multiselect', optionsList : this.eventTypeList_, filterName : 'eventFilter', val_cell: this.eventsType_ === NotificationEventModel.TYPE ? 'type' : 'reason', title_cell: 'description', search_value : 'search_accessPoint_value_'}),
                   ),
                   m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createNewDropdownFilter({label : 'Точка прохода', func_mode : 'searchInput, multiselect', optionsList : this.accessPointsList_, val_cell : 'uuid', title_cell : 'name', filterName : 'accessPointFilter', search_value : 'search_accessPoint_value_'}),
