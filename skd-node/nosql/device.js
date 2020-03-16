@@ -45,6 +45,7 @@ class SubdeviceModel {
   static async readAll(deviceUuid) {
     const models = await Util.listModels(db, `device_subdevs_all:${deviceUuid}`, `device_subdev:${deviceUuid}:`, SubdeviceModel, 'subdevice')
     models.forEach(model => { model.device = deviceUuid })
+    Promise.all(models.map(model => model.isInUse()))
     return models
   }
 
@@ -56,7 +57,7 @@ class SubdeviceModel {
    */
   static async findByAddr(deviceUuid, address) {
     const model = await Util.readModel(db, `device_subdev:${deviceUuid}:${address}`)
-    if (model) { model.device = deviceUuid }
+    if (model) { model.device = deviceUuid; await model.isInUse() }
     return model
   }
 
@@ -75,7 +76,13 @@ class SubdeviceModel {
   get access_point() { return this.data_.access_point }
 
   /** @type string */
+  get type() { return this.data_.type }
+
+  /** @type string */
   get address() { return this.data_.address }
+
+  /** @type string */
+  get id() { return `${this.deviceUuid_}:${this.data_.address}` }
 
   /** @type string */
   get error_status() { return this.data_.error_status }
@@ -98,6 +105,28 @@ class SubdeviceModel {
     }
 
     return true
+  }
+
+  /**
+   * Check if subdevice is in use in system
+   * @return {Promise<Boolean>} promise with yes or no
+   */
+  isInUse() {
+    if (this.data_.access_point || this.data_.notification ||
+        this.type === 'tamper' || this.type === 'link') { this.data_.is_in_use = true; return Promise.resolve(true) }
+
+    return new Promise((resolve, reject) => {
+      const multi = db.multi()
+      multi.select(config.redis_main.db)
+      multi.llen('access_points_automation_sensor:' + this.id, (err, res) => {
+        if (!err) { this.data_.is_in_use = !!res; resolve(!!res) }
+      })
+      multi.select(config.redis_config.db)
+
+      multi.exec(err => {
+        if (err) { reject(new Error(`Error checking device for automatio use: ${err}`)) }
+      })
+    })
   }
 
   /**

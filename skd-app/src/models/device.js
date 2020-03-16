@@ -232,7 +232,7 @@ class DeviceModel {
 
         if (sub.type === 'tamper' && sub.error_status) { this.body_opened_ = true }
         if (sub.type === 'link' && sub.error_status) { this.has_link_ = false }
-        if (sub.error_status && sub.access_point) { this.has_error_ = true }
+        if (sub.error_status && sub.is_in_use) { this.has_error_ = true }
 
         this.subdevices_.push(sub)
       })
