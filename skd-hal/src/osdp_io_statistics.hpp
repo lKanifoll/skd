@@ -128,7 +128,7 @@ private:
 
 private:
   DeviceEnumerator DeviceEnum;
-  Mqtt::Client Mqtt{Osdp::GetUuid(), true};
+  Mqtt::Client Mqtt{"IoStatBase:" + Osdp::GetUuid(), true};
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
   std::string EventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
 };
