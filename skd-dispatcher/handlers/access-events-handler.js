@@ -288,7 +288,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
   onReplica(cmd) {
     const event = cmd.event
     // Update user APB data
-    if (event.type === 'ALLOWED') {
+    if (event.type === 'EXECUTED') {
       const sha = LuaLoader.getScriptSha('apb-merge.lua')
       if (sha) {
         this.mainDb_.evalsha(sha, 1, event.user_uuid, event.to, event.timestamp, err => {
@@ -302,16 +302,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
   }
 
   /**
-   * Handle new access event
-   * @param  {AccessEvent}  event - event to handle
-   * @return {Promise}       empty promise on success
+   * Handle access request event
+   * @param  {object}  event - access request data
+   * @return {Promise}       empty promise
    */
-  async handleEvent(event) {
-    if (!event.access_point_uuid || !event.timestamp) {
-      this.log_.error(`Invalid access event: ${JSON.stringify(event)}`)
-      return
-    }
-
+  async handleRequest(event) {
     const fromSide = event.from_side
     delete event.from_side
     this.recordEvent(event)
@@ -341,7 +336,6 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (ret.access) {
         reply.type = 'ALLOWED'
         reply.reason = ret.reason
-        await this.setUserTerra(event.user_uuid, event.to, eventTs)
       } else {
         reply.type = 'FORBIDDEN'
         reply.reason = ret.reason
@@ -362,6 +356,47 @@ class AccessEventsHandler extends EventsHandlerImpl {
     })
 
     this.recordEvent(reply, true)
+  }
+
+  /**
+   * Handle access request event
+   * @param  {object}  event - access request data
+   * @return {Promise}       empty promise
+   */
+  async handleExecution(event) {
+    const allowed = event.access_response
+    delete event.access_response
+    event.response_ts = allowed.timestamp
+    delete allowed.timestamp
+    delete allowed.type
+
+    Object.keys(allowed).forEach(param => {
+      event[param] = allowed[param]
+    })
+
+    await this.setUserTerra(event.user_uuid, event.to, event.timestamp)
+
+    this.log_.warn(`Recoring execution event: ${JSON.stringify(event)}`)
+
+    this.recordEvent(event, true)
+  }
+
+  /**
+   * Handle new access event
+   * @param  {AccessEvent}  event - event to handle
+   * @return {Promise}       empty promise on success
+   */
+  async handleEvent(event) {
+    if (!event.access_point_uuid || !event.timestamp) {
+      this.log_.error(`Invalid access event: ${JSON.stringify(event)}`)
+      return
+    }
+
+    switch (event.type) {
+      case 'REQUEST': await this.handleRequest(event); break
+      case 'EXECUTED': await this.handleExecution(event); break
+      default: this.log_.error(`Unexpected access event of type ${event.type}: ${JSON.stringify(event)}!`)
+    }
   }
 }
 

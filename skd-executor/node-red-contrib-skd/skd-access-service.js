@@ -59,7 +59,11 @@ module.exports = function(RED) {
     node.on('input', msg => {
       if (msg.payload.access_execution) {
         // Access execution
-        
+        msg.payload.access_execution.access_response = msg.payload.access_response
+        const message = JSON.stringify(msg.payload.access_execution)
+        client.publish(eventsTopic, message, { qos: 2 }, err => {
+          if (err) { log.error(`Error sending access execution event (${message}): ${err}`) }
+        })
       } else {
         // Access request
         if (msgMap.size > 100) {
