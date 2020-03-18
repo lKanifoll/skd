@@ -57,6 +57,7 @@ for i, v in ipairs(subdevs) do
   if v.notification == false then v.notification = '' end
 
   v.error_status = nil
+  v.is_in_use = nil
   redis.call('hmset', subKey..v.address, createArgs(v))
 end
 

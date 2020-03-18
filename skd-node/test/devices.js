@@ -39,6 +39,7 @@ const testDevice2 = {
   name: 'reader 0x33',
   baudrate: 115200,
   subdevices: [{
+    is_in_use: true,
     name: 'reader 0x1',
     type: 'reader',
     address: '0x1',
