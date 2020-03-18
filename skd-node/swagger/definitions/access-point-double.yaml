@@ -95,9 +95,16 @@ properties:
   host_mode:
     type: boolean
     description: Turn on/off host mode
+  open_sensor_nc:
+    type: boolean
+    description: Open sensor normally closed
   pin_code:
     type: string
     description: Use access point pin code to verify access
+  apb_cancel_timeout:
+    type: integer
+    min: 1
+    description: Timeout to ignore zone control rules
 
 subdevice:
   type: string

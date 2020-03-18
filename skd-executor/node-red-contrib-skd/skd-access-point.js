@@ -4,13 +4,15 @@ const validator = require('validator')
 const EXT_PARAMS = [
   { name: 'close_timeout', default: 5, type: 'integer' },
   { name: 'remote_close_timeout', default: 5, type: 'integer' },
+  { name: 'apb_cancel_timeout', type: 'integer', default: 30 },
   { name: 'pin_code', default: '', type: 'string' },
   { name: 'open_sensor_nc', default: true, type: 'boolean' },
   { name: 'reader_activation_sound', default: true, type: 'boolean' },
   { name: 'reader_activation_light', default: true, type: 'boolean' },
   { name: 'barrier_up_lock_impulse', default: true, type: 'boolean' },
   { name: 'lock_impulse_time_ms', default: 1000, type: 'integer' },
-  { name: 'barrier_has_auto_close', default: false, type: 'boolean' }
+  { name: 'barrier_has_auto_close', default: false, type: 'boolean' },
+
 ]
 
 class AccessPointReader {

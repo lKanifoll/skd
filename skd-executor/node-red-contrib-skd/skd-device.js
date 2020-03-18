@@ -3,6 +3,7 @@ const redis = require('redis')
 class DeviceResolver  {
   constructor(config, log) {
     this.log_ = log
+    this.config_ = config
     this.db_ = redis.createClient(config.redis_config)
     this.db_.on('error', err => log.error(`Redis error: ${err.message}`))
   }
@@ -32,24 +33,38 @@ class DeviceResolver  {
     const uuid = await this.findDeviceByAddr(controller, devAddr)
     if (!uuid) { return null }
 
+    const multi = this.db_.multi()
+
     // Read device data
-    const dev = await new Promise((resolve, reject) => {
-      this.db_.hgetall(`device:${uuid}`, (err, res) => {
-        if (err) { return reject(new Error(`Error getting device data from db: ${err.message}`)) }
-        resolve(res)
+    let dev, subdev, inAuto
+    multi.hgetall(`device:${uuid}`, (err, res) => {
+      if (err) { return this.log_.error(`Error getting device data from db: ${err}`) }
+      dev = res
+    })
+
+    multi.hgetall(`device_subdev:${uuid}:${subdevAddr}`, (err, res) => {
+      if (err) { return this.log_.error(`Error getting subdevice data from db: ${err}`) }
+      subdev = res
+    })
+
+    multi.select(this.config_.redis_main.db)
+    multi.exists(`access_points_automation_sensor:${uuid}:${subdevAddr}`, (err, res) => {
+      if (err) { return this.log_.error(`Error checking subdevice automation attachment: ${err}`) }
+      inAuto = !!res
+    })
+    multi.select(this.config_.redis_config.db)
+
+    await new Promise((resolve, reject) => {
+      multi.exec(err => {
+        if (err) { return reject(new Error(`Error reading device data: ${err}`)) }
+        resolve()
       })
     })
 
-    const subdev = await new Promise((resolve, reject) => {
-      this.db_.hgetall(`device_subdev:${uuid}:${subdevAddr}`, (err, res) => {
-        if (err) { return reject(new Error(`Error getting subdevice data from db: ${err.message}`)) }
-        resolve(res)
-      })
-    })
+    subdev.is_in_use = !!(subdev.access_point || subdev.notification || inAuto)
 
     return [dev, subdev]
   }
-
 }
 
 module.exports = function(RED) {

@@ -57,19 +57,29 @@ module.exports = function(RED) {
     })
 
     node.on('input', msg => {
-      if (msgMap.size > 100) {
-        log.error(`Access requests queue is too big (${msgMap.size})! Dropping all pending access requests`)
-        msgMap.clear()
-      }
+      if (msg.payload.access_execution) {
+        // Access execution
+        msg.payload.access_execution.access_response = msg.payload.access_response
+        const message = JSON.stringify(msg.payload.access_execution)
+        client.publish(eventsTopic, message, { qos: 2 }, err => {
+          if (err) { log.error(`Error sending access execution event (${message}): ${err}`) }
+        })
+      } else {
+        // Access request
+        if (msgMap.size > 100) {
+          log.error(`Access requests queue is too big (${msgMap.size})! Dropping all pending access requests`)
+          msgMap.clear()
+        }
 
-      const message = JSON.stringify(msg.payload.access_request)
-      const id = msg.payload.access_request.req_id
-      msgMap.set(id, { data: msg.payload, timestamp: Date.now() })
-      log.debug(`Sending access request: ${message}`)
-      client.publish(eventsTopic, message, { qos: 2 }, err => {
-        if (err) { log.error(`Error sending access request (${message}): ${err}`) }
-      })
-    })
+        const message = JSON.stringify(msg.payload.access_request)
+        const id = msg.payload.access_request.req_id
+        msgMap.set(id, { data: msg.payload, timestamp: Date.now() })
+        log.debug(`Sending access request: ${message}`)
+        client.publish(eventsTopic, message, { qos: 2 }, err => {
+          if (err) { log.error(`Error sending access request (${message}): ${err}`) }
+        })
+      }
+    }) // input
 
     node.on('close', done => {
       clearInterval(cleanupTimer)

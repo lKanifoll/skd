@@ -14,6 +14,7 @@ required:
   - open_sensor_nc
   - barrier_up_lock_impulse
   - barrier_down_lock_impulse
+  - apb_cancel_timeout
 properties:
   close_timeout:
     type: integer
@@ -70,6 +71,10 @@ properties:
     type: integer
     min: 0
     description: Lock impulse length in milliseconds
+  apb_cancel_timeout:
+    type: integer
+    min: 1
+    description: Timeout to ignore zone control rules
 
 parameter:
   type: object
