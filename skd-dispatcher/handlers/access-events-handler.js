@@ -7,6 +7,7 @@ const EventsHandlerImpl = require(path.join(__dirname, './events-handler-impl'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
 const commandsTopic = '/' + config.serial + config.access_commands_topic
+const eventsTopic = '/' + config.serial + config.access_events_topic
 
 /**
  * @class AccessEventsHandler implements handler for access events
@@ -222,8 +223,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: false, reason: 'LOW CARD PRIVILEGE' }
     }
 
+    // Check APB violation
     this.log_.verbose(`Checking user terra ${userTerra} and ts ${userTs} for APB`)
-    if (userTerra && (Date.now() - userTs < 1800000) && (accessPoint.side_a_apb || accessPoint.side_b_apb)) {
+    const apbTimeout = accessPoint.apb_cancel_timeout ? Number.parseInt(accessPoint.apb_cancel_timeout, 10)*60000 : 1800000
+    if (userTerra && (Date.now() - userTs < apbTimeout) && (accessPoint.side_a_apb || accessPoint.side_b_apb)) {
       // APB on side A
       if (event.from == accessPoint.side_a_terra && accessPoint.side_a_apb) {
         if (userTerra !== event.from || (event.to && userTerra === event.to && event.from !== event.to)) {
@@ -356,6 +359,19 @@ class AccessEventsHandler extends EventsHandlerImpl {
     })
 
     this.recordEvent(reply, true)
+
+    if (reply.reason === 'ACCESS POINT UNBLOCKED') {
+      const message = JSON.stringify({
+        type: 'EXECUTED',
+        access_response: reply,
+        timestamp: Date.now(),
+        access_point_uuid: reply.access_point_uuid
+      })
+
+      this.mqttClient_.publish(eventsTopic, message, { qos: 2 }, err => {
+        if (err) { this.log_.error(`Error sending access execution event (${message}): ${err}`) }
+      })
+    }
   }
 
   /**
@@ -375,8 +391,6 @@ class AccessEventsHandler extends EventsHandlerImpl {
     })
 
     await this.setUserTerra(event.user_uuid, event.to, event.timestamp)
-
-    this.log_.warn(`Recoring execution event: ${JSON.stringify(event)}`)
 
     this.recordEvent(event, true)
   }

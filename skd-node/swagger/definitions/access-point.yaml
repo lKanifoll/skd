@@ -113,6 +113,10 @@ properties:
   pin_code:
     type: string
     description: Access point pin code
+  apb_cancel_timeout:
+    type: integer
+    min: 1
+    description: Timeout to ignore zone control rules
 
 subdevice:
   type: string
