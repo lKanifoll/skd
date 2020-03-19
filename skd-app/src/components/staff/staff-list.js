@@ -581,7 +581,7 @@ class StaffList {
             value: this.search_,
             placeholder: 'Поиск по фамилии и/или имени',
             oninput: m.withAttr('value', value => {
-              this.search_ = capFirst(value)
+              this.search_ = value.split(' ').map(word => capFirst(word)).join(' ')
               if (!this.loading_) { this.onStartSearch() } else { this.needSearch_ = true }
             })
           })
