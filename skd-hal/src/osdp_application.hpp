@@ -169,7 +169,7 @@ public:
           NewMqttEvent = CardReadEvt(Wiegand::_56bit::GetFullCode(cardData));
           break;
         default:
-          if ((0 == bitCount % 8) && (bitCount <= 64))
+          if ((bitCount >= 32) && (0 == bitCount % 8) && (bitCount <= 64))
           {
             NewMqttEvent = CardReadEvt(Wiegand::_x8bit::GetFullCode(cardData, bitCount));
           }
