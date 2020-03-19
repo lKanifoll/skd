@@ -17,6 +17,10 @@ import CardModel from './card'
 
 let loadedStaff = []
 
+function capFirst(string) {
+  return string.charAt(0).toLocaleUpperCase() + string.slice(1).toLocaleLowerCase()
+}
+
 /**
  * @class StaffModel represents staff
  * @alias StaffModel
@@ -195,11 +199,11 @@ class StaffModel {
   /** @type {string} */
   set uuid(newValue) { this.data_.uuid = newValue }
   /** @type {string} */
-  set name(newValue) { this.data_.name = newValue }
+  set name(newValue) { this.data_.name = capFirst(newValue) }
   /** @type {string} */
-  set second_name(newValue) { this.data_.second_name = newValue }
+  set second_name(newValue) { this.data_.second_name = capFirst(newValue) }
   /** @type {string} */
-  set surname(newValue) { this.data_.surname = newValue }
+  set surname(newValue) { this.data_.surname = capFirst(newValue) }
   /** @type {string} */
   set full_name(newFullName) { [this.data_.surname, this.data_.second_name, this.data_.name] = newFullName.split(' ') }
   /** @type {string} */
@@ -261,6 +265,9 @@ class StaffModel {
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       }).then(() => {
+        this.data_.surname = capFirst(this.data_.surname)
+        this.data_.name = capFirst(this.data_.name)
+        this.data_.second_name = capFirst(this.data_.second_name)
         this.deleted_ = false
         resolve()
       }).catch(err => reject(err))
@@ -279,7 +286,12 @@ class StaffModel {
         data: this.data_,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
-      }).then(() => resolve()).catch(err => reject(err))
+      }).then(() => {
+        this.data_.surname = capFirst(this.data_.surname)
+        this.data_.name = capFirst(this.data_.name)
+        this.data_.second_name = capFirst(this.data_.second_name)
+        resolve()
+      }).catch(err => reject(err))
     })
   }
 
