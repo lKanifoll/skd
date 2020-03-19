@@ -15,8 +15,13 @@ import EventModel from './event'
 class AccessEventModel extends EventModel {
 
   static get TYPE() { return 'access' }
-  static get TYPE_FILTER_PROP() { return 'reason' }
+  static get TYPE_FILTER_PROP() { return 'type_reason' }
   static get UI_NAME() { return 'Доступ' }
+
+  static transformTypeList(list) {
+    list.forEach(item => item.reason = `${item.type}:${item.reason}`)
+    return list
+  }
 
   /**
    * Create new event model instance from event raw data
@@ -135,6 +140,14 @@ class AccessEventModel extends EventModel {
     if (this.data_.pin) { ret['По пин коду'] = 'pin_code' }
 
     return ret
+  }
+  /** @type {object} */
+  get export_map() {
+    return {
+      'Событие': 'type',
+      'Точка прохода': 'access_point_name',
+      'ФИО сотрудника': 'user_name'
+    }
   }
   /** @type {string} */
   get pin_code() { return '********' }

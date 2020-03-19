@@ -92,6 +92,11 @@ export default class HomePage {
     }
   }
 
+  onDownloadManual() {
+    const url = window.location.protocol + '//' + window.location.host + '/Manual.pdf'
+    window.open(url)
+  }
+
   onUpdateWeekAccess() {
     m.render(document.getElementById('week_access_btn'), m('.spinner-grow.spinner-grow-sm'))
     this.createWeekAccessChart()
@@ -286,6 +291,7 @@ export default class HomePage {
               m('a.list-group-item.list-group-item-action', { href: '/skd/access_points', oncreate: m.route.link }, m('i.fas.fa-door-open.mr-2'), 'Точки прохода'),
               m('a.list-group-item.list-group-item-action', { href: '/skd/directories', oncreate: m.route.link }, m('i.fas.fa-book.mr-2'), 'Справочники'),
               m('a.list-group-item.list-group-item-action', { href: '/skd/auth_users', oncreate: m.route.link }, m('i.fas.fa-sign-in-alt.mr-2'), 'Профили входа'),
+              m('a.list-group-item.list-group-item-action', { href: '/Manual.pdf', oncreate: m.route.link, onclick: event => { event.preventDefault(); this.onDownloadManual() } }, m('i.fas.fa-book-open.mr-2'), 'Руководство пользователя'),
               m('a.list-group-item.list-group-item-action', { href: '/login', oncreate: m.route.link }, m('i.fas.fa-sign-out-alt.mr-2'), 'Выход'),
             ])
           ]),

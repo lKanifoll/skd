@@ -11,6 +11,10 @@ import StaffFloatingImage from './staff-floating-image'
 
 const MAX_PAGES = 7
 
+function capFirst(string) {
+  return string.charAt(0).toLocaleUpperCase() + string.slice(1).toLocaleLowerCase()
+}
+
 class StaffList {
   constructor() {
     this.profiles_ = []
@@ -577,7 +581,7 @@ class StaffList {
             value: this.search_,
             placeholder: 'Поиск по фамилии и/или имени',
             oninput: m.withAttr('value', value => {
-              this.search_ = value
+              this.search_ = capFirst(value)
               if (!this.loading_) { this.onStartSearch() } else { this.needSearch_ = true }
             })
           })

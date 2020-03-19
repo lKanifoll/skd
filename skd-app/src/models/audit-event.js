@@ -76,11 +76,13 @@ class AuditEventModel extends EventModel {
   }
 
   /** @type {string} */
-  get object_id() { return this.data_.object_id }
+  get object_id() { return this.data_.object_id || '' }
   /** @type {string} */
-  get object_name() { return this.data_.object_name }
+  get object_name() { return this.data_.object_name || '' }
   /** @type {string} */
-  get author_name() { return this.data_.author_name }
+  get author_id() { return this.data_.author_id || '' }
+  /** @type {string} */
+  get author_name() { return this.data_.author_name || '' }
   /** @type {object} */
   get author_link() { return m('a', { href: '/skd/auth_users', oncreate: m.route.link }, this.author_name) }
   /** @type {string} */
@@ -124,6 +126,15 @@ class AuditEventModel extends EventModel {
       ret['Что изменил'] = 'href'
 
     return ret
+  }
+
+  /** @type {object} */
+  get export_map() {
+    return {
+      'Событие': 'type',
+      'Что изменено': 'object_name',
+      'Имя изменившего': 'author_name'
+    }
   }
 }
 

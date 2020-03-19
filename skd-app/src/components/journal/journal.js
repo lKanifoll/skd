@@ -16,8 +16,8 @@ import listener from '../../services/sse-listener'
 import { DateTime } from 'luxon'
 import DateTimeInput from './date-time-input'
 
-const headers = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
-const row = ['date_time_string', 'type', 'href', 'author_link']
+const HEADERS = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
+const ROW = ['date_time_string', 'type', 'href', 'author_link']
 
 const MAX_AUTO_UPDATE_EVENTS = 300
 
@@ -32,8 +32,8 @@ export default class Journal {
 
     this.eventsCtx_ = {
       [AccessEventModel.TYPE]: { events: [], Model: AccessEventModel, on_event: message => this.onAccessEvent(message) },
-      [AuditEventModel.TYPE]: { events: [], Model: AuditEventModel, on_event: message => this.onAuditorNotificationEvent(message, AuditEventModel) },
-      [NotificationEventModel.TYPE]: { events: [], Model: NotificationEventModel, on_event: message => this.onAuditorNotificationEvent(message, NotificationEventModel) },
+      [AuditEventModel.TYPE]: { events: [], Model: AuditEventModel, on_event: message => this.onAuditOrNotificationEvent(message, AuditEventModel) },
+      [NotificationEventModel.TYPE]: { events: [], Model: NotificationEventModel, on_event: message => this.onAuditOrNotificationEvent(message, NotificationEventModel) },
     }
 
     this.eventsType_ = AccessEventModel.TYPE
@@ -74,6 +74,8 @@ export default class Journal {
     this.dd_values_list_ = []
     this.search_staff_value_ = ''
     this.search_accessPoint_value_ = ''
+    this.export_ = false
+    this.autoEventsCount_ = 0
   }
 
   oninit() {
@@ -91,7 +93,7 @@ export default class Journal {
     if (to !== null) { this.to_ = DateTime.fromMillis(parseInt(to, 10)) }
 
     const ctx = this.eventsCtx_[this.eventsType_]
-    if (ctx.Model.last_count) {
+    if (ctx.Model.last_count && ctx.Model.last_count >= ctx.Model.getCached()) {
       this.events_ = ctx.Model.getCached()
       this.searchCount_ = ctx.Model.last_count
       this.searchCursor_ = ctx.Model.last_cursor
@@ -173,6 +175,8 @@ export default class Journal {
         this.events_.unshift(event)
         if (this.selectedRow_ === null) { this.selectedRow_ = 0 }
         else { if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 } }
+      } else {
+        ++this.autoEventsCount_
       }
     }
 
@@ -181,7 +185,7 @@ export default class Journal {
     m.redraw()
   }
 
-  onAuditorNotificationEvent(message, Model) {
+  onAuditOrNotificationEvent(message, Model) {
     let event
     try {
       event = new Model(JSON.parse(message))
@@ -195,6 +199,8 @@ export default class Journal {
 
     if (this.selectedRow_ === null) { this.selectedRow_ = 0 }
     else { if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 } }
+
+    ++this.autoEventsCount_
 
     m.redraw()
   }
@@ -263,6 +269,7 @@ export default class Journal {
           })
           listener.subscribe('error', this.onListenerError_)
           listener.subscribe('connect', this.onListenerConnect_)
+          this.autoEventsCount_ = this.events_.length
         }
       } catch (err) {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
@@ -287,7 +294,7 @@ export default class Journal {
 
   onScroll() {
     if (window.scrollY + window.innerHeight >= document.body.clientHeight) {
-      if (!this.searchDisabled_ && this.searchCursor_) { this.searchDisabled_ = true; this.searchForEvents() }
+      if (!this.searchDisabled_ && !this.export_ && this.searchCursor_) { this.searchForEvents() }
     }
   }
 
@@ -326,9 +333,9 @@ export default class Journal {
   async searchForEvents() {
     this.searchDisabled_ = true
 
-    const element = document.getElementById('search_btn')
+    const element = !this.export_ ? document.getElementById('search_btn') : null
     try {
-      m.render(element, m('span.spinner-grow.spinner-grow-sm'))
+      if (!this.export_) { m.render(element, m('span.spinner-grow.spinner-grow-sm')) }
 
       const ctx = this.eventsCtx_[this.eventsType_]
       const res = await ctx.Model.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()), this.searchCursor_)
@@ -338,11 +345,47 @@ export default class Journal {
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
       this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
+      this.searchCursor_ = ''
     }
-    m.render(element, m('i.fa.fa-search'))
+    if (!this.export_) { m.render(element, m('i.fa.fa-search')) }
     this.searchDisabled_ = false
 
     this.applySubFilter()
+    m.redraw()
+  }
+
+  async onExport() {
+    await this.onStartSearch()
+    do {
+      await this.searchForEvents()
+    } while (this.searchCursor_)
+
+    let rows = ['\uFEFF']
+    const exportMap = this.events_.length ? this.events_[0].export_map : {}
+    // Header
+    const header =  ['Дата/вермя', ...Object.keys(exportMap)]
+    rows.push(header.join(';') + '\n')
+    // Events
+    const fields = [...Object.keys(exportMap).map(key => exportMap[key])]
+    this.events_.forEach(event => {
+      const ts = DateTime.fromMillis(event.timestamp).toFormat('dd.MM.yyyy HH:mm:ss;')
+      rows.push(ts + fields.map(col => `${event[col]}`).join(';') + '\n')
+    })
+    const file = new Blob(rows, { endings: 'native', type: 'binary' })
+
+    const url = window.URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = this.eventsType_  + '_events_export_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + '.csv'
+    document.body.append(link)
+    link.click()
+    window.setImmediate(() => {
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+    })
+
+    this.clearSearch()
+    this.export_ = false
     m.redraw()
   }
 
@@ -433,7 +476,7 @@ export default class Journal {
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', prop.label)),
       m('select.custom-select', {
-        onchange: event => {this[prop.filterName] = event.target.value;},
+        onchange: event => { this[prop.filterName] = event.target.value },
       }, [
         m('option', {value: '', selected: this[prop.filterName] === ''}, [prop.defaultText]),
         prop.optionsList.map(option => {
@@ -453,9 +496,10 @@ export default class Journal {
   createEventsTable() {
     return m('table.table.table-sm.table-hover', { events_table: true, style: 'cursor: pointer;' }, [
       m('thead', { onclick: () => this.selectedRow_ = null }, m('tr', [
-        headers.map(header => m('th.bg-white', { key: `header_${header}`, style: 'position: sticky; top: 0;' }, header))
+        HEADERS.map(header => m('th.bg-white', { key: `header_${header}`, style: 'position: sticky; top: 0;' }, header))
       ])), // thead
       m('tbody', [
+        this.export_ ? null :
         this.events_.map((event, idx) => {
           if (this.selectedRow_ === idx) {
             return m('tr', {
@@ -468,12 +512,12 @@ export default class Journal {
               class: event.row_class,
               onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
             }, [
-              m('td.text-center', m('strong', this.searchCount_ - idx)),
-              row.map((col, idx) => m('td', { class: idx <= 1 ? 'text-nowrap' : null }, event[col]))
+              m('td.text-center', m('strong', this.autoUpdate_ ? this.autoEventsCount_ - idx : this.searchCount_ - idx)),
+              ROW.map((col, idx) => m('td', { class: idx <= 1 ? 'text-nowrap' : null }, event[col]))
             ])
           }
         }), // map
-        this.searchDisabled_ && !this.autoUpdate_ ?
+        (this.searchDisabled_ || this.export_) && !this.autoUpdate_ ?
           m('tr.text-center', m('td', { colspan: 6 }, m('.spinner-border.spinner-border-sm'))) : null
       ]) // tbody
     ]) // table
@@ -584,11 +628,17 @@ export default class Journal {
 
                 onclick : () => this.showSubFilter_ = !this.showSubFilter_
               }, this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down')),
-              m('button#search_btn.btn.btn-outline-success', {
+              m('button#search_btn.btn.btn-outline-success.mr-1', {
                 type: 'submit',
                 title: 'Начать поиск',
-                disabled: this.buttonsDisabled_ || this.searchDisabled_,
-              }, m('i.fa.fa-search'))
+                disabled: this.buttonsDisabled_ || this.searchDisabled_ || this.export_,
+              }, m('i.fa.fa-search')),
+              m('button#export_btn.btn.btn-outline-dark', {
+                type: 'button',
+                title: 'Экспорт событий',
+                disabled: this.buttonsDisabled_ || this.searchDisabled_ || this.export_,
+                onclick: () => { this.export_ = true; this.onExport() }
+              }, m('i.fas.fa-download'))
             ]),
             // end 2-nd col
 

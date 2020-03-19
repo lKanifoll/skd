@@ -111,11 +111,15 @@ class EventModel {
         extract: Util.extractor
       })
         .then(eventsTypeList => {
-          this.type_list = eventsTypeList
+          this.type_list = this.transformTypeList(eventsTypeList)
           resolve(this.type_list);
         })
         .catch(err => reject(err))
     })
+  }
+
+  static transformTypeList(list) {
+    return list
   }
 
   /**
@@ -177,7 +181,9 @@ class EventModel {
   /** @type {Date} */
   get date_time() { return this.dateTime_ }
   /** @type {string} */
-  get reason() { return this.data_.reason}
+  get reason() { return this.data_.reason }
+  /** @type {string} */
+  get type_reason() { return `${this.data_.type}:${this.data_.reason}` }
 
   json() { return this.data_ }
 }
