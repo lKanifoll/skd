@@ -200,7 +200,7 @@ router.get('/:uuid', async (req, res) => {
 
       for(let event of search.events) {
         const eventData = event.json()
-        if (eventData.type !== 'ALLOWED') { continue }
+        if (eventData.type !== 'EXECUTED') { continue }
 
         // Filter staff
         if (staffFilter.length) {

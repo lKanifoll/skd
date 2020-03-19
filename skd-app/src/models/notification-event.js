@@ -33,9 +33,9 @@ class NotificationEventModel extends EventModel {
     }
 
     switch (this.source_type) {
-      case 'HARDWARE': this.author_ = `Устройство на контроллере`; break
-      case 'NETWORK':
-      case 'SERVICE': this.author_ = this.source; break
+      case 'HARDWARE': this.author_ = `Устройство на контроллере`; this.subsystem_ = this.author_; break
+      case 'NETWORK': this.subsystem_ = 'Сетевая служба'; this.author_ = this.source; break
+      case 'SERVICE': this.author_ = this.source; this.subsystem_ = 'Сервис СКУД'; break
       default: this.author_ = m('a', { href: '/skd/cluster', oncreate: m.route.link }, `Контроллер ${this.data_.controller}`)
     }
   }
@@ -50,6 +50,8 @@ class NotificationEventModel extends EventModel {
   get href() { return m('a', { href: '/skd/cluster', oncreate: m.route.link }, `Контроллер ${this.controller}`) }
   /** @type {string|object} */
   get author_link() { return this.author_ }
+  /** @type {string} */
+  get subsystem_name() { return this.subsystem_ }
   /** @type {string} */
   get source() { return this.data_.source }
   /** @type {string} */
@@ -71,6 +73,16 @@ class NotificationEventModel extends EventModel {
     }
 
     return ret
+  }
+
+  /** @type {object} */
+  get export_map() {
+    return {
+      'Тип оповещения': 'notification_type',
+      'Событие': 'reason',
+      'Контроллер': 'controller',
+      'Подсистема': 'subsystem_name',
+    }
   }
 }
 
