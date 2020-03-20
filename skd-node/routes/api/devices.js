@@ -166,6 +166,9 @@ router.put('/:uuid', (req, res) => {
     .then(device => {
       if (device) {
         const data = req.body
+        if (data.baudrate != device.baudrate && device.controller !== config.serial) {
+          throw new RequestError(404, `Device baudrate can be changed only through device's controller (${device.controller}) API`)
+        }
         if (data.controller === device.controller && data.address === device.address) {
           return device.update(data)
             .then(() => {

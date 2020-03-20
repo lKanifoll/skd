@@ -11,6 +11,7 @@ const redis = require('redis')
 const config = require('config')
 const uuid = require('uuid/v1')
 const path = require('path')
+const genUuid = require('uuid/v1')
 const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
@@ -372,6 +373,9 @@ class DeviceModel {
   /** @type {string} */
   get name() { return this.data_.name }
 
+  /** @type {number} */
+  get baudrate() { return this.data_.baudrate }
+
   /**
    * Attached access point UUID
    * @see module:nosql/access_point~AccessPointModel
@@ -445,13 +449,17 @@ class DeviceModel {
     }
 
     this.data_.rev_id = parseInt(this.data_.rev_id, 10) + 1
-    data.baudrate = this.data_.baudrate
+    const oldBaudrate = this.data_.baudrate
+    this.data_.baudrate = data.baudrate
 
     const subdevs = data.subdevices.map(subdev => new SubdeviceModel(subdev, data.uuid))
     for (let sub of this.subdevices_) {
+      delete sub.data_.state
+      delete sub.data_.is_in_use
+      delete sub.data_.state
       const found = subdevs.find(item => item.address === sub.address)
       if (!found || !sub.isUpdateValid(found)) {
-        return Promise.reject(new RequestError(400, `Can change only "name" parameter for subdevices`))
+        return Promise.reject(new RequestError(400, `Can change only "name" parameter for subdevices: ${JSON.stringify(sub.json())}`))
       }
     }
 
@@ -463,9 +471,20 @@ class DeviceModel {
         const dataStr = JSON.stringify(this.data_)
         const subdevStr = JSON.stringify(data.subdevices)
         db.evalsha(sha, 1, this.uuid, dataStr, subdevStr, (err, res) => {
-          if (err) { reject(new Error(`Error executing delete script for device ${this.uuid}: ${err}`)); return }
+          if (err) { reject(new Error(`Error executing delete script for device ${this.uuid}: ${err}`)) }
 
           if (res) {
+            // Configure OSDP speed
+            if (oldBaudrate != this.data_.baudrate) {
+              configurator.sendRequest({
+                req_id: genUuid(),
+                type: 'OSDP-device',
+                address: this.data_.address,
+                'curr-baudrate': oldBaudrate,
+                'new-baudrate': this.data_.baudrate
+              })
+            }
+
             replicator.replicate('device/update.lua', [this.uuid], [dataStr, subdevStr])
               .catch(err => log.error(`Error replicating 'device/update.lua': ${err.message}`))
             resolve()

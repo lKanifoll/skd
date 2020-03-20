@@ -11,7 +11,7 @@ import AuthService from '../services/auth'
 import { DateTime, FixedOffsetZone } from 'luxon'
 
 const CACHE_APPEND_SIZE_LIMIT = 1000
-const DEFAULT_PAGE_SIZE = 100
+const DEFAULT_PAGE_SIZE = 300
 
 const commonData = {
   access_cache: [],

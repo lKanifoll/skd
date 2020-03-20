@@ -349,13 +349,14 @@ export default class DeviceSearch {
   }
 
   createDeviceForm(device, added) {
-    return [ m('fieldset', { disabled: this.search_ || !!added }, [
+    return [ m('fieldset', [
       m('.input-group', [
         m('.input-group-prepend.mb-1', m('.input-group-text', 'Описание')),
         m('input.form-control', {
           type: 'text',
           placeholder: 'Введите описание',
           value: device.name,
+          disabled: this.search_ || !!added,
           oninput: m.withAttr('value', value => { device.name = value })
         })
       ]),
@@ -379,7 +380,14 @@ export default class DeviceSearch {
         m('.input-group-prepend.mb-2', m('.input-group-text', 'Скорость')),
         m('select.custom-select', {
           value: device.baudrate,
-          oninput: m.withAttr('value', value => device.baudrate = parseInt(value, 10))
+          onchange: m.withAttr('value', value => {
+            const old = device.baudrate
+            device.baudrate = parseInt(value, 10)
+            if (added) {
+              device.save()
+                .catch(err => { this.status_.error = `Не удалось изменить скорость устройства ${device.name}: ${err.message}`; device.baudrate = old })
+            }
+          })
         }, bauds.map(baud => m('option', { key: baud, value: baud, selected: device.baudrate === baud }, baud)))
       ]),
       m('.card-title.my-2.font-weight-bold', 'Периферия'),
