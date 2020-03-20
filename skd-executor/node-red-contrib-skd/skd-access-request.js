@@ -164,7 +164,7 @@ class AccessRequestCreator {
       }
 
       if (!user.uuid && !apPinAccepted) {
-        this.log_.warn(`Access request for ${card ? `card ${card}` : `pin ${event.pin}`} with no user`)
+        this.log_.warn(`Access request for ${card ? `card ${card}` : `pin`} with no user`)
       }
 
       this.log_.debug(`Got access creds: ${point.uuid} (${point.name}), ${user.uuid} (${user.name})`)
