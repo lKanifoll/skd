@@ -58,7 +58,7 @@ properties:
           description: Attached user defined notification UUID
         state:
           type: string
-          enum: ['', 0, 1]
+          enum: ['', "0", "1"]
         is_in_use:
           type: boolean
           description: Indicates that subdevice is used in system
