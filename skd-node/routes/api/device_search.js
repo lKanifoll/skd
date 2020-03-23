@@ -144,10 +144,12 @@ router.post('/', (req, res) => {
   }
 
   const startSearch = () => {
+    if (!currentSearch) { return }
+
     // Setup search timeout
     currentSearch.timer = setTimeout(() => {
       currentSearch = null
-    }, 40000)
+    }, 60000)
 
     const command = {
       type: req.body.command,
@@ -166,6 +168,9 @@ router.post('/', (req, res) => {
     .catch(err => {
       log.error(`Error clearing old search results: ${err.message}`)
       startSearch()
+    })
+    .catch(err => {
+      log.error(`Unexpected error at search start: ${err.message}`)
     })
 })
 
