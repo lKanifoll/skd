@@ -9,12 +9,25 @@ export default class Login {
     this.password_ = ''
     this.status_ = new Status()
     this.redirect_ = '/'
+    this.captcha_ = ''
+    this.solve_ = ''
+    this.token_ = ''
   }
 
   oncreate() {
     AuthService.logout()
     m.mount(document.getElementById('login_status'), this.status_)
     this.redirect_ = m.route.param('redirect') || '/'
+    this.loadCaptcha()
+  }
+
+  loadCaptcha() {
+    AuthService.loadCaptcha()
+      .then(data => { this.captcha_ = atob(data.captcha); this.token_ = data.token })
+      .catch(err => {
+        if (err.status === 404) { this.captcha_ = ''; return }
+        this.status_.error_ = 'Ошибка при загрузке капчи: ' + err.message
+      })
   }
 
   validate() {
@@ -40,13 +53,19 @@ export default class Login {
     btn.setAttribute('disabled', true)
     m.render(btn, m('.spinner-grow'))
 
-    AuthService.authenticate(this.login_, this.password_)
+    const promise = this.captcha_ ?
+      AuthService.authenticate(this.login_, this.password_, this.solve_, this.token_):
+      AuthService.authenticate(this.login_, this.password_)
+
+    promise
       .then(() => {
         m.route.set(this.redirect_)
       })
       .catch(err => {
         if (err.status === 401) {
           this.status_.error = `Неверное имя пользователя или пароль`
+        } else if (err.status === 406) {
+          this.status_.error = 'Невенрый код с картинки'
         } else {
           this.status_.error = `Ошибка авторизации: ${err.status} ${err.message}`
         }
@@ -91,6 +110,21 @@ export default class Login {
                 }
               })
             ]),
+
+            this.captcha_ ?
+              m('.mb-3', [
+                m('.d-flex.justify-content-center.mb-3', [
+                  m.trust(this.captcha_),
+                ]),
+                m('label', { for: 'captcha' }, 'Код с картинки'),
+                m('button.btn.btn-sm.btn-link.text-dark', { type: 'button', onclick: this.loadCaptcha.bind(this) }, m('i.fas.fa-redo')),
+                m('input.form-control#captcha', {
+                  type: 'text',
+                  name: 'captcha',
+                  autocomlete: 'off',
+                  oninput: m.withAttr('value', value => this.solve_ = value)
+                })
+              ]) : null,
 
             m('button.btn.btn-outline-dark.btn-block#login_btn', { type: 'submit' }, 'Войти')
           ])
