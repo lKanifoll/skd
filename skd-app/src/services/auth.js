@@ -15,7 +15,7 @@ function requestToken(url, login, password, captcha, token) {
   return m.request({
     method: 'POST',
     url,
-    data: { login, password, captcha_solve: captcha, captcha_token: token },
+    data: login ? { login, password, captcha_solve: captcha, captcha_token: token } : undefined,
     headers: !login ? { 'Authorization': `Bearer ${AuthService.token}` } : undefined,
     extract: xhr => {
       const res = JSON.parse(xhr.responseText)

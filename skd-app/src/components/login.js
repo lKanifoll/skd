@@ -65,7 +65,10 @@ export default class Login {
         if (err.status === 401) {
           this.status_.error = `Неверное имя пользователя или пароль`
         } else if (err.status === 406) {
+          this.loadCaptcha()
+          this.solve_ = ''
           this.status_.error = 'Невенрый код с картинки'
+          m.redraw()
         } else {
           this.status_.error = `Ошибка авторизации: ${err.status} ${err.message}`
         }

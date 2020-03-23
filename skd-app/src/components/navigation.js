@@ -121,6 +121,9 @@ export default class Navigation {
                 m('a.dropdown-item', {
                   onclick: () => {
                     AuthService.extendSession().then(() => { this.loginExpire_ = AuthService.time_to_expire; m.redraw() })
+                    .catch(err => {
+                      if (err.status === 401) { m.route.set('/login') }
+                    })
                   },
                   style: 'cursor: pointer'
                 }, 'Продлить сессию'),

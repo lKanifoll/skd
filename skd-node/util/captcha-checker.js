@@ -3,8 +3,6 @@ const jwt = require('jsonwebtoken')
 const { DateTime } = require('luxon')
 const intel = require('intel')
 const config = require('config')
-// const path = require('path')
-// const RequestError = require(path.join(__dirname, './request-error'))
 
 const log = intel.getLogger('REST.CAPTCHA')
 
@@ -26,10 +24,10 @@ class CaptchaChecker {
   }
 
   static generateCaptchaData() {
-    const captcha = svgCaptcha.create({ size: 6, noise: 6, color: false })
+    const captcha = svgCaptcha.create({ size: 6, noise: 6, color: false, ignoreChars: 'iOo1' })
 
     const cap_id = ID.toString()
-    const expire = DateTime.utc().plus({ minutes: 1 })
+    const expire = DateTime.utc().plus({ seconds: 20 })
     const token = jwt.sign({ cap_id, exp: expire.toSeconds() }, 'chaosphere')
 
     KEYS[cap_id] = { text: captcha.text, expire: expire.toMillis() }
@@ -60,7 +58,7 @@ class CaptchaChecker {
   }
 }
 
-const TIMER = setInterval(() => CaptchaChecker.clearExpired(), 60000)
+const TIMER = setInterval(() => CaptchaChecker.clearExpired(), 20000)
 process.on('SkdClose', () => clearInterval(TIMER))
 
 module.exports = CaptchaChecker
