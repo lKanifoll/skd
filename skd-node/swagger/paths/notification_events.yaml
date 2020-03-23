@@ -17,8 +17,8 @@ get:
     in: query
     required: true
     type: integer
-    min: 1
-    max: 500
+    minimum: 1
+    maximum: 500
     description: Returned events max number
   - name: cursor
     in: query

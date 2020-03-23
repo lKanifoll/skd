@@ -9,7 +9,6 @@ const config = require('config')
 const swaggerUi = require('swagger-ui-express')
 const yamljs = require('yamljs')
 const request = require('request')
-const fs = require('fs')
 const https = require('https')
 const http = require('http')
 const getopt = require('node-getopt')
@@ -92,6 +91,7 @@ const serial = require(path.join(__dirname, 'routes/api/serial'))
 const tt_export = require(path.join(__dirname, 'routes/api/tt_export'))
 const error_codes = require(path.join(__dirname, 'routes/api/error_codes'))
 const user_defined_notifications = require(path.join(__dirname, 'routes/api/user_defined_notifications'))
+const access_points_automations = require(path.join(__dirname, 'routes/api/access_points_automations'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -105,6 +105,7 @@ const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
 const AuthCheck = require(path.join(__dirname, './util/auth-check'))
 const sseEmitter = require(path.join(__dirname, './util/sse-emitter'))
 const Notifier = require(path.join(__dirname, './util/notifier'))
+const CertBuilder = require(path.join(__dirname, './util/cert-builder'))
 
 const opt = getopt.create([
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -214,11 +215,15 @@ async function startServer() {
     app.use('/api/v1/osdp', AuthCheck.admin_check, osdp)
     app.use('/api/v1/serial', serial)
     app.use('/api/v1/tt_export', AuthCheck.manager_check, tt_export)
+    app.use('/api/v1/access_points_automations', AuthCheck.admin_check, access_points_automations)
+
+    // SSE
+    app.use('/sse', AuthCheck.user_check, (req, res) => sseEmitter.onConnection(req, res))
 
     log.info(`Successfully initialized API routes`)
 
     // Error handling
-    app.use((err, _req, res, _next) => {
+    app.use((err, _req, res, next) => {
       err.status = err.status || 500
       log.error(`Error with status ${err.status}: ${err.message}`)
       res.status(err.status).json({ success: false, message: err.message })
@@ -226,26 +231,25 @@ async function startServer() {
 
     // Load lua scripts to Redis
     try {
-      log.debug('Loading LUA scripts')
+      log.info('Loading LUA scripts')
       const loaded = await LuaLoader.loadScripts()
-      Object.keys(loaded).forEach(item => {
-        log.debug(`${item} -> ${loaded[item]}`)
-      })
+      Object.keys(loaded).forEach(item => log.info(`${item} -> ${loaded[item]}`))
       replicator.init(ImageModel)
     } catch (err) {
-      log.error(`Error loading LUA scripts to Redis: ${err.message}`)
+      log.critical(`Error loading LUA scripts to Redis: ${err.message}`)
     }
 
     // Default auth user
     AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
 
+    // Create server certificate
+    const certificate = await CertBuilder.createCert()
+
     let srv
     let redirHttp
     let httpSrv
     if (config.https) {
-      const key = fs.readFileSync(path.join(__dirname, 'cert/server.key')).toString()
-      const cert = fs.readFileSync(path.join(__dirname, 'cert/server.crt')).toString()
-      srv = https.createServer({ key, cert }, app)
+      srv = https.createServer(certificate, app)
       redirHttp = express()
       redirHttp.get('*', (req, res) => { res.redirect('https://' + req.headers.host + req.url) })
       httpSrv = redirHttp.listen(8080)
@@ -256,9 +260,6 @@ async function startServer() {
     srv.listen(config.port, () => {
       log.info(`Started server on port ${config.port}`)
       app.emit('SkdStarted', srv)
-
-      // Inject SSE emitter
-      sseEmitter.inject(srv)
 
       // Notify about server start
       Notifier.notify(Notifier.INFO, 'REST API сервер запущен', Notifier.SRC_SERVICE, 'REST API сервер')
@@ -291,6 +292,7 @@ async function startServer() {
 
     process.on('CloseSkd', () => {
       log.info(`Closing server`)
+
       eventCleaner.disarmCleanupTimer()
       replicator.cleanup()
       process.emit('SkdClose')
@@ -298,10 +300,11 @@ async function startServer() {
       if (redirHttp) {
         httpSrv.close()
       }
+
       setTimeout(() => {
-        log.warn(`Server close timeout expired, forcing to shut down...`)
+        log.critical(`Server close timeout expired, forcing to shut down...`)
         process.exit()
-      }, 3000)
+      }, 5000)
     })
   })
 }

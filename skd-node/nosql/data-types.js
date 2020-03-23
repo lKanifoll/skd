@@ -13,11 +13,12 @@ const AuditEvent = require(path.join(__dirname, './audit-event'))
 const AccessEvent = require(path.join(__dirname, './access-event'))
 const NotificationEvent = require(path.join(__dirname, './notification-event'))
 const UserNotificationModel = require(path.join(__dirname, './user-notification'))
+const AccessPointsAutomationModel = require(path.join(__dirname, './access-points-automation'))
 
 const models = [
   CardModel, DirectoryModel, AuthUserModel, DeviceModel,
   ScheduleModel, AccessPointModel, AccessProfileModel, StaffPropertyModel,
-  StaffModel, ImageModel, UserNotificationModel
+  StaffModel, ImageModel, UserNotificationModel, AccessPointsAutomationModel
 ]
 const events = [AuditEvent, AccessEvent, NotificationEvent]
 

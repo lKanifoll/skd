@@ -24,10 +24,11 @@ module.exports = function(RED) {
       const data = {
         uuid: genUuid(),
         timestamp: Date.now(),
+        tz_offset: process.env.TZ_OFFSET,
         type: event.type,
         reason: event.reason,
         controller: config.serial,
-        source_type: 'HARDWARE',
+        source_type: event.source_type || 'HARDWARE',
         source: event.source || ''
       }
 

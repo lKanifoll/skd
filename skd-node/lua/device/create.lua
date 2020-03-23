@@ -18,6 +18,7 @@ local function createArgs(tbl)
 end
 
 local uuid = KEYS[1]
+local controller = KEYS[2]
 local key = 'device:'..uuid
 
 redis.call('select', 1)
@@ -25,19 +26,31 @@ redis.call('select', 1)
 if redis.call('exists', key) ~= 0 then return nil end
 
 local params = cjson.decode(ARGV[1])
-params.controller = KEYS[2]
+params.controller = controller
 params.rev_id = 0
 local subdevs = params.subdevices
 
 redis.call('rpush', 'devices_all', uuid)
 
+-- Add to controller list
+local ctls = redis.call('lrange', 'devices_controllers', 0, -1)
+local found = false
+for i, v in ipairs(ctls) do
+  if v == controller then found = true break end
+end
+if not found then redis.call('rpush', 'devices_controllers', controller) end
+
+redis.call('rpush', 'controller_devices:'..controller, uuid)
+
 params.subdevices = nil
-redis.call('set', 'device_search:'..KEYS[2]..':'..params.address, uuid)
+redis.call('set', 'device_search:'..controller..':'..params.address, uuid)
 redis.call('hmset', key, createArgs(params))
 
 -- Write subdevices
 for i, v in ipairs(subdevs) do
   redis.call('rpush', 'device_subdevs_all:'..uuid, v.address)
+  v.error_status = nil
+  v.is_in_use = nil
   redis.call('hmset', 'device_subdev:'..uuid..':'..v.address, createArgs(v))
 end
 

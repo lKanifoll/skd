@@ -16,6 +16,8 @@ class NotificationEventModel extends EventModel {
 
   /** @type {string} */
   static get TYPE() { return 'notification' }
+  static get TYPE_FILTER_PROP() { return 'notification_type' }
+  static get UI_NAME() { return 'Оповещения' }
 
   /**
    * Create new NotificationEventModel instance
@@ -31,9 +33,9 @@ class NotificationEventModel extends EventModel {
     }
 
     switch (this.source_type) {
-      case 'HARDWARE': this.author_ = `Устройство ${this.source}`; break
-      case 'NETWORK':
-      case 'SERVICE': this.author_ = this.source; break
+      case 'HARDWARE': this.author_ = `Устройство на контроллере`; this.subsystem_ = this.author_; break
+      case 'NETWORK': this.subsystem_ = 'Сетевая служба'; this.author_ = this.source; break
+      case 'SERVICE': this.author_ = this.source; this.subsystem_ = 'Сервис СКУД'; break
       default: this.author_ = m('a', { href: '/skd/cluster', oncreate: m.route.link }, `Контроллер ${this.data_.controller}`)
     }
   }
@@ -42,24 +44,44 @@ class NotificationEventModel extends EventModel {
   get controller() { return this.data_.controller }
   /** @type {string} */
   get reason() { return this.data_.reason || '' }
-  /** @type {string|object} */
-  get href() { return `Контроллер ${this.controller}` }
+  /** @type {string} */
+  get notification_type() { return this.data_.type }
   /** @type {object} */
   get href() { return m('a', { href: '/skd/cluster', oncreate: m.route.link }, `Контроллер ${this.controller}`) }
   /** @type {string|object} */
   get author_link() { return this.author_ }
   /** @type {string} */
+  get subsystem_name() { return this.subsystem_ }
+  /** @type {string} */
   get source() { return this.data_.source }
   /** @type {string} */
   get source_type() { return this.data_.source_type }
+  /** @type {number} */
+  get error_code() { return this.data_.error_code }
 
   /** @type {object} */
   get description_map() {
-    return {
+    const ret = {
       'Время': 'time_string',
       'Дата': 'date_string',
       'Подсистема': 'author_link',
       'Контроллер': 'href',
+    }
+
+    if (this.data_.error_code) {
+      ret['Код ошибки'] = 'error_code'
+    }
+
+    return ret
+  }
+
+  /** @type {object} */
+  get export_map() {
+    return {
+      'Тип оповещения': 'notification_type',
+      'Событие': 'reason',
+      'Контроллер': 'controller',
+      'Подсистема': 'subsystem_name',
     }
   }
 }

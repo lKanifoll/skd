@@ -1,13 +1,14 @@
-const SSE = require('sse')
+const SseStream = require('ssestream')
 const mqtt = require('mqtt')
 const intel = require('intel')
 const config = require('config')
 
 const log = intel.getLogger('REST.SSE_EMITTER')
 
+const NOTIFICATION_EVENTS_TOPIC = '/' + config.serial + config.notification_events_topic
+
 class SseEmitter {
   constructor() {
-    this.sse_ = null
     this.clients_ = []
     this.mqttClient_ = mqtt.connect(config.mqtt_server)
     this.mqttClient_.on('connect', () => {
@@ -18,6 +19,9 @@ class SseEmitter {
       this.mqttClient_.subscribe(config.events_replica, err => {
         if (err) { return log.error(`Error subscribing to events: ${err.message}`) }
       }, { qos: 2 })
+      this.mqttClient_.subscribe(NOTIFICATION_EVENTS_TOPIC, err => {
+        if (err) { return log.error(`Error subscribing to notification events: ${err.message}`) }
+      }, { qos: 2 })
     })
 
     this.mqttClient_.on('error', err => log.error(`MQTT error: ${err.message}`))
@@ -26,42 +30,41 @@ class SseEmitter {
         try {
           if (this.clients_.length) {
             const replica = JSON.parse(message)
-            this.clients_.forEach(client => client.send({ event: replica.event_type, data: JSON.stringify(replica.event) }))
+            this.clients_.forEach(client => client.write({ event: replica.event_type, data: JSON.stringify(replica.event) }))
           }
-        } catch (err) {
-          ;;
-        }
+        } catch (err) { /* skip */ }
+      } else if (topic === NOTIFICATION_EVENTS_TOPIC) {
+        try {
+          const event = JSON.parse(message)
+          if (event.error_code === 2001) { this.clients_.forEach(client => client.write({ event: 'notification', message })) }
+        } catch (err) { /* skip */ }
       } else {
-        this.clients_.forEach(client => client.send({ event: 'log', data: message.toString() }))
+        this.clients_.forEach(client => client.write({ event: 'log', data: message.toString() }))
       }
     })
 
     // SSE ping timer
     this.timer_ = setInterval(() => {
-      this.clients_.forEach(client => client.send({ event: 'ping', data: 'ping' }))
+      this.clients_.forEach(client => client.write({ event: 'ping', data: 'ping' }))
     }, 30000)
   }
 
-  inject(server, verifyRequest) {
-    if (this.sse_) { this.close() }
+  onConnection(req, res) {
+    const sse = new SseStream(req)
+    sse.pipe(res)
+    this.clients_.push(sse)
+    log.debug(`New SSE client connected from ${req.ip}, now connected clients: ${this.clients_.length}`)
 
-    this.sse_ = new SSE(server, { verifyRequest })
-    this.sse_.on('connection', client => {
-      this.clients_.push(client)
-      client.on('close', () => {
-        this.clients_ = this.clients_.filter(item => item !== client)
-        log.debug(`SSE client disconnected, now connected clients: ${this.clients_.length}`)
-      })
-      log.debug(`New SSE client connected, now connected clients: ${this.clients_.length}`)
+    res.on('close', () => {
+      this.clients_ = this.clients_.filter(client => client !== sse)
+      log.debug(`SSE client disconnected, now connected clients: ${this.clients_.length}`)
+      res.end()
     })
   }
 
   close() {
-    if (this.sse_) {
-      this.clients_.forEach(client => client.close())
-      this.clients_ = []
-      this.sse_ = null
-    }
+    this.clients_.forEach(client => client.end())
+    this.clients_ = []
     clearInterval(this.timer_)
   }
 

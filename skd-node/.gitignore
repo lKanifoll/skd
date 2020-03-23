@@ -4,3 +4,7 @@ log
 firmware.update
 osdp*.update
 images/*
+public/assets/*
+public/app.*
+cert/server.*
+cert/strazh.ext

@@ -21,17 +21,21 @@
       "skd-hardware-sender": "skd-hardware-sender.js",
       "skd-devices-status": "skd-devices-status.js",
       "skd-notifier": "skd-notifier.js",
-      "skd-device": "skd-device.js"
+      "skd-device": "skd-device.js",
+      "skd-user-notification": "skd-user-notification.js",
+      "skd-osdp-stats-recorder": "skd-osdp-stats-recorder.js",
+      "skd-ap-state-listener": "skd-ap-state-listener.js",
+      "skd-ap-automation": "skd-ap-automation.js"
     }
   },
   "dependencies": {
     "mqtt": "^2.18.8",
     "redis": "^2.8.0",
-    "uuid": "^3.3.3",
+    "uuid": "^3.4.0",
     "validator": "^10.11.0"
   },
   "devDependencies": {
-    "@types/redis": "^2.8.10",
-    "@types/validator": "^10.9.0"
+    "@types/redis": "^2.8.16",
+    "@types/validator": "^10.11.3"
   }
 }

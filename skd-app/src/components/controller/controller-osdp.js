@@ -24,7 +24,7 @@ export default class SystemOsdp {
     this.loading_ = true
     m.request({
       method: 'GET',
-      url: '/api/v1/osdp',
+      url: '/api/v1/osdp/config',
       headers: { 'Authorization': `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
@@ -75,7 +75,7 @@ export default class SystemOsdp {
     this.loading_ = true
     m.request({
       method: 'POST',
-      url: '/api/v1/osdp',
+      url: '/api/v1/osdp/config',
       data: this.config_,
       headers: { 'Authorization': `Bearer ${AuthService.token}` },
       extract: Util.extractor
@@ -174,7 +174,7 @@ export default class SystemOsdp {
 
           // Interval 2
           m('.form-group.row', [
-            m('label.col-sm-4.col-form-label', { for: 'interval-line2_input' }, 'Интревал опроса'),
+            m('label.col-sm-4.col-form-label', { for: 'interval-line2_input' }, 'Интервал опроса'),
             m('.col-sm-8', [
               m('input.form-control#interval-line2_input', {
                 type: 'text',

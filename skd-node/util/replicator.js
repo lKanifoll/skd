@@ -26,8 +26,9 @@ const resTopic = config.replica_res
 const myResTopic = config.replica_res + '/' + config.serial
 const retryTopic = config.replica_cmd + '/' + config.serial
 const vpnMembersTopic = '/' + config.serial + config.vpn_members_update
+const apUpdateTopic = '/' + config.serial + config.access_point_state_topic
 
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 const vpnMembers = [config.serial]
 let vpnMembersHash = ''
@@ -169,6 +170,14 @@ class Replicator extends EventEmitter {
   }
 
   /**
+   * Send notification about access point creation/updation
+   * @param  {string} uuid - access point uuid
+   */
+  onAccessPointUpdate(uuid) {
+    if (this.client_) { this.client_.publish(apUpdateTopic, uuid, { qos: 2 }) }
+  }
+
+  /**
    * Handle vpn members list update
    */
   updateVpnMembers() {
@@ -223,7 +232,7 @@ class Replicator extends EventEmitter {
       })
     })
 
-    Notifier.notify(Notifier.INFO, `Контроллер ${serial} добавлен в кластер`, Noification.SRC_NETWORK, 'REST API сервис')
+    Notifier.notify(Notifier.INFO, `Контроллер ${serial} добавлен в кластер`, Notifier.SRC_NETWORK, 'REST API сервис')
 
     return
   }
@@ -250,11 +259,11 @@ class Replicator extends EventEmitter {
           createVpnMembersHash()
           this.client_.publish(vpnMembersTopic, JSON.stringify({ remove: serial }), { qos: 2 })
           resolve()
-        }
+        } // else
       })
     })
 
-    Notifier.notify(Notifier.WARN, `Контроллер ${serial} удалён кластера`, Noification.SRC_NETWORK, 'REST API сервис')
+    Notifier.notify(Notifier.WARN, `Контроллер ${serial} удалён из кластера`, Notifier.SRC_NETWORK, 'REST API сервис')
 
     return
   }
@@ -263,7 +272,7 @@ class Replicator extends EventEmitter {
    * Replicate data adding/modifiction/deletion
    * @param  {string} script       - lua script relative path
    * @param  {string[]} keys       - lua script keys array
-   * @param  {string[]}  [args=[]] - lua script arguments
+   * @param  {string[]} [args=[]]  - lua script arguments
    * @return {Promise}           empty promise on successfull setting to replication queue
    */
   replicate(script, keys, args = []) {
@@ -336,7 +345,7 @@ class Replicator extends EventEmitter {
     // Handle image replication
     let imageReplica = false
     let imageData = ''
-    if (cmd.script.indexOf('image/') !== -1) {
+    if (cmd.script === 'image/create.lua' || cmd.script === 'image/update.lua') {
       imageReplica = true
       imageData = cmd.args[2]
       cmd.args.length = 2
@@ -392,13 +401,21 @@ class Replicator extends EventEmitter {
           this.onDevicesUpdate()
         } else if (cmd.script === 'auth-user/delete.lua') {
           this.emit('authUserDeleted')
-        } if (imageReplica && res !== null) {
+        } else if (imageReplica && res !== null) {
           const image = new ImageModel({ uuid: cmd.keys[0], path: cmd.args[0], image_data: imageData })
           image.writeImage().catch(err => log.error(`Error writing image ${cmd.keys[0]} to disk: ${err.message}`))
+        } else if (cmd.script === 'image/delete.lua' && res) {
+          ImageModel.removeImageFile(res).catch(err => log.error(`Error deleting image ${res} on disk: ${err.message}`))
+        } else if (cmd.script === 'staff/delete.lua') {
+          ImageModel.deleteById(cmd.keys[0], true).catch(err => {
+            if (err.status !== 404) { log.error(`Error deleting image ${cmd.keys[0]} on disk: ${err.message}`) }
+          })
         } else if (vpnAdd) {
           this.handleVpnAddReplica(cmd.keys[0])
         } else if (vpnRemove) {
           this.handleVpnRemoveReplica(cmd.keys[0])
+        } else if (cmd.script.indexOf('access-point/') !== -1 && res !== null) {
+          this.onAccessPointUpdate(cmd.keys[0])
         }
 
         const reply = {
@@ -490,6 +507,20 @@ class Replicator extends EventEmitter {
         }
 
         if (command === null) { continue }
+
+        // Remove queue entries for non members
+        for (let i = 0; i < receivers.length; ++i) {
+          const receiver = receivers[i]
+          if (!vpnMembers.find(member => member === receiver)) {
+            log.verbose(`Removing replication queue entry ${uuid} for non member ${receiver}`)
+            await new Promise(resolve => {
+              db.evalsha(this.remove_, 2, uuid, receiver, err => {
+                if (err) { return log.error(`Error removing replication queue entry for non member: ${err}`) }
+                resolve()
+              })
+            })
+          }
+        }
 
         if (Date.now() - command.timestamp >= RETRY_TIMEOUT) {
           command.keys = JSON.parse(command.keys)

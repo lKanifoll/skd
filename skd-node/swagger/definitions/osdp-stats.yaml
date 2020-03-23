@@ -1,0 +1,16 @@
+type: array
+items:
+  type: object
+  required:
+    - device_addr
+    - rx
+    - tx
+  properties:
+    device_addr:
+      type: string
+    rx:
+      type: integer
+      description: packets received
+    tx:
+      type: integer
+      description: packets sent

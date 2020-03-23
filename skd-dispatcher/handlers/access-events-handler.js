@@ -7,6 +7,7 @@ const EventsHandlerImpl = require(path.join(__dirname, './events-handler-impl'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
 const commandsTopic = '/' + config.serial + config.access_commands_topic
+const eventsTopic = '/' + config.serial + config.access_events_topic
 
 /**
  * @class AccessEventsHandler implements handler for access events
@@ -110,6 +111,35 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: false, reason: 'REQUEST TIMEOUT' }
     }
 
+    const accessPoint = await new Promise((resolve, reject) => {
+      this.mainDb_.hgetall(`access_point:${event.access_point_uuid}`, (err, res) => {
+        if (err) { reject(new Error(`Error getting access point data: ${err}`)) }
+        else { resolve(res) }
+      })
+    })
+
+    // Check access point state
+    switch (accessPoint.state) {
+      case 'BLOCKED': return { access: false, reason: 'ACCESS POINT BLOCKED' }
+      case 'BLOCKED_SIDE_A':
+        if (accessPoint.type === 'single') {
+          if (event.card_code) { return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' } }
+        } else {
+          if (event.from_side === 'a') { return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' } }
+        }
+        break
+      case 'BLOCKED_SIDE_B':
+        if (accessPoint.type === 'single') {
+          if (event.type === 'BUTTON PRESSED') { return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' } }
+        } else {
+          if (event.from_side === 'b') { return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' } }
+        }
+        break
+      case 'GUARDED': return { access: false, reason: 'ACCESS POINT GUARDED' }
+      case 'UNBLOCKED': return { access: true, reason: 'ACCESS POINT UNBLOCKED' }
+      default: break
+    }
+
     // Button pressed
     if (event.reason === 'BUTTON PRESSED' || event.reason === 'REMOTE BUTTON PRESSED') {
       return { access: true, reason: event.reason }
@@ -187,21 +217,16 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: false, reason: 'NO PROFILE' }
     }
 
-    const accessPoint = await new Promise((resolve, reject) => {
-      this.mainDb_.hgetall(`access_point:${event.access_point_uuid}`, (err, res) => {
-        if (err) { reject(new Error(`Error getting access point data: ${err}`)) }
-        else { resolve(res) }
-      })
-    })
-
     // Checking card has privilege to pass this access point
     if (checkCard && event.card_privilege < accessPoint.privilege) {
       this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
       return { access: false, reason: 'LOW CARD PRIVILEGE' }
     }
 
+    // Check APB violation
     this.log_.verbose(`Checking user terra ${userTerra} and ts ${userTs} for APB`)
-    if (userTerra && (Date.now() - userTs < 1800000) && (accessPoint.side_a_apb || accessPoint.side_b_apb)) {
+    const apbTimeout = accessPoint.apb_cancel_timeout ? Number.parseInt(accessPoint.apb_cancel_timeout, 10)*60000 : 1800000
+    if (userTerra && (Date.now() - userTs < apbTimeout) && (accessPoint.side_a_apb || accessPoint.side_b_apb)) {
       // APB on side A
       if (event.from == accessPoint.side_a_terra && accessPoint.side_a_apb) {
         if (userTerra !== event.from || (event.to && userTerra === event.to && event.from !== event.to)) {
@@ -266,31 +291,29 @@ class AccessEventsHandler extends EventsHandlerImpl {
   onReplica(cmd) {
     const event = cmd.event
     // Update user APB data
-    if (event.type === 'ALLOWED') {
+    if (event.type === 'EXECUTED') {
       const sha = LuaLoader.getScriptSha('apb-merge.lua')
       if (sha) {
         this.mainDb_.evalsha(sha, 1, event.user_uuid, event.to, event.timestamp, err => {
           if (err) { this.log_.error(`Error merging user terra: ${err}`) }
         })
       } else {
-        log.error(`Error merging APB data: 'apb-merge.lua' script not loaded`)
+        this.log_.error(`Error merging APB data: 'apb-merge.lua' script not loaded`)
       }
     }
     super.onReplica(cmd)
   }
 
   /**
-   * Handle new access event
-   * @param  {AccessEvent}  event - event to handle
-   * @return {Promise}       empty promise on success
+   * Handle access request event
+   * @param  {object}  event - access request data
+   * @return {Promise}       empty promise
    */
-  async handleEvent(event) {
-    if (!event.access_point_uuid || !event.timestamp) {
-      this.log_.error(`Invalid access event: ${JSON.stringify(event)}`)
-      return
-    }
-
+  async handleRequest(event) {
+    const fromSide = event.from_side
+    delete event.from_side
     this.recordEvent(event)
+    event.from_side = fromSide
 
     const reply = {
       uuid: event.uuid,
@@ -316,7 +339,6 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (ret.access) {
         reply.type = 'ALLOWED'
         reply.reason = ret.reason
-        await this.setUserTerra(event.user_uuid, event.to, eventTs)
       } else {
         reply.type = 'FORBIDDEN'
         reply.reason = ret.reason
@@ -327,6 +349,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       reply.type = 'FORBIDDEN'
     }
     reply.timestamp = eventTs
+    reply.tz_offset = process.env.TZ_OFFSET
 
     const message = JSON.stringify(reply)
     this.log_.info(`Sending ${reply.type} for ${event.user_uuid} through ${event.access_point_uuid}`)
@@ -336,6 +359,58 @@ class AccessEventsHandler extends EventsHandlerImpl {
     })
 
     this.recordEvent(reply, true)
+
+    if (reply.reason === 'ACCESS POINT UNBLOCKED') {
+      const message = JSON.stringify({
+        type: 'EXECUTED',
+        access_response: reply,
+        timestamp: Date.now(),
+        access_point_uuid: reply.access_point_uuid
+      })
+
+      this.mqttClient_.publish(eventsTopic, message, { qos: 2 }, err => {
+        if (err) { this.log_.error(`Error sending access execution event (${message}): ${err}`) }
+      })
+    }
+  }
+
+  /**
+   * Handle access request event
+   * @param  {object}  event - access request data
+   * @return {Promise}       empty promise
+   */
+  async handleExecution(event) {
+    const allowed = event.access_response
+    delete event.access_response
+    event.response_ts = allowed.timestamp
+    delete allowed.timestamp
+    delete allowed.type
+
+    Object.keys(allowed).forEach(param => {
+      event[param] = allowed[param]
+    })
+
+    await this.setUserTerra(event.user_uuid, event.to, event.timestamp)
+
+    this.recordEvent(event, true)
+  }
+
+  /**
+   * Handle new access event
+   * @param  {AccessEvent}  event - event to handle
+   * @return {Promise}       empty promise on success
+   */
+  async handleEvent(event) {
+    if (!event.access_point_uuid || !event.timestamp) {
+      this.log_.error(`Invalid access event: ${JSON.stringify(event)}`)
+      return
+    }
+
+    switch (event.type) {
+      case 'REQUEST': await this.handleRequest(event); break
+      case 'EXECUTED': await this.handleExecution(event); break
+      default: this.log_.error(`Unexpected access event of type ${event.type}: ${JSON.stringify(event)}!`)
+    }
   }
 }
 

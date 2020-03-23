@@ -2,6 +2,8 @@
 import m from 'mithril'
 import AbstractAccessPoint from './abstract-access-point'
 import DropdownInput from '../dropdown-input'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import DeviceModel from '../../models/device'
 
 export default class DoubleAccessPoint extends AbstractAccessPoint {
   constructor(vnode) {
@@ -35,12 +37,53 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
     return ok
   }
 
+  async cloneModel(name, controller) {
+    const point = AccessPointsFactory.createNew(this.point_.type)
+    point.name = name
+    const fields = ['state', 'privilege', 'side_a_terra', 'side_b_terra', 'side_a_identification_method', 'side_b_identification_method', 'side_a_apb', 'side_b_apb']
+    fields.forEach(field => point[field] = this.point_[field])
+
+    const devs = ['side_a_reader', 'side_b_reader', 'lock', 'open_sensor', 'remote_button']
+    let mainDev = ''
+    for (let dev of devs) {
+      const sub = this.point_[dev]
+      if (!sub) { continue }
+      const id = sub.split(':')[0]
+      if (mainDev && mainDev !== id) { mainDev = ''; break }
+      mainDev = id
+    }
+
+    try {
+      if (mainDev) {
+        const device = await DeviceModel.load(mainDev)
+        if (device.model_name.toLocaleLowerCase().indexOf('str1-ap') !== -1) {
+          let num = Number.parseInt(device.address.charAt(device.address.length - 1), 10)
+          if (controller === this.controller_) { ++num }
+          const addr = device.address.substr(0, device.address.length - 1) + num.toString()
+          const next = await DeviceModel.findByAddr(controller, addr)
+          if (next) {
+            for (let dev of devs) {
+              const sub = this.point_[dev]
+              if (!sub) { continue }
+              const subAddr = sub.split(':')[1]
+              if (next.hasSubdevice(subAddr)) { point[dev] = next.uuid + ':' + subAddr }
+            }
+          }
+        }
+      }
+    } catch (err) { /**/ }
+
+    this.onClone_(point)
+  }
+
   createInputs() {
     return m('div', [
       this.createTypeInput(),
       this.createTextFieldsInputs(),
       this.createLockAndSensorInputs(),
-      m('.mt-1', this.createRemoteButtonSelect()),
+      m('.mt-1.mb-1', this.createRemoteButtonSelect()),
+      // Controller
+      this.createControllerSelect(),
 
       m('h6.card-title.mt-3', 'Сторона А'),
 
@@ -89,7 +132,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
           id: this.point_.uuid + '_side_a_reader_select',
           class: this.point_.side_a_reader && this.readers_.find(reader => reader.id === this.point_.side_a_reader) === undefined ? 'is-invalid' : '',
           value: this.point_.side_a_reader,
-          oninput: event => {
+          onchange: event => {
             const value = event.target.value
             event.target.classList.remove('is-invalid')
             this.point_.side_a_reader = value
@@ -120,7 +163,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
         ])),
         m('select.custom-select', {
           value: this.point_.side_a_apb,
-          oninput: m.withAttr('value', value => {
+          onchange: m.withAttr('value', value => {
             this.point_.side_a_apb = (value === 'true')
           })
         }, [
@@ -134,7 +177,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
         m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
         m('select.custom-select', {
           value: this.point_.side_a_identification_method,
-          oninput: m.withAttr('value', value => this.point_.side_a_identification_method = value)
+          onchange: m.withAttr('value', value => this.point_.side_a_identification_method = value)
         }, [
           m('option', { value: 'card', selected: this.point_.side_a_identification_method === 'card' }, 'по карте'),
           m('option', { value: 'card_and_pin', selected: this.point_.side_a_identification_method === 'card_and_pin' }, 'по карте и пин коду'),
@@ -189,14 +232,14 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
           id: this.point_.uuid + '_side_b_reader_select',
           class: this.point_.side_b_reader && this.readers_.find(reader => reader.id === this.point_.side_b_reader) === undefined ? 'is-invalid' : '',
           value: this.point_.side_b_reader,
-          oninput: event => {
+          onchange: event => {
             const value = event.target.value
             event.target.classList.remove('is-invalid')
-
             this.point_.side_b_reader = value
             if (value && this.point_.side_b_reader === this.point_.side_a_reader) {
               this.point_.side_a_reader = ''
             }
+            this.setControllerFromDevice(value)
           }
         }, [
           m('option', { selected: this.point_.side_b_reader === '',  value: '' }, ''),
@@ -220,7 +263,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
         ])),
         m('select.custom-select', {
           value: this.point_.side_b_apb,
-          oninput: m.withAttr('value', value => {
+          onchange: m.withAttr('value', value => {
               this.point_.side_b_apb = (value === 'true')
             })
           }, [
@@ -234,13 +277,13 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
         m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
         m('select.custom-select', {
           value: this.point_.side_b_identification_method,
-          oninput: m.withAttr('value', value => this.point_.side_b_identification_method = value)
+          onchange: m.withAttr('value', value => this.point_.side_b_identification_method = value)
         }, [
           m('option', { value: 'card', selected: this.point_.side_b_identification_method === 'card' }, 'по карте'),
           m('option', { value: 'card_and_pin', selected: this.point_.side_b_identification_method === 'card_and_pin' }, 'по карте и пин коду'),
           m('option', { value: 'card_or_pin', selected: this.point_.side_b_identification_method === 'card_or_pin' }, 'по карте или пин коду'),
         ])
-      ]),
+      ])
     ]) // div
   }
 }

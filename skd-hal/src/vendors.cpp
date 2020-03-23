@@ -200,6 +200,106 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
   return desc;
 }
 
+Json::Value OsdpIdParser::CompleteDeviceDescription(const unsigned char* osdp_PDID, const unsigned char* osdp_PDCAP,
+                                                    size_t pdCapSize)
+{
+  Json::Value devDesc = MakeDeviceDescription(osdp_PDID);
+
+  auto& configSubdevices = devDesc["subdevices"];
+
+  auto FindSubdevice = [&](const std::string address) -> Json::Value* {
+    for (int i = 0; i < configSubdevices.size(); i++)
+    {
+      if (configSubdevices[i].isMember("address"))
+      {
+        if (configSubdevices[i]["address"].asString() == address)
+        {
+          return &configSubdevices[i];
+        }
+      }
+    }
+    return nullptr;
+  };
+
+  auto UpdateSubdevice = [&](const std::string& address, const Json::Value& subdev) {
+    Json::Value* currSubdev = FindSubdevice(address);
+    if (!currSubdev)
+    {
+      configSubdevices.append(subdev);
+    }
+    else
+    {
+      Json::Value& existSubdev = *currSubdev;
+      if (existSubdev["type"] != subdev["type"])
+      {
+        existSubdev = subdev;
+      }
+    }
+  };
+
+  for (int i = 0; i < pdCapSize; i += 3)
+  {
+    const unsigned char functionCode = osdp_PDCAP[i + 0];
+    const unsigned char compliance = osdp_PDCAP[i + 1];
+    const unsigned char numberOf = osdp_PDCAP[i + 2];
+
+    switch (functionCode)
+    {
+    case 1:
+    {
+      for (int n = 0; n < numberOf; n++)
+      {
+        std::string address = "/input/" + std::to_string(n);
+        Json::Value subdev;
+        subdev["address"] = address;
+        subdev["type"] = "input";
+        subdev["name"] = "input " + std::to_string(n + 1);
+        UpdateSubdevice(address, subdev);
+      }
+    }
+    break;
+    case 2:
+    {
+      for (int n = 0; n < numberOf; n++)
+      {
+        std::string address = "/output/" + std::to_string(n);
+        Json::Value subdev;
+        subdev["address"] = address;
+        subdev["type"] = "lock";
+        subdev["name"] = "output " + std::to_string(n + 1);
+        UpdateSubdevice(address, subdev);
+      }
+    }
+    break;
+    case 13:
+    {
+      for (int n = 0; n < numberOf; n++)
+      {
+        std::string address = "/reader/" + std::to_string(n);
+        Json::Value subdev;
+        subdev["address"] = address;
+        subdev["type"] = "reader";
+        subdev["name"] = "reader " + std::to_string(n + 1);
+        UpdateSubdevice(address, subdev);
+      }
+    }
+    break;
+    }
+  }
+
+  if (!FindSubdevice("/link")) // Add link device
+  {
+    std::string address = "/link";
+    Json::Value subdev;
+    subdev["address"] = address;
+    subdev["type"] = "link";
+    subdev["name"] = "Link";
+    configSubdevices.append(subdev);
+  }
+
+  return devDesc;
+}
+
 } // namespace Vendors
 
 //-------------------------------------------------------------------------------------------------

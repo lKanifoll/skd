@@ -9,7 +9,7 @@ let LUA_ROOT_PATH = path.join(__dirname, '../lua')
 
 const log = intel.getLogger('DISPATCHER.LUA')
 const db = redis.createClient(config.redis_main)
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 let reloadScripts = false
 db.on('reconnecting', () => reloadScripts = true)

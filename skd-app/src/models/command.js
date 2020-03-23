@@ -4,24 +4,22 @@ import Util from '../util'
 import AuthService from '../services/auth'
 
 class CommandModel {
-  static get APPLY_STAFF_PROPERTIES() { return 'APPLY STAFF PROPERTIES' }
+  static get APPLY_STAFF_PROPERTIES() { return 'APPLY_STAFF_PROPERTIES' }
   static get TEST_FLASH() { return 'TEST_FLASH' }
+  static get REBOOT() { return 'REBOOT' }
+  static get RESTART_REST_API() { return 'RESTART_REST_API' }
 
   static sendCommand(command) {
-    if (command === this.APPLY_STAFF_PROPERTIES || command === this.TEST_FLASH) {
-      return new Promise((resolve, reject) => {
-        m.request({
-          method: 'POST',
-          url: `/api/v1/commands/${command}`,
-          headers: { 'Authorization': `Bearer ${AuthService.token}` },
-          extract: Util.extractor
-        })
-        .then(() => resolve())
-        .catch(err => reject(err))
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'POST',
+        url: `/api/v1/commands/${command}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
       })
-    } else {
-      return Promise.reject(new Error(`Unknown command "${command}"`))
-    }
+      .then(() => resolve())
+      .catch(err => reject(err))
+    })
   }
 }
 

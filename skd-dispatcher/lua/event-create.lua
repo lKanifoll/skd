@@ -15,6 +15,18 @@ local replace = ARGV[3] == 'r'
 local key = type..'_event:'..uuid
 
 redis.call('select', 2)
+
+local params = cjson.decode(ARGV[2])
+
+-- On access ALLOWED can only rewrite REQUEST
+if replace and type == 'access' and params.type == 'ALLOWED' and redis.call('hget', key, 'type') == 'EXECUTED' then return 'ok' end
+
+local args = {}
+for k, v in pairs(params) do
+  table.insert(args, k)
+  table.insert(args, v)
+end
+
 if redis.call('exists', key) == 1 then
   if replace then
     redis.call('del', key)
@@ -23,13 +35,6 @@ if redis.call('exists', key) == 1 then
   end
 end
 
-local params = cjson.decode(ARGV[2])
-
-local args = {}
-for k, v in pairs(params) do
-  table.insert(args, k)
-  table.insert(args, v)
-end
 redis.call('hmset', key, unpack(args))
 redis.call('zadd', type, params.timestamp, uuid)
 

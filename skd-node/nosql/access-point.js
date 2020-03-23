@@ -1,5 +1,5 @@
 /**
- * Device model module
+ * Access point model module
  * @module nosql/access-point
  * @see module:nosql/access-point
  * @see AccessPointModel
@@ -10,6 +10,7 @@ const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
 const path = require('path')
+const mqtt = require('mqtt')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
@@ -18,7 +19,7 @@ const replicator  = require(path.join(__dirname, '../util/replicator'))
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = redis.createClient(config.redis_main)
 
-db.on('error', err => log.error(`Redis main db error: ${err}`))
+db.on('error', err => log.critical(`Redis main db error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
@@ -26,24 +27,27 @@ process.on('SkdClose', () => {
 })
 
 // Set extended parameters defaults and description
-const extParams = [
+const EXT_PARAMS = [
   { name: 'close_timeout', type: 'integer', default_value: 5, description: 'Время закрытия замка двери после локального открытия, сек.' },
   { name: 'remote_close_timeout', type: 'integer', default_value: 5, description: 'Время закрытия замка двери после удалённого открытия, сек.' },
-  { name: 'unclosed_sound_indication_timeout', type: 'integer', default_value: 0, description: 'Время оповещения о не закрытой двери, сек.' },
-  { name: 'pass_throug_min_time', type: 'integer', default_value: 3, description: 'Минимальное время прохода, сек.' },
-  { name: 'extended_open_sensor', type: 'boolean', default_value: false, description: 'Датчик открытия с контролем состояния' },
+  { name: 'apb_cancel_timeout', type: 'integer', default_value: 30, description: 'Время действия ограничений зонального контроля, мин.' },
+  // { name: 'unclosed_sound_indication_timeout', type: 'integer', default_value: 0, description: 'Время оповещения о не закрытой двери, сек.' },
   { name: 'reader_activation_sound', type: 'boolean', default_value: true, description: 'Звуковая индикация срабатывания считывателя' },
   { name: 'reader_activation_light', type: 'boolean', default_value: true, description: 'Световая индикация срабатывания считывателя' },
-  { name: 'minimal_privilage_to_cancel_apb', type: 'integer', default_value: 100, description: 'Минимальный уровень привилегий для отмены АПБ' },
-  { name: 'out_of_schedule_access_terra', type: 'string', default_value: '', description: 'Территория на которую разрешён проход вне расписания' },
-  { name: 'host_mode', type: 'boolean', default_value: false, description: 'Режим хозяина' },
-  { name: 'pin_code', type: 'string', default_value: '', description: 'Пин код точки прохода' }
+  // { name: 'minimal_privilage_to_cancel_apb', type: 'integer', default_value: 100, description: 'Минимальный уровень привилегий для отмены АПБ' },
+  // { name: 'out_of_schedule_access_terra', type: 'string', default_value: '', description: 'Территория на которую разрешён проход вне расписания' },
+  // { name: 'host_mode', type: 'boolean', default_value: false, description: 'Режим хозяина' },
+  { name: 'pin_code', type: 'string', default_value: '', description: 'Пин код точки прохода' },
+  { name: 'open_sensor_nc', type: 'boolean', default_value: true, description: 'Датчика прохода/проезда/положения двери нормально замкнутый' },
+  { name: 'barrier_up_lock_impulse', type: 'boolean', default_value: false, description: 'Импульсное реле подъёма шлагбаума' },
+  { name: 'lock_impulse_time_ms', type: 'integer', default_value: 1000, description: 'Длительность импульса на реле шлагбаума, мс.' },
+  { name: 'barrier_has_auto_close', type: 'boolean', default_value: false, description: 'Шлагбаум закрывается самостоятельно' }
 ]
 
 {
   const multi = db.multi()
   multi.del('access_point_ext_parameters')
-  extParams.forEach(param => {
+  EXT_PARAMS.forEach(param => {
     let value = param.default_value
     if (typeof param.default_value === 'boolean') {
       value = param.default_value ? '1' : '0'
@@ -59,6 +63,35 @@ const extParams = [
     }
   })
 }
+
+// Handle automation
+const client = mqtt.connect(config.mqtt_server)
+client.on('connect', () => {
+  client.subscribe('/' + config.serial + config.automation_topic, { qos: 2 }, err => {
+    if (err) { log.critical(`Error subscribing to automation topic: ${err.messagae}`) }
+    log.info(`Successfully subscribed to MQTT automation topic`)
+  })
+})
+
+client.on('message', (_topic, message) => {
+  try {
+    const event = JSON.parse(message)
+    if (event.type === 'ACCESS POINT') {
+      AccessPointModel.findById(event.access_point)
+        .then(point => {
+          if (!point) { return }
+          const data = { ...point.json() }
+          data.state = event.state
+          point.update(data)
+        })
+        .catch(err => {
+          log.error(`Error setting access point ${event.access_point} state on automation: ${err.message}`)
+        })
+    }
+  } catch (err) {
+    log.error(`Error handling access points automation command "${message}": ${err.message}`)
+  }
+})
 
 /**
  * Class AccessPointModel represents access point
@@ -78,7 +111,7 @@ class AccessPointModel {
    */
 
    /**
-    * Audit event object type
+    * Access point object type
     * @type {string}
     * @readonly
     */
@@ -124,12 +157,16 @@ class AccessPointModel {
     return Util.readModel(db, `access_point:${uuid}`, AccessPointModel, 'access point')
   }
 
+  /**
+   * Get access points extended parameters description
+   * @return {object} - extended parameters description
+   */
   static getExtParamsDsc() {
     const ret = {}
-    extParams.forEach(param => {
+    EXT_PARAMS.forEach(param => {
       ret[param.name] = param.default_value
     })
-    ret.descriptions = extParams
+    ret.descriptions = EXT_PARAMS
     return ret
   }
 
@@ -141,6 +178,7 @@ class AccessPointModel {
    */
   constructor(data) {
     this.data_ = data
+    this.data_.state = data.state || 'NORMAL'
 
     if ('side_a_apb' in this.data_) {
       this.data_.side_a_apb = !!this.data_.side_a_apb
@@ -151,12 +189,12 @@ class AccessPointModel {
     this.data_.privilege = parseInt(this.data_.privilege, 10)
 
     // Handle extended parameters
-    extParams.forEach(param => {
+    EXT_PARAMS.forEach(param => {
       const value = this.data_[param.name]
       if (value !== undefined) {
         switch (param.type) {
           case 'integer': this.data_[param.name] = parseInt(value, 10); break
-          case 'boolean': if (typeof value === 'string') { this.data_[param.name] = value === '1'}; break
+          case 'boolean': if (typeof value === 'string') { this.data_[param.name] = value === '1'} break
         }
       }
     })
@@ -212,6 +250,10 @@ class AccessPointModel {
                      data.side_a_open_sensor, data.side_b_open_sensor, data.side_b_card_box_sensor,
                      data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button)
         break
+      case 'barrier':
+        devices.push(data.side_a_reader, data.side_b_reader, data.up_lock, data.down_lock, data.side_a_sensor,
+                     data.side_b_sensor, data.remote_button)
+        break
     }
 
     return devices.filter(dev => dev !== '')
@@ -225,7 +267,7 @@ class AccessPointModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/create.lua')
       // Handle ext params
-      extParams.forEach(param => {
+      EXT_PARAMS.forEach(param => {
         const value = this.data_[param.name]
         if (value !== undefined && param.type === 'boolean') {
           this.data_[param.name] = value ? '1' : '0'
@@ -239,6 +281,7 @@ class AccessPointModel {
             if (res === 'ok') {
               replicator.replicate('access-point/create.lua', [this.uuid], [dataStr, devListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/create.lua': ${err.message}`))
+              replicator.onAccessPointUpdate(this.uuid)
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -265,7 +308,7 @@ class AccessPointModel {
       if (sha) {
         const update = new AccessPointModel(data)
         // Handle ext params
-        extParams.forEach(param => {
+        EXT_PARAMS.forEach(param => {
           const value = data[param.name]
           if (value !== undefined && param.type === 'boolean') {
             data[param.name] = value ? '1' : '0'
@@ -280,6 +323,7 @@ class AccessPointModel {
               this.data_ = data
               replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/update.lua': ${err.message}`))
+              replicator.onAccessPointUpdate(this.uuid)
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -310,6 +354,7 @@ class AccessPointModel {
             if (res === 'ok') {
               replicator.replicate('access-point/delete.lua', [this.uuid], [])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/delete.lua': ${err.message}`))
+              replicator.onAccessPointUpdate(this.uuid)
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -329,8 +374,9 @@ class AccessPointModel {
    * @return {AccessPointModel.AccessPointParameters}
    */
   json() {
-    delete this.data_.rev_id
-    return this.data_
+    const ret = { ...this.data_ }
+    delete ret.rev_id
+    return ret
   }
 }
 

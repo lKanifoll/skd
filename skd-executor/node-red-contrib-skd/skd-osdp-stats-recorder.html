@@ -1,0 +1,22 @@
+<script type="text/javascript">
+  RED.nodes.registerType('skd-osdp-stats-recorder', {
+    category: 'output',
+    color: '#25cae8',
+    defaults: { name: { value: "" } },
+    inputs: 1,
+    icon: 'db.png',
+    paletteLabel: 'SKD OSDP statistics recorder',
+    label: function() { return this.name || 'SKD OSDP statistics recorder' }
+  })
+</script>
+
+<script type="text/x-red" data-template-name="skd-osdp-stats-recorder">
+  <div class="form-row">
+    <label for="node-input-name"><i class="icon-tag"></i> Name</label>
+    <input type="text" id="node-input-name" placeholder="Name">
+  </div>
+</script>
+
+<script type="text/x-red" data-help-name="skd-osdp-stats-recorder">
+  <p>SKD OSDP statistics recorder</p>
+</script>

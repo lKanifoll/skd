@@ -15,6 +15,8 @@ import EventModel from './event'
 class AuditEventModel extends EventModel {
 
   static get TYPE() { return 'audit' }
+  static get TYPE_FILTER_PROP() { return 'reason' }
+  static get UI_NAME() { return 'Аудит' }
 
   /**
    * @typedef AuditEventModel.EventParameters
@@ -59,16 +61,28 @@ class AuditEventModel extends EventModel {
         this.rowClass_ = 'table-danger'
         this.textClass_ = 'text-danger'
         break
+      case 'EXECUTE_TOKEN_ACCEPTED':
+        this.humanType_ = 'вход в систему пользователя ' + this.data_.author_name
+        this.rowClass_ = 'table-success'
+        this.textClass_ = 'text-success'
+        break
+      case 'EXECUTE_TOKEN_REJECTED':
+        this.humanType_ = 'неудачная попытка входа в систему пользователя ' + this.data_.author_name
+        this.rowClass_ = 'table-warning'
+        this.textClass_ = 'text-warning'
+        break
       default: this.rowClass_ = ''
     }
   }
 
   /** @type {string} */
-  get object_id() { return this.data_.object_id }
+  get object_id() { return this.data_.object_id || '' }
   /** @type {string} */
-  get object_name() { return this.data_.object_name }
+  get object_name() { return this.data_.object_name || '' }
   /** @type {string} */
-  get author_name() { return this.data_.author_name }
+  get author_id() { return this.data_.author_id || '' }
+  /** @type {string} */
+  get author_name() { return this.data_.author_name || '' }
   /** @type {object} */
   get author_link() { return m('a', { href: '/skd/auth_users', oncreate: m.route.link }, this.author_name) }
   /** @type {string} */
@@ -94,6 +108,8 @@ class AuditEventModel extends EventModel {
         return m('a', { href: '/admin/access_profiles', oncreate: m.route.link }, this.object_name)
       case 'auth_users':
         return m('a', { href: '/skd/auth_users', oncreate: m.route.link }, this.object_name)
+      case 'notification_events/user_defined_notifications':
+        return m('a', { href: '/skd/notifications', oncreate: m.route.link }, this.object_name)
       default:
         return m(`a[href=${this.object_link}]`, { oncreate: m.route.link }, this.object_name)
     }
@@ -110,6 +126,15 @@ class AuditEventModel extends EventModel {
       ret['Что изменил'] = 'href'
 
     return ret
+  }
+
+  /** @type {object} */
+  get export_map() {
+    return {
+      'Событие': 'type',
+      'Что изменено': 'object_name',
+      'Имя изменившего': 'author_name'
+    }
   }
 }
 

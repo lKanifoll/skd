@@ -13,7 +13,7 @@ const setTopic = '/' + config.serial + config.config_set_topic
 const replyTopic = '/' + config.serial + config.config_reply_topic
 
 // Configure MQTT
-client = mqtt.connect(config.mqtt_server)
+const client = mqtt.connect(config.mqtt_server)
 client.on('connect', () => {
   log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
   client.subscribe(replyTopic, err => {
@@ -69,7 +69,12 @@ client.on('message', (topic, message) => {
   if (topic === replyTopic) {
     try {
       log.verbose(`Got config reply message: ${message}`)
-      configurator.handleReply(JSON.parse(message))
+      const event = JSON.parse(message)
+      if (event.type === 'IP ADDRESS CHANGED') {
+        process.emit('CloseSkd')
+      } else {
+        configurator.handleReply(event)
+      }
     } catch (err) {
       log.error(`Error parsing config reply message ${message}: ${err.message}`)
     }

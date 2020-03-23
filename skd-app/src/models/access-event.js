@@ -15,6 +15,13 @@ import EventModel from './event'
 class AccessEventModel extends EventModel {
 
   static get TYPE() { return 'access' }
+  static get TYPE_FILTER_PROP() { return 'type_reason' }
+  static get UI_NAME() { return 'Доступ' }
+
+  static transformTypeList(list) {
+    list.forEach(item => item.reason = `${item.type}:${item.reason}`)
+    return list
+  }
 
   /**
    * Create new event model instance from event raw data
@@ -29,6 +36,7 @@ class AccessEventModel extends EventModel {
 
     switch (this.data_.type) {
       case 'REQUEST': this.rowClass_ = ''; this.textClass_ = 'text-primary'; this.eventClass_ = 'Запрос'; break
+      case 'EXECUTED':
       case 'ALLOWED': this.rowClass_ = ''; this.textClass_ = 'text-success'; this.eventClass_ = 'Разрешено'; break
       case 'FORBIDDEN': this.rowClass_ = 'table-danger'; this.textClass_ = 'text-danger'; this.eventClass_ = 'Запрещено'; break
       default: this.rowClass_ = ''
@@ -36,11 +44,14 @@ class AccessEventModel extends EventModel {
 
     switch (this.data_.reason) {
       case 'ACCESS REQUEST': this.humanType_ = 'запрос доступа'; break
+
       case 'ACCESS POINT': this.humanType_ = 'доступ разрешён через личную ТП'; break
       case 'ACCESS PROFILE': this.humanType_ = 'доступ разрешён по профилю'; break
       case 'PIN CODE': this.humanType_ = 'доступ разрешён по пин коду точки прохода'; break
       case 'BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? 'нажата кнопка' : 'доступ разрешён по нажатию кнопки'; break
       case 'REMOTE BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? 'нажата кнопка удалённого открытия' : 'доступ разрешён по нажатию кнопки удалённого открытия'; break
+      case 'ACCESS POINT UNBLOCKED': this.humanType_ = 'доступ разрешён: точка прохода разблокирована'; break
+
       case 'REQUEST TIMEOUT': this.humanType_ = 'доступ запрещён: достигнут таймаут запроса'; break
       case 'NO PROFILE': this.humanType_ = 'доступ запрещён: не назначен профиль'; break
       case 'APB': this.humanType_ = 'доступ запрещён: нарушение правил зонального контроля'; break
@@ -53,8 +64,13 @@ class AccessEventModel extends EventModel {
       case 'CARD EXPIRED': this.humanType_ = 'доступ запрещён: время действия карты истекло'; break
       case 'WRONG PIN CODE': this.humanType_ = 'доступ запрещён: неверный пин код'; break
       case 'ERROR': this.humanType_ = 'Ошибка системы!'; break;
+      case 'ACCESS POINT BLOCKED': this.humanType_ = 'доступ запрещён: точка прохода заблокирована'; break
+      case 'ACCESS POINT SIDE BLOCKED': this.humanType_ = 'доступ запрещён: точка прохода частично заблокирована'; break
+      case 'ACCESS POINT GUARDED': this.humanType_ = 'доступ запрещён: точка прохода на охране'; break
       default: this.humanType_ = this.data_.reason
     }
+
+    if (this.data_.type === 'EXECUTED') { this.humanType_ = this.humanType_.replace('разрешён', 'совершён').replace('доступ', 'проход') }
   }
 
   createMoveDirection() {
@@ -124,6 +140,14 @@ class AccessEventModel extends EventModel {
     if (this.data_.pin) { ret['По пин коду'] = 'pin_code' }
 
     return ret
+  }
+  /** @type {object} */
+  get export_map() {
+    return {
+      'Событие': 'type',
+      'Точка прохода': 'access_point_name',
+      'ФИО сотрудника': 'user_name'
+    }
   }
   /** @type {string} */
   get pin_code() { return '********' }

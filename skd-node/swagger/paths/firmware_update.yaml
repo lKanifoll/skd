@@ -16,8 +16,8 @@ get:
           progress:
             description: Firmware update progress
             type: integer
-            min: 0
-            max: 100
+            minimum: 0
+            maximum: 100
           stage:
             description: Firmware update stage
             type: string
@@ -34,7 +34,7 @@ post:
       in: formData
       required: false
       type: integer
-      min: 1
+      minimum: 1
     - name: update_file
       in: formData
       required: true

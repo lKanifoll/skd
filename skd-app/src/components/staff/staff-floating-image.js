@@ -15,7 +15,7 @@ export default class StaffFloatingImage {
   }
 
   oncreate(vnode) {
-    this.skipAnimation_ = false
+    this.skipAnimation_ = vnode.attrs.skipAnimation
     this.load(vnode.attrs.employee)
   }
 
@@ -37,14 +37,11 @@ export default class StaffFloatingImage {
         img.src = image.image_data
         img.onload = () => {
           this.loading_ = false
-          const canvas = document.getElementById('staff_floating_image_canvas_' + this.id_)
-          if (!canvas) { return m.redraw() }
-          canvas.getContext('2d').drawImage(img, 0, 0, 320, 240)
-          this.src_ = canvas.toDataURL()
+          this.src_ = img.src
           m.redraw()
         }
       })
-      .catch(_err => {
+      .catch(() => {
         this.loading_ = false
         this.src_ = NoPhotoImage
         m.redraw()
@@ -52,11 +49,10 @@ export default class StaffFloatingImage {
   }
 
   view() {
-    if (this.src_) { setImmediate(() => this.skipAnimation_ = true)  }
+    if (this.src_) { window.setImmediate(() => this.skipAnimation_ = true)  }
     return [
       this.loading_ ? m('.spinner-border.spinner-border-lg.text-dark') :
-      m('img', { src: this.src_, style: this.skipAnimation_ ? '' : 'animation: image-float 1s 1;' }),
-      m('canvas#staff_floating_image_canvas_' + this.id_, { width: 320, height: 240, style: 'display: none' })
+      m('img', { src: this.src_, style: this.skipAnimation_ ? '' : 'animation: image-float .25s ease-in-out 1;' })
     ]
   }
 }

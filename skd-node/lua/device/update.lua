@@ -48,12 +48,29 @@ local subKey = 'device_subdev:'..uuid..':'
 for i, v in ipairs(subdevs) do
   redis.call('lrem', listKey, 1, v.address)
   redis.call('rpush', listKey, v.address)
+
+  -- Access point and notification attachment can't be set from here
+  if exists then v.access_point = redis.call('hget', subKey..v.address, 'access_point')
+  else v.access_point = '' end
+
   v.notification = redis.call('hget', subKey..v.address, 'notification')
   if v.notification == false then v.notification = '' end
+
+  v.error_status = nil
+  v.is_in_use = nil
   redis.call('hmset', subKey..v.address, createArgs(v))
 end
 
 if replica and not exists then
+  -- Add to controller list
+  local ctls = redis.call('lrange', 'devices_controllers', 0, -1)
+  local found = false
+  for i, v in ipairs(ctls) do
+    if v == params.controller then found = true break end
+  end
+  if not found then redis.call('rpush', 'devices_controllers', params.controller) end
+
+  redis.call('rpush', 'controller_devices:'..params.controller, uuid)
   redis.call('rpush', 'devices_all', uuid)
 end
 

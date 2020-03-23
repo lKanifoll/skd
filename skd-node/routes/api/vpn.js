@@ -10,7 +10,7 @@ const pinger = require(path.join(__dirname, '../../util/pinger'))
 
 const log = intel.getLogger('REST.API.VPN')
 const db = redis.createClient(config.redis_replica_queue)
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 /**
  * Get VPN members list
@@ -71,6 +71,7 @@ router.get('/members', (_req, res) => {
  */
 router.get('/master/status', (_req, res) => {
   const ret = {
+    queue: dataSyncMaster.sync_queue,
     stage: dataSyncMaster.stage,
     controller: dataSyncMaster.slave_serial,
     error: dataSyncMaster.last_error,
@@ -102,9 +103,9 @@ router.get('/slave/status', (_req, res) => {
 
 
 /**
- * Start syncing with controller
+ * Queue syncing with controller
  */
-router.post('/master/sync/:serial/start', (req, res) => {
+router.post('/master/sync/:serial/queue', (req, res) => {
   if (req.params.serial === config.serial) {
     const message = `Synchronization makes scence only with another controller`
     log.error(message)
@@ -112,23 +113,33 @@ router.post('/master/sync/:serial/start', (req, res) => {
     return
   }
 
-  if (dataSyncMaster.stage !== 'STOPPED') {
-    log.error(`Error starting master synchronization: already in progress`)
-    res.status(409).json({ success: false, message: 'Synchronization is already in progress' })
+  if (!replicator.vpn_members.find(member => member !== req.params.serial)) {
+    const message = `${req.params.serial} is not in cluster`
+    log.error(`Error syncing: ${message}`)
+    res.status(400).json({ success: false, message })
     return
   }
 
-  log.info(`Starting synchronization with ${req.params.serial}`)
-  dataSyncMaster.start(req.params.serial)
+  log.info(`Adding ${req.params.serial} to sync queue`)
+  dataSyncMaster.queueControllerSync(req.params.serial)
   res.status(200).json({ success: true, message: 'OK' })
 })
 
 /**
  * Stop syncing with controller
  */
-router.post('/master/sync/:serial/stop', (req, res) => {
-  log.info(`Stopping sync with ${req.params.serial}`)
+router.post('/master/sync/stop', (_req, res) => {
+  log.info(`Stopping syncing`)
   dataSyncMaster.stop()
+  res.status(200).json({ success: true, message: 'OK' })
+})
+
+/**
+ * Stop syncing with controller
+ */
+router.post('/master/sync/:serial/dequeue', (req, res) => {
+  log.info(`Removing ${req.params.serial} from sync queue`)
+  dataSyncMaster.dequeueControllerSync(req.params.serial)
   res.status(200).json({ success: true, message: 'OK' })
 })
 

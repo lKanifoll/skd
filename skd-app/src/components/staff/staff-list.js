@@ -5,10 +5,15 @@ import AccessProfileModel from '../../models/access-profile'
 import StaffPropertiesModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import Status from '../status'
+import TableList from '../table-list'
 import ConfirmDialog from '../confirm-dialog'
 import StaffFloatingImage from './staff-floating-image'
 
 const MAX_PAGES = 7
+
+function capFirst(string) {
+  return string.charAt(0).toLocaleUpperCase() + string.slice(1).toLocaleLowerCase()
+}
 
 class StaffList {
   constructor() {
@@ -39,6 +44,12 @@ class StaffList {
     this.imageTimer_ = null
     this.floatingEmployee_ = null
     this.needSearch_ = false
+
+    this.imageSkipAnimation_ = false
+    this.imageSkipAnimationTimer_ = null
+
+    this._tableProps_ = []
+    this.navPages_ = []
   }
 
   oncreate() {
@@ -116,6 +127,31 @@ class StaffList {
       this.pages_[page] = []
       m.redraw()
     }
+
+    this.updatePages()
+  }
+
+  updatePages() {
+    this.navPages_ = []
+    if (this.pagesCount_ <= MAX_PAGES) {
+      for (let i = 0; i < this.pagesCount_; ++i) {
+        this.navPages_.push(i + 1)
+      }
+    } else {
+      if (this.page_ <= (MAX_PAGES-1)/2) {
+        for (let i = 0; i < MAX_PAGES; ++i) {
+          this.navPages_.push(i + 1)
+        }
+      } else if (this.page_ >= this.pagesCount_ - (MAX_PAGES-1)/2) {
+        for (let i = 0; i < MAX_PAGES; ++i) {
+          this.navPages_.push(i + this.pagesCount_ - MAX_PAGES + 1)
+        }
+      } else {
+        for (let i = 0; i < MAX_PAGES; ++i) {
+          this.navPages_.push(i + this.page_ - (MAX_PAGES-1)/2)
+        }
+      }
+    }
   }
 
   onFirstPage() {
@@ -145,7 +181,6 @@ class StaffList {
 
     this.page_ = page
     await this.loadStaff(page)
-    if (this.page_ !== page) { await this.loadStaff(this.page_) }
     this.staff_ = this.pages_[this.page_].slice(0)
     this.prev_ = []
     this.next_ = []
@@ -164,6 +199,7 @@ class StaffList {
       sessionStorage.setItem('staff_list_page', this.page_.toString())
     }
 
+    this.updatePages()
     m.redraw()
   }
 
@@ -211,6 +247,7 @@ class StaffList {
     }
 
     this.loading_ = false
+    this.updatePages()
     m.redraw()
 
     if (this.needSearch_) { this.needSearch_ = false; this.onStartSearch() }
@@ -335,7 +372,7 @@ class StaffList {
       view: () => {
         return m(ConfirmDialog, {
           id: 'del_staff_list',
-          question: `Вы действительно хотите удалть ${count} сотрудника(ов)?`,
+          question: `Вы действительно хотите удалить ${count} сотрудника(ов)?`,
           on_confirm_cb: () => this.deleteSelected()
         })
       }
@@ -413,38 +450,53 @@ class StaffList {
   createFloatingImage() {
     if (!this.floatingEmployee_) { return m('') }
 
-    let top
-    let left
+    let position = 'fixed'
+    let top, right, width, height
     const element = document.getElementById('staff_cell_' + this.floatingEmployee_.uuid)
     if (element) {
       const rect = element.getBoundingClientRect()
-      top = `${rect.bottom}px`
-      left = `${rect.left}px`
-      if (rect.bottom + 280 > window.innerHeight) { top = `${window.innerHeight - 290}px` }
+      const parentRect = element.parentNode.parentNode.getBoundingClientRect()
+      width = parentRect.left - 38 >= 338 ? 338 : parentRect.left - 38
+      right = `${window.innerWidth - parentRect.left}px`
+      top = `${parentRect.top}px`
+      if (rect.top + 268 > window.innerHeight) { top = `${parentRect.bottom - 240}px` }
+      width = `${width}px`
+      height = '240px'
     }
     return [
-      m(`a[href=/employee/${this.floatingEmployee_.uuid}]`, { oncreate: m.route.link }, this.floatingEmployee_.full_name),
-      m('.floating-image.shadow-lg.p-2', { style: { top, left } }, m(StaffFloatingImage, { employee: this.floatingEmployee_ }))
+      m('.floating-image.border.p-2', { style: { position, top, right , width, height} }, m(StaffFloatingImage, { employee: this.floatingEmployee_, skipAnimation: this.imageSkipAnimation_ }))
     ]
   }
 
   onEmployeeEnter(employee) {
+    if (this.imageSkipAnimationTimer_) {
+      clearTimeout(this.imageSkipAnimationTimer_)
+      this.imageSkipAnimationTimer_ = null
+      this.imageSkipAnimation_ = true
+    }
     if (this.floatingEmployee_ === employee) { return }
 
     clearTimeout(this.imageTimer_)
     if (this.floatingEmployee_) {
+
       // Clear old photo
       this.onEmployeeLeave()
     }
     this.floatingEmployee_ = employee
 
     this.imageTimer_ = setTimeout(() => {
+
       this.drawFloating_ = true
       m.redraw()
-    }, 800)
+    }, 0)
   }
 
   onEmployeeLeave() {
+    this.imageSkipAnimationTimer_ = setTimeout(() => {
+      this.imageSkipAnimationTimer_ = null
+      this.imageSkipAnimation_ = false
+    }, 300)
+
     clearTimeout(this.imageTimer_)
     this.imageTimer_ = null
     this.drawFloating_ = false
@@ -454,55 +506,67 @@ class StaffList {
     m.redraw()
   }
 
-  createStaffTable() {
-    return m('div', { onwheel: event => { this.onTableScroll(event); event.preventDefault() } }, [
-      m('.form-inline.mb-2', [
-        m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-success', { type: 'button', onclick: () => m.route.set('/employee/add') }, m('i.fa.fa-plus'))),
-        m('.form-group.mr-1', m('button.btn.btn-sm.btn-outline-dark', { type: 'button', onclick: () => this.onExport() }, m('i.fa.fa-download'))),
-        m('.form-group', m('button.btn.btn-sm.btn-outline-danger', { type: 'button', onclick: () => this.onDeleteSelected() }, m('i.fas.fa-trash-alt')))
-      ]),
-      m('table.table.table-hover.table-sm', [
-        m('thead.thead-dark', m('tr', [
-          m('th', m('.custom-control.custom-checkbox', m('input.custom-control-input', {
-            type: 'checkbox',
-            id: 'staff_all_check',
-            checked: this.allChecked_,
-            onclick: () => { this.allChecked_ = !this.allChecked_ }
-          }), m('label.custom-control-label', { for: 'staff_all_check' }))),
-          ['#', { display_name: 'ФИО' }, { display_name: 'Профиль доступа' }].concat(this.tableProps_).map((item, idx) => {
-            if (idx === 0) { return m('th.text-right', { key: `thead_${idx}` }, item) }
-            return m('th', { key: `thead_${idx}`, scope: 'col' }, item.display_name)
-          })]
-        )),
-        m('tbody', [
-          this.staff_.map((employee, idx) => {
-            return m('tr', {
-              key: `${employee.uuid}`,
-              class: employee.deleted ? 'table-danger' : employee.checked || this.allChecked_ ? 'table-warning' : '',
-              onclick: () => { employee.checked = !employee.checked }
-            }, [
-              m('td.align-middle', m('.custom-control.custom-checkbox', m('input.custom-control-input', {
+  setStyle4Table() {
+    this._tableProps_ = [
+      {name: 'checkbox', display_name: m('.custom-control.custom-checkbox',
+        m('input.custom-control-input', {
+          type: 'checkbox',
+          id: 'staff_all_check',
+          checked: this.allChecked_,
+          onclick: () => { this.allChecked_ = !this.allChecked_ }
+        }), m('label.custom-control-label', { for: 'staff_all_check' }))},
+      {name: '_idx', display_name: '#'},
+      {name: 'full_name', display_name: 'ФИО'},
+      {name: 'access_profile', display_name: 'Профиль доступа'}
+    ].concat(this.tableProps_.map(prop => { return {name: prop.name, display_name: prop.display_name} }))
+
+    this._tableProps_[0].setAttr = {width: '30'}
+    this._tableProps_[1].setClass = 'text-right'
+    this._tableProps_[1].setAttr = {width: '75'}
+    this._tableProps_[2].setAttr = {width: '30%'}
+  }
+
+  setRow4Table(employee, idx) {
+    let obj = {}
+    obj.checkbox = m('.custom-control.custom-checkbox', m('input.custom-control-input', {
                 type: 'checkbox',
                 id: employee.uuid + '_check',
                 checked: employee.checked || this.allChecked_,
                 onclick: () => { employee.checked = !employee.checked }
-              }), m('label.custom-control-label', { for: employee.uuid + '_check' }))),
-              m('td.align-middle.text-right', idx + this.startIdx_),
-              m('td.align-middle#staff_cell_' + employee.uuid, {
-                onmouseenter: () => this.onEmployeeEnter(employee),
-                onmouseleave: () => this.onEmployeeLeave()
-              }, this.drawFloating_ && this.floatingEmployee_ === employee ? this.createFloatingImage() : m(`a[href=/employee/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name)),
-              m('td.align-middle', this.getProfileName(employee.access_profile)),
-              this.tableProps_.map(prop => {
-                return m('td.align-middle', { key: prop.name }, employee.getProperty(prop.name))
-              })
-            ])
-          }),
-          this.loading_ ?
-            m('tr', m('td.text-center', { colspan: 9 }, m('.spinner-border.spinner-border-sm'))):
-            m('tr', m('td.text-center.font-weight-bold', { colspan: 9 }, 'Всего человек: ' + this.staffCount_))
-        ]) // tbody
-      ]) // table
+              }), m('label.custom-control-label', { for: employee.uuid + '_check' }) )
+    obj.uuid = employee.uuid
+    obj._idx = idx
+    obj.full_name = m('a#staff_cell_' + employee.uuid, {href: '/employee/'+employee.uuid, oncreate: m.route.link}, employee.full_name)
+    obj.access_profile = this.getProfileName(employee.access_profile)
+
+    this._tableProps_.forEach(prop => {
+      if (!obj[prop.name]) {
+        obj[prop.name] = employee.getProperty(prop.name)
+      }
+    })
+
+    obj.class = employee.deleted ? 'table-danger' : employee.checked || this.allChecked_ ? 'table-warning' : '',
+    obj.onclick_func = () => { employee.checked = !employee.checked },
+    obj.onmouseover_func = () => this.onEmployeeEnter(employee),
+    obj.onmouseleave_func = () => this.onEmployeeLeave()
+    return obj
+  }
+
+  createStaffTable() {
+    this.setStyle4Table()
+    return m('div', { onwheel: event => { this.onTableScroll(event); event.preventDefault() } }, [
+
+      m(TableList, {
+        data_title: this._tableProps_,
+        data_rows: this.staff_.map((employee, idx) => {return this.setRow4Table(employee, idx + this.startIdx_) } ),
+        loading : this.loading_,
+        button_group: [
+          {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/employee/add'), title: 'Добавить'},
+          {class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'},
+          {class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить'}
+        ]
+      }),
+      !!this.drawFloating_ && !!this.floatingEmployee_ ? this.createFloatingImage() : ''
     ])
   }
 
@@ -517,7 +581,7 @@ class StaffList {
             value: this.search_,
             placeholder: 'Поиск по фамилии и/или имени',
             oninput: m.withAttr('value', value => {
-              this.search_ = value
+              this.search_ = value.split(' ').map(word => capFirst(word)).join(' ')
               if (!this.loading_) { this.onStartSearch() } else { this.needSearch_ = true }
             })
           })
@@ -529,7 +593,7 @@ class StaffList {
             style: { width: 'auto' },
             value: this.filterProp_ ? this.filterProp_.name : '',
             oninput: m.withAttr('value', value => {
-              if (!value) { this.filterProp_ = null; if (!this.loading_) { this.onStartSearch() }; return }
+              if (!value) { this.filterProp_ = null; if (!this.loading_) { this.onStartSearch() } return }
               this.filterProp_ = this.filters_.find(filter => filter.name === value)
               this.filterDirectory_ = this.directories_.find(dir => dir.name === this.filterProp_.value_directory)
               this.filterValue_ = this.filterDirectory_.values[0]
@@ -559,38 +623,19 @@ class StaffList {
             m('button.btn.btn-outline-success.mb-2', {
               type: 'submit',
               id: 'search_button',
-            }, m('.spinner-grow.spinner-grow-sm')):
-            m('button.btn.btn-outline-success.mb-2', {
-              type: 'submit',
-              id: 'search_button',
-            }, m('i.fa.fa-search'))
+            }, m('.spinner-grow.spinner-grow-sm')) : [
+              m('button.btn.btn-outline-success.mb-2.mr-4', {
+                type: 'submit',
+                id: 'search_button',
+              }, m('i.fa.fa-search')),
+              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, 'Всего человек: ' + this.staffCount_)
+            ]
         ]),
       ]) // form
     ]) // navbar
   }
 
   view() {
-    const pages = []
-    if (this.pagesCount_ <= MAX_PAGES) {
-      for (let i = 0; i < this.pagesCount_; ++i) {
-        pages.push(i + 1)
-      }
-    } else {
-      if (this.page_ <= (MAX_PAGES-1)/2) {
-        for (let i = 0; i < MAX_PAGES; ++i) {
-          pages.push(i + 1)
-        }
-      } else if (this.page_ >= this.pagesCount_ - (MAX_PAGES-1)/2) {
-        for (let i = 0; i < MAX_PAGES; ++i) {
-          pages.push(i + this.pagesCount_ - MAX_PAGES + 1)
-        }
-      } else {
-        for (let i = 0; i < MAX_PAGES; ++i) {
-          pages.push(i + this.page_ - (MAX_PAGES-1)/2)
-        }
-      }
-    }
-
     return m('staff_list', [
       m('#staff_list_status'),
 
@@ -611,7 +656,7 @@ class StaffList {
               disabled: this.page_ === 1,
               onclick: event => { event.preventDefault(); this.onPrevPage() }
             }, m('i.fa.fa-angle-left'))),
-            pages.map(page => {
+            this.navPages_.map((page, idx) => {
               let cls = ''
               if (page === this.page_ ||
                 (this.pageOffset_ < 0 && page === this.page_ - 1 && !this.loading_) ||
@@ -619,7 +664,7 @@ class StaffList {
                   cls = 'active'
               }
               if (this.searchMode_ && !this.pages_[page]) { cls += ' disabled' }
-              return m('li.page-item', { class: cls, key: page }, m('a.page-link', {
+              return m('li.page-item', { class: cls, key: idx }, m('a.page-link', {
                 href: '#',
                 onclick: event => { event.preventDefault(); this.onPageSelected(page) }
               }, page))

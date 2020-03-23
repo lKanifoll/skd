@@ -1,19 +1,19 @@
 const redis = require('redis')
 const validator = require('validator')
 
-const extParams = {
-  'close_timeout': 5,
-  'remote_close_timeout': 5,
-  'unclosed_sound_indication_timeout': 0,
-  'pass_throug_min_time': 3,
-  'extended_open_sensor': false,
-  'reader_activation_sound': true,
-  'reader_activation_light': true,
-  'minimal_privilage_to_cancel_apb': 100,
-  'out_of_schedule_access_terra': '',
-  'host_mode': false,
-  'pin_code': ''
-}
+const EXT_PARAMS = [
+  { name: 'close_timeout', default: 5, type: 'integer' },
+  { name: 'remote_close_timeout', default: 5, type: 'integer' },
+  { name: 'apb_cancel_timeout', type: 'integer', default: 30 },
+  { name: 'pin_code', default: '', type: 'string' },
+  { name: 'open_sensor_nc', default: true, type: 'boolean' },
+  { name: 'reader_activation_sound', default: true, type: 'boolean' },
+  { name: 'reader_activation_light', default: true, type: 'boolean' },
+  { name: 'barrier_up_lock_impulse', default: true, type: 'boolean' },
+  { name: 'lock_impulse_time_ms', default: 1000, type: 'integer' },
+  { name: 'barrier_has_auto_close', default: false, type: 'boolean' },
+
+]
 
 class AccessPointReader {
   constructor(config, log) {
@@ -65,7 +65,7 @@ class AccessPointReader {
   async readByDevice(devUuid, subdevAddr) {
     const uuid = await this.getAccessPointByDevice(devUuid, subdevAddr)
     if (!uuid) {
-      this.log_.warn(`Subdevice ${devUuid}:${subdevAddr} is not attached to any access point`)
+      this.log_.debug(`Subdevice ${devUuid}:${subdevAddr} is not attached to any access point`)
       return null
     }
 
@@ -93,14 +93,22 @@ class AccessPointReader {
                                        'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
                                        'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
                                        'side_b_remote_button']; break
+      case 'barrier': subdevices = ['side_a_reader', 'side_b_reader', 'up_lock', 'down_lock', 'side_a_sensor',
+                                    'side_b_sensor', 'remote_button']
+        break
+      default: this.log_.warn(`Unexpected access point type: ${point.type}!`)
     }
 
     await this.readSubdevicesData(point, subdevices)
 
     // Set extended parameters
-    Object.entries(extParams).forEach(([key, value]) => {
-      if (!(key in point)) { point[key] = value }
-    })
+    for (let param of EXT_PARAMS) {
+      if (!(param.name in point)) { point[param.name] = param.default; continue }
+      switch (param.type) {
+        case 'integer': point[param.name] = Number.parseInt(point[param.name], 10); break
+        case 'boolean': point[param.name] = point[param.name] === '1'; break
+      }
+    }
 
     return point
   }
@@ -117,9 +125,10 @@ class AccessPointReader {
         if (err) { return this.log_.error(`Error getting device ${devUuid} subdevice ${subdevAddr} data: ${err}`) }
         point[id].type = res
       })
-      multi.hget(`device:${devUuid}`, 'address', (err, res) => {
+      multi.hmget(`device:${devUuid}`, 'address', 'controller', (err, res) => {
         if (err) { return this.log_.error(`Error getting device ${devUuid} address: ${err}`) }
-        point[id].device_addr = res
+        point[id].device_addr = res[0]
+        point.controller = res[1]
       })
     })
 
@@ -154,44 +163,34 @@ module.exports = function(RED) {
     const apReader = new AccessPointReader(config, log)
 
     node.on('input', async msg => {
+      const event = msg.payload
       try {
-        const uuid = msg.payload.access_point_uuid
-        const name = msg.payload.access_request ? msg.payload.access_request.access_point_name : ''
+        const uuid = event.access_point_uuid
+        const name = event.access_request ? event.access_request.access_point_name : ''
         if (uuid) { log.debug(`Reading access point ${uuid} ${name} data`) }
-        else { log.debug(`Reading access point by device: ${msg.payload.device_addr}/${msg.payload.subdev_addr}`) }
+        else { log.debug(`Reading access point by device: ${event.device_addr}/${event.subdev_addr}`) }
 
         let point = null
-        if (msg.payload.access_point_uuid) {
-          point = await apReader.readById(msg.payload.access_point_uuid)
+        if (event.access_point_uuid) {
+          point = await apReader.readById(event.access_point_uuid)
         } else {
-          const devUuid = await apReader.findDeviceByAddr(config.serial, msg.payload.device_addr)
+          const devUuid = await apReader.findDeviceByAddr(config.serial, event.device_addr)
           if (devUuid) {
-            msg.payload.device_uuid = devUuid
-            point = await apReader.readByDevice(devUuid, msg.payload.subdev_addr)
+            event.device_uuid = devUuid
+            point = await apReader.readByDevice(devUuid, event.subdev_addr)
           }
         }
 
         if (point) {
-          msg.delay = parseInt(point.close_timeout, 10)*1000 || extParams.close_timeout*1000
-          msg.payload.access_point = point
-
-          // Create default context if none present
-          const ctxId = 'ap_ctx_' + point.uuid
-          if (!node.context().flow.get(ctxId)) {
-            node.context().flow.set(ctxId, {
-              pin: '',
-              pin_timeout: 0,
-              pin_card: '',
-              ap_pin: '',
-              ap_pin_timeout: 0
-            })
-          }
+          point.close_timeout = event.type !== 'REMOTE BUTTON PRESSED' ? point.close_timeout : point.remote_close_timeout
+          if (typeof point.close_timeout !== 'number' || Number.isNaN(point.close_timeout)) { point.close_timeout = 5 }
+          event.access_point = point
 
           log.debug(`Successfully read access point ${point.uuid} "${point.name}"`)
           node.send(msg)
         }
       } catch (err) {
-        const message = `Error reading access point ${msg.payload.access_point_uuid}: ${err.message}`
+        const message = `Error reading access point ${event.access_point_uuid}: ${err.message}`
         log.error(message)
         node.error(message)
       }

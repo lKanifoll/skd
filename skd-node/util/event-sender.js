@@ -28,7 +28,8 @@ const EVENT_TYPE_CREATE = 'CREATE'
 const EVENT_TYPE_MODIFY_DATA = 'MODIFY_DATA'
 const EVENT_TYPE_MODIFY_TOKEN = 'MODIFY_TOKEN'
 const EVENT_TYPE_DELETE = 'DELETE'
-const EVENT_TYPE_EXECUTE = 'EXECUTE'
+const EVENT_TYPE_EXECUTE_TOKEN_ACCEPTED = 'EXECUTE_TOKEN_ACCEPTED'
+const EVENT_TYPE_EXECUTE_TOKEN_REJECTED = 'EXECUTE_TOKEN_REJECTED'
 
 /**
  * @class EventSender represents event sending utility for MQTT system bus
@@ -70,7 +71,12 @@ class EventSender {
   * @readonly
   * @type {string}
   */
-  static get EVENT_TYPE_EXECUTE() { return EVENT_TYPE_EXECUTE }
+  static get EVENT_TYPE_EXECUTE_TOKEN_ACCEPTED() { return EVENT_TYPE_EXECUTE_TOKEN_ACCEPTED }
+  /**
+  * @readonly
+  * @type {string}
+  */
+  static get EVENT_TYPE_EXECUTE_TOKEN_REJECTED() { return EVENT_TYPE_EXECUTE_TOKEN_REJECTED }
 
   /**
    * Write event to MQTT bus
@@ -78,6 +84,7 @@ class EventSender {
    */
   static sendEvent(params) {
     params.timestamp = Math.round(Date.now())
+    params.tz_offset = process.env.TZ_OFFSET || 0
     switch(params.reason) {
       case EVENT_TYPE_CREATE:
       case EVENT_TYPE_DELETE:
@@ -87,12 +94,13 @@ class EventSender {
       case EVENT_TYPE_MODIFY_TOKEN:
         params.type = 'ACCESS'
         break
-      case EVENT_TYPE_EXECUTE:
-        params.type = 'EXECUTE'
+      case EVENT_TYPE_EXECUTE_TOKEN_ACCEPTED:
+      case EVENT_TYPE_EXECUTE_TOKEN_REJECTED:
+        params.type = 'EXECUTE_TOKEN'
         break
     }
     const message = JSON.stringify(params)
-    client.publish(topic, message, {qos: 2 }, err => {
+    client.publish(topic, message, { qos: 2 }, err => {
       if (err) {
         log.error(`Error sending event "${message}" to MQTT server: ${err}`)
       }

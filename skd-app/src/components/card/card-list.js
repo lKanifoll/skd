@@ -4,6 +4,8 @@ import validator from 'validator'
 import CardModel from '../../models/card'
 import StaffModel from '../../models/staff'
 import Status from '../status'
+import TableList from '../table-list'
+import ConfirmDialog from '../confirm-dialog'
 
 const MAX_PAGES = 7
 
@@ -27,6 +29,9 @@ class CardList {
     this.searching_ = false
     this.searchCursor_ = 0
     this.cursors_ = []
+
+    this.allChecked_ = false
+    this._tableProps_ = []
   }
 
   oncreate() {
@@ -87,7 +92,7 @@ class CardList {
     try {
       this.loading_ = true
       this.status_.clear()
-      await this.loadCardsCount()
+      if (page === 1 || this.cardsCount_ === 0) { await this.loadCardsCount() }
 
       this.pages_[page] = await CardModel.loadPage(page)
       await this.loadUsers(this.pages_[page])
@@ -150,6 +155,70 @@ class CardList {
     }
 
     m.redraw()
+  }
+
+  onDeleteSelected() {
+    const e = document.getElementById('card_list_confirm_dialog')
+    if (!e) { return }
+
+    let count = 0
+    if (this.allChecked_) { count = this.cardsCount_ }
+    else {
+      for (let page of this.pages_) {
+        if (!page) { continue }
+        count += page.reduce((acc, card) => card.checked ? ++acc : acc, 0)
+      }
+    }
+    if (!count) { return }
+
+    m.mount(e, {
+      view: () => {
+        return m(ConfirmDialog, {
+          id: 'del_staff_list',
+          question: `Вы действительно хотите удалить ${count} карт(ы)?`,
+          on_confirm_cb: () => this.deleteSelected()
+        })
+      }
+    })
+  }
+
+  async deleteSelected() {
+    this.status_.clear()
+    this.loading_ = true
+
+    try {
+      if (this.allChecked_) {
+        for (;;) {
+          await this.onCardSearch()
+          this.loading_ = true
+          if (!this.pages_[1].length) { break }
+          for (let card of this.pages_[1]) {
+            await card.delete()
+            m.redraw()
+          }
+        }
+
+        this.pages_ = []
+        await this.onCardSearch()
+        this.allChecked_ = false
+      } else {
+        for (let page = 1; page < this.pages_.length; ++page) {
+          if (!this.pages_[page]) { continue }
+          for (let card of this.pages_[page]) {
+            if (card.checked) {
+              await card.delete()
+              m.redraw()
+            }
+          }
+        }
+      }
+    } catch (err) {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
+      this.status_.error = `Ошибка при удалении работника: ${err.message}`
+      m.redraw()
+    }
+
+    this.loading_ = false
   }
 
   onDeleteCard(card) {
@@ -280,6 +349,79 @@ class CardList {
     }
   }
 
+  onExport() {
+    if (this.allChecked_) {
+      if (this.cardsCount_ === 0) { return }
+
+      if (this.searchMode_) {
+        const search = this.searchQuery_
+        // return
+        return m.route.set('/cards/export', { search })
+      } else { return m.route.set('/cards/export') }
+    } else {
+      const cardList = []
+      // Get list of selected cardList
+      for (let page of this.pages_) {
+        if (!page) { continue }
+        for (let card of page) {
+          if (card.checked) { cardList.push(card.code) }
+        }
+      }
+
+      if (!cardList.length) { return }
+
+      m.route.set('/cards/export', { card_list: cardList })
+    }
+  }
+
+  setStyle4Table() {
+    return [
+      {name: 'checkbox', display_name: m('.custom-control.custom-checkbox',
+        m('input.custom-control-input', {
+          type: 'checkbox',
+          id: 'staff_all_check',
+          checked: this.allChecked_,
+          onclick: () => { this.allChecked_ = !this.allChecked_ }
+        }), m('label.custom-control-label', { for: 'staff_all_check' }))},
+      {name: '_idx', display_name: '#'},
+      {name: 'code', display_name: 'Код'},
+      {name: 'privilege', display_name: 'Уровень'},
+      {name: 'disposable', display_name: 'Тип'},
+      {name: 'expire', display_name: 'Время действия'},
+      {name: 'user', display_name: 'Пользователь', setAttr: {width: 400}},
+      {name: 'comment', display_name: 'Описание'},
+    ]
+  }
+
+  setRow4Table(card, idx) {
+    let obj = {}
+    let user = null
+    if (validator.isUUID(card.user_uuid)) {
+      user = m(`a[href=/employee/${card.user_uuid}]`, { oncreate: m.route.link }, card.user_name)
+    } else {
+      user = 'не привязана'
+    }
+
+    obj.checkbox = m('.custom-control.custom-checkbox', m('input.custom-control-input', {
+                type: 'checkbox',
+                id: card.code + '_check',
+                checked: card.checked || this.allChecked_,
+                onclick: () => { card.checked = !card.checked }
+              }), m('label.custom-control-label', { for: card.code + '_check' }) )
+    obj._idx = this.startIdx_ + idx
+    obj.code =  m(`a[href=/card/${card.code}]`, { oncreate: m.route.link }, card.code)
+    obj.privilege = card.privilege
+    obj.disposable = card.disposable ? 'Разовая' : 'Многоразовая'
+    obj.expire = card.expire < Date.now() ? m('span.text-danger', card.expire_string) : card.expire_string
+    obj.user = user
+    obj.comment = card.comment
+
+    obj.class = card.deleted ? 'table-danger' : card.checked || this.allChecked_ ? 'table-warning' : ''
+    obj.onclick_func = () => { card.checked = !card.checked }
+
+    return obj
+  }
+
   view() {
     const pages = []
     if (this.pagesCount_ <= MAX_PAGES) {
@@ -334,7 +476,10 @@ class CardList {
           }),
           this.searching_ || this.loading_ ?
             m('button.btn.btn-outline-success.mr-2.mb-2', { type: 'submit', disabled: true }, m('.spinner-grow.spinner-grow-sm')):
-            m('button.btn.btn-outline-success.mr-2.mb-2', { type: 'submit', disabled: false }, m('i.fa.fa-search')),
+            [
+              m('button.btn.btn-outline-success.mr-4.mb-2', { type: 'submit', disabled: false }, m('i.fa.fa-search')),
+              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, 'Всего карт: ' + this.cardsCount_)
+            ]
         ]), // form
       ]),
 
@@ -352,7 +497,7 @@ class CardList {
               disabled: this.page_ === 1,
               onclick: event => { event.preventDefault(); this.onPrevPage() }
             }, m('i.fa.fa-angle-left'))),
-            pages.map(page => {
+            pages.map((page, idx) => {
               let cls = ''
               if (page === this.page_ ||
                 (this.pageOffset_ < 0 && page === this.page_ - 1 && !this.loading_) ||
@@ -360,7 +505,7 @@ class CardList {
                   cls = 'active'
               }
               if (this.searchMode_ && !this.pages_[page]) { cls += ' disabled' }
-              return m('li.page-item', { class: cls }, m('a.page-link', {
+              return m('li.page-item', { class: cls, key: idx }, m('a.page-link', {
                 href: '#',
                 onclick: event => { event.preventDefault(); this.onPageSelected(page) }
               }, page))
@@ -378,43 +523,20 @@ class CardList {
         ])
       ]), // nav
 
-      // Cards table
-      m('table.table.table-hover.table-sm', { onwheel: event => { event.preventDefault(); this.onTableScroll(event) } }, [
-        m('thead', { class: 'thead-dark' }, m('tr', [
-          m('th.text-right', '#'),
-          ['Код', 'Уровень', 'Тип', 'Время действия', 'Пользователь', 'Описание', ''].map((thead, idx) => {
-            return m('th', { key: `thead#${idx}` }, thead)
-          })
-        ])),
-        m('tbody', [
-          this.cards_.map((card, idx) => {
-            let user = null
-            if (validator.isUUID(card.user_uuid)) {
-              user = m('td', m(`a[href=/employee/${card.user_uuid}]`, { oncreate: m.route.link }, card.user_name))
-            } else {
-              user = m('td', 'не привязана')
-            }
-            return m('tr', { key: `card#${idx}`, class: card.deleted ? 'table-danger' : '' }, [
-              m('td.align-middle.text-right', `${this.startIdx_ + idx}`),
-              m('td.align-middle', m(`a[href=/card/${card.code}]`, { oncreate: m.route.link }, card.code)),
-              m('td.align-middle', `${card.privilege}`),
-              m('td.align-middle', card.disposable ? 'Разовая' : 'Многоразовая'),
-              m('td.align-middle', { class: card.expire < Date.now() ? 'text-danger' : '' }, card.expire_string),
-              user,
-              m('td.align-middle', `${card.comment}`),
-              m('td.align-middle', m('button.btn.btn-outline-danger.btn-sm', {
-                type: 'button',
-                disabled: card.deleted,
-                onclick: () => { this.onDeleteCard(card) }
-              }, m('i.fas.fa-trash-alt')))
-            ])
-        }),
-        // Loding
-        this.loading_ || this.searching_ ?
-          m('tr', m('td.text-center', { colspan: 6 }, m('.spinner-border.spinner-border-sm'))) :
-          m('tr', m('td.text-center', { colspan: 6 }, m('span.font-weight-bold', 'Всего карт: ' + this.cardsCount_)))
-      ]) // tbody
-      ]), // table
+      m('div', { onwheel: event => { this.onTableScroll(event); event.preventDefault() } }, [
+        m(TableList, {
+          data_title: this.setStyle4Table(),
+          data_rows: this.cards_.map((card, idx) => {return this.setRow4Table(card, idx)}),
+          loading : this.loading_,
+          button_group: [
+            {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/cards/add'), title: 'Добавить'},
+            {class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'},
+            {class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить'}
+          ]
+        })
+      ]),
+
+      m('#card_list_confirm_dialog')
     ])
   }
 }

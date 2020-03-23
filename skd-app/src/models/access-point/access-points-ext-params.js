@@ -21,10 +21,12 @@ export default class ApExtParams {
     if (!data) {
       this.descriptions_ = []
       this.object_ = {}
+      this.empty_ = true
     } else {
       this.descriptions_ = data.descriptions
       delete data.descriptions
       this.object_ = data
+      this.empty_ = !Object.keys(this.object_).length
     }
   }
 
@@ -32,4 +34,5 @@ export default class ApExtParams {
 
   get descriptions() { return this.descriptions_ }
 
+  get empty() { return this.empty_ }
 }

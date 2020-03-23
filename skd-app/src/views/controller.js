@@ -11,16 +11,20 @@ import ControllerOsdpUpdate from '../components/controller/controller-osdp-updat
 import ControllerCertificate from '../components/controller/controller-certificate'
 import ControllerSystemLog from '../components/controller/controller-system-log'
 import ControllerOsdp from '../components/controller/controller-osdp'
+import ControllerOsdpStats from '../components/controller/controller-osdp-stats'
+import ControllerReboot from '../components/controller/controller-reboot'
 
 const menus = [
   { path: 'info', name: 'О системе' },
   { path: 'network', name: 'Сеть' },
   { path: 'date_time', name: 'Дата/Время' },
+  { path: 'osdp', name: 'Настройки OSDP' },
+  { path: 'osdp_stats', name: 'Контроль связи OSDP' },
   { path: 'device_search', name: 'Поиск устройств' },
   { path: 'firmware_update', name: 'Обновление' },
   { path: 'certificate', name: 'SSL сертификаты' },
   { path: 'log', name: 'Системный журнал' },
-  { path: 'osdp', name: 'Настройки OSDP' }
+  { path: 'reboot', name: 'Перезагрузка'}
 ]
 
 export default class ControllerConfigView {
@@ -55,6 +59,14 @@ export default class ControllerConfigView {
       case 'osdp':
         submenu = m('.container', m(ControllerOsdp))
         path = 'osdp'
+        break
+      case 'osdp_stats':
+        submenu = m('.container', m(ControllerOsdpStats))
+        path = 'osdp_stats'
+        break
+      case 'reboot':
+        submenu = m('.container', m(ControllerReboot))
+        path = 'reboot'
         break
       default: submenu = m(ControllerInfo); path = 'info'
     }

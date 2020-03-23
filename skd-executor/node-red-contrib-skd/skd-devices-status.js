@@ -16,17 +16,25 @@ function findDeviceByAddr(db, controller, devAddr, log) {
   })
 }
 
-function setSubdeviceStatus(db, uuid, subdevAddr, status, description) {
+function setSubdeviceStatus(db, script, uuid, subdevAddr, status, description) {
   if (status === 'OK') {
+    if (!script) { return Promise.reject(new Error(`Script 'remove-error-status' was not loaded!`)) }
+
     return new Promise((resolve, reject) => {
-      db.hdel(`device_subdev:${uuid}:${subdevAddr}`, 'error_status', err => {
-        if (err) { return reject(new Error(`Error deleting error status from ${uuid}:${subdevAddr}: ${err}`)) }
+      db.evalsha(script, 2, uuid, subdevAddr, err => {
+        if (err) { return reject(new Error(`Error removing error status from ${uuid}:${subdevAddr}: ${err}`)) }
         resolve()
       })
     })
   } else {
+    const multi = db.multi()
+    // Set error
+    multi.hset(`device_subdev:${uuid}:${subdevAddr}`, 'error_status', description)
+    multi.lrem('devices_have_errors', 1, uuid)
+    multi.rpush('devices_have_errors', uuid)
+
     return new Promise((resolve, reject) => {
-      db.hset(`device_subdev:${uuid}:${subdevAddr}`, 'error_status', description, err => {
+      multi.exec(err => {
         if (err) { return reject(new Error(`Error setting error status to ${uuid}:${subdevAddr}: ${err}`)) }
         resolve()
       })
@@ -42,11 +50,13 @@ module.exports = function(RED) {
     const node = this
     const log = node.context().global.getLogger('EXECUTOR.DEVICES_STATUS')
     const config = node.context().global.skdConfig
+    const LuaLoader = node.context().global.LuaLoader
+    const script = LuaLoader.getScriptSha('remove-error-status.lua')
 
     const db = redis.createClient(config.redis_config)
-    db.on('error', err => {
-      log.error(`Redis error: ${err}`)
-    })
+    db.on('error', err => log.critical(`Redis error: ${err}`))
+
+    node.on('close', () => db.quit())
 
     node.on('input', msg => {
       log.debug(`New device status: ${JSON.stringify(msg.payload)}`)
@@ -55,7 +65,7 @@ module.exports = function(RED) {
       findDeviceByAddr(db, config.serial, msg.payload.device_addr, log)
         .then(uuid => {
           if (uuid) {
-            return setSubdeviceStatus(db, uuid, event.subdev_addr, event.status, event.description)
+            return setSubdeviceStatus(db, script, uuid, event.subdev_addr, event.status, event.description)
           }
         })
         .catch(err => {
@@ -63,10 +73,6 @@ module.exports = function(RED) {
         })
 
       node.send(msg)
-    })
-
-    node.on('close', () => {
-      db.quit()
     })
 
     // Send devices status request command at startup

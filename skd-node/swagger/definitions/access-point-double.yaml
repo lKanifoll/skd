@@ -4,6 +4,7 @@ required:
   - type
   - name
   - privilege
+  - state
   - remote_button
   - side_a_reader
   - side_b_reader
@@ -28,7 +29,10 @@ properties:
     minLength: 1
   privilege:
     type: integer
-    min: 0
+    minimum: 0
+  state:
+    type: string
+    enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED, GUARDED]
   remote_button:
     $ref: '#/subdevice'
   side_a_reader:
@@ -55,23 +59,23 @@ properties:
     enum: [card, card_and_pin, card_or_pin]
   close_timeout:
     type: integer
-    min: 3
-    max: 30
+    minimum: 3
+    maximum: 30
     description: Access point locks close timeout in seconds
   remote_close_timeout:
     type: integer
-    min: 3
-    max: 30
+    minimum: 3
+    maximum: 30
     description: Access point locks close timeout after been opened programmatically in seconds
   unclosed_sound_indication_timeout:
     type: integer
-    min: 3
-    max: 1800
+    minimum: 3
+    maximum: 1800
     description: Timout for sound indication of unclosed door
   pass_throug_min_time:
     type: integer
-    min: 3
-    max: 30
+    minimum: 3
+    maximum: 30
     description: Access point locks close timeout after been opened programmatically in seconds
   extended_open_sensor:
     type: boolean
@@ -91,9 +95,16 @@ properties:
   host_mode:
     type: boolean
     description: Turn on/off host mode
+  open_sensor_nc:
+    type: boolean
+    description: Open sensor normally closed
   pin_code:
     type: string
     description: Use access point pin code to verify access
+  apb_cancel_timeout:
+    type: integer
+    min: 1
+    description: Timeout to ignore zone control rules
 
 subdevice:
   type: string

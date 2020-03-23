@@ -2,7 +2,6 @@
 import m from 'mithril'
 import genUuid from 'uuid/v1'
 import AccessProfileModel from '../../models/access-profile'
-import AccessProfilePointsEdit from './access-profile-points-edit'
 import ConfirmDialog from '../confirm-dialog'
 import Status from '../status'
 
@@ -172,7 +171,6 @@ export default class AccessProfileNavlist {
           m('button', {
             type: 'button',
             onclick: () => {
-              console.log(this.profile_.uuid);
               // forms = document.querySelectorAll('form.card').style.display = 'none';
               let forms = document.querySelectorAll('form.card');
               for (var i = 0; i < forms.length; i++) {

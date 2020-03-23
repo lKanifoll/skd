@@ -6,8 +6,10 @@ post:
   - in: path
     name: command
     type: string
+    enum: [APPLY_STAFF_PROPERTIES, TEST_FLASH, REBOOT, RESTART_REST_API]
     required: true
-    minLength: 1
   responses:
     200:
       description: Command accepted
+    400:
+      description: Bad command

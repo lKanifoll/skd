@@ -20,7 +20,7 @@ const replicator = require(path.join(__dirname, '../util/replicator'))
 const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('REST.MODEL.STAFF')
 
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
@@ -32,6 +32,10 @@ try {
   props = yaml.safeLoad(fs.readFileSync(path.join(__dirname, '../swagger/definitions/staff.yaml'), 'utf-8')).staff.properties
 } catch(err) {
   log.error(`Error getting staff properties configuration: ${err.message}`)
+}
+
+function capFirst(string) {
+  return string.charAt(0).toLocaleUpperCase() + string.slice(1).toLocaleLowerCase()
 }
 
 /**
@@ -367,6 +371,10 @@ class StaffModel {
    * @returns {Promise<StaffModel>} promise with this or error
    */
   create() {
+    this.data_.surname = capFirst(this.data_.surname)
+    this.data_.name = capFirst(this.data_.name)
+    this.data_.second_name = capFirst(this.data_.second_name)
+
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff/create.lua')
       if (sha) {
@@ -415,6 +423,10 @@ class StaffModel {
    */
   async update(data) {
     const update = new StaffModel(data)
+
+    update.data_.surname = capFirst(update.data_.surname)
+    update.data_.name = capFirst(update.data_.name)
+    update.data_.second_name = capFirst(update.data_.second_name)
 
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff/update.lua')

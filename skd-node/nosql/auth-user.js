@@ -17,7 +17,7 @@ const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.AUTH')
 const db = redis.createClient(config.redis_main)
-db.on('error', err => log.error(`Redis main db error: ${err}`))
+db.on('error', err => log.critical(`Redis main db error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
@@ -126,14 +126,14 @@ class AuthUserModel {
    * Find user and authorize it if found
    * @param  {string}  login    - user login
    * @param  {string}  password - password
-   * @return {Promise<AuthUserModel>}          authorized user model instance
+   * @return {Promise<AuthUserModel>}          authorized user model instance or null
    */
   static async findAndAuth(login, password) {
     const user = await Util.readModel(db, `auth_user:${login}`, AuthUserModel, 'authorization user')
     if (!user) { return null }
 
     if (makeHash(password, user.salt) !== user.password) {
-      throw new RequestError(401, 'Authorization failed')
+      return null
     }
 
     delete user.data_.salt
@@ -151,7 +151,7 @@ class AuthUserModel {
       db.hget('auth_user:' + login, 'rev_id', (err, res) => {
         if (err) { return reject(new Error(`Error getting revison id: ${err}`)) }
         if (res === null) { return resolve(0) }
-        const revision = parseInt(res, 0)
+        let revision = parseInt(res, 0)
         if (isNaN(revision)) { revision = 0 }
         resolve(revision)
       })

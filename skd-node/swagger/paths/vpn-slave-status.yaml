@@ -18,8 +18,8 @@ get:
             enum: [STOPPED, HAND_SHAKE, CLEANUP, DATA_SYNC, DATA_SYNC_END, EVENTS_SYNC, SYNC_END]
           progress:
             type: integer
-            min: 0
-            max: 100
+            minimum: 0
+            maximum: 100
             description: Synchronization progress in percentage
           error:
             description: In case of error occured during last sync process, this field will contain error description

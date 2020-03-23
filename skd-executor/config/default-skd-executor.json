@@ -12,6 +12,10 @@
   "log_error_topic": "/log/error",
   "config_set_topic": "/config/set",
   "config_reply_topic": "/config/reply",
+  "access_point_state_topic": "/access_point_update",
+  "automation_topic": "/automation",
+  "network_iface_name": "enp0s17",
+  "ca_password": "test",
 
   "log_level": "ALL",
   "_supported_log_levels": ["ALL", "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "CRITICAL", "NONE"],
@@ -21,5 +25,8 @@
   },
   "redis_config": {
     "db": 1
+  },
+  "redis_private": {
+    "db": 6
   }
 }

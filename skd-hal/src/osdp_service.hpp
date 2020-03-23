@@ -60,7 +60,7 @@ public:
   };
 
 protected:
-  Mqtt::Client Mqtt{GetUuid(), true};
+  Mqtt::Client Mqtt{"ServBase:" + GetUuid(), true};
   std::string EventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
   std::string MkdUpdateEventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/osdp_update/events";
@@ -234,8 +234,8 @@ protected:
     Packet newPacket;
     newPacket.Header().ADDR = addr;
     newPacket.Header().CTRL.CRC = 1;
-    newPacket += {static_cast<unsigned char>(CmdType::COMSET)};
-    newPacket += {0};
+    newPacket += {static_cast<char>(CmdType::COMSET)};
+    newPacket += {static_cast<char>(addr)};
     newPacket += {br[0], br[1], br[2], br[3]};
     newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
@@ -275,6 +275,7 @@ protected:
     };
 
     SendReportRequest(CmdType::ID, {0x00});
+    SendReportRequest(CmdType::CAP, {0x00});
     SendReportRequest(CmdType::LSTAT);
     SendReportRequest(CmdType::ISTAT);
     SendReportRequest(CmdType::OSTAT);
@@ -861,6 +862,10 @@ public:
 
           std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
           Actions.List.push_back(action);
+          { // Send CAP request also
+            action.packet[0] = static_cast<char>(CmdType::CAP);
+            Actions.List.push_back(action);
+          }
         }
       }
     }

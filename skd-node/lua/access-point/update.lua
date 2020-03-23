@@ -60,7 +60,7 @@ local function getDevicesList()
       redis.call('hget', key, 'side_a_remote_button'),
       redis.call('hget', key, 'side_b_remote_button')
     }
-  else
+  elseif type == 'turnstile_with_card_box' then
     devices = {
       redis.call('hget', key, 'side_a_reader'),
       redis.call('hget', key, 'side_b_reader'),
@@ -73,6 +73,16 @@ local function getDevicesList()
       redis.call('hget', key, 'side_b_card_box_sensor'),
       redis.call('hget', key, 'side_a_remote_button'),
       redis.call('hget', key, 'side_b_remote_button')
+    }
+  else
+    devices = {
+      redis.call('hget', key, 'side_a_reader'),
+      redis.call('hget', key, 'side_b_reader'),
+      redis.call('hget', key, 'up_lock'),
+      redis.call('hget', key, 'down_lock'),
+      redis.call('hget', key, 'side_a_sensor'),
+      redis.call('hget', key, 'side_b_sensor'),
+      redis.call('hget', key, 'remote_button')
     }
   end
 

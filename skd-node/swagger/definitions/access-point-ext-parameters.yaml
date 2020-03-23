@@ -11,26 +11,30 @@ required:
   - out_of_schedule_access_terra
   - host_mode
   - pin_code
+  - open_sensor_nc
+  - barrier_up_lock_impulse
+  - barrier_down_lock_impulse
+  - apb_cancel_timeout
 properties:
   close_timeout:
     type: integer
-    min: 3
-    max: 30
+    minimum: 3
+    maximum: 30
     description: Access point locks close timeout in seconds
   remote_close_timeout:
     type: integer
-    min: 3
-    max: 30
+    minimum: 3
+    maximum: 30
     description: Access point locks close timeout after been opened programmatically in seconds
   unclosed_sound_indication_timeout:
     type: integer
-    min: 3
-    max: 1800
+    minimum: 3
+    maximum: 1800
     description: Timout for sound indication of unclosed door
   pass_throug_min_time:
     type: integer
-    min: 3
-    max: 30
+    minimum: 3
+    maximum: 30
     description: Access point locks close timeout after been opened programmatically in seconds
   extended_open_sensor:
     type: boolean
@@ -53,10 +57,24 @@ properties:
   pin_code:
     type: string
     description: Use access point pin code to verify access
+  open_sensor_nc:
+    type: boolean
+    description: Open sensor normally closed
   descriptions:
     type: array
     items:
       $ref: '#/parameter'
+  barrier_up_lock_impulse:
+    type: boolean
+    description: Barrier up relay is impulse
+  lock_impulse_time_ms:
+    type: integer
+    min: 0
+    description: Lock impulse length in milliseconds
+  apb_cancel_timeout:
+    type: integer
+    min: 1
+    description: Timeout to ignore zone control rules
 
 parameter:
   type: object

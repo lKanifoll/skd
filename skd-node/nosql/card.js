@@ -16,7 +16,7 @@ const replicator = require(path.join(__dirname, '../util/replicator'))
 const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('REST.MODEL.CARD')
 
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
@@ -261,9 +261,9 @@ class CardModel {
       })
     })
 
-    return new Promise(resolve => {
+    return new Promise((resolve, reject) => {
       multi.exec((err, results) => {
-        if (err) { reject(new Error(`Error checking cards for existance: ${err}`)); return }
+        if (err) { return reject(new Error(`Error checking cards for existance: ${err}`)) }
 
         let exist = true
         for (let res of results) {
@@ -288,7 +288,6 @@ class CardModel {
    */
   constructor(options) {
     this.data_ = options
-    this.data_.code = this.data_.code
     this.data_.privilege = parseInt(this.data_.privilege, 10)
     this.data_.disposable = !!options.disposable
     this.data_.expire = options.expire ? parseInt(options.expire, 10) : 0

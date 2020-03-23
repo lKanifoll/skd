@@ -2,6 +2,8 @@
 import m from 'mithril'
 import AbstractAccessPoint from './abstract-access-point'
 import DropdownInput from '../dropdown-input'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import DeviceModel from '../../models/device'
 
 export default class SingleAccessPoint extends AbstractAccessPoint {
   constructor(vnode) {
@@ -33,6 +35,47 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
     }
 
     return ok
+  }
+
+  async cloneModel(name, controller) {
+    const point = AccessPointsFactory.createNew(this.point_.type)
+    point.name = name
+    point.terra = this.point_.terra
+    point.privilege = this.point_.privilege
+    point.state = this.point_.state
+    point.identification_method = this.point_.identification_method
+
+    const devs = ['reader', 'button', 'lock', 'open_sensor', 'remote_button']
+    let mainDev = ''
+    for (let dev of devs) {
+      const sub = this.point_[dev]
+      if (!sub) { continue }
+      const id = sub.split(':')[0]
+      if (mainDev && mainDev !== id) { mainDev = ''; break }
+      mainDev = id
+    }
+
+    try {
+      if (mainDev) {
+        const device = await DeviceModel.load(mainDev)
+        if (device.model_name.toLocaleLowerCase().indexOf('str1-ap') !== -1) {
+          let num = Number.parseInt(device.address.charAt(device.address.length - 1), 10)
+          if (controller === this.controller_) { ++num }
+          const addr = device.address.substr(0, device.address.length - 1) + num.toString()
+          const next = await DeviceModel.findByAddr(controller, addr)
+          if (next) {
+            for (let dev of devs) {
+              const sub = this.point_[dev]
+              if (!sub) { continue }
+              const subAddr = sub.split(':')[1]
+              if (next.hasSubdevice(subAddr)) { point[dev] = next.uuid + ':' + subAddr }
+            }
+          }
+        }
+      }
+    } catch (err) { /**/ }
+
+    this.onClone_(point)
   }
 
   createInputs() {
@@ -80,17 +123,20 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
       ]),
 
       // Identification method
-      m('.input-group', [
+      m('.input-group.mb-1', [
         m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
         m('select.custom-select', {
           value: this.point_.identification_method,
-          oninput: m.withAttr('value', value => this.point_.identification_method = value)
+          onchange: m.withAttr('value', value => this.point_.identification_method = value)
         }, [
           m('option', { value: 'card', selected: this.point_.identification_method === 'card' }, 'по карте'),
           m('option', { value: 'card_and_pin', selected: this.point_.identification_method === 'card_and_pin' }, 'по карте и пин коду'),
           m('option', { value: 'card_or_pin', selected: this.point_.identification_method === 'card_or_pin' }, 'по карте или пин коду'),
         ])
       ]),
+
+      // Controller
+      this.createControllerSelect(),
 
       m('h6.card-title.mt-3', 'Устройства:'),
 
@@ -101,7 +147,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           id: this.point_.uuid + '_reader_select',
           class: this.point_.reader && this.readers_.find(reader => reader.id === this.point_.reader) === undefined ? 'is-invalid' : '',
           value: this.point_.reader,
-          oninput: event => {
+          onchange: event => {
             const value = event.target.value
             event.target.classList.remove('is-invalid')
             this.point_.reader = value
@@ -128,7 +174,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           id: this.point_.uuid + '_button_select',
           class: this.point_.button && this.inputs_.find(input => input.id === this.point_.button) === undefined ? 'is-invalid' : '',
           value: this.point_.button,
-          oninput: event => {
+          onchange: event => {
             const value = event.target.value
             event.target.classList.remove('is-invalid')
 

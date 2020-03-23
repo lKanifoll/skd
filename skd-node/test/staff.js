@@ -16,7 +16,7 @@ const should = chai.should()
 
 const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('TEST.STAFF')
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 testCards = [
   { code: '111111', privilege: 1, user_uuid: '', comment: 'test_card' },

@@ -132,31 +132,48 @@ router.get('/:uuid', async (req, res) => {
 
   try {
     const config = await TtExportConfigModel.findById(uuid)
-    const now = DateTime.local().setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET))
-    let start = now.startOf('day'), end = now.endOf('day')
-    switch (config.period) {
-      case 'prev_day':
+    if (!config) {
+      const message = `Time tracking export config ${req.params.uuid} does not exist`
+      log.error(message)
+      res.status(404).json({ success: false, message })
+      return
+    }
+
+    let start, end
+    if (req.query.from || req.query.from == 0) {
+      log.debug(`Getting time tracking export from ${typeof req.query.from}`)
+      start = DateTime.fromMillis(req.query.from).setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET))
+      end = req.query.to ?
+        DateTime.fromMillis(req.query.to).setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET)) :
+        DateTime.local().setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET))
+    } else {
+      const now = DateTime.local().setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET))
+      start = now.startOf('day')
+      end = now.endOf('day')
+      switch (config.period) {
+        case 'prev_day':
         start = now.minus({ days: 1 }).startOf('day')
         end = now.minus({ days: 1 }).endOf('day')
         break;
-      case 'day':
+        case 'day':
         break;
-      case 'prev_week':
+        case 'prev_week':
         start = now.minus({ weeks: 1 }).startOf('week')
         end = now.minus({ weeks: 1 }).endOf('week')
-      break;
-      case 'week':
+        break;
+        case 'week':
         start = now.startOf('week')
         end = now.endOf('week')
         break;
-      case 'prev_month':
+        case 'prev_month':
         start = now.minus({ months: 1 }).startOf('month')
         end = now.minus({ months: 1 }).endOf('month')
         break;
-      case 'month':
+        case 'month':
         start = now.startOf('month')
         end = now.endOf('month')
         break;
+      }
     }
 
     res.attachment('export.csv')
@@ -183,7 +200,7 @@ router.get('/:uuid', async (req, res) => {
 
       for(let event of search.events) {
         const eventData = event.json()
-        if (eventData.type !== 'ALLOWED') { continue }
+        if (eventData.type !== 'EXECUTED') { continue }
 
         // Filter staff
         if (staffFilter.length) {
@@ -191,7 +208,7 @@ router.get('/:uuid', async (req, res) => {
           const user = await StaffModel.findById(eventData.user_uuid)
           if (!user) { continue }
 
-          userData = user.json()
+          const userData = user.json()
           let accepted = true
           for (let filter of staffFilter) {
             const data = userData[filter.prop_name]

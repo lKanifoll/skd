@@ -14,11 +14,6 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 import Util from '../../util'
 import AuthService from '../../services/auth'
-import AbstractAccessPoint from '../../components/access-point/abstract-access-point'
-import SingleAccessPoint from '../../components/access-point/single-access-point'
-import DoubleAccessPoint from '../../components/access-point/double-access-point'
-import TurnstileAccessPoint from '../../components/access-point/turnstile-access-point'
-import TurnstileWithCardBoxAccessPoint from '../../components/access-point/turnstile-with-card-box-access-point'
 
 /**
  * @class AbstractAccessPointModel represents common for any access point type implementation
@@ -39,7 +34,8 @@ class AbstractAccessPointModel {
        { type: 'double', name: 'Двусторонняя' },
        { type: 'single', name: 'Односторонняя' },
        { type: 'turnstile', name: 'Турникет' },
-       { type: 'turnstile_with_card_box', name: 'Турникет с картоприёмником' }
+       { type: 'turnstile_with_card_box', name: 'Турникет с картоприёмником' },
+       { type: 'barrier', name: 'Шлагбаум' }
      ]
    }
 
@@ -89,6 +85,7 @@ class AbstractAccessPointModel {
       uuid: genUuid(),
       name: '',
       privilege: 1,
+      state: 'NORMAL'
     }
 
     const tn = AbstractAccessPointModel.TYPES_NAMES.find(item => item.type === this.type)
@@ -97,16 +94,8 @@ class AbstractAccessPointModel {
     this.tags_ = []
     this.building_ = ''
     this.floor_ = ''
-  }
 
-  get VIEW_CLASS() {
-    switch (this.type) {
-      case 'single': return SingleAccessPoint
-      case 'double': return DoubleAccessPoint
-      case 'turnstile': return TurnstileAccessPoint
-      case 'turnstile_with_card_box': return TurnstileWithCardBoxAccessPoint
-      default: return AbstractAccessPoint
-    }
+    this.view_class_ = ''
   }
 
   /**
@@ -132,14 +121,32 @@ class AbstractAccessPointModel {
   /** @type {string} */
   get building() { return this.building_ }
 
-  /** @type{string[]} */
+  /** @type {string[]} */
   get tags() { return this.tags_ }
+
+  /** @type {string} */
+  get state() { return this.data_.state }
+
+  /** @type {string} */
+  get table_class() {
+    switch (this.data_.state) {
+      case 'BLOCKED':
+      case 'BLOCKED_SIDE_A':
+      case 'BLOCKED_SIDE_B': return 'table-danger'
+      case 'GUARDED': return 'table-primary'
+      case 'UNBLOCKED': return 'table-success'
+      default: return ''
+    }
+  }
 
   /** @type {string} */
   set name(value)  { this.data_.name = value }
 
   /** @type {nubmer} */
   set privilege(value) { this.data_.privilege = value }
+
+  /** @type {string} */
+  set state(value) { this.data_.state = value }
 
   getUsedExtParams(extParams) {
     const used = []

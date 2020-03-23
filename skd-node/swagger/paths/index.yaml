@@ -16,6 +16,18 @@
   $ref: './cards-code.yaml'
 /devices:
   $ref: './devices.yaml'
+/devices/count:
+  $ref: './devices_count.yaml'
+/devices/controllers_list:
+  $ref: './devices-controllers_list.yaml'
+/devices/by_controller/{controller}:
+  $ref: './devices-by_controller.yaml'
+/devices/have_errors:
+  $ref: './devices-have_errors.yaml'
+/devices/have_notifications:
+  $ref: './devices-have_notifications.yaml'
+/devices/find:
+  $ref: './devices-find.yaml'
 /devices/{uuid}:
   $ref: './devices-uuid.yaml'
 /access_points:
@@ -36,10 +48,20 @@
   $ref: './access_points-turnstile_with_card_box.yaml'
 /access_points/turnstile_with_card_box/{uuid}:
   $ref: './access_points-turnstile_with_card_box-uuid.yaml'
+/access_points/barrier:
+  $ref: './access_points-barrier.yaml'
+/access_points/barrier/{uuid}:
+  $ref: './access_points-barrier-uuid.yaml'
 /access_points/ext_parameters:
   $ref: './access_points-ext_parameters.yaml'
+/access_points/{uuid}/state/{state}:
+  $ref: './access_points-uuid-state.yaml'
 /access_points/{uuid}:
   $ref: './access_points-uuid.yaml'
+/access_points_automations:
+  $ref: './access_points_automations.yaml'
+/access_points_automations/{uuid}:
+  $ref: './access_points_automations-uuid.yaml'
 /access_profiles/:
   $ref: './access_profiles.yaml'
 /access_profiles/{uuid}:
@@ -66,6 +88,8 @@
   $ref: './access_events-uuid.yaml'
 /notification_events/:
   $ref: './notification_events.yaml'
+/notification_events/error_codes:
+  $ref: './notification_events-error_codes.yaml'
 /notification_events/user_defined_notifications/{uuid}:
   $ref: './notification_events-user_notifications-uuid.yaml'
 /notification_events/user_defined_notifications/:
@@ -132,14 +156,18 @@
   $ref: './vpn-members.yaml'
 /vpn/master/status:
   $ref: './vpn-master-status.yaml'
+/vpn/master/sync/stop:
+  $ref: './vpn-master-sync-stop.yaml'
 /vpn/master/sync/{serial}/{action}:
   $ref: './vpn-master-sync.yaml'
 /vpn/slave/status:
   $ref: './vpn-slave-status.yaml'
 /vpn/slave/sync/{action}:
   $ref: './vpn-slave-sync.yaml'
-/osdp:
-  $ref: './osdp.yaml'
+/osdp/config:
+  $ref: './osdp-config.yaml'
+/osdp/stats:
+  $ref: './osdp-stats.yaml'
 /serial:
   $ref: './serial.yaml'
 /tt_export/configs/{uuid}:

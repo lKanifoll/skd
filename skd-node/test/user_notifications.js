@@ -16,7 +16,7 @@ chai.use(deepEqualInAnyOrder)
 
 const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('TEST.USER_NOTIFICATIONS')
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 const input1 = {
   uuid: genUuid(),
@@ -32,19 +32,20 @@ const input2 = {
 
 const testNotification = {
   uuid: genUuid(),
-  signal_up_notification_type: 'ALERT',
-  signal_down_notification_type: 'INFO',
+  sensor_type: 'NC',
+  notification_type: 'ALERT',
   error_code: 4001,
-  reason: 'Пожар',
-  signal_input_devices: [input1.uuid + ':' + input1.address]
+  state_description: 'Пожар',
+  signal_input_devices: [input1.uuid + ':' + input1.address],
+  guarded_access_point: genUuid()
 }
 
 const updateNotification = {
   uuid: testNotification.uuid,
-  signal_up_notification_type: 'INFO',
-  signal_down_notification_type: 'ALERT',
-  error_code: 4002,
-  reason: 'Потеря питания',
+  sensor_type: 'NO',
+  notification_type: 'WARN',
+  error_code: 4001,
+  state_description: 'Потеря питания',
   signal_input_devices: [input1.uuid + ':' + input1.address, input2.uuid + ':' + input2.address]
 }
 

@@ -19,7 +19,7 @@ process.on('SkdClose', () => client.end())
 
 // Check if we are in cluster
 const db = redis.createClient(config.redis_replica_queue)
-db.on('error', err => log.error(`Redis error: ${err.messsage}`))
+db.on('error', err => log.critical(`Redis error: ${err.messsage}`))
 db.llen('vpn_members', (err, res) => {
   if (err) { db.quit(); return log.error(`Error getting vpn members count: ${err}`) }
   if (res > 0) { status = 'CONNECTED' }
@@ -52,7 +52,7 @@ client.on('message', (_topic, message) => {
         // Add new controller to vpn list and sync data
         replicator.addReplicationMember(event.controller)
           .then(() => {
-            dataSyncMaster.start(event.controller)
+            dataSyncMaster.queueControllerSync(event.controller)
           })
           .catch(err => {
             log.error(`Error accepting new VPN member: ${err.message}`)

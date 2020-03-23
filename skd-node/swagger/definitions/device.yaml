@@ -52,3 +52,13 @@ properties:
           description: UUID of access point to which this subdevice attached
         error_status:
           type: string
+        notification:
+          type: string
+          maxLength: 36
+          description: Attached user defined notification UUID
+        state:
+          type: string
+          enum: ['', "0", "1"]
+        is_in_use:
+          type: boolean
+          description: Indicates that subdevice is used in system

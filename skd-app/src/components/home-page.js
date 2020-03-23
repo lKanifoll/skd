@@ -7,6 +7,8 @@ import AccessEventModel from '../models/access-event'
 import DeviceModel from '../models/device'
 import EventsCarousel from './events-carousel'
 import AuthService from '../services/auth'
+import UserNotificationModel from '../models/user-notification'
+import QRCode from 'qrcode'
 
 export default class HomePage {
   constructor() {
@@ -15,6 +17,7 @@ export default class HomePage {
     this.dayChart_ = null
     this.accessChart_ = null
     this.failureDevs_ = []
+    this.activeNotifications_ = []
   }
 
   oninit() {
@@ -25,21 +28,22 @@ export default class HomePage {
 
   oncreate() {
     m.mount(document.getElementById('home_page_status'), this.status_)
+    const canvas = document.getElementById('qr_canvas')
+    QRCode.toCanvas(canvas, window.location.toString(), { errorCorrectionLevel: 'H', width: 250 })
+      .then(() => { canvas.style.width = '100%'; canvas.style.height = 'auto' })
 
     this.onUpdateWeekAccess()
     this.onUpdateDayAccess()
 
+    let notifyDevices = []
     AccessEventModel.find(new Date(DateTime.local().minus({ month: 1 }).startOf('day').toMillis()))
       .then(res => {
         const events = res.events.filter(event => event.event_class !== 'Запрос')
         if (events.length) {
           this.createLastAccess(events)
         }
-        if (AuthService.role === 'admin') {
-          return DeviceModel.loadAll()
-        } else {
-          return []
-        }
+
+        return AuthService.role === 'admin' ? DeviceModel.loadAllErrors() : []
       })
       .then(devices => {
         this.failureDevs_ = []
@@ -49,9 +53,27 @@ export default class HomePage {
           }
         })
 
-        // alert(`Failure devs: ${this.failureDevs_}`)
-
         if (this.failureDevs_.length) { this.createFailureCard() }
+
+        return AuthService.role === 'admin' ? DeviceModel.loadAllNotifications() : []
+      })
+      .then(loaded => {
+        notifyDevices = loaded
+        return AuthService.role === 'admin' ? UserNotificationModel.loadAll() : []
+      })
+      .then(notifications => {
+        this.activeNotifications_ = []
+        notifyDevices.forEach(device => device.subdevices.forEach(sub => {
+          if (sub.notification) {
+            const notification = notifications.find(item => item.uuid === sub.notification)
+            if (!notification) { return }
+            if ((notification.sensor_type === 'NC' && sub.state != 1) || (notification.sensor_type === 'NO' && sub.state == '1')) {
+              this.activeNotifications_.push(notification)
+            }
+          }
+        }))
+
+        if (this.activeNotifications_.length) { this.createNotificationsCard() }
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
@@ -70,27 +92,38 @@ export default class HomePage {
     }
   }
 
+  onDownloadManual() {
+    const url = window.location.protocol + '//' + window.location.host + '/Manual.pdf'
+    window.open(url)
+  }
+
   onUpdateWeekAccess() {
     m.render(document.getElementById('week_access_btn'), m('.spinner-grow.spinner-grow-sm'))
     this.createWeekAccessChart()
       .then(() => {
-        m.render(document.getElementById('week_access_btn'), m('i.fas.fa-sync-alt'))
+        const element = document.getElementById('week_access_btn')
+        m.render(element, m('i.fas.fa-sync-alt'))
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
         this.status_.error = `Ошибка при загрузке проходов за неделю ${err.message}`
-        m.render(document.getElementById('week_access_btn'), m('i.fas.fa-sync-alt'))
+        const element = document.getElementById('week_access_btn')
+        m.render(element, m('i.fas.fa-sync-alt'))
       })
   }
 
   onUpdateDayAccess() {
     m.render(document.getElementById('day_access_btn'), m('.spinner-grow.spinner-grow-sm'))
     this.createDayAccessChart()
-      .then(() => m.render(document.getElementById('day_access_btn'), m('i.fas.fa-sync-alt')))
+      .then(() => {
+        const element = document.getElementById('day_access_btn')
+        m.render(element, m('i.fas.fa-sync-alt'))
+      })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
         this.status_.error = `Ошибка при загрузке проходов за неделю ${err.message}`
-        m.render(document.getElementById('day_access_btn'), m('i.fas.fa-sync-alt'))
+        const element = document.getElementById('day_access_btn')
+        if (element) { m.render(element, m('i.fas.fa-sync-alt')) }
       })
   }
 
@@ -122,6 +155,31 @@ export default class HomePage {
           ]) // tbody
         ]) // table
       ]) // card-body
+    ]))
+  }
+
+  createNotificationsCard() {
+    const element = document.getElementById('notifications_card')
+    if (!element) { return }
+
+    m.render(element, m('.card.shadow.mb-3', [
+      m('.card-header', m('h4', 'Активные оповещения')),
+      m('.card-body', [
+        m('table.table.table-hover', [
+          m('thead', m('tr', [
+            m('th', '#'),
+            m('th', 'Оповещение'),
+            m('th', 'Код ошибки')
+          ])),
+          m('tbody', this.activeNotifications_.map((notification, idx) => {
+            return m('tr', [
+              m('td.strong', idx + 1),
+              m('td', m('a', { href: '/skd/notifications', oncreate: m.route.link }, notification.state_description)),
+              m('td', { class: notification.text_class }, notification.error_code || 'не задан')
+            ])
+          }))
+        ])
+      ])
     ]))
   }
 
@@ -225,21 +283,26 @@ export default class HomePage {
       m('#home_page_status'),
       m('.row', [
         m('.col-md-2', [
-          m('.card.shadow.mb-2', [
+          m('.card.shadow.mb-4', [
             m('.card-header', m('h5', 'Быстрый доступ')),
             m('.list-group', [
               m('a.list-group-item.list-group-item-action', { href: '/employee/add', oncreate: m.route.link }, m('i.fas.fa-user.mr-2'), m('span', 'Добавить сотрудника')),
               m('a.list-group-item.list-group-item-action', { href: '/cards/add', oncreate: m.route.link }, m('i.far.fa-id-card.mr-2'), m('span', 'Добавить карту')),
               m('a.list-group-item.list-group-item-action', { href: '/skd/access_points', oncreate: m.route.link }, m('i.fas.fa-door-open.mr-2'), 'Точки прохода'),
-              m('a.list-group-item.list-group-item-action', { href: '/skd/dictionaries', oncreate: m.route.link }, m('i.fas.fa-book.mr-2'), 'Справочники'),
+              m('a.list-group-item.list-group-item-action', { href: '/skd/directories', oncreate: m.route.link }, m('i.fas.fa-book.mr-2'), 'Справочники'),
               m('a.list-group-item.list-group-item-action', { href: '/skd/auth_users', oncreate: m.route.link }, m('i.fas.fa-sign-in-alt.mr-2'), 'Профили входа'),
+              m('a.list-group-item.list-group-item-action', { href: '/Manual.pdf', oncreate: m.route.link, onclick: event => { event.preventDefault(); this.onDownloadManual() } }, m('i.fas.fa-book-open.mr-2'), 'Руководство пользователя'),
               m('a.list-group-item.list-group-item-action', { href: '/login', oncreate: m.route.link }, m('i.fas.fa-sign-out-alt.mr-2'), 'Выход'),
             ])
-          ])
+          ]),
+          m('canvas.shadow#qr_canvas.mb-2')
         ]),
         m('.col-md-10', [
-          m('#failure_card'),
-          m('#last_access'),
+          m('.row', [
+            m('', { class: this.activeNotifications_.length ? 'col-md-6' : 'col-md-12' }, m('#failure_card')),
+            m('', { class: this.failureDevs_.length ? 'col-md-6' : 'col-md-12' }, m('#notifications_card')),
+          ]),
+          m('.row', m('.col', m('#last_access'))),
           m('.row', [
             m('.col-lg-6.mb-2', m('.card.shadow', [
               m('.card-header', [
@@ -254,7 +317,7 @@ export default class HomePage {
             ])),
             m('.col-lg-6', m('.card.shadow', [
               m('.card-header', [
-                m('span.h4', 'Статистика проходов по за сутки'),
+                m('span.h4', 'Статистика проходов за сутки'),
                 m('span.float-right', m('button.btn.btn-outline-dark', {
                   id: 'day_access_btn',
                   type: 'button',

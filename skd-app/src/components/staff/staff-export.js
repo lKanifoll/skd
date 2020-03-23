@@ -146,6 +146,10 @@ export default class StaffExport {
         for (let i = 1; i < header.length - 1; ++i) {
           let value = employee.getProperty(header[i])
           if (value === undefined) { value = '' }
+          else {
+            value = value.replace('"', '""')
+            if (value.indexOf(';') !== -1) { value = '"' + value + '"' }
+          }
           ret += `${this.delimeter_}${value}`
         }
         ret += this.delimeter_ + '"' + employee.cards.join(', ') + '"'
@@ -176,7 +180,7 @@ export default class StaffExport {
       link.download = 'staff_export_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + ext
       document.body.append(link)
       link.click()
-      setImmediate(() => {
+      window.setImmediate(() => {
         document.body.removeChild(link)
         window.URL.revokeObjectURL(url)
       })

@@ -13,24 +13,62 @@ export default class CardExport {
     this.cardsCount_ = 0
     this.status_ = new Status()
     this.progress_ = 0
+
+    this.exportList_ = null
+    this.searchQuery_ = null
+    this.searchCursor_ = 0
   }
 
   oncreate() {
     m.mount(document.getElementById('cards_export_status'), this.status_)
 
-    CardModel.count()
-      .then(count => {
-        this.cardsCount_ = count
-        m.redraw()
-      })
-      .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/cards/export' }) }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
-      })
+    this.exportList_ = m.route.param('card_list') || null
+    if (!this.exportList_) {
+      this.searchQuery_ = m.route.param('search') || null
+    } else {
+      this.cardsCount_ = this.exportList_.length
+    }
+
+    if (this.exportList_) { this.cardsCount_ = this.exportList_.length }
+    else if (this.searchQuery_) {
+      CardModel.search(this.searchQuery_, this.searchCursor_) 
+        .then(search => {
+          this.cardsCount_ = search.count
+        })
+    } else {
+      CardModel.count()
+        .then(count => {
+          this.cardsCount_ = count
+          m.redraw()
+        })
+        .catch(err => {
+          if (err.status === 401) { return m.route.set('/login', { redirect: '/cards/export' }) }
+          this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        })
+    }
+
   }
 
-  loadCardPage(page) {
-    return CardModel.loadPage(page)
+  async loadCardPage(page) {
+    let cards = []
+    if (this.exportList_) {
+      if (page > 1) { return [] }
+
+      for (let code of this.exportList_) {
+        cards.push(await CardModel.load(code))
+      }
+
+    } else if (this.searchQuery_) {
+      
+      if (page > 1 && this.searchCursor_ === 0) { return [] }
+      const search = await CardModel.search(this.searchQuery_, this.searchCursor_)
+      this.searchCursor_ = search.cursor
+      cards = search.cards
+    } else {
+      cards = await CardModel.loadPage(page)
+    }
+    
+    return cards
   }
 
   async generateJSON() {
@@ -41,7 +79,7 @@ export default class CardExport {
 
     this.progress_ = 1
     do {
-      next = await CardModel.loadPage(++page)
+      next = await this.loadCardPage(++page)
       Array.prototype.push.apply(cards, next.map(card => {
         return { code: card.code, privilege: card.privilege, disposable: card.disposable, expire: card.expire, comment: card.comment }
       }))
@@ -64,9 +102,10 @@ export default class CardExport {
 
     this.progress_ = 1
     do {
-      next = await CardModel.loadPage(++page)
-      Array.prototype.push.apply(rows, next.map(card => `${card.code}${this.delimeter_}${card.privilege}${this.delimeter_}${card.disposable}${this.delimeter_}${card.expire}${this.delimeter_}${card.comment}\n` ))
+      next = await this.loadCardPage(++page)
+      Array.prototype.push.apply(rows, next.map(card => `${card.code}${this.delimeter_}${card.privilege}${this.delimeter_}${card.disposable}${this.delimeter_}${DateTime.fromMillis(card.expire).toFormat('"dd.MM.yyyy HH:mm:ss"')}${this.delimeter_}${card.comment}\n` ))
       this.progress_ = Math.ceil(page*100/pages) - 1 || 1
+      
       m.redraw()
     } while(next.length)
 
@@ -92,7 +131,7 @@ export default class CardExport {
       link.download = 'cards_export_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + ext
       document.body.append(link)
       link.click()
-      setImmediate(() => {
+      window.setImmediate(() => {
         document.body.removeChild(link)
         window.URL.revokeObjectURL(url)
       })

@@ -11,6 +11,7 @@ const redis = require('redis')
 const config = require('config')
 const uuid = require('uuid/v1')
 const path = require('path')
+const genUuid = require('uuid/v1')
 const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
@@ -19,7 +20,7 @@ const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.DEVICE')
 const db = redis.createClient(config.redis_config)
-db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
@@ -45,6 +46,7 @@ class SubdeviceModel {
   static async readAll(deviceUuid) {
     const models = await Util.listModels(db, `device_subdevs_all:${deviceUuid}`, `device_subdev:${deviceUuid}:`, SubdeviceModel, 'subdevice')
     models.forEach(model => { model.device = deviceUuid })
+    Promise.all(models.map(model => model.isInUse()))
     return models
   }
 
@@ -56,7 +58,7 @@ class SubdeviceModel {
    */
   static async findByAddr(deviceUuid, address) {
     const model = await Util.readModel(db, `device_subdev:${deviceUuid}:${address}`)
-    if (model) { model.device = deviceUuid }
+    if (model) { model.device = deviceUuid; await model.isInUse() }
     return model
   }
 
@@ -67,17 +69,24 @@ class SubdeviceModel {
    */
   constructor(data, device) {
     this.data_ = data
-    this.deviceUuid_ = ''
-    if (device) {
-      this.deviceUuid_ = device
-    }
+    this.deviceUuid_ = device ?  device : ''
+    delete this.data_.is_in_use
   }
 
   /** @type string */
   get access_point() { return this.data_.access_point }
 
   /** @type string */
+  get type() { return this.data_.type }
+
+  /** @type string */
   get address() { return this.data_.address }
+
+  /** @type string */
+  get id() { return `${this.deviceUuid_}:${this.data_.address}` }
+
+  /** @type string */
+  get error_status() { return this.data_.error_status }
 
   /** @type string */
   set device(uuid) { this.deviceUuid_ = uuid }
@@ -92,11 +101,33 @@ class SubdeviceModel {
    */
   isUpdateValid(other) {
     for (let key of Object.keys(this.data_)) {
-      if (key === 'name') { continue }
+      if (key === 'name' || key === 'notification') { continue }
       if (this.data_[key] !== other.data_[key]) { return false }
     }
 
     return true
+  }
+
+  /**
+   * Check if subdevice is in use in system
+   * @return {Promise<Boolean>} promise with yes or no
+   */
+  isInUse() {
+    if (this.data_.access_point || this.data_.notification ||
+        this.type === 'tamper' || this.type === 'link') { this.data_.is_in_use = true; return Promise.resolve(true) }
+
+    return new Promise((resolve, reject) => {
+      const multi = db.multi()
+      multi.select(config.redis_main.db)
+      multi.llen('access_points_automation_sensor:' + this.id, (err, res) => {
+        if (!err) { this.data_.is_in_use = !!res; resolve(!!res) }
+      })
+      multi.select(config.redis_config.db)
+
+      multi.exec(err => {
+        if (err) { reject(new Error(`Error checking device for automatio use: ${err}`)) }
+      })
+    })
   }
 
   /**
@@ -140,7 +171,15 @@ class DeviceModel {
    * @return {Promise<string[]>} - devices UUIDs list
    */
   static readAllIds() {
-    return Util.readModelList(db, 'devices_all')
+    return Util.readModelList(db, DeviceModel.LIST_KEY)
+  }
+
+  /**
+   * Get devices count
+   * @return {number}  devices count
+   */
+  static count() {
+    return Util.countModels(db, DeviceModel.LIST_KEY)
   }
 
   /**
@@ -148,9 +187,21 @@ class DeviceModel {
    * @return {Promise<DeviceModel[]>} promise with array of devices or error
    */
   static async readAll() {
-    const models = await Util.listModels(db, 'devices_all', 'device:', DeviceModel, 'device')
+    const models = await Util.listModels(db, DeviceModel.LIST_KEY, 'device:', DeviceModel, 'device')
     await Promise.all(models.map(model => model.readSubdevices()))
     return models
+  }
+
+  /**
+   * Read devices page
+   * @param  {number}  id   - page id
+   * @param  {number}  size - page size
+   * @return {Promise<DeviceModel[]>}      devices models page
+   */
+  static async readPage(id, size) {
+    const devices = await Util.readModelsPage(db, id, size, DeviceModel.LIST_KEY, 'device:', DeviceModel, 'device')
+    await Promise.all(devices.map(device => device.readSubdevices()))
+    return devices
   }
 
   /**
@@ -165,6 +216,30 @@ class DeviceModel {
   }
 
   /**
+   * Read devices with error page
+   * @param  {number}  id   - page id
+   * @param  {number}  size - page size
+   * @return {Promise<DeviceModel[]>}      devices models page
+   */
+  static async readErrorPage(id, size) {
+    const devices = await Util.readModelsPage(db, id, size, 'devices_have_errors', 'device:', DeviceModel, 'device')
+    await Promise.all(devices.map(device => device.readSubdevices()))
+    return devices
+  }
+
+  /**
+   * Read devices with notification page
+   * @param  {number}  id   - page id
+   * @param  {number}  size - page size
+   * @return {Promise<DeviceModel[]>}      devices models page
+   */
+  static async readNotificationsPage(id, size) {
+    const devices = await Util.readModelsPage(db, id, size, 'devices_have_notifications', 'device:', DeviceModel, 'device')
+    await Promise.all(devices.map(device => device.readSubdevices()))
+    return devices
+  }
+
+  /**
    * Find device by UUID
    * @param  {string} uuid - device UUID
    * @return {Promise<DeviceModel|null>}      promise with found device, null or error
@@ -176,6 +251,49 @@ class DeviceModel {
     }
 
     return model
+  }
+
+  /**
+   * Get devices on specified controller
+   * @param  {string}  serial - controller serial
+   * @return {Promise<DeviceModel[]>}        devices on controller
+   */
+  static async findByController(serial) {
+    const models = await Util.listModels(db, 'controller_devices:' + serial, 'device:', DeviceModel, 'device')
+    await Promise.all(models.map(model => model.readSubdevices()))
+    return models
+  }
+
+  /**
+   * Find device on controller by address
+   * @param  {string}  controller - controller to search for device
+   * @param  {string}  address    - device address
+   * @return {Promise<DeviceModel>}            - promise with found device or null
+   */
+  static async findByAddr(controller, address) {
+    const uuid = await new Promise((resolve, reject) => {
+      db.get(`device_search:${controller}:${address}`, (err, res) => {
+        if (err) { return reject(new Error(`Error searching for device id db: ${err}`)) }
+        resolve(res || null)
+      })
+    })
+
+    if (!uuid) { return null }
+
+    return this.findById(uuid)
+  }
+
+  /**
+   * Get devices controllers list
+   * @return {Promise<string[]>} controllers serials list
+   */
+  static getControllersList() {
+    return new Promise((resolve, reject) => {
+      db.lrange('devices_controllers', 0, -1, (err, res) => {
+        if (err) { return reject(new Error(`Error reading controllers list from db: ${err}`)) }
+        resolve(res)
+      })
+    })
   }
 
   /**
@@ -255,6 +373,9 @@ class DeviceModel {
   /** @type {string} */
   get name() { return this.data_.name }
 
+  /** @type {number} */
+  get baudrate() { return this.data_.baudrate }
+
   /**
    * Attached access point UUID
    * @see module:nosql/access_point~AccessPointModel
@@ -263,6 +384,8 @@ class DeviceModel {
   get access_point() { return this.data_.access_point }
   /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
+  /** @type {SubdeviceModel[]} */
+  get subdevices() { return this.subdevices_ }
 
   /**
    * Create device in db
@@ -326,13 +449,17 @@ class DeviceModel {
     }
 
     this.data_.rev_id = parseInt(this.data_.rev_id, 10) + 1
-    data.baudrate = this.data_.baudrate
+    const oldBaudrate = this.data_.baudrate
+    this.data_.baudrate = data.baudrate
 
     const subdevs = data.subdevices.map(subdev => new SubdeviceModel(subdev, data.uuid))
     for (let sub of this.subdevices_) {
+      delete sub.data_.state
+      delete sub.data_.is_in_use
+      delete sub.data_.state
       const found = subdevs.find(item => item.address === sub.address)
       if (!found || !sub.isUpdateValid(found)) {
-        return Promise.reject(new RequestError(400, `Can change only "name" parameter for subdevices`))
+        return Promise.reject(new RequestError(400, `Can change only "name" parameter for subdevices: ${JSON.stringify(sub.json())}`))
       }
     }
 
@@ -344,9 +471,20 @@ class DeviceModel {
         const dataStr = JSON.stringify(this.data_)
         const subdevStr = JSON.stringify(data.subdevices)
         db.evalsha(sha, 1, this.uuid, dataStr, subdevStr, (err, res) => {
-          if (err) { reject(new Error(`Error executing delete script for device ${this.uuid}: ${err}`)); return }
+          if (err) { reject(new Error(`Error executing delete script for device ${this.uuid}: ${err}`)) }
 
           if (res) {
+            // Configure OSDP speed
+            if (oldBaudrate != this.data_.baudrate) {
+              configurator.sendRequest({
+                req_id: genUuid(),
+                type: 'OSDP-device',
+                address: this.data_.address,
+                'curr-baudrate': oldBaudrate,
+                'new-baudrate': this.data_.baudrate
+              })
+            }
+
             replicator.replicate('device/update.lua', [this.uuid], [dataStr, subdevStr])
               .catch(err => log.error(`Error replicating 'device/update.lua': ${err.message}`))
             resolve()

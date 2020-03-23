@@ -2,6 +2,104 @@
 @import '../node_modules/@glidejs/glide/src/assets/sass/glide.core';
 @import '../node_modules/@glidejs/glide/src/assets/sass/glide.theme';
 
+.dropdown.multifunc {
+  
+  .dropdown-item label {width: 100%}
+
+  .badge {
+    font-size: 1rem; font-weight: normal;
+    & + .badge {
+      margin-left: 2px;
+    }
+  }
+  .badge-more {
+    position: absolute;
+    top: 0px; right: 0px; bottom: 0px;
+    padding: 6px 10px 6px 20px;
+    background: linear-gradient(to right, rgba(255,255,255,0) 0, rgba(255,255,255,1) 15px)
+  }
+
+}
+
+.input-group {
+  & > div:not(:first-child) {
+    & > .custom-select, & > .form-control {
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+    }
+  }
+}
+.input-group {
+  & > div:not(:last-child) {
+    & > .custom-select, & > .form-control {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+  }
+}
+
+.btn {
+  &-prepend, &-append {
+    max-width: 30px;
+    border: 1px solid #ced4da;
+    background: #e9ecef;
+    }
+  }
+
+.switch-field {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+   // 0 1px 5px rgba(0, 0, 0, 0.3), 0 1px rgba(255, 255, 255, 0.1)
+  
+  .switch {
+    flex-grow: 1;
+    input[type='radio'] {
+      position: absolute !important;
+      clip: rect(0, 0, 0, 0);
+      height: 1px;
+      width: 1px;
+      border: 0;
+      overflow: hidden;
+
+      &:checked + label {
+        background-color: #007bff;
+        border-color: #007bff;
+        box-shadow: none;
+        color: #FFFFFF;
+      }
+    }
+
+    label {
+      display: block;
+      background-color: #e9ecef;
+      border: 1px solid #ced4da; border-right: none;
+      color: #495057; font-size: 1rem; line-height: 1.5; text-align: center;
+      margin-bottom: 0; padding: 0.375rem 0.75rem;
+      transition: all 0.1s ease-in-out;
+
+      &:hover {
+        cursor: pointer;
+        background-color: #0069d9;
+        border-color: #0062cc;
+        color: #FFFFFF
+      }
+    }
+
+    &:first-of-type label {
+      border-radius: .25rem 0 0 .25rem;
+    }
+    &:last-of-type label {
+      border-radius: 0 .25rem .25rem 0;
+      border-right: 1px solid #ced4da;
+    }
+  }
+}
+
+.opacity-50 {
+  opacity: .5;
+}
+
 .card-profile-point {
   margin-bottom:  1.5rem;
   box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
@@ -19,6 +117,17 @@
       margin-top: -1px;
       border-top-width: 1px;
       background: #f8f8f8;
+    }
+  }
+}
+
+.list-group {
+  .row {
+    margin: -.75rem -1.25rem;
+
+   .col, [class ^= 'col-'] {
+      padding-top:  .75rem;
+      padding-bottom:  .75rem;
     }
   }
 }
@@ -64,14 +173,36 @@
   text-align: center;
 }
 
+.sticky {
+  transform: all .1s;
+  &-bottom {
+    position: sticky;
+    bottom: 0;
+    &.sticky-with-border {
+      bottom: -1px;
+    }
+  }
+}
+
 @keyframes image-float {
-  from { height: 0%; width: 0%; }
-  to { height: 100%; width: 100%; }
+  from { width: 0%; }
+  to { width: 100%; }
 }
 
 .floating-image {
-  position: fixed;
+  position: absolute;
+  z-index: 100;
   background: white;
+  text-align: right;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  img {
+    max-width: 100%
+
+  }
 }
 
 @media (max-width: 920px) {

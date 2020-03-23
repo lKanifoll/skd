@@ -29,7 +29,7 @@ export default class ControllerFirmwareUpdate {
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login') }
         this.connError_ = false
-        this.status_.error = `Ошибка при закрузке данных: ${err.message}`
+        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
 
     this.checkStatus()

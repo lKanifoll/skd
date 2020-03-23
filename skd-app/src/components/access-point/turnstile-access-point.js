@@ -2,6 +2,8 @@
 import m from 'mithril'
 import AbstractAccessPoint from './abstract-access-point'
 import DropdownInput from '../dropdown-input'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import DeviceModel from '../../models/device'
 
 export default class TurnstileAccessPoint extends AbstractAccessPoint {
   constructor(vnode) {
@@ -51,6 +53,45 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     return ok
   }
 
+  async cloneModel(name, controller) {
+    const point = AccessPointsFactory.createNew(this.point_.type)
+    point.name = name
+    const fields = ['state', 'privilege', 'side_a_terra', 'side_b_terra', 'side_a_identification_method', 'side_b_identification_method', 'side_a_apb', 'side_b_apb']
+    fields.forEach(field => point[field] = this.point_[field])
+
+    const devs = ['side_a_reader', 'side_b_reader', 'side_a_lock', 'side_b_lock', 'side_a_open_sensor', 'side_b_open_sensor', 'side_a_remote_button', 'side_b_remote_button']
+    let mainDev = ''
+    for (let dev of devs) {
+      const sub = this.point_[dev]
+      if (!sub) { continue }
+      const id = sub.split(':')[0]
+      if (mainDev && mainDev !== id) { mainDev = ''; break }
+      mainDev = id
+    }
+
+    try {
+      if (mainDev) {
+        const device = await DeviceModel.load(mainDev)
+        if (device.model_name.toLocaleLowerCase().indexOf('str1-ap') !== -1) {
+          let num = Number.parseInt(device.address.charAt(device.address.length - 1), 10)
+          if (controller === this.controller_) { ++num }
+          const addr = device.address.substr(0, device.address.length - 1) + num.toString()
+          const next = await DeviceModel.findByAddr(controller, addr)
+          if (next) {
+            for (let dev of devs) {
+              const sub = this.point_[dev]
+              if (!sub) { continue }
+              const subAddr = sub.split(':')[1]
+              if (next.hasSubdevice(subAddr)) { point[dev] = next.uuid + ':' + subAddr }
+            }
+          }
+        }
+      }
+    } catch (err) { /**/ }
+
+    this.onClone_(point)
+  }
+
   createTerra(side) {
     return m('.input-group.mb-1', [
       m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
@@ -66,7 +107,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       }),
       m('.input-group-prepend', m('span.input-group-text', 'Этаж')),
       m('input.form-control', {
-        id: `${this.point_.uuid}_floor_a_input`,
+        id: `${this.point_.uuid}_${side}_floor_input`,
         type: 'text',
         value: this[side + '_floor_'],
         oninput: event => {
@@ -99,7 +140,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       ])),
       m('select.custom-select', {
         value: this.point_[side + '_apb'],
-        oninput: m.withAttr('value', value => {
+        onchange: m.withAttr('value', value => {
           this.point_[side + '_apb'] = value === 'true'
         })
       }, [
@@ -129,7 +170,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
         id: this.point_.uuid + '_' + side + '_reader_select',
         class: this.point_[side + '_reader'] && this.readers_.find(reader => reader.id === this.point_[side + '_reader']) === undefined ? 'is-invalid' : '',
         value: this.point_[side + '_reader'],
-        oninput: event => this.onReaderInput(side, event)
+        onchange: event => this.onReaderInput(side, event)
       }, [
         m('option', { selected: this.point_[side + '_reader'] === '',  value: '' }, ''),
         this.readers_.map(reader => {
@@ -164,7 +205,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
         id: this.point_.uuid + '_' + side + '_lock_select',
         class: this.point_[side + '_lock'] && this.locks_.find(lock => lock.id === this.point_[side + '_lock']) === undefined ? 'is-invalid' : '',
         value: this.point_[side + '_lock'],
-        oninput: event => this.onLockInupt(side, event)
+        onchange: event => this.onLockInupt(side, event)
       }, [
         m('option', { value: '', selected: this.point_[side + '_lock'] === '' }, ''),
         this.locks_.map(lock => {
@@ -204,7 +245,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
         id: this.point_.uuid + '_' + side + '_open_sensor_select',
         class: this.point_[side + '_open_sensor'] && this.inputs_.find(input => input.id === this.point_[side + '_open_sensor']) === undefined ? 'is-invalid' : '',
         value: this.point_[side + '_open_sensor'],
-        oninput: event => this.onOpenSensorInput(side, event)
+        onchange: event => this.onOpenSensorInput(side, event)
       }, [
         m('option', { value: '', selected: this.point_[side + '_open_sensor'] === '' }, ''),
         this.inputs_.map(input => {
@@ -245,7 +286,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
         id: this.point_.uuid + '_' + side + '_remote_button_select',
         class: this.point_[side + '_remote_button'] && !this.inputs_.find(input => input.id === this.point_[side + '_remote_button']) ? 'is-invalid' : '',
         value: this.point_[side + '_remote_button'],
-        oninput: event => this.onRemoteButtonInput(side, event)
+        onchange: event => this.onRemoteButtonInput(side, event)
       }, [
         m('option', { value: '', selected: this.point_[side + '_remote_button'] === '' }, ''),
         this.inputs_.map(input => {
@@ -266,7 +307,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
       m('select.custom-select', {
         value: this.point_[side + '_identification_method'],
-        oninput: m.withAttr('value', value => this.point_[side + '_identification_method'] = value)
+        onchange: m.withAttr('value', value => this.point_[side + '_identification_method'] = value)
       }, [
         m('option', { value: 'card', selected: this.point_[side + '_identification_method'] === 'card' }, 'по карте'),
         m('option', { value: 'card_and_pin', selected: this.point_[side + '_identification_method'] === 'card_and_pin' }, 'по карте и пин коду'),
@@ -279,6 +320,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     return m('div', [
       this.createTypeInput(),
       this.createTextFieldsInputs(),
+      m('.mt-1', this.createControllerSelect()),
 
       m('h6.card-title.mt-3', 'Сторона А'),
 

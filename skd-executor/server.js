@@ -8,8 +8,9 @@ const config = require('config')
 const RED = require('node-red')
 const intel = require('intel')
 const getopt = require('node-getopt')
-const fs = require('fs')
 const { DateTime } = require('luxon')
+const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
+const CertBuilder = require(path.join(__dirname, './util/cert-builder'))
 
 process.env.TZ_OFFSET = DateTime.local().offset
 const TzHandler = require(path.join(__dirname, './util/tz-handler'))
@@ -64,19 +65,7 @@ intel.config({
 const tzHandler = new TzHandler()
 tzHandler.start()
 
-function getLogger(name) {
-  return intel.getLogger(name)
-}
-
 const app = express()
-let server
-if (config.https) {
-  const key = fs.readFileSync(path.join(__dirname, './cert/server.key')).toString()
-  const cert = fs.readFileSync(path.join(__dirname, './cert/server.crt')).toString()
-  server = https.createServer({ key, cert }, app)
-} else {
-  server = http.createServer(app)
-}
 
 const log = intel.getLogger('EXECUTOR')
 log.info(`Using node-red path: ${opt.options.path}`)
@@ -86,7 +75,7 @@ const settings = {
   httpNodeRoot: '/api',
   flowFile: 'skd-flows.json',
   userDir: opt.options.path,
-  functionGlobalContext: { getLogger: getLogger, requestId: 0, skdConfig: config },
+  functionGlobalContext: { getLogger: name => intel.getLogger(name), requestId: 0, skdConfig: config, LuaLoader },
   adminAuth: {
     sessionExpiryTime: 36000,
     type: 'credentials',
@@ -98,15 +87,38 @@ const settings = {
   }
 }
 
-RED.init(server, settings)
+async function startServer() {
+  let server
+  if (config.https) {
+    await CertBuilder.createCert()
+    server = https.createServer({ key: CertBuilder.key, cert: CertBuilder.cert }, app)
+  } else {
+    server = http.createServer(app)
+  }
 
-app.use(settings.httpAdminRoot, RED.httpAdmin)
-app.use(settings.httpNodeRoot, RED.httpNode)
+  RED.init(server, settings)
 
-server.listen(8000)
+  app.use(settings.httpAdminRoot, RED.httpAdmin)
+  app.use(settings.httpNodeRoot, RED.httpNode)
 
-RED.start()
+  server.listen(8000, () => {
+    log.info(`Started server on ${8000}`)
+  })
 
-if (opt.options.configure) {
-  setTimeout(() => { RED.stop(); server.close() }, 3000)
+  RED.start()
+
+  if (opt.options.configure) {
+    setTimeout(() => { RED.stop(); server.close() }, 3000)
+  }
 }
+
+log.info('Loading LUA scripts')
+LuaLoader.loadScripts()
+  .then(loaded => {
+    Object.keys(loaded).forEach(item => log.info(`${item} -> ${loaded[item]}`))
+    startServer().catch(err => log.critical(`Error starting server: ${err.message}`))
+  })
+  .catch(err => {
+    log.critical(`Error loading Lua scripts for redis: ${err.message}`)
+    startServer().catch(err => log.critical(`Error starting server: ${err.message}`))
+  })
