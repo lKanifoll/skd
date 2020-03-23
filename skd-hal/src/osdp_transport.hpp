@@ -246,57 +246,49 @@ protected:
   void BackgroundProcess()
   {
     RootEntry::Instance()->SetThreadName("Hal:Transp:Sync");
+
+    int lastSendCounter = 0;
+
     while (BackgroundThreadRun)
     {
-      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      const int incomingExceptionDelayMs = (SyncData.RwDelayTimeoutMs ? SyncData.RwDelayTimeoutMs : 3) / 3;
+      std::this_thread::sleep_for(std::chrono::milliseconds(incomingExceptionDelayMs));
 
-      int LastSendCounter = 0;
-      int deltaMs = 1;
+      std::lock_guard<std::mutex> lk(SyncData.CtrMutex);
 
-      for (int delayMs = 0; BackgroundThreadRun; delayMs += deltaMs)
+      if (SyncData.SendCounter == SyncData.RecvCounter)
       {
-        std::this_thread::sleep_for(std::chrono::milliseconds(deltaMs));
-
-        if (deltaMs >= delayMs)
+        lastSendCounter = 0;
+      }
+      else
+      {
+        if (0 == lastSendCounter)
         {
-          LastSendCounter = 0;
-          deltaMs = SyncData.IncomingExceptionDelayMs;
+          lastSendCounter = SyncData.SendCounter;
         }
-
-        std::lock_guard<std::mutex> lk(SyncData.CtrMutex);
-
-        if (SyncData.SendCounter == SyncData.RecvCounter)
+        else if (lastSendCounter != SyncData.SendCounter)
         {
-          delayMs = 0;
-          continue;
+          lastSendCounter = 0;
         }
         else
         {
-          if (0 == LastSendCounter)
-          {
-            LastSendCounter = SyncData.SendCounter;
-          }
-          else if (LastSendCounter != SyncData.SendCounter)
-          {
-            delayMs = 0;
-            continue;
-          }
-          else
-          {
-            deltaMs = 1;
-          }
-        }
+          auto preciseDelayMs = GetTickCountMs() - SyncData.SendTimestampMs;
+          auto leftDelayMs = SyncData.RwDelayTimeoutMs - preciseDelayMs;
 
-        auto preciseDelayMs = GetTickCountMs() - SyncData.SendTimestampMs;
+          if (leftDelayMs > 0 && leftDelayMs < incomingExceptionDelayMs)
+          {
+            std::this_thread::sleep_for(std::chrono::milliseconds(leftDelayMs));
+            preciseDelayMs = GetTickCountMs() - SyncData.SendTimestampMs;
+          }
 
-        if (delayMs >= SyncData.RwDelayTimeoutMs || preciseDelayMs >= SyncData.RwDelayTimeoutMs)
-        {
-          delayMs = 0;
-          SyncData.SendCounter = 0;
-          SyncData.RecvCounter = 0;
-          Message(ml::debug, "Send data timeout\n");
-          WriteDataFailure();
-          continue;
+          if (preciseDelayMs >= SyncData.RwDelayTimeoutMs)
+          {
+            lastSendCounter = 0;
+            SyncData.SendCounter = 0;
+            SyncData.RecvCounter = 0;
+            Message(ml::debug, "Send data timeout\n");
+            WriteDataFailure();
+          }
         }
       }
     }
@@ -327,7 +319,6 @@ private:
     uint64_t SendTimestampMs = 0;
 
     const size_t& RwDelayTimeoutMs = RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs;
-    const int IncomingExceptionDelayMs = (RwDelayTimeoutMs / 10) + 1;
 
     int OutputAddress;
   } SyncData;
