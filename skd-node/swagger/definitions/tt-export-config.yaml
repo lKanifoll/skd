@@ -2,7 +2,7 @@ type: object
 required:
   - uuid
   - period
-  - delimeter
+  - format
   - outer_zones
   - inner_zones
 properties:
@@ -13,6 +13,9 @@ properties:
   period:
     type: string
     enum: [day, prev_day, week, prev_week, month, prev_month]
+  format:
+    type: string
+    enum: [CSV, JSON]
   delimeter:
     type: string
     minLength: 1
