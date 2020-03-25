@@ -25,7 +25,13 @@ export default class ConfirmDialog {
   }
 
   oncreate() {
-    jquery(`#${this.id_}`).modal('show')
+    const dialog = jquery(`#${this.id_}`)
+    dialog.modal('show')
+    dialog.on('hidden.bs.modal', () => m.redraw())
+  }
+
+  onremove() {
+    jquery(`#${this.id_}`).modal('dispose');
   }
 
   pass() {
