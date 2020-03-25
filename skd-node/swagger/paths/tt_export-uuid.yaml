@@ -22,6 +22,12 @@ get:
       minimum: 1
       required: false
       description: "Unix timestamp to search events to in milliseconds (ignored if 'from' was not specified). If not specified and 'from' does, assumed as now. This parameter overrides period"
+    - in: query
+      name: format
+      type: string
+      enum: [CSV, JSON]
+      required: false
+      description: Override format parameter from configuration
   responses:
     200:
       description: Successfully received export file

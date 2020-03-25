@@ -118,17 +118,24 @@ export default class TtExport {
             onchange: m.withAttr('value', value => config.period = value)
           }, PERIODS.map(period => m('option', { key: period.id, value: period.id, selectd: config.period === period.id }, period.name))),
 
-          m('select.custom-select.mr-2.mb-1', m('option', { selected: true }, 'Формат CSV')),
-
-          // Delimeter
           m('select.custom-select.mr-2.mb-1', {
-            value: config.delimeter_,
-            oninput: m.withAttr('value', value => config.delimeter = value)
+            value: config.format,
+            onchange: m.withAttr('value', value => config.format = value)
           }, [
-            m('option', { value: ';', selected: config.delimeter === ';' }, 'Разделитель ";"'),
-            m('option', { value: ',', selected: config.delimeter === ',' }, 'Разделитель ","'),
-            m('option', { value: '\t', selected: config.delimeter === '\t' }, 'Разделитель табуляция'),
+            m('option', { selected: config.format === 'CSV', value: 'CSV' }, 'Формат CSV'),
+            m('option', { selected: config.format === 'JSON', value: 'JSON' }, 'Формат JSON')
           ]),
+
+          config.format === 'CSV' ?
+            // Delimeter
+            m('select.custom-select.mr-2.mb-1', {
+              value: config.delimeter_,
+              oninput: m.withAttr('value', value => config.delimeter = value)
+            }, [
+              m('option', { value: ';', selected: config.delimeter === ';' }, 'Разделитель ";"'),
+              m('option', { value: ',', selected: config.delimeter === ',' }, 'Разделитель ","'),
+              m('option', { value: '\t', selected: config.delimeter === '\t' }, 'Разделитель табуляция'),
+            ]) : null,
         ]),
 
         m('h5.card-title', 'Определение входа/выхода'),
