@@ -190,7 +190,7 @@ class StaffModel {
    */
   get cards() { return this.data_.cards }
   /** @type {boolean} */
-  get checked() { return this.checked_ }
+  get checked() { return this.checked_ && !this.deleted_ }
   /** @type {boolean} */
   get deleted() { return this.deleted_ }
   /** @type {string} */
@@ -308,7 +308,7 @@ class StaffModel {
         url: `/api/v1/staff/${this.uuid}`,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
-      }).then(() => { this.deleted_ = true; resolve() }).catch(err => reject(err))
+      }).then(() => { this.deleted_ = true; this.checked_ = false; resolve() }).catch(err => reject(err))
     })
   }
 
