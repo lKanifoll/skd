@@ -384,6 +384,7 @@ public:
 
     std::lock_guard<std::mutex> lk(DeviceListMutex);
     std::swap(localDeviceList, DeviceList);
+    DeviceListCapacity = DeviceList.size();
   }
 
   void Release()
@@ -396,6 +397,12 @@ public:
   {
     std::lock_guard<std::mutex> lk(DeviceListMutex);
     return DeviceList.empty();
+  }
+
+  inline int FillingRate() const
+  {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    return (100 * DeviceList.size()) / DeviceListCapacity;
   }
 
   const Device& GetCurrDevice() const
@@ -454,6 +461,7 @@ protected:
             newEvent[ifName.c_str()]["status"] = "STARTED";
             newEvent[ifName.c_str()]["start_addr"] = LastSearch.StartAddr;
             newEvent[ifName.c_str()]["stop_addr"] = LastSearch.StopAddr;
+            newEvent[ifName.c_str()]["progress"] = 100 - FillingRate();
           }
 
           std::string NewMqttEvent = newEvent.toStyledString();
@@ -515,6 +523,7 @@ private:
 
 private:
   std::list<Device> DeviceList;
+  size_t DeviceListCapacity = 0;
   mutable std::mutex DeviceListMutex;
 
   bool InitListFlag = false;
