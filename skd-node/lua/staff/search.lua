@@ -32,11 +32,11 @@ if surnameQuery == '' then
 end
 
 local function checkSurnameOrName(surname, name)
-  return string.find(surname, surnameQuery) ~= nil or string.find(name, surnameQuery) ~= nil
+  return string.find(surname, surnameQuery, 1, true) ~= nil or string.find(name, surnameQuery, 1, true) ~= nil
 end
 
 local function checkSurnameAndName(surname, name)
-  return string.find(surname, surnameQuery) ~= nil and string.find(name, nameQuery) ~= nil
+  return string.find(surname, surnameQuery, 1, true) ~= nil and string.find(name, nameQuery, 1, true) ~= nil
 end
 
 local checkFn

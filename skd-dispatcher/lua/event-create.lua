@@ -17,6 +17,7 @@ local key = type..'_event:'..uuid
 redis.call('select', 2)
 
 local params = cjson.decode(ARGV[2])
+params.detach_card = nil
 
 -- On access ALLOWED can only rewrite REQUEST
 if replace and type == 'access' and params.type == 'ALLOWED' and redis.call('hget', key, 'type') == 'EXECUTED' then return 'ok' end

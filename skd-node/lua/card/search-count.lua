@@ -24,7 +24,7 @@ local cards = redis.call('lrange', 'cards_all', start, start + chunkSize)
 if #cards == 0 then return { 0 } end
 
 for i, v in ipairs(cards) do
-  if string.find(v, query) ~= nil then
+  if string.find(v, query, 1, true) ~= nil then
     count = count + 1
     if count <= maxSize then
       table.insert(found, v)

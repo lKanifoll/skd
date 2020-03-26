@@ -107,6 +107,8 @@ class TtExportConfigModel {
   get inner_zones() { return this.data_.inner_zones.length ? this.data_.inner_zones.split(',') : [] }
   /** @type {string[]} */
   get outer_zones() { return this.data_.outer_zones.length ? this.data_.outer_zones.split(',') : [] }
+  /** @type {string} */
+  get format() { return this.data_.format }
 
   /**
    * Create tt export configuration in db

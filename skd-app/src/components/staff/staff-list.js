@@ -12,6 +12,7 @@ import StaffFloatingImage from './staff-floating-image'
 const MAX_PAGES = 7
 
 function capFirst(string) {
+  if (!string) { return string }
   return string.charAt(0).toLocaleUpperCase() + string.slice(1).toLocaleLowerCase()
 }
 
@@ -368,12 +369,13 @@ class StaffList {
     }
     if (!count) { return }
 
+    // m.mount(e, null)
     m.mount(e, {
       view: () => {
         return m(ConfirmDialog, {
           id: 'del_staff_list',
           question: `Вы действительно хотите удалить ${count} сотрудника(ов)?`,
-          on_confirm_cb: () => { this.deleteSelected() }
+          on_confirm_cb: this.deleteSelected.bind(this)
         })
       }
     })

@@ -35,7 +35,7 @@ try {
 }
 
 function capFirst(string) {
-  if (!string) { return }
+  if (!string) { return string }
   return string.charAt(0).toLocaleUpperCase() + string.slice(1).toLocaleLowerCase()
 }
 

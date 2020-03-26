@@ -101,7 +101,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
   }
 
   /**
-   * Check if user access allowed
+   * Check if user access allowed, sets detach card flag
    * @param  {AccessEvent}  event - access event
    * @return {AccessEventsHandler.AccessCheckResult}       access check result
    */
@@ -174,13 +174,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     // Check if card not expired
     if (checkCard) {
-      const expire = await new Promise((resolve, reject) => {
-        this.mainDb_.hget(`card:${event.card_code}`, 'expire', (err, res) => {
+      const [expire, disposableCard] = await new Promise((resolve, reject) => {
+        this.mainDb_.hmget(`card:${event.card_code}`, 'expire', 'disposable', (err, res) => {
           if (err) { reject(new Error(`Error getting card ${event.card_code} expiration time: ${err}`)) }
-          else { resolve(parseInt(res || 0, 10)) }
+          else { resolve([parseInt(res[0] || 0, 10), res[1] == '1']) }
         })
       })
       if (expire < Date.now()) { return { access: false, reason: 'CARD EXPIRED' } }
+
+      event.detach_card = disposableCard && event.from_side === 'b' && accessPoint.type === 'turnstile_with_card_box'
     }
 
     // Check pin code
@@ -300,6 +302,16 @@ class AccessEventsHandler extends EventsHandlerImpl {
       } else {
         this.log_.error(`Error merging APB data: 'apb-merge.lua' script not loaded`)
       }
+
+      // Detach disposable card from user after turnstile card box
+      if (event.detach_card) {
+        const sha = LuaLoader.getScriptSha('detach-card.lua')
+        if (sha) {
+          this.mainDb_.evalsha('detach-card.lua', 2, event.card_code, event.user_uuid, err => {
+            if (err) { this.log_.error(`Error detaching card ${event.card_code} from ${event.user_uuid}: ${err}`) }
+          })
+        }
+      }
     }
     super.onReplica(cmd)
   }
@@ -329,7 +341,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
       access_point_uuid: event.access_point_uuid,
       access_point_name: event.access_point_name,
       access_point_privilege: event.access_point_privilege,
-      pin: event.pin
+      pin: event.pin,
+      detach_card: event.detach_card
     }
 
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
@@ -339,6 +352,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (ret.access) {
         reply.type = 'ALLOWED'
         reply.reason = ret.reason
+        reply.detach_card = event.detach_card
       } else {
         reply.type = 'FORBIDDEN'
         reply.reason = ret.reason
@@ -353,13 +367,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     const message = JSON.stringify(reply)
     this.log_.info(`Sending ${reply.type} for ${event.user_uuid} through ${event.access_point_uuid}`)
-    this.log_.debug(`Sending access command: ${message}`)
+    this.log_.verbose(`Sending access command: ${message}`)
     this.mqttClient_.publish(commandsTopic, message, { qos: 2 }, err => {
       if (err) { this.log_.error(`Error sending access command (${message}): ${err}`) }
     })
 
+    delete reply.detach_card
     this.recordEvent(reply, true)
 
+    // Generate executed event on unblocked door
     if (reply.reason === 'ACCESS POINT UNBLOCKED') {
       const message = JSON.stringify({
         type: 'EXECUTED',
@@ -389,6 +405,18 @@ class AccessEventsHandler extends EventsHandlerImpl {
     Object.keys(allowed).forEach(param => {
       event[param] = allowed[param]
     })
+
+    if (event.detach_card) {
+      this.log_.warn(`Detaching card ${event.card_code} from ${event.user_uuid}`)
+      const sha = LuaLoader.getScriptSha('detach-card.lua')
+      if (sha) {
+        this.mainDb_.evalsha(sha, 2, event.user_uuid, event.card_code, err => {
+          if (err) { this.log_.error(`Error detaching card ${event.card_code} from ${event.user_uuid}: ${err}`) }
+        })
+      } else {
+        this.log_.error(`Script detach-card.lua was not found!`)
+      }
+    }
 
     await this.setUserTerra(event.user_uuid, event.to, event.timestamp)
 
