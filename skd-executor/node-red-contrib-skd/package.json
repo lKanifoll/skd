@@ -25,7 +25,8 @@
       "skd-user-notification": "skd-user-notification.js",
       "skd-osdp-stats-recorder": "skd-osdp-stats-recorder.js",
       "skd-ap-state-listener": "skd-ap-state-listener.js",
-      "skd-ap-automation": "skd-ap-automation.js"
+      "skd-ap-automation": "skd-ap-automation.js",
+      "skd-ap-tmp-blocker": "skd-ap-tmp-blocker.js"
     }
   },
   "dependencies": {

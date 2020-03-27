@@ -274,7 +274,7 @@ module.exports = function(RED) {
 
     node.on('close', done => {
       clearInterval(timer)
-      db.quit(done)
+      db.quit(() => client.end(() => done()))
     })
   }
 

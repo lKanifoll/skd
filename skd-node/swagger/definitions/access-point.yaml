@@ -117,6 +117,14 @@ properties:
     type: integer
     min: 1
     description: Timeout to ignore zone control rules
+  max_forbidden_attempts:
+    type: integer
+    min: 0
+    description: Maximum number of access forbidden events in a row before door block
+  bruteforce_block_timeout_min:
+    type: integer
+    min: 1
+    description: Timeout of bruteforce prevention block in minutes
 
 subdevice:
   type: string

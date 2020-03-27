@@ -3,7 +3,6 @@ required:
   - close_timeout
   - remote_close_timeout
   - unclosed_sound_indication_timeout
-  - pass_throug_min_time
   - extended_open_sensor
   - reader_activation_sound
   - reader_activation_light
@@ -15,6 +14,7 @@ required:
   - barrier_up_lock_impulse
   - barrier_down_lock_impulse
   - apb_cancel_timeout
+  - max_forbidden_attempts
 properties:
   close_timeout:
     type: integer
@@ -31,11 +31,6 @@ properties:
     minimum: 3
     maximum: 1800
     description: Timout for sound indication of unclosed door
-  pass_throug_min_time:
-    type: integer
-    minimum: 3
-    maximum: 30
-    description: Access point locks close timeout after been opened programmatically in seconds
   extended_open_sensor:
     type: boolean
     description: Indicates if open sensor with state control is used
@@ -75,6 +70,14 @@ properties:
     type: integer
     min: 1
     description: Timeout to ignore zone control rules
+  max_forbidden_attempts:
+    type: integer
+    min: 0
+    description: Maximum number of access forbidden events in a row before door block
+  bruteforce_block_timeout_min:
+    type: integer
+    min: 1
+    description: Timeout of bruteforce prevention block in minutes
 
 parameter:
   type: object
