@@ -68,7 +68,13 @@ export default class HomePage {
             const notification = notifications.find(item => item.uuid === sub.notification)
             if (!notification) { return }
             if ((notification.sensor_type === 'NC' && sub.state != 1) || (notification.sensor_type === 'NO' && sub.state == '1')) {
-              this.activeNotifications_.push(notification)
+              const dsc = `${device.controller}: ${device.name} ${device.address} -> ${sub.address}`
+              if (notification.active_devs) {
+                notification.active_devs.push(dsc)
+              } else {
+                this.activeNotifications_.push(notification)
+                notification.active_devs = [dsc]
+              }
             }
           }
         }))
@@ -169,13 +175,13 @@ export default class HomePage {
           m('thead', m('tr', [
             m('th', '#'),
             m('th', 'Оповещение'),
-            m('th', 'Код ошибки')
+            m('th', 'Устройства')
           ])),
           m('tbody', this.activeNotifications_.map((notification, idx) => {
             return m('tr', [
               m('td.strong', idx + 1),
-              m('td', m('a', { href: '/skd/notifications', oncreate: m.route.link }, notification.state_description)),
-              m('td', { class: notification.text_class }, notification.error_code || 'не задан')
+              m('td.' + notification.text_class, m('a', { href: '/skd/notifications', oncreate: m.route.link }, notification.state_description)),
+              m('td', notification.active_devs.map((dev, idx) => m('p', { key: idx }, dev)))
             ])
           }))
         ])
