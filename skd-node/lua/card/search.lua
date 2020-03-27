@@ -23,7 +23,7 @@ if #cards == 0 then return { 0, unpack(found) } end
 
 local cursor = start
 for i, v in ipairs(cards) do
-  if string.find(v, query) ~= nil then table.insert(found, v) foundSize = foundSize + 1 end
+  if string.find(v, query, 1, true) ~= nil then table.insert(found, v) foundSize = foundSize + 1 end
   if foundSize == maxSize then
     cursor = cursor + i
     break

@@ -18,7 +18,7 @@ if redis.call('exists', staffKey) == 0 then return nil end
 local params = redis.call('hgetall', tokenKey)
 local cards = {}
 for i, v in ipairs(params) do
-  if string.find(v, 'card:') ~= nil then
+  if string.find(v, 'card:', 1, true) ~= nil then
     table.insert(cards, v)
   end
 end

@@ -138,9 +138,9 @@ router.get('/:uuid', async (req, res) => {
       res.status(404).json({ success: false, message })
       return
     }
-    config.format = req.query.format ? req.query.format : (config.format || 'CSV')
+    config.format = req.query.format || (config.format || 'CSV')
     const isCsv = config.format === 'CSV'
-    if (isCsv) { config.delimeter = config.delimeter ? config.delimeter : ';' }
+    if (isCsv) { config.delimeter = config.delimeter || ';' }
 
     let start, end
     if (req.query.from || req.query.from == 0) {

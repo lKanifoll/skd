@@ -18,6 +18,7 @@ import CardModel from './card'
 let loadedStaff = []
 
 function capFirst(string) {
+  if (!string) { return string }
   return string.charAt(0).toLocaleUpperCase() + string.slice(1).toLocaleLowerCase()
 }
 
@@ -168,6 +169,10 @@ class StaffModel {
       access_point: '',
       cards: []
     }
+
+    this.data_.surname = capFirst(this.data_.surname)
+    this.data_.name = capFirst(this.data_.name)
+    this.data_.secondName = capFirst(this.data_.secondName)
   }
 
   /** @type {string} */
@@ -205,7 +210,7 @@ class StaffModel {
   /** @type {string} */
   set surname(newValue) { this.data_.surname = capFirst(newValue) }
   /** @type {string} */
-  set full_name(newFullName) { [this.data_.surname, this.data_.second_name, this.data_.name] = newFullName.split(' ') }
+  set full_name(newFullName) { [this.data_.surname, this.data_.name, this.data_.second_name] = newFullName.split(' ') }
   /** @type {string} */
   set access_profile(newProfile) { this.data_.access_profile = newProfile }
   /** @type {string} */
@@ -230,6 +235,10 @@ class StaffModel {
    * @param {string|number|undefined} value - property value
    */
   setProperty(name, value) {
+    if (name === 'surname' || name === 'name' || name === 'second_name') {
+      value = capFirst(value)
+    }
+
     this.data_[name] = value
   }
 

@@ -430,12 +430,13 @@ export default class StaffImport {
     this.photoAccordance_ = {}
     const photoCanvas = document.getElementById('photo_canvas')
 
+    let employee = null
     try {
       if (this.format_ === 'JSON') {
         for (let i = 0; i < this.importData_.length; ++i) {
           if (this.stop_) { return }
 
-          const employee = new StaffModel(this.importData_[i])
+          employee = new StaffModel(this.importData_[i])
 
           // Handle dynamic props
           for (let prop of this.props_) {
@@ -556,7 +557,7 @@ export default class StaffImport {
       this.progress_ = 100
       this.status_.success = `Успешно импортировано человек: ${imported}`
     } catch (err) {
-      this.status_.error = `Ошибка во время импорта: ${err.message}`
+      this.status_.error = `Ошибка во время импорта${employee ? (' персоны ' + employee.full_name) : ''}: ${err.message}`
     }
 
     this.importing_ = false

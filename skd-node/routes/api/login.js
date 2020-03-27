@@ -13,7 +13,7 @@ const log = intel.getLogger('REST.API.LOGIN')
  * Login and get auth token
  */
 router.post('/', (req, res) => {
-  log.info(`Logging in as ${req.body.login}`)
+  log.info(`Logging in as ${req.body.login} from ${req.ip}`)
 
   AuthUserModel.findAndAuth(req.body.login, req.body.password)
     .then(user => {
