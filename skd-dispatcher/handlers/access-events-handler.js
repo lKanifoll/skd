@@ -307,7 +307,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (event.detach_card) {
         const sha = LuaLoader.getScriptSha('detach-card.lua')
         if (sha) {
-          this.mainDb_.evalsha('detach-card.lua', 2, event.card_code, event.user_uuid, err => {
+          this.mainDb_.evalsha(sha, 2, event.user_uuid, event.card_code, err => {
             if (err) { this.log_.error(`Error detaching card ${event.card_code} from ${event.user_uuid}: ${err}`) }
           })
         }
@@ -407,7 +407,6 @@ class AccessEventsHandler extends EventsHandlerImpl {
     })
 
     if (event.detach_card) {
-      this.log_.warn(`Detaching card ${event.card_code} from ${event.user_uuid}`)
       const sha = LuaLoader.getScriptSha('detach-card.lua')
       if (sha) {
         this.mainDb_.evalsha(sha, 2, event.user_uuid, event.card_code, err => {
