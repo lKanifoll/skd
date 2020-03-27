@@ -181,7 +181,7 @@ export default class HomePage {
             return m('tr', [
               m('td.strong', idx + 1),
               m('td.' + notification.text_class, m('a', { href: '/skd/notifications', oncreate: m.route.link }, notification.state_description)),
-              m('td', notification.active_devs ? notification.active_devs.map((dev, idx) => m('p', { key: idx }, dev)) : '')
+              m('td', notification.active_devs.map((dev, idx) => m('p', { key: idx }, dev)))
             ])
           }))
         ])
