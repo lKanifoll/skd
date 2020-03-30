@@ -100,6 +100,12 @@ properties:
     type: integer
     min: 1
     description: Timeout of bruteforce prevention block in minutes
+  disposable_forbidden_on_side_a:
+    type: boolean
+    description: Access with disposable card forbidden on side a
+  disposable_forbidden_on_side_b:
+    type: boolean
+    description: Access with disposable card forbidden on side b
 
 subdevice:
   type: string

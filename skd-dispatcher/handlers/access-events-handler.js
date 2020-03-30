@@ -146,7 +146,6 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     const checkCard = event.card_code
-
     if (!event.user_uuid) {
       if (checkCard) {
         // Check if card exists
@@ -172,7 +171,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
     }
 
-    // Check if card not expired
+    // Check if card allowed
     if (checkCard) {
       const [expire, disposableCard] = await new Promise((resolve, reject) => {
         this.mainDb_.hmget(`card:${event.card_code}`, 'expire', 'disposable', (err, res) => {
@@ -180,8 +179,16 @@ class AccessEventsHandler extends EventsHandlerImpl {
           else { resolve([parseInt(res[0] || 0, 10), res[1] == '1']) }
         })
       })
+      // Expired
       if (expire < Date.now()) { return { access: false, reason: 'CARD EXPIRED' } }
+      // Disposable not allowed
+      const noA = accessPoint.disposable_forbidden_on_side_a === '1', noB = accessPoint.disposable_forbidden_on_side_b
+      if (disposableCard &&
+          ((event.from_side === 'a' && noA) || (event.from_side === 'b' && noB) || (accessPoint.type === 'single' && (noA || noB)))) {
+        return { access: false, reason: 'DISPOSABLE CARDS FORBIDDEN' }
+      }
 
+      // Take from user on card box
       event.detach_card = disposableCard && event.from_side === 'b' && accessPoint.type === 'turnstile_with_card_box'
     }
 

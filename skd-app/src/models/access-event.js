@@ -67,6 +67,7 @@ class AccessEventModel extends EventModel {
       case 'ACCESS POINT BLOCKED': this.humanType_ = 'доступ запрещён: точка прохода заблокирована'; break
       case 'ACCESS POINT SIDE BLOCKED': this.humanType_ = 'доступ запрещён: точка прохода частично заблокирована'; break
       case 'ACCESS POINT GUARDED': this.humanType_ = 'доступ запрещён: точка прохода на охране'; break
+      case 'DISPOSABLE CARDS FORBIDDEN': this.humanType_ = 'доступ по разовым картам запрещён'; break
       default: this.humanType_ = this.data_.reason
     }
 
