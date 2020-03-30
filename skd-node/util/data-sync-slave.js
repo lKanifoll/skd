@@ -307,6 +307,7 @@ class DataSyncSlave {
         this.stage_ = 'DATA_SYNC_END'
         this.sendSyncPacketResponse()
         replicator.onDevicesUpdate()
+        replicator.onAccessPointUpdate()
         this.requestDevicesStatus()
         break
       case 'EVENTS_SYNC':
