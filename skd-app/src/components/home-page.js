@@ -68,7 +68,7 @@ export default class HomePage {
             const notification = notifications.find(item => item.uuid === sub.notification)
             if (!notification) { return }
             if ((notification.sensor_type === 'NC' && sub.state != 1) || (notification.sensor_type === 'NO' && sub.state == '1')) {
-              const dsc = `${device.controller}: ${device.name} ${device.address} -> ${sub.address}`
+              const dsc = `${device.name} -> ${sub.address}`
               if (notification.active_devs) {
                 notification.active_devs.push(dsc)
               } else {
