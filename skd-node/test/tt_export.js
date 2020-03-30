@@ -19,6 +19,7 @@ db.on('error', err => { log.error(`Redis error: ${err}`) })
 const testConfig = {
   uuid: genUuid(),
   period: 'day',
+  format: 'CSV',
   delimeter: ';',
   outer_zones: ['Улица', ''],
   inner_zones: ['Холл', 'Лестница'],
@@ -28,6 +29,7 @@ const testConfig = {
 const updateConfig = {
   uuid: testConfig.uuid,
   period: 'day',
+  format: 'JSON',
   delimeter: ';',
   outer_zones: ['Улица', ''],
   inner_zones: ['Холл', 'Лестница', 'Коридор:1:Главный офис'],
