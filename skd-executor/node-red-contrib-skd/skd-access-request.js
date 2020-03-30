@@ -194,7 +194,7 @@ class AccessRequestCreator {
     }
 
     if (apPinAccepted) { accessRequest.pin = 'ACCEPTED'; return accessRequest }
-    if (buttonEvent) { return accessRequest }
+    if (buttonEvent || event.type === 'KEY PRESSED') { return accessRequest }
 
     switch (event.identification_method) {
       case 'card_and_pin':
