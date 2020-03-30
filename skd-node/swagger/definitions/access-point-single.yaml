@@ -106,6 +106,12 @@ properties:
   disposable_forbidden_on_side_b:
     type: boolean
     description: Access with disposable card forbidden on side b
+  offline_exit:
+    type: boolean
+    description: Allow offline exit
+  offline_exit_from_side_a:
+    type: boolean
+    description: Exit side in offline mode is a
 
 subdevice:
   type: string
