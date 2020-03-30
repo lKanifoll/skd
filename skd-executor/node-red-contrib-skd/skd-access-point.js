@@ -12,7 +12,8 @@ const EXT_PARAMS = [
   { name: 'barrier_up_lock_impulse', default: true, type: 'boolean' },
   { name: 'lock_impulse_time_ms', default: 1000, type: 'integer' },
   { name: 'barrier_has_auto_close', default: false, type: 'boolean' },
-
+  { name: 'max_forbidden_attempts', default: 0, type: 'integer' },
+  { name: 'bruteforce_block_timeout_min', default: 2, type: 'integer' }
 ]
 
 class AccessPointReader {

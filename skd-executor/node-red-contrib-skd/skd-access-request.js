@@ -58,6 +58,7 @@ class AccessRequestCreator {
         remote_button = point.remote_button ? `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` : ''
         from = point.terra
         to = point.terra
+        fromSide = active === reader ? 'a' : 'b'
         if (active !== reader && active !== button && active !== remote_button) {
           throw new Error(`Reader and terra mismatch for access point`)
         }
