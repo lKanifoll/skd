@@ -15,6 +15,7 @@ const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator  = require(path.join(__dirname, '../util/replicator'))
+const configurator = require(path.join(__dirname, '../util/configurator'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = redis.createClient(config.redis_main)
@@ -24,6 +25,10 @@ db.on('error', err => log.critical(`Redis main db error: ${err}`))
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
+})
+
+replicator.on('accessPointsListChanged', () => {
+  configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
 })
 
 // Set extended parameters defaults and description
@@ -286,6 +291,7 @@ class AccessPointModel {
               replicator.replicate('access-point/create.lua', [this.uuid], [dataStr, devListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/create.lua': ${err.message}`))
               replicator.onAccessPointUpdate(this.uuid)
+              configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -328,6 +334,7 @@ class AccessPointModel {
               replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/update.lua': ${err.message}`))
               replicator.onAccessPointUpdate(this.uuid)
+              configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -359,6 +366,7 @@ class AccessPointModel {
               replicator.replicate('access-point/delete.lua', [this.uuid], [])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/delete.lua': ${err.message}`))
               replicator.onAccessPointUpdate(this.uuid)
+              configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
