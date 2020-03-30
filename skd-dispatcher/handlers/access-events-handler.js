@@ -182,7 +182,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       // Expired
       if (expire < Date.now()) { return { access: false, reason: 'CARD EXPIRED' } }
       // Disposable not allowed
-      const noA = accessPoint.disposable_forbidden_on_side_a === '1', noB = accessPoint.disposable_forbidden_on_side_b
+      const noA = accessPoint.disposable_forbidden_on_side_a === '1', noB = accessPoint.disposable_forbidden_on_side_b === '1'
       if (disposableCard &&
           ((event.from_side === 'a' && noA) || (event.from_side === 'b' && noB) || (accessPoint.type === 'single' && (noA || noB)))) {
         return { access: false, reason: 'DISPOSABLE CARDS FORBIDDEN' }
