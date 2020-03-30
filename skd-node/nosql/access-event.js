@@ -32,19 +32,20 @@ class AccessEventModel extends EventModel
       { reason: 'BUTTON PRESSED', type: 'EXECUTED', description: 'Совершён проход по нажатию кнопки' },
       { reason: 'REMOTE BUTTON PRESSED', type: 'EXECUTED', description: 'Совершён проход по нажатию кнопки удалённого открытия' },
       { reason: 'ACCESS POINT UNBLOCKED', type: 'EXECUTED', description: 'Совершён проход через разблокированную точку прохода' },
-      { reason: 'REQUEST TIMEOUT', type: 'FORBIDDEN', description: 'Проход запрещён из-за долгой обработки запроса' },
-      { reason: 'NO PROFILE', type: 'FORBIDDEN', description: 'Проход запрещён из-за отсутствия профиля доступа' },
-      { reason: 'APB', type: 'FORBIDDEN', description: 'Проход запрещён из-за нарушения правил зонального контроля' },
-      { reason: 'NOT IN PROFILE', type: 'FORBIDDEN', description: 'Проход запрещён из-за нехватки прав доступа' },
-      { reason: 'NO SCHEDULE', type: 'FORBIDDEN', description: 'Проход запрещён из-за отсутствия расписания' },
-      { reason: 'NOT IN SCHEDULE', type: 'FORBIDDEN', description: 'Проход запрещён из-за попытки доступа вне расписания' },
-      { reason: 'NO CARD USER', type: 'FORBIDDEN', description: 'Проход запрещён для карты не привязанной к пользователю' },
-      { reason: 'UNKNOWN CARD', type: 'FORBIDDEN', description: 'Проход запрещён для неизвестной карты' },
-      { reason: 'LOW CARD PRIVILEGE', type: 'FORBIDDEN', description: 'Проход запрещён из-за низких привилегий карты' },
-      { reason: 'CARD EXPIRED', type: 'FORBIDDEN', description: 'Проход запрещён из-за окончания срока действия карты' },
-      { reason: 'WRONG PIN CODE', type: 'FORBIDDEN', description: 'Проход запрещён из-за неверного пин кода' },
-      { reason: 'ACCESS POINT BLOCKED', type: 'FORBIDDEN', description: 'Проход запрещён: точка прохода заблокирована' },
-      { reason: 'ACCESS POINT SIDE BLOCKED', type: 'FORBIDDEN', description: 'Проход запрещён: точка прохода частично заблокирована' }
+      { reason: 'REQUEST TIMEOUT', type: 'FORBIDDEN', description: 'Доступ запрещён из-за долгой обработки запроса' },
+      { reason: 'NO PROFILE', type: 'FORBIDDEN', description: 'Доступ запрещён из-за отсутствия профиля доступа' },
+      { reason: 'APB', type: 'FORBIDDEN', description: 'Доступ запрещён из-за нарушения правил зонального контроля' },
+      { reason: 'NOT IN PROFILE', type: 'FORBIDDEN', description: 'Доступ запрещён из-за нехватки прав доступа' },
+      { reason: 'NO SCHEDULE', type: 'FORBIDDEN', description: 'Доступ запрещён из-за отсутствия расписания' },
+      { reason: 'NOT IN SCHEDULE', type: 'FORBIDDEN', description: 'Доступ запрещён из-за попытки доступа вне расписания' },
+      { reason: 'NO CARD USER', type: 'FORBIDDEN', description: 'Доступ запрещён для карты не привязанной к пользователю' },
+      { reason: 'UNKNOWN CARD', type: 'FORBIDDEN', description: 'Доступ запрещён для неизвестной карты' },
+      { reason: 'LOW CARD PRIVILEGE', type: 'FORBIDDEN', description: 'Доступ запрещён из-за низких привилегий карты' },
+      { reason: 'CARD EXPIRED', type: 'FORBIDDEN', description: 'Доступ запрещён из-за окончания срока действия карты' },
+      { reason: 'WRONG PIN CODE', type: 'FORBIDDEN', description: 'Доступ запрещён из-за неверного пин кода' },
+      { reason: 'ACCESS POINT BLOCKED', type: 'FORBIDDEN', description: 'Доступ запрещён: точка прохода заблокирована' },
+      { reason: 'ACCESS POINT SIDE BLOCKED', type: 'FORBIDDEN', description: 'Доступ запрещён: точка прохода частично заблокирована' },
+      { reason: 'DISPOSABLE CARDS FORBIDDEN', type: 'FORBIDDEN', desription: 'Доступ по разовым картам запрещён' }
     ]
   }
 

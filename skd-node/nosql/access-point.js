@@ -43,7 +43,9 @@ const EXT_PARAMS = [
   { name: 'lock_impulse_time_ms', type: 'integer', default_value: 1000, description: 'Длительность импульса на реле шлагбаума, мс.' },
   { name: 'barrier_has_auto_close', type: 'boolean', default_value: false, description: 'Шлагбаум закрывается самостоятельно' },
   { name: 'max_forbidden_attempts', type: 'integer', default_value: 0, description: 'Количество неудачных попыток входа подряд до блокировки (0 - не ограничено)' },
-  { name: 'bruteforce_block_timeout_min', type: 'integer', default_value: 2, description: 'Время блокировки двери после превышения лимита неудачных попыток доступа, мин.' }
+  { name: 'bruteforce_block_timeout_min', type: 'integer', default_value: 2, description: 'Время блокировки двери после превышения лимита неудачных попыток доступа, мин.' },
+  { name: 'disposable_forbidden_on_side_a', type: 'boolean', default_value: false, description: 'Проход по разовым картам со стороны A запрещён' },
+  { name: 'disposable_forbidden_on_side_b', type: 'boolean', default_value: false, description: 'Проход по разовым картам со стороны B запрещён' }
 ]
 
 {
