@@ -184,6 +184,8 @@ class EventModel {
   get reason() { return this.data_.reason }
   /** @type {string} */
   get type_reason() { return `${this.data_.type}:${this.data_.reason}` }
+  /** @type {string} */
+  get event_type() { return this.data_.type }
 
   json() { return this.data_ }
 }

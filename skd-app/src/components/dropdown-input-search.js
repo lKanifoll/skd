@@ -94,8 +94,8 @@ export default class DropdownInputSearch {
 	}
 
 	filterValues() {
-		this.filtered_ = this.optionsList_.filter(item => item.title.indexOf(this.searchValue_) !== -1)
-		this.filtered_ = this.filtered_.filter(item => this.value_.findIndex(it => it.title == item.title) === -1)
+		this.filtered_ = this.optionsList_.filter(item => (item.title || '').indexOf(this.searchValue_) !== -1)
+		this.filtered_ = this.filtered_.filter(item => (this.value_ || '').findIndex(it => it.title == item.title) === -1)
 	}
 
 	drawItemSingl(item, selected = false) {
