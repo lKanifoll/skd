@@ -7,7 +7,7 @@ module.exports = {
     instances: 1,
     autorestart: true,
     watch: true,
-    ignore_watch: ['swagger/*', 'firmware.update', 'images/*', 'osdp_firmware.update', 'cert/server.*'],
+    ignore_watch: ['swagger/*', 'firmware.update', 'images/*', 'osdp_firmware.update', 'cert/server.*', 'public/app.*', 'public-global/app.*],
     env: {
       NODE_ENV: 'development'
     },
