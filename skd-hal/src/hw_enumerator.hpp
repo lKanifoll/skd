@@ -71,7 +71,7 @@ public:
     if (RootEntry::Instance()->Settings().PollZeroDevice)
     {
       Device newDevice;
-      newDevice.Addr = 0;
+      newDevice.Addr = Osdp::InternalProxyAddress;
       localDeviceList.push_back(newDevice);
     }
 
@@ -160,16 +160,16 @@ public:
 
       if (RootEntry::Instance()->Settings().PollZeroDevice)
       {
-        if (localDeviceMap.end() == localDeviceMap.find(0))
+        if (localDeviceMap.end() == localDeviceMap.find(Osdp::InternalProxyAddress))
         {
           Device newDevice;
-          newDevice.Addr = 0;
+          newDevice.Addr = Osdp::InternalProxyAddress;
           localDeviceMap[newDevice.Addr] = newDevice;
         }
       }
       else
       {
-        localDeviceMap.erase(0);
+        localDeviceMap.erase(Osdp::InternalProxyAddress);
       }
 
       std::list<Device> localDeviceList;
@@ -186,7 +186,8 @@ public:
     }
 
     // Make delays for Zero-address device, if no other devices present
-    if (DeviceList.size() == 1 && DeviceList.front().Addr == 0 && DeviceList.front().Delay == 0)
+    if (DeviceList.size() == 1 && DeviceList.front().Addr == Osdp::InternalProxyAddress &&
+        DeviceList.front().Delay == 0)
       DeviceList.front().Delay = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
   }
 
@@ -293,7 +294,7 @@ public:
       throw std::logic_error("Device poll list is empty");
 
     auto& device = DeviceList.front();
-    if (DeviceList.size() > 1 && device.Addr == 0 && device.Delay == 0)
+    if (DeviceList.size() > 1 && device.Addr == Osdp::InternalProxyAddress && device.Delay == 0)
     {
       auto interval = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
       auto timepoint = Osdp::GetTickCountMs();
@@ -343,15 +344,12 @@ public:
     Mqtt.OnConnectCallback = 0;
   };
 
-  void Init(size_t startAddr = 0x01, size_t stopAddr = 0x7E, std::list<std::size_t> baudrates = {0},
+  void Init(size_t startAddr = 0x00, size_t stopAddr = 0x7E, std::list<std::size_t> baudrates = {0},
             bool touchZeroDevice = true)
   {
     std::list<Device> localDeviceList;
 
     InitListFlag = true;
-
-    if (startAddr == 0x00)
-      startAddr = 0x01;
 
     if (stopAddr > 0x7F)
       stopAddr = 0x7F;
@@ -359,7 +357,7 @@ public:
     if (touchZeroDevice)
     {
       Device newDevice;
-      newDevice.Addr = 0;
+      newDevice.Addr = Osdp::InternalProxyAddress;
       newDevice.Delay = 0;
       localDeviceList.push_back(newDevice);
     }
@@ -373,6 +371,9 @@ public:
       {
         for (size_t i = startAddr; i <= stopAddr; i++)
         {
+          if (i == Osdp::InternalProxyAddress && false == touchZeroDevice)
+            continue;
+
           Device newDevice;
           newDevice.Addr = i;
           newDevice.Delay = 0;

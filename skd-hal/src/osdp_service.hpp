@@ -144,7 +144,7 @@ protected:
 
     const char* br = reinterpret_cast<const char*>(&baudrate);
     Packet newPacket;
-    newPacket.Header().ADDR = 0;
+    newPacket.Header().ADDR = Osdp::InternalProxyAddress;
     newPacket.Header().CTRL.CRC = 1;
     newPacket += {static_cast<unsigned char>(CmdType::COMSET)};
     newPacket += {0};
@@ -284,7 +284,7 @@ protected:
   }
   bool CheckOsdpProxyStatus()
   {
-    int addr = 0;
+    int addr = Osdp::InternalProxyAddress;
     if (OsdpDeviceStatus.PollStatus[addr])
       return false;
 
@@ -358,7 +358,7 @@ protected:
         SendLinkStatusNotification(addr);
         CleanOsdpDeviceStatus(addr);
 
-        if (0 == addr)
+        if (Osdp::InternalProxyAddress == addr)
         {
           Message(ml::error, "OSDP-proxy device is offline\n");
           exit(2);
@@ -621,7 +621,7 @@ protected:
         else if (type == "OSDP-device")
         {
           int addr = GetDeviceAddressByString(message["address"].asString());
-          if (addr <= 0)
+          if (addr < 0 || addr == Osdp::InternalProxyAddress)
           {
             return;
           }
@@ -799,7 +799,7 @@ public:
      */
     if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL))
     {
-      if (0 == packet.Header().ADDR)
+      if (Osdp::InternalProxyAddress == packet.Header().ADDR)
       {
         CheckOsdpProxyStatus();
       }

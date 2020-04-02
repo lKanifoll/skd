@@ -39,6 +39,7 @@ std::string MakeDeviceAddressString(int addr);
 constexpr uint8_t PacketMarker = 0x53;
 constexpr size_t MinPacketSize = 7;
 constexpr size_t MaxPacketSize = 1440;
+constexpr uint8_t InternalProxyAddress = 0x7E;
 
 //-------------------------------------------------------------------------------------------------
 /** @brief OSDP commands code numbers

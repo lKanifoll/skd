@@ -324,6 +324,11 @@ private:
         Packet res;
         res.assign(data, size, true);
         res.CtrlPrms().In.Timestamp = GetTickCountMs();
+
+        // Temporary patch for old versions of STM32 firmware
+        if (0x80 == res.Header().ADDR)
+          res.Header().ADDR = Osdp::InternalProxyAddress | 0x80;
+
         ExternalCallback.PacketDref(std::move(res));
       }
     }
@@ -389,8 +394,13 @@ public:
     ProtectAndWrite(data, size);
   }
 
-  void WriteData(const Packet& ref)
+  void WriteData(const Packet& _ref)
   {
+    // Temporary patch for old versions of STM32 firmware
+    Packet ref = _ref;
+    if (Osdp::InternalProxyAddress == ref.Header().ADDR)
+      ref.Header().ADDR = 0x00;
+
     ref.Prepare();
     ref.lookup([&](const char* data, size_t size) {
       ProtectAndWrite(data, size);
