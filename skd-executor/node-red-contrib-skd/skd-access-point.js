@@ -15,7 +15,8 @@ const EXT_PARAMS = [
   { name: 'max_forbidden_attempts', default: 0, type: 'integer' },
   { name: 'bruteforce_block_timeout_min', default: 2, type: 'integer' },
   { name: 'disposable_forbidden_on_side_a', default: false, type: 'boolean' },
-  { name: 'disposable_forbidden_on_side_b', default: false, type: 'boolean' }
+  { name: 'disposable_forbidden_on_side_b', default: false, type: 'boolean' },
+  { name: 'duress_access_forbidden', default: false, type: 'boolean' }
 ]
 
 class AccessPointReader {

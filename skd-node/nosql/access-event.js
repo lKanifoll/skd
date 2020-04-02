@@ -26,6 +26,7 @@ class AccessEventModel extends EventModel
       { reason: 'BUTTON PRESSED', type: 'ALLOWED', description: 'Разрешён проход по нажатию кнопки' },
       { reason: 'REMOTE BUTTON PRESSED', type: 'ALLOWED', description: 'Разрешён проход по нажатию кнопки удалённого открытия' },
       { reason: 'ACCESS POINT UNBLOCKED', type: 'ALLOWED', description: 'Разрешён проход через разблокированную точку прохода' },
+      { reason: 'DURESS PIN CODE', type: 'ALLOWED', description: 'Разрешён проход по пин коду под принуждением' },
       { reason: 'ACCESS POINT', type: 'EXECUTED', description: 'Совершён проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'EXECUTED', description: 'Совершён проход по профилю доступа' },
       { reason: 'PIN CODE', type: 'EXECUTED', description: 'Совершён проход по пин коду точки прохода' },
@@ -45,7 +46,8 @@ class AccessEventModel extends EventModel
       { reason: 'WRONG PIN CODE', type: 'FORBIDDEN', description: 'Доступ запрещён из-за неверного пин кода' },
       { reason: 'ACCESS POINT BLOCKED', type: 'FORBIDDEN', description: 'Доступ запрещён: точка прохода заблокирована' },
       { reason: 'ACCESS POINT SIDE BLOCKED', type: 'FORBIDDEN', description: 'Доступ запрещён: точка прохода частично заблокирована' },
-      { reason: 'DISPOSABLE CARDS FORBIDDEN', type: 'FORBIDDEN', desription: 'Доступ по разовым картам запрещён' }
+      { reason: 'DISPOSABLE CARDS FORBIDDEN', type: 'FORBIDDEN', desription: 'Доступ по разовым картам запрещён' },
+      { reason: 'DURESS PIN CODE', type: 'FORBIDDEN', description: 'Доступ запрещён: попытка доступа по пин-коду под принуждением' }
     ]
   }
 

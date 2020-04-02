@@ -19,6 +19,7 @@ required:
   - disposable_forbidden_on_side_b
   - offline_exit
   - offline_exit_from_side_a
+  - duress_access_forbidden
 properties:
   close_timeout:
     type: integer
@@ -94,6 +95,9 @@ properties:
   offline_exit_from_side_a:
     type: boolean
     description: Exit side in offline mode is a
+  duress_access_forbidden:
+    type: 'boolean'
+    description: Do not allow access through access point under duress
 
 parameter:
   type: object

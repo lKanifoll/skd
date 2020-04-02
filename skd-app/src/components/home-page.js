@@ -234,11 +234,12 @@ export default class HomePage {
             }
             return m('tr', {
               key: idx,
-              class: event.new ? 'table-danger' : '',
-              onclick: e => { this.selectedAlert_ = event.uuid; event.new = false; e.stopPropagation() }, style: 'cursor: pointer'
+              class: event.new ? event.row_class : '',
+              onclick: e => { this.selectedAlert_ = event.uuid; event.new = false; e.stopPropagation() },
+              style: 'cursor: pointer'
             }, [
               m('td', event.date_time_string),
-              m('td', { class: event.new ? '' : 'text-danger' }, event.reason),
+              m('td', { class: event.new ? '' : event.text_class }, event.reason),
               m('td', event.author_link),
               m('td', event.controller)
             ])

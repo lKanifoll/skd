@@ -161,12 +161,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
           return { access: false, reason: 'UNKNOWN CARD' }
         }
       } else {
-        // Access poin pin code accepted
-        if (event.pin === 'ACCEPTED') {
-          return { access: true, reason: 'PIN CODE' }
-        } else {
-          // Bad pin code
-          return { access: false, reason: 'WRONG PIN CODE' }
+        // Access point pin code
+        switch (event.pin) {
+          case 'ACCEPTED': return { access: true, reason: 'PIN CODE' }
+          case 'REJECTED': return { access: false, reason: 'WRONG PIN CODE' }
+          case 'DURESS': return { access: accessPoint.duress_access_forbidden === '1' ? false : true, reason: 'DURESS PIN CODE' }
         }
       }
     }
@@ -265,14 +264,16 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     const scheduleUuid = profilePoints[event.access_point_uuid]
-    if (!scheduleUuid) {
-      return { access: true, reason: 'ACCESS PROFILE' }
+    if (scheduleUuid) {
+      this.log_.verbose(`Checking schedule ${scheduleUuid} permission`)
+      const inSchedule = await this.checkInSchedule(scheduleUuid)
+      if (!inSchedule) {
+        return { access: false, reason: 'NOT IN SCHEDULE' }
+      }
     }
 
-    this.log_.verbose(`Checking schedule ${scheduleUuid} permission`)
-    const inSchedule = await this.checkInSchedule(scheduleUuid)
-    if (!inSchedule) {
-      return { access: false, reason: 'NOT IN SCHEDULE' }
+    if (event.pin === 'DURESS') {
+      return { access: accessPoint.duress_access_forbidden === '1' ? false : true, reason: 'DURESS PIN CODE' }
     }
 
     return { access: true, reason: 'ACCESS PROFILE' }
