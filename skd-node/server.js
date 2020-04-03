@@ -92,6 +92,7 @@ const tt_export = require(path.join(__dirname, 'routes/api/tt_export'))
 const error_codes = require(path.join(__dirname, 'routes/api/error_codes'))
 const user_defined_notifications = require(path.join(__dirname, 'routes/api/user_defined_notifications'))
 const access_points_automations = require(path.join(__dirname, 'routes/api/access_points_automations'))
+const captcha = require(path.join(__dirname, 'routes/api/captcha'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -106,6 +107,7 @@ const AuthCheck = require(path.join(__dirname, './util/auth-check'))
 const sseEmitter = require(path.join(__dirname, './util/sse-emitter'))
 const Notifier = require(path.join(__dirname, './util/notifier'))
 const CertBuilder = require(path.join(__dirname, './util/cert-builder'))
+const CaptchaChecker = require(path.join(__dirname, './util/captcha-checker'))
 
 const opt = getopt.create([
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -163,6 +165,8 @@ async function startServer() {
   const eventCleaner = require(path.join(__dirname, 'util/event-cleaner'))
   eventCleaner.armCleanupTimer()
 
+  if (config.basic_licence) { app.use('/api/captcha', captcha) }
+
   app.use('/api/v1/firmware_update', AuthCheck.admin_check, firmware_update)
   app.use('/api/v1/osdp_update', AuthCheck.admin_check, osdp_update)
 
@@ -186,7 +190,7 @@ async function startServer() {
     app.use(passport.initialize())
 
     // Routings
-    app.use('/api/v1/login', login)
+    app.use('/api/v1/login', CaptchaChecker.check_middleware, login)
     app.use('/api/v1/extend_session', AuthCheck.manager_check, extend_session)
     app.use('/api/v1/cards', AuthCheck.manager_check, cards)
     app.use('/api/v1/staff', AuthCheck.manager_check, staff)
@@ -214,6 +218,7 @@ async function startServer() {
     app.use('/api/v1/vpn', AuthCheck.admin_check, vpn)
     app.use('/api/v1/osdp', AuthCheck.admin_check, osdp)
     app.use('/api/v1/serial', serial)
+    app.use('/api/v1/licence', (_req, res) => res.status(200).json({ licence: config.basic_licence ? 'BASIC' : 'ENTERPRISE' }))
     app.use('/api/v1/tt_export', AuthCheck.manager_check, tt_export)
     app.use('/api/v1/access_points_automations', AuthCheck.admin_check, access_points_automations)
 

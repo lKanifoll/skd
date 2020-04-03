@@ -46,6 +46,7 @@
     "ssdp": "0.0.1",
     "sse": "0.0.8",
     "ssestream": "~1.0.1",
+    "svg-captcha": "^1.4.0",
     "swagger-express-middleware": "^1.2.0",
     "swagger-ui-express": "^4.1.4",
     "systeminformation": "^4.23.1",
