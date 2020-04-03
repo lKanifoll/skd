@@ -30,15 +30,15 @@ class AccessEventModel extends EventModel {
   constructor(data) {
     super(data)
     this.humanType_ = this.data_.reason
-    this.eventClass_ = this.data_.type
     this.rowClass_ = ''
     this.textClass_ = ''
 
     switch (this.data_.type) {
-      case 'REQUEST': this.rowClass_ = ''; this.textClass_ = 'text-primary'; this.eventClass_ = 'Запрос'; break
-      case 'EXECUTED':
-      case 'ALLOWED': this.rowClass_ = ''; this.textClass_ = 'text-success'; this.eventClass_ = 'Разрешено'; break
-      case 'FORBIDDEN': this.rowClass_ = 'table-danger'; this.textClass_ = 'text-danger'; this.eventClass_ = 'Запрещено'; break
+      case 'REQUEST': this.rowClass_ = ''; this.textClass_ = 'text-primary'; break
+      case 'EXECUTED': this.rowClass_ = ''; this.textClass_ = 'text-success'; break
+      case 'ALLOWED': this.rowClass_ = ''; this.textClass_ = 'text-success'; break
+      case 'UNEXECUTED': this.rowClass_ = 'table-warning'; this.textClass_ = 'text-warning'; break
+      case 'FORBIDDEN': this.rowClass_ = 'table-danger'; this.textClass_ = 'text-danger'; break
       default: this.rowClass_ = ''
     }
 
@@ -68,10 +68,16 @@ class AccessEventModel extends EventModel {
       case 'ACCESS POINT SIDE BLOCKED': this.humanType_ = 'доступ запрещён: точка прохода частично заблокирована'; break
       case 'ACCESS POINT GUARDED': this.humanType_ = 'доступ запрещён: точка прохода на охране'; break
       case 'DISPOSABLE CARDS FORBIDDEN': this.humanType_ = 'доступ по разовым картам запрещён'; break
+      case 'DURESS PIN CODE':
+        this.humanType_ = this.data_.type === 'FORBIDDEN' ? 'доступ по пин коду под принуждением запрещён' : 'доступ разрешён по пин коду под принуждением'
+        this.rowClass_ = 'table-danger'
+        this.textClass_ = 'text-danger'
+        break
       default: this.humanType_ = this.data_.reason
     }
 
     if (this.data_.type === 'EXECUTED') { this.humanType_ = this.humanType_.replace('разрешён', 'совершён').replace('доступ', 'проход') }
+    if (this.data_.type === 'UNEXECUTED') { this.humanType_ = this.humanType_.replace('разрешён', 'не совершён').replace('доступ', 'проход') }
   }
 
   createMoveDirection() {

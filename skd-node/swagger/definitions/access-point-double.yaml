@@ -125,6 +125,9 @@ properties:
   offline_exit_from_side_a:
     type: boolean
     description: Exit side in offline mode is a
+  duress_access_forbidden:
+    type: 'boolean'
+    description: Do not allow access through access point under duress
 
 subdevice:
   type: string

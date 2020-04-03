@@ -51,7 +51,7 @@ module.exports = function(RED) {
           node.send({
             payload: {
               type: 'ALERT',
-              reason: `Попытка подбора токена доступа на заблокированной точке прохода "${point.name}"`,
+              reason: `Попытка подбора идентификатора доступа на заблокированной точке прохода "${point.name}"`,
               source_type: 'SECURITY',
               source: point.uuid,
               error_code: 5003
@@ -66,7 +66,7 @@ module.exports = function(RED) {
         node.send({
           payload: {
             type: 'ALERT',
-            reason: `Попытка подбора токена доступа на точке прохода "${point.name}"`,
+            reason: `Попытка подбора идентификатора доступа на точке прохода "${point.name}"`,
             source_type: 'SECURITY',
             source: point.uuid,
             error_code: 5003
@@ -82,7 +82,7 @@ module.exports = function(RED) {
                 node.send({
                   payload: {
                     type: 'INFO',
-                    reason: `Работа точки прохода "${point.name}" восстановлена после попытки подбора токена`,
+                    reason: `Работа точки прохода "${point.name}" восстановлена после попытки подбора идентификатора`,
                     source_type: 'SECURITY',
                     source: point.uuid,
                     error_code: 5003
