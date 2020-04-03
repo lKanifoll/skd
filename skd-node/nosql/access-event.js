@@ -20,6 +20,7 @@ class AccessEventModel extends EventModel
       { reason: 'ACCESS REQUEST', type: 'REQUEST', description: 'Запрос на доступ через точку прохода' },
       { reason: 'BUTTON PRESSED', type: 'REQUEST', description: 'Запрос прохода через точку прохода по нажатию кнопки' },
       { reason: 'REMOTE BUTTON PRESSED', type: 'REQUEST', description: 'Запрос прохода через точку прохода по нажатию кнопки удалённого открытия' },
+
       { reason: 'ACCESS POINT', type: 'ALLOWED', description: 'Разрешён проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'ALLOWED', description: 'Разрешён проход по профилю доступа' },
       { reason: 'PIN CODE', type: 'ALLOWED', description: 'Разрешён проход по пин коду точки прохода' },
@@ -27,12 +28,23 @@ class AccessEventModel extends EventModel
       { reason: 'REMOTE BUTTON PRESSED', type: 'ALLOWED', description: 'Разрешён проход по нажатию кнопки удалённого открытия' },
       { reason: 'ACCESS POINT UNBLOCKED', type: 'ALLOWED', description: 'Разрешён проход через разблокированную точку прохода' },
       { reason: 'DURESS PIN CODE', type: 'ALLOWED', description: 'Разрешён проход по пин коду под принуждением' },
+
       { reason: 'ACCESS POINT', type: 'EXECUTED', description: 'Совершён проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'EXECUTED', description: 'Совершён проход по профилю доступа' },
       { reason: 'PIN CODE', type: 'EXECUTED', description: 'Совершён проход по пин коду точки прохода' },
       { reason: 'BUTTON PRESSED', type: 'EXECUTED', description: 'Совершён проход по нажатию кнопки' },
       { reason: 'REMOTE BUTTON PRESSED', type: 'EXECUTED', description: 'Совершён проход по нажатию кнопки удалённого открытия' },
       { reason: 'ACCESS POINT UNBLOCKED', type: 'EXECUTED', description: 'Совершён проход через разблокированную точку прохода' },
+      { reason: 'DURESS PIN CODE', type: 'EXECUTED', description: 'Совершён проход по пин коду под принуждением' },
+
+      { reason: 'ACCESS POINT', type: 'UNEXECUTED', description: 'Несовершённый проход через личную точку прохода' },
+      { reason: 'ACCESS PROFILE', type: 'UNEXECUTED', description: 'Несовершённый проход по профилю доступа' },
+      { reason: 'PIN CODE', type: 'UNEXECUTED', description: 'Несовершённый проход по пин коду точки прохода' },
+      { reason: 'BUTTON PRESSED', type: 'UNEXECUTED', description: 'Несовершённый проход по нажатию кнопки' },
+      { reason: 'REMOTE BUTTON PRESSED', type: 'UNEXECUTED', description: 'Несовершённый проход по нажатию кнопки удалённого открытия' },
+      { reason: 'ACCESS POINT UNBLOCKED', type: 'UNEXECUTED', description: 'Несовершённый проход через разблокированную точку прохода' },
+      { reason: 'DURESS PIN CODE', type: 'UNEXECUTED', description: 'Несовершённый проход по пин коду под принуждением' },
+
       { reason: 'REQUEST TIMEOUT', type: 'FORBIDDEN', description: 'Доступ запрещён из-за долгой обработки запроса' },
       { reason: 'NO PROFILE', type: 'FORBIDDEN', description: 'Доступ запрещён из-за отсутствия профиля доступа' },
       { reason: 'APB', type: 'FORBIDDEN', description: 'Доступ запрещён из-за нарушения правил зонального контроля' },

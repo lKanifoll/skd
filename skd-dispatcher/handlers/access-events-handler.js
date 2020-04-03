@@ -399,8 +399,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
   }
 
   /**
-   * Handle access request event
-   * @param  {object}  event - access request data
+   * Handle access execution event
+   * @param  {object}  event - access execution data
    * @return {Promise}       empty promise
    */
   async handleExecution(event) {
@@ -431,6 +431,25 @@ class AccessEventsHandler extends EventsHandlerImpl {
   }
 
   /**
+   * Handle access unexecuted event
+   * @param  {object}  event - access unexecuted data
+   * @return {Promise}       empty promise
+   */
+  async handleUnExecution(event) {
+    const allowed = event.access_response
+    delete event.access_response
+    event.response_ts = allowed.timestamp
+    delete allowed.timestamp
+    delete allowed.type
+
+    Object.keys(allowed).forEach(param => {
+      event[param] = allowed[param]
+    })
+
+    this.recordEvent(event, true)
+  }
+
+  /**
    * Handle new access event
    * @param  {AccessEvent}  event - event to handle
    * @return {Promise}       empty promise on success
@@ -444,6 +463,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     switch (event.type) {
       case 'REQUEST': await this.handleRequest(event); break
       case 'EXECUTED': await this.handleExecution(event); break
+      case 'UNEXECUTED': await this.handleUnExecution(event); break
       default: this.log_.error(`Unexpected access event of type ${event.type}: ${JSON.stringify(event)}!`)
     }
   }
