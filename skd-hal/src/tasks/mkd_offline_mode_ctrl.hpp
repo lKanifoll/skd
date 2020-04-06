@@ -253,6 +253,20 @@ public:
     return Status;
   }
 
+  void SetMkdLinkStatus(uint8_t addr, bool status)
+  {
+    if (addr < MkdStatus.MaxAddr)
+      MkdStatus.Link[addr] = status ? 1 : 0;
+  }
+
+  bool GetMkdLinkStatus(uint8_t addr)
+  {
+    if (addr < MkdStatus.MaxAddr)
+      return MkdStatus.Link[addr];
+
+    return false;
+  }
+
 protected:
   virtual void BackgroundProcess() override
   {
@@ -301,35 +315,40 @@ protected:
           continue;
         }
 
-        std::list<int> SuccessDevices;
-
-        for (const auto& c : conf)
+        while (!conf.empty() && !UpdateConfiguration)
         {
-          if (CmdSetOfflineMode(c.first, c.second))
-          {
-            SuccessDevices.push_back(c.first);
-            LastConfigurationTime[c.first] = Osdp::GetTickCountMs();
-            LastConfiguration[c.first] = c.second;
-          }
-          else
-          {
-            Message(ml::warning, "MKD %d: offline configuration problems\n", c.first);
-          }
-        };
+          std::list<int> SuccessDevices;
 
-        for (const auto& addr : SuccessDevices)
-        {
-          conf.erase(addr);
-        }
-
-        for (auto& i : conf)
-        {
-          Message(ml::info, "bad device %d :", i.first);
-          for (auto& j : i.second)
+          for (const auto& c : conf)
           {
-            Message(ml::info, mf::no_mark, " [%d][%d][%d]", j.Lock, j.Sens, j.Time);
+            auto addr = c.first;
+
+            if (!GetMkdLinkStatus(addr))
+            {
+              continue;
+            }
+
+            if (CmdSetOfflineMode(addr, c.second))
+            {
+              SuccessDevices.push_back(addr);
+              LastConfigurationTime[addr] = Osdp::GetTickCountMs();
+              LastConfiguration[addr] = c.second;
+            }
+            else
+            {
+              Message(ml::info, "MKD %d: offline configuration problems\n", addr);
+            }
+          };
+
+          if (SuccessDevices.empty())
+          {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
           }
-          Message(ml::info, mf::no_mark, "\n");
+
+          for (const auto& addr : SuccessDevices)
+          {
+            conf.erase(addr);
+          }
         }
       }
       std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -377,12 +396,12 @@ private:
     packet.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
-    return CheckAck(ReceiveAnswer(5000));
+    return CheckValidAnswer(ReceiveAnswer(5000));
   }
 
-  bool CheckAck(const Packet& packet)
+  bool CheckValidAnswer(const Packet& packet)
   {
-    return IsValidAnswer(packet) ? RepType::ACK == static_cast<RepType>(packet.REPLY()) : false;
+    return IsValidAnswer(packet) || RepType::NAK == static_cast<RepType>(packet.REPLY());
   }
 
 private:
@@ -397,6 +416,12 @@ private:
 
   MkdOfflineConfig NewConfiguration;
   bool UpdateConfiguration = true;
+
+  struct
+  {
+    const int MaxAddr = 0x7F;
+    bool Link[0x7F /*MaxAddr*/] = {};
+  } MkdStatus;
 };
 
 //-------------------------------------------------------------------------------------------------

@@ -50,10 +50,8 @@ public:
     Mqtt.OnMessageCallback =
         std::bind(&Base::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
     Mqtt.OnConnectCallback = std::bind(&Base::MqttSubscribes, this);
-    {
-      auto task = std::make_shared<Task::MkdOfflineModeCtrl::Manager>();
-      Actions.TaskList.push_back(task);
-    }
+
+    Actions.TaskList.push_back(MkdOfflineModeManager);
     SendMkdUpdateCommonStatus("STOPPED");
   };
   virtual ~Base()
@@ -388,6 +386,7 @@ protected:
     }
 
     LinkStatus.Initialized[addr] = true;
+    MkdOfflineModeManager->SetMkdLinkStatus(addr, IsLinkOk(addr));
   }
   void SendLinkStatusNotification(int address = -1 /*-1 all devices*/)
   {
@@ -685,6 +684,9 @@ private:
   __disallow_copy_and_move(Base);
 
   DeviceEnumerator DeviceEnum;
+
+  std::shared_ptr<Task::MkdOfflineModeCtrl::Manager> MkdOfflineModeManager =
+      std::make_shared<Task::MkdOfflineModeCtrl::Manager>();
 };
 
 //-------------------------------------------------------------------------------------------------
