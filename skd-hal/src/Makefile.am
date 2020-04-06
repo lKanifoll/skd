@@ -28,4 +28,5 @@ skd_hal_SOURCES = \
   hw_enumerator.hpp \
   vendors.cpp vendors.h \
   tasks/template.hpp \
-  tasks/mkd_firmware_upgrade.hpp
+  tasks/mkd_firmware_upgrade.hpp \
+  tasks/mkd_offline_mode_ctrl.hpp

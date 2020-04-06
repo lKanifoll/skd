@@ -127,7 +127,7 @@ int main(int argc, char** argv)
     UpdateStatistics(packet);
 
     // Programmable delay for a non-zero-address device
-    if (size_t delay = packet.Header().ADDR > 0 ? RootEntry::Instance()->Settings().OsdpBusTimeoutMs : 0)
+    if (size_t delay = packet.Header().ADDR != Osdp::InternalProxyAddress ? RootEntry::Instance()->Settings().OsdpBusTimeoutMs : 0)
     {
       std::this_thread::sleep_for(std::chrono::milliseconds(delay));
     }

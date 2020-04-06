@@ -308,7 +308,7 @@ public:
       if (Message(ml::info, "[%hhu] Local Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      if (0 != packet.Header().ADDR)
+      if (Osdp::InternalProxyAddress != packet.Header().ADDR)
       {
         const std::string subdev = "/tamper";
         if (0 == DATA[0])
