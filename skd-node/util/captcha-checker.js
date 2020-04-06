@@ -24,7 +24,7 @@ class CaptchaChecker {
   }
 
   static generateCaptchaData() {
-    const captcha = svgCaptcha.create({ size: 6, noise: 6, color: false, ignoreChars: 'iOo1' })
+    const captcha = svgCaptcha.create({ size: 6, noise: 6, color: false, charPreset: '0123456789' })
 
     const cap_id = ID.toString()
     const expire = DateTime.utc().plus({ seconds: 20 })

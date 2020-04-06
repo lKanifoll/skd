@@ -108,6 +108,7 @@ const sseEmitter = require(path.join(__dirname, './util/sse-emitter'))
 const Notifier = require(path.join(__dirname, './util/notifier'))
 const CertBuilder = require(path.join(__dirname, './util/cert-builder'))
 const CaptchaChecker = require(path.join(__dirname, './util/captcha-checker'))
+const onvifHandler = require(path.join(__dirname, './util/onvif-handler'))
 
 const opt = getopt.create([
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -266,6 +267,9 @@ async function startServer() {
       log.info(`Started server on port ${config.port}`)
       app.emit('SkdStarted', srv)
 
+      // Onvif server
+      onvifHandler.start(app)
+
       // Notify about server start
       Notifier.notify(Notifier.INFO, 'REST API сервер запущен', Notifier.SRC_SERVICE, 'REST API сервер')
 
@@ -300,6 +304,7 @@ async function startServer() {
 
       eventCleaner.disarmCleanupTimer()
       replicator.cleanup()
+      onvifHandler.stop()
       process.emit('SkdClose')
       srv.close()
       if (redirHttp) {

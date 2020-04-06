@@ -1,0 +1,38 @@
+<definitions name = "STRAZH"
+  targetNamespace = "http://strazh.rubezh.ru/wsdl/strazh.wsdl"
+  xmlns = "http://schemas.xmlsoap.org/wsdl/"
+  xmlns:srns = "http://strazh.rubezh.ru/wsdl/strazh.wsdl"
+  xmlns:soap = "http://schemas.xmlsoap.org/wsdl/soap/"
+  xmlns:xsd = "http://www.w3.org/2001/XMLSchema"
+  xmlns:tds = "https://www.onvif.org/ver10/device/wsdl/devicemgmt.wsdl"
+  xmlns:d = "http://schemas.xmlsoap.org/ws/2005/04/discovery">
+
+  <message name = "TestMessage">
+    <part name = "TestString" type = "xsd:string"/>
+  </message>
+
+  <portType name = "TestPortType">
+    <operation name = "GetTestMessage">
+      <output message = "srns:TestMessage"/>
+    </operation>
+  </portType>
+
+  <binding name = "TestPortBinding" type = "srns:TestPortType">
+    <soap:binding style = "document" transport = "http://schemas.xmlsoap.org/soap/http"/>
+    <operation name = "GetTestMessage">
+      <soap:operation soapAction = "http://strazh.rubezh.ru/GetTestMessage"/>
+      <input/>
+      <output>
+        <soap:body use = "literal"/>
+      </output>
+    </operation>
+  </binding>
+
+  <service name = "device_service">
+    <documentation>STRAZH RUBEZH Onvif server</documentation>
+    <port name = "TestPort" binding = "srns:TestPortBinding">
+      <soap:address location = "http://strazh.rubezh.ru/wsdl/strazh"/>
+    </port>
+  </service>
+
+</definitions>
