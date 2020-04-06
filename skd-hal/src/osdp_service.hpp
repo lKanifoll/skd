@@ -17,6 +17,7 @@
 #include "runtime/locale.hpp"
 #include "runtime/task_config.h"
 #include "tasks/mkd_firmware_upgrade.hpp"
+#include "tasks/mkd_offline_mode_ctrl.hpp"
 #include "vendors.h"
 #include "wiegand.h"
 
@@ -49,7 +50,10 @@ public:
     Mqtt.OnMessageCallback =
         std::bind(&Base::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
     Mqtt.OnConnectCallback = std::bind(&Base::MqttSubscribes, this);
-
+    {
+      auto task = std::make_shared<Task::MkdOfflineModeCtrl::Manager>();
+      Actions.TaskList.push_back(task);
+    }
     SendMkdUpdateCommonStatus("STOPPED");
   };
   virtual ~Base()

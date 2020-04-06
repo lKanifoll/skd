@@ -1,5 +1,5 @@
 /**
- * @file     mkd_set_offline_mode.hpp
+ * @file     mkd_offline_mode_ctrl.hpp
  * @brief    .
  * @details  .
  *  Copyright (c) 2020 RUBEZH
@@ -10,13 +10,16 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
+#include "mqtt_client.hpp"
 #include "osdp_common.h"
 #include "redis_client.hpp"
 #include "runtime/locale.hpp"
 #include "runtime/task_config.h"
 #include "tasks/template.hpp"
 
-#include <fstream>
+#include <jsoncpp/json/json.h>
+
+#include <algorithm>
 #include <functional>
 #include <list>
 #include <map>
@@ -29,7 +32,7 @@ namespace Osdp
 {
 namespace Task
 {
-namespace MkdSetOfflineMode
+namespace MkdOfflineModeCtrl
 {
 //-------------------------------------------------------------------------------------------------
 class Manager : public Template::Manager
@@ -41,28 +44,42 @@ public:
     int Address = 0;
   } Status;
 
+  struct MkdRule
+  {
+    uint8_t Lock;
+    uint8_t Sens;
+    uint8_t Time;
+
+    bool operator==(const MkdRule& rhs) const
+    {
+      return Lock == rhs.Lock && Sens == rhs.Sens && Time == rhs.Time;
+    }
+  };
+
+  using MkdOfflineConfig = std::map<uint8_t, std::list<MkdRule>>;
+
 public:
   Manager()
   {
-    MakeNewConfiguration();
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+    Mqtt.OnMessageCallback =
+        std::bind(&Manager::MqttOnMessageCallback, this, std::placeholders::_1, std::placeholders::_2);
+    Mqtt.OnConnectCallback = std::bind(&Manager::MqttOnConnectCallback, this);
+
+    Init();
     StartBackgroundThread();
   };
   ~Manager() override
   {
     StopBackgroundThread();
+    Mqtt.unsubscribe(nullptr, CommandsTopic.c_str());
+    Mqtt.OnMessageCallback = 0;
+    Mqtt.OnConnectCallback = 0;
   };
 
-  int MakeNewConfiguration()
+  MkdOfflineConfig MakeNewConfiguration()
   {
-
-    struct MkdRule
-    {
-      uint8_t Lock;
-      uint8_t Sens;
-      uint8_t Time;
-    };
-
-    std::map<uint8_t, std::list<MkdRule>> managedMkdRules;
+    MkdOfflineConfig managedMkdRules;
 
     try
     {
@@ -200,24 +217,16 @@ public:
           }
         }
       }
-
-      for (auto& i : managedMkdRules)
-      {
-        Message(ml::debug, "MKD %d :", i.first);
-        for (auto& j : i.second)
-        {
-          Message(ml::debug, mf::no_mark, " [%d][%d][%d]", j.Lock, j.Sens, j.Time);
-        }
-        Message(ml::debug, mf::no_mark, "\n");
-      }
     }
     catch (std::exception& e)
     {
       Message(ml::error, "Redis configuration error: %s\n", e.what());
     }
+
+    return managedMkdRules;
   }
 
-  bool Init(int addr)
+  bool Init()
   {
     Message(ml::trace, "%s:\n", __FUNCTION__);
 
@@ -225,10 +234,8 @@ public:
       return false;
 
     ActiveFlag = true;
-    Address = addr;
 
     Status.Progress = 1;
-    Status.Address = Address;
   }
 
   void Reset()
@@ -249,42 +256,124 @@ public:
 protected:
   virtual void BackgroundProcess() override
   {
-    RootEntry::Instance()->SetThreadName("Hal:Mkd:OfflMode");
+    RootEntry::Instance()->SetThreadName("Hal:Mkd:OfflCtrl");
+    std::this_thread::sleep_for(std::chrono::seconds(2));
     while (BackgroundProcessOn())
     {
       if (IsActive())
       {
-        /*auto f = [&]() {
-          Status.Progress += 1;
+        std::this_thread::sleep_for(std::chrono::seconds(1));
 
-          if (CmdSwitchToBootloader())
+        MkdOfflineConfig conf;
+
+        if (UpdateConfiguration)
+        {
+          UpdateConfiguration = false;
+
+          conf = MakeNewConfiguration();
+          auto gtc = Osdp::GetTickCountMs();
+
+          for (const auto& lc : LastConfiguration)
           {
-            Message(ml::debug, "CmdSwitchToBootloader complete\n");
-            std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+            auto addr = lc.first;
+            const auto& lcRules = lc.second;
+
+            auto itr = conf.find(addr);
+            if (itr != conf.end())
+            {
+              const auto& rules = itr->second;
+              if (rules.size() == lcRules.size() && std::equal(rules.begin(), rules.end(), lcRules.begin()))
+              {
+                auto lcTime = LastConfigurationTime[addr];
+                size_t intervalMs = gtc - lcTime;
+                if (CacheConfigurationIntervalMs > intervalMs)
+                {
+                  Message(ml::info, "Skip the equal settings for MKD %d (%zu s)\n", addr, intervalMs / 1000);
+                  conf.erase(addr);
+                }
+              }
+            }
+          }
+        }
+
+        if (conf.empty())
+        {
+          continue;
+        }
+
+        std::list<int> SuccessDevices;
+
+        for (const auto& c : conf)
+        {
+          if (CmdSetOfflineMode(c.first, c.second))
+          {
+            SuccessDevices.push_back(c.first);
+            LastConfigurationTime[c.first] = Osdp::GetTickCountMs();
+            LastConfiguration[c.first] = c.second;
           }
           else
           {
-            Message(ml::warning, "CmdSwitchToBootloader failed\n");
+            Message(ml::warning, "MKD %d: offline configuration problems\n", c.first);
           }
-
-          Message(ml::warning, "Firmware upgrade was completed\n");
         };
 
-        f();*/
+        for (const auto& addr : SuccessDevices)
+        {
+          conf.erase(addr);
+        }
 
-        ActiveFlag = false;
+        for (auto& i : conf)
+        {
+          Message(ml::info, "bad device %d :", i.first);
+          for (auto& j : i.second)
+          {
+            Message(ml::info, mf::no_mark, " [%d][%d][%d]", j.Lock, j.Sens, j.Time);
+          }
+          Message(ml::info, mf::no_mark, "\n");
+        }
       }
       std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
   }
 
+  void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
+  {
+    if (topic == CommandsTopic)
+    {
+      try
+      {
+        std::string type = message["type"].asString();
+        if (type == "RELOAD HAL ACCESS POINTS LIST")
+        {
+          Message(ml::info, "RELOAD HAL ACCESS POINTS LIST\n");
+          UpdateConfiguration = true;
+        }
+      }
+      catch (std::exception& e)
+      {
+        Message(ml::error, "Error: %s\n", e.what());
+      }
+    }
+  }
+
+  void MqttOnConnectCallback()
+  {
+    Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+  }
+
 private:
-  /*bool CmdSwitchToBootloader()
+  bool CmdSetOfflineMode(uint8_t addr, const std::list<MkdRule>& rules)
   {
     Packet packet;
-    packet.Header().ADDR = Address;
+    packet.Header().ADDR = addr;
     packet.Header().CTRL.CRC = 1;
-    packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_APP_TO_BOOT)};
+    packet += {static_cast<char>(CmdType::MFG)};
+    packet += {static_cast<char>(0x40), static_cast<char>(0xF4), static_cast<char>(0x13)};
+    packet += {0x05};
+    for (const auto& rule : rules)
+    {
+      packet += {static_cast<char>(rule.Sens), static_cast<char>(rule.Lock), static_cast<char>(rule.Time)};
+    }
     packet.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);
@@ -294,15 +383,24 @@ private:
   bool CheckAck(const Packet& packet)
   {
     return IsValidAnswer(packet) ? RepType::ACK == static_cast<RepType>(packet.REPLY()) : false;
-  }*/
+  }
 
 private:
   bool ActiveFlag = false;
-  int Address = -1;
+
+  Mqtt::Client Mqtt{"MkdOfflCtrl:" + Osdp::GetUuid(), true};
+  std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
+
+  MkdOfflineConfig LastConfiguration;
+  std::map<uint8_t, uint64_t> LastConfigurationTime;
+  const uint64_t CacheConfigurationIntervalMs = 60000;
+
+  MkdOfflineConfig NewConfiguration;
+  bool UpdateConfiguration = true;
 };
 
 //-------------------------------------------------------------------------------------------------
-} // namespace MkdSetOfflineMode
+} // namespace MkdOfflineModeCtrl
 } // namespace Task
 } // namespace Osdp
 

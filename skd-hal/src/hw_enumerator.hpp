@@ -40,6 +40,8 @@ public:
       std::string Address;
       std::string Uuid;
       std::string HwUuid;
+      std::string VendorName;
+      std::string ModelName;
       size_t OuiCode;
       std::set<std::string> Subdevices;
     } Info;
@@ -48,7 +50,8 @@ public:
   using DevAddrType = size_t;
 
 public:
-  DeviceEnumerator(bool initFromRedis = true)
+  DeviceEnumerator(bool initFromRedis = true, bool autoRefresh = true)
+    : MqttRunLocalAsyncLoop{autoRefresh}
   {
     Mqtt.subscribe(nullptr, CommandsTopic.c_str());
     Mqtt.OnMessageCallback =
@@ -129,6 +132,10 @@ public:
             newDevice.Info.Address = val;
           else if (key == "hw_uuid")
             newDevice.Info.HwUuid = val;
+          else if (key == "vendor_name")
+            newDevice.Info.VendorName = val;
+          else if (key == "model_name")
+            newDevice.Info.ModelName = val;
           else if (key == "oui_code")
             newDevice.Info.OuiCode = std::stoi(val);
           return false;
@@ -142,12 +149,12 @@ public:
         if (res < 0)
           return false;
 
-        Message(ml::info, "Device id = %s\n", newDevice.Info.Address.c_str());
+        Message(ml::trace, "Device id = %s\n", newDevice.Info.Address.c_str());
         newDevice.Addr = res;
         newDevice.Delay = 0;
 
         rcli.LRANGE("device_subdevs_all:" + newDevice.Info.Uuid, 0, -1, [&](const std::string& id) {
-          Message(ml::info, "Subdevice id = %s\n", id.c_str());
+          Message(ml::trace, "Subdevice id = %s\n", id.c_str());
           newDevice.Info.Subdevices.insert(id);
           return false;
         });
@@ -272,7 +279,8 @@ private:
   DeviceEnumerator& operator=(const DeviceEnumerator&) = delete;
 
 private:
-  Mqtt::Client Mqtt{"DevEnum:" + Osdp::GetUuid(), true};
+  const bool MqttRunLocalAsyncLoop;
+  Mqtt::Client Mqtt{"DevEnum:" + Osdp::GetUuid(), MqttRunLocalAsyncLoop};
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
 };
 
