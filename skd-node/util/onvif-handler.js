@@ -17,6 +17,7 @@ const WSDL_DISCOVERY_PROBE_TO_URN = 'schemas-xmlsoap-org:ws:2005:04:discovery'
 const WSDL_DISCOVERY_PROBE_MATCH_URL = 'http://schemas.xmlsoap.org/ws/2005/04/discovery/ProbeMatches'
 const WSDL_DISCOVERY_ANONYMOUS_URL = 'http://schemas.xmlsoap.org/ws/2004/08/addressing/role/anonymous'
 const ONVIF_SCOPES = [
+  'onvif://www.onvif.org/profile/Streaming',
   'onvif://www.onvif.org/name/STR20-IP',
   'onvif://www.onvif.org/hardware/STR20-IP'
 ]
@@ -26,13 +27,41 @@ let MESSAGE_NUMBER = 0
 const log = intel.getLogger('REST.ONVIF')
 
 const SERVICE = {
-  device_service: {
-    TestPort: {
-      GetTestMessage: () => {
-        return { TestMessage: 'Hello World!' }
+  DeviceService: {
+    Capabilities: {
+      GetWsdlUrl: function(args) {
+        log.warn(`GetWsdlUrl, args: ${JSON.stringify(args)}`)
+        return { WsdlUrl: 'http://' + OnvifHandler.getIp() + '/wsdl' }
       }
-    }
-  }
+    },
+    System: {
+      GetScopes: args => {
+        log.warn(`GetScopes, args: ${JSON.stringify(args)}`)
+          return { Scopes: ONVIF_SCOPES.map(scope => {
+            return { 'ScopeDef': 'Fixed', 'ScopeItem': scope }
+          }) }
+      },
+      GetCapabilities: args => {
+        log.warn(`GetCapabilities, args: ${JSON.stringify(args)}`)
+        return {
+          Capabilities: {
+            DeviceCapabilities: {
+              XAddr: (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service',
+              System: {
+                DiscoveryResolve: true,
+                DiscoveryBye: false,
+                RemoteDiscovery: true,
+                SystemBackup: false,
+                SystemLogging: false,
+                FirmwareUpgrade: false,
+                SupportedVersions: [ { Major: 1, Minor: 0 }]
+              }
+            }
+          }
+        }
+      }
+    } // System
+  } // DeviceService
 }
 
 class OnvifHandler {
@@ -44,8 +73,13 @@ class OnvifHandler {
   start(app) {
     log.info('Starting onvif server')
     const dsc = fs.readFileSync(path.join(__dirname, '../config/onvif-server.wsdl'), 'utf-8')
-    this.soap_ = soap.listen(app, '/onvif', SERVICE, dsc, err => {
+    this.soap_ = soap.listen(app, '/onvif/device_service', SERVICE, dsc, err => {
       if (err) { log.error(`Error initializing soap server: ${err.message}`) }
+    })
+
+    this.soap_.log = (type, data) => { log.verbose(`${type}: ${data}`) }
+    this.soap_.on('request', (request, methodName) => {
+      log.warn(`Got request for ${methodName}`)
     })
 
     this.socket_ = dgram.createSocket('udp4')
@@ -68,7 +102,7 @@ class OnvifHandler {
     }
 
     const data = parser.parse(xml, { ignoreNameSpace: true })
-    // log.verbose(`Got data: ${JSON.stringify(data, null, 2)}`)
+    log.verbose(`Got data: ${JSON.stringify(data, null, 2)}`)
 
     try {
       const header = data.Envelope.Header
@@ -117,7 +151,7 @@ class OnvifHandler {
                 writer.endElement()
                 writer.writeElement('d:Types', 'tds:Device')
                 ONVIF_SCOPES.forEach(scope => writer.writeElement('d:Scopes', scope))
-                writer.writeElement('d:XAddrs', (config.https ? 'https' : 'http') + '://' + this.getIp() + '/onvif/device_service')
+                writer.writeElement('d:XAddrs', (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service')
                 writer.writeElement('d:MetadataVersion', '1')
               writer.endElement() // ProbeMatch
             writer.endElement() // ProbeMatches
@@ -134,12 +168,11 @@ class OnvifHandler {
     const socket = dgram.createSocket('udp4')
     socket.send(writer.toString(), port, host, err => {
       if (err) { log.error(`Error sending WSDL Hello message: ${err.message}`) }
+      socket.close()
     })
   }
 
   sendHello() {
-    if (!this.socket_) { return }
-
     const writer = new XMLWriter()
     try {
       writer.startDocument()
@@ -164,27 +197,29 @@ class OnvifHandler {
               writer.endElement()
               writer.writeElement('d:Types', 'tds:Device')
               ONVIF_SCOPES.forEach(scope => writer.writeElement('d:Scopes', scope))
-              writer.writeElement('d:XAddrs', (config.https ? 'https' : 'http') + '://' + this.getIp() + '/onvif/device_service')
+              writer.writeElement('d:XAddrs', (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service')
               writer.writeElement('d:MetadataVersion', '1')
             writer.endElement() // Hello
           writer.endElement() // Body
         writer.endElement() // Envelope
       writer.endDocument()
+
+      const socket = dgram.createSocket('udp4')
+      socket.send(writer.toString(), WSDL_DISCOVERY_PORT, WSDL_DISCOVERY_ADDR, err => {
+        if (err) { log.error(`Error sending WSDL Hello message: ${err.message}`) }
+        socket.close()
+      })
     } catch(err) {
       log.error(`Error generating WSDL discovery Hello message: ${err.message}`)
       return
     }
-
-    this.socket_.send(writer.toString(), WSDL_DISCOVERY_PORT, WSDL_DISCOVERY_ADDR, err => {
-      if (err) { log.error(`Error sending WSDL Hello message: ${err.message}`) }
-    })
   }
 
   /**
    * Get current IP address
    * @return {string} - current ip address or empty string
    */
-  getIp() {
+  static getIp() {
     const list = os.networkInterfaces()
 
     const iface = Object.keys(list).find(name => name === config.network_iface_name)
