@@ -144,7 +144,6 @@ passport.use(new JwtStrategy({
       return done(new RequestError(401, message), false)
     })
     .catch(err => {
-      // Notifier.notify(Notifier.ALERT, `Пользователю ${jwtPayload.login} отказано в доступе`, 'REST API сервер')
       const message = `Error getting authorization user ${jwtPayload.login} from db: ${err.message}`
       log.error(message)
       return done(new Error(message), false)

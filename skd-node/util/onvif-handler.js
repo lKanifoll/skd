@@ -8,6 +8,7 @@ const XMLWriter = require('xml-writer')
 const genUuid = require('uuid/v1')
 const config = require('config')
 const os = require('os')
+const { DateTime } = require('luxon')
 
 const WSDL_DISCOVERY_PORT = 3702
 const WSDL_DISCOVERY_ADDR = '239.255.255.250'
@@ -16,8 +17,11 @@ const WSDL_DISCOVERY_PROBE_URL = 'http://schemas.xmlsoap.org/ws/2005/04/discover
 const WSDL_DISCOVERY_PROBE_TO_URN = 'schemas-xmlsoap-org:ws:2005:04:discovery'
 const WSDL_DISCOVERY_PROBE_MATCH_URL = 'http://schemas.xmlsoap.org/ws/2005/04/discovery/ProbeMatches'
 const WSDL_DISCOVERY_ANONYMOUS_URL = 'http://schemas.xmlsoap.org/ws/2004/08/addressing/role/anonymous'
+const WSDL_ONVIF_DEVICE = 'https://www.onvif.org/ver10/device/wsdl'
 const ONVIF_SCOPES = [
-  'onvif://www.onvif.org/profile/Streaming',
+  // 'onvif://www.onvif.org/type/video_encoder',
+  'onvif://www.onvif.org/Profile/Streaming',
+  'onvif://www.onvif.org/location/country/russia',
   'onvif://www.onvif.org/name/STR20-IP',
   'onvif://www.onvif.org/hardware/STR20-IP'
 ]
@@ -28,25 +32,23 @@ const log = intel.getLogger('REST.ONVIF')
 
 const SERVICE = {
   DeviceService: {
-    Capabilities: {
-      GetWsdlUrl: function(args) {
-        log.warn(`GetWsdlUrl, args: ${JSON.stringify(args)}`)
+    Device: {
+      GetWsdlUrl: () => {
+        log.warn(`GetWsdlUrl`)
         return { WsdlUrl: 'http://' + OnvifHandler.getIp() + '/wsdl' }
-      }
-    },
-    System: {
-      GetScopes: args => {
-        log.warn(`GetScopes, args: ${JSON.stringify(args)}`)
-          return { Scopes: ONVIF_SCOPES.map(scope => {
-            return { 'ScopeDef': 'Fixed', 'ScopeItem': scope }
-          }) }
+      },
+      GetScopes: () => {
+        log.warn(`GetScopes`)
+        return { attributes: { xmlns: WSDL_ONVIF_DEVICE }, Scopes: ONVIF_SCOPES.map(scope => { return { 'ScopeDef': 'Fixed', 'ScopeItem': scope } }) }
       },
       GetCapabilities: args => {
         log.warn(`GetCapabilities, args: ${JSON.stringify(args)}`)
+        const xaddr = (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + ':8080/onvif/device_service'
         return {
+          attributes: { xmlns: WSDL_ONVIF_DEVICE },
           Capabilities: {
-            DeviceCapabilities: {
-              XAddr: (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service',
+            Device: {
+              XAddr: xaddr,
               System: {
                 DiscoveryResolve: true,
                 DiscoveryBye: false,
@@ -54,13 +56,53 @@ const SERVICE = {
                 SystemBackup: false,
                 SystemLogging: false,
                 FirmwareUpgrade: false,
-                SupportedVersions: [ { Major: 1, Minor: 0 }]
+                SupportedVersions: [{ Major: 1, Minor: 0 }]
               }
+            },
+            Media: {
+              XAddr: xaddr,
+              StreamingCapabilities: { RTP_RTSP_TCP: true }
             }
           }
         }
+      }, // GetCapabilities
+      GetSystemDateAndTime: () => {
+        log.warn(`GetSystemDateAndTime`)
+        const udt = DateTime.utc()
+        const ldt = DateTime.local()
+        return {
+          SystemDateAndTime: {
+            DateTimeType: 'Manual',
+            DaylightSavings: false,
+            UTCDateTime: { Time: { Hour: udt.hour, Minute: udt.minute, Second: udt.second }, Date: { Year: udt.year, Month: udt.month, Day: udt.day } },
+            LocalDateTime: { Time: { Hour: ldt.hour, Minute: ldt.minute, Second: ldt.second }, Date: { Year: ldt.year, Month: ldt.month, Day: ldt.day } },
+          }
+        }
+      }, // GetSystemDateAndTime
+      GetDeviceInformation: () => {
+        log.warn(`GetDeviceInformation`)
+        return {
+          Manufacturer: 'Rubezh',
+          Model: 'STRAZH STR20-IP',
+          FirmwareVersion: '1.0.0',
+          SerialNumber: config.serial,
+          HardwareId: config.serial
+        }
+      },
+      GetProfiles: () => {
+        log.warn(`GetProfiles`)
+        return { Profiles: [{
+            attributes: { token: 'profile1', fixed: true },
+            Name: 'Fake profile'
+        }]}
       }
-    } // System
+    }, // Device
+    Media: {
+      GetProfiles: () => {
+        log.warn(`Media:GetProfiles`)
+        return {}
+      }
+    }
   } // DeviceService
 }
 
@@ -78,7 +120,7 @@ class OnvifHandler {
     })
 
     this.soap_.log = (type, data) => { log.verbose(`${type}: ${data}`) }
-    this.soap_.on('request', (request, methodName) => {
+    this.soap_.on('request', (_request, methodName) => {
       log.warn(`Got request for ${methodName}`)
     })
 
@@ -102,7 +144,7 @@ class OnvifHandler {
     }
 
     const data = parser.parse(xml, { ignoreNameSpace: true })
-    log.verbose(`Got data: ${JSON.stringify(data, null, 2)}`)
+    // log.verbose(`Got data: ${JSON.stringify(data, null, 2)}`)
 
     try {
       const header = data.Envelope.Header
@@ -118,7 +160,10 @@ class OnvifHandler {
       if (typeof probe.Types === Array) { if (!probe.Types.find(type => type.indexOf('Device') !== -1)) { return } }
       else { if (probe.Types.indexOf('Device') === -1) { return } }
 
-      this.sendProbeMatch(header.ReplyTo.Address, header.MessageID, rinfo.address, rinfo.port)
+      // log.verbose(`Got data: ${JSON.stringify(data, null, 2)}`)
+
+      const replyTo = header.ReplyTo ? header.ReplyTo.Address : ''
+      this.sendProbeMatch(replyTo, header.MessageID, rinfo.address, rinfo.port)
     } catch (err) {
       log.error(`Error parsing WSDL discovery message: ${err.message}`)
     }
@@ -134,9 +179,11 @@ class OnvifHandler {
         writer.writeAttribute('xmlns:s', 'http://www.w3.org/2003/05/soap-envelope')
           writer.startElement('s:Header')
             writer.writeElement('a:Action', WSDL_DISCOVERY_PROBE_MATCH_URL)
-            writer.writeElement('a:MessageID', genUuid())
+            writer.writeElement('a:MessageID', 'uuid:' + genUuid())
             writer.writeElement('a:RelatesTo', messageId || '')
-            writer.writeElement('a:To', to || WSDL_DISCOVERY_ANONYMOUS_URL)
+            writer.startElement('a:To')
+              writer.writeElement('a:Address', to || WSDL_DISCOVERY_ANONYMOUS_URL)
+            writer.endElement()
             writer.startElement('d:AppSequence')
             writer.writeAttribute('InstanceId', INSTANCE_ID)
             writer.writeAttribute('MessageNumber', ++MESSAGE_NUMBER)
@@ -145,13 +192,13 @@ class OnvifHandler {
           writer.startElement('s:Body')
             writer.startElement('d:ProbeMatches')
               writer.startElement('d:ProbeMatch')
-              writer.writeAttribute('xmlns:tds', 'http://www.onvif.org/ver10/device/wsdl/devicemgmt.wsdl')
+              writer.writeAttribute('xmlns:tds', 'http://www.onvif.org/ver10/device/wsdl')
                 writer.startElement('a:EndpointReference')
                   writer.writeElement('a:Address', 'uuid:' + config.wsdl_endpoint_reference)
                 writer.endElement()
-                writer.writeElement('d:Types', 'tds:Device')
-                ONVIF_SCOPES.forEach(scope => writer.writeElement('d:Scopes', scope))
-                writer.writeElement('d:XAddrs', (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service')
+                writer.writeElement('d:Types', 'tds:Device tds:NetworkVideoTransmitter')
+                writer.writeElement('d:Scopes', ONVIF_SCOPES.join(' '))
+                writer.writeElement('d:XAddrs', (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + ':8080/onvif/device_service')
                 writer.writeElement('d:MetadataVersion', '1')
               writer.endElement() // ProbeMatch
             writer.endElement() // ProbeMatches
@@ -191,12 +238,12 @@ class OnvifHandler {
           writer.endElement() // Header
           writer.startElement('s:Body')
             writer.startElement('d:Hello')
-            writer.writeAttribute('xmlns:tds', 'http://www.onvif.org/ver10/device/wsdl/devicemgmt.wsdl')
+            writer.writeAttribute('xmlns:tds', 'http://www.onvif.org/ver10/device/wsdl')
               writer.startElement('a:EndpointReference')
                 writer.writeElement('a:Address', 'uuid:' + config.wsdl_endpoint_reference)
               writer.endElement()
               writer.writeElement('d:Types', 'tds:Device')
-              ONVIF_SCOPES.forEach(scope => writer.writeElement('d:Scopes', scope))
+              writer.writeElement('d:Scopes', ONVIF_SCOPES.join(' '))
               writer.writeElement('d:XAddrs', (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service')
               writer.writeElement('d:MetadataVersion', '1')
             writer.endElement() // Hello

@@ -1,49 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <definitions name = "STRAZH"
-  xmlns = "http://schemas.xmlsoap.org/wsdl/"
-  targetNamespace = "http://strazh.rubezh.ru/wsdl/strazh.wsdl"
-  xmlns:tns = "http://strazh.rubezh.ru/wsdl/strazh.wsdl"
+  targetNamespace = "http://strazh.rubezh.ru/wsdl"
+  xmlns:tns = "http://strazh.rubezh.ru/wsdl"
   xmlns:xs = "http://www.w3.org/2001/XMLSchema"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xmlns:soap = "https://www.w3.org/2003/05/soap-encoding"
   xmlns:d = "http://schemas.xmlsoap.org/ws/2005/04/discovery"
   xmlns:tds = "https://www.onvif.org/ver10/device/wsdl"
   xmlns:tt = "https://www.onvif.org/onvif/ver10/schema/onvif.xsd">
 
-  <!-- <import namespace = "http://www.onvif.org/onvif/ver10/schema/onvif.xsd"/> -->
-  <!-- <import namespace = "http://www.onvif.org/ver10/device/wsdl/devicemgmt.wsdl"/> -->
-
-  <!-- <types>
-    <xs:schema>
-      <sx:element name = "GetScopes" type = "xs:string"/>
-    </xs:schema>
-  </types> -->
-
-  <!-- CAPABILITIES -->
-  <!-- <message name = "GetWsdlUrlRequest">
-    <part name = "parameters" element = "tds:GetWsdlUrl"/>
-  </message>
-
-  <message name = "GetWsdlUrlResponse">
-    <part name = "parameters" element = "tds:GetWsdlUrlResponse"/>
-  </message>
-
-  <portType name = "Capabilities">
-    <operation name = "GetWsdlUrl">
-      <input message = "tds:GetWsdlUrlRequest"/>
-      <output message = "tds:GetWsdlUrlResponse"/>
-    </operation>
-  </portType>
-
-  <binding name = "CapabilitiesBinding" type = "tns:Capabilities">
-    <soap:binding style = "document" transport = "http://schemas.xmlsoap.org/soap/http"/>
-    <operation name = "tds:GetWsdlUrl">
-      <input><soap:body message = "tds:GetWsdlUrlRequest" part = "parameters" use = "literal"/></input>
-      <output><soap:body message = "tds:GetWsdlUrlResponse" part = "parameters" use = "literal"/></output>
-    </operation>
-  </binding> -->
+  <import namespace = "http://www.onvif.org/onvif/ver10/schema"/>
+  <import namespace = "http://www.onvif.org/ver10/device/wsdl"/>
 
   <types>
-    <xs:schema targetNamespace = "https://www.onvif.org/onvif/ver10/schema/onvif.xsd">
+    <xs:schema targetNamespace = "https://www.onvif.org/onvif/ver10/schema">
       <!-- Scope -->
       <xs:simpleType name="ScopeDefinition">
         <xs:restriction base="xs:string">
@@ -60,6 +30,12 @@
     </xs:schema>
 
     <xs:schema targetNamespace = "https://www.onvif.org/ver10/device/wsdl" >
+      <xs:element name="GetWsdlUrl"/>
+      <xs:element name="GetWsdlUrlResponse" type="xs:anyURI"/>
+
+
+      <!-- <xs:element name="GetWsdlUrlResponse" type="xs:"/> -->
+
       <xs:element name="GetScopes">
         <xs:complexType><xs:sequence/></xs:complexType>
       </xs:element>
@@ -70,13 +46,26 @@
       <xs:element name="GetCapabilities">
         <xs:complexType><xs:sequence/></xs:complexType>
       </xs:element>
-      <xs:element name="GetCapabilitiesResponse">
+      <!-- <xs:element name="GetCapabilitiesResponse">
         <xs:sequence><xs:element type = "tt:Scope"/></xs:sequence>
-      </xs:element>
+      </xs:element> -->
     </xs:schema>
+
+    <!-- <xs:schema>
+      <xs:element name="GetSystemDateAndTime">
+        <xs:complexType><xs:sequence/></xs:complexType>
+      </xs:element>
+    </xs:schema> -->
   </types>
 
-  <!-- SYSTEM -->
+  <!-- DEVICE -->
+  <message name = "GetWsdlUrl">
+    <part name = "parameters" element = "tds:GetWsdlUrl"/>
+  </message>
+  <message name = "GetWsdlUrlResponse">
+    <part name = "parameters" element = "tds:GetWsdlUrlResponse"/>
+  </message>
+
   <message name = "GetScopes">
     <part name = "parameters" element = "tds:GetScopes"/>
   </message>
@@ -91,7 +80,25 @@
     <part name="parameters" element="tds:CapabilitiesResponse"/>
   </message>
 
-  <portType name = "System">
+  <message name="GetSystemDateAndTime">
+    <part name="parameters" element="tds:GetSystemDateAndTime"/>
+  </message>
+  <message name="GetSystemDateAndTimeResponse">
+    <part name="parameters" element="tds:GetSystemDateAndTimeResponse"/>
+  </message>
+
+  <message name="GetDeviceInformation">
+    <part name="parameters" element="tds:GetDeviceInformation"/>
+  </message>
+  <message name="GetDeviceInformationResponse">
+    <part name="parameters" element="tds:GetDeviceInformationResponse"/>
+  </message>
+
+  <portType name = "Device">
+    <operation name = "GetWsdlUrl">
+      <input message = "tds:GetWsdlUrl"/>
+      <output message = "tds:GetWsdlUrlResponse"/>
+    </operation>
     <operation name = "GetScopes">
       <input message = "tds:GetScopes"/>
       <output message = "tds:GetScopesResponse"/>
@@ -100,10 +107,26 @@
       <input message="tds:GetCapabilities"/>
       <output message="tds:GetCapabilitiesResponse"/>
     </operation>
+    <operation name="GetSystemDateAndTime">
+      <input message="tds:GetSystemDateAndTime"/>
+      <output message="tds:GetSystemDateAndTimeResponse"/>
+    </operation>
+    <operation name="GetDeviceInformation">
+      <input message="GetDeviceInformation"/>
+      <output message="GetDeviceInformationResponse"/>
+    </operation>
+    <operation name="GetProfiles">
+      <input message="tds:GetProfiles"/>
+      <output message="tds:GetProfilesResponse"/>
+    </operation>
   </portType>
 
-  <binding name = "SystemBinding" type = "System">
+  <binding name = "DeviceBinding" type = "Device">
     <soap:binding style = "document" transport = "http://schemas.xmlsoap.org/soap/http"/>
+    <operation name = "tds:GetWsdlUrl" soapAction = "http://www.onvif.org/ver10/device/wsdl/GetWsdlUrl">
+      <input><soap:body message = "tds:GetWsdlUrl" part = "parameters" use = "literal"/></input>
+      <output><soap:body message = "tds:GetWsdlUrlResponse" part = "parameters" use = "literal"/></output>
+    </operation>
     <operation name = "GetScopes" soapAction = "http://www.onvif.org/ver10/device/wsdl/GetScopes">
       <input><soap:body message = "tds:GetScopes" part = "parameters" use = "literal"/></input>
       <output><soap:body message = "tds:GetScopesResponse" part = "parameters" use = "literal"/></output>
@@ -112,6 +135,41 @@
       <input><soap:body message = "tds:GetCapabilities" part = "parameters" use = "literal"/></input>
       <output><soap:body message = "tds:GetCapabilitiesResponse" part = "parameters" use = "literal"/></output>
     </operation>
+    <operation name = "GetSystemDateAndTime" soapAction = "http://www.onvif.org/ver10/device/wsdl/GetSystemDateAndTime">
+      <input><soap:body message = "tds:GetSystemDateAndTime" part = "parameters" use = "literal"/></input>
+      <output><soap:body message = "tds:GetSystemDateAndTimeResponse" part = "parameters" use = "literal"/></output>
+    </operation>
+    <operation name = "GetDeviceInformation" soapAction = "http://www.onvif.org/ver10/device/wsdl/GetDeviceInformation">
+      <input><soap:body message = "tds:GetDeviceInformation" part = "parameters" use = "literal"/></input>
+      <output><soap:body message = "tds:GetDeviceInformationResponse" part = "parameters" use = "literal"/></output>
+    </operation>
+    <operation name="GetProfiles" soapAction="http://www.onvif.org/ver10/media/wsdl/GetProfiles">
+      <input><soap:body message="tds:GetProfiles" part="parameters" user="literal"/></input>
+      <output><soap:body message="tds:GetProfilesResponse" part="parameters" user="literal"/></output>
+    </operation>
+  </binding>
+
+  <!-- MEDIA -->
+  <message name="GetProfiles">
+    <part name="parameters" element="tds:GetProfiles"/>
+  </message>
+  <message name="GetProfilesResponse">
+    <part name="parameters" element="tds:GetProfilesResponse"/>
+  </message>
+
+  <portType name="Media">
+    <operation name="GetProfiles">
+      <input message="tds:GetProfiles"/>
+      <output message="tds:GetProfilesResponse"/>
+    </operation>
+  </portType>
+
+  <binding name="MediaBinding" type="Media">
+    <soap:binding style = "document" transport = "http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="GetProfiles" soapAction="http://www.onvif.org/ver10/media/wsdl/GetProfiles">
+      <input><soap:body message="tds:GetProfiles" part="parameters" user="literal"/></input>
+      <output><soap:body message="tds:GetProfilesResponse" part="parameters" user="literal"/></output>
+    </operation>
   </binding>
 
   <service name = "DeviceService">
@@ -119,9 +177,12 @@
     <!-- <port name = "tns:Capabilities" binding = "tns:CapabilitiesBinding">
       <soap:address location = "http://strazh.rubezh.ru/wsdl/capabilities"/>
     </port> -->
-    <port name = "System" binding = "SystemBinding">
-      <soap:address location = "http://strazh.rubezh.ru/wsdl/system"/>
+    <port name = "Device" binding = "DeviceBinding">
+      <soap:address location = "http://strazh.rubezh.ru/onvif/device_service"/>
     </port>
+    <!-- <port name = "Media" binding = "MediaBinding">
+      <soap:address location = "http://strazh.rubezh.ru/onvif/device_service"/>
+    </port> -->
   </service>
 
 </definitions>
