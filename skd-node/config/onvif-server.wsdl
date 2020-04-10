@@ -6,7 +6,8 @@
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xmlns:d="http://schemas.xmlsoap.org/ws/2005/04/discovery"
   xmlns:tds="http://www.onvif.org/ver10/device/wsdl"
-  xmlns:tt="http://www.onvif.org/ver10/schema">
+  xmlns:tt="http://www.onvif.org/ver10/schema"
+  xmlns:ter="http://www.onvif.org/ver10/error">
 
   <import namespace="http://www.onvif.org/ver10/schema"/>
   <import namespace="http://www.onvif.org/ver10/device/wsdl"/>

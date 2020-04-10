@@ -8,6 +8,7 @@ const XMLWriter = require('xml-writer')
 const genUuid = require('uuid/v1')
 const config = require('config')
 const os = require('os')
+const redis = require('redis')
 const { DateTime } = require('luxon')
 
 const WSDL_DISCOVERY_PORT = 3702
@@ -31,12 +32,13 @@ const MATCHING_RULES = [
 ]
 const INSTANCE_ID = Math.round(Date.now()/1000)
 
-
 let MESSAGE_NUMBER = 0
 let DISCOVERY_MODE = 'Discoverable'
 let ONVIF_SCOPES_CONFIGURABLE = []
 
 const log = intel.getLogger('REST.ONVIF')
+const db = redis.createClient(config.redis_private)
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 const SERVICE = {
   DeviceService: {
@@ -85,31 +87,74 @@ const SERVICE = {
         return { attributes: { xmlns: WSDL_ONVIF_DEVICE }, ScopeItem: args.ScopeItem || {} }
       },
       GetCapabilities: args => {
-        log.warn(`GetCapabilities, args: ${JSON.stringify(args)}`)
-        const xaddr = (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + ':8080/onvif/device_service'
+        let category = null
+        if (args) {
+          if (Array.isArray(args.Category)) {
+            category = {}
+            args.Category.forEach(cat => category[cat] = cat)
+          } else if (args.Category) {
+            category = {}
+            category[args.Category] = args.Category
+          }
+        }
+
+        if (category && !category.All && !category.Device && !category.Events) {
+          throw {
+            Fault: {
+              Code: { Value: 'soap:Receiver', Subcode: { Value: 'ter:ActionNotSupported', Subcode: { Value: 'ter:NoSuchService' } } },
+              Reason: { Text: { attributes: { 'xml:lang': 'en' }, '$value': 'The requested WSDL service category is not supported by the device' } },
+            }
+          }
+        }
+
+        const xaddr = (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service'
+        const device = {
+          attributes: { xmlns: WSDL_ONVIF_SCHEMA },
+          XAddr: xaddr,
+          Network: {
+            IPFilter: false,
+            ZeroConfiguration: false,
+            IPVersion6: false,
+            DynDNS: false
+          },
+          System: {
+            DiscoveryResolve: true,
+            DiscoveryBye: false,
+            RemoteDiscovery: true,
+            SystemBackup: false,
+            SystemLogging: false,
+            FirmwareUpgrade: false,
+            SupportedVersions: [{ Major: 1, Minor: 0 }]
+          },
+          IO: {
+            InputConnectors: 2,
+            RelayOutputs: 0
+          },
+          Security: {
+            'TLS1.1': true,
+            'TLS1.2': true,
+            OnboardKeyGeneration: true,
+            AccessPolicyConfig: false,
+            'X.509Token': false,
+            SAMLToken: false,
+            KerberosToken: false,
+            RELToken: false
+          }
+        }
+
+        const events = {
+          attributes: { xmlns: WSDL_ONVIF_SCHEMA },
+          XAddr: xaddr,
+          WSSubscriptionPolicySupport: false,
+          WSPullPointSupport: false,
+          WSPausableSubscriptionManagerInterfaceSupport: false
+        }
+
         return {
           attributes: { xmlns: WSDL_ONVIF_DEVICE },
           Capabilities: {
-            Device: {
-              attributes: { xmlns: WSDL_ONVIF_SCHEMA },
-              XAddr: xaddr,
-              System: {
-                DiscoveryResolve: true,
-                DiscoveryBye: false,
-                RemoteDiscovery: true,
-                SystemBackup: false,
-                SystemLogging: false,
-                FirmwareUpgrade: false,
-                SupportedVersions: [{ Major: 1, Minor: 0 }]
-              }
-            },
-            Events: {
-              attributes: { xmlns: WSDL_ONVIF_SCHEMA },
-              XAddr: xaddr,
-              WSSubscriptionPolicySupport: false,
-              WSPullPointSupport: false,
-              WSPausableSubscriptionManagerInterfaceSupport: false
-            }
+            Device: !category || category.All || category.Device ? device : undefined,
+            Events: !category || category.All || category.Events ? events : undefined,
           }
         }
       }, // GetCapabilities
@@ -142,30 +187,34 @@ const SERVICE = {
       },
       GetDiscoveryMode: () => { return { attributes: { xmlns: WSDL_ONVIF_DEVICE }, DiscoveryMode: DISCOVERY_MODE } },
       SetDiscoveryMode: (args) => {
+        log.warn(`SetDiscoveryMode: ${JSON.stringify(args)}`)
         switch (args.DiscoveryMode) {
           case 'Discoverable': DISCOVERY_MODE = 'Discoverable'; break
           case 'NonDiscoverable': DISCOVERY_MODE = 'NonDiscoverable'; break
         }
-        return { attributes: { xmlns: WSDL_ONVIF_DEVICE } }
-      },
-      GetProfiles: () => {
-        log.warn(`GetProfiles`)
-        return { Profiles: [{
-            attributes: { token: 'profile1', fixed: true },
-            Name: 'Fake profile'
-        }]}
+        return OnvifHandler.saveConfig().then(() => { return { attributes: { xmlns: WSDL_ONVIF_DEVICE } } })
       }
-    }, // Device
-    Media: {
-      GetProfiles: () => {
-        log.warn(`Media:GetProfiles`)
-        return {}
-      }
-    }
+    } // Device
   } // DeviceService
 }
 
 class OnvifHandler {
+
+  static saveConfig() {
+    return new Promise((resolve, reject) => {
+      const cfg = { DISCOVERY_MODE }
+      db.set('onvif-config', JSON.stringify(cfg), err => {
+        if (err) {
+          log.error(`Error saving onvif config to db: ${err}`)
+          reject(new Error('Database error'))
+          return
+        }
+
+        resolve()
+      })
+    })
+  }
+
   constructor() {
     this.soap_ = null
     this.socket_ = null
@@ -173,6 +222,7 @@ class OnvifHandler {
 
   start(app) {
     log.info('Starting onvif server')
+
     const dsc = fs.readFileSync(path.join(__dirname, '../config/onvif-server.wsdl'), 'utf-8')
     this.soap_ = soap.listen(app, {
       path: '/onvif/device_service',
@@ -184,17 +234,25 @@ class OnvifHandler {
       if (err) { log.error(`Error initializing soap server: ${err.message}`) }
     })
 
-    this.soap_.log = (type, data) => { log.verbose(`${type}: ${data}`) }
-    this.soap_.on('request', (_request, methodName) => {
-      log.warn(`Got request for ${methodName}`)
-    })
+    db.get('onvif-config', (err, res) => {
+      if (err) { log.error(`Error reading onvif configuration from db: ${err}`) }
+      else if (res) { // Default config if there is no one saved
+        const cfg = JSON.parse(res)
+        DISCOVERY_MODE = cfg.DISCOVERY_MODE || 'Discoverable'
+      }
 
-    this.socket_ = dgram.createSocket('udp4')
-    this.socket_.on('error', err => log.error(`WSDL discovery socket error: ${err.message}`))
-    this.socket_.on('message', this.handleDiscoveryMessage.bind(this))
-    this.socket_.bind(WSDL_DISCOVERY_PORT, () => {
-      this.socket_.addMembership(WSDL_DISCOVERY_ADDR)
-      OnvifHandler.sendHello()
+      this.soap_.log = (type, data) => { log.verbose(`${type}: ${data}`) }
+      this.soap_.on('request', (_request, methodName) => {
+        log.warn(`Got request for ${methodName}`)
+      })
+
+      this.socket_ = dgram.createSocket('udp4')
+      this.socket_.on('error', err => log.error(`WSDL discovery socket error: ${err.message}`))
+      this.socket_.on('message', this.handleDiscoveryMessage.bind(this))
+      this.socket_.bind(WSDL_DISCOVERY_PORT, () => {
+        this.socket_.addMembership(WSDL_DISCOVERY_ADDR)
+        OnvifHandler.sendHello()
+      })
     })
   }
 
@@ -249,7 +307,6 @@ class OnvifHandler {
 
       // log.verbose(`Got data: ${JSON.stringify(data, null, 2)}`)
 
-
       this.sendProbeMatch(replyTo, header.MessageID, rinfo.address, rinfo.port)
     } catch (err) {
       log.error(`Error parsing WSDL discovery message: ${err.message}`)
@@ -259,7 +316,7 @@ class OnvifHandler {
   sendProbeMatch(to, messageId, host, port) {
     const writer = new XMLWriter()
     try {
-      writer.startDocument('1.0', 'UTF-8')
+      writer.startDocument('1.0', 'utf-8')
         writer.startElement('s:Envelope')
         writer.writeAttribute('xmlns:a', 'http://schemas.xmlsoap.org/ws/2004/08/addressing')
         writer.writeAttribute('xmlns:d', 'http://schemas.xmlsoap.org/ws/2005/04/discovery')
@@ -283,7 +340,7 @@ class OnvifHandler {
                 writer.endElement()
                 writer.writeElement('d:Types', 'tds:Device')
                 writer.writeElement('d:Scopes', ONVIF_SCOPES_FIXED.concat(ONVIF_SCOPES_CONFIGURABLE).concat(ONVIF_SCOPES_CONFIGURABLE).join(' '))
-                writer.writeElement('d:XAddrs', (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + ':8080/onvif/device_service')
+                writer.writeElement('d:XAddrs', (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service')
                 writer.writeElement('d:MetadataVersion', '10')
               writer.endElement() // ProbeMatch
             writer.endElement() // ProbeMatches
@@ -307,7 +364,7 @@ class OnvifHandler {
   static sendHello() {
     const writer = new XMLWriter()
     try {
-      writer.startDocument()
+      writer.startDocument('1.0', 'utf-8')
         writer.startElement('s:Envelope')
         writer.writeAttribute('xmlns:a', 'http://schemas.xmlsoap.org/ws/2004/08/addressing')
         writer.writeAttribute('xmlns:d', 'http://schemas.xmlsoap.org/ws/2005/04/discovery')
@@ -329,7 +386,7 @@ class OnvifHandler {
               writer.endElement()
               writer.writeElement('d:Types', 'tds:Device')
               writer.writeElement('d:Scopes', ONVIF_SCOPES_FIXED.concat(ONVIF_SCOPES_CONFIGURABLE).join(' '))
-              writer.writeElement('d:XAddrs', (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + ':8080/onvif/device_service')
+              writer.writeElement('d:XAddrs', (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service')
               writer.writeElement('d:MetadataVersion', '1')
             writer.endElement() // Hello
           writer.endElement() // Body
@@ -351,7 +408,7 @@ class OnvifHandler {
     if (DISCOVERY_MODE === 'NonDiscoverable') { return }
 
     const writer = new XMLWriter()
-    writer.startDocument()
+    writer.startDocument('1.0', 'utf-8')
       writer.startElement('s:Envelope')
       writer.writeAttribute('xmlns:a', 'http://schemas.xmlsoap.org/ws/2004/08/addressing')
       writer.writeAttribute('xmlns:d', 'http://schemas.xmlsoap.org/ws/2005/04/discovery')
@@ -384,7 +441,7 @@ class OnvifHandler {
 
   sendProbeFault(to, messageId, host, port) {
     const writer = new XMLWriter()
-    writer.startDocument()
+    writer.startDocument('1.0', 'utf-8')
       writer.startElement('s:Envelope')
       writer.writeAttribute('xmlns:a', 'http://schemas.xmlsoap.org/ws/2004/08/addressing')
       writer.writeAttribute('xmlns:d', 'http://schemas.xmlsoap.org/ws/2005/04/discovery')
@@ -406,10 +463,9 @@ class OnvifHandler {
               writer.startElement('s:Subcode').writeElement('s:Value', 'd:MatchingRuleNotSupported').endElement()
             writer.endElement() // Code
             writer.startElement('s:Reason').startElement('s:Text').writeAttribute('xml:lang', 'en').text('Specified matching rule is not supported.').endElement().endElement()
-              writer.startElement('s:Detail')
-              writer.writeElement('d:SupportedMatchingRules', MATCHING_RULES.join(' '))
-              writer.endElement() // Detail
-            writer.endElement() // Reason
+            writer.startElement('s:Detail')
+            writer.writeElement('d:SupportedMatchingRules', MATCHING_RULES.join(' '))
+            writer.endElement() // Detail
           writer.endElement() // Fault
         writer.endElement() // Body
       writer.endElement() // Envelope
