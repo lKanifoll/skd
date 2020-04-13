@@ -7,84 +7,12 @@
   xmlns:d="http://schemas.xmlsoap.org/ws/2005/04/discovery"
   xmlns:tds="http://www.onvif.org/ver10/device/wsdl"
   xmlns:tt="http://www.onvif.org/ver10/schema"
-  xmlns:ter="http://www.onvif.org/ver10/error">
+  xmlns:ter="http://www.onvif.org/ver10/error"
+  xmlns:tev="http://www.onvif.org/ver10/events/wsdl">
 
   <import namespace="http://www.onvif.org/ver10/schema"/>
   <import namespace="http://www.onvif.org/ver10/device/wsdl"/>
-
-  <types>
-    <xs:schema targetNamespace="http://www.onvif.org/ver10/schema">
-      <!-- Scope -->
-      <xs:simpleType name="ScopeDefinition">
-        <xs:restriction base="xs:string">
-          <xs:enumeration value="Fixed"/>
-          <xs:enumeration value="Configurable"/>
-        </xs:restriction>
-      </xs:simpleType>
-      <xs:complexType name="Scope">
-        <xs:sequence>
-          <xs:element name="ScopeDef" type="tt:ScopeDefinition"/>
-          <xs:element name="ScopeItem" type="xs:anyURI"/>
-        </xs:sequence>
-      </xs:complexType>
-
-      <!-- Capabilities -->
-      <xs:complexType name="Capabilities">
-        <xs:sequence>
-          <xs:element name="Analytics" type="tt:AnalyticsCapabilities" minOccurs="0">
-          </xs:element>
-          <xs:element name="Device" type="tt:DeviceCapabilities" minOccurs="0">
-          </xs:element>
-          <xs:element name="Events" type="tt:EventCapabilities" minOccurs="0">
-          </xs:element>
-          <xs:element name="Imaging" type="tt:ImagingCapabilities" minOccurs="0">
-          </xs:element>
-          <xs:element name="Media" type="tt:MediaCapabilities" minOccurs="0">
-          </xs:element>
-          <xs:element name="PTZ" type="tt:PTZCapabilities" minOccurs="0">
-          </xs:element>
-          <xs:element name="Extension" type="tt:CapabilitiesExtension" minOccurs="0"/>
-        </xs:sequence>
-        <xs:anyAttribute processContents="lax"/>
-      </xs:complexType>
-    </xs:schema>
-
-    <xs:schema targetNamespace="http://www.onvif.org/ver10/device/wsdl" >
-      <xs:element name="GetWsdlUrl"/>
-      <xs:element name="GetWsdlUrlResponse" type="xs:anyURI"/>
-
-      <xs:element name="GetScopes">
-        <xs:complexType><xs:sequence/></xs:complexType>
-      </xs:element>
-      <xs:element name="GetScopesResponse">
-        <xs:sequence><xs:element name="Scopes" type="tt:Scope" minOccurs="1" maxOccurs="unbounded"/></xs:sequence>
-      </xs:element>
-
-      <xs:element name="GetCapabilities">
-        <xs:complexType><xs:sequence/></xs:complexType>
-      </xs:element>
-      <xs:element name="GetCapabilitiesResponse">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element name="Capabilities" type="tt:Capabilities"/>
-          </xs:sequence>
-        </xs:complexType>
-      </xs:element>
-    </xs:schema>
-
-    <!-- <xs:element name="GetDiscoveryMode">
-      <xs:complexType><xs:sequence/></xs:complexType>
-    </xs:element>
-    <xs:element name="GetDiscoveryModeResponse">
-      <xs:complexType><xs:sequence/></xs:complexType>
-    </xs:element>
-    <xs:element name="SetDiscoveryMode">
-      <xs:complexType><xs:sequence/></xs:complexType>
-    </xs:element>
-    <xs:element name="SetDiscoveryModeResponse">
-      <xs:complexType><xs:sequence/></xs:complexType>
-    </xs:element> -->
-  </types>
+  <import namespace="http://www.onvif.org/ver10/events/wsdl"/>
 
   <!-- DEVICE -->
   <message name="GetWsdlUrl">
@@ -209,17 +137,14 @@
       <input message="SetDiscoveryMode"/>
       <output message="SetDiscoveryModeResponse"/>
     </operation>
-    <operation name="GetProfiles">
-      <input message="tds:GetProfiles"/>
-      <output message="tds:GetProfilesResponse"/>
-    </operation>
   </portType>
 
-  <binding name="DeviceBinding" type="Device">
+  <binding name="DeviceBinding" type="tns:Device">
     <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
-    <operation name="tds:GetWsdlUrl" soapAction="http://www.onvif.org/ver10/device/wsdl/GetWsdlUrl">
-      <input><soap:body message="tds:GetWsdlUrl" part="parameters" use="literal"/></input>
-      <output><soap:body message="tds:GetWsdlUrlResponse" part="parameters" use="literal"/></output>
+    <operation name="GetWsdlUrl">
+      <soap:operation soapAction="http://www.onvif.org/ver10/device/wsdl/GetWsdlUrl"/>
+      <input message="tds:GetWsdlUrl"><soap:body part="parameters" use="literal"/></input>
+      <output message="tds:GetWsdlUrlResponse"><soap:body part="parameters" use="literal"/></output>
     </operation>
     <operation name="GetScopes" soapAction="http://www.onvif.org/ver10/device/wsdl/GetScopes">
       <input><soap:body message="tds:GetScopes" part="parameters" use="literal"/></input>
@@ -261,43 +186,38 @@
       <input><soap:body message="tds:SetDiscoveryMode" part="parameters" user="literal"/></input>
       <output><soap:body message="tds:SetDiscoveryModeResponse" part="parameters" user="literal"/></output>
     </operation>
-    <operation name="GetProfiles" soapAction="http://www.onvif.org/ver10/media/wsdl/GetProfiles">
-      <input><soap:body message="tds:GetProfiles" part="parameters" user="literal"/></input>
-      <output><soap:body message="tds:GetProfilesResponse" part="parameters" user="literal"/></output>
-    </operation>
   </binding>
 
-  <!-- MEDIA -->
-  <message name="GetProfiles">
-    <part name="parameters" element="tds:GetProfiles"/>
+  <message name="CreatePullPointSubscription">
+    <part name="parameters" element="tev:GetProfiles"/>
   </message>
-  <message name="GetProfilesResponse">
-    <part name="parameters" element="tds:GetProfilesResponse"/>
+  <message name="CreatePullPointSubscriptionResponse">
+    <part name="parameters" element="tev:CreatePullPointSubscriptionResponse"/>
   </message>
 
-  <portType name="Media">
-    <operation name="GetProfiles">
-      <input message="tds:GetProfiles"/>
-      <output message="tds:GetProfilesResponse"/>
+  <portType name="Events">
+    <operation name="CreatePullPointSubscription">
+      <input message="tev:CreatePullPointSubscription"/>
+      <output message="tev:CreatePullPointSubscriptionResponse"/>
     </operation>
   </portType>
 
-  <binding name="MediaBinding" type="Media">
+  <binding name="EventsBinding" type="Events">
     <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
-    <operation name="GetProfiles" soapAction="http://www.onvif.org/ver10/media/wsdl/GetProfiles">
-      <input><soap:body message="tds:GetProfiles" part="parameters" user="literal"/></input>
-      <output><soap:body message="tds:GetProfilesResponse" part="parameters" user="literal"/></output>
+    <operation name="CreatePullPointSubscription" soapAction="http://www.onvif.org/ver10/events/wsdl/CreatePullPointSubscription">
+      <input><soap:body message="tev:CreatePullPointSubscription" part="parameters" user="literal"/></input>
+      <output><soap:body message="tev:GetProfilesResponse" part="parameters" user="literal"/></output>
     </operation>
   </binding>
 
   <service name="DeviceService">
     <documentation>STRAZH RUBEZH Onvif device service</documentation>
-    <port name="Device" binding="DeviceBinding">
+    <port name="Device" binding="tns:DeviceBinding">
       <soap:address location="http://strazh.rubezh.ru/onvif/device_service"/>
     </port>
-    <!-- <port name="Media" binding="MediaBinding">
-      <soap:address location="http://strazh.rubezh.ru/onvif/device_service"/>
-    </port> -->
+    <port name="Events" binding="tns:EventsBinding">
+      <soap:address location="http://strazh.rubezh.ru/onvif/device_service/events"/>
+    </port>
   </service>
 
 </definitions>

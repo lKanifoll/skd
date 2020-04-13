@@ -108,7 +108,7 @@ const sseEmitter = require(path.join(__dirname, './util/sse-emitter'))
 const Notifier = require(path.join(__dirname, './util/notifier'))
 const CertBuilder = require(path.join(__dirname, './util/cert-builder'))
 const CaptchaChecker = require(path.join(__dirname, './util/captcha-checker'))
-const onvifHandler = require(path.join(__dirname, './util/onvif-handler'))
+const onvifHandler = require(path.join(__dirname, './util/onvif/onvif-handler'))
 
 const opt = getopt.create([
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
