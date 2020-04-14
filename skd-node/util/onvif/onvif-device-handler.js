@@ -18,6 +18,10 @@ class OnvifDeviceHandler {
     methods.forEach(method => service[method] = OnvifDeviceHandler[method])
   }
 
+  static addSoapHeader() {
+    return null
+  }
+
   static GetWsdlUrl() {
     return { attributes: { xmlns: ONVIF.WSDL_ONVIF_DEVICE }, WsdlUrl: 'http://' + OnvifHandler.getIp() + '/onvif/device_service' }
   }
@@ -87,10 +91,9 @@ class OnvifDeviceHandler {
       }
     }
 
-    const xaddr = (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service'
     const device = {
       attributes: { xmlns: ONVIF.WSDL_ONVIF_SCHEMA },
-      XAddr: xaddr,
+      XAddr: OnvifHandler.generateXAddr(),
       Network: {
         IPFilter: false,
         ZeroConfiguration: false,
@@ -124,7 +127,7 @@ class OnvifDeviceHandler {
 
     const events = {
       attributes: { xmlns: ONVIF.WSDL_ONVIF_SCHEMA },
-      XAddr: xaddr + '/events',
+      XAddr: OnvifHandler.generateXAddr('event'),
       WSSubscriptionPolicySupport: false,
       WSPullPointSupport: true,
       WSPausableSubscriptionManagerInterfaceSupport: false

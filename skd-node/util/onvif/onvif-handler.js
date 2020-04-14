@@ -11,7 +11,8 @@ const os = require('os')
 const redis = require('redis')
 const ONVIF = require(path.join(__dirname, './onvif-common'))
 const OnvifDeviceHandler = require(path.join(__dirname, './onvif-device-handler'))
-const OnvifEventsHandler = require(path.join(__dirname, './onvif-events-handler'))
+const OnvifEventHandler = require(path.join(__dirname, './onvif-event-handler'))
+const OnvifPullPointSubscriptionHandler = require(path.join(__dirname, './onvif-pull-point-subscription-handler'))
 
 const INSTANCE_ID = Math.round(Date.now()/1000)
 let MESSAGE_NUMBER = 0
@@ -37,6 +38,10 @@ class OnvifHandler {
     })
   }
 
+  static generateXAddr(subpath) {
+    return (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service' + (subpath ? ('/' + subpath) : '')
+  }
+
   constructor() {
     this.soap_ = null
     this.socket_ = null
@@ -45,10 +50,11 @@ class OnvifHandler {
   start(app) {
     log.info('Starting ONVIF server')
 
-    const service = { DeviceService: { Device: {}, Events: {} } }
+    const service = { DeviceService: { Device: {}, Event: {}, PullPointSubscription: {} } }
 
     OnvifDeviceHandler.register(OnvifHandler, service.DeviceService.Device)
-    OnvifEventsHandler.register(OnvifHandler, service.DeviceService.Events)
+    OnvifEventHandler.register(OnvifHandler, service.DeviceService.Event)
+    OnvifPullPointSubscriptionHandler.register(OnvifHandler, service.DeviceService.PullPointSubscription)
 
     const dsc = fs.readFileSync(path.join(__dirname, '../../config/onvif-server.wsdl'), 'utf-8')
     this.soap_ = soap.listen(app, {
@@ -74,6 +80,9 @@ class OnvifHandler {
       this.soap_.on('request', (_request, methodName) => {
         log.verbose(`Got request for ${methodName}`)
       })
+      this.soap_.addSoapHeader(methodName => {
+        return this.addSoapHeader(methodName)
+      })
 
       this.socket_ = dgram.createSocket('udp4')
       this.socket_.on('error', err => log.error(`WSDL discovery socket error: ${err.message}`))
@@ -83,6 +92,14 @@ class OnvifHandler {
         OnvifHandler.sendHello()
       })
     })
+  }
+
+  addSoapHeader(methodName) {
+    let header = null
+    if ((header = OnvifDeviceHandler.addSoapHeader(methodName))) { return header }
+    if ((header = OnvifEventHandler.addSoapHeader(methodName))) { return header }
+
+    return null
   }
 
   handleDiscoveryMessage(msg, rinfo) {
@@ -96,7 +113,12 @@ class OnvifHandler {
       return
     }
 
-    const data = parser.parse(xml, { ignoreNameSpace: true, ignoreAttributes: false, attrNodeName: 'attributes', attributeNamePrefix: '' })
+    const data = parser.parse(xml, {
+      ignoreNameSpace: true,
+      ignoreAttributes: false,
+      attrNodeName: 'attributes',
+      attributeNamePrefix: ''
+    })
     // log.verbose(`Got data: ${JSON.stringify(data, null, 2)}`)
 
     try {
@@ -169,7 +191,7 @@ class OnvifHandler {
                 writer.endElement()
                 writer.writeElement('d:Types', 'tds:Device')
                 writer.writeElement('d:Scopes', ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).join(' '))
-                writer.writeElement('d:XAddrs', (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service')
+                writer.writeElement('d:XAddrs', OnvifHandler.generateXAddr() + ' ' + OnvifHandler.generateXAddr('event'))
                 writer.writeElement('d:MetadataVersion', '10')
               writer.endElement() // ProbeMatch
             writer.endElement() // ProbeMatches
@@ -215,7 +237,7 @@ class OnvifHandler {
               writer.endElement()
               writer.writeElement('d:Types', 'tds:Device')
               writer.writeElement('d:Scopes', ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).join(' '))
-              writer.writeElement('d:XAddrs', (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service')
+              writer.writeElement('d:XAddrs', OnvifHandler.generateXAddr() + ' ' + OnvifHandler.generateXAddr('events'))
               writer.writeElement('d:MetadataVersion', '1')
             writer.endElement() // Hello
           writer.endElement() // Body
