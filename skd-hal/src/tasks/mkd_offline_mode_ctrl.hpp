@@ -367,6 +367,11 @@ protected:
           Message(ml::info, "RELOAD HAL ACCESS POINTS LIST\n");
           UpdateConfiguration = true;
         }
+        else if (type == "RELOAD HAL DEVICE LIST")
+        {
+          Message(ml::info, "RELOAD HAL DEVICE LIST\n");
+          UpdateConfiguration = true;
+        }
       }
       catch (std::exception& e)
       {

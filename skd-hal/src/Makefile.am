@@ -9,6 +9,7 @@ skd_hal_SOURCES = \
   main.cpp \
   advanced/entry_point.hpp \
   runtime/task_config.cpp runtime/task_config.h \
+  runtime/license.cpp runtime/license.h \
   runtime/locale.hpp \
   serial_port.hpp \
   osdp_link.hpp \
