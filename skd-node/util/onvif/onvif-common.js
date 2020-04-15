@@ -11,9 +11,14 @@ class OnvifCommon {
   static get WSDL_DISCOVERY_PROBE_TO_URN() { return 'schemas-xmlsoap-org:ws:2005:04:discovery' }
   static get WSDL_DISCOVERY_PROBE_MATCH_URL() { return 'http://schemas.xmlsoap.org/ws/2005/04/discovery/ProbeMatches' }
   static get WSDL_DISCOVERY_ANONYMOUS_URL() { return 'http://schemas.xmlsoap.org/ws/2004/08/addressing/role/anonymous' }
+  static get WSDL_ADDRESSING_URL() { return 'http://www.w3.org/2005/08/addressing' }
   static get WSDL_ONVIF_DEVICE() { return 'http://www.onvif.org/ver10/device/wsdl' }
   static get WSDL_ONVIF_SCHEMA() { return 'http://www.onvif.org/ver10/schema' }
   static get WSDL_ONVIF_EVENTS() { return 'http://www.onvif.org/ver10/events/wsdl' }
+  static get WSBN_URL() { return 'http://docs.oasis-open.org/wsn/b-2' }
+  static get WSBN_TOPIC_URL() { return 'http://docs.oasis-open.org/wsn/t-1' }
+  static get XML_SCHEMA_URL() { return 'http://www.w3.org/2001/XMLSchema' }
+  static get TRANSPORT_SECURITY_URL() { return 'http://www.inforion.ru/schemas/sstmk/onvif/topics/sensors' }
   static get ONVIF_SCOPES_FIXED() { return [
     'onvif://www.onvif.org/location/country/russia',
     'onvif://www.onvif.org/name/STRAZH',

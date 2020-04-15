@@ -98,6 +98,7 @@ class OnvifHandler {
     let header = null
     if ((header = OnvifDeviceHandler.addSoapHeader(methodName))) { return header }
     if ((header = OnvifEventHandler.addSoapHeader(methodName))) { return header }
+    if ((header = OnvifPullPointSubscriptionHandler.addSoapHeader(methodName))) { return header }
 
     return null
   }

@@ -11,12 +11,22 @@ class OnvifPullPointSubscriptionHandler {
     methods.forEach(method => service[method] = OnvifPullPointSubscriptionHandler[method])
   }
 
-  static Unsubscribe(args, _cb, header) {
-    log.warn(`Got Unsubscribe for: ${JSON.stringify(header)}`)
+  static addSoapHeader(methodName) {
+    if (methodName === 'Unsubscribe') {
+      return { Action: {
+        attributes: { xmlns: ONVIF.WSDL_ADDRESSING_URL },
+        '$value': 'http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/UnsubscribeResponse'
+      }}
+    }
+  }
 
-    OnvifPullPointManager.remove(args.SubscriptionReference.ReferenceParameters.PullPointId)
-    // const id = args.SubscriptionReference.ReferenceParameters.PullPointId
-    return { attributes: { xmlns: ONVIF.WSDL_ONVIF_EVENTS } }
+  static Unsubscribe(_args, _cb, header) {
+    const prop = header.PullPointId
+    const id = typeof prop === 'object' ? prop['$value'] : prop
+
+    log.info(`Removing pull point ${id}`)
+    OnvifPullPointManager.remove(id)
+    return { attributes: { xmlns: ONVIF.WSBN_URL } }
   }
 }
 

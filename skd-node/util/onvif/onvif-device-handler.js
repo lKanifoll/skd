@@ -8,12 +8,59 @@ const ONVIF = require(path.join(__dirname, './onvif-common'))
 const log = intel.getLogger('REST.ONVIF.DEVICE')
 let OnvifHandler = null
 
+const CAPABILITIES = {
+  Network: { attributes: {
+    IPFilter: false,
+    ZeroConfiguration: false,
+    IPVersion6: false,
+    DynDNS: false,
+    Dot11Configuration: false,
+    Dot1XConfigurations: 0,
+    HostnameFromDHCP: false,
+    NTP: 0,
+    DHCPv6: false
+  }},
+  Security: { attributes: {
+    'TLS1.1': true,
+    'TLS1.0': false,
+    'TLS1.2': true,
+    OnboardKeyGeneration: true,
+    AccessPolicyConfig: false,
+    DefaultAccessPolicy: false,
+    Dot1X: false,
+    RemoteUserHandling: false,
+    'X.509Token': false,
+    SAMLToken: false,
+    KerberosToken: false,
+    UsernameToken: true,
+    HttpDigest: false,
+    RELToken: false,
+    MaxUsers: 100,
+    MaxUserNameLength: '256',
+    MaxPasswordLength: '256'
+  }},
+  System: { attributes: {
+    DiscoveryResolve: true,
+    DiscoveryBye: true,
+    RemoteDiscovery: true,
+    SystemBackup: false,
+    SystemLogging: false,
+    FirmwareUpgrade: false,
+    HttpFirmwareUpgrade: false,
+    HttpSystemBackup: false,
+    HttpSystemLogging: false,
+    HttpSupportInformation: false,
+    StorageConfiguration: false,
+    SupportedVersions: [{ Major: 1, Minor: 0 }]
+  }}
+}
+
 class OnvifDeviceHandler {
   static register(IOnvifHandler, service) {
     OnvifHandler = IOnvifHandler
     const methods = [
       'GetWsdlUrl', 'GetScopes', 'SetScopes', 'AddScopes', 'RemoveScopes', 'GetCapabilities', 'GetSystemDateAndTime',
-      'GetDeviceInformation', 'SystemReboot', 'GetDiscoveryMode', 'SetDiscoveryMode'
+      'GetDeviceInformation', 'SystemReboot', 'GetDiscoveryMode', 'SetDiscoveryMode', 'GetServices', 'GetServiceCapabilities'
     ]
     methods.forEach(method => service[method] = OnvifDeviceHandler[method])
   }
@@ -36,7 +83,6 @@ class OnvifDeviceHandler {
   }
 
   static SetScopes(args) {
-    log.warn(`SetScopes args: ${JSON.stringify(args)}`)
     if (args.Scopes) {
       if (Array.isArray(args.Scopes)) {
         ONVIF.ONVIF_SCOPES_CONFIGURABLE = args.Scopes
@@ -47,7 +93,6 @@ class OnvifDeviceHandler {
   }
 
   static AddScopes(args) {
-    log.warn(`AddScopes args: ${JSON.stringify(args)}`)
     if (args.ScopeItem) {
       if (Array.isArray(args.ScopeItem)) {
         ONVIF.ONVIF_SCOPES_CONFIGURABLE.push(...args.ScopeItem)
@@ -102,7 +147,7 @@ class OnvifDeviceHandler {
       },
       System: {
         DiscoveryResolve: true,
-        DiscoveryBye: false,
+        DiscoveryBye: true,
         RemoteDiscovery: true,
         SystemBackup: false,
         SystemLogging: false,
@@ -143,11 +188,12 @@ class OnvifDeviceHandler {
   } // GetCapabilities
 
   static GetSystemDateAndTime() {
-    log.warn(`GetSystemDateAndTime`)
     const udt = DateTime.utc()
     const ldt = DateTime.local()
     return {
-      SystemDateAndTime: {
+      attributes: { xmlns: ONVIF.WSDL_ONVIF_DEVICE },
+      'tds:SystemDateAndTime': {
+        attributes: { xmlns: ONVIF.WSDL_ONVIF_SCHEMA },
         DateTimeType: 'Manual',
         DaylightSavings: false,
         UTCDateTime: { Time: { Hour: udt.hour, Minute: udt.minute, Second: udt.second }, Date: { Year: udt.year, Month: udt.month, Day: udt.day } },
@@ -157,8 +203,8 @@ class OnvifDeviceHandler {
   } // GetSystemDateAndTime
 
   static GetDeviceInformation() {
-    log.warn(`GetDeviceInformation`)
     return {
+      attributes: { xmlns: ONVIF.WSDL_ONVIF_DEVICE },
       Manufacturer: 'Rubezh',
       Model: 'STRAZH STR20-IP',
       FirmwareVersion: '1.0.0',
@@ -177,12 +223,50 @@ class OnvifDeviceHandler {
   }
 
   static SetDiscoveryMode(args) {
-    log.warn(`SetDiscoveryMode: ${JSON.stringify(args)}`)
+    log.info(`Setting discovery mode to ${args.DiscoveryMode}`)
+
     switch (args.DiscoveryMode) {
       case 'Discoverable': ONVIF.DISCOVERY_MODE = 'Discoverable'; break
       case 'NonDiscoverable': ONVIF.DISCOVERY_MODE = 'NonDiscoverable'; break
     }
     return OnvifHandler.saveConfig().then(() => { return { attributes: { xmlns: ONVIF.WSDL_ONVIF_DEVICE } } })
+  }
+
+  static GetServiceCapabilities() {
+    return {
+      attributes: { xmlns: ONVIF.WSDL_ONVIF_DEVICE },
+      Capabilities: CAPABILITIES
+    }
+  }
+
+  static GetServices(args) {
+    const includeCaps = args && (typeof args.IncludeCapability === 'boolean' ? args.IncludeCapability : args.IncludeCapability === 'true')
+
+    const ret = {
+      attributes: { xmlns: ONVIF.WSDL_ONVIF_DEVICE },
+      Service: [{
+        Namespace: ONVIF.WSDL_ONVIF_DEVICE,
+        XAddr: OnvifHandler.generateXAddr(),
+        Capabilities: includeCaps ? { Capabilities: CAPABILITIES } : undefined,
+        Version: { 'tt:Major': '1', 'tt:Minor': '0' }
+      }, /* Device end */ {
+        Namespace: ONVIF.WSDL_ONVIF_EVENTS,
+        XAddr: OnvifHandler.generateXAddr('event'),
+        Capabilities: includeCaps ? {
+          Capabilities: {
+            attributes: {
+              xmlns: ONVIF.WSDL_ONVIF_EVENTS,
+              WSSubscriptionPolicySupport: false,
+              WSPullPointSupport: true,
+              WSPausableSubscriptionManagerInterfaceSupport: false
+            },
+          }
+        } : undefined,
+        Version: { 'tt:Major': '1', 'tt:Minor': '0' }
+      }], // Service
+    }
+
+    return ret
   }
 }
 
