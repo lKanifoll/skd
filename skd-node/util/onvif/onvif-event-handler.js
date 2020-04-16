@@ -1,10 +1,10 @@
 const path = require('path')
-const intel = require('intel')
+// const intel = require('intel')
 const { DateTime, Duration } = require('luxon')
 const ONVIF = require(path.join(__dirname, './onvif-common'))
 const OnvifPullPointManager = require(path.join(__dirname, './onvif-pull-point-manager'))
 
-const log = intel.getLogger('REST.ONVIF.EVENT')
+// const log = intel.getLogger('REST.ONVIF.EVENT')
 let OnvifHandler = null
 
 class OnvifEventHandler {
@@ -34,10 +34,9 @@ class OnvifEventHandler {
   }
 
   static CreatePullPointSubscription(args) {
-    log.warn(`Got CreatePullPointSubscription for: ${JSON.stringify(args)}`)
-
     // Handle InitialTermimationTime argument to set pull point expiration date time
     let expire = null
+    let now = DateTime.utc()
     if (args && args.InitialTerminationTime) {
       const dt = DateTime.fromISO(args.InitialTerminationTime)
       if (dt.isValid) {
@@ -45,7 +44,7 @@ class OnvifEventHandler {
       } else {
         const duration = Duration.fromISO(args.InitialTerminationTime)
         if (duration.isValid) {
-          expire = DateTime.local().plus(duration).toSeconds()
+          expire = now.plus(duration).toSeconds()
         }
       }
     }
@@ -55,60 +54,69 @@ class OnvifEventHandler {
     return {
       attributes: {
         'xmlns:wsnt': 'http://docs.oasis-open.org/wsn/b-2',
-        'xmlns:wsa': 'http://www.w3.org/2005/08/addressing',
+        'xmlns:wsa': ONVIF.WSDL_ADDRESSING_URL,
         xmlns: ONVIF.WSDL_ONVIF_EVENTS
       },
       SubscriptionReference: {
         'wsa:Address': OnvifHandler.generateXAddr('pull_point_subscription'),
         'wsa:ReferenceParameters': { 'PullPointId': point.id }
       },
-      'wsnt:CurrentTime': DateTime.utc().toISO(),
-      'wsnt:TerminationTime': DateTime.fromSeconds(point.expire).toISO()
+      'wsnt:CurrentTime': now.toISO(),
+      'wsnt:TerminationTime': DateTime.fromSeconds(point.expire).toUTC().toISO()
     }
   }
 
   static GetEventProperties() {
     return {
       attributes: { xmlns: ONVIF.WSDL_ONVIF_EVENTS },
-      TopicNamespaceLocation: 'http://strazh.rubezh.ru/wsdl',
+      TopicNamespaceLocation: 'http://www.onvif.org/onvif/ver10/topics/topicns.xml',
       'wsnt:FixedTopicSet': true,
       'wstop:TopicSet': {
-        attributes: { 'xmlns:wstop': ONVIF.WSBN_TOPIC_URL, 'xmlns:tmk': ONVIF.TRANSPORT_SECURITY_URL },
-        'tmk:AccessControl': {
-          attributes: { 'wstop:topic': true },
-          'tmk:Accident': {
-            attributes: { 'wstop:topic': true },
-            'tt:MessageDescription': {
-              'tt:Data': {
-                attributes: { 'xmlns:xs': ONVIF.XML_SCHEMA_URL },
-                '$xml': '<tt:SimpleItemDescription Name="Name" Type="xs:string"></tt:SimpleItemDescription>' +
-                        '<tt:SimpleItemDescription Name="Name" Type="xs:string"></tt:SimpleItemDescription>'
-              }
-            }
-          }, // Accident
-          'tmk:Fault': {
-            attributes: { 'wstop:topic': true },
-            'tt:MessageDescription': {
-              'tt:Data': {
-                attributes: { 'xmlns:xs': ONVIF.XML_SCHEMA_URL },
-                '$xml': '<tt:SimpleItemDescription Name="Name" Type="xs:string"></tt:SimpleItemDescription>' +
-                        '<tt:SimpleItemDescription Name="Name" Type="xs:string"></tt:SimpleItemDescription>'
-              }
-            }
-          } // Fault
+        attributes: {
+          'xmlns:wstop': ONVIF.WSBN_TOPIC_URL,
+          'xmlns:tmk': ONVIF.TRANSPORT_SECURITY_URL,
+          'xmlns:tns1': ONVIF.WSDL_ONVIF_TOPICS
         },
-        'tns:notification': {
-          attributes: { 'wstop:topic': true },
-          'tns:ALERT': { attributes: { 'wstop:topic': true } },
-          'tns:WARN': { attributes: { 'wstop:topic': true } },
-          'tns:INFO': { attributes: { 'wstop:topic': true } }
-        }
-      },
-      TopicExpressionDialect: {
-        attributes: { xmlns: ONVIF.WSBN_URL },
-        '$value': 'http://docs.oasis-open.org/wsn/t-1/TopicExpression/Concrete'
-      },
-      'wsnt:TopicExpressionDialect': 'http://www.onvif.org/ver10/tev/topicExpression/ConcreteSet',
+        'tns1:Device': {
+          'tmk:AccessControl': {
+            attributes: { 'wstop:topic': true },
+            'tmk:Accident': {
+              attributes: { 'wstop:topic': true },
+              'tt:MessageDescription': {
+                attributes: { IsProperty: true },
+                'tt:Data': {
+                  attributes: { 'xmlns:xs': ONVIF.XML_SCHEMA_URL },
+                  '$xml': '<tt:SimpleItemDescription Name="Name" Type="xs:string"></tt:SimpleItemDescription>' +
+                          '<tt:SimpleItemDescription Name="Comment" Type="xs:string"></tt:SimpleItemDescription>' +
+                          '<tt:SimpleItemDescription Name="Place" Type="xs:string"></tt:SimpleItemDescription>'
+                }
+              }
+            }, // Accident
+            'tmk:Fault': {
+              attributes: { 'wstop:topic': true },
+              'tt:MessageDescription': {
+                attributes: { IsProperty: true },
+                'tt:Data': {
+                  attributes: { 'xmlns:xs': ONVIF.XML_SCHEMA_URL },
+                  '$xml': '<tt:SimpleItemDescription Name="Name" Type="xs:string"></tt:SimpleItemDescription>' +
+                          '<tt:SimpleItemDescription Name="Comment" Type="xs:string"></tt:SimpleItemDescription>' +
+                          '<tt:SimpleItemDescription Name="Place" Type="xs:string"></tt:SimpleItemDescription>'
+                }
+              }
+            } // Fault
+          }, // AccessControl
+        }, // Device
+        // 'tns:notification': {
+        //   attributes: { 'wstop:topic': true },
+        //   'tns:ALERT': { attributes: { 'wstop:topic': true } },
+        //   'tns:WARN': { attributes: { 'wstop:topic': true } },
+        //   'tns:INFO': { attributes: { 'wstop:topic': true } }
+        // }
+      }, // TopicSet
+      TopicExpressionDialect: [
+        { attributes: { xmlns: ONVIF.WSBN_URL }, '$value': ONVIF.WSBN_TOPIC_DIALECT_CONCRETE_URL },
+        { attributes: { xmlns: ONVIF.WSBN_URL }, '$value': ONVIF.WSBN_ONVIF_TOPIC_DIALECT_CONCRETE_SET_URL }
+      ],
       MessageContentFilterDialect: 'http://www.onvif.org/ver10/tev/messageContentFilter/ItemFilter',
       MessageContentSchemaLocation: ONVIF.WSDL_ONVIF_SCHEMA,
     }
