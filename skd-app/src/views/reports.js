@@ -3,11 +3,13 @@ import m from 'mithril'
 import Navigation from '../components/navigation'
 import AccessExport from '../components/reports/access-export'
 import TimeTrackingExport from '../components/reports/time-tracking-export'
+import TimeTrackingReport from '../components/reports/time-tracking-report'
 import SideMenu from '../components/side-menu'
 
 const MENUS = [
   { path: 'access_export', name: 'Экспорт событий доступа' },
   { path: 'tt_export', name: 'Экспорт событий зонального контроля' },
+  { path: 'tt_report', name: 'Учет рабочего времени' },
 ]
 
 export default class ReportsView {
@@ -19,6 +21,10 @@ export default class ReportsView {
       case 'tt_export':
         submenu = m('.container-fluid', m(TimeTrackingExport))
         path = 'tt_export'
+        break;
+      case 'tt_report':
+        submenu = m('div', m(TimeTrackingReport))
+        path = 'tt_report'
         break;
     }
 
