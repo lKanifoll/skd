@@ -47,6 +47,24 @@ class OnvifHandler {
     this.socket_ = null
   }
 
+  getUser() {
+    return new Promise((resolve, reject) => {
+      db.hgetall('onvif-user', (err, res) => {
+        if (err) { reject(new Error(`Error reading ONVIF user data from db: ${err}`)) }
+        else { resolve(res ? res : { login: 'admin', password: 'abc12345' }) }
+      })
+    })
+  }
+
+  setUser(login, password) {
+    return new Promise((resolve, reject) => {
+      db.hmset('onvif-user', { login, password }, err => {
+        if (err) { reject(new Error(`Error writing ONVIF user data to db: ${err}`)) }
+        else { resolve() }
+      })
+    })
+  }
+
   start(app) {
     log.info('Starting ONVIF server')
 

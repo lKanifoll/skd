@@ -5,7 +5,7 @@
   "ca_password": "test",
   "server_key_path": "cert/server.key",
   "server_cert_path": "cert/server.crt",
-  "basic_licence": true,
+  "basic_licence": false,
 
   "port": 5000,
   "redis_main": {

@@ -12,8 +12,9 @@ const request = require('request')
 const https = require('https')
 const http = require('http')
 const getopt = require('node-getopt')
-const passport = require('passport')
+const Passport = require('passport').Passport
 const JwtStrategy = require('passport-jwt').Strategy
+const DigestStrategy = require('passport-http').DigestStrategy
 const ExtractJwt = require('passport-jwt').ExtractJwt
 const { DateTime } = require('luxon')
 
@@ -124,6 +125,8 @@ log.info(`Getting swagger definition from ${opt.options['swagger-path']}`)
 SwaggerGenerator.basePath = opt.options['swagger-path']
 
 // Configure passport
+// JWT
+const passport = new Passport()
 passport.use(new JwtStrategy({
   jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
   secretOrKey: 'chaosphere'
@@ -153,6 +156,21 @@ passport.serializeUser((user, done) => done(null, user.login))
 passport.deserializeUser((login, done) => {
   AuthUserModel.findById(login).then(user => done(null, user)).catch(err => done(err, false))
 })
+
+// Digest for onvif
+const onvifPassport = new Passport()
+onvifPassport.use(new DigestStrategy({ qop: 'auth', realm: 'Users' }, (username, done) => {
+  onvifHandler.getUser()
+    .then(user => {
+      if (user.login !== username) { return done(null, false) }
+      if (user) { done(null, user, user.password) }
+    })
+    .catch(err => {
+      const message = `Error getting ONVIF user ${username}: ${err.message}`
+      log.error(message)
+      return done(new Error(message), false)
+    })
+}))
 
 async function startServer() {
   if (opt.options.configure) {
@@ -188,6 +206,7 @@ async function startServer() {
 
     // Passport authentication
     app.use(passport.initialize())
+    app.use(onvifPassport.initialize())
 
     // Routings
     app.use('/api/v1/login', CaptchaChecker.check_middleware, login)
@@ -224,6 +243,10 @@ async function startServer() {
 
     // SSE
     app.use('/sse', AuthCheck.user_check, (req, res) => sseEmitter.onConnection(req, res))
+
+    // Authenticate ONVIF path
+    app.all('/onvif/device_service/event', onvifPassport.authenticate('digest', { session: false }))
+    app.all('/onvif/device_service/pull_point_subscription', onvifPassport.authenticate('digest', { session: false }))
 
     log.info(`Successfully initialized API routes`)
 
