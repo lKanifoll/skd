@@ -1,10 +1,8 @@
 const path = require('path')
-// const intel = require('intel')
 const { DateTime, Duration } = require('luxon')
 const ONVIF = require(path.join(__dirname, './onvif-common'))
 const OnvifPullPointManager = require(path.join(__dirname, './onvif-pull-point-manager'))
 
-// const log = intel.getLogger('REST.ONVIF.EVENT')
 let OnvifHandler = null
 
 class OnvifEventHandler {
@@ -49,7 +47,21 @@ class OnvifEventHandler {
       }
     }
 
-    const point = OnvifPullPointManager.createNew(expire)
+    // Handle topic filter
+    let filter = null
+    if (args && args.Filter && args.Filter.TopicExpression) {
+      try {
+        const ts = args.Filter.TopicExpression
+        filter = {
+          dialiect: ts.attributes.Dialect,
+          expression: ts['$value']
+        }
+      } catch(_err) {
+        filter = null
+      }
+    }
+
+    const point = OnvifPullPointManager.createNew(expire, filter)
 
     return {
       attributes: {
@@ -69,15 +81,20 @@ class OnvifEventHandler {
   static GetEventProperties() {
     return {
       attributes: { xmlns: ONVIF.WSDL_ONVIF_EVENTS },
-      TopicNamespaceLocation: 'http://www.onvif.org/onvif/ver10/topics/topicns.xml',
+      TopicNamespaceLocation: [
+        ONVIF.TRANSPORT_SECURITY_URL,
+        ONVIF.WSDL_ONVIF_TOPICS
+      ],
       'wsnt:FixedTopicSet': true,
       'wstop:TopicSet': {
         attributes: {
           'xmlns:wstop': ONVIF.WSBN_TOPIC_URL,
           'xmlns:tmk': ONVIF.TRANSPORT_SECURITY_URL,
-          'xmlns:tns1': ONVIF.WSDL_ONVIF_TOPICS
+          'xmlns:tns1': ONVIF.WSDL_ONVIF_TOPICS,
+          'xmlns:tt': ONVIF.WSDL_ONVIF_SCHEMA
         },
         'tns1:Device': {
+          attributes: { 'wstop:topic': true },
           'tmk:AccessControl': {
             attributes: { 'wstop:topic': true },
             'tmk:Accident': {
@@ -106,12 +123,6 @@ class OnvifEventHandler {
             } // Fault
           }, // AccessControl
         }, // Device
-        // 'tns:notification': {
-        //   attributes: { 'wstop:topic': true },
-        //   'tns:ALERT': { attributes: { 'wstop:topic': true } },
-        //   'tns:WARN': { attributes: { 'wstop:topic': true } },
-        //   'tns:INFO': { attributes: { 'wstop:topic': true } }
-        // }
       }, // TopicSet
       TopicExpressionDialect: [
         { attributes: { xmlns: ONVIF.WSBN_URL }, '$value': ONVIF.WSBN_TOPIC_DIALECT_CONCRETE_URL },
@@ -130,8 +141,8 @@ class OnvifEventHandler {
           WSSubscriptionPolicySupport: false,
           WSPullPointSupport: true,
           WSPausableSubscritionManagerInterfaceSupport: false,
-          MaxNotificationProducers: 1,
-          MaxPullPoints: 100,
+          MaxNotificationProducers: 0,
+          MaxPullPoints: 20,
           PersistentNotificationStorage: false
         },
       }

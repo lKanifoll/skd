@@ -12,17 +12,28 @@ let TIMER = null
 const MAX_MESSAGES = 30
 
 const client = mqtt.connect(config.mqtt_server)
-// const NOTIFICATION_TOPIC = '/' + config.serial + config.notification_events_topic
+const NOTIFICATION_TOPIC = '/' + config.serial + config.notification_events_topic
 client.on('connect', () => {
   log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
   client.subscribe(config.events_replica)
-  // client.subscribe(NOTIFICATION_TOPIC)
+  client.subscribe(NOTIFICATION_TOPIC)
 })
-client.on('message', (_topic, message) => {
+client.on('message', (topic, message) => {
   const ids = Object.keys(PULL_POINTS)
   if (!ids.length) { return }
 
   try {
+    if (topic === NOTIFICATION_TOPIC) {
+      const event = JSON.parse(message)
+      if (event.code === 2001) {
+        ids.forEach(id => {
+          const point = PULL_POINTS[id]
+          point.pushEvent(event)
+        })
+      }
+      return
+    }
+
     const replica = JSON.parse(message)
     if (replica.event_type !== 'notification' || replica.event.type === 'INFO') { return }
     ids.forEach(id => {

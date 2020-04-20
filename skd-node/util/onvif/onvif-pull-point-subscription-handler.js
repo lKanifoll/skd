@@ -38,8 +38,6 @@ class OnvifPullPointSubscriptionHandler {
   }
 
   static async PullMessages(args, _cb, header) {
-    log.warn(`PullMessages with ${JSON.stringify(args)}`)
-
     const id = typeof header.PullPointId === 'object' ? header.PullPointId['$value'] : header.PullPointId
     const point = OnvifPullPointManager.get(id)
     const timeout = Duration.fromISO(args.Timeout)
@@ -80,6 +78,7 @@ class OnvifPullPointSubscriptionHandler {
 
     if (events.length) {
       ret.NotificationMessage = events.map(event => {
+        const isFault = event.code && event.code > 1000 && event.code < 2000
         return {
           attributes: { xmlns: ONVIF.WSBN_URL, 'xmlns:wsa': ONVIF.WSDL_ADDRESSING_URL, 'xmlns:tns1': ONVIF.WSDL_ONVIF_TOPICS },
           SubscriptionReference: {
@@ -88,7 +87,7 @@ class OnvifPullPointSubscriptionHandler {
           },
           Topic: {
             attributes: { Dialect: ONVIF.WSBN_ONVIF_TOPIC_DIALECT_CONCRETE_SET_URL, 'xmlns:tmk': ONVIF.TRANSPORT_SECURITY_URL, },
-            '$value': 'tns1:Device/tmk:AccessControl/tmk:Accident'
+            '$value': isFault ? 'tns1:Device/tmk:AccessControl/tmk:Fault' : 'tns1:Device/tmk:AccessControl/tmk:Accident'
           },
           Message: {
             Message: {
@@ -98,12 +97,19 @@ class OnvifPullPointSubscriptionHandler {
               Data: { SimpleItem: [
                 { attributes: { Name: 'Name', Value: event.reason } },
                 { attributes: { Name: 'Comment', Value: '' } },
-                { attributes: { Name: 'Place', Value: `Котнетоллер ${event.controller}` } },
+                { attributes: { Name: 'Place', Value: `Контроллер ${event.controller}${isFault ? (' устройство ' + event.source) : '' }` } },
               ] }
             }
           }
         }
       })
+    }
+
+    // A keep-alive
+    const afterTimeout = DateTime.utc().plus(timeout)
+    if (point.expire < afterTimeout.toSeconds()) {
+      point.expire = afterTimeout.plus({ seconds: 30 }).toSeconds()
+      ret.TerminationTime = DateTime.fromSeconds(point.expire).toUTC().toISO()
     }
 
     return ret
@@ -119,12 +125,12 @@ class OnvifPullPointSubscriptionHandler {
 
     let expire = null
     let now = DateTime.utc()
-    if (args && args.InitialTerminationTime) {
-      const dt = DateTime.fromISO(args.InitialTerminationTime)
+    if (args && args.TerminationTime) {
+      const dt = DateTime.fromISO(args.TerminationTime)
       if (dt.isValid) {
         expire = dt.toSeconds()
       } else {
-        const duration = Duration.fromISO(args.InitialTerminationTime)
+        const duration = Duration.fromISO(args.TerminationTime)
         if (duration.isValid) {
           expire = now.plus(duration).toSeconds()
         }

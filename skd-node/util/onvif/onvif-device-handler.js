@@ -21,12 +21,12 @@ const CAPABILITIES = {
     DHCPv6: false
   }},
   Security: { attributes: {
-    'TLS1.1': true,
+    'TLS1.1': false,
     'TLS1.0': false,
-    'TLS1.2': true,
-    OnboardKeyGeneration: true,
+    'TLS1.2': false,
+    OnboardKeyGeneration: false,
     AccessPolicyConfig: false,
-    DefaultAccessPolicy: false,
+    DefaultAccessPolicy: true,
     Dot1X: false,
     RemoteUserHandling: false,
     'X.509Token': false,
@@ -60,7 +60,8 @@ class OnvifDeviceHandler {
     OnvifHandler = IOnvifHandler
     const methods = [
       'GetWsdlUrl', 'GetScopes', 'SetScopes', 'AddScopes', 'RemoveScopes', 'GetCapabilities', 'GetSystemDateAndTime',
-      'GetDeviceInformation', 'SystemReboot', 'GetDiscoveryMode', 'SetDiscoveryMode', 'GetServices', 'GetServiceCapabilities'
+      'GetDeviceInformation', 'SystemReboot', 'GetDiscoveryMode', 'SetDiscoveryMode', 'GetServices', 'GetServiceCapabilities',
+      'GetNetworkProtocols'
     ]
     methods.forEach(method => service[method] = OnvifDeviceHandler[method])
   }
@@ -159,9 +160,9 @@ class OnvifDeviceHandler {
         RelayOutputs: 0
       },
       Security: {
-        'TLS1.1': true,
-        'TLS1.2': true,
-        OnboardKeyGeneration: true,
+        'TLS1.1': false,
+        'TLS1.2': false,
+        OnboardKeyGeneration: false,
         AccessPolicyConfig: false,
         'X.509Token': false,
         SAMLToken: false,
@@ -267,6 +268,21 @@ class OnvifDeviceHandler {
     }
 
     return ret
+  }
+
+  static GetNetworkProtocols() {
+    return {
+      attributes: { xmlns: ONVIF.WSDL_ONVIF_DEVICE },
+      'tds:NetworkProtocols': {
+        attributes: { xmlns: ONVIF.WSDL_ONVIF_SCHEMA },
+        Name: config.https ? 'HTTPS' : 'HTTP',
+        Enabled: true,
+        Port: [
+          config.port,
+          config.https ? 443 : 80
+        ]
+      }
+    }
   }
 }
 
