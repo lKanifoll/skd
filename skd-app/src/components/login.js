@@ -67,7 +67,7 @@ export default class Login {
         } else if (err.status === 406) {
           this.loadCaptcha()
           this.solve_ = ''
-          this.status_.error = 'Невенрый код с картинки'
+          this.status_.error = 'Неверный код с картинки'
           m.redraw()
         } else {
           this.status_.error = `Ошибка авторизации: ${err.status} ${err.message}`

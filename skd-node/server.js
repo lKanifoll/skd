@@ -12,7 +12,7 @@ const request = require('request')
 const https = require('https')
 const http = require('http')
 const getopt = require('node-getopt')
-const Passport = require('passport').Passport
+const passport = require('passport')
 const JwtStrategy = require('passport-jwt').Strategy
 const DigestStrategy = require('passport-http').DigestStrategy
 const ExtractJwt = require('passport-jwt').ExtractJwt
@@ -94,6 +94,7 @@ const error_codes = require(path.join(__dirname, 'routes/api/error_codes'))
 const user_defined_notifications = require(path.join(__dirname, 'routes/api/user_defined_notifications'))
 const access_points_automations = require(path.join(__dirname, 'routes/api/access_points_automations'))
 const captcha = require(path.join(__dirname, 'routes/api/captcha'))
+const onvif = require(path.join(__dirname, 'routes/api/onvif'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -126,7 +127,6 @@ SwaggerGenerator.basePath = opt.options['swagger-path']
 
 // Configure passport
 // JWT
-const passport = new Passport()
 passport.use(new JwtStrategy({
   jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
   secretOrKey: 'chaosphere'
@@ -158,8 +158,8 @@ passport.deserializeUser((login, done) => {
 })
 
 // Digest for onvif
-const onvifPassport = new Passport()
-onvifPassport.use(new DigestStrategy({ qop: 'auth', realm: 'Users' }, (username, done) => {
+const onvifPassport = new passport.Passport()
+onvifPassport.use(new DigestStrategy({ qop: 'auth', realm: 'strazh.rubezh' }, (username, done) => {
   onvifHandler.getUser()
     .then(user => {
       if (user.login !== username) { return done(null, false) }
@@ -240,6 +240,7 @@ async function startServer() {
     app.use('/api/v1/licence', (_req, res) => res.status(200).json({ licence: config.basic_licence ? 'BASIC' : 'ENTERPRISE' }))
     app.use('/api/v1/tt_export', AuthCheck.manager_check, tt_export)
     app.use('/api/v1/access_points_automations', AuthCheck.admin_check, access_points_automations)
+    app.use('/api/v1/onvif', AuthCheck.admin_check, onvif)
 
     // SSE
     app.use('/sse', AuthCheck.user_check, (req, res) => sseEmitter.onConnection(req, res))

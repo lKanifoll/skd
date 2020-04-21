@@ -147,7 +147,7 @@ export default class StaffExport {
           let value = employee.getProperty(header[i])
           if (value === undefined) { value = '' }
           else {
-            value = value.replace('"', '""')
+            value = value.toString().replace('"', '""')
             if (value.indexOf(';') !== -1) { value = '"' + value + '"' }
           }
           ret += `${this.delimeter_}${value}`

@@ -23,9 +23,9 @@ db.on('error', err => log.critical(`Redis error: ${err}`))
 
 class OnvifHandler {
 
-  static saveConfig() {
+  static saveConfig(config) {
     return new Promise((resolve, reject) => {
-      const cfg = { DISCOVERY_MODE: ONVIF.DISCOVERY_MODE }
+      const cfg = config || { DISCOVERY_MODE: ONVIF.DISCOVERY_MODE }
       db.set('onvif-config', JSON.stringify(cfg), err => {
         if (err) {
           log.error(`Error saving onvif config to db: ${err}`)
@@ -34,6 +34,17 @@ class OnvifHandler {
         }
 
         resolve()
+      })
+    })
+  }
+
+  static readConfig() {
+    return new Promise((resolve, reject) => {
+      db.get('onvif-config', (err, res) => {
+        if (err) { return reject(new Error(`Error reading ONVIF config from db: ${err}`)) }
+        else {
+          resolve(res ? JSON.parse(res) : { DISCOVERY_MODE: 'Discoverable' })
+        }
       })
     })
   }
@@ -123,10 +134,8 @@ class OnvifHandler {
 
   handleDiscoveryMessage(msg, rinfo) {
     if (ONVIF.DISCOVERY_MODE === 'NonDiscoverable') { return }
-    // log.debug(`WSDL discovery message from ${rinfo.address}`)
 
     const xml = msg.toString()
-    // log.verbose(`Message: ${xml}`)
     if (parser.validate(xml) !== true) {
       log.warn(`Bad WSDL discovery message: ${xml}, skipping...`)
       return
@@ -138,7 +147,6 @@ class OnvifHandler {
       attrNodeName: 'attributes',
       attributeNamePrefix: ''
     })
-    // log.verbose(`Got data: ${JSON.stringify(data, null, 2)}`)
 
     try {
       const header = data.Envelope.Header
@@ -174,8 +182,6 @@ class OnvifHandler {
           if (!ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).find(onvif => onvif.indexOf(scope) === 0)) { return }
         }
       }
-
-      // log.verbose(`Got data: ${JSON.stringify(data, null, 2)}`)
 
       this.sendProbeMatch(replyTo, header.MessageID, rinfo.address, rinfo.port)
     } catch (err) {
