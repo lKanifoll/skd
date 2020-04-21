@@ -5,6 +5,7 @@
   "ca_password": "test",
   "server_key_path": "cert/server.key",
   "server_cert_path": "cert/server.crt",
+  "basic_licence": false,
 
   "port": 5000,
   "redis_main": {
@@ -37,6 +38,8 @@
   "default_device_uuid": "88cebcae-2645-45fc-9329-9addda563ad8",
   "model_name": "global",
   "sync_objects_in_one_send": 200,
+
+  "wsdl_endpoint_reference": "fefc2dde-7807-11ea-bc55-0242ac130003",
 
   "log_level": "ALL",
   "_supported_log_levels": ["ALL", "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "CRITICAL", "NONE"],

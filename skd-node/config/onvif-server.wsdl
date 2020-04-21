@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions name="STRAZH"
+  targetNamespace="http://strazh.rubezh.ru/wsdl"
+  xmlns:tns="http://strazh.rubezh.ru/wsdl"
+  xmlns:xs="http://www.w3.org/2001/XMLSchema"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:d="http://schemas.xmlsoap.org/ws/2005/04/discovery"
+  xmlns:tds="http://www.onvif.org/ver10/device/wsdl"
+  xmlns:tt="http://www.onvif.org/ver10/schema"
+  xmlns:ter="http://www.onvif.org/ver10/error"
+  xmlns:tev="http://www.onvif.org/ver10/events/wsdl">
+
+  <import namespace="http://www.onvif.org/ver10/schema"/>
+  <import namespace="http://www.onvif.org/ver10/device/wsdl"/>
+  <import namespace="http://www.onvif.org/ver10/events/wsdl"/>
+
+  <!-- DEVICE -->
+  <message name="GetWsdlUrl">
+    <part name="parameters" element="tds:GetWsdlUrl"/>
+  </message>
+  <message name="GetWsdlUrlResponse">
+    <part name="parameters" element="tds:GetWsdlUrlResponse"/>
+  </message>
+
+  <message name="GetScopes">
+    <part name="parameters" element="tds:GetScopes"/>
+  </message>
+  <message name="GetScopesResponse">
+    <part name="parameters" element="tds:GetScopesResponse"/>
+  </message>
+
+  <message name="SetScopes">
+    <part name="parameters" element="tds:SetScopes"/>
+  </message>
+  <message name="SetScopesResponse">
+    <part name="parameters" element="tds:SetScopesResponse"/>
+  </message>
+
+  <message name="AddScopes">
+    <part name="parameters" element="tds:AddScopes"/>
+  </message>
+  <message name="AddScopesResponse">
+    <part name="parameters" element="tds:AddScopesResponse"/>
+  </message>
+
+  <message name="RemoveScopes">
+    <part name="parameters" element="tds:RemoveScopes"/>
+  </message>
+  <message name="RemoveScopesResponse">
+    <part name="parameters" element="tds:RemoveScopesResponse"/>
+  </message>
+
+  <message name="GetCapabilities">
+    <part name="parameters" element="tds:Capabilities"/>
+  </message>
+  <message name="GetCapabilitiesResponse">
+    <part name="parameters" element="tds:GetCapabilitiesResponse"/>
+  </message>
+
+  <message name="GetSystemDateAndTime">
+    <part name="parameters" element="tds:GetSystemDateAndTime"/>
+  </message>
+  <message name="GetSystemDateAndTimeResponse">
+    <part name="parameters" element="tds:GetSystemDateAndTimeResponse"/>
+  </message>
+
+  <message name="GetDeviceInformation">
+    <part name="parameters" element="tds:GetDeviceInformation"/>
+  </message>
+  <message name="GetDeviceInformationResponse">
+    <part name="parameters" element="tds:GetDeviceInformationResponse"/>
+  </message>
+
+  <message name="SystemReboot">
+    <part name="parameters" element="tds:SystemReboot"/>
+  </message>
+  <message name="SystemRebootResponse">
+    <part name="parameters" element="tds:SystemRebootResponse"/>
+  </message>
+
+  <message name="GetDiscoveryMode">
+    <part name="parameters" element="tds:GetDiscoveryMode"/>
+  </message>
+  <message name="GetDiscoveryModeResponse">
+    <part name="parameters" element="tds:GetDiscoveryModeResponse"/>
+  </message>
+
+  <message name="SetDiscoveryMode">
+    <part name="parameters" element="tds:SetDiscoveryMode"/>
+  </message>
+  <message name="SetDiscoveryModeResponse">
+    <part name="parameters" element="tds:SetDiscoveryModeResponse"/>
+  </message>
+
+  <portType name="Device">
+    <operation name="GetWsdlUrl">
+      <input message="tds:GetWsdlUrl"/>
+      <output message="tds:GetWsdlUrlResponse"/>
+    </operation>
+    <operation name="GetScopes">
+      <input message="tds:GetScopes"/>
+      <output message="tds:GetScopesResponse"/>
+    </operation>
+    <operation name="SetScopes">
+      <input message="tds:SetScopes"/>
+      <output message="tds:SetScopesResponse"/>
+    </operation>
+    <operation name="AddScopes">
+      <input message="tds:AddScopes"/>
+      <output message="tds:AddScopesResponse"/>
+    </operation>
+    <operation name="RemoveScopes">
+      <input message="tds:RemoveScopes"/>
+      <output message="tds:RemoveScopesResponse"/>
+    </operation>
+    <operation name="GetCapabilities">
+      <input message="tds:GetCapabilities"/>
+      <output message="tds:GetCapabilitiesResponse"/>
+    </operation>
+    <operation name="GetSystemDateAndTime">
+      <input message="tds:GetSystemDateAndTime"/>
+      <output message="tds:GetSystemDateAndTimeResponse"/>
+    </operation>
+    <operation name="GetDeviceInformation">
+      <input message="GetDeviceInformation"/>
+      <output message="GetDeviceInformationResponse"/>
+    </operation>
+    <operation name="SystemReboot">
+      <input message="tds:SystemReboot"/>
+      <output message="tds:SystemRebootResponse"/>
+    </operation>
+    <operation name="GetDiscoveryMode">
+      <input message="GetDiscoveryMode"/>
+      <output message="GetDiscoveryModeResponse"/>
+    </operation>
+    <operation name="SetDiscoveryMode">
+      <input message="SetDiscoveryMode"/>
+      <output message="SetDiscoveryModeResponse"/>
+    </operation>
+  </portType>
+
+  <binding name="DeviceBinding" type="tns:Device">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="GetWsdlUrl">
+      <soap:operation soapAction="http://www.onvif.org/ver10/device/wsdl/GetWsdlUrl"/>
+      <input message="tds:GetWsdlUrl"><soap:body part="parameters" use="literal"/></input>
+      <output message="tds:GetWsdlUrlResponse"><soap:body part="parameters" use="literal"/></output>
+    </operation>
+    <operation name="GetScopes" soapAction="http://www.onvif.org/ver10/device/wsdl/GetScopes">
+      <input><soap:body message="tds:GetScopes" part="parameters" use="literal"/></input>
+      <output><soap:body message="tds:GetScopesResponse" part="parameters" use="literal"/></output>
+    </operation>
+    <operation name="SetScopes" soapAction="http://www.onvif.org/ver10/device/wsdl/SetScopes">
+      <input><soap:body message="tds:SetScopes" part="parameters" use="literal"/></input>
+      <output><soap:body message="tds:SetScopesResponse" part="parameters" use="literal"/></output>
+    </operation>
+    <operation name="AddScopes" soapAction="http://www.onvif.org/ver10/device/wsdl/AddScopes">
+      <input><soap:body message="tds:AddScopes" part="parameters" use="literal"/></input>
+      <output><soap:body message="tds:AddScopesResponse" part="parameters" use="literal"/></output>
+    </operation>
+    <operation name="RemoveScopes" soapAction="http://www.onvif.org/ver10/device/wsdl/RemoveScopes">
+      <input><soap:body message="tds:RemoveScopes" part="parameters" use="literal"/></input>
+      <output><soap:body message="tds:RemoveScopesResponse" part="parameters" use="literal"/></output>
+    </operation>
+    <operation name="GetCapabilities" soapAction="http://www.onvif.org/ver10/device/wsdl/GetCapabilities">
+      <input><soap:body message="tds:GetCapabilities" part="parameters" use="literal"/></input>
+      <output><soap:body message="tds:GetCapabilitiesResponse" part="parameters" use="literal"/></output>
+    </operation>
+    <operation name="GetSystemDateAndTime" soapAction="http://www.onvif.org/ver10/device/wsdl/GetSystemDateAndTime">
+      <input><soap:body message="tds:GetSystemDateAndTime" part="parameters" use="literal"/></input>
+      <output><soap:body message="tds:GetSystemDateAndTimeResponse" part="parameters" use="literal"/></output>
+    </operation>
+    <operation name="GetDeviceInformation" soapAction="http://www.onvif.org/ver10/device/wsdl/GetDeviceInformation">
+      <input><soap:body message="tds:GetDeviceInformation" part="parameters" use="literal"/></input>
+      <output><soap:body message="tds:GetDeviceInformationResponse" part="parameters" use="literal"/></output>
+    </operation>
+    <operation name="SystemReboot" soapAction="http://www.onvif.org/ver10/device/wsdl/SystemReboot">
+      <input><soap:body message="tds:SystemReboot" part="parameters" user="literal"/></input>
+      <output><soap:body message="tds:SystemRebootResponse" part="parameters" user="literal"/></output>
+    </operation>
+    <operation name="GetDiscoveryMode" soapAction="http://www.onvif.org/ver10/device/wsdl/GetDiscoveryMode">
+      <input><soap:body message="tds:GetDiscoveryMode" part="parameters" user="literal"/></input>
+      <output><soap:body message="tds:GetDiscoveryModeResponse" part="parameters" user="literal"/></output>
+    </operation>
+    <operation name="SetDiscoveryMode" soapAction="http://www.onvif.org/ver10/device/wsdl/SetDiscoveryMode">
+      <input><soap:body message="tds:SetDiscoveryMode" part="parameters" user="literal"/></input>
+      <output><soap:body message="tds:SetDiscoveryModeResponse" part="parameters" user="literal"/></output>
+    </operation>
+  </binding>
+
+  <message name="CreatePullPointSubscription">
+    <part name="parameters" element="tev:GetProfiles"/>
+  </message>
+  <message name="CreatePullPointSubscriptionResponse">
+    <part name="parameters" element="tev:CreatePullPointSubscriptionResponse"/>
+  </message>
+
+  <portType name="Events">
+    <operation name="CreatePullPointSubscription">
+      <input message="tev:CreatePullPointSubscription"/>
+      <output message="tev:CreatePullPointSubscriptionResponse"/>
+    </operation>
+  </portType>
+
+  <binding name="EventsBinding" type="Events">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="CreatePullPointSubscription" soapAction="http://www.onvif.org/ver10/events/wsdl/CreatePullPointSubscription">
+      <input><soap:body message="tev:CreatePullPointSubscription" part="parameters" user="literal"/></input>
+      <output><soap:body message="tev:GetProfilesResponse" part="parameters" user="literal"/></output>
+    </operation>
+  </binding>
+
+  <service name="DeviceService">
+    <documentation>STRAZH RUBEZH Onvif device service</documentation>
+    <port name="Device" binding="tns:DeviceBinding">
+      <soap:address location="http://strazh.rubezh.ru/onvif/device_service"/>
+    </port>
+    <port name="Events" binding="tns:EventsBinding">
+      <soap:address location="http://strazh.rubezh.ru/onvif/device_service/events"/>
+    </port>
+  </service>
+
+</definitions>

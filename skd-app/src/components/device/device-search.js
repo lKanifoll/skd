@@ -6,8 +6,8 @@ import genUuid from 'uuid/v1'
 import Util from '../../util'
 import AuthService from '../../services/auth'
 
-const addrs = []
-for (let i = 1; i < 127; ++i) { addrs.push(i) }
+const ADDRS = []
+for (let i = 0; i < 126; ++i) { ADDRS.push(i) }
 
 const bauds = [9600, 19200, 38400, 57600, 115200]
 
@@ -115,8 +115,8 @@ export default class DeviceSearch {
 
     // Setup interfaces
     if (this.useIf1_) {
-      this.if1_.start_addr = this.if1_.start_addr || 1
-      this.if1_.stop_addr = this.if1_.stop_addr || 126
+      this.if1_.start_addr = this.if1_.start_addr || 0
+      this.if1_.stop_addr = this.if1_.stop_addr || 125
       if (this.if1_.start_addr > this.if1_.stop_addr) {
         const tmp = this.if1_.start_addr
         this.if1_.start_addr = this.if1_.stop_addr
@@ -137,8 +137,8 @@ export default class DeviceSearch {
       }
     }
     if (this.useIf2_) {
-      this.if2_.start_addr = this.if2_.start_addr || 1
-      this.if2_.stop_addr = this.if2_.stop_addr || 126
+      this.if2_.start_addr = this.if2_.start_addr || 0
+      this.if2_.stop_addr = this.if2_.stop_addr || 125
       if (this.if2_.start_addr > this.if2_.stop_addr) {
         const tmp = this.if2_.start_addr
         this.if2_.start_addr = this.if2_.stop_addr
@@ -289,7 +289,7 @@ export default class DeviceSearch {
       value: iface[prop] || ''
     }, [
       m('option', { value: '', selected: iface[prop] === null }, label),
-      addrs.map(addr => m('option', { key: 'option_' + addr, value: addr, selected: parseInt(addr, 10) === iface[prop] }, addr))
+      ADDRS.map(addr => m('option', { key: 'option_' + addr, value: addr, selected: parseInt(addr, 10) === iface[prop] }, addr))
     ])
   }
 

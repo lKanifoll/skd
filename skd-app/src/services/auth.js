@@ -11,11 +11,11 @@ import { Duration } from 'luxon'
 
 let authData = {}
 
-function requestToken(url, login, password) {
+function requestToken(url, login, password, captcha, token) {
   return m.request({
     method: 'POST',
     url,
-    data: login ? { login, password } : undefined,
+    data: login ? { login, password, captcha_solve: captcha, captcha_token: token } : undefined,
     headers: !login ? { 'Authorization': `Bearer ${AuthService.token}` } : undefined,
     extract: xhr => {
       const res = JSON.parse(xhr.responseText)
@@ -127,7 +127,7 @@ class AuthService {
    * @param  {string} password - auth user password
    * @return {Promise<AuthService.AuthInfo>}          authorization info
    */
-  static authenticate(login, password) {
+  static authenticate(login, password, captcha, token) {
     return new Promise((resolve, reject) => {
       this.readLocalToken()
 
@@ -135,7 +135,7 @@ class AuthService {
         return resolve(authData)
       }
 
-      requestToken('/api/v1/login', login, password)
+      requestToken('/api/v1/login', login, password, captcha, token)
         .then(data => resolve(data)).catch(err => reject(err))
     })
   }
@@ -152,6 +152,18 @@ class AuthService {
   static logout() {
     authData = {}
     localStorage.removeItem('token')
+  }
+
+  /**
+   * Load captcha from server
+   * @return {Promise<object>} promise with captcha data
+   */
+  static loadCaptcha() {
+    return new Promise((resolve, reject) => {
+      m.request('/api/captcha')
+        .then(data => resolve(data))
+        .catch(err => reject(err))
+    })
   }
 }
 

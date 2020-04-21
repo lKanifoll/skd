@@ -14,6 +14,7 @@ const http = require('http')
 const getopt = require('node-getopt')
 const passport = require('passport')
 const JwtStrategy = require('passport-jwt').Strategy
+const DigestStrategy = require('passport-http').DigestStrategy
 const ExtractJwt = require('passport-jwt').ExtractJwt
 const { DateTime } = require('luxon')
 
@@ -92,6 +93,8 @@ const tt_export = require(path.join(__dirname, 'routes/api/tt_export'))
 const error_codes = require(path.join(__dirname, 'routes/api/error_codes'))
 const user_defined_notifications = require(path.join(__dirname, 'routes/api/user_defined_notifications'))
 const access_points_automations = require(path.join(__dirname, 'routes/api/access_points_automations'))
+const captcha = require(path.join(__dirname, 'routes/api/captcha'))
+const onvif = require(path.join(__dirname, 'routes/api/onvif'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -106,6 +109,8 @@ const AuthCheck = require(path.join(__dirname, './util/auth-check'))
 const sseEmitter = require(path.join(__dirname, './util/sse-emitter'))
 const Notifier = require(path.join(__dirname, './util/notifier'))
 const CertBuilder = require(path.join(__dirname, './util/cert-builder'))
+const CaptchaChecker = require(path.join(__dirname, './util/captcha-checker'))
+const onvifHandler = require(path.join(__dirname, './util/onvif/onvif-handler'))
 
 const opt = getopt.create([
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -121,6 +126,7 @@ log.info(`Getting swagger definition from ${opt.options['swagger-path']}`)
 SwaggerGenerator.basePath = opt.options['swagger-path']
 
 // Configure passport
+// JWT
 passport.use(new JwtStrategy({
   jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
   secretOrKey: 'chaosphere'
@@ -141,7 +147,6 @@ passport.use(new JwtStrategy({
       return done(new RequestError(401, message), false)
     })
     .catch(err => {
-      // Notifier.notify(Notifier.ALERT, `Пользователю ${jwtPayload.login} отказано в доступе`, 'REST API сервер')
       const message = `Error getting authorization user ${jwtPayload.login} from db: ${err.message}`
       log.error(message)
       return done(new Error(message), false)
@@ -151,6 +156,21 @@ passport.serializeUser((user, done) => done(null, user.login))
 passport.deserializeUser((login, done) => {
   AuthUserModel.findById(login).then(user => done(null, user)).catch(err => done(err, false))
 })
+
+// Digest for onvif
+const onvifPassport = new passport.Passport()
+onvifPassport.use(new DigestStrategy({ qop: 'auth', realm: 'strazh.rubezh' }, (username, done) => {
+  onvifHandler.getUser()
+    .then(user => {
+      if (user.login !== username) { return done(null, false) }
+      if (user) { done(null, user, user.password) }
+    })
+    .catch(err => {
+      const message = `Error getting ONVIF user ${username}: ${err.message}`
+      log.error(message)
+      return done(new Error(message), false)
+    })
+}))
 
 async function startServer() {
   if (opt.options.configure) {
@@ -162,6 +182,8 @@ async function startServer() {
   // Schedule events cleanup
   const eventCleaner = require(path.join(__dirname, 'util/event-cleaner'))
   eventCleaner.armCleanupTimer()
+
+  if (config.basic_licence) { app.use('/api/captcha', captcha) }
 
   app.use('/api/v1/firmware_update', AuthCheck.admin_check, firmware_update)
   app.use('/api/v1/osdp_update', AuthCheck.admin_check, osdp_update)
@@ -184,9 +206,10 @@ async function startServer() {
 
     // Passport authentication
     app.use(passport.initialize())
+    app.use(onvifPassport.initialize())
 
     // Routings
-    app.use('/api/v1/login', login)
+    app.use('/api/v1/login', CaptchaChecker.check_middleware, login)
     app.use('/api/v1/extend_session', AuthCheck.manager_check, extend_session)
     app.use('/api/v1/cards', AuthCheck.manager_check, cards)
     app.use('/api/v1/staff', AuthCheck.manager_check, staff)
@@ -214,16 +237,22 @@ async function startServer() {
     app.use('/api/v1/vpn', AuthCheck.admin_check, vpn)
     app.use('/api/v1/osdp', AuthCheck.admin_check, osdp)
     app.use('/api/v1/serial', serial)
+    app.use('/api/v1/licence', (_req, res) => res.status(200).json({ licence: config.basic_licence ? 'BASIC' : 'ENTERPRISE' }))
     app.use('/api/v1/tt_export', AuthCheck.manager_check, tt_export)
     app.use('/api/v1/access_points_automations', AuthCheck.admin_check, access_points_automations)
+    app.use('/api/v1/onvif', AuthCheck.admin_check, onvif)
 
     // SSE
     app.use('/sse', AuthCheck.user_check, (req, res) => sseEmitter.onConnection(req, res))
 
+    // Authenticate ONVIF path
+    app.all('/onvif/device_service/event', onvifPassport.authenticate('digest', { session: false }))
+    app.all('/onvif/device_service/pull_point_subscription', onvifPassport.authenticate('digest', { session: false }))
+
     log.info(`Successfully initialized API routes`)
 
     // Error handling
-    app.use((err, _req, res, next) => {
+    app.use((err, _req, res, _next) => {
       err.status = err.status || 500
       log.error(`Error with status ${err.status}: ${err.message}`)
       res.status(err.status).json({ success: false, message: err.message })
@@ -261,6 +290,9 @@ async function startServer() {
       log.info(`Started server on port ${config.port}`)
       app.emit('SkdStarted', srv)
 
+      // Onvif server
+      onvifHandler.start(app)
+
       // Notify about server start
       Notifier.notify(Notifier.INFO, 'REST API сервер запущен', Notifier.SRC_SERVICE, 'REST API сервер')
 
@@ -295,6 +327,7 @@ async function startServer() {
 
       eventCleaner.disarmCleanupTimer()
       replicator.cleanup()
+      onvifHandler.stop()
       process.emit('SkdClose')
       srv.close()
       if (redirHttp) {
