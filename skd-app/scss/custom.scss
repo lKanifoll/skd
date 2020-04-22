@@ -203,14 +203,15 @@
     display: flex;
     flex-wrap: wrap;
     width: 100%;
-    padding: 0 1px;
+    padding-bottom: 1px;
   }
   .week-block {
     display: flex;
     width: 100%;
     padding-left: 1px;
     padding-right: 1px;
-    margin: 0 -1px -1px;
+    margin-right: -1px;
+    margin-bottom: -1px;
     .day-info {
       flex-grow: 1;
       width:14.2857%;
@@ -270,16 +271,17 @@
       }
 
       .result-time {
+        display: inline-block;
         line-height: 14px;
       }
       
       .hh {
-        padding: 0 1px;
+        padding: 0 2px 0 1px;
         font-size: 13px;
-        vertical-align: text-bottom;
       }
       .mm {
         font-size: 10px;
+        vertical-align: top;
       }
     }
   }
@@ -302,7 +304,7 @@
 @media (min-width: 1360px) {
   .tt-report-table {
     .week-block {
-      width: calc(50% + 2px);
+      width: calc(50% + 1px);
       .day-info {
         .day-info-bottom {  
           span {

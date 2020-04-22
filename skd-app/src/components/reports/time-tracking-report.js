@@ -25,7 +25,15 @@ export default class TtReport {
                     ])
                 ]), //.row time
                 m('.form-group.row', [
-                    m('.col-md', [
+                    m('.col-md mb-3', [
+                        m('label', 'Enter point'),
+                        m('.input-group', [
+                            m('.input-group-prepend', m('button.btn.btn-outline-success', m('span.fas.fa-plus'))),
+                            m('select.custom-select')
+                        ])
+                    ]),
+                    m('.col-md mb-3', [
+                        m('label', 'Exit point'),
                         m('.input-group', [
                             m('.input-group-prepend', m('button.btn.btn-outline-success', m('span.fas.fa-plus'))),
                             m('select.custom-select')
@@ -36,6 +44,10 @@ export default class TtReport {
                     m('.col-md', [
                         m('.input-group', [
                             m('.input-group-prepend', m('button.btn.btn-outline-success', m('span.fas.fa-plus'))),
+                            m('select.custom-select', [
+                                m('option', 'Отдел'),
+                                m('option', 'Сотрудник')
+                            ]),
                             m('select.custom-select')
                         ])
                     ])
@@ -100,16 +112,16 @@ export default class TtReport {
         return block
     }
 
-    weekBlock(date, weekday) {
+    weekBlock(startDay, weekday) {
         let arrWeekDays = []
         let day = {}
         let d
-        let curDay = date
-        let curMounth = new Date(curDay).getMonth()
+        let curDay = startDay
+        let curMounth = curDay !== null ? new Date(curDay).getMonth() : null
 
         for (let i = 0; i <= 6; i++) {
             d = this.defDayWeek(curDay)
-            if (d === i && curMounth == new Date(curDay).getMonth()) {
+            if (curDay !==null && d === i && curMounth == new Date(curDay).getMonth()) {
                 day = {
                     month : new Date(curDay).getMonth(),
                     dayNum : new Date(curDay).getDate(),
@@ -119,7 +131,7 @@ export default class TtReport {
             } else {
                 d = i
                 day = {
-                    month : new Date(curDay).getMonth()
+                    // month : new Date(curDay).getMonth()
                 }
             }
             if (weekday) {
@@ -159,8 +171,15 @@ export default class TtReport {
             arrWeeks.push(resultWeek.element)
             mainDate = resultWeek.lastDay
             // curDay -= 86400000
-
+            
             warningStop += 1
+        }
+        
+        if (arrWeeks.length < 6) {
+            for (let i=0; i<(6 - arrWeeks.length); i++) {
+                resultWeek = this.weekBlock(null, false, lastDay.getDate())
+                arrWeeks.push(resultWeek.element)
+            }
         }
         
         return arrWeeks
