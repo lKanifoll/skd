@@ -141,6 +141,7 @@ class OnvifHandler {
       return
     }
 
+
     const data = parser.parse(xml, {
       ignoreNameSpace: true,
       ignoreAttributes: false,
@@ -151,9 +152,13 @@ class OnvifHandler {
     try {
       const header = data.Envelope.Header
       // Skip other than probe
-      if (header.Action !== ONVIF.WSDL_DISCOVERY_PROBE_URL) { return }
+      if (typeof header.Action !== 'object' && header.Action !== ONVIF.WSDL_DISCOVERY_PROBE_URL) { return }
+      if (typeof header.Action === 'object' && header.Action['#text'] !== ONVIF.WSDL_DISCOVERY_PROBE_URL) { return }
+
+
       // Skip proxy request
-      if (header.To !== 'urn:' + ONVIF.WSDL_DISCOVERY_PROBE_TO_URN) { return }
+      if (typeof header.To !== 'object' && header.To !== 'urn:' + ONVIF.WSDL_DISCOVERY_PROBE_TO_URN) { return }
+      if (typeof header.To === 'object' && header.To['#text'] !== 'urn:' + ONVIF.WSDL_DISCOVERY_PROBE_TO_URN) { return }
 
       const probe = data.Envelope.Body.Probe
       const replyTo = header.ReplyTo ? header.ReplyTo.Address : ''

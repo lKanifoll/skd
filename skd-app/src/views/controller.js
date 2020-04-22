@@ -14,6 +14,7 @@ import ControllerOsdp from '../components/controller/controller-osdp'
 import ControllerOsdpStats from '../components/controller/controller-osdp-stats'
 import ControllerReboot from '../components/controller/controller-reboot'
 import ControllerOnvif from '../components/controller/controller-onvif'
+import ControllerLicence from '../components/controller/controller-licence'
 
 const menus = [
   { path: 'info', name: 'О системе' },
@@ -26,7 +27,8 @@ const menus = [
   { path: 'onvif', name: 'ONVIF' },
   { path: 'certificate', name: 'SSL сертификаты' },
   { path: 'log', name: 'Системный журнал' },
-  { path: 'reboot', name: 'Перезагрузка'}
+  { path: 'reboot', name: 'Перезагрузка'},
+  { path: 'licence', name: 'Лицензия' }
 ]
 
 export default class ControllerConfigView {
@@ -73,6 +75,10 @@ export default class ControllerConfigView {
       case 'onvif':
         submenu = m('.container', m(ControllerOnvif))
         path = 'onvif'
+        break
+      case 'licence':
+        submenu = m('.container', m(ControllerLicence))
+        path = 'licence'
         break
       default: submenu = m(ControllerInfo); path = 'info'
     }

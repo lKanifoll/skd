@@ -1,0 +1,39 @@
+get:
+  tags:
+    - licence
+  description: Get current licence type
+  responses:
+    200:
+      description: Returns current licence type
+      schema:
+        type: object
+        required:
+          - licence
+        properties:
+          licence:
+            type: string
+            enum: [BASIC, ENTERPRISE]
+post:
+  targs:
+    - licence
+  description: Upgrade licence
+  consumes:
+    - multipart/form-data
+  parameters:
+    - in: formData
+      required: true
+      name: licence
+      type: file
+  responses:
+    200:
+      description: Licence successfully upgraded
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Bad licence file
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
