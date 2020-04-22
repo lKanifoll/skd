@@ -7,10 +7,12 @@
 const mqtt = require('mqtt')
 const config = require('config')
 const intel = require('intel')
+const fs = require('fs')
 
 const log = intel.getLogger('REST.CONFIGURATOR')
 const setTopic = '/' + config.serial + config.config_set_topic
 const replyTopic = '/' + config.serial + config.config_reply_topic
+const licenceTopic = '/' + config.serial + config.licence_topic
 
 // Configure MQTT
 const client = mqtt.connect(config.mqtt_server)
@@ -25,9 +27,39 @@ client.on('error', err => {
   log.error(`MQTT error: ${err}`)
 })
 
+// Licence
+let basicLicence = true
+const readLicence = () => {
+  return new Promise(resolve => {
+    if (!config.licence_file_path) {
+      basicLicence = true
+      client.publish(licenceTopic, '{}', { qos: 2 })
+      return resolve()
+    }
+
+    fs.readFile(config.licence_file_path, (err, data) => {
+      if (err) { log.error(`Error reading licence file from ${config.licence_file_path}: ${err.message}`) }
+      else {
+        try {
+          const text = data.toString()
+          const licence = JSON.parse(text)
+          client.publish(licenceTopic, JSON.stringify({ type: 'CHECK LICENCE', licence }), { qos: 2 })
+          basicLicence = licence.licence !== 'enterprise' && licence.serial === config.serial
+        } catch (err) {
+          log.error(`Error parsing licence file: ${err.message}`)
+        }
+      }
+
+      return resolve()
+    })
+  })
+}
+const licenceTimer = setInterval(readLicence, 180000)
+
 // Sanely close MQTT connection
 process.on('SkdClose', () => {
   client.end()
+  clearInterval(licenceTimer)
 })
 
 /**
@@ -38,6 +70,8 @@ class Configurator {
   constructor() {
     this.handlers_ = {}
   }
+
+  get is_basic_licence() { return basicLicence }
 
   sendRequest(request) {
     client.publish(setTopic, JSON.stringify(request), { qos: 2 })
@@ -56,6 +90,14 @@ class Configurator {
     if (handler) {
       handler(reply)
     }
+  }
+
+  readLicenceFile() {
+    return readLicence()
+  }
+
+  upgradeLicence(req_id, licence) {
+    client.publish(licenceTopic, JSON.stringify({ type: 'UPGRADE LICENCE', licence, req_id }))
   }
 }
 
@@ -77,6 +119,17 @@ client.on('message', (topic, message) => {
       }
     } catch (err) {
       log.error(`Error parsing config reply message ${message}: ${err.message}`)
+    }
+  } else if (topic === licenceTopic) {
+    try {
+      const data = JSON.parse(message)
+      if (data.type === 'LICENCE UPGRADED') {
+        readLicence().then(() => configurator.handleReply(data))        
+      } else if (data.type === 'LICENCE UPGRADE FAILED') {
+        configurator.handleReply(data)
+      }
+    } catch (err) {
+      log.error(`Error handling licence message ${message}: ${err.message}`)
     }
   }
 })

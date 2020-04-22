@@ -95,6 +95,7 @@ const user_defined_notifications = require(path.join(__dirname, 'routes/api/user
 const access_points_automations = require(path.join(__dirname, 'routes/api/access_points_automations'))
 const captcha = require(path.join(__dirname, 'routes/api/captcha'))
 const onvif = require(path.join(__dirname, 'routes/api/onvif'))
+const licence = require(path.join(__dirname, 'routes/api/licence'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -111,6 +112,7 @@ const Notifier = require(path.join(__dirname, './util/notifier'))
 const CertBuilder = require(path.join(__dirname, './util/cert-builder'))
 const CaptchaChecker = require(path.join(__dirname, './util/captcha-checker'))
 const onvifHandler = require(path.join(__dirname, './util/onvif/onvif-handler'))
+const configurator = require(path.join(__dirname, './util/configurator'))
 
 const opt = getopt.create([
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -183,10 +185,17 @@ async function startServer() {
   const eventCleaner = require(path.join(__dirname, 'util/event-cleaner'))
   eventCleaner.armCleanupTimer()
 
-  if (config.basic_licence) { app.use('/api/captcha', captcha) }
+  await configurator.readLicenceFile()
+  if (configurator.is_basic_licence) {
+    app.use('/api/captcha', captcha)
+    log.info(`Current licence is BASIC`)
+  } else {
+    log.info(`Current licence is ENTERPRISE`)
+  }
 
   app.use('/api/v1/firmware_update', AuthCheck.admin_check, firmware_update)
   app.use('/api/v1/osdp_update', AuthCheck.admin_check, osdp_update)
+  app.use('/api/v1/licence', AuthCheck.admin_check, licence)
 
   // Init swagger
   log.info(`Starting swagger middleware initialization`)
@@ -237,7 +246,7 @@ async function startServer() {
     app.use('/api/v1/vpn', AuthCheck.admin_check, vpn)
     app.use('/api/v1/osdp', AuthCheck.admin_check, osdp)
     app.use('/api/v1/serial', serial)
-    app.use('/api/v1/licence', (_req, res) => res.status(200).json({ licence: config.basic_licence ? 'BASIC' : 'ENTERPRISE' }))
+    app.get('/api/v1/licence', (_req, res) => res.status(200).json({ licence: configurator.is_basic_licence ? 'BASIC' : 'ENTERPRISE' }))
     app.use('/api/v1/tt_export', AuthCheck.manager_check, tt_export)
     app.use('/api/v1/access_points_automations', AuthCheck.admin_check, access_points_automations)
     app.use('/api/v1/onvif', AuthCheck.admin_check, onvif)
