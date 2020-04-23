@@ -24,8 +24,6 @@
 //------------------------------------------------------------------------------------------------
 std::string GetBCMSerialNumber()
 {
-  return "6b152f54";
-
   try
   {
     std::ifstream stream("/proc/cpuinfo");
