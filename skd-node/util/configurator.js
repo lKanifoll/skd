@@ -8,6 +8,8 @@ const mqtt = require('mqtt')
 const config = require('config')
 const intel = require('intel')
 const fs = require('fs')
+const path = require('path')
+const Notifier = require(path.join(__dirname, './notifier'))
 
 const log = intel.getLogger('REST.CONFIGURATOR')
 const setTopic = '/' + config.serial + config.config_set_topic
@@ -21,7 +23,10 @@ client.on('connect', () => {
   client.subscribe(replyTopic, err => {
     if (err) { log.error(`Error subscribing to topic "${replyTopic}": ${err}`) }
     else { log.info(`Successfully subscribed to config reply topic "${replyTopic}"`) }
-  })
+  }, { qos: 2 })
+  client.subscribe(licenceTopic, err => {
+    if (err) { log.error(`Error subscribing to licence topic "${licenceTopic}": ${err.message}`) }
+  }, { qos: 2 })
 })
 client.on('error', err => {
   log.error(`MQTT error: ${err}`)
@@ -99,6 +104,7 @@ class Configurator {
   }
 
   upgradeLicence(req_id, licence) {
+    Notifier.notify(Notifier.INFO, 'Начато обновления лицензии', Notifier.SRC_SERVICE, 'Сервис лицензии')
     client.publish(licenceTopic, JSON.stringify({ type: 'UPGRADE LICENCE', licence, req_id }))
   }
 }
@@ -126,8 +132,10 @@ client.on('message', (topic, message) => {
     try {
       const data = JSON.parse(message)
       if (data.type === 'LICENCE UPGRADED') {
+        Notifier.notify(Notifier.INFO, 'Лицензия успешно обновлена', Notifier.SRC_SERVICE, 'Сервис лицензии')
         readLicence().then(() => configurator.handleReply(data))
       } else if (data.type === 'LICENCE UPGRADE FAILED') {
+        Notifier.notify(Notifier.ALERT, 'Ошибка обновления лицензии', Notifier.SRC_SERVICE, 'Сервис лицензии')
         configurator.handleReply(data)
       }
     } catch (err) {
