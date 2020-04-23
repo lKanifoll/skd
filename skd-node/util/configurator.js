@@ -46,7 +46,7 @@ const readLicence = () => {
           const text = data.toString()
           const licence = JSON.parse(text)
           client.publish(licenceTopic, JSON.stringify({ type: 'CHECK LICENCE', licence }), { qos: 2 })
-          basicLicence = licence.license !== 'enterprise' && licence.serial === config.serial
+          basicLicence = licence.license !== 'enterprise' || licence.serial !== config.serial
         } catch (err) {
           log.error(`Error parsing licence file: ${err.message}`)
         }
