@@ -38,8 +38,10 @@ const readLicence = () => {
     }
 
     fs.readFile(config.licence_file_path, (err, data) => {
-      if (err) { log.error(`Error reading licence file from ${config.licence_file_path}: ${err.message}`) }
-      else {
+      if (err) {
+        log.debug(`Error reading licence file from ${config.licence_file_path}: ${err.message}`)
+        client.publish(licenceTopic, JSON.stringify({ type: 'CHECK LICENCE', licence: {} }), { qos: 2 })
+      } else {
         try {
           const text = data.toString()
           const licence = JSON.parse(text)
