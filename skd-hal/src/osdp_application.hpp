@@ -812,7 +812,7 @@ protected:
 
         if (type == "CHECK LICENCE")
         {
-          std::string newLicense = message["licence"].asString();
+          std::string newLicense = message["licence"].toStyledString();
           if (newLicense == License.LastChecked)
           {
             if (License.IsCorrupted)
@@ -834,7 +834,7 @@ protected:
             Json::Reader jsonReader;
             jsonReader.parse(newLicense, jsonValue);
 
-            if (newLicense == "{}" || CheckLicense(jsonValue["serial"].asString(), jsonValue["license"].asString(),
+            if (newLicense.substr(0, 2) == "{}" || CheckLicense(jsonValue["serial"].asString(), jsonValue["license"].asString(),
                                                    jsonValue["signature"].asString()))
             {
               License.IsCorrupted = false;
