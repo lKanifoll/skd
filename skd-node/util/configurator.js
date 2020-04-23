@@ -33,7 +33,7 @@ const readLicence = () => {
   return new Promise(resolve => {
     if (!config.licence_file_path) {
       basicLicence = true
-      client.publish(licenceTopic, '{}', { qos: 2 })
+      client.publish(licenceTopic, JSON.stringify({ type: 'CHECK LICENCE', licence: {} }), { qos: 2 })
       return resolve()
     }
 
@@ -44,7 +44,7 @@ const readLicence = () => {
           const text = data.toString()
           const licence = JSON.parse(text)
           client.publish(licenceTopic, JSON.stringify({ type: 'CHECK LICENCE', licence }), { qos: 2 })
-          basicLicence = licence.licence !== 'enterprise' && licence.serial === config.serial
+          basicLicence = licence.license !== 'enterprise' && licence.serial === config.serial
         } catch (err) {
           log.error(`Error parsing licence file: ${err.message}`)
         }
@@ -124,7 +124,7 @@ client.on('message', (topic, message) => {
     try {
       const data = JSON.parse(message)
       if (data.type === 'LICENCE UPGRADED') {
-        readLicence().then(() => configurator.handleReply(data))        
+        readLicence().then(() => configurator.handleReply(data))
       } else if (data.type === 'LICENCE UPGRADE FAILED') {
         configurator.handleReply(data)
       }
