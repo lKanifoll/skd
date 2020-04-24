@@ -10,6 +10,7 @@ const config = require('config')
 const intel = require('intel')
 const path = require('path')
 const Notifier = require(path.join(__dirname, './notifier'))
+const configurator = require(path.join(__dirname, './configurator'))
 
 const log = intel.getLogger('REST.PINGER')
 const client = mqtt.connect(config.mqtt_server)
@@ -63,7 +64,11 @@ class Pinger {
    * Send ping
    */
   sendPing() {
-    client.publish(config.replica_ping, JSON.stringify({ type: 'PING', controller: config.serial }), { qos: 2 })
+    client.publish(config.replica_ping, JSON.stringify({
+      type: 'PING',
+      controller: config.serial,
+      licence: configurator.is_basic_licence ? 'BASIC' : 'ENTERPRISE'
+    }), { qos: 2 })
   }
 
   /**

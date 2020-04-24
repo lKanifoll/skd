@@ -88,7 +88,7 @@ export default class ControllerLicence {
                   m('input.custom-file-input', {
                     id: 'licence',
                     type: 'file',
-                    disabled: this.loading_ || this.licence_ === 'ENTERPRISE',
+                    disabled: this.loading_,
                     onchange: event => {
                       this.file_ = event.target.files[0]
                     }
@@ -99,7 +99,7 @@ export default class ControllerLicence {
             ])
           ]),
 
-          m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || this.licence_ === 'ENTERPRISE' }, 'Загрузить файл лицензии')
+          m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ }, 'Загрузить файл лицензии')
         ]) // card-body
       ]) // card
     ])

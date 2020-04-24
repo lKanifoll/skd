@@ -105,6 +105,7 @@ export default class ControllerNetwork {
 
     if (this.validate()) {
       this.setSpinner()
+      if (!this.config_.gateway) { delete this.config_.gateway }
       m.request({
         method: 'POST',
         url: '/api/v1/network',
