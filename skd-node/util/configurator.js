@@ -38,14 +38,15 @@ let basicLicence = true
 const readLicence = () => {
   return new Promise(resolve => {
     if (!config.licence_file_path) {
-      basicLicence = true
       client.publish(licenceTopic, JSON.stringify({ type: 'CHECK LICENCE', licence: {} }), { qos: 2 })
+      basicLicence = true
       return resolve()
     }
 
     fs.readFile(config.licence_file_path, (err, data) => {
       if (err) {
         log.debug(`Error reading licence file from ${config.licence_file_path}: ${err.message}`)
+        basicLicence = true
         client.publish(licenceTopic, JSON.stringify({ type: 'CHECK LICENCE', licence: {} }), { qos: 2 })
       } else {
         try {
@@ -54,6 +55,7 @@ const readLicence = () => {
           client.publish(licenceTopic, JSON.stringify({ type: 'CHECK LICENCE', licence }), { qos: 2 })
           basicLicence = licence.license !== 'enterprise' || licence.serial !== config.serial
         } catch (err) {
+          basicLicence = true
           log.error(`Error parsing licence file: ${err.message}`)
         }
       }

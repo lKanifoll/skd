@@ -110,6 +110,10 @@ export default class ControllerInfo {
                 m('td', this.info_.version.main)
               ]),
               m('tr', [
+                m('th', 'Лицензия'),
+                m('td', this.info_.licence)
+              ]),
+              m('tr', [
                 m('th', 'Текущее время'),
                 m('td', this.info_.current_date_time_string)
               ]),
