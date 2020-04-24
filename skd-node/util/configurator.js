@@ -137,6 +137,10 @@ client.on('message', (topic, message) => {
       } else if (data.type === 'LICENCE UPGRADE FAILED') {
         Notifier.notify(Notifier.ALERT, 'Ошибка обновления лицензии', Notifier.SRC_SERVICE, 'Сервис лицензии')
         configurator.handleReply(data)
+      } else if (data.type === 'LICENCE CURRUPTED') {
+        log.error('Licence corrupted! Failing back to BASIC')
+        readLicence()
+        Notifier.notify(Notifier.ALERT, 'Файл лицензии повреждён', Notifier.SRC_SERVICE, 'Сервис лицензии')
       }
     } catch (err) {
       log.error(`Error handling licence message ${message}: ${err.message}`)

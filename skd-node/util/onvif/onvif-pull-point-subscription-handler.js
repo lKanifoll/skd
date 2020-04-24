@@ -78,7 +78,7 @@ class OnvifPullPointSubscriptionHandler {
 
     if (events.length) {
       ret.NotificationMessage = events.map(event => {
-        const isFault = event.code && event.code > 1000 && event.code < 2000
+        const isFault = event.error_code && event.error_code > 1000 && event.error_code < 2000
         return {
           attributes: { xmlns: ONVIF.WSBN_URL, 'xmlns:wsa': ONVIF.WSDL_ADDRESSING_URL, 'xmlns:tns1': ONVIF.WSDL_ONVIF_TOPICS },
           SubscriptionReference: {

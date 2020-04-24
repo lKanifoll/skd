@@ -50,7 +50,7 @@ class OnvifHandler {
   }
 
   static generateXAddr(subpath) {
-    return (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service' + (subpath ? ('/' + subpath) : '')
+    return 'http://' + OnvifHandler.getIp() + `:${config.onvif_port}/onvif/device_service` + (subpath ? ('/' + subpath) : '')
   }
 
   constructor() {

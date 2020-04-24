@@ -8,6 +8,8 @@
   "licence_file_path": "licence/licence.json",
 
   "port": 5000,
+  "onvif_port": 6666,
+  "onvif_auth": false,
   "redis_main": {
     "db": 0
   },
@@ -28,7 +30,7 @@
   },
 
   "upnp_udn_prefix": "7537abe7-e9e7-4170-",
-  "network_iface_name": "enp0s17",
+  "network_iface_name": "enp0s3",
   "max_db_size_mb": 250,
   "events_cleanup_count": 100,
   "events_cleanup_timeout_min": 10,
@@ -51,6 +53,7 @@
   "data_sync_cmd": "/replica/sync/commands",
   "data_sync_res": "/replica/sync/responses",
   "events_replica": "/replica/DISPATCHER/commands",
+  "licence_replica": "/replica/licence",
   "log_all_topic": "/log/all",
   "log_error_topic": "/log/error",
   "events_topic": "/events/audit",

@@ -71,7 +71,7 @@ class OnvifDeviceHandler {
   }
 
   static GetWsdlUrl() {
-    return { attributes: { xmlns: ONVIF.WSDL_ONVIF_DEVICE }, WsdlUrl: 'http://' + OnvifHandler.getIp() + '/onvif/device_service' }
+    return { attributes: { xmlns: ONVIF.WSDL_ONVIF_DEVICE }, WsdlUrl: OnvifHandler.generateXAddr() }
   }
 
   static GetScopes() {
