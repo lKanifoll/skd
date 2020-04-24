@@ -7,6 +7,7 @@ const disk = require('diskusage')
 const os = require('os')
 const VersionModel = require(path.join(__dirname, '../../nosql/version'))
 const { DateTime, FixedOffsetZone } = require('luxon')
+const configurator = require(path.join(__dirname, '../../util/configurator'))
 
 router.get('/', async (_req, res) => {
   const log = intel.getLogger('REST.API.INFO.GET')
@@ -26,7 +27,8 @@ router.get('/', async (_req, res) => {
       cpu_load: 0,
       disk_usage: 0,
       disk_total: 0,
-      uptime: os.uptime()
+      uptime: os.uptime(),
+      licence: configurator.is_basic_licence ? 'BASIC': 'ENTERPRISE'
     }
 
     let data = await si.mem()

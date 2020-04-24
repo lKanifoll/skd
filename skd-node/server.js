@@ -186,8 +186,8 @@ async function startServer() {
   eventCleaner.armCleanupTimer()
 
   await configurator.readLicenceFile()
+  app.use('/api/captcha', captcha)
   if (configurator.is_basic_licence) {
-    app.use('/api/captcha', captcha)
     log.info(`Current licence is BASIC`)
   } else {
     log.info(`Current licence is ENTERPRISE`)

@@ -9,12 +9,16 @@ const mqtt = require('mqtt')
 const config = require('config')
 const intel = require('intel')
 const path = require('path')
+const redis = require('redis')
 const Notifier = require(path.join(__dirname, './notifier'))
 const configurator = require(path.join(__dirname, './configurator'))
 
 const log = intel.getLogger('REST.PINGER')
+const db = redis.createClient(config.redis_replica_queue)
+db.on('error', err => log.critical(`Redis error: ${err.message}`))
+
 const client = mqtt.connect(config.mqtt_server)
-client.on('error', err => log.error(`Error connecting to MQTT: ${err.message}`))
+client.on('error', err => log.error(`Error connecting to MQTT: ${err}`))
 client.on('connect', () => {
   client.subscribe(config.replica_ping, err => {
     if (err) { log.error(`Error connecting to ping channel ${config.replica_ping}: ${err.message}`) }
@@ -44,6 +48,12 @@ class Pinger {
    */
   isAvailable(serial) { return serial in this.#members_ }
 
+  writeLicenceStatus(serial, licence) {
+    db.hset('vpn_members_licence', serial, licence ? licence : 'BASIC', err => {
+      if (err) { log.error(`Error recording vpn member licence: ${err}`)}
+    })
+  }
+
   /**
    * Handle ping from other controllers
    * @param  {string} message - MQTT ping message
@@ -55,6 +65,7 @@ class Pinger {
       if (ping.controller === config.serial) { return } // Skip ourselves
       if (!(ping.controller in this.#members_)) { Notifier.notify(Notifier.INFO, `Связь с контроллером ${ping.controller} установлена`, Notifier.SRC_NETWORK, 'Ping сервис', Notifier.ERR_CTL_CONNECTION_LOST) }
       this.#members_[ping.controller] = Date.now()
+      this.writeLicenceStatus(ping.controller, ping.licence)
     } catch (err) {
       log.error(`Error handling ping command (${message}): ${err.message}`)
     }
@@ -102,6 +113,7 @@ class Pinger {
 
 const pinger = new Pinger()
 process.on('SkdClose', () => {
+  db.quit()
   client.end()
   pinger.release()
 })

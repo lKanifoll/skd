@@ -13,9 +13,9 @@ const KEYS = {}
 class CaptchaChecker {
 
   static get check_middleware() {
-    if (!configurator.is_basic_licence) { return (_req, _res, next) => next() }
-
     return (req, res, next) => {
+      if (!configurator.is_basic_licence) { return next() }
+
       if (CaptchaChecker.check(req.body.captcha_solve, req.body.captcha_token)) {
         next()
       } else {

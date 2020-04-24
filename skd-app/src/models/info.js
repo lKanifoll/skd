@@ -27,6 +27,7 @@ class InfoModel {
    * @property {number} memory_usage              - current RAM usage
    * @property {number} uptime                    - system uptime in seconds
    * @property {object} version                   - firmware version
+   * @property {string} licence                   - licence type
    */
 
   /**
@@ -77,6 +78,8 @@ class InfoModel {
   get disk_total() { return this.data_.disk_total }
   /** @type {number} */
   get uptime() { return this.data_.uptime }
+  /** @type {string} */
+  get licence() { return this.data_.licence }
 }
 
 export default InfoModel
