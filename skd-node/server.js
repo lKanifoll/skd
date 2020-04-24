@@ -215,7 +215,6 @@ async function startServer() {
 
     // Passport authentication
     app.use(passport.initialize())
-    app.use(onvifPassport.initialize())
 
     // Routings
     app.use('/api/v1/login', CaptchaChecker.check_middleware, login)
@@ -254,10 +253,6 @@ async function startServer() {
     // SSE
     app.use('/sse', AuthCheck.user_check, (req, res) => sseEmitter.onConnection(req, res))
 
-    // Authenticate ONVIF path
-    app.all('/onvif/device_service/event', onvifPassport.authenticate('digest', { session: false }))
-    app.all('/onvif/device_service/pull_point_subscription', onvifPassport.authenticate('digest', { session: false }))
-
     log.info(`Successfully initialized API routes`)
 
     // Error handling
@@ -283,6 +278,23 @@ async function startServer() {
     // Create server certificate
     const certificate = await CertBuilder.createCert()
 
+    // Onvif HTTP server
+    const onvifApp = express()
+    onvifApp.use(bodyParser.raw({ type: '*/*' }))
+    // Authenticate ONVIF path
+    if (config.onvif_auth) {
+      onvifApp.use(onvifPassport.initialize())
+      onvifApp.all('/onvif/device_service/event', onvifPassport.authenticate('digest', { session: false }))
+      onvifApp.all('/onvif/device_service/pull_point_subscription', onvifPassport.authenticate('digest', { session: false }))
+    }
+    const onvifServer = http.createServer(onvifApp)
+    onvifApp.use('/', (req, _res, next) => {
+      log.warn('Got request for 969 ' + req.url)
+      log.warn(`Raw request: ${req.body}`)
+      next()
+    })
+    onvifServer.listen(config.onvif_port, () => onvifHandler.start(onvifApp))
+
     let srv
     let redirHttp
     let httpSrv
@@ -298,9 +310,6 @@ async function startServer() {
     srv.listen(config.port, () => {
       log.info(`Started server on port ${config.port}`)
       app.emit('SkdStarted', srv)
-
-      // Onvif server
-      onvifHandler.start(app)
 
       // Notify about server start
       Notifier.notify(Notifier.INFO, 'REST API сервер запущен', Notifier.SRC_SERVICE, 'REST API сервер')

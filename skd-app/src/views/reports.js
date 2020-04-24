@@ -9,7 +9,7 @@ import SideMenu from '../components/side-menu'
 const MENUS = [
   { path: 'access_export', name: 'Экспорт событий доступа' },
   { path: 'tt_export', name: 'Экспорт событий зонального контроля' },
-  { path: 'tt_report', name: 'Учет рабочего времени' },
+  // { path: 'tt_report', name: 'Учет рабочего времени' },
 ]
 
 export default class ReportsView {
