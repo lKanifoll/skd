@@ -12,6 +12,7 @@
 //-------------------------------------------------------------------------------------------------
 #include "mqtt_client.hpp"
 #include "osdp_common.h"
+#include "runtime/license.h"
 #include "runtime/locale.hpp"
 #include "runtime/task_config.h"
 #include "vendors.h"
@@ -46,6 +47,7 @@ protected:
   std::string EventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
   std::string DeviceSearchEventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/device_search/events";
+  std::string LicenseTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/licence";
 
   Vendors::OsdpIdParser OsdpIdParser{RootEntry::Instance()->Settings().VendorsConfigFile};
 
@@ -61,6 +63,15 @@ protected:
   {
     std::map<size_t, Packet> OsdpId;
   } Cache;
+
+  struct
+  {
+    std::string LastChecked;
+    uint64_t LastCheckedTime = GetTickCountMs();
+    const uint64_t CheckingIntervalMs = 600000;
+    bool IsCorrupted = false;
+    bool IsChecked = false;
+  } License;
 
 private:
   __disallow_copy_and_move(Base);
@@ -111,6 +122,19 @@ public:
 
     if (!packet)
       return ExternalParserCallback(std::move(packet));
+
+    if (License.IsCorrupted)
+      return ExternalParserCallback(std::move(packet));
+
+    if (!License.IsChecked)
+    {
+      if (GetTickCountMs() - License.LastCheckedTime > License.CheckingIntervalMs)
+      {
+        License.IsCorrupted = true;
+        License.IsChecked = true;
+        Message(ml::error, "License is corrupted\n");
+      }
+    }
 
     auto REPLY = packet.REPLY();
     auto DATA = packet.DATA();
@@ -518,7 +542,7 @@ private:
       RSTATRDataCache = std::vector<std::vector<int>>{SizeofAddressMap, std::vector<int>(SizeofDataMap, -1)};
     }
   } EventsFiler;
-}; // namespace Osdp
+};
 
 //-------------------------------------------------------------------------------------------------
 class Writer : protected virtual Base
@@ -534,6 +558,7 @@ public:
   virtual ~Writer()
   {
     Mqtt.unsubscribe(nullptr, CommandsTopic.c_str());
+    Mqtt.unsubscribe(nullptr, LicenseTopic.c_str());
     Mqtt.OnMessageCallback = 0;
     Mqtt.OnConnectCallback = 0;
   };
@@ -583,6 +608,11 @@ protected:
     Message(ml::trace, ">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
     if (topic == CommandsTopic)
     {
+      if (License.IsCorrupted)
+      {
+        return;
+      }
+
       try
       {
         std::string devAddr = message["device_addr"].asString();
@@ -774,11 +804,64 @@ protected:
         Message(ml::error, "excp: %s\n", e.what());
       }
     }
+    else if (topic == LicenseTopic)
+    {
+      try
+      {
+        std::string type = message["type"].asString();
+
+        if (type == "CHECK LICENCE")
+        {
+          std::string newLicense = message["licence"].toStyledString();
+          if (newLicense == License.LastChecked)
+          {
+            if (License.IsCorrupted)
+            {
+              Json::Value newEvent;
+              newEvent["type"] = "LICENCE CORRUPTED";
+
+              const std::string NewMqttEvent = newEvent.toStyledString();
+              if (NewMqttEvent.size())
+              {
+                Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+                Mqtt.publish(nullptr, LicenseTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+              }
+            }
+          }
+          else
+          {
+            Json::Value jsonValue;
+            Json::Reader jsonReader;
+            jsonReader.parse(newLicense, jsonValue);
+
+            if (newLicense.substr(0, 2) == "{}" || CheckLicense(jsonValue["serial"].asString(), jsonValue["license"].asString(),
+                                                   jsonValue["signature"].asString()))
+            {
+              License.IsCorrupted = false;
+              Message(ml::info, "License is ok\n");
+            }
+            else
+            {
+              License.IsCorrupted = true;
+              Message(ml::error, "License is corrupted\n");
+            }
+
+            License.IsChecked = true;
+            License.LastChecked = newLicense;
+          }
+        }
+      }
+      catch (std::exception& e)
+      {
+        Message(ml::error, "excp: %s\n", e.what());
+      }
+    }
   }
 
   void MqttSubscribes()
   {
     Mqtt.subscribe(nullptr, CommandsTopic.c_str());
+    Mqtt.subscribe(nullptr, LicenseTopic.c_str());
   }
 
 private:
