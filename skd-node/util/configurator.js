@@ -10,6 +10,7 @@ const intel = require('intel')
 const fs = require('fs')
 const path = require('path')
 const Notifier = require(path.join(__dirname, './notifier'))
+const genUuid = require('uuid/v1')
 
 const log = intel.getLogger('REST.CONFIGURATOR')
 const setTopic = '/' + config.serial + config.config_set_topic
@@ -146,6 +147,10 @@ client.on('message', (topic, message) => {
       log.error(`Error handling licence message ${message}: ${err.message}`)
     }
   }
+})
+
+process.on('licenceUpgrade', licence => {
+  configurator.upgradeLicence(genUuid(), licence)
 })
 
 module.exports = configurator

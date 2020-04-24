@@ -41,8 +41,6 @@
   "model_name": "global",
   "sync_objects_in_one_send": 200,
 
-  "wsdl_endpoint_reference": "fefc2dde-7807-11ea-bc55-0242ac130003",
-
   "log_level": "ALL",
   "_supported_log_levels": ["ALL", "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "CRITICAL", "NONE"],
 

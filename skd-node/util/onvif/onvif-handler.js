@@ -217,7 +217,7 @@ class OnvifHandler {
               writer.startElement('d:ProbeMatch')
               writer.writeAttribute('xmlns:tds', 'http://www.onvif.org/ver10/device/wsdl')
                 writer.startElement('a:EndpointReference')
-                  writer.writeElement('a:Address', 'uuid:' + config.wsdl_endpoint_reference)
+                  writer.writeElement('a:Address', `http://strazh.rubezh.ru/controller/${config.serial}`)
                 writer.endElement()
                 writer.writeElement('d:Types', 'tds:Device')
                 writer.writeElement('d:Scopes', ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).join(' '))
@@ -263,7 +263,7 @@ class OnvifHandler {
             writer.startElement('d:Hello')
             writer.writeAttribute('xmlns:tds', 'http://www.onvif.org/ver10/device/wsdl')
               writer.startElement('a:EndpointReference')
-                writer.writeElement('a:Address', 'uuid:' + config.wsdl_endpoint_reference)
+                writer.writeElement('a:Address', `http://strazh.rubezh.ru/controller/${config.serial}`)
               writer.endElement()
               writer.writeElement('d:Types', 'tds:Device')
               writer.writeElement('d:Scopes', ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).join(' '))
@@ -306,7 +306,7 @@ class OnvifHandler {
         writer.startElement('s:Body')
           writer.startElement('d:Bye')
             writer.startElement('a:EndpointReference')
-              writer.writeElement('a:Address', 'uuid:' + config.wsdl_endpoint_reference)
+              writer.writeElement('a:Address', `http://strazh.rubezh.ru/controller/${config.serial}`)
             writer.endElement()
           writer.endElement() // Bye
         writer.endElement() // Body

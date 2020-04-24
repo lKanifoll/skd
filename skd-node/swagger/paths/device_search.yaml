@@ -66,13 +66,13 @@ post:
                   enum: [9600, 19200, 38400, 57600, 115200]
               start_addr:
                 type: integer
-                minimum: 1
+                minimum: 0
                 maximum: 126
                 description: Device RS485 address to start device search from (inclusive)
               stop_addr:
                 description: Device RS485 address to stop device search at (inclusive)
                 type: integer
-                minimum: 1
+                minimum: 0
                 maximum: 126
 
   responses:
