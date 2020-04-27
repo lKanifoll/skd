@@ -106,9 +106,11 @@ class Configurator {
     return readLicence()
   }
 
-  upgradeLicence(req_id, licence) {
+  upgradeLicence(req_id, licence, skipReplication = false) {
     Notifier.notify(Notifier.INFO, 'Начато обновления лицензии', Notifier.SRC_SERVICE, 'Сервис лицензии')
     client.publish(licenceTopic, JSON.stringify({ type: 'UPGRADE LICENCE', licence, req_id }))
+
+    if (!skipReplication) { process.emit('replicateLicence', licence) }
   }
 }
 
@@ -152,7 +154,7 @@ client.on('message', (topic, message) => {
 })
 
 process.on('licenceUpgrade', licence => {
-  configurator.upgradeLicence(genUuid(), licence)
+  configurator.upgradeLicence(genUuid(), licence, true)
 })
 
 module.exports = configurator
