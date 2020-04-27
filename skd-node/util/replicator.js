@@ -150,6 +150,8 @@ class Replicator extends EventEmitter {
 
     clearTimeout(this.timer_)
     this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
+
+    process.on('replicateLicence', licence => this.replicateLicence(licence))
   }
 
   /**
@@ -553,11 +555,8 @@ class Replicator extends EventEmitter {
   }
 
   replicateLicence(licence) {
-    vpnMembers.forEach(member => {
-      if (pinger.isAvailable(member)) {
-        this.client_.send(config.licence_replica, JSON.stringify({ controller: config.serial, licence }))
-      }
-    })
+    log.info(`Replicating licence to ${vpnMembers.length} members`)
+    this.client_.publish(config.licence_replica, JSON.stringify({ controller: config.serial, licence }))
   }
 
   onLicenceReplica(cmd) {
