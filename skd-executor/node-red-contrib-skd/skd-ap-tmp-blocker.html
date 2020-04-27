@@ -1,0 +1,23 @@
+<script type="text/javascript">
+  RED.nodes.registerType('skd-ap-tmp-blocker', {
+    category: 'function',
+    color: '#25cae8',
+    defaults: { name: { value: "" } },
+    inputs: 1,
+    outputs: 1,
+    icon: 'db.png',
+    paletteLabel: 'SKD access points temporary blocker',
+    label: function() { return this.name || 'SKD access points temporary blocker' }
+  })
+</script>
+
+<script type="text/x-red" data-template-name="skd-ap-tmp-blocker">
+  <div class="form-row">
+    <label for="node-input-name"><i class="icon-tag"></i> Name</label>
+    <input type="text" id="node-input-name" placeholder="Name">
+  </div>
+</script>
+
+<script type="text/x-red" data-help-name="skd-ap-tmp-blocker">
+  <p>SKD access points temporary blocker</p>
+</script>

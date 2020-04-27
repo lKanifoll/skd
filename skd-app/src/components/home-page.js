@@ -4,11 +4,15 @@ import Chart from 'chart.js'
 import { DateTime } from 'luxon'
 import Status from './status'
 import AccessEventModel from '../models/access-event'
+import NotificationEventModel from '../models/notification-event'
 import DeviceModel from '../models/device'
-import EventsCarousel from './events-carousel'
 import AuthService from '../services/auth'
 import UserNotificationModel from '../models/user-notification'
 import QRCode from 'qrcode'
+import EventCard from './event-card'
+import listener from '../services/sse-listener'
+
+const MAX_ALERTS = 10
 
 export default class HomePage {
   constructor() {
@@ -18,16 +22,45 @@ export default class HomePage {
     this.accessChart_ = null
     this.failureDevs_ = []
     this.activeNotifications_ = []
+
+    this.alerts_ =[]
+    this.selectedAlert_ = null
+
+    this.onClick_ = event => {
+      if (this.selectedAlert_ !== null && event.target.closest('[events_table]') === null) {
+        this.selectedAlert_ = null
+        m.redraw()
+      }
+    }
+
+    this.onNotificationEvent = this.onNotificationEvent.bind(this)
   }
 
   oninit() {
     if (AuthService.role === 'user') {
       m.route.set('/journal')
     }
+    listener.subscribe('notification', this.onNotificationEvent)
+  }
+
+  onNotificationEvent(message) {
+    try {
+      const data = JSON.parse(message)
+      if (data.type === 'INFO') { return }
+      const event = new NotificationEventModel(data)
+      event.new = true
+      this.alerts_.unshift(event)
+      if (this.alerts_.length > MAX_ALERTS) { this.alerts_.length = MAX_ALERTS }
+    } catch (err) {
+      this.status_.error = `Ошибка при обработке нового события тревоги: ${err.message}`
+    }
+    m.redraw()
   }
 
   oncreate() {
     m.mount(document.getElementById('home_page_status'), this.status_)
+    document.body.addEventListener('click', this.onClick_)
+
     const canvas = document.getElementById('qr_canvas')
     QRCode.toCanvas(canvas, window.location.toString(), { errorCorrectionLevel: 'H', width: 250 })
       .then(() => { canvas.style.width = '100%'; canvas.style.height = 'auto' })
@@ -36,13 +69,10 @@ export default class HomePage {
     this.onUpdateDayAccess()
 
     let notifyDevices = []
-    AccessEventModel.find(new Date(DateTime.local().minus({ month: 1 }).startOf('day').toMillis()))
+    NotificationEventModel.find(new Date(DateTime.local().minus({ week: 1 }).startOf('day').toMillis()))
       .then(res => {
-        const events = res.events.filter(event => event.event_class !== 'Запрос')
-        if (events.length) {
-          this.createLastAccess(events)
-        }
-
+        this.alerts_ = res.events.filter(event => event.event_type !== 'INFO')
+        if (this.alerts_.length > MAX_ALERTS) { this.alerts_.length = MAX_ALERTS }
         return AuthService.role === 'admin' ? DeviceModel.loadAllErrors() : []
       })
       .then(devices => {
@@ -68,7 +98,13 @@ export default class HomePage {
             const notification = notifications.find(item => item.uuid === sub.notification)
             if (!notification) { return }
             if ((notification.sensor_type === 'NC' && sub.state != 1) || (notification.sensor_type === 'NO' && sub.state == '1')) {
-              this.activeNotifications_.push(notification)
+              const dsc = `${device.name} -> ${sub.address}`
+              if (notification.active_devs) {
+                notification.active_devs.push(dsc)
+              } else {
+                this.activeNotifications_.push(notification)
+                notification.active_devs = [dsc]
+              }
             }
           }
         }))
@@ -82,6 +118,9 @@ export default class HomePage {
   }
 
   onremove() {
+    document.body.removeEventListener('click', this.onClick_)
+    listener.unsubscribe('notification', this.onNotificationEvent)
+
     if (this.weekChart_) {
       this.weekChart_.destroy()
       this.weekChart_ = null
@@ -169,13 +208,13 @@ export default class HomePage {
           m('thead', m('tr', [
             m('th', '#'),
             m('th', 'Оповещение'),
-            m('th', 'Код ошибки')
+            m('th', 'Устройства')
           ])),
           m('tbody', this.activeNotifications_.map((notification, idx) => {
             return m('tr', [
               m('td.strong', idx + 1),
-              m('td', m('a', { href: '/skd/notifications', oncreate: m.route.link }, notification.state_description)),
-              m('td', { class: notification.text_class }, notification.error_code || 'не задан')
+              m('td.' + notification.text_class, m('a', { href: '/skd/notifications', oncreate: m.route.link }, notification.state_description)),
+              m('td', notification.active_devs.map((dev, idx) => m('p', { key: idx }, dev)))
             ])
           }))
         ])
@@ -183,17 +222,31 @@ export default class HomePage {
     ]))
   }
 
-  createLastAccess(events) {
-    const element = document.getElementById('last_access')
-    if (!element) { return }
-
-    const access = []
-    for (let i = 0; access.length < 5 && i < events.length; ++i) {
-      if (events[i].event_class === 'Запрос') { continue }
-      access.push(events[i])
-    }
-
-    m.mount(element, { view: () => { return m(EventsCarousel, { events: access }) } })
+  createNotificationsAlerts() {
+    return m('.card.shadow.mb-3', [
+      m('.card-header', m('h5', 'Недавние тревоги')),
+      m('.card-body', [
+        m('table.table.table-sm.table-hover', { events_table: true }, [
+          m('thead', m('tr', ['Дата/Время', 'Событие', 'Источник', 'Контроллер'].map((item, idx) => m('td', { key: idx }, m('strong', item))))),
+          m('tbody', { events_table: true }, this.alerts_.map((event, idx) => {
+            if (event.uuid === this.selectedAlert_) {
+              return m('tr', { key: idx }, m('td', { colspan: 4 }, m(EventCard, { event, on_close_cb: () => this.selectedAlert_ = null })))
+            }
+            return m('tr', {
+              key: idx,
+              class: event.new ? event.row_class : '',
+              onclick: e => { this.selectedAlert_ = event.uuid; event.new = false; e.stopPropagation() },
+              style: 'cursor: pointer'
+            }, [
+              m('td', event.date_time_string),
+              m('td', { class: event.new ? '' : event.text_class }, event.reason),
+              m('td', event.author_link),
+              m('td', event.controller)
+            ])
+          }))
+        ])
+      ])
+    ])
   }
 
   drawAccessChart(element, labels, data, colors, eventsCount, varName) {
@@ -302,7 +355,7 @@ export default class HomePage {
             m('', { class: this.activeNotifications_.length ? 'col-md-6' : 'col-md-12' }, m('#failure_card')),
             m('', { class: this.failureDevs_.length ? 'col-md-6' : 'col-md-12' }, m('#notifications_card')),
           ]),
-          m('.row', m('.col', m('#last_access'))),
+          m('.row', m('.col', this.createNotificationsAlerts())),
           m('.row', [
             m('.col-lg-6.mb-2', m('.card.shadow', [
               m('.card-header', [
@@ -310,7 +363,7 @@ export default class HomePage {
                 m('span.float-right', m('button.btn.btn-outline-dark', {
                   id: 'week_access_btn',
                   type: 'button',
-                  onclick: () => { this.onUpdateWeekAccess() }
+                  onclick: this.onUpdateWeekAccess.bind(this)
                 }, m('i.fas.fa-sync-alt')))
               ]),
               m('.card-body', m('#week_access_chart'))
@@ -321,7 +374,7 @@ export default class HomePage {
                 m('span.float-right', m('button.btn.btn-outline-dark', {
                   id: 'day_access_btn',
                   type: 'button',
-                  onclick: () => { this.onUpdateDayAccess() }
+                  onclick: this.onUpdateDayAccess.bind(this)
                 }, m('i.fas.fa-sync-alt')))
               ]),
               m('.card-body', m('#day_access_chart'))

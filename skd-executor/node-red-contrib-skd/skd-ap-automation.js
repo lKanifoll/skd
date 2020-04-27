@@ -164,7 +164,7 @@ async function checkAutomationsTimeout(db, client, autoTopic, node, log) {
         // Set access points state
         const states = await getInitialStates(db, auto)
         states.forEach(state => {
-          client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: state.uuid, state: state.state }))
+          client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: state.uuid, state: state.state }), { qos: 2 })
         })
 
       } catch (err) {
@@ -274,7 +274,7 @@ module.exports = function(RED) {
 
     node.on('close', done => {
       clearInterval(timer)
-      db.quit(done)
+      db.quit(() => client.end(() => done()))
     })
   }
 

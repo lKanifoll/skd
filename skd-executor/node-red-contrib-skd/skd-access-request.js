@@ -23,6 +23,7 @@ const redis = require('redis')
  * @property {string} access_point_uuid      - access point through which access requested UUID
  * @property {string} access_point_name      - access point through which access requested name
  * @property {number} access_point_privilege - access point through which access requested privilege
+ * @property {string} [pin]                  - ACCEPTED, REJECTED or DURESS
  */
 
 /**
@@ -58,6 +59,7 @@ class AccessRequestCreator {
         remote_button = point.remote_button ? `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` : ''
         from = point.terra
         to = point.terra
+        fromSide = active === reader ? 'a' : 'b'
         if (active !== reader && active !== button && active !== remote_button) {
           throw new Error(`Reader and terra mismatch for access point`)
         }
@@ -129,12 +131,12 @@ class AccessRequestCreator {
       return null
     }
 
-
     const buttonEvent = event.type === 'BUTTON PRESSED' || event.type === 'REMOTE BUTTON PRESSED'
     let user = { uuid: '', name: '', terra: '' }
     let pinAccepted = false
     let card = ''
     let apPinAccepted = false
+    let duressPin = false
 
     if (!buttonEvent) {
       // Access point pin code automatically
@@ -150,6 +152,7 @@ class AccessRequestCreator {
           user = await this.getCardUser(card)
           const users = await this.getPinUsers(event.pin)
           pinAccepted = !!users.find(item => item.uuid === user.uuid)
+          duressPin = !pinAccepted && (user.uuid === (await this.getUserUnderDuress(event.pin)).uuid)
         } else {
           card = event.type === 'CARD READ' ? event.data : null
           if (card) {
@@ -159,6 +162,10 @@ class AccessRequestCreator {
             this.log_.debug(`Handling PIN CODE event on ${event.device_addr}:${event.subdev_addr}`)
             user = (await this.getPinUsers(event.pin))[0] || { uuid: '', name: '', terra: '' }
             pinAccepted = !!user.uuid
+            if (!user.uuid) {
+              user = (await this.getUserUnderDuress(event.pin)) || { uuid: '', name: '', terra: '' }
+              duressPin = !!user.uuid
+            }
           }
         }
       }
@@ -199,7 +206,7 @@ class AccessRequestCreator {
       case 'card_and_pin':
         accessRequest.card_code = event.card_code
         accessRequest.card_privilege = user.privilege
-        accessRequest.pin = pinAccepted ? 'ACCEPTED' : 'REJECTED'
+        accessRequest.pin = pinAccepted ? 'ACCEPTED' : (duressPin ? 'DURESS' : 'REJECTED')
         break
       case 'card':
         accessRequest.card_code = event.data
@@ -210,7 +217,7 @@ class AccessRequestCreator {
           accessRequest.card_code = event.data
           accessRequest.card_privilege = user.privilege
         } else {
-          accessRequest.pin = pinAccepted ? 'ACCEPTED' : 'REJECTED'
+          accessRequest.pin = pinAccepted ? 'ACCEPTED' : (duressPin ? 'DURESS' : 'REJECTED')
         }
         break
       default: throw new Error(`Error creating access request from event ${JSON.stringify(event)}: Unsupported identification method ${event.identification_method}`)
@@ -320,6 +327,25 @@ class AccessRequestCreator {
     }
 
     return ret
+  }
+
+  async getUserUnderDuress(pin) {
+    const last = Number.parseInt(pin.charAt(pin.length - 1), 10)
+    if (Number.isNaN(last)) { return null }
+    let duressPin = pin.slice(0, pin.length - 1)
+    if (last === 9) { duressPin += '0' }
+    else { duressPin += (last + 1).toString() }
+
+    const ids = await new Promise((resolve, reject) => {
+      this.mainDb_.lrange(`pin:${duressPin}`, 0, -1, (err, res) => {
+        if (err) { return reject(new Error(`Error getting pin users list: ${err}`)) }
+        resolve(res)
+      })
+    })
+
+    if (!ids.length) { return null }
+
+    return { uuid: ids[0], ...(await this.readUserData(ids[0])) }
   }
 
   readUserData(uuid) {

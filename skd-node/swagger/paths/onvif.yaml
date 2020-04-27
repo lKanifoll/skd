@@ -1,0 +1,54 @@
+get:
+  tags:
+    - "onvif"
+  description: Get current ONVIF configuration
+  responses:
+    200:
+      description: Successfully got ONVIF configuration
+      schema:
+        type: object
+        required:
+          - DISCOVERY_MODE
+          - login
+        properties:
+          DISCOVERY_MODE:
+            type: string
+            enum: [Discoverable, NonDiscoverable]
+          login:
+            type: string
+            minLenght: 3
+put:
+  tags:
+    - "onvif"
+  description: Set ONVIF configuration
+  parameters:
+    - in: body
+      name: config
+      required: true
+      schema:
+        type: object
+        required:
+          - DISCOVERY_MODE
+        properties:
+          DISCOVERY_MODE:
+            type: string
+            enum: [Discoverable, NonDiscoverable]
+          login:
+            type: string
+            minLenght: 3
+          password:
+            type: string
+            minLenght: 8
+  responses:
+    200:
+      description: Successfully set new ONVIF configuration
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Bad parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'

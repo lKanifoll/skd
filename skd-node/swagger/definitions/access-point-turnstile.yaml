@@ -116,6 +116,29 @@ properties:
     type: integer
     min: 1
     description: Timeout to ignore zone control rules
+  max_forbidden_attempts:
+    type: integer
+    min: 0
+    description: Maximum number of access forbidden events in a row before door block
+  bruteforce_block_timeout_min:
+    type: integer
+    min: 1
+    description: Timeout of bruteforce prevention block in minutes
+  disposable_forbidden_on_side_a:
+    type: boolean
+    description: Access with disposable card forbidden on side a
+  disposable_forbidden_on_side_b:
+    type: boolean
+    description: Access with disposable card forbidden on side b
+  offline_exit:
+    type: boolean
+    description: Allow offline exit
+  offline_exit_from_side_a:
+    type: boolean
+    description: Exit side in offline mode is a
+  duress_access_forbidden:
+    type: 'boolean'
+    description: Do not allow access through access point under duress
 
 subdevice:
   type: string

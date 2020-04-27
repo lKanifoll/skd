@@ -28,7 +28,7 @@ router.get('/', (req, res) => {
 
   StaffModel.readPage(req.query.page, req.query.page_size, req.query.filter)
     .then(staff => {
-      res.status(200).json(staff.map(employee => { const data = employee.json(); delete data.pin; return data }))
+      res.status(200).json(staff.map(employee => { const data = employee.json(); data.pin = data.pin ? '********' : ''; return data }))
     })
     .catch(err => {
       log.error(err.message)

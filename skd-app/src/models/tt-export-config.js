@@ -23,21 +23,35 @@ class TtExportConfigModel {
     this.data_ = data || {
       uuid: genUuid(),
       period: 'day',
+      format: 'CSV',
       delimeter: ';',
       outer_zones: [],
       inner_zones: [],
       staff_filter: []
     }
+
+    this.data_.format = this.data_.format || 'CSV'
   }
 
+  /** @type {string} */
   get uuid() { return this.data_.uuid }
+  /** @type {string} */
   get period() { return this.data_.period }
+  /** @type {string} */
+  get format() { return this.data_.format }
+  /** @type {string} */
   get delimeter() { return this.data_.delimeter }
+  /** @type {string[]} */
   get outer_zones() { return this.data_.outer_zones }
+  /** @type {string[]} */
   get inner_zones() { return this.data_.inner_zones }
   get staff_filter() { return this.data_.staff_filter }
 
+  /** @type {string[]} */
   set period(value) { this.data_.period = value }
+  /** @type {string} */
+  set format(value) { this.data_.format = value }
+  /** @type {string[]} */
   set delimeter(value) { this.data_.delimeter = value }
   set staff_filter(value) { this.data_.staff_filter = value }
 

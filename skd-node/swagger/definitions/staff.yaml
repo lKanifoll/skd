@@ -87,3 +87,8 @@ staff:
       items:
         type: string
       required: true
+    pin:
+      type: string
+      minLength: 4
+      maxLength: 8
+      description: Eight asterisks in GET response means that pin code is set. If eight asterisks found in PUT, pin code will not be deleted

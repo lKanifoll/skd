@@ -35,7 +35,9 @@ class NotificationEventModel extends EventModel {
 
       // SECURITY VIOLATION
       { code: 5001, source_type: 'SECURITY', description: 'Удержание двери' },
-      { code: 5002, source_type: 'SECURITY', description: 'Взлом двери' }
+      { code: 5002, source_type: 'SECURITY', description: 'Взлом двери' },
+      { code: 5003, source_type: 'SECURITY', description: 'Попытка подбора токена доступа на точке прохода' },
+      { code: 5004, source_type: 'SECURITY', description: 'Попытка доступа под принуждением' }
     ]
   }
 

@@ -138,6 +138,9 @@ router.get('/:uuid', async (req, res) => {
       res.status(404).json({ success: false, message })
       return
     }
+    config.format = req.query.format || (config.format || 'CSV')
+    const isCsv = config.format === 'CSV'
+    if (isCsv) { config.delimeter = config.delimeter || ';' }
 
     let start, end
     if (req.query.from || req.query.from == 0) {
@@ -178,19 +181,21 @@ router.get('/:uuid', async (req, res) => {
 
     res.attachment('export.csv')
 
-    const fields = [{ id: 'uuid', name: 'UUID' }, { id: 'user_uuid', name: 'User UUID' }, { id: 'user_name', name: 'User full name' },
-                    { id: 'card_code', name: 'Card code' }, { id: 'access_point_uuid', name: 'Access point UUID' },
-                    { id: 'access_point_name', name: 'Access point name' }, { id: 'from', name: 'From zone' }, { id: 'to', name: 'To zone' },
+    const fields = [{ id: 'uuid', name: 'UUID' }, { id: 'user_uuid', name: 'User_UUID' }, { id: 'user_name', name: 'User_full_name' },
+                    { id: 'card_code', name: 'Card_code' }, { id: 'access_point_uuid', name: 'Access_point_UUID' },
+                    { id: 'access_point_name', name: 'Access_point_name' }, { id: 'from', name: 'From_zone' }, { id: 'to', name: 'To_zone' },
                     { id: 'type', name: 'Type' }, { id: 'reason', name: 'Reason' }]
 
     log.debug(`Getting access events in time interval: ${start.toFormat('dd.MM.yyyy HH:mm:ss')} - ${end.toFormat('dd.MM.yyyy HH:mm:ss')}`)
 
-    const header = ['#', 'Date/Time', 'Pin code', ...fields.map(fileld => fileld.name), 'Zone control']
 
     let cursor = ''
     writing = true
-    res.write('\uFEFF')
-    res.write(header.join(config.delimeter) + '\n')
+    if (isCsv) {
+      res.write('\uFEFF')
+      const header = ['No', 'Date_Time', 'Pin_code', ...fields.map(fileld => fileld.name), 'Zone_control']
+      res.write(header.join(config.delimeter) + '\n')
+    }
     const staffFilter = config.staff_filter
     const classify = TimeTracker.getClassificationFunc(config.inner_zones, config.outer_zones)
     let id = 0
@@ -223,10 +228,21 @@ router.get('/:uuid', async (req, res) => {
         if (!eventData.access_type) { continue }
 
         ++id
-        let out = [id.toString(), DateTime.fromMillis(eventData.timestamp).toFormat('dd.MM.yyyy HH:mm:ss'), eventData.pin]
-        out.push(...fields.map(field => eventData[field.id]))
-        out.push(eventData.access_type)
-        res.write(out.join(config.delimeter) + '\n')
+        if (isCsv) {
+          let out = [id.toString(), DateTime.fromMillis(eventData.timestamp).toFormat('dd.MM.yyyy HH:mm:ss'), eventData.pin]
+          out.push(...fields.map(field => eventData[field.id]))
+          out.push(eventData.access_type)
+          res.write(out.join(config.delimeter) + '\n')
+        } else {
+          let out = {
+            'No': id.toString(),
+            'Date_Time': DateTime.fromMillis(eventData.timestamp).toFormat('dd.MM.yyyy HH:mm:ss'),
+            'Pin_code': eventData.pin,
+            'Zone_control': eventData.access_type
+          }
+          fields.forEach(field => out[field.name] = eventData[field.id])
+          res.write(JSON.stringify(out) + '\n')
+        }
       }
     } while(cursor)
 

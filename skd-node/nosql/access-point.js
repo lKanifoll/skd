@@ -15,6 +15,7 @@ const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator  = require(path.join(__dirname, '../util/replicator'))
+const configurator = require(path.join(__dirname, '../util/configurator'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = redis.createClient(config.redis_main)
@@ -24,6 +25,10 @@ db.on('error', err => log.critical(`Redis main db error: ${err}`))
 // Sanely close redis connection
 process.on('SkdClose', () => {
   db.quit()
+})
+
+replicator.on('accessPointsListChanged', () => {
+  configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
 })
 
 // Set extended parameters defaults and description
@@ -41,7 +46,14 @@ const EXT_PARAMS = [
   { name: 'open_sensor_nc', type: 'boolean', default_value: true, description: 'Датчика прохода/проезда/положения двери нормально замкнутый' },
   { name: 'barrier_up_lock_impulse', type: 'boolean', default_value: false, description: 'Импульсное реле подъёма шлагбаума' },
   { name: 'lock_impulse_time_ms', type: 'integer', default_value: 1000, description: 'Длительность импульса на реле шлагбаума, мс.' },
-  { name: 'barrier_has_auto_close', type: 'boolean', default_value: false, description: 'Шлагбаум закрывается самостоятельно' }
+  { name: 'barrier_has_auto_close', type: 'boolean', default_value: false, description: 'Шлагбаум закрывается самостоятельно' },
+  { name: 'max_forbidden_attempts', type: 'integer', default_value: 0, description: 'Количество неудачных попыток входа подряд до блокировки (0 - не ограничено)' },
+  { name: 'bruteforce_block_timeout_min', type: 'integer', default_value: 2, description: 'Время блокировки двери после превышения лимита неудачных попыток доступа, мин.' },
+  { name: 'disposable_forbidden_on_side_a', type: 'boolean', default_value: false, description: 'Проход по разовым картам со стороны A запрещён' },
+  { name: 'disposable_forbidden_on_side_b', type: 'boolean', default_value: false, description: 'Проход по разовым картам со стороны B запрещён' },
+  { name: 'offline_exit', type: 'boolean', default_value: false, description: 'Разрешить аварийный выход при потере связи' },
+  { name: 'offline_exit_from_side_a', type: 'boolean', default_value: false, description: 'Аварийный выход со стороны A' },
+  { name: 'duress_access_forbidden', type: 'boolean', default_value: false, description: 'Проход под принуждением запрещён' }
 ]
 
 {
@@ -282,6 +294,7 @@ class AccessPointModel {
               replicator.replicate('access-point/create.lua', [this.uuid], [dataStr, devListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/create.lua': ${err.message}`))
               replicator.onAccessPointUpdate(this.uuid)
+              configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -324,6 +337,7 @@ class AccessPointModel {
               replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/update.lua': ${err.message}`))
               replicator.onAccessPointUpdate(this.uuid)
+              configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -355,6 +369,7 @@ class AccessPointModel {
               replicator.replicate('access-point/delete.lua', [this.uuid], [])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/delete.lua': ${err.message}`))
               replicator.onAccessPointUpdate(this.uuid)
+              configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
               resolve()
             } else {
               reject(new RequestError(400, res[1]))

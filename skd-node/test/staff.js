@@ -77,7 +77,7 @@ Object.keys(props).forEach(key => {
 })
 testEmployee.pin = '1233'
 testEmployee2.pin = '4321'
-delete modifiedEmployee.pin
+modifiedEmployee.pin = '********'
 
 describe('staff', () => {
   before(done => {

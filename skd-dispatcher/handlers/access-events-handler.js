@@ -101,7 +101,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
   }
 
   /**
-   * Check if user access allowed
+   * Check if user access allowed, sets detach card flag
    * @param  {AccessEvent}  event - access event
    * @return {AccessEventsHandler.AccessCheckResult}       access check result
    */
@@ -146,7 +146,6 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     const checkCard = event.card_code
-
     if (!event.user_uuid) {
       if (checkCard) {
         // Check if card exists
@@ -162,25 +161,34 @@ class AccessEventsHandler extends EventsHandlerImpl {
           return { access: false, reason: 'UNKNOWN CARD' }
         }
       } else {
-        // Access poin pin code accepted
-        if (event.pin === 'ACCEPTED') {
-          return { access: true, reason: 'PIN CODE' }
-        } else {
-          // Bad pin code
-          return { access: false, reason: 'WRONG PIN CODE' }
+        // Access point pin code
+        switch (event.pin) {
+          case 'ACCEPTED': return { access: true, reason: 'PIN CODE' }
+          case 'REJECTED': return { access: false, reason: 'WRONG PIN CODE' }
+          case 'DURESS': return { access: accessPoint.duress_access_forbidden === '1' ? false : true, reason: 'DURESS PIN CODE' }
         }
       }
     }
 
-    // Check if card not expired
+    // Check if card allowed
     if (checkCard) {
-      const expire = await new Promise((resolve, reject) => {
-        this.mainDb_.hget(`card:${event.card_code}`, 'expire', (err, res) => {
+      const [expire, disposableCard] = await new Promise((resolve, reject) => {
+        this.mainDb_.hmget(`card:${event.card_code}`, 'expire', 'disposable', (err, res) => {
           if (err) { reject(new Error(`Error getting card ${event.card_code} expiration time: ${err}`)) }
-          else { resolve(parseInt(res || 0, 10)) }
+          else { resolve([parseInt(res[0] || 0, 10), res[1] == '1']) }
         })
       })
+      // Expired
       if (expire < Date.now()) { return { access: false, reason: 'CARD EXPIRED' } }
+      // Disposable not allowed
+      const noA = accessPoint.disposable_forbidden_on_side_a === '1', noB = accessPoint.disposable_forbidden_on_side_b === '1'
+      if (disposableCard &&
+          ((event.from_side === 'a' && noA) || (event.from_side === 'b' && noB) || (accessPoint.type === 'single' && (noA || noB)))) {
+        return { access: false, reason: 'DISPOSABLE CARDS FORBIDDEN' }
+      }
+
+      // Take from user on card box
+      event.detach_card = disposableCard && event.from_side === 'b' && accessPoint.type === 'turnstile_with_card_box'
     }
 
     // Check pin code
@@ -256,14 +264,16 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     const scheduleUuid = profilePoints[event.access_point_uuid]
-    if (!scheduleUuid) {
-      return { access: true, reason: 'ACCESS PROFILE' }
+    if (scheduleUuid) {
+      this.log_.verbose(`Checking schedule ${scheduleUuid} permission`)
+      const inSchedule = await this.checkInSchedule(scheduleUuid)
+      if (!inSchedule) {
+        return { access: false, reason: 'NOT IN SCHEDULE' }
+      }
     }
 
-    this.log_.verbose(`Checking schedule ${scheduleUuid} permission`)
-    const inSchedule = await this.checkInSchedule(scheduleUuid)
-    if (!inSchedule) {
-      return { access: false, reason: 'NOT IN SCHEDULE' }
+    if (event.pin === 'DURESS') {
+      return { access: accessPoint.duress_access_forbidden === '1' ? false : true, reason: 'DURESS PIN CODE' }
     }
 
     return { access: true, reason: 'ACCESS PROFILE' }
@@ -300,6 +310,16 @@ class AccessEventsHandler extends EventsHandlerImpl {
       } else {
         this.log_.error(`Error merging APB data: 'apb-merge.lua' script not loaded`)
       }
+
+      // Detach disposable card from user after turnstile card box
+      if (event.detach_card) {
+        const sha = LuaLoader.getScriptSha('detach-card.lua')
+        if (sha) {
+          this.mainDb_.evalsha(sha, 2, event.user_uuid, event.card_code, err => {
+            if (err) { this.log_.error(`Error detaching card ${event.card_code} from ${event.user_uuid}: ${err}`) }
+          })
+        }
+      }
     }
     super.onReplica(cmd)
   }
@@ -329,7 +349,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
       access_point_uuid: event.access_point_uuid,
       access_point_name: event.access_point_name,
       access_point_privilege: event.access_point_privilege,
-      pin: event.pin
+      pin: event.pin,
+      detach_card: event.detach_card
     }
 
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
@@ -339,6 +360,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (ret.access) {
         reply.type = 'ALLOWED'
         reply.reason = ret.reason
+        reply.detach_card = event.detach_card
       } else {
         reply.type = 'FORBIDDEN'
         reply.reason = ret.reason
@@ -353,13 +375,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     const message = JSON.stringify(reply)
     this.log_.info(`Sending ${reply.type} for ${event.user_uuid} through ${event.access_point_uuid}`)
-    this.log_.debug(`Sending access command: ${message}`)
+    this.log_.verbose(`Sending access command: ${message}`)
     this.mqttClient_.publish(commandsTopic, message, { qos: 2 }, err => {
       if (err) { this.log_.error(`Error sending access command (${message}): ${err}`) }
     })
 
+    delete reply.detach_card
     this.recordEvent(reply, true)
 
+    // Generate executed event on unblocked door
     if (reply.reason === 'ACCESS POINT UNBLOCKED') {
       const message = JSON.stringify({
         type: 'EXECUTED',
@@ -375,8 +399,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
   }
 
   /**
-   * Handle access request event
-   * @param  {object}  event - access request data
+   * Handle access execution event
+   * @param  {object}  event - access execution data
    * @return {Promise}       empty promise
    */
   async handleExecution(event) {
@@ -390,7 +414,37 @@ class AccessEventsHandler extends EventsHandlerImpl {
       event[param] = allowed[param]
     })
 
+    if (event.detach_card) {
+      const sha = LuaLoader.getScriptSha('detach-card.lua')
+      if (sha) {
+        this.mainDb_.evalsha(sha, 2, event.user_uuid, event.card_code, err => {
+          if (err) { this.log_.error(`Error detaching card ${event.card_code} from ${event.user_uuid}: ${err}`) }
+        })
+      } else {
+        this.log_.error(`Script detach-card.lua was not found!`)
+      }
+    }
+
     await this.setUserTerra(event.user_uuid, event.to, event.timestamp)
+
+    this.recordEvent(event, true)
+  }
+
+  /**
+   * Handle access unexecuted event
+   * @param  {object}  event - access unexecuted data
+   * @return {Promise}       empty promise
+   */
+  async handleUnExecution(event) {
+    const allowed = event.access_response
+    delete event.access_response
+    event.response_ts = allowed.timestamp
+    delete allowed.timestamp
+    delete allowed.type
+
+    Object.keys(allowed).forEach(param => {
+      event[param] = allowed[param]
+    })
 
     this.recordEvent(event, true)
   }
@@ -409,6 +463,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     switch (event.type) {
       case 'REQUEST': await this.handleRequest(event); break
       case 'EXECUTED': await this.handleExecution(event); break
+      case 'UNEXECUTED': await this.handleUnExecution(event); break
       default: this.log_.error(`Unexpected access event of type ${event.type}: ${JSON.stringify(event)}!`)
     }
   }

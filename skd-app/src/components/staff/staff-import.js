@@ -19,6 +19,11 @@ const HEIGHT = 240
 let PREV_IMPORT_IMAGE = ''
 let PREV_FILE_DATA = ''
 
+function capFirst(string) {
+  if (!string) { return string }
+  return string.charAt(0).toLocaleUpperCase() + string.slice(1).toLocaleLowerCase()
+}
+
 function drawImageProp(ctx, image) {
   ctx.fillStyle = '#FFFFFF'
   ctx.fillRect(0, 0, WIDTH, HEIGHT)
@@ -203,7 +208,7 @@ export default class StaffImport {
     this.importing_ = false
 
     this.fullNameMode = 1
-    this.fullNameMapping = -1
+    this.fullNameMapping_ = -1
     this.fullNameMask = 1
     this.fullNameParse_Warning = false
 
@@ -267,13 +272,13 @@ export default class StaffImport {
         this.importCols_ = this.importData_[0]
         if (this.generateUuid_) {
           this.uuidMapping_ = -1
-          this.fullNameMapping = this.importCols_.length ? 0 : -1
+          this.fullNameMapping_ = this.importCols_.length ? 0 : -1
         } else {
           this.uuidMapping_ = this.importCols_.length ? 0 : -1
-          this.fullNameMapping = this.importCols_.length > 1 ? 1 : -1
+          this.fullNameMapping_ = this.importCols_.length > 1 ? 1 : -1
         }
         for (let i = 0; i < this.importCols_.length - 1 && i < this.props_.length; ++i) {
-          this.props_[i].mapping = i + 1
+          this.props_[i].mapping = this.uuidMapping_ === -1 && this.fullNameMapping_ === -1 ? i : i + 1
         }
 
         let left = this.importCols_.length - this.props_.length
@@ -425,12 +430,13 @@ export default class StaffImport {
     this.photoAccordance_ = {}
     const photoCanvas = document.getElementById('photo_canvas')
 
+    let employee = null
     try {
       if (this.format_ === 'JSON') {
         for (let i = 0; i < this.importData_.length; ++i) {
           if (this.stop_) { return }
 
-          const employee = new StaffModel(this.importData_[i])
+          employee = new StaffModel(this.importData_[i])
 
           // Handle dynamic props
           for (let prop of this.props_) {
@@ -505,7 +511,7 @@ export default class StaffImport {
 
           } else if ((prop.name == 'surname' || prop.name == 'name' || prop.name == 'second_name') && prop.mapping === -1 && this.fullNameMode === 2) {
 
-            let parseResult = this.parseFullName(params[this.fullNameMapping] || '', prop.name)
+            let parseResult = this.parseFullName(params[this.fullNameMapping_] || '', prop.name)
             let value = parseResult.val
 
             if (!this.fullNameParse_Warning) this.fullNameParse_Warning = parseResult.warning
@@ -551,7 +557,7 @@ export default class StaffImport {
       this.progress_ = 100
       this.status_.success = `Успешно импортировано человек: ${imported}`
     } catch (err) {
-      this.status_.error = `Ошибка во время импорта: ${err.message}`
+      this.status_.error = `Ошибка во время импорта${employee ? (' персоны ' + employee.full_name) : ''}: ${err.message}`
     }
 
     this.importing_ = false
@@ -631,8 +637,8 @@ export default class StaffImport {
 
   async findDuplicate(employee) {
     const params = this.checkSn_ ? {
-      surname: employee.surname,
-      name: employee.name
+      surname: capFirst(employee.surname),
+      name: capFirst(employee.name)
     } : {}
     if (this.dupProp_) {
       params.filter = { staff_property_name: this.dupProp_.name, staff_property_value: employee.getProperty(this.dupProp_.name) }
@@ -879,10 +885,10 @@ export default class StaffImport {
         ])),
         m('select.custom-select', {
           disabled: this.loading_ || this.importing_,
-          oninput: m.withAttr('value', value => this.fullNameMapping = parseInt(value, 10))
+          oninput: m.withAttr('value', value => this.fullNameMapping_ = parseInt(value, 10))
         }, [
-          m('option', { value: -1, selected: this.fullNameMapping === -1 }, ''),
-          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.fullNameMapping === idx}, col + ' (поле ' + (idx+1) + ')'))
+          m('option', { value: -1, selected: this.fullNameMapping_ === -1 }, ''),
+          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.fullNameMapping_ === idx}, col + ' (поле ' + (idx+1) + ')'))
         ])
       ]),
 

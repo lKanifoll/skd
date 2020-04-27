@@ -167,10 +167,9 @@ int GetDeviceAddressByString(const std::string& addr)
 //-------------------------------------------------------------------------------------------------
 std::string MakeDeviceAddressString(int addr)
 {
-  if (addr > 0)
-    return "/" + std::to_string(RootEntry::Instance()->Settings().ChannelId) + "/" + std::to_string(addr);
-  else
+  if (addr == Osdp::InternalProxyAddress)
     return "/0";
+  return "/" + std::to_string(RootEntry::Instance()->Settings().ChannelId) + "/" + std::to_string(addr);
 }
 
 //-------------------------------------------------------------------------------------------------

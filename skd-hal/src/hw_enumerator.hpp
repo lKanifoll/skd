@@ -40,6 +40,8 @@ public:
       std::string Address;
       std::string Uuid;
       std::string HwUuid;
+      std::string VendorName;
+      std::string ModelName;
       size_t OuiCode;
       std::set<std::string> Subdevices;
     } Info;
@@ -48,7 +50,8 @@ public:
   using DevAddrType = size_t;
 
 public:
-  DeviceEnumerator(bool initFromRedis = true)
+  DeviceEnumerator(bool initFromRedis = true, bool autoRefresh = true)
+    : MqttRunLocalAsyncLoop{autoRefresh}
   {
     Mqtt.subscribe(nullptr, CommandsTopic.c_str());
     Mqtt.OnMessageCallback =
@@ -71,7 +74,7 @@ public:
     if (RootEntry::Instance()->Settings().PollZeroDevice)
     {
       Device newDevice;
-      newDevice.Addr = 0;
+      newDevice.Addr = Osdp::InternalProxyAddress;
       localDeviceList.push_back(newDevice);
     }
 
@@ -129,6 +132,10 @@ public:
             newDevice.Info.Address = val;
           else if (key == "hw_uuid")
             newDevice.Info.HwUuid = val;
+          else if (key == "vendor_name")
+            newDevice.Info.VendorName = val;
+          else if (key == "model_name")
+            newDevice.Info.ModelName = val;
           else if (key == "oui_code")
             newDevice.Info.OuiCode = std::stoi(val);
           return false;
@@ -142,12 +149,12 @@ public:
         if (res < 0)
           return false;
 
-        Message(ml::info, "Device id = %s\n", newDevice.Info.Address.c_str());
+        Message(ml::trace, "Device id = %s\n", newDevice.Info.Address.c_str());
         newDevice.Addr = res;
         newDevice.Delay = 0;
 
         rcli.LRANGE("device_subdevs_all:" + newDevice.Info.Uuid, 0, -1, [&](const std::string& id) {
-          Message(ml::info, "Subdevice id = %s\n", id.c_str());
+          Message(ml::trace, "Subdevice id = %s\n", id.c_str());
           newDevice.Info.Subdevices.insert(id);
           return false;
         });
@@ -160,16 +167,16 @@ public:
 
       if (RootEntry::Instance()->Settings().PollZeroDevice)
       {
-        if (localDeviceMap.end() == localDeviceMap.find(0))
+        if (localDeviceMap.end() == localDeviceMap.find(Osdp::InternalProxyAddress))
         {
           Device newDevice;
-          newDevice.Addr = 0;
+          newDevice.Addr = Osdp::InternalProxyAddress;
           localDeviceMap[newDevice.Addr] = newDevice;
         }
       }
       else
       {
-        localDeviceMap.erase(0);
+        localDeviceMap.erase(Osdp::InternalProxyAddress);
       }
 
       std::list<Device> localDeviceList;
@@ -186,7 +193,8 @@ public:
     }
 
     // Make delays for Zero-address device, if no other devices present
-    if (DeviceList.size() == 1 && DeviceList.front().Addr == 0 && DeviceList.front().Delay == 0)
+    if (DeviceList.size() == 1 && DeviceList.front().Addr == Osdp::InternalProxyAddress &&
+        DeviceList.front().Delay == 0)
       DeviceList.front().Delay = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
   }
 
@@ -271,7 +279,8 @@ private:
   DeviceEnumerator& operator=(const DeviceEnumerator&) = delete;
 
 private:
-  Mqtt::Client Mqtt{"DevEnum:" + Osdp::GetUuid(), true};
+  const bool MqttRunLocalAsyncLoop;
+  Mqtt::Client Mqtt{"DevEnum:" + Osdp::GetUuid(), MqttRunLocalAsyncLoop};
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
 };
 
@@ -293,7 +302,7 @@ public:
       throw std::logic_error("Device poll list is empty");
 
     auto& device = DeviceList.front();
-    if (DeviceList.size() > 1 && device.Addr == 0 && device.Delay == 0)
+    if (DeviceList.size() > 1 && device.Addr == Osdp::InternalProxyAddress && device.Delay == 0)
     {
       auto interval = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
       auto timepoint = Osdp::GetTickCountMs();
@@ -343,15 +352,12 @@ public:
     Mqtt.OnConnectCallback = 0;
   };
 
-  void Init(size_t startAddr = 0x01, size_t stopAddr = 0x7E, std::list<std::size_t> baudrates = {0},
+  void Init(size_t startAddr = 0x00, size_t stopAddr = 0x7E, std::list<std::size_t> baudrates = {0},
             bool touchZeroDevice = true)
   {
     std::list<Device> localDeviceList;
 
     InitListFlag = true;
-
-    if (startAddr == 0x00)
-      startAddr = 0x01;
 
     if (stopAddr > 0x7F)
       stopAddr = 0x7F;
@@ -359,7 +365,7 @@ public:
     if (touchZeroDevice)
     {
       Device newDevice;
-      newDevice.Addr = 0;
+      newDevice.Addr = Osdp::InternalProxyAddress;
       newDevice.Delay = 0;
       localDeviceList.push_back(newDevice);
     }
@@ -373,6 +379,9 @@ public:
       {
         for (size_t i = startAddr; i <= stopAddr; i++)
         {
+          if (i == Osdp::InternalProxyAddress && false == touchZeroDevice)
+            continue;
+
           Device newDevice;
           newDevice.Addr = i;
           newDevice.Delay = 0;
@@ -384,6 +393,7 @@ public:
 
     std::lock_guard<std::mutex> lk(DeviceListMutex);
     std::swap(localDeviceList, DeviceList);
+    DeviceListCapacity = DeviceList.size();
   }
 
   void Release()
@@ -396,6 +406,12 @@ public:
   {
     std::lock_guard<std::mutex> lk(DeviceListMutex);
     return DeviceList.empty();
+  }
+
+  inline int FillingRate() const
+  {
+    std::lock_guard<std::mutex> lk(DeviceListMutex);
+    return (100 * DeviceList.size()) / DeviceListCapacity;
   }
 
   const Device& GetCurrDevice() const
@@ -454,6 +470,7 @@ protected:
             newEvent[ifName.c_str()]["status"] = "STARTED";
             newEvent[ifName.c_str()]["start_addr"] = LastSearch.StartAddr;
             newEvent[ifName.c_str()]["stop_addr"] = LastSearch.StopAddr;
+            newEvent[ifName.c_str()]["progress"] = 100 - FillingRate();
           }
 
           std::string NewMqttEvent = newEvent.toStyledString();
@@ -515,6 +532,7 @@ private:
 
 private:
   std::list<Device> DeviceList;
+  size_t DeviceListCapacity = 0;
   mutable std::mutex DeviceListMutex;
 
   bool InitListFlag = false;
