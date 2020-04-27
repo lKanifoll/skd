@@ -556,7 +556,7 @@ class Replicator extends EventEmitter {
 
   replicateLicence(licence) {
     log.info(`Replicating licence to ${vpnMembers.length} members`)
-    this.client_.publish(config.licence_replica, JSON.stringify({ controller: config.serial, licence }))
+    this.client_.publish(config.licence_replica, JSON.stringify({ controller: config.serial, licence }), { qos: 2 })
   }
 
   onLicenceReplica(cmd) {
