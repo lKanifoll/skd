@@ -285,8 +285,8 @@ export default class DeviceSearch {
   createAddrSelect(iface, prop, label, disabled) {
     return m('select.custom-select', {
       disabled: disabled,
-      oninput: m.withAttr('value', value => { value ? iface[prop] = parseInt(value, 10) : iface[prop] = null }),
-      value: iface[prop] || ''
+      onchange: m.withAttr('value', value => { value ? iface[prop] = parseInt(value, 10) : iface[prop] = null }),
+      value: iface[prop] || iface[prop] == 0 ? iface[prop] : ''
     }, [
       m('option', { value: '', selected: iface[prop] === null }, label),
       ADDRS.map(addr => m('option', { key: 'option_' + addr, value: addr, selected: parseInt(addr, 10) === iface[prop] }, addr))
