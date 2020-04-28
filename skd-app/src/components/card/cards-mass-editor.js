@@ -114,7 +114,7 @@ export default class CardsMassEditor {
     this.searchQuery = m.route.param('search_query');
     if (this.cardCodes) {
       if (this.cardCodes.length === 1) {
-        this.formOptions.title += ` карты (Код: ${this.cardCodes.length})`;
+        this.formOptions.title += ` карты (Код: ${this.cardCodes[0]})`;
         this.singleMode = true;
         const code = this.cardCodes[0];
         let card = await this.loadCard(code);
