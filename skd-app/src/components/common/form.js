@@ -3,18 +3,31 @@ import m from 'mithril';
 import FormControl from './form-control';
 
 export default class Form {
-  constructor(vnode) {
-    this.result = vnode.attrs.result;
-    this.buttonText = (vnode.attrs.buttonText)?vnode.attrs.buttonText:'Ok';
-    vnode.attrs.fields.forEach(f => this.result[f.name] = f.defaultValue);
+  constructor() {
+  }
+  updateVars(vnode) {
+    let options = vnode.attrs.formOptions;
+    this.title = (options && options.title)?options.title:'';
+    this.buttonText = (options && options.buttonText)?options.buttonText:'Ok';
+    this.fields = (options && options.fields)?options.fields:[];
+    this.formData = (options && options.formData)?options.formData:{};
+    this.loading = options && options.loading;
+    this.onsubmit = vnode.attrs.onsubmit;
+  }
+  oninit(vnode) {
+    this.updateVars(vnode);
   }
   view(vnode) {
+    this.updateVars(vnode);
     return m('.card.shadow', [
-      m('.card-header', vnode.attrs.title),
+      m('.card-header', this.title),
       m('.card-body', [
-        vnode.attrs.fields.map(f => m(FormControl, { field: f, result: this.result })),
-        m('button.btn.btn-outline-success', {
-          onclick: () => vnode.attrs.buttonClick()
+        (this.loading)?
+        m('.text-center', m('.spinner-grow.text-success.m-5')):
+        this.fields.map(f => m(FormControl, { field: f, fieldObject: this.formData })),
+        m('button.btn.btn-outline-success.btn-block', {
+          onclick: () => this.onsubmit(),
+          disabled: this.loading
         }, this.buttonText)
       ])
     ]);

@@ -6,7 +6,7 @@ import CardForm from '../components/card/card-add'
 import CardExport from '../components/card/card-export'
 import CardImport from '../components/card/card-import'
 import Navigation from '../components/navigation'
-import CardEditor from '../components/card/card-editor'
+import CardsMassEditor from '../components/card/cards-mass-editor'
 
 const menus = [
   { path: 'list', name: 'Поиск' },
@@ -40,9 +40,9 @@ export default class CardsView {
         submenu = m('.container-fluid', m(CardImport))
         path = 'import'
         break
-      case 'edit':
-        submenu = m('.container-fluid', m(CardEditor))
-        path = 'edit'
+      case 'editor':
+        submenu = m('.container-fluid', m(CardsMassEditor))
+        path = 'editor'
         break
       default: submenu = m('.container-fluid', m(CardList)); path = 'list'
     }

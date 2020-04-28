@@ -385,7 +385,7 @@ class CardList {
     let params = {}
     if (this.searchMode_) params['search_query'] = this.searchQuery_
     else params['card_codes'] = cardCodes 
-    m.route.set('/cards/edit', params)
+    m.route.set('/cards/editor', params)
   }
 
   setStyle4Table() {

@@ -1,16 +1,19 @@
 'use strict'
 import m from 'mithril';
 import TextControl from './text-control';
+import ExpireControl from './expire-control';
 import SelectControl from './select-control';
 
 export default class FormControl {
-  constructor(vnode) {
-    this.result = vnode.attrs.result;
+  constructor() {
+  }
+  oninit(vnode) {
     this.field = vnode.attrs.field;
+    this.obj = vnode.attrs.fieldObject;
   }
   view() {
     let control = null;
-    let options = { field: this.field, result: this.result };
+    let options = { field: this.field, fieldObject: this.obj };
 
     switch (this.field.type) {
       case 'text':
@@ -18,6 +21,9 @@ export default class FormControl {
         break;
       case 'select':
         control = m(SelectControl, options);
+        break;
+      case 'expire':
+        control = m(ExpireControl, options);
         break;
       default:
         control = m(TextControl, options);
