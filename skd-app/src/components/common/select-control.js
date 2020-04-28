@@ -12,7 +12,7 @@ export default class SelectControl {
     return m('.input-group.mb-3', [
       m('.input-group-prepend', m('label.input-group-text', this.field.title)),
       m('select.custom-select', {
-        oninput: (e) => this.obj[this.field.name] = e.target.value
+        oninput: (e) => this.obj[this.field.name] = +e.target.value
         },
         this.field.options.values.map((val, i) => m('option', {
           value: i,
