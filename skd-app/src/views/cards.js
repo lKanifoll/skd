@@ -1,59 +1,23 @@
 'use strict'
 import m from 'mithril'
-import SideMenu from '../components/side-menu'
+import SideMenuView from '../components/side-menu-view'
 import CardList from '../components/card/card-list'
 import CardForm from '../components/card/card-add'
 import CardExport from '../components/card/card-export'
 import CardImport from '../components/card/card-import'
-import Navigation from '../components/navigation'
 
-const menus = [
-  { path: 'list', name: 'Поиск' },
-  { path: 'add', name: 'Добавление' },
-  { path: 'export', name: 'Экспорт' },
-  { path: 'import', name: 'Импорт' }
-]
+export default class CardsView extends SideMenuView {
+  constructor(vnode) {
+    super(vnode)
+    this.basePath_ = 'cards'
+  }
 
-export default class CardsView {
-  view() {
-    let submenu
-    let path
-    switch (m.route.param('submenu')) {
-      case 'list':
-        submenu = m('.container-fluid', m(CardList))
-        path = 'list'
-        break
-      case 'search':
-        submenu = m('.container-fluid', m(CardForm))
-        path = 'search'
-        break
-      case 'add':
-        submenu = m('.container-fluid', m(CardForm))
-        path = 'add'
-        break
-      case 'export':
-        submenu = m('.container-fluid', m(CardExport))
-        path = 'export'
-        break
-      case 'import':
-        submenu = m('.container-fluid', m(CardImport))
-        path = 'import'
-        break
-      default: submenu = m('.container-fluid', m(CardList)); path = 'list'
-    }
-
-    return m('admin_view', [
-      m(Navigation, { path: 'cards' }),
-      m('.container-fluid', [
-        m('.row', [
-          m('.col-md-2.mb-2', m(SideMenu, { path: path, base_path: '/cards', menus })),
-          m('.col-md-10', [
-            m('br'),
-            submenu
-          ])
-        ])
-      ]),
-      m('br')
-    ])
+  oninit() {
+    this.menus_ = [
+      { path: 'list', name: 'Поиск', gen_vnode: () => m('.container-fluid', m(CardList)) },
+      { path: 'add', name: 'Добавление', gen_vnode: () => m('.container-fluid', m(CardForm)) },
+      { path: 'export', name: 'Экспорт', gen_vnode: () => m('.container-fluid', m(CardExport)) },
+      { path: 'import', name: 'Импорт', gen_vnode: () => m('.container-fluid', m(CardImport)) }
+    ]
   }
 }
