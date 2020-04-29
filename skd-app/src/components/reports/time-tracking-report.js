@@ -1,10 +1,109 @@
 'use strict'
 import m from 'mithril'
+import { DateTime } from 'luxon'
+import DateTimeInput from '../journal/date-time-input'
+import DropdownInputSearch from '../dropdown-input-search'
+import Status from '../status'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import StaffFilter from './staff-filter'
+import AccessEventModel from '../../models/access-event'
+import StaffModel from '../../models/staff'
+import StaffPropertyModel from '../../models/staff-property'
+import DirectoryModel from '../../models/directory'
 
 export default class TtReport {
     constructor() {
 
     }
+    oninit() {
+      this.stop_ = false
+      const from = m.route.param('from')
+      const to = m.route.param('to')
+      if (from) { this.from_ = DateTime.fromMillis(parseInt(from, 10)) }
+      if (to) { this.to_ = DateTime.fromMillis(parseInt(to, 10)) }
+      this.countEvents()
+    }
+
+    countEvents() {
+        // AccessEventModel.count(this.from_.toJSDate(), this.to_.toJSDate())
+        //   .then(count => { this.eventsCount_ = count })
+        //   .catch(this.onError.bind(this))
+      }
+    
+    onDaily() {
+        this.from_ = DateTime.local().startOf('day')
+        this.to_ = DateTime.local().endOf('day')
+        this.countEvents()
+    }
+
+    onWeekly() {
+        this.from_ = DateTime.local().startOf('week')
+        this.to_ = DateTime.local().endOf('day')
+        this.countEvents()
+    }
+
+    onMonthly() {
+        this.from_ = DateTime.local().startOf('month')
+        this.to_ = DateTime.local().endOf('day')
+        this.countEvents()
+    }
+
+    
+  EnterAreaDropdownFilter(prop) {
+    return m(DropdownInputSearch, {
+    //   val_cell: prop.val_cell || '',
+      title_cell: 'title',
+      optionsList: [
+          'За забором',
+          'Двор',
+          'Холл 1й этаж',
+          'Холл 2й этаж',
+      ],
+      current_value: [],
+      search_value: [],
+      func_mode_: 'searchInput, multiselect',
+      input_label_: 'Зона входа',
+      on_input_cb: value => {
+        this[prop.search_value] = value
+        if(prop.funcSearch && this[prop.search_value]) {
+          this[prop.funcSearch]()
+        }
+      },
+      on_input_cb_2: value => {
+        this[prop.filterName] = value
+      },
+      accept_new_values: true
+    })
+  }
+    
+  ExitAreaDropdownFilter(prop) {
+    return m(DropdownInputSearch, {
+    //   val_cell: prop.val_cell || '',
+      title_cell: 'title',
+      optionsList: [
+          'За забором',
+          'Двор',
+          'Холл 1й этаж',
+          'Холл 2й этаж',
+          'Парковка',
+      ],
+      current_value: [],
+      search_value: [],
+      func_mode_: 'searchInput, multiselect',
+      input_label_: 'Зона входа',
+      on_input_cb: value => {
+        this[prop.search_value] = value
+        if(prop.funcSearch && this[prop.search_value]) {
+          this[prop.funcSearch]()
+        }
+      },
+      on_input_cb_2: value => {
+        this[prop.filterName] = value
+      },
+      accept_new_values: true
+    })
+  }
+
 
     filterBlockConstruct() {
         return m('.card.shadow.mb-3', [
@@ -14,30 +113,28 @@ export default class TtReport {
                     m('.col-md-4', [
                         m('.input-group', [
                             m('.input-group-prepend', m('span.input-group-text', 'с')),
-                            m('input.form-control')
+                            m(DateTimeInput, { date_time: this.from_, on_change: dt => { this.from_ = dt; this.countEvents() } })
                         ])
                     ]),
                     m('.col-md-4', [
                         m('.input-group', [
                             m('.input-group-prepend', m('span.input-group-text', 'по')),
-                            m('input.form-control')
-                        ])
-                    ])
-                ]), //.row time
-                m('.form-group.row', [
-                    m('.col-md mb-3', [
-                        m('label', 'Enter point'),
-                        m('.input-group', [
-                            m('.input-group-prepend', m('button.btn.btn-outline-success', m('span.fas.fa-plus'))),
-                            m('select.custom-select')
+                            m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt; this.countEvents() } })
                         ])
                     ]),
+                    m('.col-md-4', [,
+                        m('button.btn.btn-primary.mr-2', {onclick: e => { e.preventDefault(); this.onDaily() } }, 'за день'),
+                        m('button.btn.btn-primary.mr-2', {onclick: e => { e.preventDefault(); this.onWeekly() } }, 'за неделю'),
+                        m('button.btn.btn-primary.mr-2', {onclick: e => { e.preventDefault(); this.onMonthly() } }, 'за месяц'),
+                    ])
+                ]), //.row time
+                m('.row', m('.col', m('h5.card-title', 'Определение входа/выхода'))),
+                m('.form-group.row', [
                     m('.col-md mb-3', [
-                        m('label', 'Exit point'),
-                        m('.input-group', [
-                            m('.input-group-prepend', m('button.btn.btn-outline-success', m('span.fas.fa-plus'))),
-                            m('select.custom-select')
-                        ])
+                        this.EnterAreaDropdownFilter()
+                    ]),
+                    m('.col-md mb-3', [
+                        this.ExitAreaDropdownFilter()
                     ])
                 ]), //.row point
                 m('.form-group.row', [
