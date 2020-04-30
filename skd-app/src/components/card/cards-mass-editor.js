@@ -51,11 +51,15 @@ export default class CardsMassEditor {
     formData.comment = card.comment_;
   }
 
-  getCardDataByFormData(code, uuid, formData) {
+  getCardDataByFormData(card, formData) {
     const checkedFields = this.formOptions.fields.filter(f => f.checked);
     let cardData = {
-      code: code,
-      user_uuid: uuid
+      code: card.code_,
+      user_uuid: card.userUuid_,
+      privilege: card.privilege_,
+      disposable: card.disposable_,
+      expire: card.expire_,
+      comment: card.comment_
     };
     for (let f of checkedFields) {
       switch (f.name) {
@@ -114,7 +118,7 @@ export default class CardsMassEditor {
   async saveCard(code, formData) {
     try {
       const card = await this.loadCard(code);
-      const cardData = this.getCardDataByFormData(code, card.userUuid_, formData);
+      const cardData = this.getCardDataByFormData(card, formData);
       await CardModel.update(code, cardData);
     } catch (err) {
       this.setError(err);
