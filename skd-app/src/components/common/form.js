@@ -12,6 +12,8 @@ export default class Form {
     this.fields = (options && options.fields)?options.fields:[];
     this.formData = (options && options.formData)?options.formData:{};
     this.loading = options && options.loading;
+    this.error = options && options.error;
+    this.isFieldsSelectable = options && options.isFieldsSelectable;
     this.onsubmit = vnode.attrs.onsubmit;
   }
   oninit(vnode) {
@@ -22,9 +24,10 @@ export default class Form {
     return m('.card.shadow', [
       m('.card-header', this.title),
       m('.card-body', [
+        (this.error)? m('.text-center.text-danger', this.error): null,
         (this.loading)?
         m('.text-center', m('.spinner-grow.text-success.m-5')):
-        this.fields.map(f => m(FormControl, { field: f, fieldObject: this.formData })),
+        this.fields.map(f => m(FormControl, { field: f, fieldObject: this.formData, isSelectable: this.isFieldsSelectable })),
         m('button.btn.btn-outline-success.btn-block', {
           onclick: () => this.onsubmit(),
           disabled: this.loading

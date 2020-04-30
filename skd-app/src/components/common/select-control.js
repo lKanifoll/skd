@@ -8,9 +8,21 @@ export default class SelectControl {
     this.field = vnode.attrs.field;
     this.obj = vnode.attrs.fieldObject;
   }
-  view() {
-    return m('.input-group.mb-3', [
-      m('.input-group-prepend', m('label.input-group-text', this.field.title)),
+  view(vnode) {
+    this.isSelectable = vnode.attrs.isSelectable;
+    
+    return m('.input-group.mb-2', [
+      m('.input-group-prepend', [
+        (this.isSelectable)?
+        m('.input-group-text', [
+          m('input', {
+            type: 'checkbox',
+            checked: this.field.checked,
+            onchange: e => this.field.checked = e.target.checked
+          })
+        ]):null,
+        m('span.input-group-text', this.field.title)
+      ]),
       m('select.custom-select', {
         oninput: (e) => this.obj[this.field.name] = +e.target.value
         },

@@ -2,6 +2,7 @@
 import m from 'mithril';
 import Status from '../status';
 import Form from '../common/form';
+import ProgressBarControl from '../common/progress-bar-control';
 import Field from '../../models/field';
 import CardModel from '../../models/card'
 
@@ -10,11 +11,11 @@ export default class CardsMassEditor {
     this.status = new Status();
     this.cardCodes = null;
     this.searchQuery = null;
-    this.search = null;
     this.searchCursor = 0;
+    this.search = null;
+    this.searchCodes = [];
     this.card = null;
     this.singleMode = false;
-    this.progress = 0;
 
     this.formOptions = {
       title: 'Редактирование',
@@ -32,7 +33,14 @@ export default class CardsMassEditor {
         comment: ''
       },
       loading: true,
+      error: null,
+      isFieldsSelectable: true,
       buttonText: 'Сохранить'
+    };
+
+    this.progressOptions = {
+      progress: 0,
+      info: null
     };
   }
 
@@ -44,14 +52,29 @@ export default class CardsMassEditor {
   }
 
   getCardDataByFormData(code, uuid, formData) {
-    return {
+    const checkedFields = this.formOptions.fields.filter(f => f.checked);
+    let cardData = {
       code: code,
-      privilege: +formData.privilege,
-      disposable: !!+formData.type,
-      expire: +formData.expire,
-      comment: formData.comment,
       user_uuid: uuid
+    };
+    for (let f of checkedFields) {
+      switch (f.name) {
+        case 'privilege':
+          cardData.privilege = +formData.privilege;
+          break;
+        case 'type':
+          cardData.disposable = !!+formData.type;
+          break;
+        case 'expire':
+          cardData.expire = +formData.expire;
+          break;
+        case 'comment':
+          cardData.comment = formData.comment;
+          break;
+        default:
+      }
     }
+    return cardData;
   }
 
   startFormLoading() {
@@ -88,8 +111,10 @@ export default class CardsMassEditor {
     return res;
   }
 
-  async saveCard(code, cardData) {
+  async saveCard(code, formData) {
     try {
+      const card = await this.loadCard(code);
+      const cardData = this.getCardDataByFormData(code, card.userUuid_, formData);
       await CardModel.update(code, cardData);
     } catch (err) {
       this.setError(err);
@@ -100,10 +125,9 @@ export default class CardsMassEditor {
     let i = 0;
     for (let code of codes) {
       i++;
-      let card = await this.loadCard(code);
-      const cardData = this.getCardDataByFormData(code, card.userUuid_, formData);
-      await this.saveCard(code, cardData);
-      this.progress = Math.round(i * 100 / codes.length) || 1;
+      await this.saveCard(code, formData);
+      this.progressOptions.progress = Math.round(i * 100 / codes.length);
+      this.progressOptions.info = `Карта с кодом ${code} сохранена.`;
       m.redraw();
     }
   }
@@ -114,52 +138,76 @@ export default class CardsMassEditor {
     this.searchQuery = m.route.param('search_query');
     if (this.cardCodes) {
       if (this.cardCodes.length === 1) {
-        this.formOptions.title += ` карты (Код: ${this.cardCodes[0]})`;
-        this.singleMode = true;
         const code = this.cardCodes[0];
+        this.formOptions.title += ` карты (Код: ${code})`;
+        this.singleMode = true;
         let card = await this.loadCard(code);
         this.card = card;
         this.updateFormDataByCard(this.formOptions.formData, card);
         this.stopFormLoading();
       } else {
-        this.formOptions.title += ` (Карт: ${this.cardCodes.length})`;
+        this.formOptions.title += ` (Выбрано карт: ${this.cardCodes.length})`;
         this.stopFormLoading();
       }
     } else {
-      this.search = await this.getSearch(this.searchQuery, this.searchCursor);
-      this.formOptions.title += ` (Карт: ${this.search.cards.length})`;
-      this.stopFormLoading();
+      if (this.searchQuery) {
+        this.search = await this.getSearch(this.searchQuery, this.searchCursor);
+        while (this.search.cursor > 0) {
+          this.searchCursor = this.search.cursor;
+          let codes = this.search.cards.map(c => c.code_);
+          this.searchCodes.push(...codes);
+          this.search = await this.getSearch(this.searchQuery, this.searchCursor);
+        }
+        let codes = this.search.cards.map(c => c.code_);
+        this.searchCodes.push(...codes);
+        this.formOptions.title += ` (Найдено карт: ${this.searchCodes.length})`;
+        this.stopFormLoading();
+      } else {
+        this.formOptions.error = 'Ошибка: не выбрана ни одна из карт!';
+        m.redraw();
+      }
     }
   }
 
   async onSubmit() {
     this.status.clear();
     if (this.singleMode) {
-      this.startFormLoading();
-      const cardData = this.getCardDataByFormData(this.card.code_, this.card.userUuid_, this.formOptions.formData);
-      await this.saveCard(this.card.code_, cardData);
-      this.stopFormLoading();
+      this.progressOptions.progress = 50;
+      this.progressOptions.info = `Сохранение карты с кодом ${this.card.code_}...`;
+      m.redraw();
+      await this.saveCard(this.card.code_, this.formOptions.formData);
+      this.progressOptions.progress = 100;
+      this.progressOptions.info = `Карта с кодом ${this.card.code_} сохранена.`;
+      m.redraw();
     } else {
       if (this.cardCodes) {
         await this.saveCards(this.cardCodes, this.formOptions.formData);
       } else {
-        if (this.searchQuery && this.search) {
-          let codes = this.search.cards.map(c => c.code_);
-          await this.saveCards(codes, this.formOptions.formData);
+        if (this.searchQuery && this.searchCodes) {
+          await this.saveCards(this.searchCodes, this.formOptions.formData);
         }
       }
     }
   }
 
   getProgressBar() {
-    return this.progress ?
-      m('.progress.mt-2.mb-2', [
-        m('.progress-bar.progress-bar-striped', {
-          role: 'progressbar',
-          style: `width: ${this.progress}%`,
-          class: this.progress >= 100 ? 'bg-success' : 'progress-bar-animated'
-        }, `${this.progress}%`)
-      ]) : null;
+    let progress = this.progressOptions.progress;
+    return (progress > 0) ?
+      m('.row.mt-2', { 
+        style: (progress===0)?'display:none':'opacity:'+((progress>=100)?'0':'1'), 
+        class: (progress>=100)?'op-1-3':''
+        },
+        m('.col-12.col-lg-6', [
+          m('.card.card-shadow', [
+            m('.card-header', 'Сохранение'),
+            m('.card-body', [
+              m(ProgressBarControl, {
+                progressOptions: this.progressOptions
+              })
+            ])
+          ])
+        ])
+      ): null;
   }
 
   view() {
@@ -173,7 +221,7 @@ export default class CardsMassEditor {
           })
         ])
       ]),
-      m('.row', m('.col-12.col-lg-6', this.getProgressBar()))
+      this.getProgressBar()
     );
   }
 }

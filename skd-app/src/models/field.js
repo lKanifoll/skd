@@ -4,5 +4,6 @@ export default class Field {
     this.title = title;
     this.type = type;
     this.options = options;
+    this.checked = false;
   }
 }

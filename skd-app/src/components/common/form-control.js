@@ -11,9 +11,14 @@ export default class FormControl {
     this.field = vnode.attrs.field;
     this.obj = vnode.attrs.fieldObject;
   }
-  view() {
+  view(vnode) {
     let control = null;
-    let options = { field: this.field, fieldObject: this.obj };
+
+    let options = { 
+      field: this.field, 
+      fieldObject: this.obj,
+      isSelectable: vnode.attrs.isSelectable
+    };
 
     switch (this.field.type) {
       case 'text':
