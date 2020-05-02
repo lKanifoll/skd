@@ -10,20 +10,65 @@ import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
+import AuthService from '../../services/auth'
 
 export default class TtReport {
     constructor() {
-
+        this.from_ = DateTime.local().startOf('day')
+        this.to_ = DateTime.local().endOf('day')
+        this.timeTracker =
+            {  
+                staff: '',
+                timeInterval: {start: 1585688400000, finish: 1589954400153},
+                timeReport: [
+                    {start: 1585720800000, finish: 1585749600000},
+                    {start: 1585808200000, finish: 1585836000000},
+                    {start: 1585893600000, finish: 1585922400000},
+                    {start: null, finish: null},
+                    {start: null, finish: null},
+                    {start: 1586154800000, finish: 1586183600000},
+                    {start: 1586238200000, finish: 1586271000000},
+                    {start: 1586325600000, finish: 1586344400000},
+                    {start: 1586411000000, finish: 1586440800000},
+                    {start: 1586498400000, finish: 1586527200000},
+                    {start: null, finish: null},
+                    {start: null, finish: null},
+                    {start: 1586757600000, finish: 1586786400000},
+                    {start: 1586844000000, finish: 1586872800000},
+                    {start: 1586931400000, finish: 1586959200000},
+                    {start: 1587016800000, finish: 1587047600000},
+                    {start: 1587103200000, finish: 1587132000000},
+                    {start: null, finish: null},
+                    {start: null, finish: null},
+                    {start: 1587362400000, finish: 1587391200000},
+                    {start: 1587448800000, finish: 1587477600000},
+                    {start: 1587535200000, finish: 1587564000000},
+                    {start: 1587621600000, finish: 1587650400000},
+                    {start: 1587708000000, finish: 1587736800000},
+                    {start: null, finish: null},
+                    {start: null, finish: null},
+                    {start: 1587967200000, finish: 1587996000000},
+                    {start: 1588053600000, finish: 1588082400000},
+                    {start: 1588140000000, finish: 1588168800000},
+                    {start: 1588226400000, finish: 1588255200000},
+                ]
+            }
+        this.timeReport = this.timeTracker.timeReport
     }
+    // 28800000
+    // 86400000
     oninit() {
-      this.stop_ = false
-      const from = m.route.param('from')
-      const to = m.route.param('to')
-      if (from) { this.from_ = DateTime.fromMillis(parseInt(from, 10)) }
-      if (to) { this.to_ = DateTime.fromMillis(parseInt(to, 10)) }
-      this.countEvents()
+      
+        const from = sessionStorage.getItem('report_from')
+        if (from !== null) { this.from_ = DateTime.fromMillis(parseInt(from, 10)) }
+        const to = sessionStorage.getItem('report_to')
+        if (to !== null) { this.to_ = DateTime.fromMillis(parseInt(to, 10)) }
     }
 
+    oncreate() {
+        if (!AuthService.token) { return m.route.set('/login', { redirect: '/reports' }) }
+    }
+    
     countEvents() {
         // AccessEventModel.count(this.from_.toJSDate(), this.to_.toJSDate())
         //   .then(count => { this.eventsCount_ = count })
@@ -111,15 +156,22 @@ export default class TtReport {
             m('.card-body', [
                 m('.form-group.row', [
                     m('.col-md-4', [
+                        // Date from
                         m('.input-group', [
-                            m('.input-group-prepend', m('span.input-group-text', 'с')),
-                            m(DateTimeInput, { date_time: this.from_, on_change: dt => { this.from_ = dt; this.countEvents() } })
+                          m('.input-group-prepend', m('span.input-group-text', 'с')),
+                        //   m(DateTimeInput, { date_time: this.from_, on_change: dt => {
+                        //       this.from_ = dt
+                        //       sessionStorage.setItem('report_from', this.from_.toMillis())
+                        //   } })
                         ])
                     ]),
                     m('.col-md-4', [
                         m('.input-group', [
                             m('.input-group-prepend', m('span.input-group-text', 'по')),
-                            m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt; this.countEvents() } })
+                            // m(DateTimeInput, { date_time: this.to_, on_change: dt => {
+                            //     this.to_ = dt
+                            //     sessionStorage.setItem('report_to', this.from_.toMillis())
+                            // } })
                         ])
                     ]),
                     m('.col-md-4', [,
@@ -131,10 +183,10 @@ export default class TtReport {
                 m('.row', m('.col', m('h5.card-title', 'Определение входа/выхода'))),
                 m('.form-group.row', [
                     m('.col-md mb-3', [
-                        this.EnterAreaDropdownFilter()
+                        // this.EnterAreaDropdownFilter()
                     ]),
                     m('.col-md mb-3', [
-                        this.ExitAreaDropdownFilter()
+                        // this.ExitAreaDropdownFilter()
                     ])
                 ]), //.row point
                 m('.form-group.row', [
@@ -179,26 +231,50 @@ export default class TtReport {
 
     dayInfo(prop) {
         let block
+        let data = {}
+        let interval = {}
+
+        // console.log('==='+prop.dayNum+'===')
+        // if (this.timeReport.length > 0) {
+        //     console.log('==>'+new Date(this.timeReport[0].start).getDate()+'<==')
+        // }
+        if (this.timeReport.length > 0 && (this.timeReport[0].start == null || this.timeReport[0].finish == null)) {
+            this.timeReport.shift()
+        }
+        if (this.timeReport.length > 0 && prop.dayNum == new Date(this.timeReport[0].start).getDate()) {
+            
+            data.timeStart = new Date(this.timeReport[0].start)
+            data.timeFinish = new Date(this.timeReport[0].finish)
+            interval = {}
+            interval.hh = Math.floor((data.timeFinish - data.timeStart) / 3600000)
+            interval.mm = Math.ceil((data.timeFinish - data.timeStart) % 3600000 / 60000)
+            this.timeReport.shift()
+        }
         if (prop.dayNum) {
+
             block = m('.day-info', {class: prop.sunday ? 'sunday': ''}, [
                 prop.dayWeek ? prop.dayWeek : null,
                 m('.day-info-center', [
                     m('span.day-num', (prop.dayNum)),
                     m('span.result-time', [
-                        m('span.hh', '9'),
-                        m('span.mm', '00')
+                        m('span.hh', interval.hh != undefined ? interval.hh > 0 ? interval.hh : '0' : ''),
+                        m('span.mm', interval.mm != undefined ? interval.mm > 10 ? interval.mm : '0'+interval.mm : '')
                     ]),
                 ]),
                 m('.day-info-bottom', [
-                    m('span', [
-                        m('span.hh', '10'),
-                        m('span.mm', '01')
-                    ]),
-                    m('span', '-'),
-                    m('span', [
-                        m('span.hh', '19'),
-                        m('span.mm', '01')
-                    ])
+                    m('span', 
+                        data.timeStart != undefined ? [
+                            m('span.hh', data.timeStart.getHours()),
+                            m('span.mm', data.timeStart.getMinutes() < 10 ? '0'+data.timeStart.getMinutes() : data.timeStart.getMinutes())
+                        ] : ''
+                    ),
+                    m('span', interval.mm != undefined ? '-' :  m.trust('&nbsp;')),
+                    m('span',
+                        data.timeFinish != undefined ? [
+                            m('span.hh', data.timeFinish.getHours()),
+                            m('span.mm', data.timeFinish.getMinutes() < 10 ? '0'+data.timeFinish.getMinutes() : data.timeFinish.getMinutes())
+                        ] : ''
+                    )
                 ])
             ])
         } else {
@@ -245,8 +321,9 @@ export default class TtReport {
         }
     }
     
-    monthBlock() {
-        let mainDate = 1585688400000
+    monthBlock(curStart) {
+        // let mainDate = 1585688400000
+        let mainDate = curStart
         let arrWeeks = []
         let resultWeek
 
@@ -259,8 +336,7 @@ export default class TtReport {
         let warningStop = 0
 
         
-        while (new Date(mainDate).getDate() <= lastDay.getDate() && new Date(mainDate).getMonth() === lastDay.getMonth() && warningStop < 100) {
-            
+        while (new Date(mainDate).getDate() <= lastDay.getDate() && mainDate <= this.timeTracker.timeInterval.finish && new Date(mainDate).getMonth() === lastDay.getMonth() && warningStop < 100) {
             if (warningStop > 1) {
                 weekday = false
             }
@@ -272,25 +348,46 @@ export default class TtReport {
             warningStop += 1
         }
         
-        if (arrWeeks.length < 6) {
-            for (let i=0; i<(6 - arrWeeks.length); i++) {
-                resultWeek = this.weekBlock(null, false, lastDay.getDate())
-                arrWeeks.push(resultWeek.element)
-            }
-        }
+        // if (arrWeeks.length < 6) {
+        //     for (let i=0; i<(6 - arrWeeks.length); i++) {
+        //         resultWeek = this.weekBlock(null, false, lastDay.getDate())
+        //         arrWeeks.push(resultWeek.element)
+        //     }
+        // }
         
-        return arrWeeks
+        return {
+            lastDay: mainDate,
+            element: arrWeeks
+        }
     }
 
     staffBlocConstruct() {
+        let mainDate = this.timeTracker.timeInterval.start
+        let resultMonth
+        let months = []
+
+        let alarm = 10
+
+        console.log('===test===')
+        
+        while (mainDate < this.timeTracker.timeInterval.finish && alarm > 0) {
+            resultMonth = this.monthBlock(mainDate)
+            months.push(m('.month', resultMonth.element))
+            mainDate = resultMonth.lastDay
+
+            alarm--
+        }
+
         return m('.tt-report-table', [
             m('.staff-col', 'Семенов Архип Петрович'),
-            m('.calendar-grid', this.monthBlock()),
+            m('.calendar-grid', months),
             m('.statistic-col', 'Апрель')
         ])
     }
 
     view() {
+        this.timeReport = this.timeTracker.timeReport.slice()
+        
         return m('tt_report', [
             this.filterBlockConstruct(),
             this.staffBlocConstruct()
