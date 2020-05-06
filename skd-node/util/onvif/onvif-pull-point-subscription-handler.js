@@ -2,7 +2,7 @@ const intel = require('intel')
 const path = require('path')
 const ONVIF = require(path.join(__dirname, './onvif-common'))
 const OnvifPullPointManager = require(path.join(__dirname, './onvif-pull-point-manager'))
-const { DateTime, Duration } = require('luxon')
+const { DateTime, Duration, FixedOffsetZone } = require('luxon')
 
 const log = intel.getLogger('REST.ONVIF.PULL_POINT')
 let OnvifHandler = null
@@ -56,9 +56,9 @@ class OnvifPullPointSubscriptionHandler {
       })
     }
 
-    const stop = DateTime.local().plus(timeout)
-    // Wait for events if no pending ones
-    while (!point.queue_length && stop > DateTime.local()) {
+    const stop = DateTime.local().setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET)).plus(timeout)
+    // Wait for events if no pending ones. Ignore if timeout is inadequate
+    while (timeout.as('hours') < 1 && !point.queue_length && stop > DateTime.local().setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET))) {
       await new Promise(resolve => {
         setTimeout(() => resolve(), 1000)
       })
@@ -78,7 +78,7 @@ class OnvifPullPointSubscriptionHandler {
 
     if (events.length) {
       ret.NotificationMessage = events.map(event => {
-        const isFault = event.code && event.code > 1000 && event.code < 2000
+        const isFault = event.error_code && event.error_code > 1000 && event.error_code < 2000
         return {
           attributes: { xmlns: ONVIF.WSBN_URL, 'xmlns:wsa': ONVIF.WSDL_ADDRESSING_URL, 'xmlns:tns1': ONVIF.WSDL_ONVIF_TOPICS },
           SubscriptionReference: {

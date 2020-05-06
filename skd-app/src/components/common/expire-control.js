@@ -12,7 +12,7 @@ export default class ExpireControl {
   view(vnode) {
     this.isSelectable = vnode.attrs.isSelectable;
 
-    return m('.input-group.mb-3', [
+    return m('.input-group.mb-1', [
       m('.input-group-prepend', [
         (this.isSelectable)?
         m('.input-group-text', [

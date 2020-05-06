@@ -2,7 +2,7 @@ const path = require('path')
 const intel = require('intel')
 const config = require('config')
 
-const { DateTime } = require('luxon')
+const { DateTime, FixedOffsetZone } = require('luxon')
 const ONVIF = require(path.join(__dirname, './onvif-common'))
 
 const log = intel.getLogger('REST.ONVIF.DEVICE')
@@ -71,7 +71,7 @@ class OnvifDeviceHandler {
   }
 
   static GetWsdlUrl() {
-    return { attributes: { xmlns: ONVIF.WSDL_ONVIF_DEVICE }, WsdlUrl: 'http://' + OnvifHandler.getIp() + '/onvif/device_service' }
+    return { attributes: { xmlns: ONVIF.WSDL_ONVIF_DEVICE }, WsdlUrl: OnvifHandler.generateXAddr() }
   }
 
   static GetScopes() {
@@ -190,7 +190,7 @@ class OnvifDeviceHandler {
 
   static GetSystemDateAndTime() {
     const udt = DateTime.utc()
-    const ldt = DateTime.local()
+    const ldt = DateTime.local().setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET))
     return {
       attributes: { xmlns: ONVIF.WSDL_ONVIF_DEVICE },
       'tds:SystemDateAndTime': {

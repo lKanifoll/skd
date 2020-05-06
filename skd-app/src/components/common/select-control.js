@@ -11,7 +11,7 @@ export default class SelectControl {
   view(vnode) {
     this.isSelectable = vnode.attrs.isSelectable;
     
-    return m('.input-group.mb-2', [
+    return m('.input-group.mb-1', [
       m('.input-group-prepend', [
         (this.isSelectable)?
         m('.input-group-text', [

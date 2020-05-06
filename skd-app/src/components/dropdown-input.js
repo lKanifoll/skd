@@ -47,21 +47,38 @@ export default class DropdownInput {
     }
   }
 
-  onInput(value) {
+  onInput(event) {
+    const value = event.target.value
     this.filtered_ = []
     this.value_ = value
+    event.target.classList.remove('is-invalid')
+
     if (value) {
       const lower = value.toLocaleLowerCase()
       this.filtered_ = this.values_.filter(item => item.toString().toLocaleLowerCase().indexOf(lower) !== -1)
       if (this.acceptNewValues_) {
         this.onInputCb_(value)
-      } else if (this.filtered_.length && value === this.filtered_[0]) {
-        this.onInputCb_(value)
+      } else {
+        if (this.filtered_.length && value === this.filtered_[0]) {
+          this.onInputCb_(value)
+        } else {
+          event.target.classList.add('is-invalid')
+        }
       }
     } else {
       this.filtered_ = this.values_
       if (!this.required_) { this.onInputCb_('') }
     }
+  }
+
+  onItemSelected(item) {
+    this.value_ = item
+    if (this.filterDropdown_) {
+      this.filtered_ = [item]
+    }
+    const element = document.getElementById(`input_${this.inputId_}`)
+    if (element) { element.classList.remove('is-invalid') }
+    this.onInputCb_(item)
   }
 
   view() {
@@ -74,13 +91,13 @@ export default class DropdownInput {
         disabled: this.disabled_,
         value: this.value_,
         required: this.required_,
-        oninput: m.withAttr('value', value => this.onInput(value)),
+        oninput: event => this.onInput(event),
       }),
       m('.dropdown-menu.p-2', {
         style: { 'max-height': '250px', overflow: 'auto' }
       }, [
         this.filtered_.map(item => m('a.dropdown-item[href=#]', {
-          onclick: event => { event.preventDefault(); this.value_ = item; if (this.filterDropdown_) { this.filtered_ = [item] } this.onInputCb_(item) }
+          onclick: event => { event.preventDefault(); this.onItemSelected(item) }
         }, item))
       ])
     ])

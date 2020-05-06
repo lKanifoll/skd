@@ -1,8 +1,7 @@
 'use strict'
 import m from 'mithril'
-import Navigation from '../components/navigation'
+import SideMenuView from '../components/side-menu-view'
 import ControllerInfo from '../components/controller/controller-info'
-import SideMenu from '../components/side-menu'
 import ControllerNetwork from '../components/controller/controller-network'
 import ControllerDateTime from '../components/controller/controller-date-time'
 import DeviceSearch from '../components/device/device-search'
@@ -13,76 +12,29 @@ import ControllerSystemLog from '../components/controller/controller-system-log'
 import ControllerOsdp from '../components/controller/controller-osdp'
 import ControllerOsdpStats from '../components/controller/controller-osdp-stats'
 import ControllerReboot from '../components/controller/controller-reboot'
+import ControllerOnvif from '../components/controller/controller-onvif'
+import ControllerLicence from '../components/controller/controller-licence'
 
-const menus = [
-  { path: 'info', name: 'О системе' },
-  { path: 'network', name: 'Сеть' },
-  { path: 'date_time', name: 'Дата/Время' },
-  { path: 'osdp', name: 'Настройки OSDP' },
-  { path: 'osdp_stats', name: 'Контроль связи OSDP' },
-  { path: 'device_search', name: 'Поиск устройств' },
-  { path: 'firmware_update', name: 'Обновление' },
-  { path: 'certificate', name: 'SSL сертификаты' },
-  { path: 'log', name: 'Системный журнал' },
-  { path: 'reboot', name: 'Перезагрузка'}
-]
+export default class ControllerConfigView extends SideMenuView {
+  constructor(vnode) {
+    super(vnode)
+    this.basePath_ = 'controller'
+  }
 
-export default class ControllerConfigView {
-  view() {
-    let submenu
-    let path
-    switch (m.route.param('submenu')) {
-      case 'network':
-        submenu = m(ControllerNetwork)
-        path = 'network'
-        break
-      case 'date_time':
-        submenu = m(ControllerDateTime)
-        path = 'date_time'
-        break
-      case 'device_search':
-        submenu = m(DeviceSearch)
-        path = 'device_search'
-        break
-      case 'firmware_update':
-        submenu = m('div', m(ControllerFirmwareUpdate), m('br'), m(ControllerOsdpUpdate))
-        path = 'firmware_update'
-        break
-      case 'certificate':
-        submenu = m(ControllerCertificate)
-        path = 'certificate'
-        break
-      case 'log':
-        submenu = m(ControllerSystemLog)
-        path = 'log'
-        break
-      case 'osdp':
-        submenu = m('.container', m(ControllerOsdp))
-        path = 'osdp'
-        break
-      case 'osdp_stats':
-        submenu = m('.container', m(ControllerOsdpStats))
-        path = 'osdp_stats'
-        break
-      case 'reboot':
-        submenu = m('.container', m(ControllerReboot))
-        path = 'reboot'
-        break
-      default: submenu = m(ControllerInfo); path = 'info'
-    }
-
-    return m('admin_view', [
-      m(Navigation, { path: 'controller' }),
-      m('.container-fluid', [
-        m('.row', [
-          m('.col-md-2.mb-2', m(SideMenu, { path: path, base_path: '/controller', menus })),
-          m('.col-md-10', [
-            m('br'),
-            submenu
-          ])
-        ])
-      ]),
-      m('br')
-    ])
+  oninit() {
+    this.menus_ = [
+      { path: 'info', name: 'О системе', gen_vnode: () => m(ControllerInfo) },
+      { path: 'network', name: 'Сеть', gen_vnode: () => m(ControllerNetwork) },
+      { path: 'date_time', name: 'Дата/Время', gen_vnode: () => m(ControllerDateTime) },
+      { path: 'osdp', name: 'Настройки OSDP', gen_vnode: () => m('.container', m(ControllerOsdp)) },
+      { path: 'osdp_stats', name: 'Контроль связи OSDP', gen_vnode: () => m('.container', m(ControllerOsdpStats)) },
+      { path: 'device_search', name: 'Поиск устройств', gen_vnode: () => m(DeviceSearch) },
+      { path: 'firmware_update', name: 'Обновление', gen_vnode: () => m('div', m(ControllerFirmwareUpdate), m('br'), m(ControllerOsdpUpdate)) },
+      { path: 'onvif', name: 'ONVIF', gen_vnode: () => m('.container', m(ControllerOnvif)) },
+      { path: 'certificate', name: 'SSL сертификаты', gen_vnode: () => m(ControllerCertificate) },
+      { path: 'log', name: 'Системный журнал', gen_vnode: () => m(ControllerSystemLog) },
+      { path: 'reboot', name: 'Перезагрузка', gen_vnode: () => m('.container', m(ControllerReboot)) },
+      { path: 'licence', name: 'Лицензия', gen_vnode: () => m('.container', m(ControllerLicence)) }
+    ]
   }
 }

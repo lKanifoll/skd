@@ -13,7 +13,7 @@ export default class TextControl {
     this.errorText = (this.field.options && this.field.options.errorText) ? this.field.options.errorText : '';
     this.isSelectable = vnode.attrs.isSelectable;
 
-    return m('.mb-2', [
+    return m('.mb-1', [
       m('.input-group', [
         m('.input-group-prepend', [
           (this.isSelectable)?

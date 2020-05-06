@@ -128,6 +128,9 @@ class Replicator extends EventEmitter {
       this.client_.subscribe(retryTopic, err => {
         if (err) { log.error(`Error subscribing to replication retry topic: ${err.message}`) }
       })
+      this.client_.subscribe(config.licence_replica, err => {
+        if (err) { log.error(`Error subscribing to licence replication topic: ${err.message}`) }
+      })
     })
 
     this.client_.on('message', (topic, message) => {
@@ -137,6 +140,7 @@ class Replicator extends EventEmitter {
           case cmdTopic:
           case retryTopic: this.onReplica(data); break;
           case myResTopic: this.onResponse(data); break;
+          case config.licence_replica: this.onLicenceReplica(data); break;
           default: break;
         }
       } catch (err) {
@@ -146,6 +150,8 @@ class Replicator extends EventEmitter {
 
     clearTimeout(this.timer_)
     this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
+
+    process.on('replicateLicence', licence => this.replicateLicence(licence))
   }
 
   /**
@@ -546,6 +552,17 @@ class Replicator extends EventEmitter {
 
     if (!this.client_) { return }
     this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
+  }
+
+  replicateLicence(licence) {
+    log.info(`Replicating licence to ${vpnMembers.length} members`)
+    this.client_.publish(config.licence_replica, JSON.stringify({ controller: config.serial, licence }), { qos: 2 })
+  }
+
+  onLicenceReplica(cmd) {
+    if (cmd.controller === config.serial) { return }
+    log.info(`Got licence upgrade replication from ${cmd.controller}`)
+    process.emit('licenceUpgrade', cmd.licence)
   }
 
   /**

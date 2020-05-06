@@ -2,7 +2,8 @@ const svgCaptcha = require('svg-captcha')
 const jwt = require('jsonwebtoken')
 const { DateTime } = require('luxon')
 const intel = require('intel')
-const config = require('config')
+const path = require('path')
+const configurator = require(path.join(__dirname, '../util/configurator'))
 
 const log = intel.getLogger('REST.CAPTCHA')
 
@@ -12,9 +13,9 @@ const KEYS = {}
 class CaptchaChecker {
 
   static get check_middleware() {
-    if (!config.basic_licence) { return (_req, _res, next) => next() }
-
     return (req, res, next) => {
+      if (!configurator.is_basic_licence) { return next() }
+
       if (CaptchaChecker.check(req.body.captcha_solve, req.body.captcha_token)) {
         next()
       } else {

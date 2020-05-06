@@ -5,9 +5,11 @@
   "ca_password": "test",
   "server_key_path": "cert/server.key",
   "server_cert_path": "cert/server.crt",
-  "basic_licence": false,
+  "licence_file_path": "licence/licence.json",
 
   "port": 5000,
+  "onvif_port": 6666,
+  "onvif_auth": false,
   "redis_main": {
     "db": 0
   },
@@ -28,7 +30,7 @@
   },
 
   "upnp_udn_prefix": "7537abe7-e9e7-4170-",
-  "network_iface_name": "enp0s17",
+  "network_iface_name": "enp0s3",
   "max_db_size_mb": 250,
   "events_cleanup_count": 100,
   "events_cleanup_timeout_min": 10,
@@ -38,8 +40,6 @@
   "default_device_uuid": "88cebcae-2645-45fc-9329-9addda563ad8",
   "model_name": "global",
   "sync_objects_in_one_send": 200,
-
-  "wsdl_endpoint_reference": "fefc2dde-7807-11ea-bc55-0242ac130003",
 
   "log_level": "ALL",
   "_supported_log_levels": ["ALL", "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "CRITICAL", "NONE"],
@@ -51,6 +51,7 @@
   "data_sync_cmd": "/replica/sync/commands",
   "data_sync_res": "/replica/sync/responses",
   "events_replica": "/replica/DISPATCHER/commands",
+  "licence_replica": "/replica/licence",
   "log_all_topic": "/log/all",
   "log_error_topic": "/log/error",
   "events_topic": "/events/audit",
@@ -69,5 +70,6 @@
   "vpn_events": "/vpn/events",
   "vpn_members_update": "/vpn/members/update",
   "access_point_state_topic": "/access_point_update",
-  "automation_topic": "/automation"
+  "automation_topic": "/automation",
+  "licence_topic": "/licence"
 }

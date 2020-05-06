@@ -23,9 +23,9 @@ db.on('error', err => log.critical(`Redis error: ${err}`))
 
 class OnvifHandler {
 
-  static saveConfig() {
+  static saveConfig(config) {
     return new Promise((resolve, reject) => {
-      const cfg = { DISCOVERY_MODE: ONVIF.DISCOVERY_MODE }
+      const cfg = config || { DISCOVERY_MODE: ONVIF.DISCOVERY_MODE }
       db.set('onvif-config', JSON.stringify(cfg), err => {
         if (err) {
           log.error(`Error saving onvif config to db: ${err}`)
@@ -38,8 +38,19 @@ class OnvifHandler {
     })
   }
 
+  static readConfig() {
+    return new Promise((resolve, reject) => {
+      db.get('onvif-config', (err, res) => {
+        if (err) { return reject(new Error(`Error reading ONVIF config from db: ${err}`)) }
+        else {
+          resolve(res ? JSON.parse(res) : { DISCOVERY_MODE: 'Discoverable' })
+        }
+      })
+    })
+  }
+
   static generateXAddr(subpath) {
-    return (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service' + (subpath ? ('/' + subpath) : '')
+    return 'http://' + OnvifHandler.getIp() + `:${config.onvif_port}/onvif/device_service` + (subpath ? ('/' + subpath) : '')
   }
 
   constructor() {
@@ -123,14 +134,13 @@ class OnvifHandler {
 
   handleDiscoveryMessage(msg, rinfo) {
     if (ONVIF.DISCOVERY_MODE === 'NonDiscoverable') { return }
-    // log.debug(`WSDL discovery message from ${rinfo.address}`)
 
     const xml = msg.toString()
-    // log.verbose(`Message: ${xml}`)
     if (parser.validate(xml) !== true) {
       log.warn(`Bad WSDL discovery message: ${xml}, skipping...`)
       return
     }
+
 
     const data = parser.parse(xml, {
       ignoreNameSpace: true,
@@ -138,14 +148,17 @@ class OnvifHandler {
       attrNodeName: 'attributes',
       attributeNamePrefix: ''
     })
-    // log.verbose(`Got data: ${JSON.stringify(data, null, 2)}`)
 
     try {
       const header = data.Envelope.Header
       // Skip other than probe
-      if (header.Action !== ONVIF.WSDL_DISCOVERY_PROBE_URL) { return }
+      if (typeof header.Action !== 'object' && header.Action !== ONVIF.WSDL_DISCOVERY_PROBE_URL) { return }
+      if (typeof header.Action === 'object' && header.Action['#text'] !== ONVIF.WSDL_DISCOVERY_PROBE_URL) { return }
+
+
       // Skip proxy request
-      if (header.To !== 'urn:' + ONVIF.WSDL_DISCOVERY_PROBE_TO_URN) { return }
+      if (typeof header.To !== 'object' && header.To !== 'urn:' + ONVIF.WSDL_DISCOVERY_PROBE_TO_URN) { return }
+      if (typeof header.To === 'object' && header.To['#text'] !== 'urn:' + ONVIF.WSDL_DISCOVERY_PROBE_TO_URN) { return }
 
       const probe = data.Envelope.Body.Probe
       const replyTo = header.ReplyTo ? header.ReplyTo.Address : ''
@@ -174,8 +187,6 @@ class OnvifHandler {
           if (!ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).find(onvif => onvif.indexOf(scope) === 0)) { return }
         }
       }
-
-      // log.verbose(`Got data: ${JSON.stringify(data, null, 2)}`)
 
       this.sendProbeMatch(replyTo, header.MessageID, rinfo.address, rinfo.port)
     } catch (err) {
@@ -206,7 +217,7 @@ class OnvifHandler {
               writer.startElement('d:ProbeMatch')
               writer.writeAttribute('xmlns:tds', 'http://www.onvif.org/ver10/device/wsdl')
                 writer.startElement('a:EndpointReference')
-                  writer.writeElement('a:Address', 'uuid:' + config.wsdl_endpoint_reference)
+                  writer.writeElement('a:Address', `http://strazh.rubezh.ru/controller/${config.serial}`)
                 writer.endElement()
                 writer.writeElement('d:Types', 'tds:Device')
                 writer.writeElement('d:Scopes', ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).join(' '))
@@ -252,7 +263,7 @@ class OnvifHandler {
             writer.startElement('d:Hello')
             writer.writeAttribute('xmlns:tds', 'http://www.onvif.org/ver10/device/wsdl')
               writer.startElement('a:EndpointReference')
-                writer.writeElement('a:Address', 'uuid:' + config.wsdl_endpoint_reference)
+                writer.writeElement('a:Address', `http://strazh.rubezh.ru/controller/${config.serial}`)
               writer.endElement()
               writer.writeElement('d:Types', 'tds:Device')
               writer.writeElement('d:Scopes', ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).join(' '))
@@ -295,7 +306,7 @@ class OnvifHandler {
         writer.startElement('s:Body')
           writer.startElement('d:Bye')
             writer.startElement('a:EndpointReference')
-              writer.writeElement('a:Address', 'uuid:' + config.wsdl_endpoint_reference)
+              writer.writeElement('a:Address', `http://strazh.rubezh.ru/controller/${config.serial}`)
             writer.endElement()
           writer.endElement() // Bye
         writer.endElement() // Body

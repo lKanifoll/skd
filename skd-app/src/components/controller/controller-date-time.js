@@ -46,6 +46,7 @@ export default class ControllerDateTime {
       extract: Util.extractor
     })
       .then(config => {
+        this.clearClock()
         this.config_ = config
 
         const dt = DateTime.fromMillis(this.config_.timestamp, { zone: this.config_.timezone })
@@ -61,6 +62,8 @@ export default class ControllerDateTime {
           this.dtStyle_ = ''
           this.ntpStyle_ = 'display: none'
         }
+
+        this.setupClock()
 
         return m.request({
           method: 'GET',

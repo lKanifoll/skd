@@ -62,7 +62,7 @@ export default class SkdControllerSearch {
       extract: Util.extractor
     })
     .then(res => {
-      this.found_ = res
+      this.found_ = res.sort((a, b) => a.serial < b.serial ? -1 : 1)
       m.redraw()
     })
     .catch(err => {
@@ -155,7 +155,7 @@ export default class SkdControllerSearch {
       })
   }
 
-  onManuaSearch(address) {
+  onManualSearch(address) {
     if (this.found_.find(ctl => ctl.address === address)) { return }
 
     this.manualSearch_ = true
@@ -187,7 +187,7 @@ export default class SkdControllerSearch {
           // Manual add
           m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-2', [
             m('form.form-inline.my-1', {
-              onsubmit: event => { event.preventDefault(); this.onManuaSearch(this.manualIp_) }
+              onsubmit: event => { event.preventDefault(); this.onManualSearch(this.manualIp_) }
             }, [
               m('.input-group', [
                 m('.input-group-prepend', m('span.input-group-text', 'Указать адрес вручную:')),
