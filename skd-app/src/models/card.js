@@ -108,6 +108,25 @@ class CardModel {
     })
   }
 
+
+  /**
+   * Save card data
+   * @return {Promise} empty promise
+   */
+  static update(code, cardData) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'PUT',
+        url: `/api/v1/cards/${code}`,
+        data: cardData,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+      .then(() => resolve())
+      .catch(err => reject(err))
+    })
+  }
+
   /**
    * Get cards count
    * @return {Promise<number>} promise with overall cards count
