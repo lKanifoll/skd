@@ -374,6 +374,20 @@ class CardList {
     }
   }
 
+  onEdit() {
+    let cardCodes = []
+    for (let page of this.pages_) {
+      if (!page) continue
+      for (let card of page) {
+        if (card.checked) cardCodes.push(card.code)
+      }
+    }
+    let params = {}
+    if (this.searchMode_) params['search_query'] = this.searchQuery_
+    params['card_codes'] = cardCodes 
+    m.route.set('/cards/editor', params)
+  }
+
   setStyle4Table() {
     return [
       {name: 'checkbox', display_name: m('.custom-control.custom-checkbox',
@@ -531,6 +545,7 @@ class CardList {
           button_group: [
             {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/cards/add'), title: 'Добавить'},
             {class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'},
+            {class: '.btn-sm.btn-outline-dark', icon: '.fa-edit', onclick_func: () => this.onEdit(), title: 'Редактировать'},
             {class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить'}
           ]
         })
