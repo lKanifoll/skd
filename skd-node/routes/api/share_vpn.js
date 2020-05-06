@@ -84,7 +84,7 @@ router.get('/', async (req, res) => {
 
   // Check basic licence violation
   const maxSize = config.basic_licence_max_cluster_size || 8
-  let haveViolation = config.is_basic_licence && replicator.vpn_members.length >= maxSize
+  let haveViolation = configurator.is_basic_licence && replicator.vpn_members.length >= maxSize
   if (!configurator.is_basic_licence && replicator.vpn_members.length >= maxSize) {
     try {
       const licences = await new Promise((resolve, reject) => {
