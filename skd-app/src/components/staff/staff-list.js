@@ -480,7 +480,6 @@ class StaffList {
 
     clearTimeout(this.imageTimer_)
     if (this.floatingEmployee_) {
-
       // Clear old photo
       this.onEmployeeLeave()
     }
@@ -556,11 +555,11 @@ class StaffList {
 
   createStaffTable() {
     this.setStyle4Table()
-    return m('div', { onwheel: event => { this.onTableScroll(event); event.preventDefault() } }, [
+    return m('div', { onwheel: event => { event.preventDefault(); this.onTableScroll(event); this.onEmployeeLeave() } }, [
 
       m(TableList, {
         data_title: this._tableProps_,
-        data_rows: this.staff_.map((employee, idx) => {return this.setRow4Table(employee, idx + this.startIdx_) } ),
+        data_rows: this.staff_.map((employee, idx) => this.setRow4Table(employee, idx + this.startIdx_)),
         loading : this.loading_,
         button_group: [
           {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/employee/add'), title: 'Добавить'},
