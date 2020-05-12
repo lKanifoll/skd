@@ -7,7 +7,7 @@ import TimeTrackingExport from '../components/reports/time-tracking-export'
 export default class ReportsView extends SideMenuView {
   constructor(vnode) {
     super(vnode)
-    this.basePath_ = '/reports'
+    this.basePath_ = 'reports'
   }
 
   oninit() {
