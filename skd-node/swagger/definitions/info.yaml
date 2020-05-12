@@ -9,6 +9,7 @@ required:
 - cpu_load
 - uptime
 - version
+- licence
 properties:
   serial:
     type: string
@@ -42,3 +43,6 @@ properties:
     properties:
       main:
         type: string
+  licence:
+    type: string
+    enum: [BASIC, ENBERPRISE]
