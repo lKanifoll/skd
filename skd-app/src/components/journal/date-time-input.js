@@ -15,7 +15,13 @@ export default class DateTimeInput {
   }
 
   onupdate(vnode) {
+    console.log('=============')
+    console.log('update ' + vnode.attrs.date_time)
+    console.log(this.dt_)
     const dt = vnode.attrs.date_time instanceof DateTime ? vnode.attrs.date_time : DateTime.local()
+    console.log(dt)
+    console.log('this.dt_.equals(dt) => '+this.dt_.equals(dt))
+    console.log('=============')
     this.onChange_ = vnode.attrs.on_change || (() => {})
     if (!this.dt_.equals(dt)) {
       this.dt_ = dt
@@ -24,6 +30,7 @@ export default class DateTimeInput {
   }
 
   onChange(dt) {
+    console.log('onChange '+dt)
     this.dt_ = dt
     this.onChange_(this.dt_)
   }

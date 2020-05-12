@@ -44,6 +44,7 @@ export default class TtExport {
         this.configs_ = configs
       })
       .catch(this.onError.bind(this))
+      console.log(this.props_)
   }
 
   onError(err, dsc) {

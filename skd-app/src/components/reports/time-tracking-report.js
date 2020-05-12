@@ -5,15 +5,26 @@ import DateTimeInput from '../journal/date-time-input'
 import DropdownInputSearch from '../dropdown-input-search'
 import Status from '../status'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import ZonesSelect from './zones-select'
 import StaffFilter from './staff-filter'
 import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import AuthService from '../../services/auth'
+import TtReportConfigModel from '../../models/tt-report-config'
+// ===???===
+import Util from '../../util'
 
 export default class TtReport {
     constructor() {
+        this.btnApply = false
+        this.props_ = []
+        this.dirs_ = []
+        this.terras_ = []
+        this.configs_ = []
+        this.newConfig_ = new TtReportConfigModel()
+
         this.from_ = DateTime.local().startOf('day')
         this.to_ = DateTime.local().endOf('day')
         this.timeTracker =
@@ -58,15 +69,49 @@ export default class TtReport {
     // 28800000
     // 86400000
     oninit() {
-      
+        StaffPropertyModel.loadAll()
+          .then(props => {
+            this.props_ = props.filter(prop => prop.type === 'directory_entry')
+            return DirectoryModel.loadAll()
+          })
+          .then(dirs => {
+            this.dirs_ = dirs
+            return AccessPointsFactory.loadAll()
+          })
+          .then(points => {
+            points.forEach(point => point.tags.forEach(tag => {
+              if (!this.terras_.find(terra => terra === tag)) { this.terras_.push(tag) }
+            }))
+            this.outerTerra_ = this.terras_.length ? this.terras_[0] : ''
+            return TtReportConfigModel.loadAll()
+          })
+          .then(configs => {
+            this.configs_ = configs
+            console.log(this.configs_)
+          })
+          .catch(this.onError.bind(this))
+        
+        
         const from = sessionStorage.getItem('report_from')
         if (from !== null) { this.from_ = DateTime.fromMillis(parseInt(from, 10)) }
         const to = sessionStorage.getItem('report_to')
         if (to !== null) { this.to_ = DateTime.fromMillis(parseInt(to, 10)) }
     }
 
+    onError(err, dsc) {
+      dsc = dsc || 'Ошибка при загрузке данных'
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/tt_export' }) }
+      this.status_.error = `${dsc}: ${err.message}`
+    }
+
     oncreate() {
         if (!AuthService.token) { return m.route.set('/login', { redirect: '/reports' }) }
+    }
+
+    onUpdate() {
+        if (this.btnApply) {
+
+        }
     }
     
     countEvents() {
@@ -93,6 +138,30 @@ export default class TtReport {
         this.countEvents()
     }
 
+  getReport() {
+    console.log('===start getReport===')
+    let data_ = {
+        from : this.from_.ts,
+        to : this.to_.ts,
+        format : 'JSON'
+    }
+    new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/tt_export/'+this.configs_[0].data_.uuid,
+        data: data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+    //   .then(() => resolve())
+      .then(() => {
+          resolve(() => {
+            console.log('1')
+          })
+      })
+      .catch(err => reject(err))
+    })
+  }
     
   EnterAreaDropdownFilter(prop) {
     return m(DropdownInputSearch, {
@@ -150,7 +219,9 @@ export default class TtReport {
   }
 
 
-    filterBlockConstruct() {
+    createConfigCard(config) {
+        const terras = this.terras_.slice(0).filter(terra => !config.inner_zones.find(item => item === terra) && !config.outer_zones.find(item => item === terra))
+
         return m('.card.shadow.mb-3', [
             m('.card-header', m('h4','Настройка отчета')),
             m('.card-body', [
@@ -159,19 +230,19 @@ export default class TtReport {
                         // Date from
                         m('.input-group', [
                           m('.input-group-prepend', m('span.input-group-text', 'с')),
-                        //   m(DateTimeInput, { date_time: this.from_, on_change: dt => {
-                        //       this.from_ = dt
-                        //       sessionStorage.setItem('report_from', this.from_.toMillis())
-                        //   } })
+                          m(DateTimeInput, { date_time: this.from_, on_change: dt => {
+                              this.from_ = dt
+                              sessionStorage.setItem('report_from', this.from_.toMillis())
+                          } })
                         ])
                     ]),
                     m('.col-md-4', [
                         m('.input-group', [
                             m('.input-group-prepend', m('span.input-group-text', 'по')),
-                            // m(DateTimeInput, { date_time: this.to_, on_change: dt => {
-                            //     this.to_ = dt
-                            //     sessionStorage.setItem('report_to', this.from_.toMillis())
-                            // } })
+                            m(DateTimeInput, { date_time: this.to_, on_change: dt => {
+                                this.to_ = dt
+                                sessionStorage.setItem('report_to', this.to_.toMillis())
+                            } })
                         ])
                     ]),
                     m('.col-md-4', [,
@@ -183,24 +254,39 @@ export default class TtReport {
                 m('.row', m('.col', m('h5.card-title', 'Определение входа/выхода'))),
                 m('.form-group.row', [
                     m('.col-md mb-3', [
+                        m(ZonesSelect, { items: terras, selected_items: config.outer_zones, label: 'Внешние зоны' })
                         // this.EnterAreaDropdownFilter()
                     ]),
                     m('.col-md mb-3', [
+                        m(ZonesSelect, { items: terras, selected_items: config.inner_zones, label: 'Внутрение зоны' })
                         // this.ExitAreaDropdownFilter()
                     ])
                 ]), //.row point
+                m('.form-group.row', m('.col', m(StaffFilter, {
+                    props: this.props_.map(prop => prop.clone()),
+                    dirs: this.dirs_,
+                    filter: config.staff_filter,
+                    on_error: this.onError.bind(this),
+                    on_change: filter => config.staff_filter = filter
+                  }))
+                ),
                 m('.form-group.row', [
                     m('.col-md', [
-                        m('.input-group', [
-                            m('.input-group-prepend', m('button.btn.btn-outline-success', m('span.fas.fa-plus'))),
-                            m('select.custom-select', [
-                                m('option', 'Отдел'),
-                                m('option', 'Сотрудник')
-                            ]),
-                            m('select.custom-select')
-                        ])
+                        // m('.input-group', [
+                        //     m('.input-group-prepend', m('button.btn.btn-outline-success', m('span.fas.fa-plus'))),
+                        //     m('select.custom-select', [
+                        //         m('option', 'Отдел'),
+                        //         m('option', 'Сотрудник')
+                        //     ]),
+                        //     m('select.custom-select')
+                        // ])
                     ])
-                ]) //.row staff
+                ]), //.row staff
+                m('.form-group.row', [
+                    m('.col-md', 
+                        m('button.btn.btn-primary', {type: 'button', onclick: e => { e.preventDefault(); this.getReport()}}, 'Применить')
+                    )
+                ])
             ])
         ])
     }
@@ -294,7 +380,7 @@ export default class TtReport {
 
         for (let i = 0; i <= 6; i++) {
             d = this.defDayWeek(curDay)
-            if (curDay !==null && d === i && curMounth == new Date(curDay).getMonth()) {
+            if (curDay !==null && curDay <= this.to_.ts && d === i && curMounth == new Date(curDay).getMonth()) {
                 day = {
                     month : new Date(curDay).getMonth(),
                     dayNum : new Date(curDay).getDate(),
@@ -330,13 +416,14 @@ export default class TtReport {
         let y = new Date(mainDate).getFullYear()
         let m = new Date(mainDate).getMonth() + 1
         let firstDay = new Date(mainDate).getDate()
-        let weekday = true;
+        let weekday = true
         let lastDay = new Date(y, m, 0)
 
         let warningStop = 0
 
         
-        while (new Date(mainDate).getDate() <= lastDay.getDate() && mainDate <= this.timeTracker.timeInterval.finish && new Date(mainDate).getMonth() === lastDay.getMonth() && warningStop < 100) {
+        // while (new Date(mainDate).getDate() <= lastDay.getDate() && mainDate <= this.timeTracker.timeInterval.finish && new Date(mainDate).getMonth() === lastDay.getMonth() && warningStop < 100) {
+        while (new Date(mainDate).getDate() <= lastDay.getDate() && mainDate <= this.to_.ts && new Date(mainDate).getMonth() === lastDay.getMonth() && warningStop < 100) {
             if (warningStop > 1) {
                 weekday = false
             }
@@ -362,34 +449,57 @@ export default class TtReport {
     }
 
     staffBlocConstruct() {
-        let mainDate = this.timeTracker.timeInterval.start
+        // let mainDate = this.timeTracker.timeInterval.start
+        let mainDate = this.from_.ts
         let resultMonth
         let months = []
 
         let alarm = 10
 
-        console.log('===test===')
+        // console.log('===test===')
         
-        while (mainDate < this.timeTracker.timeInterval.finish && alarm > 0) {
+        // while (mainDate < this.timeTracker.timeInterval.finish && alarm > 0) {
+        while (mainDate < this.to_.ts && alarm > 0) {
             resultMonth = this.monthBlock(mainDate)
-            months.push(m('.month', resultMonth.element))
+            months.push(m('.month',[
+                m('.month-grid', resultMonth.element),
+                m('.statistic-col', 'Апрель')
+            ]))
             mainDate = resultMonth.lastDay
-
+            
             alarm--
         }
-
+        
         return m('.tt-report-table', [
             m('.staff-col', 'Семенов Архип Петрович'),
             m('.calendar-grid', months),
-            m('.statistic-col', 'Апрель')
         ])
     }
+    // https://172.16.29.57:5000/api/v1/tt_export/0df07440-9143-11ea-aecf-fbf125615c3c
 
+    testFunc() {
+        let data = {}
+
+        return new Promise((resolve, reject) => {
+            m.request({
+                method: 'POST',
+                url: '/api/v1/tt_export/' + '0df07440-9143-11ea-aecf-fbf125615c3c',
+                data: data_,
+                headers: { 'Authorization': `Bearer ${AuthService.token}` },
+                extract: Util.extractor
+            })
+            .then(() => resolve())
+            .catch(err => reject(err))
+            })
+    }
+    
     view() {
+        // console.log(this.from_.ts)
+        // console.log(this.to_.ts)
         this.timeReport = this.timeTracker.timeReport.slice()
         
         return m('tt_report', [
-            this.filterBlockConstruct(),
+            this.createConfigCard(this.newConfig_),
             this.staffBlocConstruct()
         ])
     }
