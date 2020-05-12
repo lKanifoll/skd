@@ -63,7 +63,7 @@ const STATE_DSC = {
   'BLOCKED_SIDE_A':'заблокирована сторона А',
   'BLOCKED_SIDE_B':'заблокирована сторона B',
   'UNBLOCKED':'разблокирована',
-  'GUARDED':'заблокирована'
+  'GUARDED':'на охране'
 }
 
 {
