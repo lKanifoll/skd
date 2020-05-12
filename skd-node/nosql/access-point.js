@@ -16,6 +16,7 @@ const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator  = require(path.join(__dirname, '../util/replicator'))
 const configurator = require(path.join(__dirname, '../util/configurator'))
+const Notifier = require(path.join(__dirname, '../util/notifier'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = redis.createClient(config.redis_main)
@@ -55,6 +56,15 @@ const EXT_PARAMS = [
   { name: 'offline_exit_from_side_a', type: 'boolean', default_value: false, description: 'Аварийный выход со стороны A' },
   { name: 'duress_access_forbidden', type: 'boolean', default_value: false, description: 'Проход под принуждением запрещён' }
 ]
+
+const STATE_DSC = {
+  'NORMAL': 'дежурный',
+  'BLOCKED': 'заблокирована',
+  'BLOCKED_SIDE_A':'заблокирована сторона А',
+  'BLOCKED_SIDE_B':'заблокирована сторона B',
+  'UNBLOCKED':'разблокирована',
+  'GUARDED':'заблокирована'
+}
 
 {
   const multi = db.multi()
@@ -327,12 +337,17 @@ class AccessPointModel {
             data[param.name] = value ? '1' : '0'
           }
         })
+
         const dataStr = JSON.stringify(data), devListStr = JSON.stringify(update.getDevicesList())
         const oldDevListStr = JSON.stringify(this.getDevicesList())
         db.evalsha(sha, 1, this.uuid, dataStr, devListStr, oldDevListStr, (err, res) => {
           if (err) { reject(new Error(`Error updating access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
+              // Generate notification on state changed
+              if (this.data_.state !== data.state) {
+                Notifier.notify(Notifier.WARN, `Точка прохода переведена в режим "${STATE_DSC[data.state]}"`, Notifier.SRC_SERVICE, 'REST API сервер')
+              }
               this.data_ = data
               replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/update.lua': ${err.message}`))

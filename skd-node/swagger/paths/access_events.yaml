@@ -29,9 +29,17 @@ get:
     200:
       description: Successfully returned events happened in specified time period
       schema:
-        type: array
-        items:
-          $ref: '../definitions/access-event.yaml'
+        type: object
+        required:
+          - events
+          - cursor
+        properties:
+          events:
+            type: array
+            items:
+              $ref: '../definitions/access-event.yaml'
+          cursor:
+            type: string
     400:
       description: Bad search parameters
       schema:

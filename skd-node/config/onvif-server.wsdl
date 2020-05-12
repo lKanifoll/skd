@@ -3,16 +3,18 @@
   targetNamespace="http://strazh.rubezh.ru/wsdl"
   xmlns:tns="http://strazh.rubezh.ru/wsdl"
   xmlns:xs="http://www.w3.org/2001/XMLSchema"
-  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xmlns:d="http://schemas.xmlsoap.org/ws/2005/04/discovery"
   xmlns:tds="http://www.onvif.org/ver10/device/wsdl"
   xmlns:tt="http://www.onvif.org/ver10/schema"
   xmlns:ter="http://www.onvif.org/ver10/error"
-  xmlns:tev="http://www.onvif.org/ver10/events/wsdl">
+  xmlns:tev="http://www.onvif.org/ver10/events/wsdl"
+  xmlns:wsnt="http://docs.oasis-open.org/wsn/b-2"
+  xmlns:wsrf-rw="http://docs.oasis-open.org/wsrf/rw-2">
 
   <import namespace="http://www.onvif.org/ver10/schema"/>
   <import namespace="http://www.onvif.org/ver10/device/wsdl"/>
   <import namespace="http://www.onvif.org/ver10/events/wsdl"/>
+  <import namespace="http://docs.oasis-open.org/wsn/b-2"/>
 
   <!-- DEVICE -->
   <message name="GetWsdlUrl">
@@ -92,6 +94,27 @@
     <part name="parameters" element="tds:SetDiscoveryModeResponse"/>
   </message>
 
+  <message name="GetServices">
+    <part name="parameters" element="tds:GetServices"/>
+  </message>
+  <message name="GetServicesResponse">
+    <part name="parameters" element="tds:GetServicesResponse"/>
+  </message>
+
+  <message name="GetServiceCapabilities">
+    <part name="parameters" element="tds:GetServiceCapabilities"/>
+  </message>
+  <message name="GetServiceCapabilitiesResponse">
+    <part name="parameters" element="tds:GetServiceCapabilitiesResponse"/>
+  </message>
+
+  <message name="GetNetworkProtocols">
+    <part name="parameters" element="tds:GetNetworkProtocols"/>
+  </message>
+  <message name="GetNetworkProtocolsResponse">
+    <part name="parameters" element="tds:GetNetworkProtocolsResponse"/>
+  </message>
+
   <portType name="Device">
     <operation name="GetWsdlUrl">
       <input message="tds:GetWsdlUrl"/>
@@ -137,9 +160,21 @@
       <input message="SetDiscoveryMode"/>
       <output message="SetDiscoveryModeResponse"/>
     </operation>
+    <operation name="GetServices">
+      <input message="GetServices"/>
+      <output message="GetServicesResponse"/>
+    </operation>
+    <operation name="GetServiceCapabilities">
+      <input message="tev:GetServiceCapabilities"/>
+      <output message="tev:GetServiceCapabilitiesResponse"/>
+    </operation>
+    <operation name="GetNetworkProtocols">
+      <input message="tev:GetNetworkProtocols"/>
+      <output message="tev:GetNetworkProtocolsResponse"/>
+    </operation>
   </portType>
 
-  <binding name="DeviceBinding" type="tns:Device">
+  <binding name="DeviceBinding" type="Device">
     <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
     <operation name="GetWsdlUrl">
       <soap:operation soapAction="http://www.onvif.org/ver10/device/wsdl/GetWsdlUrl"/>
@@ -175,49 +210,177 @@
       <output><soap:body message="tds:GetDeviceInformationResponse" part="parameters" use="literal"/></output>
     </operation>
     <operation name="SystemReboot" soapAction="http://www.onvif.org/ver10/device/wsdl/SystemReboot">
-      <input><soap:body message="tds:SystemReboot" part="parameters" user="literal"/></input>
-      <output><soap:body message="tds:SystemRebootResponse" part="parameters" user="literal"/></output>
+      <input><soap:body message="tds:SystemReboot" part="parameters" use="literal"/></input>
+      <output><soap:body message="tds:SystemRebootResponse" part="parameters" use="literal"/></output>
     </operation>
     <operation name="GetDiscoveryMode" soapAction="http://www.onvif.org/ver10/device/wsdl/GetDiscoveryMode">
-      <input><soap:body message="tds:GetDiscoveryMode" part="parameters" user="literal"/></input>
-      <output><soap:body message="tds:GetDiscoveryModeResponse" part="parameters" user="literal"/></output>
+      <input><soap:body message="tds:GetDiscoveryMode" part="parameters" use="literal"/></input>
+      <output><soap:body message="tds:GetDiscoveryModeResponse" part="parameters" use="literal"/></output>
     </operation>
     <operation name="SetDiscoveryMode" soapAction="http://www.onvif.org/ver10/device/wsdl/SetDiscoveryMode">
-      <input><soap:body message="tds:SetDiscoveryMode" part="parameters" user="literal"/></input>
-      <output><soap:body message="tds:SetDiscoveryModeResponse" part="parameters" user="literal"/></output>
+      <input><soap:body message="tds:SetDiscoveryMode" part="parameters" use="literal"/></input>
+      <output><soap:body message="tds:SetDiscoveryModeResponse" part="parameters" use="literal"/></output>
+    </operation>
+    <operation name="GetServices" soapAction="http://www.onvif.org/ver10/device/wsdl/GetServices">
+      <input><soap:body message="tds:GetServices" part="parameters" use="literal"/></input>
+      <output><soap:body message="tds:GetServicesResponse" part="parameters" use="literal"/></output>
+    </operation>
+    <operation name="GetServiceCapabilities">
+      <soap:operation soapAction="http://www.onvif.org/ver10/device/wsdl/GetServiceCapabilities"/>
+      <input><soap:body message="tev:GetServiceCapabilities" part="parameters" use="literal"/></input>
+      <output><soap:body message="tev:GetServiceCapabilitiesResponse" part="parameters" use="literal"/></output>
+    </operation>
+    <operation name="GetNetworkProtocols">
+      <soap:operation soapAction="http://www.onvif.org/ver10/device/wsdl/GetNetworkProtocols"/>
+      <input><soap:body message="tev:GetNetworkProtocols" part="parameters" use="literal"/></input>
+      <output><soap:body message="tev:GetNetworkProtocolsResponse" part="parameters" use="literal"/></output>
     </operation>
   </binding>
 
+  <!-- Event -->
   <message name="CreatePullPointSubscription">
-    <part name="parameters" element="tev:GetProfiles"/>
+    <part name="parameters" element="tev:CreatePullPointSubscription"/>
   </message>
   <message name="CreatePullPointSubscriptionResponse">
     <part name="parameters" element="tev:CreatePullPointSubscriptionResponse"/>
   </message>
 
-  <portType name="Events">
+  <message name="GetEventProperties">
+    <part name="parameters" element="tev:GetEventProperties"/>
+  </message>
+  <message name="GetEventPropertiesResponse">
+    <part name="parameters" element="tev:GetEventPropertiesResponse"/>
+  </message>
+
+  <message name="GetServiceCapabilities">
+    <part name="parameters" element="tev:GetServiceCapabilities"/>
+  </message>
+  <message name="GetServiceCapabilitiesResponse">
+    <part name="parameters" element="tev:GetServiceCapabilitiesResponse"/>
+  </message>
+
+  <portType name="Event">
     <operation name="CreatePullPointSubscription">
       <input message="tev:CreatePullPointSubscription"/>
       <output message="tev:CreatePullPointSubscriptionResponse"/>
     </operation>
+    <operation name="GetEventProperties">
+      <input message="tev:GetEventProperties"/>
+      <output message="tev:GetEventPropertiesResponse"/>
+    </operation>
+    <operation name="GetServiceCapabilities">
+      <input message="tev:GetServiceCapabilities"/>
+      <output message="tev:GetServiceCapabilitiesResponse"/>
+    </operation>
   </portType>
 
-  <binding name="EventsBinding" type="Events">
+  <binding name="EventsBinding" type="Event">
     <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
-    <operation name="CreatePullPointSubscription" soapAction="http://www.onvif.org/ver10/events/wsdl/CreatePullPointSubscription">
-      <input><soap:body message="tev:CreatePullPointSubscription" part="parameters" user="literal"/></input>
-      <output><soap:body message="tev:GetProfilesResponse" part="parameters" user="literal"/></output>
+    <operation name="CreatePullPointSubscription">
+      <soap:operation soapAction="http://www.onvif.org/ver10/events/wsdl/EventsPortType/CreatePullPointSubscription"/>
+      <input><soap:body message="tev:CreatePullPointSubscription" part="parameters" use="literal"/></input>
+      <output><soap:body message="tev:CreatePullPointSubscriptionResponse" part="parameters" use="literal"/></output>
+    </operation>
+    <operation name="GetEventProperties">
+      <soap:operation soapAction="http://www.onvif.org/ver10/events/wsdl/EventsPortType/GetEventProperties"/>
+      <input><soap:body message="tev:GetEventProperties" part="parameters" use="literal"/></input>
+      <output><soap:body message="tev:GetEventPropertiesResponse" targetNamespace="http://www.onvif.org/ver10/events/wsdl" part="parameters" use="literal"/></output>
+    </operation>
+    <operation name="GetServiceCapabilities">
+      <soap:operation soapAction="http://www.onvif.org/ver10/events/wsdl/EventsPortType/GetServiceCapabilities"/>
+      <input><soap:body message="tev:GetServiceCapabilities" part="parameters" use="literal"/></input>
+      <output><soap:body message="tev:GetServiceCapabilitiesResponse" part="parameters" use="literal"/></output>
+    </operation>
+  </binding>
+
+  <!-- PullPointSubscription -->
+  <message name="Unsubscribe">
+    <part name="parameters" element="wsnt:Unsubscribe"/>
+  </message>
+  <message name="UnsubscribeResponse">
+    <part name="parameters" element="wsnt:UnsubscribeResponse"/>
+  </message>
+  <message name="ResourceUnknownFaultResponse">
+    <part name="parameters" element="wsnt:ResourceUnknownFaultResponse"/>
+  </message>
+
+  <message name="PullMessages">
+    <part name="parameters" element="tev:PullMessages"/>
+  </message>
+  <message name="PullMessagesResponse">
+    <part name="parameters" element="tev:PullMessagesResponse"/>
+  </message>
+  <message name="PullMessagesFaultResponse">
+    <part name="parameters" element="tev:PullMessagesFaultResponse"/>
+  </message>
+
+  <message name="SetSynchronizationPoint">
+    <part name="parameters" element="tev:SetSynchronizationPoint"/>
+  </message>
+  <message name="SetSynchronizationPointResponse">
+    <part name="parameters" element="tev:SetSynchronizationPointResponse"/>
+  </message>
+
+  <message name="Renew">
+    <part name="parameters" element="wsnt:Renew"/>
+  </message>
+  <message name="RenewResponse">
+    <part name="parameters" element="wsnt:RenewResponse"/>
+  </message>
+
+  <portType name="PullPointSubscription">
+    <operation name="Unsubscribe">
+      <input message="wsnt:Unsubscribe"/>
+      <output message="wsnt:UnsubscribeResponse"/>
+      <fault name="ResourceUnknownFault" message="wsnt:ResourceUnknownFault"/>
+    </operation>
+    <operation name="PullMessages">
+      <input message="tev:PullMessages"/>
+      <output message="tev:PullMessagesResponse"/>
+      <fault name="tev:PullMessagesFaultResponse"/>
+    </operation>
+    <operation name="SetSynchronizationPoint">
+      <input message="tev:SetSynchronizationPoint"/>
+      <output message="tev:SetSynchronizationPointResponse"/>
+    </operation>
+    <operation name="Renew">
+      <input message="wsnt:Renew"/>
+      <output message="wsnt:RenewResponse"/>
+    </operation>
+  </portType>
+
+  <binding name="PullPointSubscriptionBinding" type="PullPointSubscription">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="Unsubscribe" soapAction="http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/Unsubscribe">
+      <input><soap:body message="wsnt:Unsubscribe" part="parameters" use="literal"/></input>
+      <output><soap:body message="wsnt:UnsubscribeResponse" part="parameters" use="literal"/></output>
+      <fault><soap:body message="wsnt:ResourceUnknownFaultResponse" part="wsnt:ResourceUnknownFaultResponse" use="literal"/></fault>
+    </operation>
+    <operation name="PullMessages" soapAction="http://www.onvif.org/ver10/events/wsdl/PullPointSubscription/PullMessages">
+      <input><soap:body message="tev:PullMessages" part="parameters" use="literal"/></input>
+      <output><soap:body message="tev:PullMessagesResponse" part="parameters" use="literal"/></output>
+      <fault><soap:body message="tev:PullMessagesFaultResponse" part="parameters" use="literal"/></fault>
+    </operation>
+    <operation name="SetSynchronizationPoint" soapAction="http://www.onvif.org/ver10/events/wsdl/PullPointSubscription/SetSynchronizationPoint">
+      <input><soap:body message="tev:SetSynchronizationPoint" part="parameters" use="literal"/></input>
+      <output><soap:body message="tev:SetSynchronizationPointResponse" part="parameters" use="literal"/></output>
+    </operation>
+    <operation name="Renew" soapAction="http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/Renew">
+      <input><soap:body message="wsnt:Renew" part="parameters" use="literal"/></input>
+      <output><soap:body message="wsnt:RenewResponse" part="parameters" use="literal"/></output>
     </operation>
   </binding>
 
   <service name="DeviceService">
     <documentation>STRAZH RUBEZH Onvif device service</documentation>
-    <port name="Device" binding="tns:DeviceBinding">
+    <port name="Device" binding="DeviceBinding">
       <soap:address location="http://strazh.rubezh.ru/onvif/device_service"/>
     </port>
-    <port name="Events" binding="tns:EventsBinding">
-      <soap:address location="http://strazh.rubezh.ru/onvif/device_service/events"/>
+    <port name="Event" binding="EventsBinding">
+      <soap:address location="http://strazh.rubezh.ru/onvif/device_service/event"/>
+    </port>
+    <port name="PullPointSubscription" binding="PullPointSubscriptionBinding">
+      <soap:address location="http://strazh.rubezh.ru/onvif/device_service/pull_point_subscription"/>
     </port>
   </service>
-
 </definitions>

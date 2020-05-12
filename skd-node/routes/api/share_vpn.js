@@ -6,6 +6,7 @@ const redis = require('redis')
 const path = require('path')
 const dataSyncMaster = require(path.join(__dirname, '../../util/data-sync-master'))
 const replicator = require(path.join(__dirname, '../../util/replicator'))
+const configurator = require(path.join(__dirname, '../../util/configurator'))
 
 const log = intel.getLogger('REST.API.VPN')
 const cmdTopic = '/' + config.serial + config.vpn_cmd
@@ -79,7 +80,35 @@ router.get('/status', (_req, res) => {
   res.status(200).json({ status, error_status: error })
 })
 
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
+
+  // Check basic licence violation
+  const maxSize = config.basic_licence_max_cluster_size || 8
+  let haveViolation = configurator.is_basic_licence && replicator.vpn_members.length >= maxSize
+  if (!configurator.is_basic_licence && replicator.vpn_members.length >= maxSize) {
+    try {
+      const licences = await new Promise((resolve, reject) => {
+        db.hgetall('vpn_members', (err, members) => {
+          if (err) { reject(new Error(`Error reading vpn members licences: ${err}`)) }
+          else { resolve(members || {}) }
+        })
+      })
+
+      const keys = Object.keys(licences)
+      haveViolation = !!keys.find(key => licences[key] === 'BASIC')
+    } catch (err) {
+      const message = `Error checking cluster licences: ${err.message}`
+      log.error(`Error getting vpn connection string: ${message}`)
+      return res.status(500).json({ success: false, message })
+    }
+  }
+
+  if (haveViolation) {
+    log.error('Error adding new controller to cluster: licence violation')
+    res.status(400).json({ success: false, message: 'Licence violation: maximum controllers in cluster limit reached' })
+    return
+  }
+
   let strTimer = null
   // HAL response handler
   const handler = (serial, connStr) => {

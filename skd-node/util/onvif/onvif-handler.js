@@ -50,7 +50,7 @@ class OnvifHandler {
   }
 
   static generateXAddr(subpath) {
-    return (config.https ? 'https' : 'http') + '://' + OnvifHandler.getIp() + '/onvif/device_service' + (subpath ? ('/' + subpath) : '')
+    return 'http://' + OnvifHandler.getIp() + `:${config.onvif_port}/onvif/device_service` + (subpath ? ('/' + subpath) : '')
   }
 
   constructor() {
@@ -141,6 +141,7 @@ class OnvifHandler {
       return
     }
 
+
     const data = parser.parse(xml, {
       ignoreNameSpace: true,
       ignoreAttributes: false,
@@ -151,9 +152,13 @@ class OnvifHandler {
     try {
       const header = data.Envelope.Header
       // Skip other than probe
-      if (header.Action !== ONVIF.WSDL_DISCOVERY_PROBE_URL) { return }
+      if (typeof header.Action !== 'object' && header.Action !== ONVIF.WSDL_DISCOVERY_PROBE_URL) { return }
+      if (typeof header.Action === 'object' && header.Action['#text'] !== ONVIF.WSDL_DISCOVERY_PROBE_URL) { return }
+
+
       // Skip proxy request
-      if (header.To !== 'urn:' + ONVIF.WSDL_DISCOVERY_PROBE_TO_URN) { return }
+      if (typeof header.To !== 'object' && header.To !== 'urn:' + ONVIF.WSDL_DISCOVERY_PROBE_TO_URN) { return }
+      if (typeof header.To === 'object' && header.To['#text'] !== 'urn:' + ONVIF.WSDL_DISCOVERY_PROBE_TO_URN) { return }
 
       const probe = data.Envelope.Body.Probe
       const replyTo = header.ReplyTo ? header.ReplyTo.Address : ''
@@ -212,7 +217,7 @@ class OnvifHandler {
               writer.startElement('d:ProbeMatch')
               writer.writeAttribute('xmlns:tds', 'http://www.onvif.org/ver10/device/wsdl')
                 writer.startElement('a:EndpointReference')
-                  writer.writeElement('a:Address', 'uuid:' + config.wsdl_endpoint_reference)
+                  writer.writeElement('a:Address', `http://strazh.rubezh.ru/controller/${config.serial}`)
                 writer.endElement()
                 writer.writeElement('d:Types', 'tds:Device')
                 writer.writeElement('d:Scopes', ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).join(' '))
@@ -258,7 +263,7 @@ class OnvifHandler {
             writer.startElement('d:Hello')
             writer.writeAttribute('xmlns:tds', 'http://www.onvif.org/ver10/device/wsdl')
               writer.startElement('a:EndpointReference')
-                writer.writeElement('a:Address', 'uuid:' + config.wsdl_endpoint_reference)
+                writer.writeElement('a:Address', `http://strazh.rubezh.ru/controller/${config.serial}`)
               writer.endElement()
               writer.writeElement('d:Types', 'tds:Device')
               writer.writeElement('d:Scopes', ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).join(' '))
@@ -301,7 +306,7 @@ class OnvifHandler {
         writer.startElement('s:Body')
           writer.startElement('d:Bye')
             writer.startElement('a:EndpointReference')
-              writer.writeElement('a:Address', 'uuid:' + config.wsdl_endpoint_reference)
+              writer.writeElement('a:Address', `http://strazh.rubezh.ru/controller/${config.serial}`)
             writer.endElement()
           writer.endElement() // Bye
         writer.endElement() // Body

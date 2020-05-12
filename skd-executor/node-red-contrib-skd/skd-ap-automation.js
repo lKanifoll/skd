@@ -178,6 +178,15 @@ async function checkAutomationsTimeout(db, client, autoTopic, node, log) {
   }
 }
 
+function readCardData(db, code) {
+  return new Promise((resolve, reject) => {
+    db.hgetall('card:' + code, (err, res) => {
+      if (err) { return reject(new Error(`Error reading card ${code} data: ${err}`)) }
+      resolve(res)
+    })
+  })
+}
+
 module.exports = function(RED) {
   function automation(nodeConfig) {
     RED.nodes.createNode(this, nodeConfig)
@@ -201,6 +210,46 @@ module.exports = function(RED) {
     const timer = setInterval(() => checkAutomationsTimeout(db, client, autoTopic, node, log), 5000)
     node.on('input', async msg => {
       const event = msg.payload
+
+      // Handle special code on access point
+      if (('spec_code' in event) && ('card_code' in event)) {
+        try {
+          const card = await readCardData(db, event.card_code)
+          if (!card || !card.user_uuid) {
+            log.warn(`Trying to authorize special code by bad card ${event.card_code}`)
+            return
+          }
+          // TODO: Check card privileges
+          let state = 'NORMAL'
+          let description = 'дежурный'
+          switch (event.spec_code) {
+            case '1': state = 'NORMAL'; description = 'дежурный'; break
+            case '2': state = 'BLOCKED'; description = 'заблокирована';  break
+            case '3': state = 'BLOCKED_SIDE_A'; description = 'заблокирована сторона А'; break
+            case '4': state = 'BLOCKED_SIDE_B'; description = 'заблокирована сторона B'; break
+            case '5': state = 'UNBLOCKED'; description = 'разблокирована'; break
+            case '6': state = 'GUARDED'; description = 'заблокирована'; break
+            default:
+            log.warn(`Unknown access point command ${event.spec_code}`)
+            return
+          }
+
+          // Switch access point state
+          client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: event.access_point.uuid, state, user: card.user_uuid }))
+          node.send({
+            payload: {
+              type: 'WARN',
+              reason: `Точка прохода переведена в режим "${description}" картой ${event.card_code}`,
+              source: card.user_uuid,
+              source_type: 'STAFF'
+            }
+          })
+        } catch (err) {
+          log.error(`Error handling special code ${event.spec_code} on ${event.access_point.uuid}: ${err.message}`)
+        }
+        return
+      }
+
       try {
         const autos = await getAutomations(db, event.device.uuid, event.subdev_addr)
         for (let auto of autos) {
@@ -268,7 +317,7 @@ module.exports = function(RED) {
           }
         }
       } catch (err) {
-        log.error(`Error handling automation on device: ${event.device.uuid}:${event.subdev_addr}: ${err.message}`)
+        log.error(`Error handling automation on device: ${event.device_addr}:${event.subdev_addr}: ${err.message}`)
       }
     })
 

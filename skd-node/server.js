@@ -95,6 +95,7 @@ const user_defined_notifications = require(path.join(__dirname, 'routes/api/user
 const access_points_automations = require(path.join(__dirname, 'routes/api/access_points_automations'))
 const captcha = require(path.join(__dirname, 'routes/api/captcha'))
 const onvif = require(path.join(__dirname, 'routes/api/onvif'))
+const licence = require(path.join(__dirname, 'routes/api/licence'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -111,6 +112,7 @@ const Notifier = require(path.join(__dirname, './util/notifier'))
 const CertBuilder = require(path.join(__dirname, './util/cert-builder'))
 const CaptchaChecker = require(path.join(__dirname, './util/captcha-checker'))
 const onvifHandler = require(path.join(__dirname, './util/onvif/onvif-handler'))
+const configurator = require(path.join(__dirname, './util/configurator'))
 
 const opt = getopt.create([
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -183,10 +185,17 @@ async function startServer() {
   const eventCleaner = require(path.join(__dirname, 'util/event-cleaner'))
   eventCleaner.armCleanupTimer()
 
-  if (config.basic_licence) { app.use('/api/captcha', captcha) }
+  await configurator.readLicenceFile()
+  app.use('/api/captcha', captcha)
+  if (configurator.is_basic_licence) {
+    log.info(`Current licence is BASIC`)
+  } else {
+    log.info(`Current licence is ENTERPRISE`)
+  }
 
   app.use('/api/v1/firmware_update', AuthCheck.admin_check, firmware_update)
   app.use('/api/v1/osdp_update', AuthCheck.admin_check, osdp_update)
+  app.use('/api/v1/licence', AuthCheck.admin_check, licence)
 
   // Init swagger
   log.info(`Starting swagger middleware initialization`)
@@ -206,7 +215,6 @@ async function startServer() {
 
     // Passport authentication
     app.use(passport.initialize())
-    app.use(onvifPassport.initialize())
 
     // Routings
     app.use('/api/v1/login', CaptchaChecker.check_middleware, login)
@@ -237,17 +245,13 @@ async function startServer() {
     app.use('/api/v1/vpn', AuthCheck.admin_check, vpn)
     app.use('/api/v1/osdp', AuthCheck.admin_check, osdp)
     app.use('/api/v1/serial', serial)
-    app.use('/api/v1/licence', (_req, res) => res.status(200).json({ licence: config.basic_licence ? 'BASIC' : 'ENTERPRISE' }))
+    app.get('/api/v1/licence', (_req, res) => res.status(200).json({ licence: configurator.is_basic_licence ? 'BASIC' : 'ENTERPRISE' }))
     app.use('/api/v1/tt_export', AuthCheck.manager_check, tt_export)
     app.use('/api/v1/access_points_automations', AuthCheck.admin_check, access_points_automations)
     app.use('/api/v1/onvif', AuthCheck.admin_check, onvif)
 
     // SSE
     app.use('/sse', AuthCheck.user_check, (req, res) => sseEmitter.onConnection(req, res))
-
-    // Authenticate ONVIF path
-    app.all('/onvif/device_service/event', onvifPassport.authenticate('digest', { session: false }))
-    app.all('/onvif/device_service/pull_point_subscription', onvifPassport.authenticate('digest', { session: false }))
 
     log.info(`Successfully initialized API routes`)
 
@@ -274,6 +278,23 @@ async function startServer() {
     // Create server certificate
     const certificate = await CertBuilder.createCert()
 
+    // Onvif HTTP server
+    const onvifApp = express()
+    onvifApp.use(bodyParser.raw({ type: '*/*' }))
+    // Authenticate ONVIF path
+    if (config.onvif_auth) {
+      onvifApp.use(onvifPassport.initialize())
+      onvifApp.all('/onvif/device_service/event', onvifPassport.authenticate('digest', { session: false }))
+      onvifApp.all('/onvif/device_service/pull_point_subscription', onvifPassport.authenticate('digest', { session: false }))
+    }
+    const onvifServer = http.createServer(onvifApp)
+    onvifApp.use('/', (req, _res, next) => {
+      log.warn('Got request for 969 ' + req.url)
+      log.warn(`Raw request: ${req.body}`)
+      next()
+    })
+    onvifServer.listen(config.onvif_port, () => onvifHandler.start(onvifApp))
+
     let srv
     let redirHttp
     let httpSrv
@@ -289,9 +310,6 @@ async function startServer() {
     srv.listen(config.port, () => {
       log.info(`Started server on port ${config.port}`)
       app.emit('SkdStarted', srv)
-
-      // Onvif server
-      onvifHandler.start(app)
 
       // Notify about server start
       Notifier.notify(Notifier.INFO, 'REST API сервер запущен', Notifier.SRC_SERVICE, 'REST API сервер')

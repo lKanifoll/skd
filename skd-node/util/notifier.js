@@ -33,17 +33,19 @@ class Notifier {
    * @type {string}
    */
 
-  /** @type Notification.Type */
+  /** @type {Notification.Type} */
   static get INFO() { return 'INFO' }
-  /** @type Notification.Type */
+  /** @type {Notification.Type} */
   static get WARN() { return 'WARN' }
-  /** @type Notification.Type */
+  /** @type {Notification.Type} */
   static get ALERT() { return 'ALERT' }
 
   /** @type {Notification.SourceType} */
   static get SRC_SERVICE() { return 'SERVICE' }
   /** @type {Notification.SourceType} */
   static get SRC_NETWORK() { return 'NETWORK' }
+  /** @type {Notification.SourceType} */
+  static get SRC_STAFF() { return 'STAFF' }
 
   /** @type {number} */
   static get ERR_CTL_CONNECTION_LOST() { return 2001 }
@@ -67,7 +69,7 @@ class Notifier {
    * @param  {string} reason                      - notification description
    * @param  {Notification.SourceType} sourceType - source type
    * @param  {string} source                      - event source
-   * @param  {string} [errorCode]                 - error code
+   * @param  {number} [errorCode]                 - error code
    */
   static notify(type, reason, sourceType, source, errorCode) {
     const event = {
