@@ -39,6 +39,7 @@ class CardModel {
    *                                  or visitor: {@link module:nosql/visitor~VisitorModel VisitorModel})
    *                                  UUID to whom card attached or empty string
    * @property {string} [comment]   - card optional description
+   * @proerty {string[]} [ext_privileges] - card extended privileges
    */
 
   /**
@@ -294,6 +295,7 @@ class CardModel {
     if (!this.data_.user_uuid) { this.data_.user_uuid = '' }
     if (!this.data_.comment) { this.data_.comment = '' }
     this.privilegeModified_ = false
+    this.data_.ext_privileges = Array.isArray(options.ext_privileges) ? options.ext_privileges.join(',') : (options.ext_privileges || '')
   }
 
   /** @type {number} */
@@ -356,6 +358,7 @@ class CardModel {
    * @returns {Promise} empty promise or error
    */
   update(data) {
+    data.ext_privileges = Array.isArray(data.ext_privileges) ? data.ext_privileges.join(',') : (data.ext_privileges || '')
     this.privilegeModified_ = this.data_.privilege !== data.privilege
     data.rev_id = parseInt(this.data_.rev_id, 10) + 1
     this.data_ = data
@@ -408,6 +411,7 @@ class CardModel {
    */
   json() {
     delete this.data_.rev_id
+    this.data_.ext_privileges = this.data_.ext_privileges ? this.data_.ext_privileges.split(',') : []
     return this.data_
   }
 }

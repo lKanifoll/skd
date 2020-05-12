@@ -21,7 +21,8 @@ const testCard = {
   disposable: false,
   expire: 1571316736000,
   user_uuid: '',
-  comment: 'macha test card'
+  comment: 'macha test card',
+  ext_privileges: []
 }
 
 const cards = [
@@ -31,7 +32,8 @@ const cards = [
     comment: 'card: 111999',
     disposable: true,
     expire: 1571316736000,
-    user_uuid: ''
+    user_uuid: '',
+    ext_privileges: ['SET_ON_GUARD', 'UNSET_ON_GUARD']
   },
   {
     code: '222999',
@@ -39,7 +41,8 @@ const cards = [
     disposable: false,
     expire: 1571316736000,
     comment: 'card: 222999',
-    user_uuid: ''
+    user_uuid: '',
+    ext_privileges: []
   },
   {
     code: '333999',
@@ -47,7 +50,8 @@ const cards = [
     expire: 1571316736000,
     privilege: 1,
     comment: 'card: 333999',
-    user_uuid: ''
+    user_uuid: '',
+    ext_privileges: []
   },
   {
     code: '444999',
@@ -55,7 +59,8 @@ const cards = [
     disposable: false,
     expire: 1571316736000,
     comment: 'card: 444999',
-    user_uuid: ''
+    user_uuid: '',
+    ext_privileges: []
   },
   {
     code: '555999',
@@ -63,7 +68,8 @@ const cards = [
     disposable: false,
     expire: 1571316736000,
     comment: 'card: 555999',
-    user_uuid: ''
+    user_uuid: '',
+    ext_privileges: []
   },
   {
     code: '666999',
@@ -71,7 +77,8 @@ const cards = [
     disposable: false,
     expire: 1571316736000,
     comment: 'card: 666999',
-    user_uuid: ''
+    user_uuid: '',
+    ext_privileges: []
   },
   {
     code: '777777',
@@ -79,7 +86,8 @@ const cards = [
     expire: 1571316736000,
     privilege: 1,
     comment: 'card: 777777',
-    user_uuid: ''
+    user_uuid: '',
+    ext_privileges: []
   }
 ]
 
@@ -90,9 +98,13 @@ describe('cards', () => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
       const multi = db.multi()
-      for (let item of cards) {
+      for (const item of cards) {
         multi.rpush('cards_all', item.code)
+        const ext = item.ext_privileges
+        delete item.ext_privileges
         multi.hmset('card:' + item.code, item)
+        multi.hset('card:' + item.code, 'ext_privileges', ext.join(','))
+        item.ext_privileges = ext
         multi.hset('card:' + item.code, 'disposable', item.disposable ? '1': '')
       }
       multi.exec(err => {
@@ -201,6 +213,7 @@ describe('cards', () => {
     testCard.privilege = 3
     testCard.comment = 'mocha test card modified'
     testCard.disposable = true
+    testCard.ext_privileges = ['SET_AP_STATE', 'CONFIRM_ACCESS']
     chai.request(server).put(`/api/v1/cards/${testCard.code}`).send(testCard).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
