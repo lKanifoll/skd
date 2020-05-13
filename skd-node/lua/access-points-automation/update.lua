@@ -41,6 +41,10 @@ local sensor = redis.call('hget', key, 'sensor')
 if sensor ~= false and sensor ~= '' and sensor ~= params.sensor then
   redis.call('lrem', 'access_points_automation_sensor:'..sensor, 1, uuid)
 end
+local code = redis.call('hget', key, 'code')
+if code ~= false and code ~= '' and code ~= params.code then
+  redis.call('lrem', 'access_points_automation_code:'..code, 1, uuid)
+end
 -- Clear access points list
 redis.call('del', 'access_points_automation_points:'..uuid)
 
@@ -80,6 +84,9 @@ end
 
 if params.sensor ~= nil and params.sensor ~= '' and sensor ~= params.sensor then
   redis.call('rpush', 'access_points_automation_sensor:'..params.sensor, uuid)
+end
+if params.code ~= nil and params.code ~= '' and code ~= params.code then
+  redis.call('rpush', 'access_points_automation_code:'..params.code, uuid)
 end
 
 return 'ok'

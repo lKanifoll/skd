@@ -2,12 +2,18 @@ const redis = require('redis')
 const mqtt = require('mqtt')
 
 async function getAutomations(db, deviceUuid, subdevAddr) {
+  const list = subdevAddr ?
+    'access_points_automation_sensor:' + deviceUuid + ':' + subdevAddr :
+    'access_points_automation_code:' + deviceUuid
+
   const uuids = await new Promise((resolve, reject) => {
-    db.lrange('access_points_automation_sensor:' + deviceUuid + ':' + subdevAddr, 0, -1, (err, res) => {
+    db.lrange(list, 0, -1, (err, res) => {
       if (err) { return reject(new Error(`Error getting sensor automations from db: ${err}`)) }
       resolve(res)
     })
   })
+
+  if (!uuids.length) { return [] }
 
   const multi = db.multi()
   const autos = []
@@ -220,15 +226,19 @@ module.exports = function(RED) {
     const timer = setInterval(() => checkAutomationsTimeout(db, client, autoTopic, node, log), 5000)
     node.on('input', async msg => {
       const event = msg.payload
+      let card = null
+
+      if ('card_code' in event) {
+        card = await readCardData(db, event.card_code)
+        if (!card || !card.user_uuid) {
+          log.warn(`Trying to authorize special code by card ${event.card_code} with no user`)
+          return
+        }
+      }
 
       // Handle special code on access point
-      if (('spec_code' in event) && ('card_code' in event)) {
+      if (('spec_code' in event) && event.spec_code.length == 1) {
         try {
-          const card = await readCardData(db, event.card_code)
-          if (!card || !card.user_uuid) {
-            log.warn(`Trying to authorize special code by bad card ${event.card_code}`)
-            return
-          }
           // Check card privileges
           const currentState = await readApState(db, event.access_point.uuid)
           const canSetState = card.ext_privileges.find(priv => priv === 'SET_AP_STATE')
@@ -278,14 +288,32 @@ module.exports = function(RED) {
 
       // Handle automation trigger
       try {
-        const autos = await getAutomations(db, event.device.uuid, event.subdev_addr)
+        if (event.spec_code) {
+          if (event.spec_code.length > 3) {
+            log.warn(`Unsupported spec code ${event.spec_code}, skipping...`)
+            return
+          }
+          if (!card.ext_privileges.find(priv => priv === 'START_AUTOMATION')) {
+            node.send({
+              payload: {
+                type: 'ALERT',
+                reason: `Несанкционированная попытка активации автоматизации картой ${event.card_code}`,
+                source: card.user_uuid,
+                source_type: 'STAFF'
+              }
+            })
+            return
+          }
+        }
+
+        const autos = event.spec_code ? (await getAutomations(db, event.spec_code)) : (await getAutomations(db, event.device.uuid, event.subdev_addr))
         for (let auto of autos) {
-          if (auto.sensor_line_control == '1' && event.data.error) {
+          if (!event.spec_code && auto.sensor_line_control == '1' && event.data.error) {
             log.warning(`Automation trigger device has error status: ${event.data.error}, skipping signal`)
             continue
           }
 
-          if ((auto.sensor_type === 'NC' && !event.data.state) || (auto.sensor_type === 'NO' && event.data.state)) {
+          if (event.spec_code || (auto.sensor_type === 'NC' && !event.data.state) || (auto.sensor_type === 'NO' && event.data.state)) {
             const triggered = await new Promise((resolve, reject) => {
               db.evalsha(mergeSha, 1, auto.uuid, (err, res) => {
                 if (err) { reject(new Error(`Error checking/merging saved state in db for ${auto.uuid}: ${err}`)) }
