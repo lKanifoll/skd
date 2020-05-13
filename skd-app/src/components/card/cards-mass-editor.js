@@ -202,7 +202,7 @@ export default class CardsMassEditor {
         class: (progress>=100)?'op-1-3':''
         },
         m('.col-12.col-lg-6', [
-          m('.card.card-shadow', [
+          m('.card.shadow', [
             m('.card-header', 'Сохранение'),
             m('.card-body', [
               m(ProgressBarControl, {

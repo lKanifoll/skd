@@ -1,0 +1,266 @@
+'use strict'
+import m from 'mithril';
+import StaffModel from '../../models/staff';
+import Status from '../status';
+import Field from '../../models/field';
+import Form from '../common/form';
+import ProgressBarControl from '../common/progress-bar-control';
+import StaffPropertyModel from '../../models/staff-property';
+import DirectoryModel from '../../models/directory';
+
+
+export default class StaffMassEditor {
+  constructor() {
+    this.status = new Status();
+    this.staffList = null;
+    this.search = null;
+    this.searchStaffList = [];
+    this.employee = null;
+    this.singleMode = false;
+    this.dirs = null;
+    this.props = null;
+
+    this.formOptions = {
+      title: 'Редактирование',
+      fields: [],
+      formData: {},
+      loading: true,
+      error: null,
+      isFieldsSelectable: true,
+      buttonText: 'Сохранить'
+    };
+
+    this.progressOptions = {
+      progress: 0,
+      info: null
+    };
+  }
+
+  updateFormDataByEmployee(formData, employee) {
+    if (this.props) {
+      this.props.forEach(prop => {
+        switch (prop.type) {
+          case 'directory_entry': {
+            const dir = this.dirs.find(d => d.name === prop.value_directory);
+            formData[prop.name] = (employee && employee.getProperty(prop.name))? dir.values.indexOf(employee.getProperty(prop.name)) : 0;
+            break;
+          }
+          case 'integer':
+            formData[prop.name] = (employee && employee.getProperty(prop.name))? employee.getProperty(prop.name) : '0';
+            break;
+          default: 
+            formData[prop.name] = (employee && employee.getProperty(prop.name))? employee.getProperty(prop.name) : '';
+        }
+      })
+    }
+  }
+
+  updateEmployeeByFormData(employee, formData) {
+    this.formOptions.fields
+    .filter(f => f.checked)
+    .forEach(f => {
+      const prop = this.props.find(p => p.name === f.name);
+
+      switch (prop.type) {
+        case 'directory_entry': {
+          const dir = this.dirs.find(d => d.name === prop.value_directory);
+          employee.setProperty(f.name, dir.values[+formData[f.name]]);
+          break;
+        }
+        case 'integer':
+          employee.setProperty(f.name, +formData[f.name]);
+          break;
+        default:
+          employee.setProperty(f.name, formData[f.name]);
+      }
+    });
+  }
+
+  getFieldTypeByPropertyType(propType) {
+    switch (propType) {
+      case 'string':
+        return 'text';
+      case 'integer':
+        return 'text';
+      case 'directory_entry':
+        return 'select';
+      default:
+        return 'text';
+    }
+  }
+
+  getFieldByProperty(prop) {
+    let field = new Field(prop.name, prop.display_name, this.getFieldTypeByPropertyType(prop.type));
+
+    if (prop.type === 'integer') {
+      field.options = {
+        pattern: /^\d+$/, 
+        errorText: 'Введите целое число'
+      }
+    }
+
+    if (prop.type === 'directory_entry') {
+      const dir = this.dirs.find(d => d.name === prop.value_directory);
+      field.options = {
+        values: dir.values
+      }
+    }
+
+    return field;
+  }
+
+  startFormLoading() {
+    this.formOptions.loading = true;
+    m.redraw();
+  }
+
+  stopFormLoading() {
+    this.formOptions.loading = false;
+    m.redraw();
+  }
+
+  setError(err) {
+    this.status.error = `Ошибка при загрузке данных: ${err.message}`;
+  }
+
+  async getSearch(options) {
+    let res = null;
+    try {
+      res = await StaffModel.search(options)
+    } catch (err) {
+      this.setError(err);
+    }
+    return res;
+  }
+
+  async loadEmployee(uid) {
+    let res = null;
+    try {
+      res = await StaffModel.load(uid);
+    } catch (err) {
+      this.setError(err);
+    }
+    return res;
+  }
+
+  async saveEmployee(uid, formData) {
+    try {
+      const employee = await this.loadEmployee(uid);
+      this.updateEmployeeByFormData(employee, formData);
+      await employee.save();
+    } catch (err) {
+      this.setError(err);
+    }
+  }
+
+  async saveEmployees(uids, formData) {
+    let i = 0;
+    for (let uid of uids) {
+      i++;
+      await this.saveEmployee(uid, formData);
+      this.progressOptions.progress = Math.round(i * 100 / uids.length);
+      this.progressOptions.info = `Сотрудник с uid ${uid} сохранен.`;
+      m.redraw();
+    }
+  }
+
+  async loadDirs() {
+    let res = null;
+    try {
+      res = await DirectoryModel.loadAll();
+    } catch (err) {
+      this.setError(err);
+    }
+    return res;
+  }
+
+  async loadProps() {
+    let res = null;
+    try {
+      res = await StaffPropertyModel.loadAll();
+    } catch (err) {
+      this.setError(err);
+    }
+    return res;
+  }
+
+
+  async oncreate() {
+    m.mount(document.getElementById('staff_mass_editor_status'), this.status);
+    this.staffList = m.route.param('staff_list');
+    this.search = m.route.param('search');
+
+    this.dirs = await this.loadDirs();
+
+    this.props = await this.loadProps();
+    this.formOptions.fields = this.props.map(prop => this.getFieldByProperty(prop));
+    this.updateFormDataByEmployee(this.formOptions.formData, null);
+
+    if (this.staffList) {
+      if (this.staffList.length === 1) {
+        const employeeUid = this.staffList[0];
+        this.formOptions.title += ` сотрудника (Uid: ${employeeUid})`;
+        this.singleMode = true;
+        this.employee = await this.loadEmployee(employeeUid);
+        this.updateFormDataByEmployee(this.formOptions.formData, this.employee);
+        this.stopFormLoading();
+      } else {
+        this.formOptions.title += ` (Выбрано сотрудников: ${this.staffList.length})`;
+        this.stopFormLoading();
+      }
+    }
+  }
+
+  async onSubmit() {
+    this.status.clear();
+
+    if (this.staffList) {
+      if (this.singleMode && this.employee) {
+        this.progressOptions.progress = 50;
+        this.progressOptions.info = `Сохранение данных сотрудника (Uid: ${this.employee.uuid})...`;
+        m.redraw();
+        await this.saveEmployee(this.employee.uuid, this.formOptions.formData);
+        this.progressOptions.progress = 100;
+        this.progressOptions.info = `Данные сотрудника сохранены.`;
+        m.redraw();
+      } else {
+        await this.saveEmployees(this.staffList, this.formOptions.formData);
+      }
+    } 
+  }
+
+  getProgressBar() {
+    let progress = this.progressOptions.progress;
+    return (progress > 0) ?
+      m('.row.mt-2', { 
+        style: (progress===0)?'display:none':'opacity:'+((progress>=100)?'0':'1'), 
+        class: (progress>=100)?'op-1-3':''
+        },
+        m('.col-12.col-lg-6', [
+          m('.card.shadow', [
+            m('.card-header', 'Сохранение'),
+            m('.card-body', [
+              m(ProgressBarControl, {
+                progressOptions: this.progressOptions
+              })
+            ])
+          ])
+        ])
+      ): null;
+  }
+
+  view() {
+    return m('staff_mass_editor', [
+      m('#staff_mass_editor_status'),
+      m('.row', [
+        m('.col-12.col-lg-6', [
+          m(Form, {
+            formOptions: this.formOptions,
+            onsubmit: () => this.onSubmit()
+          })
+        ])
+      ]),
+      this.getProgressBar()
+    ])
+  }
+}
