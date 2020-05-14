@@ -184,9 +184,9 @@ export default class StaffMassEditor {
     return res;
   }
 
-
   async oncreate() {
     m.mount(document.getElementById('staff_mass_editor_status'), this.status);
+
     this.staffList = m.route.param('staff_list');
     this.search = m.route.param('search');
 
@@ -208,6 +208,31 @@ export default class StaffMassEditor {
         this.formOptions.title += ` (Выбрано сотрудников: ${this.staffList.length})`;
         this.stopFormLoading();
       }
+    } else {
+      if (this.search) {
+        let options = {
+          surname: this.search.surname,
+          name: this.search.name,
+          cursor: 0,
+          filter: this.search.filter 
+        };
+
+        this.searchResult = await this.getSearch(options);
+        while (this.searchResult.cursor > 0) {
+          let staffList = this.searchResult.staff.map(c => c.uuid);
+          this.searchStaffList.push(...staffList);
+          options.cursor = this.searchResult.cursor;
+          this.searchResult = await this.getSearch(options);
+        }
+        let staffList = this.searchResult.staff.map(c => c.uuid);
+        this.searchStaffList.push(...staffList);
+
+        this.formOptions.title += ` (Найдено сотрудников: ${this.searchStaffList.length})`;
+        this.stopFormLoading();
+      } else {
+        this.formOptions.error = 'Ошибка: не выбран ни один из сотрудников!';
+        m.redraw();
+      }
     }
   }
 
@@ -226,11 +251,16 @@ export default class StaffMassEditor {
       } else {
         await this.saveEmployees(this.staffList, this.formOptions.formData);
       }
-    } 
+    } else {
+      if (this.search && this.searchStaffList) {
+        await this.saveEmployees(this.searchStaffList, this.formOptions.formData);
+      }
+    }
   }
 
   getProgressBar() {
     let progress = this.progressOptions.progress;
+
     return (progress > 0) ?
       m('.row.mt-2', { 
         style: (progress===0)?'display:none':'opacity:'+((progress>=100)?'0':'1'), 
