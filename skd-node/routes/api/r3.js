@@ -3,6 +3,9 @@ const intel = require('intel')
 const path = require('path')
 const R3Integration = require(path.join(__dirname, '../../nosql/r3-integration'))
 
+/**
+ * Get R3 integration configuration
+ */
 router.get('/integration', (_req, res) => {
   const log = intel.getLogger('REST.API.R3.INTEGRATION.GET')
   R3Integration.read()
@@ -13,6 +16,9 @@ router.get('/integration', (_req, res) => {
     })
 })
 
+/**
+ * Set R3 integration configuration
+ */
 router.put('/integration', (req, res) => {
   const log = intel.getLogger('REST.API.R3.INTEGRATION.PUT')
   R3Integration.write(req.body)
@@ -23,9 +29,12 @@ router.put('/integration', (req, res) => {
     })
 })
 
+/**
+ * Get R3 native configuration
+ */
 router.get('/config', (_req, res) => {
   const log = intel.getLogger('REST.API.R3.INTEGRATION.GET')
-  R3Integration.getR3Config()
+  R3Integration.readR3Config()
     .then(config => res.status(200).json(JSON.parse(config)))
     .catch(err => {
       log.error(`Error getting R3 configuration: ${err.message}`)
@@ -33,9 +42,12 @@ router.get('/config', (_req, res) => {
     })
 })
 
+/**
+ * Set R3 native configuration
+ */
 router.put('/config', (req, res) => {
   const log = intel.getLogger('REST.API.R3.CONFIG.PUT')
-  R3Integration.getR3Config(req.config)
+  R3Integration.writeR3Config(req.body)
     .then(() => res.status(200).json({ success: true, message: 'OK' }))
     .catch(err => {
       log.error(`Error setting R3 configuration: ${err.message}`)

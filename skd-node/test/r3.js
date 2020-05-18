@@ -18,11 +18,29 @@ db.on('error', err => log.error(`Redis error: ${err}`))
 
 const testInt = {
   state: 'ACTIVE',
+  connected_controller: config.serial,
+  ms1_address: '11',
   zones: [
-    { id: 1, access_points: [genUuid(), genUuid()] },
+    { id: 1, access_points: [genUuid(), genUuid(), genUuid()] },
     { id: 3, access_points: [genUuid()] },
     { id: 4, access_points: [genUuid(), genUuid()] }
   ]
+}
+
+const testConfig = {
+  devices: [{
+    address: '1',
+    type: 'XX',
+    description: 'Test device'
+  }, {
+    address: '2',
+    type: 'XX'
+  }],
+  sec_zones: [{
+    address: '1',
+    device_address: '2',
+    description: 'Test zone'
+  }]
 }
 
 describe('r3', () => {
@@ -62,6 +80,31 @@ describe('r3', () => {
       res.should.json
       res.body.should.be.a('object')
       res.body.should.deep.equal(testInt)
+      done()
+    })
+  })
+
+  it('should set new R3 native config /api/v1/r3/config PUT', done => {
+    chai.request(server).put('/api/v1/r3/config').send(testConfig).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get current R3 native config /api/v1/r3/config GET', done => {
+    chai.request(server).get(`/api/v1/r3/config`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.deep.equal(testConfig)
       done()
     })
   })
