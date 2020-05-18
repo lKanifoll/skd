@@ -146,7 +146,7 @@ class AccessRequestCreator {
         apPinAccepted = true
       }
 
-      if (!apPinAccepted && event.pin) {
+      if (!apPinAccepted) {
         if (event.identification_method === 'card_and_pin') {
           this.log_.debug(`Handling card ${event.card_code} and pin code ${event.pin}`)
           card = event.card_code
