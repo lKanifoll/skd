@@ -1,0 +1,23 @@
+type: object
+required:
+  - state
+  - zones
+properties:
+  state:
+    type: string
+    enum: [ACTIVE, INACTIVE]
+  zones:
+    type: array
+    items:
+      type: object
+      required:
+        - id
+        - access_points
+      properties:
+        id:
+          type: number
+          min: 0
+        access_points:
+          type: array
+          items:
+            type: string
