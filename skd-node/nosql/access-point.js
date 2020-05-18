@@ -116,7 +116,7 @@ client.on('message', (_topic, message) => {
 })
 
 /**
- * Class AccessPointModel represents access point
+ * @class AccessPointModel represents access point
  * @alias AccessPointModel
  */
 class AccessPointModel {
