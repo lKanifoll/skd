@@ -94,6 +94,8 @@ export default class SkdApAutomation {
       return false
     }
 
+    if (auto.code && (auto.code.length === 1 || auto.code.length > 2)) { return false }
+
     return true
   }
 
@@ -193,6 +195,28 @@ export default class SkdApAutomation {
             m('option', { value: 'true', selected: auto.sensor_line_control }, 'Включен'),
             m('option', { value: 'false', selected: !auto.sensor_line_control }, 'Выключен')
           ])
+        ]),
+
+        // Code
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Код активации')),
+          m('input.form-control', {
+            type: 'text',
+            value: auto.code,
+            oninput: event => {
+              const value = event.target.value
+              if (value.length > 2 || (value !== '' && !validator.isNumeric(value))) {
+                event.target.classList.add('is-invalid')
+              } else {
+                const code = Number.parseInt(value, 10)
+                auto.code = code
+                if (value && code > 9 && code < 100) {
+                  event.target.classList.remove('is-invalid')
+                } else { event.target.classList.add('is-invalid') }
+              }
+            }
+          }),
+          m('.invalid-feedback', 'Введите целое число от 10 до 99')
         ]),
 
         // Acess point state

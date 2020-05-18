@@ -21,6 +21,7 @@ const testAuto = {
   name: 'Alarm Unblock',
   access_points: [genUuid()],
   access_points_state: 'UNBLOCKED',
+  code: 12,
   sensor_type: 'NC'
 }
 

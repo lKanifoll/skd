@@ -239,7 +239,7 @@ export default class HomePage {
               style: 'cursor: pointer'
             }, [
               m('td', event.date_time_string),
-              m('td', { class: event.new ? '' : event.text_class }, event.reason),
+              m('td', { class: event.new ? '' : event.text_class, style: 'max-width: 640px' }, event.reason),
               m('td', event.author_link),
               m('td', event.controller)
             ])

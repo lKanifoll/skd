@@ -137,6 +137,7 @@ class AccessRequestCreator {
     let card = ''
     let apPinAccepted = false
     let duressPin = false
+    let badApPin = false
 
     if (!buttonEvent) {
       // Access point pin code automatically
@@ -145,7 +146,7 @@ class AccessRequestCreator {
         apPinAccepted = true
       }
 
-      if (!apPinAccepted) {
+      if (!apPinAccepted && event.pin) {
         if (event.identification_method === 'card_and_pin') {
           this.log_.debug(`Handling card ${event.card_code} and pin code ${event.pin}`)
           card = event.card_code
@@ -171,6 +172,7 @@ class AccessRequestCreator {
       }
 
       if (!user.uuid && !apPinAccepted) {
+        badApPin = ('access_point_pin' in event)
         this.log_.warn(`Access request for ${card ? `card ${card}` : `pin`} with no user`)
       }
 
@@ -200,6 +202,7 @@ class AccessRequestCreator {
     }
 
     if (apPinAccepted) { accessRequest.pin = 'ACCEPTED'; return accessRequest }
+    else if (badApPin) { accessRequest.pin = 'REJECTED'; return accessRequest }
     if (buttonEvent) { return accessRequest }
 
     switch (event.identification_method) {
@@ -330,6 +333,8 @@ class AccessRequestCreator {
   }
 
   async getUserUnderDuress(pin) {
+    if (!pin) { return null }
+
     const last = Number.parseInt(pin.charAt(pin.length - 1), 10)
     if (Number.isNaN(last)) { return null }
     let duressPin = pin.slice(0, pin.length - 1)
@@ -398,6 +403,9 @@ module.exports = function(RED) {
       creator.createAccessRequest(msg.payload, ++ctx.requestId)
         .then(request => {
           if (request === null) {
+            delete msg.payload.pin
+            delete msg.payload.access_point_pin
+            delete msg.payload.access_point.pin_code
             log.warn(`Unable to create access request from ${JSON.stringify(msg.payload)}`)
           } else {
             msg.payload.access_request = request
@@ -407,6 +415,9 @@ module.exports = function(RED) {
           }
         })
         .catch(err => {
+          delete msg.payload.pin
+          delete msg.payload.access_point_pin
+          delete msg.payload.access_point.pin_code
           const message = `Error creating access request from ${JSON.stringify(msg.payload)}: ${err.message}`
           log.error(message)
           node.error(message)

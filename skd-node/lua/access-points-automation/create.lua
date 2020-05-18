@@ -52,5 +52,8 @@ end
 if params.sensor ~= nil and params.sensor ~= '' then
   redis.call('rpush', 'access_points_automation_sensor:'..params.sensor, uuid)
 end
+if params.code ~= nil and params.code ~= '' then
+  redis.call('rpush', 'access_points_automation_code:'..params.code, uuid)
+end
 
 return 'ok'

@@ -25,6 +25,7 @@ class AccessPointsAutomationModel {
    * @property {string[]} access_points           - access points which state will be changed on triggering
    * @property {string} access_points_state       - state to set access points to on automation triggerred
    * @property {string} [sensor]                  - sensor to trigger automation in format: <device_UUID>:<subdevice_address>
+   * @property {number} [code]                    - code to trigger automation
    * @property {string} [sensor_type]             - sensort type: NC or NO (if not specified - assumed NC)
    * @property {string} [state_return_timout_sec] - timeout to return access points to initial state
    */
@@ -79,6 +80,8 @@ class AccessPointsAutomationModel {
   get state_return_timout_sec() { return this.data_.state_return_timout_sec }
   /** @type {boolean} */
   get sensor_line_control() { return this.data_.sensor_line_control }
+  /** @type {number} */
+  get code() { return this.data_.code }
 
   /** @type {string} */
   set uuid(value) { this.data_.uuid = value }
@@ -101,6 +104,8 @@ class AccessPointsAutomationModel {
   set state_return_timout_sec(value) { this.data_.state_return_timout_sec = value }
   /** @type {boolean} */
   set sensor_line_control(value) { this.data_.sensor_line_control = !!value }
+  /** @type {number} */
+  set code(value) { this.data_.code = value }
 
   /**
    * Save access points automation on server
