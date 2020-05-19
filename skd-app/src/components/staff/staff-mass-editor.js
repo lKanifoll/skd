@@ -6,6 +6,7 @@ import Field from '../../models/field';
 import Form from '../common/form';
 import ProgressBarControl from '../common/progress-bar-control';
 import StaffPropertyModel from '../../models/staff-property';
+import AccessProfileModel from '../../models/access-profile'
 import DirectoryModel from '../../models/directory';
 
 
@@ -19,6 +20,7 @@ export default class StaffMassEditor {
     this.singleMode = false;
     this.dirs = null;
     this.props = null;
+    this.accessProfiles = null;
 
     this.formOptions = {
       title: 'Редактирование',
@@ -34,6 +36,12 @@ export default class StaffMassEditor {
       progress: 0,
       info: null
     };
+
+    this.unnecessaryFields = [
+      'name',
+      'surname',
+      'second_name'
+    ];
   }
 
   updateFormDataByEmployee(formData, employee) {
@@ -41,8 +49,7 @@ export default class StaffMassEditor {
       this.props.forEach(prop => {
         switch (prop.type) {
           case 'directory_entry': {
-            const dir = this.dirs.find(d => d.name === prop.value_directory);
-            formData[prop.name] = (employee && employee.getProperty(prop.name))? dir.values.indexOf(employee.getProperty(prop.name)) : 0;
+            formData[prop.name] = (employee && employee.getProperty(prop.name))? employee.getProperty(prop.name) : '';
             break;
           }
           case 'integer':
@@ -53,27 +60,32 @@ export default class StaffMassEditor {
         }
       })
     }
+
+    formData['access_profile'] = (employee)? employee.access_profile : '';
   }
 
   updateEmployeeByFormData(employee, formData) {
     this.formOptions.fields
-    .filter(f => f.checked)
-    .forEach(f => {
-      const prop = this.props.find(p => p.name === f.name);
+      .filter(f => f.checked)
+      .forEach(f => {
+        const prop = this.props.find(p => p.name === f.name);
 
-      switch (prop.type) {
-        case 'directory_entry': {
-          const dir = this.dirs.find(d => d.name === prop.value_directory);
-          employee.setProperty(f.name, dir.values[+formData[f.name]]);
-          break;
+        if (prop) {
+          switch (prop.type) {
+            case 'directory_entry': {
+              employee.setProperty(f.name, formData[f.name]);
+              break;
+            }
+            case 'integer':
+              employee.setProperty(f.name, +formData[f.name]);
+              break;
+            default:
+              employee.setProperty(f.name, formData[f.name]);
+          }
+        } else {
+          employee.access_profile = formData['access_profile'];
         }
-        case 'integer':
-          employee.setProperty(f.name, +formData[f.name]);
-          break;
-        default:
-          employee.setProperty(f.name, formData[f.name]);
-      }
-    });
+      });
   }
 
   getFieldTypeByPropertyType(propType) {
@@ -83,7 +95,7 @@ export default class StaffMassEditor {
       case 'integer':
         return 'text';
       case 'directory_entry':
-        return 'select';
+        return 'dropdown';
       default:
         return 'text';
     }
@@ -102,7 +114,8 @@ export default class StaffMassEditor {
     if (prop.type === 'directory_entry') {
       const dir = this.dirs.find(d => d.name === prop.value_directory);
       field.options = {
-        values: dir.values
+        values: dir.values,
+        required: prop.required
       }
     }
 
@@ -184,6 +197,16 @@ export default class StaffMassEditor {
     return res;
   }
 
+  async loadAccessProfiles() {
+    let res = null;
+    try {
+      res = await AccessProfileModel.loadAll();
+    } catch (err) {
+      this.setError(err);
+    }
+    return res;
+  }
+
   async oncreate() {
     m.mount(document.getElementById('staff_mass_editor_status'), this.status);
 
@@ -191,17 +214,28 @@ export default class StaffMassEditor {
     this.search = m.route.param('search');
 
     this.dirs = await this.loadDirs();
+    this.accessProfiles = await this.loadAccessProfiles();
 
     this.props = await this.loadProps();
-    this.formOptions.fields = this.props.map(prop => this.getFieldByProperty(prop));
+    this.formOptions.fields = this.props
+      .filter(prop => this.unnecessaryFields.indexOf(prop.name) === -1)
+      .map(prop => this.getFieldByProperty(prop));
+
+    this.formOptions.fields.push(new Field('access_profile', 'Профиль доступа', 'select', { 
+      objects: this.accessProfiles,  
+      titleField: 'name',
+      keyField: 'uuid',
+      emptyValue: ''
+    }));
+
     this.updateFormDataByEmployee(this.formOptions.formData, null);
 
     if (this.staffList) {
       if (this.staffList.length === 1) {
         const employeeUid = this.staffList[0];
-        this.formOptions.title += ` сотрудника (Uid: ${employeeUid})`;
         this.singleMode = true;
         this.employee = await this.loadEmployee(employeeUid);
+        this.formOptions.title += ` сотрудника (${this.employee.full_name})`;
         this.updateFormDataByEmployee(this.formOptions.formData, this.employee);
         this.stopFormLoading();
       } else {
