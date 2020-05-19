@@ -19,7 +19,7 @@ export default class CardsView extends SideMenuView {
       { path: 'add', name: 'Добавление', gen_vnode: () => m('.container-fluid', m(CardForm)) },
       { path: 'export', name: 'Экспорт', gen_vnode: () => m('.container-fluid', m(CardExport)) },
       { path: 'import', name: 'Импорт', gen_vnode: () => m('.container-fluid', m(CardImport)) },
-      { path: 'editor', name: 'Редактор', gen_vnode: () => m('.container-fluid', m(CardsMassEditor)) }
+      { path: 'editor', name: 'Редактор', hidden: true, gen_vnode: () => m('.container-fluid', m(CardsMassEditor)) }
     ]
   }
 }

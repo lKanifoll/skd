@@ -2,7 +2,7 @@ import m from 'mithril'
 import Navigation from '../components/navigation'
 import SideMenu from '../components/side-menu'
 
-export default class SkdMenuView {
+export default class SideMenuView {
   constructor() {
     this.menus_ = []
     this.basePath_ = ''

@@ -92,10 +92,11 @@ router.post('/:uuid/state/:state', (req, res) => {
       if (!point) { throw new RequestError(404, `Access point ${req.params.uuid} does not exist`)}
       const data = { ...point.json() }
       data.state = req.params.state
-      point.update(data)
+      return point.update(data).then(() => point)
     })
-    .then(() => {
+    .then(point => {
       log.info(`Successfully set state of point ${uuid} to ${req.params.state}`)
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, point, req.user)
       res.status(200).json({ success: true, message: 'OK' })
     })
     .catch(err => {

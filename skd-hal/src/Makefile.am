@@ -9,6 +9,7 @@ skd_hal_SOURCES = \
   main.cpp \
   advanced/entry_point.hpp \
   runtime/task_config.cpp runtime/task_config.h \
+  runtime/license.cpp runtime/license.h \
   runtime/locale.hpp \
   serial_port.hpp \
   osdp_link.hpp \
@@ -28,4 +29,5 @@ skd_hal_SOURCES = \
   hw_enumerator.hpp \
   vendors.cpp vendors.h \
   tasks/template.hpp \
-  tasks/mkd_firmware_upgrade.hpp
+  tasks/mkd_firmware_upgrade.hpp \
+  tasks/mkd_offline_mode_ctrl.hpp

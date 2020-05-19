@@ -33,7 +33,8 @@ const testEmployee = {
   position: 'Инженер',
   access_profile: 'mocha_test_access_profile',
   access_point: '',
-  cards: ['111111', '222222', '333333']
+  cards: ['111111', '222222', '333333'],
+  image_hash: ''
 }
 
 const testEmployee2 = {
@@ -44,7 +45,8 @@ const testEmployee2 = {
   position: 'Бухгалтер',
   access_profile: 'mocha_test_access_profile',
   access_point: '',
-  cards: []
+  cards: [],
+  image_hash: '',
 }
 
 const modifiedEmployee = {
@@ -56,6 +58,7 @@ const modifiedEmployee = {
   access_profile: 'mocha_test_access_profile_modified',
   access_point: 'mocha_test_access_point_modified',
   cards: ['111111', '999999'],
+  image_hash: ''
 }
 
 // Get dynamic staff parameters

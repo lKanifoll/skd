@@ -40,5 +40,11 @@ AC_LANG_PUSH([C])
   AC_CHECK_LIB(pthread, pthread_create, , [AC_MSG_ERROR([*** libpthread is missing ***])])
 AC_LANG_POP([C])
 
+AC_LANG_PUSH([C])
+  AC_CHECK_HEADERS([openssl/ssl.h], , [AC_MSG_ERROR([unable to find libssl headers])])
+  AC_CHECK_LIB(ssl, __bss_start, , [AC_MSG_ERROR([*** libssl is missing ***])])
+  AC_CHECK_LIB(crypto, __bss_start, , [AC_MSG_ERROR([*** libcrypto is missing ***])])
+AC_LANG_POP([C])
+
 AC_CONFIG_FILES([Makefile src/Makefile])
 AC_OUTPUT

@@ -1,0 +1,33 @@
+type: object
+required:
+  - state
+  - zones
+  - connected_controller
+  - ms1_address
+properties:
+  state:
+    type: string
+    enum: [ACTIVE, INACTIVE]
+  connected_controller:
+    type: string
+    description: Serial of controller connected to R3
+  ms1_address:
+    type: string
+    description: Address of MS-1 module in R3
+  zones:
+    type: array
+    items:
+      type: object
+      required:
+        - id
+        - access_points
+      properties:
+        id:
+          type: number
+          min: 1
+          description: Security zone in R3
+        access_points:
+          type: array
+          items:
+            type: string
+          description: Access points in security zone

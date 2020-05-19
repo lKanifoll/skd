@@ -180,3 +180,7 @@
   $ref: './onvif.yaml'
 /licence:
   $ref: './licence.yaml'
+/r3/integration:
+  $ref: './r3-integration.yaml'
+/r3/config:
+  $ref: './r3-config.yaml'
