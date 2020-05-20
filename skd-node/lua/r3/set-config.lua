@@ -20,7 +20,7 @@ redis.call('del', 'r3_config:controllers')
 
 for i, v in ipairs(configs) do
   redis.call('rpush', 'r3_config:controllers', controllers[i])
-  redis.call('set', 'r3_config'..controllers[i], v)
+  redis.call('set', 'r3_config:'..controllers[i], v)
 end
 
 return 'ok'
