@@ -35,7 +35,7 @@ router.put('/integration', (req, res) => {
 router.get('/config', (_req, res) => {
   const log = intel.getLogger('REST.API.R3.INTEGRATION.GET')
   R3Integration.readR3Config()
-    .then(config => res.status(200).json(JSON.parse(config)))
+    .then(config => res.status(200).json(config))
     .catch(err => {
       log.error(`Error getting R3 configuration: ${err.message}`)
       res.status(err.status || 500).json({ success: false, message: err.message })
