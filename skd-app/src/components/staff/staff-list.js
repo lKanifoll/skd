@@ -449,6 +449,25 @@ class StaffList {
     }
   }
 
+  onEdit() {
+    let staff = []
+    for (let page of this.pages_) {
+      if (!page) continue
+      for (let employee of page) {
+        if (employee.checked) staff.push(employee.uuid)
+      }
+    }
+    let params = {}
+    if (this.searchMode_) { 
+      const [surname, name] = this.search_.trim().split(' ')
+      const search = { surname, name }
+      if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
+      params['search'] = search
+    }
+    params['staff_list'] = staff 
+    m.route.set('/staff/editor', params)
+  }
+
   createFloatingImage() {
     if (!this.floatingEmployee_) { return m('') }
 
@@ -548,8 +567,8 @@ class StaffList {
 
     obj.class = employee.deleted ? 'table-danger' : employee.checked || this.allChecked_ ? 'table-warning' : '',
     obj.onclick_func = () => { employee.checked = !employee.checked },
-    obj.onmouseover_func = () => this.onEmployeeEnter(employee),
-    obj.onmouseleave_func = () => this.onEmployeeLeave()
+    obj.onmouseover_func = () => {} //this.onEmployeeEnter(employee),
+    obj.onmouseleave_func = () => {} //this.onEmployeeLeave()
     return obj
   }
 
@@ -564,6 +583,7 @@ class StaffList {
         button_group: [
           {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/employee/add'), title: 'Добавить'},
           {class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'},
+          {class: '.btn-sm.btn-outline-dark', icon: '.fa-edit', onclick_func: () => this.onEdit(), title: 'Редактировать'},
           {class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить'}
         ]
       }),
