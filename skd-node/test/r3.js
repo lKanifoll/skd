@@ -18,30 +18,35 @@ db.on('error', err => log.error(`Redis error: ${err}`))
 
 const testInt = {
   state: 'ACTIVE',
-  connected_controller: config.serial,
-  ms1_address: '11',
-  zones: [
-    { id: 1, access_points: [genUuid(), genUuid(), genUuid()] },
-    { id: 3, access_points: [genUuid()] },
-    { id: 4, access_points: [genUuid(), genUuid()] }
-  ]
-}
-
-const testConfig = {
-  devices: [{
-    address: '1',
-    type: 'XX',
-    description: 'Test device'
-  }, {
-    address: '2',
-    type: 'XX'
-  }],
-  sec_zones: [{
-    address: '1',
-    device_address: '2',
-    description: 'Test zone'
+  connections: [{
+    controller: config.serial,
+    ms1_address: '11',
+    zones: [
+      { id: 1, access_points: [genUuid(), genUuid(), genUuid()] },
+      { id: 3, access_points: [genUuid()] },
+      { id: 4, access_points: [genUuid(), genUuid()] }
+    ]
   }]
 }
+
+const testConfig = [{
+  controller: config.serial,
+  configuration: {
+    devices: [{
+      address: '1',
+      type: 'XX',
+      description: 'Test device'
+    }, {
+      address: '2',
+      type: 'XX'
+    }],
+    sec_zones: [{
+      address: '1',
+      device_address: '2',
+      description: 'Test zone'
+    }]
+  }
+}]
 
 describe('r3', () => {
   before(done => {
@@ -103,7 +108,7 @@ describe('r3', () => {
       should.exist(res)
       res.should.have.status(200)
       res.should.json
-      res.body.should.be.a('object')
+      res.body.should.be.a('array')
       res.body.should.deep.equal(testConfig)
       done()
     })
