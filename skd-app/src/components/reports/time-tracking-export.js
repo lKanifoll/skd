@@ -97,7 +97,7 @@ export default class TtExport {
   }
 
   createConfigCard(config) {
-    const terras = this.terras_.slice(0).filter(terra => !config.inner_zones.find(item => item === terra) && !config.outer_zones.find(item => item === terra))
+    const terras = this.terras_.filter(terra => !config.inner_zones.find(item => item === terra) && !config.outer_zones.find(item => item === terra))
     const isNew = config.uuid === this.newConfig_.uuid
 
     return m('form.card.shadow', [
