@@ -1,5 +1,6 @@
 'use strict'
 import m from 'mithril';
+import genUuid from 'uuid/v1';
 import Status from '../status';
 import Form from '../common/form';
 import ProgressBarControl from '../common/progress-bar-control';
@@ -116,24 +117,31 @@ export default class CardsMassEditor {
   }
 
   async saveCard(code, formData) {
+    let res = { 
+      card: null, 
+      error: null
+    };
     try {
       const card = await this.loadCard(code);
+      res.card = card;
       const cardData = this.getCardDataByFormData(card, formData);
       await CardModel.update(code, cardData);
     } catch (err) {
-      this.setError(err);
+      res.error = err;
     }
+    return res;
   }
 
   async saveCards(codes, formData) {
     let i = 0;
     for (let code of codes) {
       i++;
-      await this.saveCard(code, formData);
+      let saveResult = await this.saveCard(code, formData);
       this.progressOptions.progress = Math.round(i * 100 / codes.length);
       this.progressOptions.info = {
-        text: `Карта с кодом ${code} сохранена.`,
-        error: false
+        uid: genUuid(),
+        text: (saveResult.error) ? `Ошибка сохранения: ${saveResult.error}` : `Карта с кодом ${code} сохранена`,
+        isError: saveResult.error != null
       };
       m.redraw();
     }
@@ -183,15 +191,17 @@ export default class CardsMassEditor {
       m.redraw();
       this.progressOptions.progress = 50;
       this.progressOptions.info = {
+        uid: genUuid(),
         text: `Сохранение карты с кодом ${this.card.code_}...`,
-        error: false
+        isError: false
       };
       m.redraw();
-      await this.saveCard(this.card.code_, this.formOptions.formData);
+      let saveResult = await this.saveCard(this.card.code_, this.formOptions.formData);
       this.progressOptions.progress = 100;
       this.progressOptions.info = {
-        text: `Карта с кодом ${this.card.code_} сохранена.`,
-        error: false
+        uid: genUuid(),
+        text: (saveResult.error) ? `Ошибка сохранения: ${saveResult.error}` : `Карта с кодом ${this.card.code_} сохранена.`,
+        isError: saveResult.error != null
       };
       m.redraw();
     } else {
@@ -209,8 +219,8 @@ export default class CardsMassEditor {
     let progress = this.progressOptions.progress;
     return (progress > 0) ?
       m('.row.mt-2', { 
-        style: (progress===0)?'display:none':'opacity:'+((progress>=100)?'0':'1'), 
-        class: (progress>=100)?'op-1-3':''
+        //style: (progress===0)?'display:none':'opacity:'+((progress>=100)?'0':'1'), 
+        //class: (progress>=100)?'op-1-3':''
         },
         m('.col-12.col-lg-6', [
           m('.card.shadow', [

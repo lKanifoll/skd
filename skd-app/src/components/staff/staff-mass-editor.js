@@ -1,5 +1,6 @@
 'use strict'
 import m from 'mithril';
+import genUuid from 'uuid/v1';
 import StaffModel from '../../models/staff';
 import Status from '../status';
 import Field from '../../models/field';
@@ -157,24 +158,31 @@ export default class StaffMassEditor {
   }
 
   async saveEmployee(uid, formData) {
+    let res = { 
+      employee: null, 
+      error: null
+    };
     try {
       const employee = await this.loadEmployee(uid);
+      res.employee = employee;
       this.updateEmployeeByFormData(employee, formData);
       await employee.save();
     } catch (err) {
-      this.setError(err);
+      res.error = err;
     }
+    return res;
   }
 
   async saveEmployees(uids, formData) {
     let i = 0;
     for (let uid of uids) {
       i++;
-      await this.saveEmployee(uid, formData);
+      let saveResult = await this.saveEmployee(uid, formData);
       this.progressOptions.progress = Math.round(i * 100 / uids.length);
       this.progressOptions.info = {
-        text: `Сотрудник с uid ${uid} сохранен.`,
-        error: false
+        uid: genUuid(),
+        text: (saveResult.error) ? `Ошибка сохранения: ${saveResult.error}` : `Данные сотрудника [${saveResult.employee.full_name}] сохранены`,
+        isError: saveResult.error != null
       };
       m.redraw();
     }
@@ -282,15 +290,17 @@ export default class StaffMassEditor {
         m.redraw();
         this.progressOptions.progress = 50;
         this.progressOptions.info = {
-          text: `Сохранение данных сотрудника (Uid: ${this.employee.uuid})...`,
-          error: false
+          uid: genUuid(),
+          text: `Сохранение данных сотрудника [${this.employee.full_name}]...`,
+          isError: false
         };
         m.redraw();
-        await this.saveEmployee(this.employee.uuid, this.formOptions.formData);
+        let saveResult = await this.saveEmployee(this.employee.uuid, this.formOptions.formData);
         this.progressOptions.progress = 100;
         this.progressOptions.info = {
-          text: `Данные сотрудника сохранены.`,
-          error: false
+          uid: genUuid(),
+          text: (saveResult.error) ? `Ошибка сохранения: ${saveResult.error}` : `Данные сотрудника [${saveResult.employee.full_name}] сохранены`,
+          isError: saveResult.error != null
         };
         m.redraw();
       } else {
@@ -308,8 +318,8 @@ export default class StaffMassEditor {
 
     return (progress > 0) ?
       m('.row.mt-2', { 
-        style: (progress===0)?'display:none':'opacity:'+((progress>=100)?'0':'1'), 
-        class: (progress>=100)?'op-1-3':''
+        //style: (progress===0)?'display:none':'opacity:'+((progress>=100)?'0':'1'), 
+        //class: (progress>=100)?'op-1-3':''
         },
         m('.col-12.col-lg-6', [
           m('.card.shadow', [
@@ -325,8 +335,6 @@ export default class StaffMassEditor {
   }
 
   view() {
-    console.log('view -> staff-mass-editor');
-
     return m('staff_mass_editor', [
       m('#staff_mass_editor_status'),
       m('.row', [
