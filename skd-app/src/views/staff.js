@@ -17,7 +17,7 @@ export default class StaffView extends SideMenuView{
       { path: 'search', name: 'Поиск', gen_vnode: () => m('.container-fluid', m(StaffList)) },
       { path: 'export', name: 'Экспорт', gen_vnode: () => m('.container-fluid', m(StaffExport)) },
       { path: 'import', name: 'Импорт', gen_vnode: () => m('.container-fluid', m(StaffImport)) },
-      { path: 'editor', name: 'Редактор', gen_vnode: () => m('.container-fluid', m(StaffMassEditor)) }
+      { path: 'editor', name: 'Редактор', hidden: true, gen_vnode: () => m('.container-fluid', m(StaffMassEditor)) }
     ]
   }
 }

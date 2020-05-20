@@ -172,7 +172,10 @@ export default class StaffMassEditor {
       i++;
       await this.saveEmployee(uid, formData);
       this.progressOptions.progress = Math.round(i * 100 / uids.length);
-      this.progressOptions.info = `Сотрудник с uid ${uid} сохранен.`;
+      this.progressOptions.info = {
+        text: `Сотрудник с uid ${uid} сохранен.`,
+        error: false
+      };
       m.redraw();
     }
   }
@@ -275,12 +278,20 @@ export default class StaffMassEditor {
 
     if (this.staffList) {
       if (this.singleMode && this.employee) {
+        this.progressOptions.progress = 0;
+        m.redraw();
         this.progressOptions.progress = 50;
-        this.progressOptions.info = `Сохранение данных сотрудника (Uid: ${this.employee.uuid})...`;
+        this.progressOptions.info = {
+          text: `Сохранение данных сотрудника (Uid: ${this.employee.uuid})...`,
+          error: false
+        };
         m.redraw();
         await this.saveEmployee(this.employee.uuid, this.formOptions.formData);
         this.progressOptions.progress = 100;
-        this.progressOptions.info = `Данные сотрудника сохранены.`;
+        this.progressOptions.info = {
+          text: `Данные сотрудника сохранены.`,
+          error: false
+        };
         m.redraw();
       } else {
         await this.saveEmployees(this.staffList, this.formOptions.formData);
@@ -314,6 +325,8 @@ export default class StaffMassEditor {
   }
 
   view() {
+    console.log('view -> staff-mass-editor');
+
     return m('staff_mass_editor', [
       m('#staff_mass_editor_status'),
       m('.row', [

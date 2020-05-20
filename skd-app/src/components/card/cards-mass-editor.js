@@ -131,7 +131,10 @@ export default class CardsMassEditor {
       i++;
       await this.saveCard(code, formData);
       this.progressOptions.progress = Math.round(i * 100 / codes.length);
-      this.progressOptions.info = `Карта с кодом ${code} сохранена.`;
+      this.progressOptions.info = {
+        text: `Карта с кодом ${code} сохранена.`,
+        error: false
+      };
       m.redraw();
     }
   }
@@ -176,12 +179,20 @@ export default class CardsMassEditor {
   async onSubmit() {
     this.status.clear();
     if (this.singleMode) {
+      this.progressOptions.progress = 0;
+      m.redraw();
       this.progressOptions.progress = 50;
-      this.progressOptions.info = `Сохранение карты с кодом ${this.card.code_}...`;
+      this.progressOptions.info = {
+        text: `Сохранение карты с кодом ${this.card.code_}...`,
+        error: false
+      };
       m.redraw();
       await this.saveCard(this.card.code_, this.formOptions.formData);
       this.progressOptions.progress = 100;
-      this.progressOptions.info = `Карта с кодом ${this.card.code_} сохранена.`;
+      this.progressOptions.info = {
+        text: `Карта с кодом ${this.card.code_} сохранена.`,
+        error: false
+      };
       m.redraw();
     } else {
       if (this.cardCodes) {

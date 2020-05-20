@@ -567,8 +567,8 @@ class StaffList {
 
     obj.class = employee.deleted ? 'table-danger' : employee.checked || this.allChecked_ ? 'table-warning' : '',
     obj.onclick_func = () => { employee.checked = !employee.checked },
-    obj.onmouseover_func = () => this.onEmployeeEnter(employee),
-    obj.onmouseleave_func = () => this.onEmployeeLeave()
+    obj.onmouseover_func = () => {} //this.onEmployeeEnter(employee),
+    obj.onmouseleave_func = () => {} //this.onEmployeeLeave()
     return obj
   }
 
