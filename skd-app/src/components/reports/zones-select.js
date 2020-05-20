@@ -8,6 +8,9 @@ export default class ZonesSelect {
     this.label_ = ''
     this.select_ = ''
 
+    
+		this.onSelectItem_ = () => {}
+
     this.oninit(vnode)
   }
 
@@ -19,6 +22,7 @@ export default class ZonesSelect {
     if (!this.select_ || !this.items_.length) {
       this.select_ = this.items_.length ? this.items_[0] : ''
     }
+    this.onSelectItem_ = vnode.attrs.on_select_input || (() => {})
   }
 
   oncreate(vnode) {
@@ -42,12 +46,14 @@ export default class ZonesSelect {
     const idx = this.items_.findIndex(item => item === this.select_)
     this.items_.splice(idx, 1)
     this.select_ = this.items_.length ? this.items_[0] : ''
+    this.onSelectItem_()
   }
-
+  
   onRemoveSelected(idx) {
     const [item] = this.selected_.splice(idx, 1)
     this.items_.unshift(item)
     this.select_ = item
+    this.onSelectItem_()
   }
 
   view() {

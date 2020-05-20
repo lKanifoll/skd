@@ -22,6 +22,7 @@ export default class TtReport {
         this.props_ = []
         this.dirs_ = []
         this.terras_ = []
+        this.noSelectTerras_ = []
         this.configs_ = []
         this.newConfig_ = new TtReportConfigModel()
 
@@ -37,43 +38,6 @@ export default class TtReport {
                 // }
             ]
         }
-        this.timeTracker =
-            {  
-                staff: '',
-                timeInterval: {start: 1585688400000, finish: 1589954400153},
-                timeReport: [
-                    {start: 1585720800000, finish: 1585749600000},
-                    {start: 1585808200000, finish: 1585836000000},
-                    {start: 1585893600000, finish: 1585922400000},
-                    {start: null, finish: null},
-                    {start: null, finish: null},
-                    {start: 1586154800000, finish: 1586183600000},
-                    {start: 1586238200000, finish: 1586271000000},
-                    {start: 1586325600000, finish: 1586344400000},
-                    {start: 1586411000000, finish: 1586440800000},
-                    {start: 1586498400000, finish: 1586527200000},
-                    {start: null, finish: null},
-                    {start: null, finish: null},
-                    {start: 1586757600000, finish: 1586786400000},
-                    {start: 1586844000000, finish: 1586872800000},
-                    {start: 1586931400000, finish: 1586959200000},
-                    {start: 1587016800000, finish: 1587047600000},
-                    {start: 1587103200000, finish: 1587132000000},
-                    {start: null, finish: null},
-                    {start: null, finish: null},
-                    {start: 1587362400000, finish: 1587391200000},
-                    {start: 1587448800000, finish: 1587477600000},
-                    {start: 1587535200000, finish: 1587564000000},
-                    {start: 1587621600000, finish: 1587650400000},
-                    {start: 1587708000000, finish: 1587736800000},
-                    {start: null, finish: null},
-                    {start: null, finish: null},
-                    {start: 1587967200000, finish: 1587996000000},
-                    {start: 1588053600000, finish: 1588082400000},
-                    {start: 1588140000000, finish: 1588168800000},
-                    {start: 1588226400000, finish: 1588255200000},
-                ]
-            }
         this.timeReport = []
     }
     // 28800000
@@ -94,35 +58,39 @@ export default class TtReport {
             }))
             this.outerTerra_ = this.terras_.length ? this.terras_[0] : ''
             return TtReportConfigModel.loadAll()
-          })
-          .then(configs => {
+        })
+        .then(configs => {
             this.configs_ = configs
             console.log(this.configs_)
-          })
-          .catch(this.onError.bind(this))
+        })
+        .then(() =>{
+            this.noSelectTerras_ = this.terras_.filter(terra => !this.newConfig_.inner_zones.find(item => item === terra) && !this.newConfig_.outer_zones.find(item => item === terra))
+        })  
+        .catch(this.onError.bind(this))
         
         
         const from = sessionStorage.getItem('report_from')
         if (from !== null) { this.from_ = DateTime.fromMillis(parseInt(from, 10)) }
         const to = sessionStorage.getItem('report_to')
         if (to !== null) { this.to_ = DateTime.fromMillis(parseInt(to, 10)) }
+
     }
 
     onError(err, dsc) {
       dsc = dsc || 'Ошибка при загрузке данных'
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/tt_export' }) }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/tt_report' }) }
       this.status_.error = `${dsc}: ${err.message}`
     }
 
     oncreate() {
-        if (!AuthService.token) { return m.route.set('/login', { redirect: '/reports' }) }
+        if (!AuthService.token) { return m.route.set('/login', { redirect: '/reports/tt_report' }) }
     }
 
-    onUpdate() {
-        if (this.btnApply) {
+    // onUpdate() {
+    //     if (this.btnApply) {
 
-        }
-    }
+    //     }
+    // }
     
     countEvents() {
         // AccessEventModel.count(this.from_.toJSDate(), this.to_.toJSDate())
@@ -169,8 +137,6 @@ export default class TtReport {
           result.pop();
           result = result.reverse();
           result.forEach(event => this.buildTreeReport(event));
-          console.log(this.timeTracker_);
-          this.timeReport = this.timeTracker_.staff[0].timeReport
         })
       .catch(err => reject(err))
     })
@@ -184,7 +150,7 @@ export default class TtReport {
   buildTreeReport(event) {
     let index = this.timeTracker_.staff.findIndex(staff => (staff.uuid && staff.uuid === event.User_UUID))
     let newStaff = {}
-    // this.formatDate(event.Date_Time)
+    
     if (index !== -1) {
         let day_index, ts = DateTime.fromFormat(event.Date_Time, "dd.MM.yyyy HH:mm:ss")
         day_index = this.timeTracker_.staff[index].timeReport.findIndex(tr => {
@@ -204,13 +170,6 @@ export default class TtReport {
             }
         }
         if (event.Zone_control === 'EXIT') {
-            // day_index = this.timeTracker_.staff[index].timeReport.findIndex(tr => {
-            //     if (tr.entrance) {
-            //         let curDay = DateTime.fromMillis(tr.entrance)
-            //         return (curDay.day == ts.day && curDay.month == ts.month)
-            //     }
-            //     return false
-            // })
             if (day_index == -1) {
                 this.timeTracker_.staff[index].timeReport.push({exit: ts.ts})
             } else {
@@ -299,7 +258,6 @@ export default class TtReport {
 
 
     createConfigCard(config) {
-        const terras = this.terras_.slice(0).filter(terra => !config.inner_zones.find(item => item === terra) && !config.outer_zones.find(item => item === terra))
 
         return m('.card.shadow.mb-3', [
             m('.card-header', m('h4','Настройка отчета')),
@@ -333,21 +291,26 @@ export default class TtReport {
                 m('.row', m('.col', m('h5.card-title', 'Определение входа/выхода'))),
                 m('.form-group.row', [
                     m('.col-md mb-3', [
-                        m(ZonesSelect, { items: terras, selected_items: config.outer_zones, label: 'Внешние зоны' })
+                        m(ZonesSelect, { items: this.noSelectTerras_, selected_items: config.outer_zones, label: 'Внешние зоны', on_select_input: ()=>{
+                          this.noSelectTerras_ = this.terras_.filter(terra => !config.inner_zones.find(item => item === terra) && !config.outer_zones.find(item => item === terra))
+                        } })
                         // this.EnterAreaDropdownFilter()
                     ]),
                     m('.col-md mb-3', [
-                        m(ZonesSelect, { items: terras, selected_items: config.inner_zones, label: 'Внутрение зоны' })
+                        m(ZonesSelect, { items: this.noSelectTerras_, selected_items: config.inner_zones, label: 'Внутрение зоны', on_select_input: ()=>{
+                          this.noSelectTerras_ = this.terras_.filter(terra => !config.inner_zones.find(item => item === terra) && !config.outer_zones.find(item => item === terra))
+                        } })
                         // this.ExitAreaDropdownFilter()
                     ])
                 ]), //.row point
-                m('.form-group.row', m('.col', m(StaffFilter, {
-                    props: this.props_.map(prop => prop.clone()),
-                    dirs: this.dirs_,
-                    filter: config.staff_filter,
-                    on_error: this.onError.bind(this),
-                    on_change: filter => config.staff_filter = filter
-                  }))
+                m('.form-group.row',
+                    // m('.col', m(StaffFilter, {
+                    //     props: this.props_.map(prop => prop.clone()),
+                    //     dirs: this.dirs_,
+                    //     filter: config.staff_filter,
+                    //     on_error: this.onError.bind(this),
+                    //     on_change: filter => config.staff_filter = filter
+                    // }))
                 ),
                 m('.form-group.row', [
                     m('.col-md', [
@@ -399,16 +362,7 @@ export default class TtReport {
         let nDay = prop.ts ? DateTime.fromMillis(prop.ts) : null
         let data = {}
         let interval = {}
-
-        // console.log('==='+prop.dayNum+'===')
-        // if (this.timeReport.length > 0) {
-        //     console.log('==>'+new Date(this.timeReport[0].start).getDate()+'<==')
-        // }
-
-        // if (this.timeReport.length > 0 && (this.timeReport[0].start == null || this.timeReport[0].finish == null)) {
-        //     this.timeReport.shift()
-        // }
-        // if (this.timeReport.length > 0 && prop.dayNum == new Date(this.timeReport[0].start).getDate()) {
+        
         if (nDay !== null && this.timeReport.length > 0) {
             index = this.timeReport.findIndex(events => {
                 let entrance, exit
@@ -427,7 +381,6 @@ export default class TtReport {
                 interval.hh = Math.floor((data.timeFinish.ts - data.timeStart.ts) / 3600000)
                 interval.mm = Math.ceil((data.timeFinish.ts - data.timeStart.ts) % 3600000 / 60000)
             }
-            // this.timeReport.shift()
         }
         if (prop.dayNum) {
 
@@ -468,10 +421,9 @@ export default class TtReport {
         let arrWeekDays = []
         let day = {}
         let d
+        // console.log(startDay)
         let firstDate = DateTime.fromMillis(startDay)
         let curDate = DateTime.fromMillis(startDay)
-        // let curDay = DateTime.fromMillis(startDay)
-        // let curMounth = curDay !== null ? new Date(curDay).getMonth() : null
 
         for (let i = 1; i <= 7; i++) {
             d = curDate.weekday
@@ -481,14 +433,10 @@ export default class TtReport {
                     month : curDate.month,
                     dayNum : curDate.day,
                 }
-                // arrWeekDays.push(this.dayInfo(day))
                 curDate = curDate.plus({days: 1})
-                // curDay += 86400000
             } else {
                 d = i
-                day = {
-                    // month : new Date(curDay).getMonth()
-                }
+                day = {}
             }
             if (weekday) {
                 day.dayWeek = this.dayWeek(d)
@@ -519,6 +467,8 @@ export default class TtReport {
             if (warningStop > 1) {
                 weekday = false
             }
+            // console.log(mainDate.ts)
+            // console.log(mainDate.day)
             resultWeek = this.weekBlock(mainDate.ts, weekday, mainDate.daysInMonth)
             arrWeeks.push(resultWeek.element)
             mainDate = DateTime.fromMillis(resultWeek.lastDay)
@@ -538,46 +488,45 @@ export default class TtReport {
         }
     }
 
-    staffBlocConstruct() {
-        // let mainDate = this.timeTracker.timeInterval.start
-        let mainDate = this.from_.ts
-        let resultMonth
-        let months = []
+    staffBlockConstruct() {
+        let mainDate, resultMonth
+        let months = [], staff_list = []
 
-        // console.log('===start build month===')
-        
-        // while (mainDate < this.timeTracker.timeInterval.finish && alarm > 0) {
-        while (mainDate < this.to_.ts) {
-            resultMonth = this.monthBlock(mainDate)
-            months.push(m('.month',[
-                m('.month-grid', resultMonth.element),
-                m('.statistic-col', 'Апрель')
+        console.log('===start build month===')
+        console.log(this.timeTracker_.staff)
+        for (let numStaff = 0; numStaff < this.timeTracker_.staff.length; numStaff++) {
+            mainDate = this.from_.ts
+            
+            console.log(mainDate)
+            this.timeReport = this.timeTracker_.staff[numStaff].timeReport
+            
+            console.log(this.timeReport)
+            
+            while (mainDate < this.to_.ts) {
+                console.log('===start while===')
+                console.log(this.timeReport)
+                resultMonth = this.monthBlock(mainDate)
+                months.push(m('.month',[
+                    m('.month-grid', resultMonth.element),
+                    m('.statistic-col', DateTime.fromMillis(mainDate).monthLong)
+                ]))
+                mainDate = resultMonth.lastDay
+                console.log('===end while===')
+            }
+            console.log(months)
+            staff_list.push(m('.tt-report-table', [
+                m('.staff-col', this.timeTracker_.staff[numStaff].name),
+                m('.calendar-grid', months),
             ]))
-            mainDate = resultMonth.lastDay
+            months = []
+            resultMonth = {}
         }
+        console.log('===end build month===')
         
-        return m('.tt-report-table', [
-            m('.staff-col', 'Семенов Архип Петрович'),
-            m('.calendar-grid', months),
-        ])
+        
+        return staff_list
     }
     // https://172.16.29.57:5000/api/v1/tt_export/0df07440-9143-11ea-aecf-fbf125615c3c
-
-    testFunc() {
-        let data = {}
-
-        return new Promise((resolve, reject) => {
-            m.request({
-                method: 'POST',
-                url: '/api/v1/tt_export/' + '0df07440-9143-11ea-aecf-fbf125615c3c',
-                data: data_,
-                headers: { 'Authorization': `Bearer ${AuthService.token}` },
-                extract: Util.extractor
-            })
-            .then(() => resolve())
-            .catch(err => reject(err))
-            })
-    }
     
     view() {
         // console.log(this.from_.ts)
@@ -586,7 +535,7 @@ export default class TtReport {
         
         return m('tt_report', [
             this.createConfigCard(this.newConfig_),
-            this.staffBlocConstruct()
+            this.staffBlockConstruct()
         ])
     }
 }
