@@ -84,6 +84,18 @@ class CardModel {
   static get LIST_KEY() { return 'cards_all' }
 
   /**
+   * Supported extender privieges desctiption
+   * @type {object[]}
+   */
+  static get EXT_PRIVILEGES() { return [
+    { name: 'SET_AP_STATE', description: 'Установка режима точек прохода (кроме постановки/снятия режима охраны)' },
+    { name: 'SET_ON_GUARD', description: 'Постановка точки прохода на охрану' },
+    { name: 'UNSET_ON_GUARD', description: 'Снятие точки прохода с охраны' },
+    { name: 'START_AUTOMATION', description: 'Запуск автоматизации' },
+    { name: 'CONFIRM_ACCESS', description: 'Подтверждение прохода' }
+  ] }
+
+  /**
    * Get overall cards count
    * @return {Promise<number>} promise with overall cards count
    */
