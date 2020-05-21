@@ -12,6 +12,8 @@
   $ref: './cards-search.yaml'
 /cards/count:
   $ref: './cards-count.yaml'
+/cards/ext_privileges:
+  $ref: './cards-ext_privileges.yaml'
 /cards/{code}:
   $ref: './cards-code.yaml'
 /devices:

@@ -184,7 +184,7 @@ class OnvifHandler {
         }
 
         for (let scope of scopes) {
-          if (!ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).find(onvif => onvif.indexOf(scope) === 0)) { return }
+          if (!ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).find(onvif => onvif.indexOf(scope) === 0)) { return }
         }
       }
 
@@ -221,7 +221,7 @@ class OnvifHandler {
                 writer.endElement()
                 writer.writeElement('d:Types', 'tds:Device')
                 writer.writeElement('d:Scopes', ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).join(' '))
-                writer.writeElement('d:XAddrs', OnvifHandler.generateXAddr() + ' ' + OnvifHandler.generateXAddr('event'))
+                writer.writeElement('d:XAddrs', OnvifHandler.generateXAddr())
                 writer.writeElement('d:MetadataVersion', '10')
               writer.endElement() // ProbeMatch
             writer.endElement() // ProbeMatches
@@ -267,7 +267,7 @@ class OnvifHandler {
               writer.endElement()
               writer.writeElement('d:Types', 'tds:Device')
               writer.writeElement('d:Scopes', ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).join(' '))
-              writer.writeElement('d:XAddrs', OnvifHandler.generateXAddr() + ' ' + OnvifHandler.generateXAddr('events'))
+              writer.writeElement('d:XAddrs', OnvifHandler.generateXAddr())
               writer.writeElement('d:MetadataVersion', '1')
             writer.endElement() // Hello
           writer.endElement() // Body
