@@ -458,13 +458,13 @@ class StaffList {
       }
     }
     let params = {}
-    if (this.searchMode_) { 
+    if (this.searchMode_) {
       const [surname, name] = this.search_.trim().split(' ')
       const search = { surname, name }
       if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
       params['search'] = search
     }
-    params['staff_list'] = staff 
+    params['staff_list'] = staff
     m.route.set('/staff/editor', params)
   }
 
@@ -567,8 +567,8 @@ class StaffList {
 
     obj.class = employee.deleted ? 'table-danger' : employee.checked || this.allChecked_ ? 'table-warning' : '',
     obj.onclick_func = () => { employee.checked = !employee.checked },
-    obj.onmouseover_func = () => {} //this.onEmployeeEnter(employee),
-    obj.onmouseleave_func = () => {} //this.onEmployeeLeave()
+    obj.onmouseover_func = () => this.onEmployeeEnter(employee),
+    obj.onmouseleave_func = () => this.onEmployeeLeave()
     return obj
   }
 

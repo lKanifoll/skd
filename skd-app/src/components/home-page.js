@@ -224,7 +224,7 @@ export default class HomePage {
 
   createNotificationsAlerts() {
     return m('.card.shadow.mb-3', [
-      m('.card-header', m('h5', 'Недавние тревоги')),
+      m('.card-header', m('h4', 'Недавние тревоги')),
       m('.card-body', [
         m('table.table.table-sm.table-hover', { events_table: true }, [
           m('thead', m('tr', ['Дата/Время', 'Событие', 'Источник', 'Контроллер'].map((item, idx) => m('td', { key: idx }, m('strong', item))))),
