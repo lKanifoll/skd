@@ -101,8 +101,13 @@ function r3Integration(RED) {
       if (!r3Config.active) { return }
 
       try {
+        const event = JSON.parse(message)
+
         if (topic === apStateTopic) {
-          const point = message.toString()
+          // Skip changes from ourselves
+          if (event.source == 'R3') { return }
+
+          const point = event.uuid
           readApState(mainDb, point)
             .then(state => {
               const pzones = r3Config.points.get(point)
@@ -115,8 +120,6 @@ function r3Integration(RED) {
             .catch(err => log.error(`Error getting access point ${point} state: ${err}`))
           return
         }
-
-        const event = JSON.parse(message)
 
         if (topic === configTopic) {
           if (event.type === 'RELOAD R3 CONFIG') {
@@ -134,9 +137,9 @@ function r3Integration(RED) {
             readApState(mainDb, point)
               .then(state => {
                 if (zone.status === 'SECURITY ON') {
-                  if (state !== 'GUARDED') { client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: point, state: 'GUARDED' })) }
+                  if (state !== 'GUARDED') { client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: point, state: 'GUARDED', source: 'R3' })) }
                 } else {
-                  if (state === 'GUARDED') { client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: point, state: 'NORMAL' })) }
+                  if (state === 'GUARDED') { client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: point, state: 'NORMAL', source: 'R3' })) }
                 }
               })
               .catch(err => log.error(err.message))
