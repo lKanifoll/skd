@@ -2,6 +2,7 @@
 import m from 'mithril'
 import AuthService from '../services/auth'
 import Status from './status'
+import genUuid from 'uuid/v1'
 
 export default class Login {
   constructor() {
@@ -135,8 +136,8 @@ export default class Login {
                 m('button.btn.btn-sm.btn-link.text-dark', { type: 'button', onclick: this.loadCaptcha.bind(this) }, m('i.fas.fa-redo')),
                 m('input.form-control#captcha', {
                   type: 'text',
-                  name: 'captcha',
-                  autocomlete: 'new-password',
+                  name: genUuid(),
+                  autocomlete: 'disabled',
                   oninput: m.withAttr('value', value => this.solve_ = value)
                 })
               ]) : null,
