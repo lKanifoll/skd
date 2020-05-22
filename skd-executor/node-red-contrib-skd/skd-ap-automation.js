@@ -203,6 +203,15 @@ function readApState(db, point) {
   })
 }
 
+function readUserAccessPoint(db, user) {
+  return new Promise((resolve, reject) => {
+    db.hget('token:' + user, 'access_point', (err, res) => {
+      if (err) { return reject(new Error(`Error reading user ${user} access point: ${err}`)) }
+      resolve(res)
+    })
+  })
+}
+
 module.exports = function(RED) {
   function automation(nodeConfig) {
     RED.nodes.createNode(this, nodeConfig)
@@ -227,6 +236,7 @@ module.exports = function(RED) {
     node.on('input', async msg => {
       const event = msg.payload
       let card = null
+      let isPersonalPoint = false
 
       if ('card_code' in event) {
         card = await readCardData(db, event.card_code)
@@ -234,6 +244,7 @@ module.exports = function(RED) {
           log.warn(`Trying to authorize special code by card ${event.card_code} with no user`)
           return
         }
+        isPersonalPoint = (await readUserAccessPoint(db, card.user_uuid)) === event.access_point.uuid
       }
 
       // Handle special code on access point
@@ -241,9 +252,9 @@ module.exports = function(RED) {
         try {
           // Check card privileges
           const currentState = await readApState(db, event.access_point.uuid)
-          const canSetState = card.ext_privileges.find(priv => priv === 'SET_AP_STATE')
-          const canUnGuard = card.ext_privileges.find(priv => priv === 'UNSET_ON_GUARD')
-          const canGuard = card.ext_privileges.find(priv => priv === 'SET_ON_GUARD')
+          const canSetState = isPersonalPoint || card.ext_privileges.find(priv => priv === 'SET_AP_STATE')
+          const canUnGuard = isPersonalPoint || card.ext_privileges.find(priv => priv === 'UNSET_ON_GUARD')
+          const canGuard = isPersonalPoint || card.ext_privileges.find(priv => priv === 'SET_ON_GUARD')
 
           let state = 'NORMAL'
           let description = 'дежурный'
@@ -276,7 +287,8 @@ module.exports = function(RED) {
                 type: 'ALERT',
                 reason: `Несанкционированная попытка перевода в режим "${description}" картой ${event.card_code}`,
                 source: card.user_uuid,
-                source_type: 'STAFF'
+                source_type: 'STAFF',
+                error_code: 5005
               }
             })
           }
@@ -299,7 +311,8 @@ module.exports = function(RED) {
                 type: 'ALERT',
                 reason: `Несанкционированная попытка активации автоматизации картой ${event.card_code}`,
                 source: card.user_uuid,
-                source_type: 'STAFF'
+                source_type: 'STAFF',
+                error_code: 5006
               }
             })
             return
