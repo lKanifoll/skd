@@ -39,7 +39,8 @@ module.exports = function(RED) {
 
     client.on('message', (_topic, message) => {
       try {
-        const msg = { payload: { type: 'ACCESS POINT STATE CHANGED', access_point_uuid: message.toString() } }
+        const event = JSON.parse(message)
+        const msg = { payload: { type: 'ACCESS POINT STATE CHANGED', access_point_uuid: event.uuid } }
         node.send(msg)
       } catch (err) {
         log.error(`Error handling access point state update message: ${message}`)

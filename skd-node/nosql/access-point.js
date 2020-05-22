@@ -104,7 +104,7 @@ client.on('message', (_topic, message) => {
           if (!point) { return }
           const data = { ...point.json() }
           data.state = event.state
-          point.update(data)
+          point.update(data, event.source)
         })
         .catch(err => {
           log.error(`Error setting access point ${event.access_point} state on automation: ${err.message}`)
@@ -324,7 +324,7 @@ class AccessPointModel {
    * @param  {AccessPointModel.AccessPointParameters} data - updated parameters
    * @return {Promise}      empty promise or error
    */
-  async update(data) {
+  async update(data, source) {
     data.rev_id = parseInt(this.data_.rev_id, 10) + 1
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/update.lua')
@@ -351,7 +351,7 @@ class AccessPointModel {
               this.data_ = data
               replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/update.lua': ${err.message}`))
-              replicator.onAccessPointUpdate(this.uuid)
+              replicator.onAccessPointUpdate(this.uuid, source)
               configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
               resolve()
             } else {

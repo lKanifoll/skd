@@ -9,10 +9,15 @@ const intel = require('intel')
 const path = require('path')
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
+const configurator = require(path.join(__dirname, '../util/configurator'))
 
 const log = intel.getLogger('REST.MODEL.R3.INTEGRATION')
 const db = redis.createClient(config.redis_config)
 db.on('error', err => log.crititcal(`Redis error ${err}`))
+
+process.on('SkdClose', () => db.quit())
+
+replicator.on('r3ConfigChanged', () => configurator.sendRequest({ type: 'RELOAD R3 CONFIG' }))
 
 /**
  * @class R3IntegrationModel represents R3 integration configuration model
@@ -92,6 +97,7 @@ class R3IntegrationModel {
       db.evalsha(sha, 2, state, connData, err => {
         if (err) { reject(new Error(`Error writing R3 integration config to db: ${err}`)) }
         else {
+          configurator.sendRequest({ type: 'RELOAD R3 CONFIG' })
           replicator.replicate('r3/set-integration.lua', [state, connData], [])
             .catch(err => log.error(`Error replicating R3 integration config with 'r3/set-integration.lua': ${err.message}`))
           resolve()
@@ -149,6 +155,7 @@ class R3IntegrationModel {
       db.evalsha(sha, 2, JSON.stringify(controllers), JSON.stringify(configs), err => {
         if (err) { reject(new Error(`Error writing R3 config to db: ${err}`)) }
         else {
+          configurator.sendRequest({ type: 'RELOAD R3 CONFIG' })
           replicator.replicate('r3/set-config.lua', [config], [])
             .catch(err => log.error(`Error replicating R3 config with 'r3/set-config.lua': ${err.message}`))
           resolve()
