@@ -12,6 +12,7 @@ export default class Login {
     this.captcha_ = ''
     this.solve_ = ''
     this.token_ = ''
+    this.captchaTimer_ = null
   }
 
   oncreate() {
@@ -21,9 +22,20 @@ export default class Login {
     this.loadCaptcha()
   }
 
+  onremove() {
+    window.clearTimeout(this.captchaTimer_)
+    this.captchaTimer_ = null
+  }
+
   loadCaptcha() {
     AuthService.loadCaptcha()
-      .then(data => { this.captcha_ = atob(data.captcha); this.token_ = data.token })
+      .then(data => {
+        this.captcha_ = atob(data.captcha)
+        this.token_ = data.token
+        clearTimeout(this.captchaTimer_)
+        this.captchaTimer_ = window.setTimeout(() => this.loadCaptcha(), 50000)
+        m.redraw()
+      })
       .catch(err => {
         if (err.status === 404) { this.captcha_ = ''; return }
         this.status_.error_ = 'Ошибка при загрузке капчи: ' + err.message
@@ -124,7 +136,7 @@ export default class Login {
                 m('input.form-control#captcha', {
                   type: 'text',
                   name: 'captcha',
-                  autocomlete: 'off',
+                  autocomlete: 'new-password',
                   oninput: m.withAttr('value', value => this.solve_ = value)
                 })
               ]) : null,

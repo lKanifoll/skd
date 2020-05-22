@@ -28,7 +28,7 @@ class CaptchaChecker {
     const captcha = svgCaptcha.create({ size: 6, noise: 6, color: false, charPreset: '0123456789' })
 
     const cap_id = ID.toString()
-    const expire = DateTime.utc().plus({ seconds: 20 })
+    const expire = DateTime.utc().plus({ seconds: 60 })
     const token = jwt.sign({ cap_id, exp: expire.toSeconds() }, 'chaosphere')
 
     KEYS[cap_id] = { text: captcha.text, expire: expire.toMillis() }
@@ -47,6 +47,7 @@ class CaptchaChecker {
       log.error(`Captcha token is not valid (${token}): ${err.message}`)
       return false
     }
+
 
     const saved = KEYS[decoded.cap_id]
     return saved && saved.text === captchaSolve
