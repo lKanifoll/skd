@@ -13,7 +13,7 @@ const configurator = require(path.join(__dirname, '../util/configurator'))
 
 const log = intel.getLogger('REST.MODEL.R3.INTEGRATION')
 const db = redis.createClient(config.redis_config)
-db.on('error', err => log.crititcal(`Redis error ${err}`))
+db.on('error', err => log.critical(`Redis error: ${err}`))
 
 process.on('SkdClose', () => db.quit())
 
