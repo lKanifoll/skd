@@ -457,6 +457,7 @@ class DeviceModel {
       delete sub.data_.state
       delete sub.data_.is_in_use
       delete sub.data_.state
+      delete sub.data_.error_status
       const found = subdevs.find(item => item.address === sub.address)
       if (!found || !sub.isUpdateValid(found)) {
         return Promise.reject(new RequestError(400, `Can change only "name" parameter for subdevices: ${JSON.stringify(sub.json())}`))

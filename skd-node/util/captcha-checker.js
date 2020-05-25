@@ -29,7 +29,7 @@ class CaptchaChecker {
 
     const cap_id = ID.toString()
     const expire = DateTime.utc().plus({ seconds: 60 })
-    const token = jwt.sign({ cap_id, exp: expire.toSeconds() }, 'chaosphere')
+    const token = jwt.sign({ cap_id, expiresIn: 60 }, 'chaosphere')
 
     KEYS[cap_id] = { text: captcha.text, expire: expire.toMillis() }
     ++ID

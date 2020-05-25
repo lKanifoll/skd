@@ -42,13 +42,13 @@ class TzHandler {
       // Response
       if (event.success && this.reqId_ === event.req_id) {
         process.env.TZ_OFFSET = this.offset_
-        this.log_.debug(`Setting timezone "${this.tz}"`)
+        this.log_.debug(`Setting timezone offset: "${this.offset_}"`)
       }
     } else {
       // Request
-      this.log_.debug(`Got timezone "${event.timezone}" setting request ${event.req_id}`)
       this.reqId_ = event.req_id
       this.offset_ = DateTime.local().setZone(event.timezone).offset
+      this.log_.debug(`Got timezone "${event.timezone}" setting request ${event.req_id}`)
     }
   }
 }
