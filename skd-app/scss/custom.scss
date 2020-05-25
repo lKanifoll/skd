@@ -387,3 +387,24 @@
 .progress-bar-control .log-wrapper .log span.error {
   color: red;
 }
+
+.checklist .card .card-header {
+  padding: .375rem .75rem;
+  background-color: #e9ecef;
+}
+
+.checklist .card .card-body {
+  padding: .5rem;
+}
+
+.checklist .checklist-item {
+  display: flex;
+}
+
+.checklist .checklist-item .checkbox-wrapper {
+  padding: 3px 4px;
+}
+
+.checklist .checklist-item .text-wrapper {
+  padding: 2px;
+}

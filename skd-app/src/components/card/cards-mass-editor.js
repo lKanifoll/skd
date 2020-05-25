@@ -24,14 +24,24 @@ export default class CardsMassEditor {
         new Field('privilege', 'Уровень привилегий', 'text', { pattern: /^\d+$/, errorText: 'Введите целое число' }),
         new Field('type', 'Тип карты', 'select', { values: ['Многоразовая', 'Разовая'] }),
         new Field('expire', 'Время действия', 'expire'),
-        new Field('comment', 'Описание', 'text')
+        new Field('comment', 'Описание', 'text'),
+        new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
+          values: [
+            { name: 'SET_AP_STATE', description: 'Установка режима точек прохода (кроме постановки/снятия режима охраны)' },
+            { name: 'SET_ON_GUARD', description: 'Постановка точки прохода на охрану' },
+            { name: 'UNSET_ON_GUARD', description: 'Снятие точки прохода с охраны' },
+            { name: 'START_AUTOMATION', description: 'Запуск автоматизации' },
+            { name: 'CONFIRM_ACCESS', description: 'Подтверждение прохода' }
+          ]
+        })
       ],
       formData: {
         code: '1',
         privilege: 1,
         type: 0,
         expire: '',
-        comment: ''
+        comment: '',
+        ext_privileges: []
       },
       loading: true,
       error: null,
@@ -50,18 +60,22 @@ export default class CardsMassEditor {
     formData.type = +card.disposable_;
     formData.expire = card.expire_;
     formData.comment = card.comment_;
+    formData.ext_privileges = card.extPrivilages_;
   }
 
   getCardDataByFormData(card, formData) {
     const checkedFields = this.formOptions.fields.filter(f => f.checked);
+
     let cardData = {
       code: card.code_,
       user_uuid: card.userUuid_,
       privilege: card.privilege_,
       disposable: card.disposable_,
       expire: card.expire_,
-      comment: card.comment_
+      comment: card.comment_,
+      ext_privileges: card.extPrivilages_
     };
+
     for (let f of checkedFields) {
       switch (f.name) {
         case 'privilege':
@@ -76,9 +90,13 @@ export default class CardsMassEditor {
         case 'comment':
           cardData.comment = formData.comment;
           break;
+        case 'ext_privileges':
+          cardData.ext_privileges = formData.ext_privileges;
+          break;
         default:
       }
     }
+
     return cardData;
   }
 
@@ -151,6 +169,7 @@ export default class CardsMassEditor {
     m.mount(document.getElementById('cards_mass_editor_status'), this.status);
     this.cardCodes = m.route.param('card_codes');
     this.searchQuery = m.route.param('search_query');
+
     if (this.cardCodes) {
       if (this.cardCodes.length === 1) {
         const code = this.cardCodes[0];

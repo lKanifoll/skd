@@ -4,6 +4,7 @@ import TextControl from './text-control';
 import ExpireControl from './expire-control';
 import SelectControl from './select-control';
 import DropdownControl from './dropdown-control';
+import ChecklistControl from './checklist-control';
 
 export default class FormControl {
   constructor() {
@@ -33,6 +34,9 @@ export default class FormControl {
         break;
       case 'dropdown':
         control = m(DropdownControl, options);
+        break;
+      case 'checklist':
+        control = m(ChecklistControl, options);
         break;
       default:
         control = m(TextControl, options);
