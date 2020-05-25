@@ -101,8 +101,8 @@ class SubdeviceModel {
    */
   isUpdateValid(other) {
     for (let key of Object.keys(this.data_)) {
-      if (key === 'name' || key === 'notification') { continue }
-      if (this.data_[key] !== other.data_[key]) { return false }
+      if (key === 'name' || key === 'notification' || key === 'access_point') { continue }
+      if (this.data_[key] !== other.data_[key]) { log.warn(`Wrong subdev update: ${this.data_[key]} != ${other.data_[key]}`); return false }
     }
 
     return true
@@ -456,7 +456,6 @@ class DeviceModel {
     for (let sub of this.subdevices_) {
       delete sub.data_.state
       delete sub.data_.is_in_use
-      delete sub.data_.state
       delete sub.data_.error_status
       const found = subdevs.find(item => item.address === sub.address)
       if (!found || !sub.isUpdateValid(found)) {
