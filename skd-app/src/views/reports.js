@@ -13,9 +13,9 @@ export default class ReportsView extends SideMenuView {
 
   oninit() {
     this.menus_ = [
-      { path: 'access_export', name: 'Экспорт событий доступа', gen_vnode: () => m(AccessExport) },
-      { path: 'tt_export', name: 'Экспорт событий зонального контроля', gen_vnode: () => m('.container-fluid', m(TimeTrackingExport)) },
       { path: 'tt_report', name: 'Отчет событий зонального контроля', gen_vnode: () => m('.container-fluid', m(TimeTrackingReport)) },
+      { path: 'tt_export', name: 'Экспорт событий зонального контроля', gen_vnode: () => m('.container-fluid', m(TimeTrackingExport)) },
+      { path: 'access_export', name: 'Экспорт событий доступа', gen_vnode: () => m(AccessExport) },
     ]
   }
 }

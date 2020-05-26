@@ -534,6 +534,42 @@ export default class TtReport {
         // this.timeReport = this.timeTracker.timeReport.slice()
         
         return m('tt_report', [
+            m('.card', [
+                m('.card-header'),
+                m('.card-body',[
+                    m('.row', [
+                        m('.col-auto', [
+                            m('a.btn.btn-secondary.carousel-control-prev', {
+                                    href: '#slider-config',
+                                    role: 'button',
+                                    'data-slide': 'prev'
+                                }, [
+                                m('.carousel-control-prev-icon', {'aria-hidden': true})
+                            ])
+                        ]),
+                        m('.col', [
+                            m('#slider-config.carousel.slider', {'data-ride': 'carousel'},[
+                                m('.carousel-inner', [
+                                    m('.carousel-item.active', '1111111111111111111111111111111111111111111111111111111111111111111 1111111111111111111111111111111111111111111 1111111111111111111111111111111111111111111111111111111111111111111 1111111111111111111111111111111111111111111'),
+                                    m('.carousel-item', '2'),
+                                    m('.carousel-item', '3'),
+                                    m('.carousel-item', '4'),
+                                    m('.carousel-item', '5'),
+                                ])
+                            ])
+                        ]),
+                        m('.col-auto', [,
+                            m('a.btn.btn-secondary.carousel-control-next', {
+                                href: '#slider-config',
+                                role: 'button',
+                                'data-slide': 'next'
+                            }, [
+                                m('.carousel-control-next-icon', {'aria-hidden': true})
+                            ])
+                        ])
+                    ])
+                ])
+            ]),
             this.createConfigCard(this.newConfig_),
             this.staffBlockConstruct()
         ])
