@@ -127,6 +127,24 @@ class CardModel {
     })
   }
 
+
+    /**
+   * Get extended privileges
+   * @return {Promise<object[]>} extended privileges
+   */
+  static getExtPrivileges() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/cards/ext_privileges`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+      .then(data => resolve(data))
+      .catch(err => reject(err))
+    })
+  }
+
   /**
    * Get cards count
    * @return {Promise<number>} promise with overall cards count

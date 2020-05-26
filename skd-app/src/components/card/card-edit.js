@@ -1,153 +1,270 @@
 'use strict'
-import m from 'mithril'
+import m from 'mithril';
+import genUuid from 'uuid/v1';
+import StaffModel from '../../models/staff';
+import Status from '../status';
+import Form from '../common/form';
+import ProgressBarControl from '../common/progress-bar-control';
+import Field from '../../models/field';
 import CardModel from '../../models/card'
-import StaffModel from '../../models/staff'
-import ConfirmDialog from '../confirm-dialog'
-import Status from '../status'
-import ExpireTimePicker from '../date-time/expire-time-picker'
 
 export default class CardEdit {
   constructor() {
-    this.card_ = new CardModel()
-    this.deleteDialog_ = null
-    this.status_ = new Status()
+    this.card = null;
+    this.status = new Status();
+
+    this.formOptions = {
+      title: 'Редактирование',
+      fields: [
+        new Field('privilege', 'Уровень привилегий', 'text', { pattern: /^\d+$/, errorText: 'Введите целое число' }),
+        new Field('type', 'Тип карты', 'select', { values: ['Многоразовая', 'Разовая'] }),
+        new Field('expire', 'Время действия', 'expire'),
+        new Field('comment', 'Описание', 'text')
+      ],
+      formData: {
+        code: '1',
+        privilege: 1,
+        type: 0,
+        expire: '',
+        comment: '',
+        ext_privileges: []
+      },
+      loading: true,
+      error: null,
+      isFieldsSelectable: false,
+      buttonText: 'Сохранить',
+      deleteOptions: {
+        enabled: true,
+        question: '',
+        ondelete: null
+      }
+    };
+
+    this.progressOptions = {
+      progress: 0,
+      info: null
+    };
   }
 
-  oninit() {
+  updateFormDataByCard(formData, card) {
+    formData.privilege = card.privilege_;
+    formData.type = +card.disposable_;
+    formData.expire = card.expire_;
+    formData.comment = card.comment_;
+    formData.ext_privileges = card.extPrivilages_;
+  }
+
+  getCardDataByFormData(card, formData) {
+    let cardData = {
+      code: card.code_,
+      user_uuid: card.userUuid_,
+      privilege: card.privilege_,
+      disposable: card.disposable_,
+      expire: card.expire_,
+      comment: card.comment_,
+      ext_privileges: card.extPrivilages_
+    };
+
+    for (let f of this.formOptions.fields) {
+      switch (f.name) {
+        case 'privilege':
+          cardData.privilege = +formData.privilege;
+          break;
+        case 'type':
+          cardData.disposable = !!+formData.type;
+          break;
+        case 'expire':
+          cardData.expire = +formData.expire;
+          break;
+        case 'comment':
+          cardData.comment = formData.comment;
+          break;
+        case 'ext_privileges':
+          cardData.ext_privileges = formData.ext_privileges;
+          break;
+        default:
+      }
+    }
+
+    return cardData;
+  }
+
+  startFormLoading() {
+    this.formOptions.loading = true;
+    m.redraw();
+  }
+
+  stopFormLoading() {
+    this.formOptions.loading = false;
+    m.redraw();
+  }
+
+  setError(err) {
+    this.status.error = `Ошибка: ${err.message}`;
+  }
+
+  setProgress(n) {
+    this.progressOptions.progress = n;
+    m.redraw();
+  }
+
+  async loadEmployee(uid) {
+    let res = null;
+    try {
+      res = await StaffModel.load(uid);
+    } catch (err) {
+      this.setError(err);
+    }
+    return res;
+  }
+
+  async loadExtPrivileges() {
+    let res = null;
+    try {
+      res = await CardModel.getExtPrivileges();
+    } catch (err) {
+      this.setError(err);
+    }
+    return res;
+  }
+
+  async loadCard(code) {
+    let res = null;
+    try {
+      res = await CardModel.load(code);
+    } catch (err) {
+      this.setError(err);
+    }
+    return res;
+  }
+
+  async deleteCard(card) {
+    let res = { 
+      error: null
+    };
+    try {
+      await card.delete();
+    } catch (err) {
+      res.error = err;
+    }
+    return res;
+  }
+
+  async saveCard(code, formData) {
+    let res = { 
+      card: null, 
+      error: null
+    };
+    try {
+      const card = await this.loadCard(code);
+      res.card = card;
+      const cardData = this.getCardDataByFormData(card, formData);
+      await CardModel.update(code, cardData);
+    } catch (err) {
+      res.error = err;
+    }
+    return res;
+  }
+
+  async onDelete() {
+    this.setProgress(0);
+
+    this.progressOptions.info = {
+      uid: genUuid(),
+      text: `Удаление карты с кодом ${this.card.code_}...`,
+      isError: false
+    };
+    this.setProgress(50);
+
+    let delResult = await this.deleteCard(this.card);
+
+    this.progressOptions.info = {
+      uid: genUuid(),
+      text: (delResult.error) ? `Ошибка удаления: ${delResult.error}` : `Карта с кодом ${this.card.code_} удалена.`,
+      isError: delResult.error != null
+    };
+    this.setProgress(100);
+  }
+
+  async oncreate() {
+    m.mount(document.getElementById('card_edit_status'), this.status);
     const code = m.route.param('code')
-    CardModel.load(code)
-      .then(card => {
-        this.card_ = card
-        if (card.user_uuid) { return StaffModel.load(card.user_uuid) }
-        else return null
-      })
-      .then(employee => {
-        if (employee) { this.card_.user_name = m(`a[href=/employee/${employee.uuid}]`, { oncreate: m.route.link }, employee.full_name) }
-        m.redraw()
-      })
-      .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/card/' + this.card_.code }) }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
-      })
+    this.formOptions.title += ` карты #${code}`;
+
+    this.extPrivileges = await this.loadExtPrivileges();
+
+    this.card = await this.loadCard(code);
+
+    let employee = null;
+    
+    if (this.card.user_uuid)
+      employee = await this.loadEmployee(this.card.user_uuid);
+
+    this.formOptions.fields.push(new Field('user_uid', 'Пользователь', 'url', { 
+      url: (employee)?`/employee/${employee.uuid}`:'', 
+      text: (employee)?employee.full_name:'не привязана'
+    }));
+
+    this.formOptions.fields.push(new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
+      values: this.extPrivileges
+    }));
+
+    this.formOptions.deleteOptions.question = `Вы действительно хотите удалить карту #${this.card.code_}?`;
+    this.formOptions.deleteOptions.ondelete = () => this.onDelete();
+
+    this.updateFormDataByCard(this.formOptions.formData, this.card);
+    this.stopFormLoading();
   }
 
-  oncreate() {
-    m.mount(document.getElementById('card_edit_status'), this.status_)
-    document.getElementById('card_privilege').focus()
+  async onSubmit() {
+    this.setProgress(0);
+
+    this.progressOptions.info = {
+      uid: genUuid(),
+      text: `Сохранение карты с кодом ${this.card.code_}...`,
+      isError: false
+    };
+    this.setProgress(50);
+
+    let saveResult = await this.saveCard(this.card.code_, this.formOptions.formData);
+
+    this.progressOptions.info = {
+      uid: genUuid(),
+      text: (saveResult.error) ? `Ошибка сохранения: ${saveResult.error}` : `Карта с кодом ${this.card.code_} сохранена.`,
+      isError: saveResult.error != null
+    };
+    this.setProgress(100);
   }
 
-  onSaveCard() {
-    if (this.card_.privilege === null) { return }
-
-    this.status_.clear()
-    m.render(document.getElementById('save_btn'), m('.spinner-grow.spinner-grow-sm'))
-
-    this.card_.save()
-      .then(() => {
-        m.render(document.getElementById('save_btn'), m('i.far.fa-save'))
-      })
-      .catch(err => {
-        this.status_.error = `Ошибка при сохранении данных: ${err.message}`
-        m.render(document.getElementById('save_btn'), m('i.far.fa-save'))
-      })
-  }
-
-  onDeleteCard() {
-    this.status_.clear()
-    m.render(document.getElementById('delete_btn'), '.spinner-grow.spinner-grow-sm')
-
-    this.card_.delete()
-      .then(() => {
-        m.route.set('/cards')
-      })
-      .catch(err => {
-        m.render(document.getElementById('delete_btn'), m('i.fas.fa-trash-alt'))
-        this.status_.error = `Ошибка удаления карты: ${err.message}`
-      })
+  getProgressBar() {
+    let progress = this.progressOptions.progress;
+    return (progress > 0) ?
+      m('.row.mt-2',
+        m('.col-12.col-lg-6', [
+          m('.card.shadow', [
+            m('.card-header', 'Сохранение'),
+            m('.card-body', [
+              m(ProgressBarControl, {
+                progressOptions: this.progressOptions
+              })
+            ])
+          ])
+        ])
+      ): null;
   }
 
   view() {
-    return m('card_edit', [
+    return m('#cards_edit',
       m('#card_edit_status'),
-      m('form.card.shadow', { style: 'max-width: 640px', onsubmit: event => { event.preventDefault(); this.onSaveCard(); return false } }, [
-        m('.card-header.d-flex.align-items-center', [
-          m('h5.flex-grow-1', this.card_.code),
-          m('button.btn.btn-outline-dark.mr-1#save_btn', { type: 'submit', onclick: this.onSaveCard.bind(this) }, m('i.far.fa-save')),
-          m('button.btn.btn-outline-danger#delete_btn', {
-            type: 'button',
-            onclick: () => {
-              this.deleteDialog_ = m(ConfirmDialog, {
-                id: 'delete_card_dialog',
-                question: `Вы действительно хотите удалить карту #${this.card_.code}?`,
-                on_confirm_cb: () => this.onDeleteCard()
-              })
-            }
-          }, m('i.fas.fa-trash-alt'))
-        ]),
-        m('.card-body', [
-          // Card privilege
-          m('.input-group.mb-1', [
-            m('.input-group-prepend', m('span.input-group-text', 'Уровень привилегий')),
-            m('input.form-control#card_privilege', {
-              type: 'text',
-              value: this.card_.privilege,
-              oninput: event => {
-                this.card_.privilege = event.target.value
-                if (this.card_.privilege !== null) {
-                  event.target.classList.remove('is-invalid')
-                } else {
-                  event.target.classList.add('is-invalid')
-                }
-              }
-            }),
-            m('.invalid-feedback', `Введите число`),
-          ]),
-
-          // Disposable
-          m('.input-group.mb-1', [
-            m('.input-group-prepend', m('span.input-group-text', 'Тип карты')),
-            m('select.custom-select#card_disposable', {
-              value: this.card_.disposable_,
-              oninput: m.withAttr('value', value => this.card_.disposable = value === 'true')
-            }, [
-              m('option', { value: 'false', selected: this.card_.disposable }, 'Многоразовая'),
-              m('option', { value: 'true', selected: this.card_.disposable }, 'Разовая')
-            ])
-          ]),
-
-          m('.input-group.mb-1', [
-            m('.input-group-prepend', m('span.input-group-text', 'Время действия')),
-            m(ExpireTimePicker, {
-              expire: this.card_.expire,
-              on_input_cb: expire => this.card_.expire = expire
-            })
-          ]),
-
-          // Comment
-          m('.input-group', { class: this.card_.user_uuid ? 'mb-1' : 'mb-3' }, [
-            m('.input-group-prepend', m('span.input-group-text', 'Описание')),
-            m('input.form-control#card_comment', {
-              type: 'text',
-              value: this.card_.comment,
-              oninput: m.withAttr('value', value => {
-                this.card_.comment = value
-              })
-            })
-          ]),
-
-          this.card_.user_uuid ?
-            m('.input-group.mb-3', [
-              m('.input-group-prepend', m('span.input-group-text#user', 'Пользователь')),
-              m(`a[href=/employee/${this.card_.user_uuid}]`, {
-                class: 'form-control',
-                'aria-label': 'Пользователь',
-                'aria-describedby': 'Пользователь',
-                oncreate: m.route.link
-              }, this.card_.user_name)
-            ]) : null,
-          this.deleteDialog_
-        ]) // card-body
-      ]) // card
-    ])
+      m('.row', [
+        m('.col-12.col-lg-6', [
+          m(Form, {
+            formOptions: this.formOptions,
+            onsubmit: () => this.onSubmit()
+          })
+        ])
+      ]),
+      this.getProgressBar()
+    );
   }
 }

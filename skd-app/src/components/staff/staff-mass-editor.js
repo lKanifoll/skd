@@ -30,7 +30,12 @@ export default class StaffMassEditor {
       loading: true,
       error: null,
       isFieldsSelectable: true,
-      buttonText: 'Сохранить'
+      buttonText: 'Сохранить',
+      deleteOptions: {
+        enabled: false,
+        question: '',
+        ondelete: null
+      }
     };
 
     this.progressOptions = {
@@ -134,7 +139,12 @@ export default class StaffMassEditor {
   }
 
   setError(err) {
-    this.status.error = `Ошибка при загрузке данных: ${err.message}`;
+    this.status.error = `Ошибка: ${err.message}`;
+  }
+
+  setProgress(n) {
+    this.progressOptions.progress = n;
+    m.redraw();
   }
 
   async getSearch(options) {
@@ -286,23 +296,23 @@ export default class StaffMassEditor {
 
     if (this.staffList) {
       if (this.singleMode && this.employee) {
-        this.progressOptions.progress = 0;
-        m.redraw();
-        this.progressOptions.progress = 50;
+        this.setProgress(0);
+
         this.progressOptions.info = {
           uid: genUuid(),
           text: `Сохранение данных сотрудника [${this.employee.full_name}]...`,
           isError: false
         };
-        m.redraw();
+        this.setProgress(50);
+
         let saveResult = await this.saveEmployee(this.employee.uuid, this.formOptions.formData);
-        this.progressOptions.progress = 100;
+
         this.progressOptions.info = {
           uid: genUuid(),
           text: (saveResult.error) ? `Ошибка сохранения: ${saveResult.error}` : `Данные сотрудника [${saveResult.employee.full_name}] сохранены`,
           isError: saveResult.error != null
         };
-        m.redraw();
+        this.setProgress(100);
       } else {
         await this.saveEmployees(this.staffList, this.formOptions.formData);
       }
