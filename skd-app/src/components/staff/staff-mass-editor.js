@@ -40,7 +40,8 @@ export default class StaffMassEditor {
 
     this.progressOptions = {
       progress: 0,
-      info: null
+      info: null,
+      title: 'Сохранение'
     };
 
     this.unnecessaryFields = [
@@ -191,6 +192,7 @@ export default class StaffMassEditor {
       this.progressOptions.progress = Math.round(i * 100 / uids.length);
       this.progressOptions.info = {
         uid: genUuid(),
+        url: `/#!/employee/${saveResult.employee.uuid}`,
         text: (saveResult.error) ? `Ошибка сохранения: ${saveResult.error}` : `Данные сотрудника [${saveResult.employee.full_name}] сохранены`,
         isError: saveResult.error != null
       };
@@ -309,6 +311,7 @@ export default class StaffMassEditor {
 
         this.progressOptions.info = {
           uid: genUuid(),
+          url: `/#!/employee/${saveResult.employee.uuid}`,
           text: (saveResult.error) ? `Ошибка сохранения: ${saveResult.error}` : `Данные сотрудника [${saveResult.employee.full_name}] сохранены`,
           isError: saveResult.error != null
         };
@@ -333,7 +336,7 @@ export default class StaffMassEditor {
         },
         m('.col-12.col-lg-6', [
           m('.card.shadow', [
-            m('.card-header', 'Сохранение'),
+            m('.card-header', m('h5', this.progressOptions.title)),
             m('.card-body', [
               m(ProgressBarControl, {
                 progressOptions: this.progressOptions
@@ -345,7 +348,7 @@ export default class StaffMassEditor {
   }
 
   view() {
-    return m('staff_mass_editor', [
+    return m('#staff_mass_editor', [
       m('#staff_mass_editor_status'),
       m('.row', [
         m('.col-12.col-lg-6', [

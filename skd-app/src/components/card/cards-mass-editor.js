@@ -48,7 +48,8 @@ export default class CardsMassEditor {
 
     this.progressOptions = {
       progress: 0,
-      info: null
+      info: null,
+      title: 'Сохранение'
     };
   }
 
@@ -185,7 +186,10 @@ export default class CardsMassEditor {
     this.extPrivileges = await this.loadExtPrivileges();
 
     this.formOptions.fields.push(new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
-      values: this.extPrivileges
+      values: this.extPrivileges.map(ep => {
+        ep.uid = genUuid();
+        return ep;
+      })
     }));
 
     if (this.cardCodes) {
@@ -223,6 +227,7 @@ export default class CardsMassEditor {
 
   async onSubmit() {
     this.status.clear();
+
     if (this.singleMode) {
       this.setProgress(0);
       
@@ -254,6 +259,7 @@ export default class CardsMassEditor {
 
   getProgressBar() {
     let progress = this.progressOptions.progress;
+    
     return (progress > 0) ?
       m('.row.mt-2', { 
         //style: (progress===0)?'display:none':'opacity:'+((progress>=100)?'0':'1'), 
@@ -261,7 +267,7 @@ export default class CardsMassEditor {
         },
         m('.col-12.col-lg-6', [
           m('.card.shadow', [
-            m('.card-header', 'Сохранение'),
+            m('.card-header', m('h4', this.progressOptions.title)),
             m('.card-body', [
               m(ProgressBarControl, {
                 progressOptions: this.progressOptions
@@ -273,7 +279,7 @@ export default class CardsMassEditor {
   }
 
   view() {
-    return m('#cards_mass_editor',
+    return m('#cards_mass_editor', [
       m('#cards_mass_editor_status'),
       m('.row', [
         m('.col-12.col-lg-6', [
@@ -284,6 +290,6 @@ export default class CardsMassEditor {
         ])
       ]),
       this.getProgressBar()
-    );
+    ]);
   }
 }

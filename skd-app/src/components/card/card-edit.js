@@ -42,7 +42,8 @@ export default class CardEdit {
 
     this.progressOptions = {
       progress: 0,
-      info: null
+      info: null,
+      title: 'Сохранение'
     };
   }
 
@@ -167,6 +168,7 @@ export default class CardEdit {
   }
 
   async onDelete() {
+    this.progressOptions.title = 'Удаление';
     this.setProgress(0);
 
     this.progressOptions.info = {
@@ -206,7 +208,10 @@ export default class CardEdit {
     }));
 
     this.formOptions.fields.push(new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
-      values: this.extPrivileges
+      values: this.extPrivileges.map(ep => {
+        ep.uid = genUuid();
+        return ep;
+      })
     }));
 
     this.formOptions.deleteOptions.question = `Вы действительно хотите удалить карту #${this.card.code_}?`;
@@ -238,11 +243,12 @@ export default class CardEdit {
 
   getProgressBar() {
     let progress = this.progressOptions.progress;
+
     return (progress > 0) ?
       m('.row.mt-2',
         m('.col-12.col-lg-6', [
           m('.card.shadow', [
-            m('.card-header', 'Сохранение'),
+            m('.card-header', m('h5', this.progressOptions.title)),
             m('.card-body', [
               m(ProgressBarControl, {
                 progressOptions: this.progressOptions
@@ -254,9 +260,18 @@ export default class CardEdit {
   }
 
   view() {
-    return m('#cards_edit',
+    let progress = this.progressOptions.progress;
+    let title = this.progressOptions.title;
+    let afterOptions = { };
+
+    if (title === 'Удаление') afterOptions = {
+      style: 'opacity:'+((progress>=100)?'0':'1'), 
+      class: (progress>=100)?'op-1-3':''
+    };
+
+    return m('#card_edit', [
       m('#card_edit_status'),
-      m('.row', [
+      m('.row', afterOptions, [
         m('.col-12.col-lg-6', [
           m(Form, {
             formOptions: this.formOptions,
@@ -265,6 +280,6 @@ export default class CardEdit {
         ])
       ]),
       this.getProgressBar()
-    );
+    ]);
   }
 }

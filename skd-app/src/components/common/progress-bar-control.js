@@ -39,9 +39,20 @@ export default class ProgressBarControl {
       this.completed = true;
     }
 
-    return m('.progress-bar-control', {style:(this.progress)?'':'display:none'}, [
-      (this.info)?
-      m('.log-wrapper', m('.log', this.log.map(row => m('span', {class:(row&&row.isError)?'error':''}, (row.text)?row.text:'')))):null,
+    return m('.progress-bar-control', {
+      style: (this.progress) ? '' : 'display:none'
+    }, [
+      (this.info) ?
+      m('.log-wrapper',
+        m('.log', this.log.map(row =>
+          m('span', {
+            class: (row && row.isError) ? 'error' : ''
+          },
+            (row.text) ? ((row.url) ?
+              m(`a[href=${row.url}]`, { target: '_blank' }, row.text) : row.text)
+              : ''
+          )
+        ))) : null,
       m('.progress.mt-2', [
         m('.progress-bar.progress-bar-striped', {
           role: 'progressbar',

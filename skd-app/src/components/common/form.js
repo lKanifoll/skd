@@ -32,7 +32,7 @@ export default class Form {
 
     return m('.card.shadow', [
       m('.card-header.d-flex.align-items-center', [
-        m('h5.flex-grow-1', this.title),
+        m('h4.flex-grow-1', this.title),
         (this.deletionEnabled)?
         m('button.btn.btn-outline-danger', {
           type: 'button',
