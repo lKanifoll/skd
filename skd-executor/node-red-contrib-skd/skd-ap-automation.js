@@ -247,76 +247,25 @@ module.exports = function(RED) {
         isPersonalPoint = (await readUserAccessPoint(db, card.user_uuid)) === event.access_point.uuid
       }
 
-      // Handle special code on access point
-      if (('spec_code' in event) && event.spec_code.length == 1) {
-        try {
-          // Check card privileges
-          const currentState = await readApState(db, event.access_point.uuid)
-          const canSetState = isPersonalPoint || card.ext_privileges.find(priv => priv === 'SET_AP_STATE')
-          const canUnGuard = isPersonalPoint || card.ext_privileges.find(priv => priv === 'UNSET_ON_GUARD')
-          const canGuard = isPersonalPoint || card.ext_privileges.find(priv => priv === 'SET_ON_GUARD')
-
-          let state = 'NORMAL'
-          let description = 'дежурный'
-          let allowed = false
-          switch (event.spec_code) {
-            case '1': state = 'NORMAL'; description = 'дежурный'; allowed = (canSetState && currentState !== 'GUARDED') || (currentState === 'GUARDED' && canUnGuard); break
-            case '2': state = 'BLOCKED'; description = 'заблокирована'; allowed = canSetState; break
-            case '3': state = 'BLOCKED_SIDE_A'; description = 'заблокирована сторона А'; allowed = canSetState; break
-            case '4': state = 'BLOCKED_SIDE_B'; description = 'заблокирована сторона B'; allowed = canSetState; break
-            case '5': state = 'UNBLOCKED'; description = 'разблокирована'; allowed = canSetState; break
-            case '6': state = 'GUARDED'; description = 'на охране'; allowed = canGuard; break
-            default: log.warn(`Unknown access point command ${event.spec_code}`)
-            return
-          }
-
-          // Switch access point state
-          if (allowed) {
-            client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: event.access_point.uuid, state, user: card.user_uuid }))
-            node.send({
-              payload: {
-                type: 'WARN',
-                reason: `Точка прохода переведена в режим "${description}" картой ${event.card_code}`,
-                source: card.user_uuid,
-                source_type: 'STAFF'
-              }
-            })
-          } else {
-            node.send({
-              payload: {
-                type: 'ALERT',
-                reason: `Несанкционированная попытка перевода в режим "${description}" картой ${event.card_code}`,
-                source: card.user_uuid,
-                source_type: 'STAFF',
-                error_code: 5005
-              }
-            })
-          }
-        } catch (err) {
-          log.error(`Error handling special code ${event.spec_code} on ${event.access_point.uuid}: ${err.message}`)
-        }
+      // We do not handle special code on access point
+      if (('spec_code' in event) && (event.spec_code.length < 2 || event.spec_code.length > 3) ) {
+        log.warn(`Unsupported spec code ${event.spec_code}, skipping...`)
         return
       }
 
       // Handle automation trigger
       try {
-        if (event.spec_code) {
-          if (event.spec_code.length > 3) {
-            log.warn(`Unsupported spec code ${event.spec_code}, skipping...`)
-            return
-          }
-          if (!card.ext_privileges.find(priv => priv === 'START_AUTOMATION')) {
-            node.send({
-              payload: {
-                type: 'ALERT',
-                reason: `Несанкционированная попытка активации автоматизации картой ${event.card_code}`,
-                source: card.user_uuid,
-                source_type: 'STAFF',
-                error_code: 5006
-              }
-            })
-            return
-          }
+        if (event.spec_code && !card.ext_privileges.find(priv => priv === 'START_AUTOMATION') && !isPersonalPoint) {
+          node.send({
+            payload: {
+              type: 'ALERT',
+              reason: `Несанкционированная попытка активации автоматизации картой ${event.card_code}`,
+              source: card.user_uuid,
+              source_type: 'STAFF',
+              error_code: 5006
+            }
+          })
+          return
         }
 
         const autos = event.spec_code ? (await getAutomations(db, event.spec_code)) : (await getAutomations(db, event.device.uuid, event.subdev_addr))

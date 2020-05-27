@@ -27,6 +27,7 @@
       "skd-ap-state-listener": "skd-ap-state-listener.js",
       "skd-ap-automation": "skd-ap-automation.js",
       "skd-ap-tmp-blocker": "skd-ap-tmp-blocker.js",
+      "skd-ap-spec-code": "skd-ap-spec-code.js",
       "sdk-r3-integration": "skd-r3-integration.js"
     }
   },
