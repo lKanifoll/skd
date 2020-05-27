@@ -31,6 +31,7 @@ class TtExportConfigModel {
     }
 
     this.data_.format = this.data_.format || 'CSV'
+    this.data_.staff_filter = this.data_.staff_filter || []
   }
 
   /** @type {string} */

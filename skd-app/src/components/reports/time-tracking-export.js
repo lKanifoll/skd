@@ -23,6 +23,7 @@ export default class TtExport {
     this.terras_ = []
     this.noSelectTerras_ = []
     this.configs_ = []
+    this.configs_test_ = []
     this.newConfig_ = new TtExportConfigModel()
 
     this.from_ = DateTime.local().startOf('day')
@@ -249,12 +250,12 @@ export default class TtExport {
         // Staff filter
         m('h5.card-title', 'Фильтровать по персоналу'),
         m('.mb-4', m(StaffFilter, {
-          // props: this.props_.map(prop => prop.clone()),
-          props: this.propsClone_,
+          props: this.props_.map(prop => prop.clone()),
+          // props: this.propsClone_,
           dirs: this.dirs_,
           filter: index !== false ? this.configs_[index].staff_filter : this.newConfig_.staff_filter,
           on_error: this.onError.bind(this),
-          on_change: filter => this.configs_[index].staff_filter = filter
+          // on_change: filter => config.staff_filter = filter
         })),
 
         m('.input-group.flex-grow-1.mb-1', [
@@ -388,43 +389,43 @@ export default class TtExport {
   weekBlock(startDay, weekday) {
       let arrWeekDays = []
       let day = {}
-      let d
-      // console.log(startDay)
-      let firstDate = DateTime.fromMillis(startDay)
-      let curDate = DateTime.fromMillis(startDay)
+      let d, firstDate, curDate
+      
+      if (!!startDay) {
+        firstDate = DateTime.fromMillis(startDay)
+        curDate = DateTime.fromMillis(startDay)
+      }
 
       for (let i = 1; i <= 7; i++) {
-          d = curDate.weekday
-          if (curDate && curDate.ts <= this.to_.ts && d === i && firstDate.month == curDate.month) {
-              day = {
-                  ts : curDate.ts,
-                  month : curDate.month,
-                  dayNum : curDate.day,
-              }
-              curDate = curDate.plus({days: 1})
-          } else {
-              d = i
-              day = {}
-          }
-          if (weekday) {
-              day.dayWeek = this.dayWeek(d)
-          }
-          if (d == 6) {
-              day.sunday = true
-          }
-          arrWeekDays.push(this.dayInfo(day))
+        d = curDate ? curDate.weekday : i
+        if (curDate && curDate.ts <= this.to_.ts && d === i && firstDate.month == curDate.month) {
+            day = {
+                ts : curDate.ts,
+                month : curDate.month,
+                dayNum : curDate.day,
+            }
+            curDate = curDate.plus({days: 1})
+        } else {
+            d = i
+            day = {}
+        }
+        if (weekday) {
+            day.dayWeek = this.dayWeek(d)
+        }
+        if (d == 7) {
+            day.sunday = true
+        }
+        arrWeekDays.push(this.dayInfo(day))
       }
       return {
-          lastDay : curDate.ts,
+          lastDay : curDate ? curDate.ts : null,
           element : m('.week-block', arrWeekDays)
       }
   }
   
   monthBlock(curStart) {
-      // let mainDate = 1585688400000
-      let settingDate = DateTime.fromMillis(curStart)
-      let mainDate = DateTime.fromFormat(settingDate.year + "." + settingDate.month + "." + settingDate.day, "yyyy.M.d")
-      let lastDate = DateTime.fromFormat(settingDate.year + "." + settingDate.month + "." + settingDate.day, "yyyy.M.d")
+      let mainDate = DateTime.fromMillis(curStart)
+      let lastDate = DateTime.fromMillis(curStart)
       let arrWeeks = []
       let resultWeek
       let weekday = true
@@ -435,12 +436,9 @@ export default class TtExport {
           if (warningStop > 1) {
               weekday = false
           }
-          // console.log(mainDate.ts)
-          // console.log(mainDate.day)
           resultWeek = this.weekBlock(mainDate.ts, weekday, mainDate.daysInMonth)
           arrWeeks.push(resultWeek.element)
-          mainDate = DateTime.fromMillis(resultWeek.lastDay)
-          // curDay -= 86400000
+          mainDate = resultWeek.lastDay ? DateTime.fromMillis(resultWeek.lastDay) : mainDate
           
           warningStop += 1
       }
@@ -451,7 +449,7 @@ export default class TtExport {
       }
       
       return {
-          lastDay: mainDate,
+          lastDay: mainDate.ts,
           element: arrWeeks
       }
   }
@@ -459,19 +457,12 @@ export default class TtExport {
   staffBlockConstruct() {
     let mainDate, resultMonth
     let months = [], staff_list = []
-
-    // console.log('===start build month===')
-    // console.log(this.timeTracker_.staff)
+    let warningStop = 0
     for (let numStaff = 0; numStaff < this.timeTracker_.staff.length; numStaff++) {
         mainDate = this.from_.ts
-        
-        // console.log(mainDate)
         this.timeReport = this.timeTracker_.staff[numStaff].timeReport
         
-        // console.log(this.timeReport)
-        
         while (mainDate < this.to_.ts) {
-            // console.log('===start while===')
             console.log(mainDate)
             if (mainDate) {
               resultMonth = this.monthBlock(mainDate)
@@ -482,9 +473,8 @@ export default class TtExport {
               mainDate = resultMonth.lastDay
             }
             console.log(mainDate)
-            // console.log('===end while===')
+          warningStop += 1
         }
-        // console.log(months)
         staff_list.push(m('.tt-report-table', [
             m('.staff-col', this.timeTracker_.staff[numStaff].name),
             m('.calendar-grid', months),
@@ -499,7 +489,6 @@ export default class TtExport {
   }
   
   view() {
-    console.log('===start view===')
     return m('tt_export', [
       m('#time_tracking_export_status'),
       m('.row', [
