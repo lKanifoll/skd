@@ -120,6 +120,14 @@ namespace _x8bit
 uint64_t GetFullCode(const uint8_t* data, int count);
 } // namespace _x8bit
 
+//-------------------------------------------------------------------------------------------------
+/* @brief Raw Card Format
+ */
+namespace _raw
+{
+uint64_t GetFullCode(const uint8_t* data, int count);
+} // namespace _raw
+
 } // namespace Wiegand
 
 //-------------------------------------------------------------------------------------------------
