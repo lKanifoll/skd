@@ -45,6 +45,7 @@ export default class OsdpStats {
       .then(stats => {
         stats.forEach(stat => {
           const device = this.devices_.find(dev => dev.address === stat.device_addr)
+          if (!device) { return }
           device.link_stat = Math.ceil(stat.rx*100/(stat.tx || 1))
           device.link_rx = stat.rx
           device.link_tx = stat.tx
