@@ -30,6 +30,7 @@ export default class Employee {
     this.authUser_ = null
     this.clearAuthUser_ = null
     this.editForm_ = false
+    this.confirmDialog_ = new ConfirmDialog()
   }
 
   oncreate() {
@@ -279,18 +280,6 @@ export default class Employee {
       })
   }
 
-  deleteEmployee() {
-    this.status_.clear()
-    this.employee_.delete()
-      .then(() => {
-        m.route.set('/staff')
-      })
-      .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось удалить: ${err.message}`
-      })
-  }
-
   createPropInput(prop) {
     if (prop.type === 'directory_entry') {
       let dir = this.dirs_.find(item => item.name === prop.value_directory)
@@ -343,12 +332,11 @@ export default class Employee {
         m('button.btn.btn-outline-dark.mr-2#save_employee_btn', { type: 'submit' }, m('i.far.fa-save')),
         m('button.btn.btn-outline-danger#delete_employee_btn', {
           type: 'button',
-          'data-toggle': 'modal',
-          'data-target': '#deleteDialog',
           onclick: () => {
             this.deleteDialog_ = m(ConfirmDialog, {
               question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
               on_confirm_cb: () => this.onDeleteEmployee(),
+              on_cancel_cb: () => { this.deleteDialog_ = null; m.redraw() },
               id: 'deleteDialog'
             })
           }
@@ -493,14 +481,12 @@ export default class Employee {
 
     m.render(document.getElementById('delete_employee_btn'), m('.spinner-grow.spinner-grow-sm'))
     this.employee_.delete()
-      .then(() => {
-        m.route.set('/staff')
-      })
+      .then(() => m.route.set('/staff'))
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка при удалении сотрудника: ${err.message}`
         const e = document.getElementById('delete_employee_btn')
-        if (e) { m.render(e, m('i.fa.fa-trasg')) }
+        if (e) { m.render(e, m('i.fa.fa-trash-alt')) }
       })
   }
 
@@ -540,7 +526,7 @@ export default class Employee {
           this.deleteDialog_
         ])
 
-      ]) // row
+      ]), // row
     ])
   }
 }
