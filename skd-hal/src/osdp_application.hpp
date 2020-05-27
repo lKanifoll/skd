@@ -157,7 +157,31 @@ public:
       const uint16_t bitCount = DATA[2] | (DATA[3] << 8);
       const uint8_t* cardData = &DATA[4];
 
-      if (formatCode == 0x01)
+      if (formatCode == 0x00)
+      {
+        auto CardReadEvt = [&](uint64_t cardCode) {
+          Message(ml::debug, "cardCode: %" PRIu64 " [%" PRIX64 "]\n", cardCode, cardCode);
+
+          Json::Value newEvent;
+          newEvent["timestamp"] = std::to_string(GetTimestampMs());
+          newEvent["type"] = "CARD READ";
+          newEvent["data"] = std::to_string(cardCode);
+          newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
+          newEvent["subdev_addr"] = "/reader/" + std::to_string(readerNumber);
+          newEvent["subdev_type"] = "reader";
+          return newEvent.toStyledString();
+        };
+
+        if (bitCount <= 64)
+        {
+          NewMqttEvent = CardReadEvt(Wiegand::_raw::GetFullCode(cardData, bitCount));
+        }
+        else
+        {
+          Message(ml::debug, "Temporary unsupported bitCount [%hu]\n", bitCount);
+        }
+      }
+      else if (formatCode == 0x01)
       {
         auto CardReadEvt = [&](uint64_t cardCode) {
           Message(ml::debug, "cardCode: %" PRIu64 " [%" PRIX64 "]\n", cardCode, cardCode);
@@ -834,8 +858,9 @@ protected:
             Json::Reader jsonReader;
             jsonReader.parse(newLicense, jsonValue);
 
-            if (newLicense.substr(0, 2) == "{}" || CheckLicense(jsonValue["serial"].asString(), jsonValue["license"].asString(),
-                                                   jsonValue["signature"].asString()))
+            if (newLicense.substr(0, 2) == "{}" ||
+                CheckLicense(jsonValue["serial"].asString(), jsonValue["license"].asString(),
+                             jsonValue["signature"].asString()))
             {
               License.IsCorrupted = false;
               Message(ml::info, "License is ok\n");
