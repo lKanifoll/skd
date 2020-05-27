@@ -152,12 +152,12 @@
               {
                 "address": "/output/0",
                 "type": "lock",
-                "name": "Lock 1"
+                "name": "K 1"
               },
               {
                 "address": "/output/1",
                 "type": "lock",
-                "name": "Lock 2"
+                "name": "K 2"
               },
               {
                 "address": "/input/0",
