@@ -114,7 +114,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
     const accessPoint = await new Promise((resolve, reject) => {
       this.mainDb_.hgetall(`access_point:${event.access_point_uuid}`, (err, res) => {
         if (err) { reject(new Error(`Error getting access point data: ${err}`)) }
-        else { resolve(res) }
+        else {
+          res.privilege = Number.parseInt(res.privilege, 10)
+          if (Number.isNaN(res.privilege)) { res.privilege = 0 }
+          resolve(res)
+        }
       })
     })
 
@@ -226,9 +230,13 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     // Checking card has privilege to pass this access point
-    if (checkCard && event.card_privilege < accessPoint.privilege) {
-      this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
-      return { access: false, reason: 'LOW CARD PRIVILEGE' }
+    if (checkCard) {
+      event.card_privilege = Number.parseInt(event.card_privilege, 10)
+      if (Number.isNaN(event.card_privilege)) { event.card_privilege = accessPoint.privilege - 1 }
+      if (event.card_privilege < accessPoint.privilege) {
+        this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
+        return { access: false, reason: 'LOW CARD PRIVILEGE' }
+      }
     }
 
     // Check APB violation
