@@ -9,6 +9,7 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 import AuthService from '../services/auth'
 import Util from '../util'
+import validator from 'validator'
 
 const valueTypes = ['string', 'integer', 'directory_entry']
 
@@ -137,7 +138,7 @@ class StaffPropertyModel {
   get name_valid() { return (typeof this.name === 'string') && (this.name !== '') }
 
   /** @type {boolean} */
-  get display_name_valid() { return typeof this.display_name === 'string' && this.display_name !== '' }
+  get display_name_valid() { return (typeof this.display_name === 'string') && this.display_name !== '' }
 
   /** @type {boolean} */
   get show_in_search() { return this.data_.show_in_search }
@@ -187,7 +188,7 @@ class StaffPropertyModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'DELETE',
-        url: `/api/v1/staff_properties/${this.name}`,
+        url: `/api/v1/staff_properties/` + encodeURIComponent(this.name),
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
@@ -205,7 +206,7 @@ class StaffPropertyModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'PUT',
-        url: `/api/v1/staff_properties/${name}`,
+        url: `/api/v1/staff_properties/` + encodeURIComponent(name),
         data: this.data_,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor

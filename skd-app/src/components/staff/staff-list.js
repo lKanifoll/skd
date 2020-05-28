@@ -51,6 +51,7 @@ class StaffList {
 
     this._tableProps_ = []
     this.navPages_ = []
+    this.confirmDialog_ = null
   }
 
   oncreate() {
@@ -87,8 +88,6 @@ class StaffList {
   }
 
   onremove() {
-    const e = document.getElementById('staff_list_confirm_dialog')
-    if (e) { m.mount(e, null) }
     clearTimeout(this.imageTimer_)
   }
 
@@ -356,9 +355,6 @@ class StaffList {
   }
 
   onDeleteSelected() {
-    const e = document.getElementById('staff_list_confirm_dialog')
-    if (!e) { return }
-
     let count = 0
     if (this.allChecked_) { count = this.staffCount_ }
     else {
@@ -369,15 +365,11 @@ class StaffList {
     }
     if (!count) { return }
 
-    // m.mount(e, null)
-    m.mount(e, {
-      view: () => {
-        return m(ConfirmDialog, {
-          id: 'del_staff_list',
-          question: `Вы действительно хотите удалить ${count} сотрудника(ов)?`,
-          on_confirm_cb: this.deleteSelected.bind(this)
-        })
-      }
+    this.deleteDialog_ = m(ConfirmDialog, {
+      id: 'del_staff_list',
+      question: `Вы действительно хотите удалить ${count} сотрудника(ов)?`,
+      on_confirm_cb: this.deleteSelected.bind(this),
+      on_cancel_cb: () => this.deleteDialog_ = null
     })
   }
 
@@ -705,8 +697,7 @@ class StaffList {
 
       // Found staff table
       this.createStaffTable(),
-
-      m('#staff_list_confirm_dialog')
+      this.deleteDialog_
     ]) // staff_list
   }
 }
