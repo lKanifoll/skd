@@ -222,7 +222,7 @@ public:
     {
       if (excpAllow)
         throw;
-      Message(ml::error, "Redis configuration error: %s\n", e.what());
+      Message(ml::warning, "Redis configuration error: %s\n", e.what());
     }
 
     return managedMkdRules;
@@ -315,7 +315,7 @@ protected:
           }
           catch (std::exception& e)
           {
-            Message(ml::error, "Update configuration error: %s\n", e.what());
+            Message(ml::warning, "Update configuration error: %s\n", e.what());
             std::this_thread::sleep_for(std::chrono::seconds(10));
           }
         }

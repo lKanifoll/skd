@@ -39,7 +39,7 @@ class Client : public mosqpp::mosquittopp
 
 public:
   Client(const std::string& id = "", bool localAsync = false, const std::string& host = "localhost", int port = 1883,
-         int keepalive = 5)
+         int keepalive = 5, const std::string& bind = "")
     : mosquittopp(("Hal:Mqtt:" + id).c_str())
     , IsLocalAsyncMode(localAsync)
   {
@@ -50,23 +50,51 @@ public:
 
     if (IsLocalAsyncMode)
     {
-      connect_async(host.c_str(), port, keepalive);
-      loop_start();
+      Thread.Run = 1;
+      Thread.Desc = std::thread([this, host, port, keepalive, bind] {
+        RootEntry::Instance()->SetThreadName("Hal:Mqtt:Conn");
+        Message(ml::info, "Start connection thread for %s\n", host.c_str());
+        while (Thread.Run)
+        {
+          if (MOSQ_ERR_SUCCESS == connect_async(host.c_str(), port, keepalive, bind.empty() ? nullptr : bind.c_str()))
+          {
+            if (MOSQ_ERR_SUCCESS == loop_start())
+            {
+              break;
+            }
+            else
+            {
+              Message(ml::warning, "loop_start() failed for %s\n", host.c_str());
+            }
+          }
+          else
+          {
+            Message(ml::info, "connect_async() failed for %s\n", host.c_str());
+          }
+          std::this_thread::sleep_for(std::chrono::seconds(1));
+        }
+        Message(ml::info, "Stop connection thread for %s\n", host.c_str());
+        Thread.Run = 0;
+      });
     }
   }
 
   virtual ~Client()
   {
+    if (Thread.Run = 0, Thread.Desc.joinable())
+      Thread.Desc.join();
+
     if (IsLocalAsyncMode)
-    {
       loop_stop(true);
-    }
 
     if (1 == EntryPoint<LibInitCtr>::Instance()->val.fetch_sub(1))
-    {
       mosqpp::lib_cleanup();
-    }
   }
+
+  Client& operator=(const Client&) = delete;
+  Client(const Client&) = delete;
+  Client& operator=(Client&&) = delete;
+  Client(Client&&) = delete;
 
   void on_connect(int rc) override
   {
@@ -130,6 +158,11 @@ public:
 private:
   bool IsConnected = false;
   bool IsLocalAsyncMode = false;
+  struct
+  {
+    std::thread Desc;
+    int Run;
+  } Thread = {};
 };
 
 //-------------------------------------------------------------------------------------------------
