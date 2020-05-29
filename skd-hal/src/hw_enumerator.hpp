@@ -229,7 +229,13 @@ public:
   void ReTryInit()
   {
     if (InitSettings.TryMode)
+    {
       InitSettings.TryMode = !TryInit();
+      if (!InitSettings.TryMode)
+      {
+        Message(ml::warning, "Hw configuration reloaded successfully\n");
+      }
+    }
   }
 
   bool Empty()

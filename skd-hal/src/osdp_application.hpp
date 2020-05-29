@@ -60,11 +60,18 @@ protected:
 
     void FlushList(int address)
     {
-      const int maxListSize = 1024;
+      const int maxDeviceCommandsQueueSize = 32;
       auto listSize = List.size();
-      if (listSize > maxListSize)
+      if (listSize > maxDeviceCommandsQueueSize)
       {
-        List.remove_if([address](const Packet& packet) { return packet.Header().ADDR == address; });
+        int commandCtr = 0;
+        List.remove_if([address, maxDeviceCommandsQueueSize, &commandCtr](const Packet& packet) {
+          if (packet.Header().ADDR == address)
+          {
+            return ++commandCtr > maxDeviceCommandsQueueSize;
+          }
+          return false;
+        });
         auto freeSize = listSize - List.size();
         if (freeSize > 0)
         {

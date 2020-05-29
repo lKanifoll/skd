@@ -316,6 +316,7 @@ protected:
           catch (std::exception& e)
           {
             Message(ml::error, "Update configuration error: %s\n", e.what());
+            std::this_thread::sleep_for(std::chrono::seconds(10));
           }
         }
 
