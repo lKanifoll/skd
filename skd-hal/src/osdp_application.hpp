@@ -57,6 +57,21 @@ protected:
     std::mutex Mutex;
     size_t IncompleteCounter;
     bool Paused;
+
+    void FlushList(int address)
+    {
+      const int maxListSize = 1024;
+      auto listSize = List.size();
+      if (listSize > maxListSize)
+      {
+        List.remove_if([address](const Packet& packet) { return packet.Header().ADDR == address; });
+        auto freeSize = listSize - List.size();
+        if (freeSize > 0)
+        {
+          Message(ml::warning, "Flush %zu commands for device %d\n", freeSize, address);
+        }
+      }
+    }
   } Actions = {};
 
   struct
@@ -103,12 +118,15 @@ public:
           const Packet& LastSendPacket = Actions.List.front();
           if (Actions.IncompleteCounter > LastSendPacket.CtrlPrms().Out.RetryCounter)
           {
+            int address = LastSendPacket.Header().ADDR;
             if (LastSendPacket.CtrlPrms().Out.RetryCounter)
             {
-              Message(ml::warning, "Too many retries. Delete the command\n");
+              Message(ml::warning, "Too many retries. Delete the command for device %d\n", address);
             }
             Actions.IncompleteCounter = 0;
             Actions.List.pop_front();
+
+            Actions.FlushList(address);
           }
         }
         else

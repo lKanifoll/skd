@@ -50,7 +50,7 @@ public:
   using DevAddrType = size_t;
 
 public:
-  DeviceEnumerator(bool initFromRedis = true, bool autoRefresh = true)
+  DeviceEnumerator(bool initFromRedis = true, bool autoRefresh = true, bool excpAllow = false)
     : MqttRunLocalAsyncLoop{autoRefresh}
   {
     Mqtt.subscribe(nullptr, CommandsTopic.c_str());
@@ -59,7 +59,7 @@ public:
     Mqtt.OnConnectCallback = std::bind(&DeviceEnumerator::MqttOnConnectCallback, this);
 
     if (initFromRedis)
-      Init();
+      Init(excpAllow);
   };
   virtual ~DeviceEnumerator()
   {
@@ -108,14 +108,32 @@ public:
     std::swap(localDeviceList, DeviceList);
   }
 
-  void Init()
+  void Init(bool excpAllow = false)
   {
-    InitListFlag = true;
+    InitSettings.TryMode = !TryInit(true, excpAllow);
+    if (!InitSettings.TryMode)
+    {
+      InitListFlag = true;
+    }
+  }
+
+  bool TryInit(bool firstTry = false, bool excpAllow = false)
+  {
+    if (!firstTry)
+    {
+      if (Osdp::GetTickCountMs() - InitSettings.LastTryTime < InitSettings.TryIntervalMs)
+      {
+        return false;
+      }
+    }
+
+    InitSettings.LastTryTime = Osdp::GetTickCountMs();
+
+    std::map<DevAddrType, Device> localDeviceMap;
+    bool error = false;
 
     try
     {
-      std::map<DevAddrType, Device> localDeviceMap;
-
       Redis::Client rcli;
       rcli.SELECT(1);
 
@@ -164,66 +182,87 @@ public:
 
         return false;
       });
-
-      if (RootEntry::Instance()->Settings().PollZeroDevice)
-      {
-        if (localDeviceMap.end() == localDeviceMap.find(Osdp::InternalProxyAddress))
-        {
-          Device newDevice;
-          newDevice.Addr = Osdp::InternalProxyAddress;
-          localDeviceMap[newDevice.Addr] = newDevice;
-        }
-      }
-      else
-      {
-        localDeviceMap.erase(Osdp::InternalProxyAddress);
-      }
-
-      std::list<Device> localDeviceList;
-      for (auto& x : localDeviceMap)
-        localDeviceList.push_back(x.second);
-
-      std::lock_guard<std::mutex> lk(DeviceListMutex);
-      std::swap(localDeviceList, DeviceList);
-      std::swap(localDeviceMap, DeviceMap);
     }
     catch (std::exception& e)
     {
+      if (excpAllow)
+        throw;
       Message(ml::error, "Redis configuration error: %s\n", e.what());
+      error = true;
+
+      std::lock_guard<std::mutex> lk(DeviceListMutex);
+      localDeviceMap = DeviceMap; // Retain a previous configuration
+    }
+
+    if (RootEntry::Instance()->Settings().PollZeroDevice)
+    {
+      if (localDeviceMap.end() == localDeviceMap.find(Osdp::InternalProxyAddress))
+      {
+        Device newDevice;
+        newDevice.Addr = Osdp::InternalProxyAddress;
+        localDeviceMap[newDevice.Addr] = newDevice;
+      }
+    }
+    else
+    {
+      localDeviceMap.erase(Osdp::InternalProxyAddress);
+    }
+
+    std::list<Device> localDeviceList;
+    for (auto& x : localDeviceMap)
+      localDeviceList.push_back(x.second);
+
+    {
+      std::lock_guard<std::mutex> lk(DeviceListMutex);
+      std::swap(localDeviceList, DeviceList);
+      std::swap(localDeviceMap, DeviceMap);
     }
 
     // Make delays for Zero-address device, if no other devices present
     if (DeviceList.size() == 1 && DeviceList.front().Addr == Osdp::InternalProxyAddress &&
         DeviceList.front().Delay == 0)
       DeviceList.front().Delay = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
+
+    return !error;
   }
 
-  bool Empty() const
+  void ReTryInit()
   {
+    if (InitSettings.TryMode)
+      InitSettings.TryMode = !TryInit();
+  }
+
+  bool Empty()
+  {
+    ReTryInit();
     return DeviceList.empty();
   }
 
-  int Size() const
+  int Size()
   {
+    ReTryInit();
     return DeviceList.size();
   }
 
-  const Device& GetCurrDevice() const
+  const Device& GetCurrDevice()
   {
+    ReTryInit();
     std::lock_guard<std::mutex> lk(DeviceListMutex);
     return DeviceList.front();
   };
 
   const Device& GetNextDevice()
   {
+    ReTryInit();
     std::lock_guard<std::mutex> lk(DeviceListMutex);
     DeviceList.push_back(DeviceList.front());
     DeviceList.pop_front();
     return DeviceList.front();
   };
 
-  const Device& GetDeviceConf(DevAddrType addr) const
+  const Device& GetDeviceConf(DevAddrType addr)
   {
+    ReTryInit();
     std::lock_guard<std::mutex> lk(DeviceListMutex);
     auto res = DeviceMap.find(addr);
     if (DeviceMap.end() == res)
@@ -233,6 +272,7 @@ public:
 
   template <typename __cb> void ForEach(__cb cb)
   {
+    ReTryInit();
     std::lock_guard<std::mutex> lk(DeviceListMutex);
     for (const auto& x : DeviceList)
     {
@@ -282,6 +322,13 @@ private:
   const bool MqttRunLocalAsyncLoop;
   Mqtt::Client Mqtt{"DevEnum:" + Osdp::GetUuid(), MqttRunLocalAsyncLoop};
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
+
+  struct
+  {
+    const int TryIntervalMs = 10000;
+    uint64_t LastTryTime = 0;
+    bool TryMode = false;
+  } InitSettings;
 };
 
 //-------------------------------------------------------------------------------------------------
