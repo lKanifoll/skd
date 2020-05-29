@@ -53,7 +53,9 @@
     background: #e9ecef;
     }
   }
-
+.btn-carousel {
+  height: 100%;
+}
 .switch-field {
   display: flex;
   justify-content: center;
@@ -195,6 +197,7 @@
 .tt-report-table {
   display: flex;
   flex-wrap: wrap;
+  border-bottom: 1px solid #a0a0a0;
   .staff-col {
     width: 100%;
     padding-left: 15px; padding-right: 15px;
@@ -262,6 +265,14 @@
           line-height: 14px;
           text-align: center;
           flex-grow: 1;
+        }
+      }
+      
+      &.sunday {
+        background: #f0f0f0;
+
+        .day-info-bottom {
+          background: #e0e0e0;
         }
       }
       

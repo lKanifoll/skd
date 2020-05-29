@@ -27,21 +27,15 @@ export default class TtReport {
         this.newConfig_ = new TtReportConfigModel()
 
         this.from_ = DateTime.local().startOf('day')
+        this.showFrom_ = DateTime.local().startOf('day')
         this.to_ = DateTime.local().endOf('day')
+        this.showTo_ = DateTime.local().endOf('day')
         this.timeTracker_ = {
             timeInterval: {start: 1585688400000, finish: 1589954400153},
-            staff: [
-                // {
-                //     uuid: '',
-                //     name: '',
-                //     timeReport: []
-                // }
-            ]
+            staff: []
         }
         this.timeReport = []
     }
-    // 28800000
-    // 86400000
     oninit() {
         StaffPropertyModel.loadAll()
           .then(props => {
@@ -117,7 +111,6 @@ export default class TtReport {
     }
 
   getReport() {
-    console.log('===start getReport===')
     let data_ = {
         from : this.from_.ts,
         to : this.to_.ts,
@@ -132,8 +125,8 @@ export default class TtReport {
         extract: (xhr) => {console.log(xhr.responseText.split('\n')); return xhr.responseText.split('\n').map(str => {if (str) return JSON.parse(str)})}
       })
       .then(result => {
-          console.log(this.from_);
-          console.log(DateTime.fromFormat(this.from_.year + "-" + this.from_.month + "-" + this.from_.day, "yyyy-M-dd"));
+          this.showFrom_ = this.from_
+          this.showTo_ = this.to_
           result.pop();
           result = result.reverse();
           result.forEach(event => this.buildTreeReport(event));
@@ -422,12 +415,12 @@ export default class TtReport {
         let day = {}
         let d
         // console.log(startDay)
-        let firstDate = DateTime.fromMillis(startDay)
+        let initialDate = DateTime.fromMillis(startDay)
         let curDate = DateTime.fromMillis(startDay)
 
         for (let i = 1; i <= 7; i++) {
             d = curDate.weekday
-            if (curDate && curDate.ts <= this.to_.ts && d === i && firstDate.month == curDate.month) {
+            if (curDate && curDate.ts <= this.showTo_.ts && d === i && initialDate.month == curDate.month) {
                 day = {
                     ts : curDate.ts,
                     month : curDate.month,
@@ -455,15 +448,17 @@ export default class TtReport {
     monthBlock(curStart) {
         // let mainDate = 1585688400000
         let settingDate = DateTime.fromMillis(curStart)
-        let mainDate = DateTime.fromFormat(settingDate.year + "." + settingDate.month + "." + settingDate.day, "yyyy.M.d")
-        let lastDate = DateTime.fromFormat(settingDate.year + "." + settingDate.month + "." + settingDate.day, "yyyy.M.d")
+        // let mainDate = DateTime.fromFormat(settingDate.year + "." + settingDate.month + "." + settingDate.day, "yyyy.M.d")
+        // let initialDate = DateTime.fromFormat(settingDate.year + "." + settingDate.month + "." + settingDate.day, "yyyy.M.d")
+        let mainDate = DateTime.fromMillis(curStart)
+        let initialDate = DateTime.fromMillis(curStart)
         let arrWeeks = []
         let resultWeek
         let weekday = true
 
         let warningStop = 0
 
-        while (mainDate.day <= lastDate.daysInMonth && mainDate.ts <= this.to_.ts && mainDate.month === lastDate.month && warningStop < 100) {
+        while (mainDate.day <= initialDate.daysInMonth && mainDate.ts <= this.showTo_.ts && mainDate.month === initialDate.month && warningStop < 100) {
             if (warningStop > 1) {
                 weekday = false
             }
@@ -502,7 +497,7 @@ export default class TtReport {
             
             console.log(this.timeReport)
             
-            while (mainDate < this.to_.ts) {
+            while (mainDate < this.showTo_.ts) {
                 console.log('===start while===')
                 console.log(this.timeReport)
                 resultMonth = this.monthBlock(mainDate)
@@ -530,7 +525,7 @@ export default class TtReport {
     
     view() {
         // console.log(this.from_.ts)
-        // console.log(this.to_.ts)
+        // console.log(this.showTo_.ts)
         // this.timeReport = this.timeTracker.timeReport.slice()
         
         return m('tt_report', [

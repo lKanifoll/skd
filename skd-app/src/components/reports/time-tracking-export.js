@@ -10,6 +10,7 @@ import TtExportConfigModel from '../../models/tt-export-config'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import AuthService from '../../services/auth'
+import jquery from 'jquery'
 
 const PERIODS = [{ id: 'prev_day', name: 'За вчера' }, { id: 'day', name: 'За сегодня' },
                  { id: 'prev_week', name: 'За прошлую неделю' }, { id: 'week', name: 'За текущую неделю' },
@@ -27,7 +28,9 @@ export default class TtExport {
     this.newConfig_ = new TtExportConfigModel()
 
     this.from_ = DateTime.local().startOf('day')
+    this.showFrom_ = DateTime.local().startOf('day')
     this.to_ = DateTime.local().endOf('day')
+    this.showTo_ = DateTime.local().endOf('day')
     this.timeTracker_ = {
         timeInterval: {},
         staff: []
@@ -63,6 +66,8 @@ export default class TtExport {
       })  
       .catch(this.onError.bind(this))
       console.log(this.props_)
+
+      jquery('#slider-config').carousel({ride : false})
   }
 
   onError(err, dsc) {
@@ -115,35 +120,37 @@ export default class TtExport {
       })
   }
   
-  getReport(index) {
-    console.log('===start getReport===')
-    let data_ = {
-        from : this.from_.ts,
-        to : this.to_.ts,
-        format : 'JSON'
-    }
-    new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: '/api/v1/tt_export/'+this.configs_[index].data_.uuid,
-        data: data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: (xhr) => {console.log(xhr.responseText.split('\n')); return xhr.responseText.split('\n').map(str => {if (str) return JSON.parse(str)})}
-      })
-      .then(result => {
-          // console.log(this.from_);
-          // console.log(DateTime.fromFormat(this.from_.year + "-" + this.from_.month + "-" + this.from_.day, "yyyy-M-dd"));
-          result.pop();
-          result = result.reverse();
-          result.forEach(event => this.buildTreeReport(event));
-          console.log(this.timeTracker_);
+  getReport(config, index) {
+    this.showFrom_ = this.from_
+    this.showTo_ = this.to_
+    
+    config.save()
+    .then(() => {
+      let data_ = {
+          from : this.from_.ts,
+          to : this.to_.ts,
+          format : 'JSON'
+      }
+      new Promise((resolve, reject) => {
+        m.request({
+          method: 'GET',
+          url: '/api/v1/tt_export/'+this.configs_[index].data_.uuid,
+          data: data_,
+          headers: { 'Authorization': `Bearer ${AuthService.token}` },
+          extract: (xhr) => {console.log(xhr.responseText.split('\n')); return xhr.responseText.split('\n').map(str => {if (str) return JSON.parse(str)})}
         })
-      .catch(err => reject(err))
+        .then(result => {
+            result.pop();
+            result = result.reverse();
+            result.forEach(event => this.buildTreeReport(event));
+            console.log(this.timeTracker_);
+          })
+        .catch(err => reject(err))
+      })
     })
   }
 
   buildTreeReport(event) {
-    // console.log('===start buildTreeReport===')
     let index = this.timeTracker_.staff.findIndex(staff => (staff.uuid && staff.uuid === event.User_UUID))
     let newStaff = {}
     
@@ -293,7 +300,7 @@ export default class TtExport {
                     m('button.btn.btn-outline-primary.mr-2', {onclick: e => { e.preventDefault(); this.onMonthly() } }, 'за месяц'),
                 ])
             ]), //.row time
-              m('button.btn.btn-primary', {onclick: this.getReport.bind(this, index)}, 'Сохранить и посмотреть')
+              m('button.btn.btn-primary', {onclick: this.getReport.bind(this, config, index)}, 'Сохранить и посмотреть')
             ] : ''
           )
         )
@@ -398,7 +405,7 @@ export default class TtExport {
 
       for (let i = 1; i <= 7; i++) {
         d = curDate ? curDate.weekday : i
-        if (curDate && curDate.ts <= this.to_.ts && d === i && firstDate.month == curDate.month) {
+        if (curDate && curDate.ts <= this.showTo_.ts && d === i && firstDate.month == curDate.month) {
             day = {
                 ts : curDate.ts,
                 month : curDate.month,
@@ -432,7 +439,7 @@ export default class TtExport {
 
       let warningStop = 0
 
-      while (mainDate.day <= lastDate.daysInMonth && mainDate.ts <= this.to_.ts && mainDate.month === lastDate.month && warningStop < 100) {
+      while (mainDate.day <= lastDate.daysInMonth && mainDate.ts <= this.showTo_.ts && mainDate.month === lastDate.month && warningStop < 100) {
           if (warningStop > 1) {
               weekday = false
           }
@@ -459,10 +466,10 @@ export default class TtExport {
     let months = [], staff_list = []
     let warningStop = 0
     for (let numStaff = 0; numStaff < this.timeTracker_.staff.length; numStaff++) {
-        mainDate = this.from_.ts
+        mainDate = this.showFrom_.ts
         this.timeReport = this.timeTracker_.staff[numStaff].timeReport
         
-        while (mainDate < this.to_.ts) {
+        while (mainDate < this.showTo_.ts) {
             console.log(mainDate)
             if (mainDate) {
               resultMonth = this.monthBlock(mainDate)
@@ -491,19 +498,19 @@ export default class TtExport {
   view() {
     return m('tt_export', [
       m('#time_tracking_export_status'),
-      m('.row', [
+      m('.row.mb-3', [
           m('.col-auto', [
-              m('a.btn.btn-secondary.carousel-control-prev', {
+              m('a.btn.btn-secondary.btn-carousel.d-flex', {
                       href: '#slider-config',
                       role: 'button',
                       'data-slide': 'prev',
                       // onclick: this.slideConfigPrev()
                   }, [
-                  m('.carousel-control-prev-icon', {'aria-hidden': true})
+                  m('.carousel-control-prev-icon.align-self-center', {'aria-hidden': true})
               ])
           ]),
           m('.col', [
-              m('#slider-config.carousel.slider', {'data-ride': 'false'},[
+              m('#slider-config.carousel.slider', {},[
                 m('.carousel-inner', [
                   this.configs_.map((config, index) => m('.carousel-item', { key: config.uuid }, this.createConfigCard(config, index))),
                   m('.carousel-item.active', this.createConfigCard(this.newConfig_, false))
@@ -511,12 +518,12 @@ export default class TtExport {
               ])
           ]),
           m('.col-auto', [,
-              m('a.btn.btn-secondary.carousel-control-next', {
+              m('a.btn.btn-secondary.btn-carousel.d-flex', {
                   href: '#slider-config',
                   role: 'button',
                   'data-slide': 'next'
               }, [
-                  m('.carousel-control-next-icon', {'aria-hidden': true})
+                  m('.carousel-control-next-icon.align-self-center', {'aria-hidden': true})
               ])
           ])
       ]),
