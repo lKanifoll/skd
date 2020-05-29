@@ -187,7 +187,7 @@ public:
     {
       if (excpAllow)
         throw;
-      Message(ml::error, "Redis configuration error: %s\n", e.what());
+      Message(ml::warning, "Redis configuration error: %s\n", e.what());
       error = true;
 
       std::lock_guard<std::mutex> lk(DeviceListMutex);
