@@ -20,19 +20,27 @@ export default class SkdStaffProps {
     this.timerId_ = null
 
     this.status_ = new Status()
+    this.waitingForServer_ = false
+
+    this.onLeave_ = event => {
+      if (this.waitingForServer_) {
+        event.preventDefault()
+        event.returnValue = 'Процесс установки конфигурации ещё не закончен, вы уверены, что хотите уйти?'
+        return 'Процесс установки конфигурации ещё не закончен, вы уверены, что хотите уйти?'
+      }
+    }
   }
 
   oncreate() {
     m.mount(document.getElementById('staff_properties_status'), this.status_)
+    window.addEventListener('beforeunload', this.onLeave_)
 
     StaffPropertyModel.loadAll()
       .then(props => {
         this.props_ = props
         return DirectoryModel.loadAll()
       })
-      .then(dirs => {
-        this.dirs_ = dirs
-      })
+      .then(dirs => this.dirs_ = dirs)
       .catch(err => {
         if (err.status == 401) { return m.route.set('/login', { redirect: '/skd/staff_properties' }) }
         this.status_.error = `Не удалось загрузить данные: ${err.message}`
@@ -43,6 +51,7 @@ export default class SkdStaffProps {
     if (this.timerId_) {
       clearTimeout(this.timerId_)
     }
+    window.removeEventListener('beforeunload', this.onLeave_)
   }
 
   onAddProp() {
@@ -101,7 +110,7 @@ export default class SkdStaffProps {
       let promises = this.deleteProps_.map(prop => prop.delete())
       await Promise.all(promises)
 
-      for (let prop of this.props_) {
+      for (const prop of this.props_) {
         if (prop.modified_) {
           await prop.save()
         }
@@ -115,11 +124,11 @@ export default class SkdStaffProps {
       Array.prototype.push.apply(this.props_, this.newProps_)
       this.deleteProps_ = []
       this.newProps_ = []
+      m.redraw()
     } catch (err) {
-      if (err.status == 401) { return m.route.set('/login', { redirect: '/skd/staff_properties' }) }
-      this.status_.error = `Не удалось сохранить изменения: ${err.message}`
+      if (err.status == 401) { throw err }
+      throw new Error(`Не удалось сохранить изменения: ${err.message}`)
     }
-    m.redraw()
   }
 
   createPropForm(prop, isNew) {
@@ -219,6 +228,7 @@ export default class SkdStaffProps {
     this.onSaveChanges()
       .then(() => CommandModel.sendCommand(CommandModel.APPLY_STAFF_PROPERTIES))
       .then(() => {
+        this.waitingForServer_ = true
         m.render(document.getElementById('staff_props_progress'), m('.progress.mb-4', [
           m('.progress-bar.bg-success', { role: 'progress', style: `width: ${this.progress_}%` })
         ]))
@@ -238,6 +248,8 @@ export default class SkdStaffProps {
       m.mount(document.getElementById('staff_props_progress'), null)
       this.progress_ = 0
       this.timerId_ = null
+      this.waitingForServer_ = false
+      m.redraw()
       return
     }
 
@@ -248,6 +260,7 @@ export default class SkdStaffProps {
     this.timerId_ = setTimeout(() => {
       this.onProgress()
     }, 200)
+    m.redraw()
   }
 
   view() {
@@ -274,6 +287,8 @@ export default class SkdStaffProps {
           this.onApplyChanges()
         }
       }, 'Применить конфигурацию'),
+
+      this.waitingForServer_ ? m('#confirm_leave', { style: 'display: none' }) : m('')
     ])
   }
 }

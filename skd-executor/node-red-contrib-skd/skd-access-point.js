@@ -189,8 +189,8 @@ module.exports = function(RED) {
         }
 
         if (point) {
-          point.close_timeout = event.type !== 'REMOTE BUTTON PRESSED' ? point.close_timeout : point.remote_close_timeout
           if (typeof point.close_timeout !== 'number' || Number.isNaN(point.close_timeout)) { point.close_timeout = 5 }
+          if (typeof point.remote_close_timeout !== 'number' || Number.isNaN(point.remote_close_timeout)) { point.remote_close_timeout = 5 }
           event.access_point = point
 
           log.debug(`Successfully read access point ${point.uuid} "${point.name}"`)

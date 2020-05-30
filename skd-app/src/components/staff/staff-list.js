@@ -102,7 +102,11 @@ class StaffList {
   async loadDirectories(directories) {
     const dirs = []
     for (let dir of directories) {
-      dirs.push(await DirectoryModel.load(dir))
+      try {
+        dirs.push(await DirectoryModel.load(dir))
+      } catch (err) {
+        if (err.status !== 404) { throw err }
+      }
     }
     return dirs
   }

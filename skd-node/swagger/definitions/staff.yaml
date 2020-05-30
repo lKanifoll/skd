@@ -9,7 +9,6 @@ staff:
     - position
     - uuid
     - access_point
-    - access_profile
     - cards
   properties:
     surname:
@@ -71,6 +70,12 @@ staff:
       required: false
       value_directory: new
       display_name: маркер
+    test:
+      show_in_search: false
+      type: integer
+      required: false
+      value_directory: Числа
+      display_name: тест
     uuid:
       type: string
       required: true
@@ -79,19 +84,8 @@ staff:
     access_point:
       type: string
       required: true
-    access_profile:
-      type: string
-      required: true
     cards:
       type: array
       items:
         type: string
       required: true
-    pin:
-      type: string
-      maxLength: 8
-      description: Eight asterisks in GET response means that pin code is set. If eight asterisks found in PUT, pin code will not be deleted
-    image_hash:
-      type: string
-      required: false
-      description: Hash of employee image if exists
