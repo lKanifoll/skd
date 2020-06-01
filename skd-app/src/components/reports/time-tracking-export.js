@@ -65,7 +65,6 @@ export default class TtExport {
           this.noSelectTerras_ = this.terras_.filter(terra => !this.newConfig_.inner_zones.find(item => item === terra) && !this.newConfig_.outer_zones.find(item => item === terra))
       })  
       .catch(this.onError.bind(this))
-      console.log(this.props_)
 
       jquery('#slider-config').carousel({ride : false})
   }
@@ -119,6 +118,20 @@ export default class TtExport {
         this.onError(err, 'Ошибка при удалении конфигурации')
       })
   }
+  onDaily() {
+      this.from_ = DateTime.local().startOf('day')
+      this.to_ = DateTime.local().endOf('day')
+  }
+
+  onWeekly() {
+    this.from_ = DateTime.local().startOf('day').minus({days: 7})
+    this.to_ = DateTime.local().endOf('day')
+  }
+
+  onMonthly() {
+      this.from_ = DateTime.local().startOf('day').minus({month: 1})
+      this.to_ = DateTime.local().endOf('day')
+  }
   
   getReport(config, index) {
     this.showFrom_ = this.from_
@@ -137,13 +150,12 @@ export default class TtExport {
           url: '/api/v1/tt_export/'+this.configs_[index].data_.uuid,
           data: data_,
           headers: { 'Authorization': `Bearer ${AuthService.token}` },
-          extract: (xhr) => {console.log(xhr.responseText.split('\n')); return xhr.responseText.split('\n').map(str => {if (str) return JSON.parse(str)})}
+          extract: (xhr) => {return xhr.responseText.split('\n').map(str => {if (str) return JSON.parse(str)})}
         })
         .then(result => {
             result.pop();
             result = result.reverse();
             result.forEach(event => this.buildTreeReport(event));
-            console.log(this.timeTracker_);
           })
         .catch(err => reject(err))
       })
@@ -199,10 +211,8 @@ export default class TtExport {
             time_report.exit = DateTime.fromFormat(event.Date_Time, "dd.MM.yyyy HH:mm:ss").ts
         }
         newStaff.timeReport.push(time_report)
-        console.log(newStaff)
         this.timeTracker_.staff.push(newStaff)
     }
-    // console.log('===end buildTreeReport===')
   }
 
   createConfigCard(config, index) {
@@ -470,7 +480,6 @@ export default class TtExport {
         this.timeReport = this.timeTracker_.staff[numStaff].timeReport
         
         while (mainDate < this.showTo_.ts) {
-            console.log(mainDate)
             if (mainDate) {
               resultMonth = this.monthBlock(mainDate)
               months.push(m('.month',[
@@ -479,7 +488,6 @@ export default class TtExport {
               ]))
               mainDate = resultMonth.lastDay
             }
-            console.log(mainDate)
           warningStop += 1
         }
         staff_list.push(m('.tt-report-table', [
@@ -489,7 +497,6 @@ export default class TtExport {
         months = []
         resultMonth = {}
     }
-    // console.log('===end build month===')
     
     
     return staff_list

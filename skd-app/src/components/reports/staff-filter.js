@@ -40,17 +40,6 @@ export default class StaffFilter {
 
     if (this.dirs_ !== vnode.attrs.dirs || (!this.props_.length && this.props_ !== vnode.attrs.props) ||
         (!vnode.attrs.filter && this.filter_ !== vnode.attrs.filter)) {
-        if (this.dirs_ !== vnode.attrs.dirs) {
-          console.log('!== vnode.attrs.dirs')
-        }
-        if (!this.props_.length && this.props_ !== vnode.attrs.props) {
-          console.log('!== vnode.attrs.props')
-        }
-        if (this.filter_ !== vnode.attrs.filter) {
-          console.log(this.filter_)
-          console.log(vnode.attrs.filter)
-          console.log('!== vnode.attrs.filter')
-        }
       this.oninit(vnode)
       m.redraw()
     }
