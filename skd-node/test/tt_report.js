@@ -18,6 +18,7 @@ db.on('error', err => { log.error(`Redis error: ${err}`) })
 
 const testConfig = {
   uuid: genUuid(),
+  name: 'Test config',
   period: 'day',
   outer_zones: ['Улица', ''],
   inner_zones: ['Холл', 'Лестница'],
@@ -30,6 +31,7 @@ const testConfig = {
 const updateConfig = {
   uuid: testConfig.uuid,
   period: 'day',
+  name: 'Test config name',
   outer_zones: ['Улица', ''],
   inner_zones: ['Холл', 'Лестница', 'Коридор:1:Главный офис'],
   staff_filter: [{ prop_name: 'Подразделение', prop_values: ['Департамент разработки']}],

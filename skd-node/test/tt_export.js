@@ -18,6 +18,7 @@ db.on('error', err => { log.error(`Redis error: ${err}`) })
 
 const testConfig = {
   uuid: genUuid(),
+  name: 'Test config',
   period: 'day',
   format: 'CSV',
   delimeter: ';',
@@ -28,6 +29,7 @@ const testConfig = {
 
 const updateConfig = {
   uuid: testConfig.uuid,
+  name: 'Test config name',
   period: 'day',
   format: 'JSON',
   delimeter: ';',
