@@ -2,7 +2,6 @@ const router = require('express').Router()
 const intel = require('intel')
 const path = require('path')
 const validator = require('validator')
-const TtExportConfigModel = require(path.join(__dirname, '../../nosql/tt-export-config'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const { DateTime, FixedOffsetZone } = require('luxon')
 const AccessEventModel = require(path.join(__dirname, '../../nosql/access-event'))
@@ -12,10 +11,10 @@ const TimeTracker = require(path.join(__dirname, '../../util/time-tracker'))
 /**
  * Get all eport configurations
  */
-router.get('/configs/', (_req, res) => {
+router.get('/configs/', (req, res) => {
   const log = intel.getLogger('REST.API.TT_EXPORT_CONFIG.GET')
 
-  TtExportConfigModel.readAll()
+  req.ConfigModel.readAll()
     .then(configs => {
       res.status(200).json(configs.map(config => config.json()))
     })
@@ -39,7 +38,7 @@ router.get('/configs/:uuid', (req, res) => {
     return
   }
 
-  TtExportConfigModel.findById(uuid)
+  req.ConfigModel.findById(uuid)
     .then(config => {
       if (config) { res.status(200).json(config.json()) }
       else { res.status(404).json({ success: false, messsage: `Apb export configuration ${req.params.uuid} does not exist` }) }
@@ -64,7 +63,7 @@ router.post('/configs', (req, res) => {
   }
 
   req.body.uuid = req.body.uuid.toLowerCase()
-  const config = new TtExportConfigModel(req.body)
+  const config = new req.ConfigModel(req.body)
   config.create()
     .then(() => res.status(201).json({ success: true, message: 'OK' }))
     .catch(err => {
@@ -85,7 +84,7 @@ router.put('/configs/:uuid', (req, res) => {
   }
   req.body.uuid = uuid
 
-  TtExportConfigModel.findById(uuid)
+  req.ConfigModel.findById(uuid)
     .then(config => {
       if (!config) { throw new RequestError(404, `Zones control export configuration ${uuid} does not exist`) }
       return config.update(req.body)
@@ -108,7 +107,7 @@ router.delete('/configs/:uuid', (req, res) => {
     return
   }
 
-  TtExportConfigModel.deleteById(uuid)
+  req.ConfigModel.deleteById(uuid)
     .then(() => res.status(200).json({ success: true, message: 'OK' }))
     .catch(err => {
       log.error(`Error deleting APB export configuration ${uuid}: ${err.message}`)
@@ -131,14 +130,14 @@ router.get('/:uuid', async (req, res) => {
   let writing = false
 
   try {
-    const config = await TtExportConfigModel.findById(uuid)
+    const config = await req.ConfigModel.findById(uuid)
     if (!config) {
       const message = `Time tracking export config ${req.params.uuid} does not exist`
       log.error(message)
       res.status(404).json({ success: false, message })
       return
     }
-    config.format = req.query.format || (config.format || 'CSV')
+    config.format = req.query.format || (config.format || req.ConfigModel.DEFAULT_FORMAT)
     const isCsv = config.format === 'CSV'
     if (isCsv) { config.delimeter = config.delimeter || ';' }
 
@@ -229,14 +228,14 @@ router.get('/:uuid', async (req, res) => {
 
         ++id
         if (isCsv) {
-          let out = [id.toString(), DateTime.fromMillis(eventData.timestamp).toFormat('dd.MM.yyyy HH:mm:ss'), eventData.pin]
+          let out = [id.toString(), DateTime.fromMillis(eventData.timestamp).setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET)).toFormat('dd.MM.yyyy HH:mm:ss'), eventData.pin]
           out.push(...fields.map(field => eventData[field.id]))
           out.push(eventData.access_type)
           res.write(out.join(config.delimeter) + '\n')
         } else {
           let out = {
             'No': id.toString(),
-            'Date_Time': DateTime.fromMillis(eventData.timestamp).toFormat('dd.MM.yyyy HH:mm:ss'),
+            'Date_Time': DateTime.fromMillis(eventData.timestamp).setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET)).toFormat('dd.MM.yyyy HH:mm:ss'),
             'Pin_code': eventData.pin,
             'Zone_control': eventData.access_type
           }

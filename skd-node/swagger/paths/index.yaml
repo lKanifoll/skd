@@ -178,6 +178,12 @@
   $ref: './tt_export-configs.yaml'
 /tt_export/{uuid}:
   $ref: './tt_export-uuid.yaml'
+/tt_report/configs/{uuid}:
+  $ref: './tt_report-configs-uuid.yaml'
+/tt_report/configs:
+  $ref: './tt_report-configs.yaml'
+/tt_report/{uuid}:
+  $ref: './tt_report-uuid.yaml'
 /onvif:
   $ref: './onvif.yaml'
 /licence:
