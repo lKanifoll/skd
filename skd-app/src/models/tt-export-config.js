@@ -58,7 +58,7 @@ class TtExportConfigModel {
   set period(value) { this.data_.period = value }
   /** @type {string} */
   set format(value) { this.data_.format = value }
-  /** @type {string[]} */
+  /** @type {string} */
   set delimeter(value) { this.data_.delimeter = value }
   set staff_filter(value) { this.data_.staff_filter = value }
 
