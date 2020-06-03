@@ -76,7 +76,7 @@ public:
 
     if (0 != CheckIfValidReplyCode(static_cast<CmdType>(CMND), static_cast<RepType>(REPLY)))
     {
-      if (Message(ml::warning, "Invalid reply code [%02X -> %02X]:\n", CMND, REPLY))
+      if (Message(ml::info, "Invalid reply code [%02X -> %02X]:\n", CMND, REPLY))
         packet.print();
 
       Packet empty;
