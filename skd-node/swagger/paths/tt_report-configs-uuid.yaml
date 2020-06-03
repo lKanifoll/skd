@@ -1,0 +1,91 @@
+get:
+  tags:
+    - "export"
+  description: Get time tracking reports configuration by UUID
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      minLength: 36
+      maxLength: 36
+      required: true
+  responses:
+    200:
+      description: Successfully received configuration
+      schema:
+        $ref: '../definitions/tt-report-config.yaml'
+    400:
+      description: Wrong UUID
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified configuration does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
+
+put:
+  tags:
+    - "export"
+  description: Update existing configuration
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      minLength: 36
+      maxLength: 36
+      required: true
+    - in: body
+      name: config
+      schema:
+        $ref: '../definitions/tt-report-config.yaml'
+      required: true
+  responses:
+    200:
+      description: Successfully updated configuration
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Bad parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified configuration does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
+
+delete:
+  tags:
+    - "export"
+  description: Delete specified configuration
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      minLength: 36
+      maxLength: 36
+      required: true
+responses:
+  200:
+    description: Successfully deleted specified configuration
+    schema:
+      $ref: '../definitions/status.yaml'
+  400:
+    description: Bad parameters
+    schema:
+      $ref: '../definitions/status.yaml'
+  404:
+    description: Specified configuration does not exist
+    schema:
+      $ref: '../definitions/status.yaml'
+  500:
+    description: Server error
+    schema:
+      $ref: '../definitions/status.yaml'

@@ -71,10 +71,10 @@ staff:
       value_directory: new
       display_name: маркер
     test:
-      show_in_search: false
-      type: integer
+      show_in_search: true
+      type: string
       required: false
-      value_directory: Числа
+      value_directory: what?
       display_name: тест
     uuid:
       type: string

@@ -30,7 +30,7 @@ class DirectoryModel {
         .then(dirs => {
           resolve(dirs.map(dir => {
             const model = new DirectoryModel(dir)
-            model.origin_ = `/api/v1/directories/${model.name}`
+            model.origin_ = `/api/v1/directories/${encodeURIComponent(model.name)}`
             return model
           }))
         })
@@ -49,13 +49,13 @@ class DirectoryModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: `/api/v1/directories/${name}`,
+        url: `/api/v1/directories/${encodeURIComponent(name)}`,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
       .then(dir => {
         const model = new DirectoryModel(dir)
-        model.origin_ = `/api/v1/directories/${model.name}`
+        model.origin_ = `/api/v1/directories/${encodeURIComponent(model.name)}`
         resolve(model)
       })
       .catch(err => reject(err))
@@ -109,7 +109,7 @@ class DirectoryModel {
         extract: Util.extractor
       })
       .then(() => {
-        this.origin_ = `/api/v1/directories/${this.name}`
+        this.origin_ = `/api/v1/directories/${encodeURIComponent(this.name)}`
         resolve()
       })
       .catch(err => reject(err))
@@ -120,13 +120,13 @@ class DirectoryModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'PUT',
-        url: this.origin_ ? this.origin_ : `/api/v1/directories/${this.name}`,
+        url: this.origin_ ? this.origin_ : `/api/v1/directories/${encodeURIComponent(this.name)}`,
         data: this.data_,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(() => {
-          this.origin_ = `/api/v1/directories/${this.name}`
+          this.origin_ = `/api/v1/directories/${encodeURIComponent(this.name)}`
           resolve()
         })
         .catch(err => reject(err))
@@ -137,7 +137,7 @@ class DirectoryModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'DELETE',
-        url: `/api/v1/directories/${this.name}`,
+        url: `/api/v1/directories/${encodeURIComponent(this.name)}`,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
@@ -145,7 +145,6 @@ class DirectoryModel {
         .catch(err => reject(err))
     })
   }
-
 }
 
 export default DirectoryModel

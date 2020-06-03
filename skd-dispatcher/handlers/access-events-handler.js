@@ -85,8 +85,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
         // Check now is in permitted interval
         for (let int of ints) {
           const zone = FixedOffsetZone.instance(process.env.TZ_OFFSET)
-          const from = DateTime.fromFormat(int.from, 'h:ss').setZone(zone)
-          const to = DateTime.fromFormat(int.to, 'h:ss').setZone(zone)
+          const from = DateTime.fromFormat(int.from, 'h:ss', { zone })
+          const to = DateTime.fromFormat(int.to, 'h:ss', { zone })
           if (!to.isValid || !from.isValid) { continue }
 
           if (from <= now && now <= to) {

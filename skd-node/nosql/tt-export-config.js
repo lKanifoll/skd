@@ -32,12 +32,17 @@ class TtExportConfigModel {
    * @property {object[]} [staff_filter]  - staff filter
    */
 
+  /** @type {string} */
+  static get CONFIG_TYPE() { return 'export' }
+  /** @type {string} */
+  static get DEFAULT_FORMAT() { return 'CSV' }
+
   /**
    * Read all tt export configurations
    * @return {Promise<TtExportConfigModel[]>} - promise with tt export configurations array
    */
   static readAll() {
-    return Util.listModels(db, 'apb_export_configs_all', 'apb_export_config:', TtExportConfigModel, 'tt export config')
+    return Util.listModels(db, `apb_${this.CONFIG_TYPE}_configs_all`, `apb_${this.CONFIG_TYPE}_config:`, this, `tt ${this.CONFIG_TYPE} config`)
   }
 
   /**
@@ -46,7 +51,7 @@ class TtExportConfigModel {
    * @return {Promise<TtExportConfigModel|null>}      promise with configuration or null
    */
   static findById(uuid) {
-    return Util.readModel(db, 'apb_export_config:' + uuid, TtExportConfigModel, 'tt export config')
+    return Util.readModel(db, `apb_${this.CONFIG_TYPE}_config:` + uuid, this, `tt ${this.CONFIG_TYPE} config`)
   }
 
   /**
@@ -58,11 +63,11 @@ class TtExportConfigModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('tt_export/delete-config.lua')
       if (sha) {
-        db.evalsha(sha, 1, uuid, (err, res) => {
+        db.evalsha(sha, 2, uuid, this.CONFIG_TYPE, (err, res) => {
           if (err) { reject(new Error(`Error deleting zone control export "${uuid}": ${err}`)); return }
 
           if (res === 'ok') {
-            replicator.replicate('tt_export/delete-config.lua', [uuid], [])
+            replicator.replicate('tt_export/delete-config.lua', [uuid, this.CONFIG_TYPE], [])
               .catch(err => log.error(`Error replicating 'tt_export/delete-config.lua': ${err.message}`))
             resolve()
           } else {
@@ -118,10 +123,10 @@ class TtExportConfigModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('tt_export/create-config.lua')
       if (sha) {
-        db.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), (err, res) => {
-          if (err) { reject(new Error(`Error creating tt export config ${this.uuid}: ${err}`)); return }
+        db.evalsha(sha, 2, this.uuid, this.constructor.CONFIG_TYPE, JSON.stringify(this.data_), (err, res) => {
+          if (err) { reject(new Error(`Error creating tt config ${this.uuid}: ${err}`)); return }
           if (res === 'ok') {
-            replicator.replicate('tt_export/create-config.lua', [this.uuid], [JSON.stringify(this.data_)])
+            replicator.replicate('tt_export/create-config.lua', [this.uuid, this.constructor.CONFIG_TYPE], [JSON.stringify(this.data_)])
               .catch(err => log.error(`Data replication error: ${err.message}`))
             resolve()
           } else {
@@ -140,16 +145,16 @@ class TtExportConfigModel {
    * @return {Promise}      empty promise
    */
   update(data) {
-    const update = new TtExportConfigModel(data)
+    const update = new this.constructor(data)
     update.data_.rev_id = parseInt(this.data_.rev_id, 10) + 1
     this.data_ = update.data_
 
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('tt_export/update-config.lua')
       if (sha) {
-        db.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), err => {
+        db.evalsha(sha, 2, this.uuid, this.constructor.CONFIG_TYPE, JSON.stringify(this.data_), err => {
           if (err) { reject(new Error(`Error recording card ${this.uuid}: ${err}`)); return }
-          replicator.replicate('tt_export/update-config.lua', [this.uuid], [JSON.stringify(this.data_)])
+          replicator.replicate('tt_export/update-config.lua', [this.uuid, this.constructor.CONFIG_TYPE], [JSON.stringify(this.data_)])
             .catch(err => log.error(`Data replication error: ${err.message}`))
           resolve()
         })
