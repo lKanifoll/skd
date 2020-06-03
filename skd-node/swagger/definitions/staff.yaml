@@ -64,6 +64,18 @@ staff:
       required: true
       display_name: Должность
       value_directory: Должности
+    novoe_pole:
+      show_in_search: true
+      type: integer
+      required: false
+      value_directory: new
+      display_name: маркер
+    test:
+      show_in_search: true
+      type: string
+      required: false
+      value_directory: what?
+      display_name: тест
     uuid:
       type: string
       required: true
