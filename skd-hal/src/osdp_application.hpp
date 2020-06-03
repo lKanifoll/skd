@@ -121,14 +121,14 @@ public:
       {
         if (!IsValidAnswer(packet))
         {
-          Message(ml::warning, "Last command execution failed\n");
+          Message(ml::info, "Last command execution failed\n");
           const Packet& LastSendPacket = Actions.List.front();
           if (Actions.IncompleteCounter > LastSendPacket.CtrlPrms().Out.RetryCounter)
           {
             int address = LastSendPacket.Header().ADDR;
             if (LastSendPacket.CtrlPrms().Out.RetryCounter)
             {
-              Message(ml::warning, "Too many retries. Delete the command for device %d\n", address);
+              Message(ml::info, "Too many retries. Delete the command for device %d\n", address);
             }
             Actions.IncompleteCounter = 0;
             Actions.List.pop_front();
