@@ -1,5 +1,6 @@
 'use strict'
 import m from 'mithril'
+import genUuid from 'uuid/v1'
 import CardModel from '../../models/card'
 import AccessEventModel from '../../models/access-event'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
@@ -8,6 +9,9 @@ import sse from '../../services/sse-listener'
 import Auth from '../../services/auth'
 import { DateTime } from 'luxon'
 import ExpireTimePicker from '../date-time/expire-time-picker'
+import ChecklistControl from '../common/checklist-control'
+import asyncCatch from '../../helpers/async-catch.js'
+import Field from '../../models/field'
 
 class CardAdd {
   constructor() {
@@ -21,6 +25,18 @@ class CardAdd {
     this.defaultDisposable_ = false
     this.defaultExpire_ = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
     this.defaultComment_ = `Добавлена ${Auth.login} ${DateTime.local().toFormat('dd.MM.yyyy')}`
+    this.defaultExtPrivileges_ = []
+
+    this.extPrivileges = null
+    this.extPrivField = null
+    this.extPrivData = {
+      ext_privileges: this.defaultExtPrivileges_
+    }
+    this.extPrivOptions = null
+    this.extPrivDataDef = {
+      ext_privileges: this.defaultExtPrivileges_
+    }
+    this.extPrivOptionsDef = null
 
     this.onAccess_ = data => {
       if (!this.listening_) { return }
@@ -36,11 +52,35 @@ class CardAdd {
     this.manualCard_.disposable = this.defaultDisposable_
     this.manualCard_.expire = this.defaultExpire_
     this.manualCard_.comment = this.defaultComment_
+    this.manualCard_.ext_privileges = this.defaultExtPrivileges_
+  }
+
+  async oninit() {
+    ({result: this.extPrivileges} = await asyncCatch(CardModel.getExtPrivileges, this.status_));
+
+    this.extPrivField = new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
+      values: this.extPrivileges.map(ep => {
+        ep.uid = genUuid();
+        return ep;
+      })
+    })
+
+    this.extPrivOptions = {
+      field: this.extPrivField,
+      fieldObject: this.extPrivData,
+      isSelectable: false
+    }
+
+    this.extPrivOptionsDef = {
+      field: this.extPrivField,
+      fieldObject: this.extPrivDataDef,
+      isSelectable: false
+    }
   }
 
   oncreate() {
     m.mount(document.getElementById('card_add_status_container'), this.status_)
-    sse.subscribe('access', this.onAccess_)
+    sse.subscribe('access', this.onAccess_);
 
     AccessPointsFactory.loadAll()
       .then(points => {
@@ -65,6 +105,7 @@ class CardAdd {
       disposable: this.defaultDisposable_,
       expire: this.defaultExpire_,
       comment: this.defaultComment_,
+      ext_privileges: this.defaultExtPrivileges_
     }))
     m.redraw()
   }
@@ -101,6 +142,7 @@ class CardAdd {
     this.manualCard_.disposable = this.defaultDisposable_
     this.manualCard_.expire = this.defaultExpire_
     this.manualCard_.comment = this.defaultComment_
+    this.manualCard_.ext_privileges = this.defaultExtPrivileges_
   }
 
   createCardForm(card) {
@@ -169,7 +211,7 @@ class CardAdd {
         ]),
 
         // Comment
-        m('.input-group.mb-3', [
+        m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Описание')),
           m('input.form-control#card_comment_' + id, {
             type: 'text',
@@ -179,6 +221,9 @@ class CardAdd {
             })
           })
         ]),
+
+        // Ext privileges
+        m(ChecklistControl, this.extPrivOptions),
 
         manual ?
           m('button.btn.btn-block.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus')) :
@@ -279,6 +324,9 @@ class CardAdd {
             })
           })
         ]),
+
+        // Ext privileges
+        m(ChecklistControl, this.extPrivOptionsDef),
 
         m('.card-title', m('h6', 'Получать с точки прохода')),
 

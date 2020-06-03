@@ -2,19 +2,21 @@
 import m from 'mithril';
 import genUuid from 'uuid/v1';
 import StaffModel from '../../models/staff';
-import Status from '../status';
 import Form from '../common/form';
-import ProgressBarControl from '../common/progress-bar-control';
+import StatusForm from '../common/status-form';
 import Field from '../../models/field';
 import CardModel from '../../models/card'
+import asyncCatch from '../../helpers/async-catch.js';
 
-export default class CardEdit {
+export default class CardEdit extends StatusForm {
   constructor() {
+    super();
     this.card = null;
-    this.status = new Status();
+    this.state = null;
+    this.extPrivileges = null;
 
     this.formOptions = {
-      title: 'Редактирование',
+      title: '',
       fields: [
         new Field('privilege', 'Уровень привилегий', 'text', { pattern: /^\d+$/, errorText: 'Введите целое число' }),
         new Field('type', 'Тип карты', 'select', { values: ['Многоразовая', 'Разовая'] }),
@@ -32,18 +34,18 @@ export default class CardEdit {
       loading: true,
       error: null,
       isFieldsSelectable: false,
-      buttonText: 'Сохранить',
+      submitButtonText: null,
+
+      saveOptions: {
+        enabled: true,
+        onsave: null
+      },
+
       deleteOptions: {
         enabled: true,
         question: '',
         ondelete: null
       }
-    };
-
-    this.progressOptions = {
-      progress: 0,
-      info: null,
-      title: 'Сохранение'
     };
   }
 
@@ -90,76 +92,14 @@ export default class CardEdit {
     return cardData;
   }
 
-  startFormLoading() {
-    this.formOptions.loading = true;
-    m.redraw();
-  }
-
-  stopFormLoading() {
-    this.formOptions.loading = false;
-    m.redraw();
-  }
-
-  setError(err) {
-    this.status.error = `Ошибка: ${err.message}`;
-  }
-
-  setProgress(n) {
-    this.progressOptions.progress = n;
-    m.redraw();
-  }
-
-  async loadEmployee(uid) {
-    let res = null;
-    try {
-      res = await StaffModel.load(uid);
-    } catch (err) {
-      this.setError(err);
-    }
-    return res;
-  }
-
-  async loadExtPrivileges() {
-    let res = null;
-    try {
-      res = await CardModel.getExtPrivileges();
-    } catch (err) {
-      this.setError(err);
-    }
-    return res;
-  }
-
-  async loadCard(code) {
-    let res = null;
-    try {
-      res = await CardModel.load(code);
-    } catch (err) {
-      this.setError(err);
-    }
-    return res;
-  }
-
-  async deleteCard(card) {
-    let res = { 
-      error: null
-    };
-    try {
-      await card.delete();
-    } catch (err) {
-      res.error = err;
-    }
-    return res;
-  }
-
-  async saveCard(code, formData) {
+  async saveCard(code, formData, status) {
     let res = { 
       card: null, 
       error: null
     };
     try {
-      const card = await this.loadCard(code);
-      res.card = card;
-      const cardData = this.getCardDataByFormData(card, formData);
+      ({result: res.card} = await asyncCatch(CardModel.load, status, code));
+      const cardData = this.getCardDataByFormData(res.card, formData);
       await CardModel.update(code, cardData);
     } catch (err) {
       res.error = err;
@@ -167,40 +107,36 @@ export default class CardEdit {
     return res;
   }
 
+  async onSave() {
+    this.status.clear();
+    this.state = 'saving';
+    let {error: err} = await this.saveCard(this.card.code_, this.formOptions.formData, this.status);
+    this.state = (err != null) ? 'saving_error' : 'successfull_saving';
+    m.redraw();
+  }
+
   async onDelete() {
-    this.progressOptions.title = 'Удаление';
-    this.setProgress(0);
-
-    this.progressOptions.info = {
-      uid: genUuid(),
-      text: `Удаление карты с кодом ${this.card.code_}...`,
-      isError: false
-    };
-    this.setProgress(50);
-
-    let delResult = await this.deleteCard(this.card);
-
-    this.progressOptions.info = {
-      uid: genUuid(),
-      text: (delResult.error) ? `Ошибка удаления: ${delResult.error}` : `Карта с кодом ${this.card.code_} удалена.`,
-      isError: delResult.error != null
-    };
-    this.setProgress(100);
+    this.status.clear();
+    this.state = 'deletion';
+    let {error: err} = await asyncCatch(() => this.card.delete(), this.status);
+    this.state = (err != null) ? 'deletion_error' : 'successfull_deletion';
+    m.redraw();
   }
 
   async oncreate() {
     m.mount(document.getElementById('card_edit_status'), this.status);
+
     const code = m.route.param('code')
-    this.formOptions.title += ` карты #${code}`;
+    this.formOptions.title = `#${code}`;
 
-    this.extPrivileges = await this.loadExtPrivileges();
+    ({result: this.extPrivileges} = await asyncCatch(CardModel.getExtPrivileges, this.status));
 
-    this.card = await this.loadCard(code);
+    ({result: this.card} = await asyncCatch(CardModel.load, this.status, code));
 
     let employee = null;
     
     if (this.card.user_uuid)
-      employee = await this.loadEmployee(this.card.user_uuid);
+      ({result: employee} = await asyncCatch(StaffModel.load, this.status, this.card.user_uuid));
 
     this.formOptions.fields.push(new Field('user_uid', 'Пользователь', 'url', { 
       url: (employee)?`/employee/${employee.uuid}`:'', 
@@ -214,6 +150,8 @@ export default class CardEdit {
       })
     }));
 
+    this.formOptions.saveOptions.onsave = () => this.onSave();
+
     this.formOptions.deleteOptions.question = `Вы действительно хотите удалить карту #${this.card.code_}?`;
     this.formOptions.deleteOptions.ondelete = () => this.onDelete();
 
@@ -221,52 +159,12 @@ export default class CardEdit {
     this.stopFormLoading();
   }
 
-  async onSubmit() {
-    this.setProgress(0);
-
-    this.progressOptions.info = {
-      uid: genUuid(),
-      text: `Сохранение карты с кодом ${this.card.code_}...`,
-      isError: false
-    };
-    this.setProgress(50);
-
-    let saveResult = await this.saveCard(this.card.code_, this.formOptions.formData);
-
-    this.progressOptions.info = {
-      uid: genUuid(),
-      text: (saveResult.error) ? `Ошибка сохранения: ${saveResult.error}` : `Карта с кодом ${this.card.code_} сохранена.`,
-      isError: saveResult.error != null
-    };
-    this.setProgress(100);
-  }
-
-  getProgressBar() {
-    let progress = this.progressOptions.progress;
-
-    return (progress > 0) ?
-      m('.row.mt-2',
-        m('.col-12.col-lg-6', [
-          m('.card.shadow', [
-            m('.card-header', m('h5', this.progressOptions.title)),
-            m('.card-body', [
-              m(ProgressBarControl, {
-                progressOptions: this.progressOptions
-              })
-            ])
-          ])
-        ])
-      ): null;
-  }
-
   view() {
-    let progress = this.progressOptions.progress;
-    let title = this.progressOptions.title;
     let afterOptions = { };
 
-    if (title === 'Удаление') afterOptions = {
-      style: 'opacity:'+((progress>=100)?'0':'1'), 
-      class: (progress>=100)?'op-1-3':''
+    if (this.state === 'successfull_deletion') afterOptions = {
+      style: 'opacity:0', 
+      class: 'op-1-3'
     };
 
     return m('#card_edit', [
@@ -275,11 +173,10 @@ export default class CardEdit {
         m('.col-12.col-lg-6', [
           m(Form, {
             formOptions: this.formOptions,
-            onsubmit: () => this.onSubmit()
+            onsubmit: ()=>{}
           })
         ])
-      ]),
-      this.getProgressBar()
+      ])
     ]);
   }
 }

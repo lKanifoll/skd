@@ -25,8 +25,12 @@ export default class ChecklistControl {
 
   view(vnode) {
     this.isSelectable = vnode.attrs.isSelectable;
+    this.field = vnode.attrs.field;
+    this.obj = vnode.attrs.fieldObject;
+    let enabled = this.field && this.field.title;
 
-    return m('.checklist.mb-2', [
+    return (enabled)?
+    m('.checklist.mb-2', [
       m('.card', [
         m('.card-header', [
           (this.isSelectable)?
@@ -56,7 +60,7 @@ export default class ChecklistControl {
           ]))
         ])
       ])
-    ]);
+    ]):null;
   }
 }
 
