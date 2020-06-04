@@ -1,6 +1,5 @@
 'use strict'
 import m from 'mithril'
-import genUuid from 'uuid/v1'
 import CardModel from '../../models/card'
 import AccessEventModel from '../../models/access-event'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
@@ -25,16 +24,11 @@ class CardAdd {
     this.defaultDisposable_ = false
     this.defaultExpire_ = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
     this.defaultComment_ = `Добавлена ${Auth.login} ${DateTime.local().toFormat('dd.MM.yyyy')}`
-    this.defaultExtPrivileges_ = []
 
     this.extPrivileges = null
-    this.extPrivField = null
-    this.extPrivData = {
-      ext_privileges: this.defaultExtPrivileges_
-    }
-    this.extPrivOptions = null
+    this.extPrivFieldDef = null
     this.extPrivDataDef = {
-      ext_privileges: this.defaultExtPrivileges_
+      ext_privileges: []
     }
     this.extPrivOptionsDef = null
 
@@ -52,29 +46,23 @@ class CardAdd {
     this.manualCard_.disposable = this.defaultDisposable_
     this.manualCard_.expire = this.defaultExpire_
     this.manualCard_.comment = this.defaultComment_
-    this.manualCard_.ext_privileges = this.defaultExtPrivileges_
+    this.manualCard_.ext_privileges = [...this.extPrivDataDef.ext_privileges]
   }
 
   async oninit() {
     ({result: this.extPrivileges} = await asyncCatch(CardModel.getExtPrivileges, this.status_));
 
-    this.extPrivField = new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
-      values: this.extPrivileges.map(ep => {
-        ep.uid = genUuid();
-        return ep;
-      })
+    this.extPrivFieldDef = new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
+      values: this.extPrivileges
     })
 
-    this.extPrivOptions = {
-      field: this.extPrivField,
-      fieldObject: this.extPrivData,
-      isSelectable: false
-    }
-
     this.extPrivOptionsDef = {
-      field: this.extPrivField,
+      field: this.extPrivFieldDef,
       fieldObject: this.extPrivDataDef,
-      isSelectable: false
+      isSelectable: false,
+      onchange: () => {
+        this.manualCard_.ext_privileges = [...this.extPrivDataDef.ext_privileges]
+      }
     }
   }
 
@@ -105,7 +93,7 @@ class CardAdd {
       disposable: this.defaultDisposable_,
       expire: this.defaultExpire_,
       comment: this.defaultComment_,
-      ext_privileges: this.defaultExtPrivileges_
+      ext_privileges: [...this.extPrivDataDef.ext_privileges]
     }))
     m.redraw()
   }
@@ -137,18 +125,32 @@ class CardAdd {
     if (this.newCards_.find(card => card.code === this.manualCard_.code) !== undefined) { return }
 
     this.newCards_.push(this.manualCard_)
+
     this.manualCard_ = new CardModel()
     this.manualCard_.privilege = this.defaultPrivilege_
     this.manualCard_.disposable = this.defaultDisposable_
     this.manualCard_.expire = this.defaultExpire_
     this.manualCard_.comment = this.defaultComment_
-    this.manualCard_.ext_privileges = this.defaultExtPrivileges_
+    this.manualCard_.ext_privileges = [...this.extPrivDataDef.ext_privileges]
   }
 
   createCardForm(card) {
     const manual = card === this.manualCard_
     const id = manual ? 'manual_card' : card.code
     const tag = manual ? 'form' : ''
+
+    let extPrivField = new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
+      values: (this.extPrivileges) ? this.extPrivileges : []
+    })
+
+    let extPrivOptions = {
+      field: extPrivField,
+      fieldObject: {
+        ext_privileges: card.ext_privileges
+      },
+      isSelectable: false,
+      disabled: !manual
+    }
 
     return m(tag + '.card.shadow#add_card_form_' + id, {
       onsubmit: event => { event.preventDefault(); this.onAddManualCard() }
@@ -223,7 +225,7 @@ class CardAdd {
         ]),
 
         // Ext privileges
-        m(ChecklistControl, this.extPrivOptions),
+        m(ChecklistControl, extPrivOptions),
 
         manual ?
           m('button.btn.btn-block.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus')) :

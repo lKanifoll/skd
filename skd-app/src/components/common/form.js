@@ -11,7 +11,7 @@ export default class Form {
   updateVars(vnode) {
     let options = vnode.attrs.formOptions;
     this.title = (options && options.title)?options.title:'';
-    this.buttonText = (options && options.buttonText)?options.buttonText:'Ok';
+    this.submitButtonText = (options && options.submitButtonText)?options.submitButtonText:'Ok';
     this.fields = (options && options.fields)?options.fields:[];
     this.formData = (options && options.formData)?options.formData:{};
     this.loading = options && options.loading;

@@ -1,6 +1,5 @@
 'use strict'
 import m from 'mithril';
-import genUuid from 'uuid/v1';
 import Form from '../common/form';
 import ProgressBarControl from '../common/progress-bar-control';
 import StatusForm from '../common/status-form';
@@ -134,10 +133,7 @@ export default class CardsMassEditor extends StatusForm {
     ({result: this.extPrivileges} = await asyncCatch(CardModel.getExtPrivileges, this.status));
 
     this.formOptions.fields.push(new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
-      values: this.extPrivileges.map(ep => {
-        ep.uid = genUuid();
-        return ep;
-      })
+      values: this.extPrivileges
     }));
 
     if (this.cardCodes) {

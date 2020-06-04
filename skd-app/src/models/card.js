@@ -215,6 +215,8 @@ class CardModel {
   get checked() { return this.checked_ && !this.deleted_ }
   /** @type {string} */
   get expire_string() { return DateTime.fromMillis(this.expire).toFormat('до dd.MM.yyyy') }
+  /** @type {Array} */
+  get ext_privileges() { return this.extPrivilages_ }
 
 
   /** @type {string} */
@@ -244,6 +246,9 @@ class CardModel {
   /** @type {boolean} */
   set checked(value) { this.checked_ = value }
 
+  /** @type {Array} */
+  set ext_privileges(value) { this.extPrivilages_ = value }
+
   /**
    * Is card data valid
    * @return {Boolean} is card data valid
@@ -263,7 +268,8 @@ class CardModel {
       disposable: this.disposable_,
       expire: this.expire_,
       comment: this.comment_,
-      user_uuid: this.userUuid_
+      user_uuid: this.userUuid_,
+      ext_privileges: this.extPrivilages_
     }
   }
 

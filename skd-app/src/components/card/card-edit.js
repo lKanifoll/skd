@@ -1,6 +1,5 @@
 'use strict'
 import m from 'mithril';
-import genUuid from 'uuid/v1';
 import StaffModel from '../../models/staff';
 import Form from '../common/form';
 import StatusForm from '../common/status-form';
@@ -144,10 +143,7 @@ export default class CardEdit extends StatusForm {
     }));
 
     this.formOptions.fields.push(new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
-      values: this.extPrivileges.map(ep => {
-        ep.uid = genUuid();
-        return ep;
-      })
+      values: this.extPrivileges
     }));
 
     this.formOptions.saveOptions.onsave = () => this.onSave();

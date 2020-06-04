@@ -1,5 +1,6 @@
 'use strict';
 import m from 'mithril';
+import genUuid from 'uuid/v1';
 
 export default class ChecklistControl {
   constructor() {
@@ -10,7 +11,7 @@ export default class ChecklistControl {
     this.obj = vnode.attrs.fieldObject;
   }
 
-  processCheckbox(elem) {
+  processCheckbox(elem, onchange) {
     if (elem.checked) {
       if (!(this.obj[this.field.name].includes(elem.value))) {
         this.obj[this.field.name].push(elem.value);
@@ -21,13 +22,22 @@ export default class ChecklistControl {
         this.obj[this.field.name].splice(index, 1);
       }
     }
+
+    if (onchange)
+      onchange();
   }
 
   view(vnode) {
     this.isSelectable = vnode.attrs.isSelectable;
     this.field = vnode.attrs.field;
     this.obj = vnode.attrs.fieldObject;
+    this.onchange = vnode.attrs.onchange;
+
+    let allDisabled = vnode.attrs.disabled;
     let enabled = this.field && this.field.title;
+
+    if (enabled)
+      this.field.options.values.forEach(val => val.uid = genUuid());
 
     return (enabled)?
     m('.checklist.mb-2', [
@@ -45,16 +55,19 @@ export default class ChecklistControl {
           this.field.options.values.map((val) => m('.checklist-item', [
             m('.checkbox-wrapper', m('input', { 
               type: 'checkbox',
+              disabled: allDisabled,
               id: val.uid,
               value: val.name,
               checked: this.obj[this.field.name].includes(val.name),
-              onchange: e => this.processCheckbox(e.target)
+              onchange: e => { if (!allDisabled) this.processCheckbox(e.target, this.onchange); }
             })),
             m('.text-wrapper', {
               onclick: () => {
                 let cb = document.getElementById(val.uid);
-                cb.checked = !cb.checked;
-                this.processCheckbox(cb);
+                if (!allDisabled) {
+                  cb.checked = !cb.checked;
+                  this.processCheckbox(cb, this.onchange);
+                }
               }
             }, val.description)
           ]))
