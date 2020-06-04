@@ -96,8 +96,8 @@ export default class OsdpStats {
         m('.card-header.d-flex.align-items-center', [
           m('span.h5.flex-grow-1', 'Качество OSDP связи'),
           this.loading_ ?
-            m('button.btn.btn-outline-dark.mr-1', { type: 'button', title: 'Обновить данные с сонтроллера', disabled: true }, m('.spinner-grow.spinner-grow-sm')):
-            m('button.btn.btn-outline-dark.mr-1', { type: 'button', title: 'Обновить данные с сонтроллера', onclick: this.loadDeviceStats.bind(this) }, m('i.fas.fa-sync-alt')),
+            m('button.btn.btn-outline-dark.mr-1', { type: 'button', title: 'Обновить данные с контроллера', disabled: true }, m('.spinner-grow.spinner-grow-sm')):
+            m('button.btn.btn-outline-dark.mr-1', { type: 'button', title: 'Обновить данные с контроллера', onclick: this.loadDeviceStats.bind(this) }, m('i.fas.fa-sync-alt')),
           m('button.btn.btn-outline-danger', { type: 'button', title: 'Сбросить данные на контроллере', onclick: this.clearDeviceStats.bind(this) }, m('i.fas.fa-trash-alt'))
         ]),
         m('.card-body', [
