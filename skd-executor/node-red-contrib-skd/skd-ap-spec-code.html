@@ -1,0 +1,23 @@
+<script type="text/javascript">
+  RED.nodes.registerType('skd-ap-spec-code', {
+    category: 'function',
+    color: '#25cae8',
+    defaults: { name: { value: "" } },
+    inputs: 1,
+    outputs: 2,
+    icon: 'db.png',
+    paletteLabel: 'SKD access points special codes handler',
+    label: function() { return this.name || 'SKD access points special codes handler' }
+  })
+</script>
+
+<script type="text/x-red" data-template-name="skd-ap-spec-code">
+  <div class="form-row">
+    <label for="node-input-name"><i class="icon-tag"></i> Name</label>
+    <input type="text" id="node-input-name" placeholder="Name">
+  </div>
+</script>
+
+<script type="text/x-red" data-help-name="skd-ap-spec-code">
+  <p>SKD access points special codes handler</p>
+</script>

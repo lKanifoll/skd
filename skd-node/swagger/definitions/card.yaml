@@ -1,9 +1,9 @@
 type: object
 required:
-- code
-- privilege
-- disposable
-- expire
+  - code
+  - privilege
+  - disposable
+  - expire
 properties:
   code:
     type: string
@@ -20,3 +20,8 @@ properties:
     type: string
   comment:
     type: string
+  ext_privileges:
+    type: array
+    items:
+      type: string
+      enum: [SET_AP_STATE, SET_ON_GUARD, UNSET_ON_GUARD, START_AUTOMATION, CONFIRM_ACCESS]

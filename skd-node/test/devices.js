@@ -28,7 +28,7 @@ const testDevice = {
     type: 'reader',
     address: '0x1',
     access_point: '',
-    notification: ''
+    notification: '',
   }]
 }
 
@@ -44,7 +44,7 @@ const testDevice2 = {
     type: 'reader',
     address: '0x1',
     access_point: '',
-    notification: genUuid()
+    notification: genUuid(),
   }]
 }
 
@@ -59,7 +59,7 @@ const update = {
     type: 'reader',
     address: '0x1',
     access_point: '',
-    notification: '',
+    notification: ''
   }]
 }
 

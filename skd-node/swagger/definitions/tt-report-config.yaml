@@ -1,0 +1,60 @@
+type: object
+required:
+  - uuid
+  - period
+  - outer_zones
+  - inner_zones
+  - work_start_time
+  - work_end_time
+  - work_day_length_min
+properties:
+  uuid:
+    type: string
+    minLength: 36
+    maxLength: 36
+  period:
+    type: string
+    enum: [day, prev_day, week, prev_week, month, prev_month]
+  delimeter:
+    type: string
+    minLength: 1
+  outer_zones:
+    description: Zones moving to which is interpreted as exit, from - entrance
+    type: array
+    items:
+      type: string
+  inner_zones:
+    description: Zones moving to which is interpreted as entrance, from - exit
+    type: array
+    items:
+      type: string
+  staff_filter:
+    description: Filter staff by some staff properties
+    type: array
+    items:
+      type: object
+      required:
+        - prop_name
+        - prop_values
+      properties:
+        prop_name:
+          type: string
+          description: property name
+        prop_values:
+          description: Array of acceptable property values
+          type: array
+          items:
+            type: string
+  work_start_time:
+    type: string
+    description: "Work start time in format: HH:mm"
+  work_end_time:
+    type: string
+    description: "Work end time in format: HH:mm"
+  work_day_length_min:
+    type: integer
+    min: 1
+    description: Work day lenght in minutes
+  time_zone_offset:
+    type: integer
+    description: Time zone offset in minutes

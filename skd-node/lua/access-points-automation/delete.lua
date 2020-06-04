@@ -17,6 +17,10 @@ local sensor = redis.call('hget', key, 'sensor')
 if sensor ~= false and sensor ~= '' then
   redis.call('lrem', 'access_points_automation_sensor:'..sensor, 1, uuid)
 end
+local code = redis.call('hget', key, 'code')
+if code ~= false and code ~= '' then
+  redis.call('lrem', 'access_points_automation_code:'..code, 1, uuid)
+end
 
 redis.call('del', key, 'access_points_automation_points:'..uuid, 'access_points_automation_initial:'..uuid, 'access_points_automation_time:'..uuid)
 redis.call('lrem', 'access_points_automations_all', 1, uuid)

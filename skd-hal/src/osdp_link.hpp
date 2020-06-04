@@ -34,7 +34,7 @@ public:
 
   void ParseData(const char* data, size_t size)
   {
-    return ParseBufferedDataWithoutRecurse(data, size);
+    return ParseBufferedData(data, size);
   }
 
   void BindExternalParser(const std::function<void(const char* data, size_t size)>& callback)

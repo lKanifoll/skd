@@ -397,3 +397,24 @@
 .op-1-3 {
   transition: opacity 1s ease-out 3s;
 }
+
+.progress-bar-control .log-wrapper {
+  width: 100%;
+  height: 150px;
+  background-color: #ccc;
+  overflow: auto;
+}
+
+.progress-bar-control .log-wrapper .log {
+  width: 800px;
+}
+
+.progress-bar-control .log-wrapper .log span {
+  display: block;
+  font-size: 13px;
+  padding: 0 3px;
+}
+
+.progress-bar-control .log-wrapper .log span.error {
+  color: red;
+}

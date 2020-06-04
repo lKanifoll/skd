@@ -73,7 +73,7 @@ protected:
     Json::Value JsonArray = Json::Value(Json::arrayValue);
 
     DeviceEnum.ForEach([&](const DeviceEnumerator::Device& device) {
-      if (device.Addr > 0 && device.Addr < SizeofCountersArray)
+      if (device.Addr >= 0 && device.Addr < SizeofCountersArray && device.Addr != Osdp::InternalProxyAddress)
       {
         Json::Value elem;
         elem["device_addr"] = MakeDeviceAddressString(device.Addr);
@@ -128,7 +128,7 @@ private:
 
 private:
   DeviceEnumerator DeviceEnum;
-  Mqtt::Client Mqtt{Osdp::GetUuid(), true};
+  Mqtt::Client Mqtt{"IoStatBase:" + Osdp::GetUuid(), true};
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
   std::string EventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
 };

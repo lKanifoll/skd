@@ -6,18 +6,20 @@ export default class ConfirmDialog {
   constructor() {
     this.question_ = ''
     this.callback_ = (() => {})
+    this.cancelCb_ = (() => {})
     this.id_ = ''
-    // this.bHide_ = false
   }
 
   oninit(vnode) {
     this.question_ = vnode.attrs.question
     this.callback_ = vnode.attrs.on_confirm_cb || (() => {})
+    this.cancelCb_ = vnode.attrs.on_cancel_cb || (() => {})
     this.id_ = vnode.attrs.id
-    // this.bHide_ = false
   }
 
   onupdate(vnode) {
+    this.callback_ = vnode.attrs.on_confirm_cb || (() => {})
+    this.cancelCb_ = vnode.attrs.on_cancel_cb || (() => {})
     if (this.id_ !== vnode.attrs.id || this.question_ !== vnode.attrs.question) {
       this.oninit(vnode)
       jquery(`#${this.id_}`).modal('show')
@@ -43,6 +45,7 @@ export default class ConfirmDialog {
     jquery(`#${this.id_}`).modal('hide')
     document.querySelectorAll(`#${this.id_}`).forEach(element => element.remove())
     document.querySelectorAll('.modal-backdrop').forEach(element => element.remove())
+    this.cancelCb_()
   }
 
   view() {

@@ -23,6 +23,16 @@ export default class SelectControl {
         ]):null,
         m('span.input-group-text', this.field.title)
       ]),
+      (this.field.options.objects)?
+      m('select.custom-select', {
+        oninput: (e) => this.obj[this.field.name] = e.target.value
+        }, [
+        m('option', { selected: this.obj[this.field.name] === this.field.options.emptyValue }, this.field.options.emptyValue),
+        this.field.options.objects.map((o) => m('option', {
+          value: o[this.field.options.keyField],
+          selected: o[this.field.options.keyField] === (this.obj[this.field.name] ? this.obj[this.field.name] : '')
+        }, o[this.field.options.titleField]))
+      ]):
       m('select.custom-select', {
         oninput: (e) => this.obj[this.field.name] = +e.target.value
         },

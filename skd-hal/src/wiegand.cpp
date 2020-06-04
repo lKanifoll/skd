@@ -212,7 +212,7 @@ uint64_t GetFullCode(const uint8_t* data, int count)
   int len = (count % 64) / 8;
   for (int i = 0; i < len; i++)
   {
-    res_b[i] = data[len - i];
+    res_b[i] = data[len - 1 - i];
   }
 
   return res;

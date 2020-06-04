@@ -224,7 +224,7 @@ export default class HomePage {
 
   createNotificationsAlerts() {
     return m('.card.shadow.mb-3', [
-      m('.card-header', m('h5', 'Недавние тревоги')),
+      m('.card-header', m('h4', 'Недавние тревоги')),
       m('.card-body', [
         m('table.table.table-sm.table-hover', { events_table: true }, [
           m('thead', m('tr', ['Дата/Время', 'Событие', 'Источник', 'Контроллер'].map((item, idx) => m('td', { key: idx }, m('strong', item))))),
@@ -239,7 +239,7 @@ export default class HomePage {
               style: 'cursor: pointer'
             }, [
               m('td', event.date_time_string),
-              m('td', { class: event.new ? '' : event.text_class }, event.reason),
+              m('td', { class: event.new ? '' : event.text_class, style: 'max-width: 640px' }, event.reason),
               m('td', event.author_link),
               m('td', event.controller)
             ])

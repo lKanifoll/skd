@@ -1,0 +1,18 @@
+get:
+  tags:
+    - cards
+  description: Get cards extended privileges description
+  responses:
+    200:
+      schema:
+        type: array
+        items:
+          type: object
+          required:
+            - name
+            - description
+          properties:
+            name:
+              type: string
+            description:
+              type: string

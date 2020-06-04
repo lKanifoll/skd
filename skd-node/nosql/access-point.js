@@ -54,8 +54,8 @@ const EXT_PARAMS = [
   { name: 'disposable_forbidden_on_side_b', type: 'boolean', default_value: false, description: 'Проход по разовым картам со стороны B запрещён' },
   { name: 'offline_exit', type: 'boolean', default_value: false, description: 'Разрешить аварийный выход при потере связи' },
   { name: 'offline_exit_from_side_a', type: 'boolean', default_value: false, description: 'Аварийный выход со стороны A' },
-  { name: 'duress_access_forbidden', type: 'boolean', default_value: false, description: 'Проход под принуждением запрещён' }
-]
+  { name: 'duress_access_forbidden', type: 'boolean', default_value: false, description: 'Проход под принуждением запрещён' },
+  { name: 'on_guard_set_by_code_timeout_sec', type: 'integer', default_value: 0, description: 'Задержка при постановке на охрану через код на считывателе, сек.' }]
 
 const STATE_DSC = {
   'NORMAL': 'дежурный',
@@ -63,7 +63,7 @@ const STATE_DSC = {
   'BLOCKED_SIDE_A':'заблокирована сторона А',
   'BLOCKED_SIDE_B':'заблокирована сторона B',
   'UNBLOCKED':'разблокирована',
-  'GUARDED':'заблокирована'
+  'GUARDED':'на охране'
 }
 
 {
@@ -104,7 +104,7 @@ client.on('message', (_topic, message) => {
           if (!point) { return }
           const data = { ...point.json() }
           data.state = event.state
-          point.update(data)
+          point.update(data, event.source)
         })
         .catch(err => {
           log.error(`Error setting access point ${event.access_point} state on automation: ${err.message}`)
@@ -116,7 +116,7 @@ client.on('message', (_topic, message) => {
 })
 
 /**
- * Class AccessPointModel represents access point
+ * @class AccessPointModel represents access point
  * @alias AccessPointModel
  */
 class AccessPointModel {
@@ -324,7 +324,7 @@ class AccessPointModel {
    * @param  {AccessPointModel.AccessPointParameters} data - updated parameters
    * @return {Promise}      empty promise or error
    */
-  async update(data) {
+  async update(data, source) {
     data.rev_id = parseInt(this.data_.rev_id, 10) + 1
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/update.lua')
@@ -351,7 +351,7 @@ class AccessPointModel {
               this.data_ = data
               replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/update.lua': ${err.message}`))
-              replicator.onAccessPointUpdate(this.uuid)
+              replicator.onAccessPointUpdate(this.uuid, source)
               configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
               resolve()
             } else {

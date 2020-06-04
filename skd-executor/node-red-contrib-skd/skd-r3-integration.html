@@ -1,0 +1,23 @@
+<script type='text/javascript'>
+  RED.nodes.registerType('skd-r3-integration', {
+    category: 'input',
+    color: '#25cae8',
+    defaults: { name: {value: ""} },
+    inputs: 0,
+    outputs: 0,
+    icon: 'bridge.png',
+    paletteLabel: 'SKD R3 integration',
+    label: function() { return this.name || 'SKD R3 integration' }
+  })
+</script>
+
+<script type="text/x-red" data-template-name="skd-r3-integration">
+  <div class="form-row">
+    <label for="node-input-name"><i class="icon-tag"></i> Name</label>
+    <input type="text" id="node-input-name" placeholder="Name">
+  </div>
+</script>
+
+<script type="text/x-red" data-help-name="skd-r3-integration">
+  <p>SKD R3 integration module</p>
+</script>

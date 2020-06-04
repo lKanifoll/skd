@@ -12,6 +12,8 @@
   $ref: './cards-search.yaml'
 /cards/count:
   $ref: './cards-count.yaml'
+/cards/ext_privileges:
+  $ref: './cards-ext_privileges.yaml'
 /cards/{code}:
   $ref: './cards-code.yaml'
 /devices:
@@ -176,7 +178,17 @@
   $ref: './tt_export-configs.yaml'
 /tt_export/{uuid}:
   $ref: './tt_export-uuid.yaml'
+/tt_report/configs/{uuid}:
+  $ref: './tt_report-configs-uuid.yaml'
+/tt_report/configs:
+  $ref: './tt_report-configs.yaml'
+/tt_report/{uuid}:
+  $ref: './tt_report-uuid.yaml'
 /onvif:
   $ref: './onvif.yaml'
 /licence:
   $ref: './licence.yaml'
+/r3/integration:
+  $ref: './r3-integration.yaml'
+/r3/config:
+  $ref: './r3-config.yaml'

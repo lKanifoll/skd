@@ -158,6 +158,7 @@ class CardModel {
       this.expire_ = data.expire || DateTime.local().minus({ years: 1, days: 1, months: 1 }).endOf('day').toMillis()
       this.comment_ = data.comment
       this.userUuid_ = data.user_uuid
+      this.extPrivilages_ = data.ext_privileges
     } else {
       this.code_ = null
       this.privilege_ = null
@@ -165,6 +166,7 @@ class CardModel {
       this.expire = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
       this.comment_ = ''
       this.userUuid_ = ''
+      this.extPrivilages_ = []
     }
   }
 

@@ -3,6 +3,7 @@ import m from 'mithril';
 import TextControl from './text-control';
 import ExpireControl from './expire-control';
 import SelectControl from './select-control';
+import DropdownControl from './dropdown-control';
 
 export default class FormControl {
   constructor() {
@@ -14,8 +15,8 @@ export default class FormControl {
   view(vnode) {
     let control = null;
 
-    let options = { 
-      field: this.field, 
+    let options = {
+      field: this.field,
       fieldObject: this.obj,
       isSelectable: vnode.attrs.isSelectable
     };
@@ -29,6 +30,9 @@ export default class FormControl {
         break;
       case 'expire':
         control = m(ExpireControl, options);
+        break;
+      case 'dropdown':
+        control = m(DropdownControl, options);
         break;
       default:
         control = m(TextControl, options);

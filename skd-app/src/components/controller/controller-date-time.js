@@ -88,6 +88,7 @@ export default class ControllerDateTime {
   pcSync() {
     const dt = DateTime.local()
     this.config_.timezone = dt.zoneName
+    this.setupClock()
     this.setConfig(dt)
   }
 
@@ -287,7 +288,7 @@ export default class ControllerDateTime {
 
         m('.card-footer', [
           m('button.btn.btn-outline-dark.mr-2#set_btn', { onclick: () => { this.setConfig() } }, 'Установить'),
-          m('button.btn.btn-outline-dark#pc_btn', { style: this.dtStyle_, onclick: () => { this.pcSync() } }, 'Синхронизировать с ПК')
+          m('button.btn.btn-outline-dark#pc_btn', { style: this.dtStyle_, onclick: this.pcSync.bind(this) }, 'Синхронизировать с ПК')
         ])
       ])
     ])

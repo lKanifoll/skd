@@ -51,6 +51,7 @@ class StaffList {
 
     this._tableProps_ = []
     this.navPages_ = []
+    this.confirmDialog_ = null
   }
 
   oncreate() {
@@ -87,8 +88,6 @@ class StaffList {
   }
 
   onremove() {
-    const e = document.getElementById('staff_list_confirm_dialog')
-    if (e) { m.mount(e, null) }
     clearTimeout(this.imageTimer_)
   }
 
@@ -103,7 +102,11 @@ class StaffList {
   async loadDirectories(directories) {
     const dirs = []
     for (let dir of directories) {
-      dirs.push(await DirectoryModel.load(dir))
+      try {
+        dirs.push(await DirectoryModel.load(dir))
+      } catch (err) {
+        if (err.status !== 404) { throw err }
+      }
     }
     return dirs
   }
@@ -356,9 +359,6 @@ class StaffList {
   }
 
   onDeleteSelected() {
-    const e = document.getElementById('staff_list_confirm_dialog')
-    if (!e) { return }
-
     let count = 0
     if (this.allChecked_) { count = this.staffCount_ }
     else {
@@ -369,15 +369,11 @@ class StaffList {
     }
     if (!count) { return }
 
-    // m.mount(e, null)
-    m.mount(e, {
-      view: () => {
-        return m(ConfirmDialog, {
-          id: 'del_staff_list',
-          question: `Вы действительно хотите удалить ${count} сотрудника(ов)?`,
-          on_confirm_cb: this.deleteSelected.bind(this)
-        })
-      }
+    this.deleteDialog_ = m(ConfirmDialog, {
+      id: 'del_staff_list',
+      question: `Вы действительно хотите удалить ${count} сотрудника(ов)?`,
+      on_confirm_cb: this.deleteSelected.bind(this),
+      on_cancel_cb: () => this.deleteDialog_ = null
     })
   }
 
@@ -447,6 +443,25 @@ class StaffList {
 
       m.route.set('/staff/export', { staff_list: staff })
     }
+  }
+
+  onEdit() {
+    let staff = []
+    for (let page of this.pages_) {
+      if (!page) continue
+      for (let employee of page) {
+        if (employee.checked) staff.push(employee.uuid)
+      }
+    }
+    let params = {}
+    if (this.searchMode_) {
+      const [surname, name] = this.search_.trim().split(' ')
+      const search = { surname, name }
+      if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
+      params['search'] = search
+    }
+    params['staff_list'] = staff
+    m.route.set('/staff/editor', params)
   }
 
   createFloatingImage() {
@@ -564,6 +579,7 @@ class StaffList {
         button_group: [
           {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/employee/add'), title: 'Добавить'},
           {class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'},
+          {class: '.btn-sm.btn-outline-dark', icon: '.fa-edit', onclick_func: () => this.onEdit(), title: 'Редактировать'},
           {class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить'}
         ]
       }),
@@ -685,8 +701,7 @@ class StaffList {
 
       // Found staff table
       this.createStaffTable(),
-
-      m('#staff_list_confirm_dialog')
+      this.deleteDialog_
     ]) // staff_list
   }
 }

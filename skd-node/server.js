@@ -96,10 +96,13 @@ const access_points_automations = require(path.join(__dirname, 'routes/api/acces
 const captcha = require(path.join(__dirname, 'routes/api/captcha'))
 const onvif = require(path.join(__dirname, 'routes/api/onvif'))
 const licence = require(path.join(__dirname, 'routes/api/licence'))
+const r3 = require(path.join(__dirname, 'routes/api/r3'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
 const NotificationEventModel = require(path.join(__dirname, './nosql/notification-event'))
+const TtExportConfigModel = require(path.join(__dirname, './nosql/tt-export-config'))
+const TtReportConfigModel = require(path.join(__dirname, './nosql/tt-report-config'))
 const ImageModel = require(path.join(__dirname, './nosql/image'))
 const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
 const replicator = require(path.join(__dirname, './util/replicator'))
@@ -246,9 +249,11 @@ async function startServer() {
     app.use('/api/v1/osdp', AuthCheck.admin_check, osdp)
     app.use('/api/v1/serial', serial)
     app.get('/api/v1/licence', (_req, res) => res.status(200).json({ licence: configurator.is_basic_licence ? 'BASIC' : 'ENTERPRISE' }))
-    app.use('/api/v1/tt_export', AuthCheck.manager_check, tt_export)
+    app.use('/api/v1/tt_export', AuthCheck.manager_check, (req, _res, next) => { req.ConfigModel = TtExportConfigModel; next() }, tt_export)
+    app.use('/api/v1/tt_report', AuthCheck.manager_check, (req, _res, next) => { req.ConfigModel = TtReportConfigModel; next() }, tt_export)
     app.use('/api/v1/access_points_automations', AuthCheck.admin_check, access_points_automations)
     app.use('/api/v1/onvif', AuthCheck.admin_check, onvif)
+    app.use('/api/v1/r3', AuthCheck.admin_check, r3)
 
     // SSE
     app.use('/sse', AuthCheck.user_check, (req, res) => sseEmitter.onConnection(req, res))
