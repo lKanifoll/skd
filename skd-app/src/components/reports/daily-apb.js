@@ -48,7 +48,12 @@ export default class DailyApb {
       }
 
       // Sort by name
-      this.apb_.sort((a, b) => a.employee.full_name < b.employee.full_name)
+      this.apb_.sort((a, b) => {
+        if (a.employee.full_name < b.employee.full_name) { return -1 }
+        if (a.employee.full_name > b.employee.full_name) { return 1 }
+        return 0
+      })
+
       // Calculate interval
       this.apb_.forEach(info => {
         info.duration = info.last.diff(info.first)
