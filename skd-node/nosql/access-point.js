@@ -77,8 +77,8 @@ const STATE_DSC = {
     multi.hset('access_point_ext_parameters', param.name, value )
   })
   multi.exec((err, results) => {
-    if (err) { log.error(`Error setting extended access point parameters: ${err}`) }
-    for (let res of results) {
+    if (err) { return log.error(`Error setting extended access point parameters: ${err}`) }
+    for (const res of results) {
       if (res instanceof redis.RedisError) {
         log.error(`Error setting extended access point parameters: ${res}`)
       }
