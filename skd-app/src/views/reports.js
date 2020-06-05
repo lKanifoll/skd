@@ -3,7 +3,7 @@ import m from 'mithril'
 import SideMenuView from '../components/side-menu-view'
 import AccessExport from '../components/reports/access-export'
 import TimeTrackingExport from '../components/reports/time-tracking-export'
-import DailyApb from '../components/reports/daily-apb'
+import DailyTtReport from '../components/reports/daily-tt-report'
 
 export default class ReportsView extends SideMenuView {
   constructor(vnode) {
@@ -15,7 +15,7 @@ export default class ReportsView extends SideMenuView {
     this.menus_ = [
       { path: 'access_export', name: 'Экспорт событий доступа', gen_vnode: () => m(AccessExport) },
       { path: 'tt_export', name: 'Экспорт событий зонального контроля', gen_vnode: () => m('.container-fluid', m(TimeTrackingExport)) },
-      { path: 'daily_apb', name: 'Дневной отчёт УРВ', gen_vnode: () => m('.container-fluid', m(DailyApb)) }
+      { path: 'daily_tt_report', name: 'Дневной отчёт УРВ', gen_vnode: () => m('.container-fluid', m(DailyTtReport)) }
     ]
   }
 }
