@@ -1,14 +1,13 @@
 'use strict'
 import m from 'mithril';
 import DropdownInput from '../dropdown-input'
+import FormControl from './form-control'
 
-export default class DropdownControl {
-  constructor() {
+export default class DropdownControl extends FormControl {
+  constructor(vnode) {
+    super(vnode)
   }
-  oninit(vnode) {
-    this.field = vnode.attrs.field;
-    this.obj = vnode.attrs.fieldObject;
-  }
+
   view(vnode) {
     this.isSelectable = vnode.attrs.isSelectable;
 

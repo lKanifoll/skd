@@ -1,13 +1,12 @@
 'use strict'
-import m from 'mithril';
+import m from 'mithril'
+import FormControl from './form-control'
 
-export default class TextControl {
-  constructor() {
+export default class TextControl extends FormControl {
+  constructor(vnode) {
+    super(vnode)
   }
-  oninit(vnode) {
-    this.field = vnode.attrs.field;
-    this.obj = vnode.attrs.fieldObject;
-  }
+
   view(vnode) {
     this.isError = this.field.options && this.field.options.pattern && !this.field.options.pattern.test(this.obj[this.field.name]);
     this.errorText = (this.field.options && this.field.options.errorText) ? this.field.options.errorText : '';

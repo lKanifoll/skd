@@ -215,7 +215,7 @@ class CardModel {
   get checked() { return this.checked_ && !this.deleted_ }
   /** @type {string} */
   get expire_string() { return DateTime.fromMillis(this.expire).toFormat('до dd.MM.yyyy') }
-  /** @type {Array} */
+  /** @type {string[]} */
   get ext_privileges() { return this.extPrivilages_ }
 
 
@@ -246,7 +246,7 @@ class CardModel {
   /** @type {boolean} */
   set checked(value) { this.checked_ = value }
 
-  /** @type {Array} */
+  /** @type {string[]} */
   set ext_privileges(value) { this.extPrivilages_ = value }
 
   /**

@@ -4,6 +4,10 @@ import Form from '../common/form';
 import ProgressBarControl from '../common/progress-bar-control';
 import StatusForm from '../common/status-form';
 import Field from '../../models/field';
+import TextControl from '../common/text-control'
+import SelectControl from '../common/select-control'
+import ExpireControl from '../common/expire-control'
+import ChecklistControl from '../common/checklist-control'
 import CardModel from '../../models/card';
 import asyncCatch from '../../helpers/async-catch.js';
 import ProgressInfo from '../../models/progress-info';
@@ -23,10 +27,10 @@ export default class CardsMassEditor extends StatusForm {
     this.formOptions = {
       title: 'Редактирование',
       fields: [
-        new Field('privilege', 'Уровень привилегий', 'text', { pattern: /^\d+$/, errorText: 'Введите целое число' }),
-        new Field('type', 'Тип карты', 'select', { values: ['Многоразовая', 'Разовая'] }),
-        new Field('expire', 'Время действия', 'expire'),
-        new Field('comment', 'Описание', 'text')
+        new Field('privilege', 'Уровень привилегий', TextControl, { pattern: /^\d+$/, errorText: 'Введите целое число' }),
+        new Field('type', 'Тип карты', SelectControl, { values: ['Многоразовая', 'Разовая'] }),
+        new Field('expire', 'Время действия', ExpireControl),
+        new Field('comment', 'Описание', TextControl)
       ],
       formData: {
         code: '1',
@@ -100,8 +104,8 @@ export default class CardsMassEditor extends StatusForm {
   }
 
   async saveCard(code, formData, status) {
-    let res = { 
-      card: null, 
+    let res = {
+      card: null,
       error: null
     };
     try {
@@ -132,7 +136,7 @@ export default class CardsMassEditor extends StatusForm {
 
     ({result: this.extPrivileges} = await asyncCatch(CardModel.getExtPrivileges, this.status));
 
-    this.formOptions.fields.push(new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
+    this.formOptions.fields.push(new Field('ext_privileges', 'Доп.привилегии', ChecklistControl, {
       values: this.extPrivileges
     }));
 
@@ -197,10 +201,10 @@ export default class CardsMassEditor extends StatusForm {
 
   getProgressBar() {
     let progress = this.progressOptions.progress;
-    
+
     return (progress > 0) ?
-      m('.row.mt-2', { 
-        //style: (progress===0)?'display:none':'opacity:'+((progress>=100)?'0':'1'), 
+      m('.row.mt-2', {
+        //style: (progress===0)?'display:none':'opacity:'+((progress>=100)?'0':'1'),
         //class: (progress>=100)?'op-1-3':''
         },
         m('.col-12.col-lg-6', [

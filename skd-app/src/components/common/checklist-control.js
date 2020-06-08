@@ -1,43 +1,40 @@
-'use strict';
-import m from 'mithril';
-import genUuid from 'uuid/v1';
+'use strict'
+import m from 'mithril'
+import genUuid from 'uuid/v1'
+import FormControl from './form-control'
 
-export default class ChecklistControl {
-  constructor() {
-  }
-
-  oninit(vnode) {
-    this.field = vnode.attrs.field;
-    this.obj = vnode.attrs.fieldObject;
+export default class ChecklistControl extends FormControl {
+  constructor(vnode) {
+    super(vnode)
   }
 
   processCheckbox(elem, onchange) {
     if (elem.checked) {
       if (!(this.obj[this.field.name].includes(elem.value))) {
-        this.obj[this.field.name].push(elem.value);
+        this.obj[this.field.name].push(elem.value)
       }
     } else {
-      let index = this.obj[this.field.name].indexOf(elem.value);
+      let index = this.obj[this.field.name].indexOf(elem.value)
       if (index > -1) {
-        this.obj[this.field.name].splice(index, 1);
+        this.obj[this.field.name].splice(index, 1)
       }
     }
 
     if (onchange)
-      onchange();
+      onchange()
   }
 
   view(vnode) {
-    this.isSelectable = vnode.attrs.isSelectable;
-    this.field = vnode.attrs.field;
-    this.obj = vnode.attrs.fieldObject;
-    this.onchange = vnode.attrs.onchange;
+    this.isSelectable = vnode.attrs.isSelectable
+    this.field = vnode.attrs.field
+    this.obj = vnode.attrs.fieldObject
+    this.onchange = vnode.attrs.onchange
 
-    let allDisabled = vnode.attrs.disabled;
-    let enabled = this.field && this.field.title;
+    let allDisabled = vnode.attrs.disabled
+    let enabled = this.field && this.field.title
 
     if (enabled)
-      this.field.options.values.forEach(val => val.uid = genUuid());
+      this.field.options.values.forEach(val => val.uid = genUuid())
 
     return (enabled)?
     m('.checklist.mb-2', [
@@ -53,27 +50,26 @@ export default class ChecklistControl {
         ]),
         m('.card-body', [
           this.field.options.values.map((val) => m('.checklist-item', [
-            m('.checkbox-wrapper', m('input', { 
+            m('.checkbox-wrapper', m('input', {
               type: 'checkbox',
               disabled: allDisabled,
               id: val.uid,
               value: val.name,
               checked: this.obj[this.field.name].includes(val.name),
-              onchange: e => { if (!allDisabled) this.processCheckbox(e.target, this.onchange); }
+              onchange: e => { if (!allDisabled) this.processCheckbox(e.target, this.onchange) }
             })),
             m('.text-wrapper', {
               onclick: () => {
-                let cb = document.getElementById(val.uid);
+                let cb = document.getElementById(val.uid)
                 if (!allDisabled) {
-                  cb.checked = !cb.checked;
-                  this.processCheckbox(cb, this.onchange);
+                  cb.checked = !cb.checked
+                  this.processCheckbox(cb, this.onchange)
                 }
               }
             }, val.description)
           ]))
         ])
       ])
-    ]):null;
+    ]):null
   }
 }
-

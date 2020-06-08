@@ -1,16 +1,15 @@
 'use strict'
-import m from 'mithril';
+import m from 'mithril'
+import FormControl from './form-control'
 
-export default class SelectControl {
-  constructor() {
+export default class SelectControl extends FormControl {
+  constructor(vnode) {
+    super(vnode)
   }
-  oninit(vnode) {
-    this.field = vnode.attrs.field;
-    this.obj = vnode.attrs.fieldObject;
-  }
+
   view(vnode) {
     this.isSelectable = vnode.attrs.isSelectable;
-    
+
     return m('.input-group.mb-1', [
       m('.input-group-prepend', [
         (this.isSelectable)?
@@ -25,7 +24,7 @@ export default class SelectControl {
       ]),
       (this.field.options.objects)?
       m('select.custom-select', {
-        oninput: (e) => this.obj[this.field.name] = e.target.value
+        onchange: e => this.obj[this.field.name] = e.target.value
         }, [
         m('option', { selected: this.obj[this.field.name] === this.field.options.emptyValue }, this.field.options.emptyValue),
         this.field.options.objects.map((o) => m('option', {
@@ -34,7 +33,7 @@ export default class SelectControl {
         }, o[this.field.options.titleField]))
       ]):
       m('select.custom-select', {
-        oninput: (e) => this.obj[this.field.name] = +e.target.value
+        onchange: e => this.obj[this.field.name] = +e.target.value
         },
         this.field.options.values.map((val, i) => m('option', {
           value: i,

@@ -1,6 +1,5 @@
 'use strict'
 import m from 'mithril';
-import FormControl from './form-control';
 import ConfirmDialog from '../confirm-dialog'
 
 export default class Form {
@@ -36,12 +35,12 @@ export default class Form {
     this.updateVars(vnode);
 
     return m('.card.shadow', [
-      m('.card-header.d-flex.align-items-center', [
+      m('form.card-header.d-flex.align-items-center', { onsubmit: e => { e.preventDefault(); this.onsubmit() } }, [
         m('h4.flex-grow-1', this.title),
         (this.savingEnabled)?
         m('button.btn.btn-outline-dark.mr-2', {
           type: 'button',
-          onclick: () => this.onsave() 
+          onclick: () => this.onsave()
         }, m('i.fas.fa-save')):null,
         (this.deletionEnabled)?
         m('button.btn.btn-outline-danger', {
@@ -50,7 +49,8 @@ export default class Form {
             this.dialog = m(ConfirmDialog, {
               id: 'delete_card_dialog',
               question: this.deleteQuestion,
-              on_confirm_cb: () => this.ondelete()
+              on_confirm_cb: () => this.ondelete(),
+              on_cancel_cb: () => this.dialog = null
             })
           }
         }, m('i.fas.fa-trash-alt')):null
@@ -59,9 +59,10 @@ export default class Form {
         (this.error)? m('.text-center.text-danger', this.error): null,
         (this.loading)?
         m('.text-center', m('.spinner-grow.text-success.m-5')):
-        this.fields.map(f => m(FormControl, { field: f, fieldObject: this.formData, isSelectable: this.isFieldsSelectable })),
+        this.fields.map(f => m(f.controlClass, { field: f, fieldObject: this.formData, isSelectable: this.isFieldsSelectable })),
         (this.submitButtonText)?
         m('button.btn.btn-outline-success.btn-block', {
+          type: 'submit',
           onclick: () => this.onsubmit(),
           disabled: this.loading
         }, this.submitButtonText):null,
