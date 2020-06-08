@@ -6,14 +6,17 @@ import Status from '../status';
 import Field from '../../models/field';
 import Form from '../common/form';
 import ProgressBarControl from '../common/progress-bar-control';
+import StatusForm from '../common/status-form';
 import StaffPropertyModel from '../../models/staff-property';
 import AccessProfileModel from '../../models/access-profile'
 import DirectoryModel from '../../models/directory';
+import asyncCatch from '../../helpers/async-catch.js';
+import ProgressInfo from '../../models/progress-info';
 
 
-export default class StaffMassEditor {
+export default class StaffMassEditor extends StatusForm {
   constructor() {
-    this.status = new Status();
+    super();
     this.staffList = null;
     this.search = null;
     this.searchStaffList = [];
@@ -30,12 +33,13 @@ export default class StaffMassEditor {
       loading: true,
       error: null,
       isFieldsSelectable: true,
-      buttonText: 'Сохранить'
+      submitButtonText: 'Сохранить'
     };
 
     this.progressOptions = {
       progress: 0,
-      info: null
+      info: null,
+      title: 'Сохранение'
     };
 
     this.unnecessaryFields = [
@@ -123,50 +127,20 @@ export default class StaffMassEditor {
     return field;
   }
 
-  startFormLoading() {
-    this.formOptions.loading = true;
+  setProgress(n) {
+    this.progressOptions.progress = n;
     m.redraw();
   }
 
-  stopFormLoading() {
-    this.formOptions.loading = false;
-    m.redraw();
-  }
-
-  setError(err) {
-    this.status.error = `Ошибка при загрузке данных: ${err.message}`;
-  }
-
-  async getSearch(options) {
-    let res = null;
-    try {
-      res = await StaffModel.search(options)
-    } catch (err) {
-      this.setError(err);
-    }
-    return res;
-  }
-
-  async loadEmployee(uid) {
-    let res = null;
-    try {
-      res = await StaffModel.load(uid);
-    } catch (err) {
-      this.setError(err);
-    }
-    return res;
-  }
-
-  async saveEmployee(uid, formData) {
+  async saveEmployee(uid, formData, status) {
     let res = { 
       employee: null, 
       error: null
     };
     try {
-      const employee = await this.loadEmployee(uid);
-      res.employee = employee;
-      this.updateEmployeeByFormData(employee, formData);
-      await employee.save();
+      ({result: res.employee} = await asyncCatch(StaffModel.load, status, uid));
+      this.updateEmployeeByFormData(res.employee, formData);
+      await res.employee.save();
     } catch (err) {
       res.error = err;
     }
@@ -177,57 +151,24 @@ export default class StaffMassEditor {
     let i = 0;
     for (let uid of uids) {
       i++;
-      let saveResult = await this.saveEmployee(uid, formData);
+      let {employee: empl, error: err} = await this.saveEmployee(uid, formData, null);
       this.progressOptions.progress = Math.round(i * 100 / uids.length);
-      this.progressOptions.info = {
-        uid: genUuid(),
-        text: (saveResult.error) ? `Ошибка сохранения: ${saveResult.error}` : `Данные сотрудника [${saveResult.employee.full_name}] сохранены`,
-        isError: saveResult.error != null
-      };
+
+      this.progressOptions.info = new ProgressInfo((err) ? `Ошибка сохранения: ${err}` : `Данные сотрудника [${empl.full_name}] сохранены`, err != null);
+      this.progressOptions.info.url = `/#!/employee/${empl.uuid}`;
       m.redraw();
     }
   }
 
-  async loadDirs() {
-    let res = null;
-    try {
-      res = await DirectoryModel.loadAll();
-    } catch (err) {
-      this.setError(err);
-    }
-    return res;
-  }
-
-  async loadProps() {
-    let res = null;
-    try {
-      res = await StaffPropertyModel.loadAll();
-    } catch (err) {
-      this.setError(err);
-    }
-    return res;
-  }
-
-  async loadAccessProfiles() {
-    let res = null;
-    try {
-      res = await AccessProfileModel.loadAll();
-    } catch (err) {
-      this.setError(err);
-    }
-    return res;
-  }
-
   async oncreate() {
     m.mount(document.getElementById('staff_mass_editor_status'), this.status);
-
     this.staffList = m.route.param('staff_list');
     this.search = m.route.param('search');
 
-    this.dirs = await this.loadDirs();
-    this.accessProfiles = await this.loadAccessProfiles();
+    ({result: this.dirs} = await asyncCatch(DirectoryModel.loadAll, this.status));
+    ({result: this.accessProfiles} = await asyncCatch(AccessProfileModel.loadAll, this.status));
+    ({result: this.props} = await asyncCatch(StaffPropertyModel.loadAll, this.status));
 
-    this.props = await this.loadProps();
     this.formOptions.fields = this.props
       .filter(prop => this.unnecessaryFields.indexOf(prop.name) === -1)
       .map(prop => this.getFieldByProperty(prop));
@@ -245,7 +186,8 @@ export default class StaffMassEditor {
       if (this.staffList.length === 1) {
         const employeeUid = this.staffList[0];
         this.singleMode = true;
-        this.employee = await this.loadEmployee(employeeUid);
+
+        ({result: this.employee} = await asyncCatch(StaffModel.load, this.status, employeeUid));
         this.formOptions.title += ` сотрудника (${this.employee.full_name})`;
         this.updateFormDataByEmployee(this.formOptions.formData, this.employee);
         this.stopFormLoading();
@@ -262,12 +204,14 @@ export default class StaffMassEditor {
           filter: this.search.filter 
         };
 
-        this.searchResult = await this.getSearch(options);
+        ({result: this.searchResult} = await asyncCatch(StaffModel.search, this.status, options));
+
         while (this.searchResult.cursor > 0) {
           let staffList = this.searchResult.staff.map(c => c.uuid);
           this.searchStaffList.push(...staffList);
           options.cursor = this.searchResult.cursor;
-          this.searchResult = await this.getSearch(options);
+
+          ({result: this.searchResult} = await asyncCatch(StaffModel.search, this.status, options));
         }
         let staffList = this.searchResult.staff.map(c => c.uuid);
         this.searchStaffList.push(...staffList);
@@ -286,23 +230,16 @@ export default class StaffMassEditor {
 
     if (this.staffList) {
       if (this.singleMode && this.employee) {
-        this.progressOptions.progress = 0;
-        m.redraw();
-        this.progressOptions.progress = 50;
-        this.progressOptions.info = {
-          uid: genUuid(),
-          text: `Сохранение данных сотрудника [${this.employee.full_name}]...`,
-          isError: false
-        };
-        m.redraw();
-        let saveResult = await this.saveEmployee(this.employee.uuid, this.formOptions.formData);
-        this.progressOptions.progress = 100;
-        this.progressOptions.info = {
-          uid: genUuid(),
-          text: (saveResult.error) ? `Ошибка сохранения: ${saveResult.error}` : `Данные сотрудника [${saveResult.employee.full_name}] сохранены`,
-          isError: saveResult.error != null
-        };
-        m.redraw();
+        this.setProgress(0);
+
+        this.progressOptions.info = new ProgressInfo(`Сохранение данных сотрудника [${this.employee.full_name}]...`, false);
+        this.setProgress(50);
+
+        let {employee: empl, error: err} = await this.saveEmployee(this.employee.uuid, this.formOptions.formData, null);
+
+        this.progressOptions.info = new ProgressInfo((err) ? `Ошибка сохранения: ${err}` : `Данные сотрудника [${empl.full_name}] сохранены`, err != null);
+        this.progressOptions.info.url = `/#!/employee/${empl.uuid}`;
+        this.setProgress(100);
       } else {
         await this.saveEmployees(this.staffList, this.formOptions.formData);
       }
@@ -323,7 +260,7 @@ export default class StaffMassEditor {
         },
         m('.col-12.col-lg-6', [
           m('.card.shadow', [
-            m('.card-header', 'Сохранение'),
+            m('.card-header', m('h5', this.progressOptions.title)),
             m('.card-body', [
               m(ProgressBarControl, {
                 progressOptions: this.progressOptions
@@ -335,7 +272,7 @@ export default class StaffMassEditor {
   }
 
   view() {
-    return m('staff_mass_editor', [
+    return m('#staff_mass_editor', [
       m('#staff_mass_editor_status'),
       m('.row', [
         m('.col-12.col-lg-6', [

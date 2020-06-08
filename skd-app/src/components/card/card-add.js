@@ -8,6 +8,9 @@ import sse from '../../services/sse-listener'
 import Auth from '../../services/auth'
 import { DateTime } from 'luxon'
 import ExpireTimePicker from '../date-time/expire-time-picker'
+import ChecklistControl from '../common/checklist-control'
+import asyncCatch from '../../helpers/async-catch.js'
+import Field from '../../models/field'
 
 class CardAdd {
   constructor() {
@@ -21,6 +24,13 @@ class CardAdd {
     this.defaultDisposable_ = false
     this.defaultExpire_ = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
     this.defaultComment_ = `Добавлена ${Auth.login} ${DateTime.local().toFormat('dd.MM.yyyy')}`
+
+    this.extPrivileges = null
+    this.extPrivFieldDef = null
+    this.extPrivDataDef = {
+      ext_privileges: []
+    }
+    this.extPrivOptionsDef = null
 
     this.onAccess_ = data => {
       if (!this.listening_) { return }
@@ -36,11 +46,29 @@ class CardAdd {
     this.manualCard_.disposable = this.defaultDisposable_
     this.manualCard_.expire = this.defaultExpire_
     this.manualCard_.comment = this.defaultComment_
+    this.manualCard_.ext_privileges = [...this.extPrivDataDef.ext_privileges]
+  }
+
+  async oninit() {
+    ({result: this.extPrivileges} = await asyncCatch(CardModel.getExtPrivileges, this.status_));
+
+    this.extPrivFieldDef = new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
+      values: this.extPrivileges
+    })
+
+    this.extPrivOptionsDef = {
+      field: this.extPrivFieldDef,
+      fieldObject: this.extPrivDataDef,
+      isSelectable: false,
+      onchange: () => {
+        this.manualCard_.ext_privileges = [...this.extPrivDataDef.ext_privileges]
+      }
+    }
   }
 
   oncreate() {
     m.mount(document.getElementById('card_add_status_container'), this.status_)
-    sse.subscribe('access', this.onAccess_)
+    sse.subscribe('access', this.onAccess_);
 
     AccessPointsFactory.loadAll()
       .then(points => {
@@ -65,6 +93,7 @@ class CardAdd {
       disposable: this.defaultDisposable_,
       expire: this.defaultExpire_,
       comment: this.defaultComment_,
+      ext_privileges: [...this.extPrivDataDef.ext_privileges]
     }))
     m.redraw()
   }
@@ -96,17 +125,32 @@ class CardAdd {
     if (this.newCards_.find(card => card.code === this.manualCard_.code) !== undefined) { return }
 
     this.newCards_.push(this.manualCard_)
+
     this.manualCard_ = new CardModel()
     this.manualCard_.privilege = this.defaultPrivilege_
     this.manualCard_.disposable = this.defaultDisposable_
     this.manualCard_.expire = this.defaultExpire_
     this.manualCard_.comment = this.defaultComment_
+    this.manualCard_.ext_privileges = [...this.extPrivDataDef.ext_privileges]
   }
 
   createCardForm(card) {
     const manual = card === this.manualCard_
     const id = manual ? 'manual_card' : card.code
     const tag = manual ? 'form' : ''
+
+    let extPrivField = new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
+      values: (this.extPrivileges) ? this.extPrivileges : []
+    })
+
+    let extPrivOptions = {
+      field: extPrivField,
+      fieldObject: {
+        ext_privileges: card.ext_privileges
+      },
+      isSelectable: false,
+      disabled: !manual
+    }
 
     return m(tag + '.card.shadow#add_card_form_' + id, {
       onsubmit: event => { event.preventDefault(); this.onAddManualCard() }
@@ -169,7 +213,7 @@ class CardAdd {
         ]),
 
         // Comment
-        m('.input-group.mb-3', [
+        m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Описание')),
           m('input.form-control#card_comment_' + id, {
             type: 'text',
@@ -179,6 +223,9 @@ class CardAdd {
             })
           })
         ]),
+
+        // Ext privileges
+        m(ChecklistControl, extPrivOptions),
 
         manual ?
           m('button.btn.btn-block.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus')) :
@@ -279,6 +326,9 @@ class CardAdd {
             })
           })
         ]),
+
+        // Ext privileges
+        m(ChecklistControl, this.extPrivOptionsDef),
 
         m('.card-title', m('h6', 'Получать с точки прохода')),
 
