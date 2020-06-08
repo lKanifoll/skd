@@ -293,6 +293,8 @@ class Replicator extends EventEmitter {
 
       let sends = 0
       const now = Date.now()
+      const sendsPerController = vpnMembers.reduce((acc, serial) => { acc[serial] = 0; return acc }, {})
+      const maxControllerSends = config.max_replications_sends_per_cluster_controller/vpnMembers.length
       for (let id of ids) {
         let res
         try {
@@ -305,7 +307,7 @@ class Replicator extends EventEmitter {
         ++this.replicaCursor_
 
         // Event does not need to be resent if it does not exist or too recent
-        if (res === null || (now - parseInt(res[0], 10) < RETRY_TIMEOUT)) { continue }
+        if (res === null || (now - Number.parseInt(res[0], 10) < RETRY_TIMEOUT)) { continue }
 
         // Remove queue entries for non members
         let receivers = res[2]
@@ -323,7 +325,7 @@ class Replicator extends EventEmitter {
         }
 
         // Check if receivers available
-        receivers = res[2].filter(rcv => pinger.isAvailable(rcv))
+        receivers = res[2].filter(rcv => pinger.isAvailable(rcv) && sendsPerController[rcv] < maxControllerSends)
         if (!receivers.length) { continue }
 
         const timestamp = res[0]
@@ -341,6 +343,7 @@ class Replicator extends EventEmitter {
           event_type,
           vpn_members: vpnMembersHash
         }
+        receivers.forEach(rcv => ++sendsPerController[rcv])
         await this.sendRetry(command, receivers)
         sends += receivers.length
 

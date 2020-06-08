@@ -5,7 +5,7 @@ import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
 import Status from '../status'
 
-export default class DailyApb {
+export default class DailyTtReport {
   constructor() {
     this.dt_ = DateTime.local()
     this.startDt_ = DateTime.local().set({ hour: 9, minute: 0 })
@@ -60,7 +60,7 @@ export default class DailyApb {
         this.calculateViolations(info)
       })
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/daily_apb' }) }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/daily_tt_report' }) }
       this.status_.error = `Ошибка во время состовления отчёта: ${err.message}`
     }
 
@@ -122,7 +122,7 @@ export default class DailyApb {
   }
 
   view() {
-    return m('daily_apb', [
+    return m('daily_tt_report', [
       m('#daily_apb_status'),
       m('nav.navbar.navbar-expand-lg.navbar-ligth.bg-light', [
         m('form.form-inline.px-2.pt-2', { onsubmit: event => { event.preventDefault(); this.onCreateReport() } }, [
@@ -196,7 +196,7 @@ export default class DailyApb {
         m('tbody', [
           this.filtered_.map((info, idx) => m('tr', { key: info.employee.uuid }, [
             m('td', m('strong', idx + 1)),
-            m('td', info.employee.full_name),
+            m('td', m('a', { href: info.employee.href, oncreate: m.route.link }, info.employee.full_name)),
             m('td', { class: info.start_violation ? 'table-danger' : '' }, info.first.toFormat('HH:mm')),
             m('td.text-danger', info.start_violation ? info.start_violation.toFormat('h:mm') : ''),
             m('td', { class: info.end_violation ? 'table-danger' : '' }, info.last.toFormat('HH:mm')),
@@ -206,6 +206,6 @@ export default class DailyApb {
           ]))
         ])
       ])
-    ]) // daily_apb
+    ]) // daily_tt_report
   }
 }

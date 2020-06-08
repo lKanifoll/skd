@@ -200,6 +200,8 @@ class StaffModel {
   get deleted() { return this.deleted_ }
   /** @type {string} */
   get pin() { return this.data_.pin }
+  /** @type {string} */
+  get href() { return '/employee/' + this.uuid }
 
   /** @type {string} */
   set uuid(newValue) { this.data_.uuid = newValue }
