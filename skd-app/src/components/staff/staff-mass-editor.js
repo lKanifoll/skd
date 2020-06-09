@@ -250,10 +250,7 @@ export default class StaffMassEditor extends StatusForm {
     let progress = this.progressOptions.progress
 
     return (progress > 0) ?
-      m('.row.mt-2', {
-        //style: (progress===0)?'display:none':'opacity:'+((progress>=100)?'0':'1'),
-        //class: (progress>=100)?'op-1-3':''
-        },
+      m('.row.mt-2',
         m('.col-12.col-lg-6', [
           m('.card.shadow', [
             m('.card-header', m('h5', this.progressOptions.title)),

@@ -6,7 +6,7 @@ export default class UrlControl extends FormControl {
   constructor(vnode) {
     super(vnode)
   }
-  
+
   view() {
     this.url = this.field.options.url
     this.text = this.field.options.text

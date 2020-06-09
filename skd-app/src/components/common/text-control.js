@@ -27,6 +27,7 @@ export default class TextControl extends FormControl {
         ]),
         m('input.form-control'+(this.isError?'.is-invalid':''), {
           type: 'text',
+          disabled: this.isSelectable && !this.field.checked,
           value: this.obj[this.field.name]? this.obj[this.field.name] : '',
           oninput: e => this.obj[this.field.name] = e.target.value
         }),

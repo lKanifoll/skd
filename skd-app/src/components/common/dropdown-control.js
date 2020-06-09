@@ -24,6 +24,7 @@ export default class DropdownControl extends FormControl {
         m('span.input-group-text', this.field.title)
       ]),
       m(DropdownInput, {
+        disabled: this.isSelectable && !this.field.checked,
         values: this.field.options.values,
         required: this.field.options.required,
         current_value: this.obj[this.field.name]? this.obj[this.field.name] : '',

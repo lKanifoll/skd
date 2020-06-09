@@ -24,6 +24,7 @@ export default class SelectControl extends FormControl {
       ]),
       (this.field.options.objects)?
       m('select.custom-select', {
+        disabled: this.isSelectable && !this.field.checked,
         onchange: e => this.obj[this.field.name] = e.target.value
         }, [
         m('option', { selected: this.obj[this.field.name] === this.field.options.emptyValue }, this.field.options.emptyValue),
@@ -33,6 +34,7 @@ export default class SelectControl extends FormControl {
         }, o[this.field.options.titleField]))
       ]):
       m('select.custom-select', {
+        disabled: this.isSelectable && !this.field.checked,
         onchange: e => this.obj[this.field.name] = +e.target.value
         },
         this.field.options.values.map((val, i) => m('option', {
