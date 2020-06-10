@@ -213,7 +213,7 @@ class CardList {
         }
       }
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/cards' }) }
       this.status_.error = `Ошибка при удалении работника: ${err.message}`
       m.redraw()
     }
@@ -342,7 +342,7 @@ class CardList {
       this.searching_ = false
       m.redraw()
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login') }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/cards' }) }
       this.status_.error = `Ошибка поиска: ${err.message}`
       this.searching_ = false
       m.redraw()
@@ -375,17 +375,25 @@ class CardList {
   }
 
   onEdit() {
-    let cardCodes = []
-    for (let page of this.pages_) {
-      if (!page) continue
-      for (let card of page) {
-        if (card.checked) cardCodes.push(card.code)
+    if (this.allChecked_) { return m.route.set('/cards/editor') }
+
+    const codes = []
+    for (const page of this.pages_) {
+      if (!page) { continue }
+      for (const card of page) {
+        if (card.checked) { codes.push(card.code) }
       }
     }
-    let params = {}
-    if (this.searchMode_) params['search_query'] = this.searchQuery_
-    params['card_codes'] = cardCodes 
-    m.route.set('/cards/editor', params)
+
+    if (!codes.length) {
+      return this.searchMode_ ?
+        m.route.set('/card/editor', { search_query: this.searchQuery_ }) :
+        null
+    }
+
+    if (codes.length === 1) { return m.route.set('/card/' + codes[0]) }
+
+    m.route.set('/cards/editor', { card_codes: codes })
   }
 
   setStyle4Table() {
