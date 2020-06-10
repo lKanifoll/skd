@@ -1,15 +1,20 @@
 'use strict'
 import m from 'mithril';
-import genUuid from 'uuid/v1';
-import Status from '../status';
 import Form from '../common/form';
 import ProgressBarControl from '../common/progress-bar-control';
+import StatusForm from '../common/status-form';
 import Field from '../../models/field';
-import CardModel from '../../models/card'
+import TextControl from '../common/text-control'
+import SelectControl from '../common/select-control'
+import ExpireControl from '../common/expire-control'
+import ChecklistControl from '../common/checklist-control'
+import CardModel from '../../models/card';
+import asyncCatch from '../../helpers/async-catch.js';
+import ProgressInfo from '../../models/progress-info';
 
-export default class CardsMassEditor {
+export default class CardsMassEditor extends StatusForm {
   constructor() {
-    this.status = new Status();
+    super();
     this.cardCodes = null;
     this.searchQuery = null;
     this.searchCursor = 0;
@@ -17,31 +22,34 @@ export default class CardsMassEditor {
     this.searchCodes = [];
     this.card = null;
     this.singleMode = false;
+    this.extPrivileges = null;
 
     this.formOptions = {
       title: 'Редактирование',
       fields: [
-        new Field('privilege', 'Уровень привилегий', 'text', { pattern: /^\d+$/, errorText: 'Введите целое число' }),
-        new Field('type', 'Тип карты', 'select', { values: ['Многоразовая', 'Разовая'] }),
-        new Field('expire', 'Время действия', 'expire'),
-        new Field('comment', 'Описание', 'text')
+        new Field('privilege', 'Уровень привилегий', TextControl, { pattern: /^\d+$/, errorText: 'Введите целое число' }),
+        new Field('type', 'Тип карты', SelectControl, { values: ['Многоразовая', 'Разовая'] }),
+        new Field('expire', 'Время действия', ExpireControl),
+        new Field('comment', 'Описание', TextControl)
       ],
       formData: {
         code: '1',
         privilege: 1,
         type: 0,
         expire: '',
-        comment: ''
+        comment: '',
+        ext_privileges: []
       },
       loading: true,
       error: null,
       isFieldsSelectable: true,
-      buttonText: 'Сохранить'
+      submitButtonText: 'Сохранить'
     };
 
     this.progressOptions = {
       progress: 0,
-      info: null
+      info: null,
+      title: 'Сохранение'
     };
   }
 
@@ -50,18 +58,22 @@ export default class CardsMassEditor {
     formData.type = +card.disposable_;
     formData.expire = card.expire_;
     formData.comment = card.comment_;
+    formData.ext_privileges = card.extPrivilages_;
   }
 
   getCardDataByFormData(card, formData) {
     const checkedFields = this.formOptions.fields.filter(f => f.checked);
+
     let cardData = {
       code: card.code_,
       user_uuid: card.userUuid_,
       privilege: card.privilege_,
       disposable: card.disposable_,
       expire: card.expire_,
-      comment: card.comment_
+      comment: card.comment_,
+      ext_privileges: card.extPrivilages_
     };
+
     for (let f of checkedFields) {
       switch (f.name) {
         case 'privilege':
@@ -76,55 +88,29 @@ export default class CardsMassEditor {
         case 'comment':
           cardData.comment = formData.comment;
           break;
+        case 'ext_privileges':
+          cardData.ext_privileges = formData.ext_privileges;
+          break;
         default:
       }
     }
+
     return cardData;
   }
 
-  startFormLoading() {
-    this.formOptions.loading = true;
+  setProgress(n) {
+    this.progressOptions.progress = n;
     m.redraw();
   }
 
-  stopFormLoading() {
-    this.formOptions.loading = false;
-    m.redraw();
-  }
-
-  setError(err) {
-    this.status.error = `Ошибка при загрузке данных: ${err.message}`;
-  }
-
-  async getSearch(query, cursor) {
-    let res = null;
-    try {
-      res = await CardModel.search(query, cursor)
-    } catch (err) {
-      this.setError(err);
-    }
-    return res;
-  }
-
-  async loadCard(code) {
-    let res = null;
-    try {
-      res = await CardModel.load(code);
-    } catch (err) {
-      this.setError(err);
-    }
-    return res;
-  }
-
-  async saveCard(code, formData) {
-    let res = { 
-      card: null, 
+  async saveCard(code, formData, status) {
+    let res = {
+      card: null,
       error: null
     };
     try {
-      const card = await this.loadCard(code);
-      res.card = card;
-      const cardData = this.getCardDataByFormData(card, formData);
+      ({result: res.card} = await asyncCatch(CardModel.load, status, code));
+      const cardData = this.getCardDataByFormData(res.card, formData);
       await CardModel.update(code, cardData);
     } catch (err) {
       res.error = err;
@@ -136,13 +122,9 @@ export default class CardsMassEditor {
     let i = 0;
     for (let code of codes) {
       i++;
-      let saveResult = await this.saveCard(code, formData);
+      let {error: err} = await this.saveCard(code, formData, null);
       this.progressOptions.progress = Math.round(i * 100 / codes.length);
-      this.progressOptions.info = {
-        uid: genUuid(),
-        text: (saveResult.error) ? `Ошибка сохранения: ${saveResult.error}` : `Карта с кодом ${code} сохранена`,
-        isError: saveResult.error != null
-      };
+      this.progressOptions.info = new ProgressInfo((err) ? `Ошибка сохранения: ${err}` : `Карта с кодом ${code} сохранена`, err != null);
       m.redraw();
     }
   }
@@ -151,14 +133,21 @@ export default class CardsMassEditor {
     m.mount(document.getElementById('cards_mass_editor_status'), this.status);
     this.cardCodes = m.route.param('card_codes');
     this.searchQuery = m.route.param('search_query');
+
+    ({result: this.extPrivileges} = await asyncCatch(CardModel.getExtPrivileges, this.status));
+
+    this.formOptions.fields.push(new Field('ext_privileges', 'Доп.привилегии', ChecklistControl, {
+      values: this.extPrivileges
+    }));
+
     if (this.cardCodes) {
       if (this.cardCodes.length === 1) {
         const code = this.cardCodes[0];
         this.formOptions.title += ` карты (Код: ${code})`;
         this.singleMode = true;
-        let card = await this.loadCard(code);
-        this.card = card;
-        this.updateFormDataByCard(this.formOptions.formData, card);
+
+        ({result: this.card} = await asyncCatch(CardModel.load, this.status, code));
+        this.updateFormDataByCard(this.formOptions.formData, this.card);
         this.stopFormLoading();
       } else {
         this.formOptions.title += ` (Выбрано карт: ${this.cardCodes.length})`;
@@ -166,12 +155,14 @@ export default class CardsMassEditor {
       }
     } else {
       if (this.searchQuery) {
-        this.search = await this.getSearch(this.searchQuery, this.searchCursor);
+        ({result: this.search} = await asyncCatch(CardModel.search, this.status, this.searchQuery, this.searchCursor));
+
         while (this.search.cursor > 0) {
           this.searchCursor = this.search.cursor;
           let codes = this.search.cards.map(c => c.code_);
           this.searchCodes.push(...codes);
-          this.search = await this.getSearch(this.searchQuery, this.searchCursor);
+
+          ({result: this.search} = await asyncCatch(CardModel.search, this.status, this.searchQuery, this.searchCursor));
         }
         let codes = this.search.cards.map(c => c.code_);
         this.searchCodes.push(...codes);
@@ -186,24 +177,17 @@ export default class CardsMassEditor {
 
   async onSubmit() {
     this.status.clear();
+
     if (this.singleMode) {
-      this.progressOptions.progress = 0;
-      m.redraw();
-      this.progressOptions.progress = 50;
-      this.progressOptions.info = {
-        uid: genUuid(),
-        text: `Сохранение карты с кодом ${this.card.code_}...`,
-        isError: false
-      };
-      m.redraw();
-      let saveResult = await this.saveCard(this.card.code_, this.formOptions.formData);
-      this.progressOptions.progress = 100;
-      this.progressOptions.info = {
-        uid: genUuid(),
-        text: (saveResult.error) ? `Ошибка сохранения: ${saveResult.error}` : `Карта с кодом ${this.card.code_} сохранена.`,
-        isError: saveResult.error != null
-      };
-      m.redraw();
+      this.setProgress(0);
+
+      this.progressOptions.info = new ProgressInfo(`Сохранение карты с кодом ${this.card.code_}...`, false);
+      this.setProgress(50);
+
+      let {error: err} = await this.saveCard(this.card.code_, this.formOptions.formData, this.status);
+
+      this.progressOptions.info = new ProgressInfo((err) ? `Ошибка сохранения: ${err}` : `Карта с кодом ${this.card.code_} сохранена.`, err != null);
+      this.setProgress(100);
     } else {
       if (this.cardCodes) {
         await this.saveCards(this.cardCodes, this.formOptions.formData);
@@ -217,14 +201,12 @@ export default class CardsMassEditor {
 
   getProgressBar() {
     let progress = this.progressOptions.progress;
+
     return (progress > 0) ?
-      m('.row.mt-2', { 
-        //style: (progress===0)?'display:none':'opacity:'+((progress>=100)?'0':'1'), 
-        //class: (progress>=100)?'op-1-3':''
-        },
+      m('.row.mt-2',
         m('.col-12.col-lg-6', [
           m('.card.shadow', [
-            m('.card-header', 'Сохранение'),
+            m('.card-header', m('h4', this.progressOptions.title)),
             m('.card-body', [
               m(ProgressBarControl, {
                 progressOptions: this.progressOptions
@@ -236,7 +218,7 @@ export default class CardsMassEditor {
   }
 
   view() {
-    return m('#cards_mass_editor',
+    return m('#cards_mass_editor', [
       m('#cards_mass_editor_status'),
       m('.row', [
         m('.col-12.col-lg-6', [
@@ -247,6 +229,6 @@ export default class CardsMassEditor {
         ])
       ]),
       this.getProgressBar()
-    );
+    ]);
   }
 }
