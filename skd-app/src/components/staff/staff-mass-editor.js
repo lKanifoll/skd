@@ -58,7 +58,7 @@ export default class StaffMassEditor extends StatusForm {
             break
           }
           case 'integer':
-            formData[prop.name] = (employee && employee.getProperty(prop.name))? employee.getProperty(prop.name) : '0'
+            formData[prop.name] = (employee && employee.getProperty(prop.name))? employee.getProperty(prop.name) : ''
             break
           default:
             formData[prop.name] = (employee && employee.getProperty(prop.name))? employee.getProperty(prop.name) : ''
@@ -82,7 +82,7 @@ export default class StaffMassEditor extends StatusForm {
               break
             }
             case 'integer':
-              employee.setProperty(f.name, +formData[f.name])
+              employee.setProperty(f.name, formData[f.name] ? +formData[f.name] : undefined)
               break
             default:
               employee.setProperty(f.name, formData[f.name])
@@ -107,7 +107,7 @@ export default class StaffMassEditor extends StatusForm {
 
     if (prop.type === 'integer') {
       field.options = {
-        pattern: /^\d+$/,
+        pattern: /^$|^\d+$/,
         errorText: 'Введите целое число'
       }
     }

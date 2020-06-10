@@ -122,7 +122,7 @@ class CardAdd {
       return
     }
 
-    if (this.newCards_.find(card => card.code === this.manualCard_.code) !== undefined) { return }
+    if (this.newCards_.some(card => card.code === this.manualCard_.code)) { return }
 
     this.newCards_.push(this.manualCard_)
 
@@ -139,17 +139,16 @@ class CardAdd {
     const id = manual ? 'manual_card' : card.code
     const tag = manual ? 'form' : ''
 
-    let extPrivField = new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
+    const extPrivField = new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
       values: (this.extPrivileges) ? this.extPrivileges : []
     })
 
-    let extPrivOptions = {
+    const extPrivOptions = {
       field: extPrivField,
       fieldObject: {
         ext_privileges: card.ext_privileges
       },
-      isSelectable: false,
-      disabled: !manual
+      isSelectable: false
     }
 
     return m(tag + '.card.shadow#add_card_form_' + id, {
@@ -276,7 +275,7 @@ class CardAdd {
             value: this.defaultPrivilege_,
             oninput: event => {
               this.defaultPrivilege_ = event.target.value
-              const value = parseInt(this.defaultPrivilege_, 10)
+              const value = Number.parseInt(this.defaultPrivilege_, 10)
               if (Number.isNaN(value)) {
                 event.target.classList.add('is-invalid')
               } else {
