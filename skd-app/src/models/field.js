@@ -1,9 +1,9 @@
 export default class Field {
-  constructor(name, title, type, options) {
-    this.name = name;
-    this.title = title;
-    this.type = type;
-    this.options = options;
-    this.checked = false;
+  constructor(name, title, controlClass, options) {
+    this.name = name
+    this.title = title
+    this.controlClass = controlClass
+    this.options = options
+    this.checked = false
   }
 }

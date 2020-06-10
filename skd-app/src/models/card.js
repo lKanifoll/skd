@@ -127,6 +127,24 @@ class CardModel {
     })
   }
 
+
+    /**
+   * Get extended privileges
+   * @return {Promise<object[]>} extended privileges
+   */
+  static getExtPrivileges() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/cards/ext_privileges`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+      .then(data => resolve(data))
+      .catch(err => reject(err))
+    })
+  }
+
   /**
    * Get cards count
    * @return {Promise<number>} promise with overall cards count
@@ -197,6 +215,8 @@ class CardModel {
   get checked() { return this.checked_ && !this.deleted_ }
   /** @type {string} */
   get expire_string() { return DateTime.fromMillis(this.expire).toFormat('до dd.MM.yyyy') }
+  /** @type {string[]} */
+  get ext_privileges() { return this.extPrivilages_ }
 
 
   /** @type {string} */
@@ -226,6 +246,9 @@ class CardModel {
   /** @type {boolean} */
   set checked(value) { this.checked_ = value }
 
+  /** @type {string[]} */
+  set ext_privileges(value) { this.extPrivilages_ = value }
+
   /**
    * Is card data valid
    * @return {Boolean} is card data valid
@@ -245,7 +268,8 @@ class CardModel {
       disposable: this.disposable_,
       expire: this.expire_,
       comment: this.comment_,
-      user_uuid: this.userUuid_
+      user_uuid: this.userUuid_,
+      ext_privileges: this.extPrivilages_
     }
   }
 
