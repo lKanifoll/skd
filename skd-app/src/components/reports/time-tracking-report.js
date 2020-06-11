@@ -6,7 +6,7 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import Status from '../status'
 import ZonesSelect from './zones-select'
 import StaffFilter from './staff-filter'
-import TtExportConfigModel from '../../models/tt-export-config'
+import TtExportConfigModel from '../../models/tt-report-config'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import AuthService from '../../services/auth'
@@ -28,16 +28,29 @@ export default class TtExport {
     this.newConfig_ = new TtExportConfigModel()
 
     this.from_ = DateTime.local().startOf('day')
-    this.showFrom_ = DateTime.local().startOf('day')
     this.to_ = DateTime.local().endOf('day')
+    this.work_start_time_ = {hour: 9, minute: 0}
+    this.work_end_time_ = {hour: 18, minute: 0}
+    this.showFrom_ = DateTime.local().startOf('day')
     this.showTo_ = DateTime.local().endOf('day')
     this.timeTracker_ = {
         timeInterval: {},
         staff: []
     }
     this.timeReport = []
+    this.disciplineTimeReport_ = [
+        // {
+            // date: ''
+            // staff: [
+                //      {name:'', time_entrance: '', time_exit: ''}
+            // ]
+        // }
+    ]
+    this.staffList_
     
     this.status_ = new Status()
+
+    this.switchReport_ = 1
   }
   
   oninit() {
@@ -60,6 +73,7 @@ export default class TtExport {
       })
       .then(configs => {
         this.configs_ = configs
+        console.log(this.configs_)
       })
       .then(() =>{
           this.noSelectTerras_ = this.terras_.filter(terra => !this.newConfig_.inner_zones.find(item => item === terra) && !this.newConfig_.outer_zones.find(item => item === terra))
@@ -71,7 +85,7 @@ export default class TtExport {
 
   onError(err, dsc) {
     dsc = dsc || 'Ошибка при загрузке данных'
-    if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/tt_export' }) }
+    if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/tt_report' }) }
     this.status_.error = `${dsc}: ${err.message}`
   }
 
@@ -118,19 +132,59 @@ export default class TtExport {
         this.onError(err, 'Ошибка при удалении конфигурации')
       })
   }
+  onChangePeriod(value) {
+    switch (value) {
+        case 'prev_day':
+            this.onYester()
+            break;
+        case 'day':
+            this.onDaily()
+            break;
+        case 'prev_week':
+            this.onLastWeek()
+            break;
+        case 'week':
+            this.onWeekly()
+            break;
+        case 'prev_month':
+            this.onLastMonth()
+            break;
+        case 'month':
+            this.onMonthly()
+            break;
+    }
+  }
   onDaily() {
       this.from_ = DateTime.local().startOf('day')
       this.to_ = DateTime.local().endOf('day')
+  }
+  onYester() {
+      this.from_ = DateTime.local().startOf('day').minus({day: 1})
+      this.to_ = DateTime.local().endOf('day').minus({day: 1})
   }
 
   onWeekly() {
     this.from_ = DateTime.local().startOf('day').minus({days: 7})
     this.to_ = DateTime.local().endOf('day')
   }
-
+  onLastWeek() {
+    this.from_ = DateTime.local().startOf('day').minus({days: 14})
+    this.to_ = DateTime.local().endOf('day').minus({days: 7})
+  }
   onMonthly() {
       this.from_ = DateTime.local().startOf('day').minus({month: 1})
       this.to_ = DateTime.local().endOf('day')
+  }
+  onLastMonth() {
+      this.from_ = DateTime.local().startOf('day').minus({month: 2})
+      this.to_ = DateTime.local().endOf('day').minus({month: 1})
+  }
+
+  milisecondsToTime(miliseconds) {
+      let hours, minutes, seconds = Math.round(miliseconds / 1000)
+      hours = Math.floor(seconds / 3600)
+      minutes = Math.floor((seconds % 3600) / 60)
+      return {hours: hours, minutes: minutes}
   }
   
   getReport(config, index) {
@@ -142,12 +196,14 @@ export default class TtExport {
       let data_ = {
           from : this.from_.ts,
           to : this.to_.ts,
+          work_start_time: this.work_start_time_,
+          work_end_time: this.work_end_time_,
           format : 'JSON'
       }
       new Promise((resolve, reject) => {
         m.request({
           method: 'GET',
-          url: '/api/v1/tt_export/'+this.configs_[index].data_.uuid,
+          url: '/api/v1/tt_report/'+this.configs_[index].data_.uuid,
           data: data_,
           headers: { 'Authorization': `Bearer ${AuthService.token}` },
           extract: (xhr) => {return xhr.responseText.split('\n').map(str => {if (str) return JSON.parse(str)})}
@@ -155,7 +211,9 @@ export default class TtExport {
         .then(result => {
             result.pop();
             result = result.reverse();
+            console.log(result)
             result.forEach(event => this.buildTreeReport(event));
+            console.log(this.timeTracker_)
           })
         .catch(err => reject(err))
       })
@@ -215,13 +273,50 @@ export default class TtExport {
     }
   }
 
+  buildDisciplinReport(event) {
+    let eventDate = DateTime.fromFormat(event.Date_Time, "dd.MM.yyyy HH:mm:ss")
+    let newStaff = {}
+    let index = this.disciplineTimeReport_.findIndex(day => {
+        if (day.date) {
+            let day_date = DateTime.fromMillis(day.date)
+            return (day_date.startOf('day') === eventDate.startOf('day'))
+        }
+    })
+    if (index == -1) {
+        newStaff.uuid = event.User_UUID
+        newStaff.name = event.User_full_name
+        if (event.Zone_control === 'ENTRANCE') {
+            newStaff.time_entrance = eventDate.ts
+        }
+        if (event.Zone_control === 'EXIT') {
+            newStaff.exit = eventDate.ts
+        }
+
+        this.disciplineTimeReport_.push({
+            date: eventDate.startOf('day').ts,
+            staff: [newStaff]
+        })
+    } else {
+
+    }
+    this.disciplineTimeReport_ = [
+        // {
+            // date: ''
+            // staff: [
+                //      {name:'', time_entrance: '', time_exit: ''}
+            // ]
+        // }
+    ]
+    
+  }
+
   createConfigCard(config, index) {
     // const terras = this.terras_.slice(0).filter(terra => !config.inner_zones.find(item => item === terra) && !config.outer_zones.find(item => item === terra))
     // const isNew = config.uuid === this.newConfig_.uuid
 
     return m('form.card.shadow', [
       m('.card-header.d-flex.align-items-center',[
-        m('h4.flex-grow-1', PERIODS.find(period => period.id === config.period).name),
+        m('h4.flex-grow-1', config.name || 'Новый отчёт'),
         index === false ? [
           m('button.btn.btn-outline-success', { id: config.uuid + '_create_btn', type: 'submit', onclick: this.onCreateNew.bind(this) }, m('i.fas.fa-plus'))
         ] : [
@@ -230,32 +325,20 @@ export default class TtExport {
         ]
       ]),
       m('.card-body', [
-        // Export config
-        m('.form-inline.mb-2', [
-          m('select.custom-select.mr-2.mb-1', {
-            value: config.period,
-            onchange: m.withAttr('value', value => config.period = value)
-          }, PERIODS.map(period => m('option', { key: period.id, value: period.id, selectd: config.period === period.id }, period.name))),
-
-          m('select.custom-select.mr-2.mb-1', {
-            value: config.format,
-            onchange: m.withAttr('value', value => config.format = value)
-          }, [
-            m('option', { selected: config.format === 'CSV', value: 'CSV' }, 'Формат CSV'),
-            m('option', { selected: config.format === 'JSON', value: 'JSON' }, 'Формат JSON')
-          ]),
-
-          config.format === 'CSV' ?
-            // Delimeter
-            m('select.custom-select.mr-2.mb-1', {
-              value: config.delimeter_,
-              oninput: m.withAttr('value', value => config.delimeter = value)
-            }, [
-              m('option', { value: ';', selected: config.delimeter === ';' }, 'Разделитель ";"'),
-              m('option', { value: ',', selected: config.delimeter === ',' }, 'Разделитель ","'),
-              m('option', { value: '\t', selected: config.delimeter === '\t' }, 'Разделитель табуляция'),
-            ]) : null,
+        m('.from-group.row', [
+            m('.col-md', [
+                // Name
+                m('.input-group.mb-2', [
+                  m('.input-group-prepend', m('span.input-group-text', 'Имя')),
+                  m('input.form-control', {
+                    type: 'text',
+                    value: config.name,
+                    oninput: m.withAttr('value', value => config.name = value)
+                  }, '')
+                ]),
+            ]),
         ]),
+
 
         m('h5.card-title', 'Определение входа/выхода'),
 
@@ -274,43 +357,89 @@ export default class TtExport {
           on_error: this.onError.bind(this),
           // on_change: filter => config.staff_filter = filter
         })),
-
-        m('.input-group.flex-grow-1.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Ссылка API')),
-          m('input.form-control', { value: window.location.protocol + '//' + window.location.host + '/api/v1/tt_export/' + config.uuid, readonly: true })
-        ]),
-
+        m('.row', 
+        index !== false ? m('.col-12', 
+                m('.switch-field.w-100', [
+                    m('.switch', [
+                        m('input#radio-ttReport', {type : 'radio', checked: this.switchReport_ === 1}),
+                        m('label',{for: 'radio-ttReport', onclick : () => {this.switchReport_ = 1}}, 'Отчет зонального контроля')
+                    ]),
+                    m('.switch', [
+                        m('input#radio-disciplineReport', {type : 'radio', checked: this.switchReport_ === 2}),
+                        m('label',{for: 'radio-disciplineReport', onclick : () => {this.switchReport_ = 2}}, 'Дисциплинарный отчет')
+                    ])
+                ])
+            ) : ''
+        ),
         m('.row',
         m('.col-12',
         index !== false ? [
               m('hr'),
               m('.form-group.row', [
-                m('.col-md-4', [
+                m('.col-md-3', 'Период отчета'),
+                m('.col-md-3', [
                     // Date from
                     m('.input-group', [
                       m('.input-group-prepend', m('span.input-group-text', 'с')),
-                      m(DateTimeInput, { date_time: this.from_, on_change: dt => {
+                      m(DateTimeInput, { date_time: this.from_, input_mode: 'onlyDate', on_change: dt => {
                           this.from_ = dt
                           sessionStorage.setItem('report_from', this.from_.toMillis())
                       } })
                     ])
                 ]),
-                m('.col-md-4', [
+                m('.col-md-3', [
                     m('.input-group', [
                         m('.input-group-prepend', m('span.input-group-text', 'по')),
-                        m(DateTimeInput, { date_time: this.to_, on_change: dt => {
+                        m(DateTimeInput, { date_time: this.to_, input_mode: 'onlyDate', on_change: dt => {
                             this.to_ = dt
                             sessionStorage.setItem('report_to', this.to_.toMillis())
                         } })
                     ])
                 ]),
-                m('.col-md-4', [,
-                    m('button.btn.btn-outline-primary.mr-2', {onclick: e => { e.preventDefault(); this.onDaily() } }, 'за день'),
-                    m('button.btn.btn-outline-primary.mr-2', {onclick: e => { e.preventDefault(); this.onWeekly() } }, 'за неделю'),
-                    m('button.btn.btn-outline-primary.mr-2', {onclick: e => { e.preventDefault(); this.onMonthly() } }, 'за месяц'),
+                m('.col-md-3', [
+                    // Export config
+                    m('.form-inline.mb-2', [
+                      m('select.custom-select.w-100.mr-2.mb-1', {
+                        value: config.period,
+                        onchange: m.withAttr('value', value => {config.period = value; this.onChangePeriod(value)})
+                      }, PERIODS.map(period => m('option', { key: period.id, value: period.id, selectd: config.period === period.id }, period.name))),
+                    ]),
+                ]),
+            ]),
+            this.switchReport_ == 2 ? m('.form-group.row', [
+                m('.col-md-3', 'Начало и окончание рабочего дня'),
+                m('.col-md-3', [
+                    // startWork
+                    m('.input-group', [
+                      m('.input-group-prepend', m('span.input-group-text', 'с')),
+                      m(DateTimeInput, { date_time: this.from_.set({hour: this.work_start_time_.hour, minute: this.work_start_time_.minute}),
+                        input_mode: 'onlyTime', on_change: dt => {
+                            this.work_start_time_.hour = dt.hour
+                            this.work_start_time_.minute = dt.minute
+                            config.work_start_time = this.work_start_time_.hour + ':' + this.work_start_time_.minute
+                      } })
+                    //   .set
+                    ])
+                ]),
+                m('.col-md-3', [
+                    // endWork
+                    m('.input-group', [
+                      m('.input-group-prepend', m('span.input-group-text', 'по')),
+                      m(DateTimeInput, { date_time: this.to_.set({hour: this.work_end_time_.hour, minute: this.work_end_time_.minute}),
+                          input_mode: 'onlyTime', on_change: dt => {
+                            this.work_end_time_.hour = dt.hour
+                            this.work_end_time_.minute = dt.minute
+                            config.work_end_time = this.work_end_time_.hour + ':' + this.work_end_time.minute
+                        } })
+                    ])
+                ]),
+            ]) : '', //.row time
+            m('.form-group.row',
+                m('.col-12', [
+                    this.switchReport_ != 2 ? m('button.btn.btn-primary', {onclick: () => {this.getReport(config, index)}}, 'Построить зональный отчет'
+                        ) :  m('button.btn.btn-primary', {onclick: () => {this.getReport(config, index)}}, 'Построить дисциплинарный отчет')
                 ])
-            ]), //.row time
-              m('button.btn.btn-primary', {onclick: this.getReport.bind(this, config, index)}, 'Сохранить и посмотреть')
+            )
             ] : ''
           )
         )
@@ -471,6 +600,82 @@ export default class TtExport {
       }
   }
 
+  disciplinReportTable() {
+    let mRows = [], mRow
+    let mainDate
+    
+    mRows = [
+        m('.row', [
+            m('.col.cell', 'Дата'),
+            m('.col.cell.px100', 'Приход / Уход'),
+            m('.col.cell', 'Сотрудник'),
+            m('.col.cell', 'Подразделение'),
+            m('.col.cell', 'Опаздание'),
+            m('.col.cell', 'Уход раньше'),
+            m('.col.cell', 'Отсутсвие'),
+            m('.col.cell', 'Переработка'),
+        ])
+    ]
+    let tempTimeStart, tempTimeEnd
+    for (let numStaff = 0; numStaff < this.timeTracker_.staff.length; numStaff++) {
+        let omission = 0, sumTime = 0, afterStart = 0, beforeEnd = 0
+
+        mainDate = this.showFrom_.startOf('day')
+        tempTimeStart = this.showFrom_.startOf('day').set({hour: this.work_start_time_.hour, minute: this.work_start_time_.minute})
+        tempTimeEnd = this.showFrom_.startOf('day').set({hour: this.work_end_time_.hour, minute: this.work_end_time_.minute})
+        this.timeReport = this.timeTracker_.staff[numStaff].timeReport
+        
+        while (this.showTo_.diff(mainDate, 'days').toObject().days >= 0 && sumTime < 40) {
+            sumTime++
+            let index = this.timeReport.findIndex(events => {
+                let entrance, exit
+                if (events.entrance) entrance = DateTime.fromMillis(events.entrance)
+                if (events.exit) exit = DateTime.fromMillis(events.exit)
+                if ((entrance && entrance.day == mainDate.day && entrance.month == mainDate.month) || (exit && exit.day == mainDate.day && exit.month == mainDate.month)) return true
+                return false
+            })
+            if (index >= 0) {
+                let locReport = this.timeReport[index]
+                let locEntrance, locExit
+                if (locReport.entrance === undefined && locReport.exit >= this.showFrom_.ts && locReport.exit <= this.showTo_.ts) {
+                    console.log(locReport.exit)
+                    locReport.entrance = locReport.exit
+                }
+                if (locReport.exit === undefined && locReport.entrance >= this.showFrom_.ts && locReport.entrance <= this.showTo_.ts) {
+                    locReport.exit = locReport.entrance
+                }
+                locEntrance = DateTime.fromMillis(locReport.entrance)
+                locExit = DateTime.fromMillis(locReport.exit)
+                afterStart = (locEntrance.ts > tempTimeStart.ts) ? (afterStart + locEntrance.ts - tempTimeStart.ts) : afterStart
+                beforeEnd = (locExit.ts < tempTimeEnd.ts) ? (beforeEnd + (tempTimeEnd.ts - locExit.ts)) : beforeEnd
+            } else {
+                omission++
+            }
+            
+            mainDate = mainDate.plus({days: 1})
+            tempTimeStart = tempTimeStart.plus({days: 1})
+            tempTimeEnd = tempTimeEnd.plus({days: 1})
+        }
+        afterStart = this.milisecondsToTime(afterStart)
+        beforeEnd = this.milisecondsToTime(beforeEnd)
+        mRow = m('.row', [
+            m('.col.cell', this.showFrom_.day+' - '+this.showTo_.day),
+            m('.col.cell'),
+            m('.col.cell', this.timeTracker_.staff[numStaff].name),
+            m('.col.cell'),
+            m('.col.cell', afterStart.hours + 'ч. ' + afterStart.minutes + 'м.'),
+            m('.col.cell', beforeEnd.hours + 'ч. ' + beforeEnd.minutes + 'м.'),
+            m('.col.cell', omission),
+            m('.col.cell'),
+        ])
+
+        mRows.push(mRow)
+
+    }
+
+      return mRows
+  }
+
   staffBlockConstruct() {
     let mainDate, resultMonth
     let months = [], staff_list = []
@@ -503,7 +708,7 @@ export default class TtExport {
   }
   
   view() {
-    return m('tt_export', [
+    return m('tt_report', [
       m('#time_tracking_export_status'),
       m('.row.mb-3', [
           m('.col-auto', [
@@ -517,11 +722,14 @@ export default class TtExport {
               ])
           ]),
           m('.col', [
-              m('#slider-config.carousel.slider', {},[
-                m('.carousel-inner', [
-                  this.configs_.map((config, index) => m('.carousel-item', { key: config.uuid }, this.createConfigCard(config, index))),
-                  m('.carousel-item.active', this.createConfigCard(this.newConfig_, false))
-                  ])
+              m('#slider-config.carousel.slider[data-interval="false"]', {
+                  'data-interval': false,
+                  'data-ride': false
+                },[
+                    m('.carousel-inner', [
+                    this.configs_.map((config, index) => m('.carousel-item', { key: config.uuid }, this.createConfigCard(config, index))),
+                    m('.carousel-item.active', this.createConfigCard(this.newConfig_, false))
+                    ])
               ])
           ]),
           m('.col-auto', [,
@@ -534,11 +742,12 @@ export default class TtExport {
               ])
           ])
       ]),
-      this.staffBlockConstruct()
+      this.switchReport_ == 2 ? m('.table-grid', this.disciplinReportTable()) : this.staffBlockConstruct(),
+      
       // m('.row', [
       //   this.configs_.map(config => m('.col-lg-6.mb-4', { key: config.uuid }, this.createConfigCard(config))),
       //   m('.col-lg-6', this.createConfigCard(this.newConfig_))
       // ])
-    ]) // tt_export
+    ]) // tt_report
   }
 }

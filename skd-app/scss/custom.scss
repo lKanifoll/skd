@@ -147,7 +147,7 @@
     .list-group {
       max-height: calc(100vh - 200px);
     }
-  }  
+  }
 }
 
 .clock {
@@ -190,6 +190,26 @@
     bottom: 0;
     &.sticky-with-border {
       bottom: -1px;
+    }
+  }
+}
+
+.table-grid {
+  .row {}
+  .cell {
+    margin: 0 -1px -1px;
+    border: 1px solid #a0a0a0;
+    &.px100 {
+      width: 100px;
+    }
+    &.px150 {
+      width: 150px;
+    }
+    &.px250 {
+      width: 350px;
+    }
+    &.px300 {
+      width: 300px;
     }
   }
 }

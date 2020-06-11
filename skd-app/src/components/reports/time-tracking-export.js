@@ -40,7 +40,10 @@ export default class TtExport {
         this.outerTerra_ = this.terras_.length ? this.terras_[0] : ''
         return TtExportConfigModel.loadAll()
       })
-      .then(configs => this.configs_ = configs)
+      .then(configs => {
+        this.configs_ = configs
+        console.log(this.configs_)
+      })
       .catch(this.onError.bind(this))
   }
 
