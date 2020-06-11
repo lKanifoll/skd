@@ -132,8 +132,33 @@ export default class TtExport {
         this.onError(err, 'Ошибка при удалении конфигурации')
       })
   }
-  onChangePeriod(value) {
-    switch (value) {
+  getTimePeriod(period, time) {
+    console.log(period)
+    switch (period) {
+        case 'prev_day':
+            this.onYester()
+            break;
+        case 'day':
+            this.onDaily()
+            break;
+        case 'prev_week':
+            this.onLastWeek()
+            break;
+        case 'week':
+            this.onWeekly()
+            break;
+        case 'prev_month':
+            this.onLastMonth()
+            break;
+        case 'month':
+            this.onMonthly()
+            break;
+    }
+    console.log(this[time])
+    return this[time]
+  }
+  onChangePeriod(period) {
+    switch (period) {
         case 'prev_day':
             this.onYester()
             break;
@@ -413,6 +438,7 @@ export default class TtExport {
                     m('.input-group', [
                       m('.input-group-prepend', m('span.input-group-text', 'с')),
                       m(DateTimeInput, { date_time: this.from_.set({hour: this.work_start_time_.hour, minute: this.work_start_time_.minute}),
+                    //   m(DateTimeInput, { date_time: this.getTimePeriod(config.period, 'from_').set({hour: this.work_start_time_.hour, minute: this.work_start_time_.minute}),
                         input_mode: 'onlyTime', on_change: dt => {
                             this.work_start_time_.hour = dt.hour
                             this.work_start_time_.minute = dt.minute
@@ -429,7 +455,7 @@ export default class TtExport {
                           input_mode: 'onlyTime', on_change: dt => {
                             this.work_end_time_.hour = dt.hour
                             this.work_end_time_.minute = dt.minute
-                            config.work_end_time = this.work_end_time_.hour + ':' + this.work_end_time.minute
+                            config.work_end_time = this.work_end_time_.hour + ':' + this.work_end_time_.minute
                         } })
                     ])
                 ]),
@@ -716,7 +742,7 @@ export default class TtExport {
                       href: '#slider-config',
                       role: 'button',
                       'data-slide': 'prev',
-                      // onclick: this.slideConfigPrev()
+                      onclick: () => {}
                   }, [
                   m('.carousel-control-prev-icon.align-self-center', {'aria-hidden': true})
               ])
