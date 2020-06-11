@@ -375,7 +375,11 @@ class CardList {
   }
 
   onEdit() {
-    if (this.allChecked_) { return m.route.set('/cards/editor') }
+    if (this.allChecked_) {
+      return this.searchMode_ ?
+        m.route.set('/cards/editor', { search_query: this.searchQuery_ }) :
+        m.route.set('/cards/editor')
+    }
 
     const codes = []
     for (const page of this.pages_) {
@@ -387,7 +391,7 @@ class CardList {
 
     if (!codes.length) {
       return this.searchMode_ ?
-        m.route.set('/card/editor', { search_query: this.searchQuery_ }) :
+        m.route.set('/cards/editor', { search_query: this.searchQuery_ }) :
         null
     }
 

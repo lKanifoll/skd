@@ -17,10 +17,7 @@ export default class CardsMassEditor extends StatusForm {
     super()
     this.cardCodes = null
     this.searchQuery = null
-    this.searchCursor = 0
-    this.search = null
-    this.searchCodes = []
-    this.card = null
+    this.cardsCount_ = 0
     this.extPrivileges = null
 
     this.formOptions = {
@@ -52,80 +49,84 @@ export default class CardsMassEditor extends StatusForm {
     }
   }
 
-  updateFormDataByCard(formData, card) {
-    formData.privilege = card.privilege_
-    formData.type = +card.disposable_
-    formData.expire = card.expire_
-    formData.comment = card.comment_
-    formData.ext_privileges = card.extPrivilages_
-  }
-
-  getCardDataByFormData(card, formData) {
+  setCardDataByFormData(card) {
     const checkedFields = this.formOptions.fields.filter(f => f.checked)
+    const formData = this.formOptions.formData
 
-    let cardData = {
-      code: card.code_,
-      user_uuid: card.userUuid_,
-      privilege: card.privilege_,
-      disposable: card.disposable_,
-      expire: card.expire_,
-      comment: card.comment_,
-      ext_privileges: card.extPrivilages_
-    }
-
-    for (let f of checkedFields) {
+    for (const f of checkedFields) {
       switch (f.name) {
         case 'privilege':
-          cardData.privilege = +formData.privilege
+          card.privilege = +formData.privilege
           break
         case 'type':
-          cardData.disposable = !!+formData.type
+          card.disposable = !!+formData.type
           break
         case 'expire':
-          cardData.expire = +formData.expire
+          card.expire = +formData.expire
           break
         case 'comment':
-          cardData.comment = formData.comment
+          card.comment = formData.comment
           break
         case 'ext_privileges':
-          cardData.ext_privileges = formData.ext_privileges
+          card.ext_privileges = formData.ext_privileges
           break
         default:
       }
     }
-
-    return cardData
   }
 
-  setProgress(n) {
-    this.progressOptions.progress = n
-    m.redraw()
-  }
-
-  async saveCard(code, formData, status) {
-    let res = {
-      card: null,
-      error: null
-    }
-    try {
-      ({result: res.card} = await asyncCatch(CardModel.load, status, code))
-      const cardData = this.getCardDataByFormData(res.card, formData)
-      await CardModel.update(code, cardData)
-    } catch (err) {
-      res.error = err
-    }
-    return res
-  }
-
-  async saveCards(codes, formData) {
+  async saveCards() {
     let i = 0
-    for (let code of codes) {
-      i++
-      let {error: err} = await this.saveCard(code, formData, null)
-      this.progressOptions.progress = Math.round(i * 100 / codes.length)
-      this.progressOptions.info = new ProgressInfo((err) ? `Ошибка сохранения: ${err}` : `Карта с кодом ${code} сохранена`, err != null)
+    for (const code of this.cardCodes) {
+      try {
+        const card = await CardModel.load(code)
+        this.setCardDataByFormData(card)
+        await card.save()
+        this.progressOptions.progress = Math.round(++i * 100 / this.cardCodes.length)
+        this.progressOptions.info = new ProgressInfo(`Карта с кодом ${code} сохранена`, false)
+      } catch (err) {
+        this.progressOptions.info = new ProgressInfo(`Ошибка сохранения: ${err}`, true)
+      }
       m.redraw()
     }
+  }
+
+  async saveSearchCards() {
+    let res = {}
+    let err = null
+    let i = 0
+    do {
+      ({result: res, error: err} = await asyncCatch(CardModel.search, this.status, this.searchQuery, res.cursor))
+      if (err) { return }
+      i = await this.updateCardsData(res.cards, i)
+    } while (res.cursor)
+  }
+
+  async saveAll() {
+    let cards = []
+    let err = 0
+    for (let page = 1, i = 0;; ++page) {
+      ({result: cards, error: err} = await asyncCatch(CardModel.loadPage, this.status, page))
+      if (err) { return }
+      if (!cards.length) { break }
+      i = await this.updateCardsData(cards, i)
+    }
+  }
+
+  async updateCardsData(cards, counter) {
+    for (const card of cards) {
+      try {
+        this.setCardDataByFormData(card)
+        this.progressOptions.progress = Math.round(++counter * 100 / this.cardsCount_)
+        await card.save()
+        this.progressOptions.info = new ProgressInfo(`Карта с кодом ${card.code} сохранена`, false)
+      } catch (err) {
+        this.progressOptions.info = new ProgressInfo(`Ошибка сохранения: ${err}`, true)
+      }
+      m.redraw()
+    }
+
+    return counter
   }
 
   async oncreate() {
@@ -140,36 +141,29 @@ export default class CardsMassEditor extends StatusForm {
     }))
 
     if (this.cardCodes) {
-      this.formOptions.title += ` (Выбрано карт: ${this.cardCodes.length})`
+      this.formOptions.title += ` (выбрано карт: ${this.cardCodes.length})`
       this.stopFormLoading()
     } else if (this.searchQuery) {
-      ({result: this.search} = await asyncCatch(CardModel.search, this.status, this.searchQuery, this.searchCursor))
-
-      while (this.search.cursor > 0) {
-        this.searchCursor = this.search.cursor
-        const codes = this.search.cards.map(c => c.code_)
-        this.searchCodes.push(...codes);
-
-        ({result: this.search} = await asyncCatch(CardModel.search, this.status, this.searchQuery, this.searchCursor))
-      }
-      const codes = this.search.cards.map(c => c.code_)
-      this.searchCodes.push(...codes)
-      this.formOptions.title += ` (Найдено карт: ${this.searchCodes.length})`
+      let search = null;
+      ({result: search} = await asyncCatch(CardModel.search, this.status, this.searchQuery))
+      this.cardsCount_ = search.count || 0
+      this.formOptions.title += ` (найдено карт: ${this.cardsCount_})`
       this.stopFormLoading()
     } else {
-      this.formOptions.error = 'Ошибка: не выбрана ни одна из карт!'
-      m.redraw()
+      ({ result: this.cardsCount_ } = await asyncCatch(CardModel.count, this.status))
+      this.cardsCount_ = this.cardsCount_ || 0
+      this.formOptions.title += ` (выбрано карт: ${this.cardsCount_})`
+      this.stopFormLoading()
     }
   }
 
   async onSubmit() {
     this.status.clear()
+    if (!this.cardsCount_) { return }
 
-    if (this.cardCodes) {
-      await this.saveCards(this.cardCodes, this.formOptions.formData)
-    } else if (this.searchQuery) {
-      await this.saveCards(this.searchCodes, this.formOptions.formData)
-    }
+    if (this.cardCodes) { await this.saveCards() }
+    else if (this.searchQuery) { await this.saveSearchCards() }
+    else { await this.saveAll() }
   }
 
   getProgressBar() {
