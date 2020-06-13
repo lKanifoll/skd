@@ -1,16 +1,15 @@
 'use strict'
-import m from 'mithril';
+import m from 'mithril'
 import ExpireTimePicker from '../date-time/expire-time-picker'
+import FormControl from '../common/form-control'
 
-export default class ExpireControl {
-  constructor() {
+export default class ExpireControl extends FormControl {
+  constructor(vnode) {
+    super(vnode)
   }
-  oninit(vnode) {
-    this.field = vnode.attrs.field;
-    this.obj = vnode.attrs.fieldObject;
-  }
+
   view(vnode) {
-    this.isSelectable = vnode.attrs.isSelectable;
+    this.isSelectable = vnode.attrs.isSelectable
 
     return m('.input-group.mb-1', [
       m('.input-group-prepend', [
@@ -28,6 +27,6 @@ export default class ExpireControl {
         expire: this.obj[this.field.name]? this.obj[this.field.name] : '',
         on_input_cb: expire => this.obj[this.field.name] = expire
       })
-    ]);
+    ])
   }
 }

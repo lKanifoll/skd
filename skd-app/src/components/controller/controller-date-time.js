@@ -88,7 +88,6 @@ export default class ControllerDateTime {
   pcSync() {
     const dt = DateTime.local()
     this.config_.timezone = dt.zoneName
-    this.setupClock()
     this.setConfig(dt)
   }
 
@@ -135,6 +134,7 @@ export default class ControllerDateTime {
       .then(() => {
         this.status_.success = 'Настройки даты/времени успешно установлены'
         this.clearSpinner(btnId)
+        this.setupClock()
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -144,7 +144,7 @@ export default class ControllerDateTime {
   }
 
   setSpinner(btnId) {
-    m.render(document.getElementById(btnId), m('.spinner-grow', { role: 'status' }))
+    m.render(document.getElementById(btnId), m('.spinner-grow.spenner-grow-sm', { role: 'status' }))
   }
 
   clearSpinner(btnId) {
@@ -221,7 +221,8 @@ export default class ControllerDateTime {
                   } else {
                     event.target.classList.add('is-invalid')
                   }
-                }
+                },
+                onfocus: () => this.clearClock()
               }),
               m('.invalid-feedback', 'Формат ввода: чч:мм:сс')
             ])

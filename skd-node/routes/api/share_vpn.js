@@ -16,16 +16,15 @@ let status = 'DISCONNECTED'
 let error = ''
 let connTimer = null
 
-process.on('SkdClose', () => client.end())
-
 // Check if we are in cluster
 const db = redis.createClient(config.redis_replica_queue)
 db.on('error', err => log.critical(`Redis error: ${err.messsage}`))
 db.llen('vpn_members', (err, res) => {
   if (err) { db.quit(); return log.error(`Error getting vpn members count: ${err}`) }
   if (res > 0) { status = 'CONNECTED' }
-  db.quit()
 })
+
+process.on('SkdClose', () => { client.end(); db.quit() })
 
 // When we removed from VPN
 replicator.on('removedFromVpn', () => { status = 'DISCONNECTED' })
@@ -88,14 +87,14 @@ router.get('/', async (req, res) => {
   if (!configurator.is_basic_licence && replicator.vpn_members.length >= maxSize) {
     try {
       const licences = await new Promise((resolve, reject) => {
-        db.hgetall('vpn_members', (err, members) => {
+        db.hgetall('vpn_members_licence', (err, members) => {
           if (err) { reject(new Error(`Error reading vpn members licences: ${err}`)) }
           else { resolve(members || {}) }
         })
       })
 
       const keys = Object.keys(licences)
-      haveViolation = !!keys.find(key => licences[key] === 'BASIC')
+      haveViolation = keys.some(key => licences[key] !== 'ENTERPRISE')
     } catch (err) {
       const message = `Error checking cluster licences: ${err.message}`
       log.error(`Error getting vpn connection string: ${message}`)
@@ -105,7 +104,7 @@ router.get('/', async (req, res) => {
 
   if (haveViolation) {
     log.error('Error adding new controller to cluster: licence violation')
-    res.status(400).json({ success: false, message: 'Licence violation: maximum controllers in cluster limit reached' })
+    res.status(400).json({ success: false, message: 'Нарушение условий лицензии: Достигнуто максимальное кол-во контроллеров в кластере' })
     return
   }
 

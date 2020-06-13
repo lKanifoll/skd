@@ -363,7 +363,7 @@ export default class Journal {
     let rows = ['\uFEFF']
     const exportMap = this.events_.length ? this.events_[0].export_map : {}
     // Header
-    const header =  ['Дата/вермя', ...Object.keys(exportMap)]
+    const header =  ['Дата/время', ...Object.keys(exportMap)]
     rows.push(header.join(';') + '\n')
     // Events
     const fields = [...Object.keys(exportMap).map(key => exportMap[key])]

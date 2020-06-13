@@ -6,6 +6,7 @@
   "server_key_path": "cert/server.key",
   "server_cert_path": "cert/server.crt",
   "licence_file_path": "licence/licence.json",
+  "basic_licence_max_cluster_size": 8,
 
   "port": 5000,
   "onvif_port": 6666,
@@ -40,6 +41,7 @@
   "default_device_uuid": "88cebcae-2645-45fc-9329-9addda563ad8",
   "model_name": "global",
   "sync_objects_in_one_send": 200,
+  "basic_licence_max_cluster_size": 3,
 
   "log_level": "ALL",
   "_supported_log_levels": ["ALL", "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "CRITICAL", "NONE"],
