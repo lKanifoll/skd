@@ -29,8 +29,8 @@ export default class TtExport {
 
     this.from_ = DateTime.local().startOf('day')
     this.to_ = DateTime.local().endOf('day')
-    this.work_start_time_ = {hour: 9, minute: 0}
-    this.work_end_time_ = {hour: 18, minute: 0}
+    this.work_start_time_ = DateTime.local().set({ hour: 9, minute: 0 })
+    this.work_end_time_ = DateTime.local().set({ hour: 18, minute: 0 })
     this.showFrom_ = DateTime.local().startOf('day')
     this.showTo_ = DateTime.local().endOf('day')
     this.timeTracker_ = {
@@ -73,6 +73,15 @@ export default class TtExport {
       })
       .then(configs => {
         this.configs_ = configs
+      })
+      .then(() => {
+        this.configs_.forEach((config, index) => {
+            let start_time = config.work_start_time.split(':')
+            let end_time = config.work_end_time.split(':')
+            config.start_time = {hour: start_time[0], minute: start_time[1]}
+            config.end_time = {hour: end_time[0], minute: end_time[1]}
+            this.getTimePeriod(config.period ,index)
+        })
         console.log(this.configs_)
       })
       .then(() =>{
@@ -132,77 +141,76 @@ export default class TtExport {
         this.onError(err, 'Ошибка при удалении конфигурации')
       })
   }
-  getTimePeriod(period, time) {
+  getTimePeriod(period, iConfig) {
     console.log(period)
     switch (period) {
         case 'prev_day':
-            this.onYester()
+            this.onYester(iConfig)
             break;
         case 'day':
-            this.onDaily()
+            this.onDaily(iConfig)
             break;
         case 'prev_week':
-            this.onLastWeek()
+            this.onLastWeek(iConfig)
             break;
         case 'week':
-            this.onWeekly()
+            this.onWeekly(iConfig)
             break;
         case 'prev_month':
-            this.onLastMonth()
+            this.onLastMonth(iConfig)
             break;
         case 'month':
-            this.onMonthly()
+            this.onMonthly(iConfig)
             break;
     }
-    console.log(this[time])
-    return this[time]
   }
-  onChangePeriod(period) {
+  onChangePeriod(period, iConfig) {
     switch (period) {
         case 'prev_day':
-            this.onYester()
+            this.onYester(iConfig)
             break;
         case 'day':
-            this.onDaily()
+            this.onDaily(iConfig)
             break;
         case 'prev_week':
-            this.onLastWeek()
+            this.onLastWeek(iConfig)
             break;
         case 'week':
-            this.onWeekly()
+            this.onWeekly(iConfig)
             break;
         case 'prev_month':
-            this.onLastMonth()
+            this.onLastMonth(iConfig)
             break;
         case 'month':
-            this.onMonthly()
+            this.onMonthly(iConfig)
             break;
     }
   }
-  onDaily() {
-      this.from_ = DateTime.local().startOf('day')
-      this.to_ = DateTime.local().endOf('day')
+
+  onDaily(iConfig) {
+      this.configs_[iConfig].from = DateTime.local().startOf('day')
+      this.configs_[iConfig].to = DateTime.local().endOf('day')
   }
-  onYester() {
-      this.from_ = DateTime.local().startOf('day').minus({day: 1})
-      this.to_ = DateTime.local().endOf('day').minus({day: 1})
+  onYester(iConfig) {
+      this.configs_[iConfig].from = DateTime.local().startOf('day').minus({day: 1})
+      this.configs_[iConfig].to = DateTime.local().endOf('day').minus({day: 1})
   }
 
-  onWeekly() {
-    this.from_ = DateTime.local().startOf('day').minus({days: 7})
-    this.to_ = DateTime.local().endOf('day')
+  onWeekly(iConfig) {
+    this.configs_[iConfig].from = DateTime.local().startOf('day').minus({days: 7})
+    this.configs_[iConfig].to = DateTime.local().endOf('day')
   }
-  onLastWeek() {
-    this.from_ = DateTime.local().startOf('day').minus({days: 14})
-    this.to_ = DateTime.local().endOf('day').minus({days: 7})
+  onLastWeek(iConfig) {
+    this.configs_[iConfig].from = DateTime.local().startOf('day').minus({days: 14})
+    this.configs_[iConfig].to = DateTime.local().endOf('day').minus({days: 7})
   }
-  onMonthly() {
-      this.from_ = DateTime.local().startOf('day').minus({month: 1})
-      this.to_ = DateTime.local().endOf('day')
+  onMonthly(iConfig) {
+      this.configs_[iConfig].from = DateTime.local().startOf('day').minus({month: 1})
+      this.configs_[iConfig].to = DateTime.local().endOf('day')
   }
-  onLastMonth() {
-      this.from_ = DateTime.local().startOf('day').minus({month: 2})
-      this.to_ = DateTime.local().endOf('day').minus({month: 1})
+  onLastMonth(iConfig) {
+      this.configs_[iConfig].from = DateTime.local().startOf('day').minus({month: 2})
+      this.configs_[iConfig].to = DateTime.local().endOf('day').minus({month: 1})
   }
 
   milisecondsToTime(miliseconds) {
@@ -213,6 +221,7 @@ export default class TtExport {
   }
   
   getReport(config, index) {
+      console.log(config)
     this.showFrom_ = this.from_
     this.showTo_ = this.to_
     
@@ -221,8 +230,8 @@ export default class TtExport {
       let data_ = {
           from : this.from_.ts,
           to : this.to_.ts,
-          work_start_time: this.work_start_time_,
-          work_end_time: this.work_end_time_,
+          work_start_time: config.work_start_time,
+          work_end_time: config.work_end_time,
           format : 'JSON'
       }
       new Promise((resolve, reject) => {
@@ -406,7 +415,7 @@ export default class TtExport {
                     // Date from
                     m('.input-group', [
                       m('.input-group-prepend', m('span.input-group-text', 'с')),
-                      m(DateTimeInput, { date_time: this.from_, input_mode: 'onlyDate', on_change: dt => {
+                      m(DateTimeInput, { date_time: config.from ? config.from : this.from_, input_mode: 'onlyDate', on_change: dt => {
                           this.from_ = dt
                           sessionStorage.setItem('report_from', this.from_.toMillis())
                       } })
@@ -415,7 +424,7 @@ export default class TtExport {
                 m('.col-md-3', [
                     m('.input-group', [
                         m('.input-group-prepend', m('span.input-group-text', 'по')),
-                        m(DateTimeInput, { date_time: this.to_, input_mode: 'onlyDate', on_change: dt => {
+                        m(DateTimeInput, { date_time: config.to ? config.to : this.to_, input_mode: 'onlyDate', on_change: dt => {
                             this.to_ = dt
                             sessionStorage.setItem('report_to', this.to_.toMillis())
                         } })
@@ -426,7 +435,7 @@ export default class TtExport {
                     m('.form-inline.mb-2', [
                       m('select.custom-select.w-100.mr-2.mb-1', {
                         value: config.period,
-                        onchange: m.withAttr('value', value => {config.period = value; this.onChangePeriod(value)})
+                        onchange: m.withAttr('value', value => {config.period = value; this.onChangePeriod(value, index)})
                       }, PERIODS.map(period => m('option', { key: period.id, value: period.id, selectd: config.period === period.id }, period.name))),
                     ]),
                 ]),
@@ -437,26 +446,23 @@ export default class TtExport {
                     // startWork
                     m('.input-group', [
                       m('.input-group-prepend', m('span.input-group-text', 'с')),
-                      m(DateTimeInput, { date_time: this.from_.set({hour: this.work_start_time_.hour, minute: this.work_start_time_.minute}),
-                    //   m(DateTimeInput, { date_time: this.getTimePeriod(config.period, 'from_').set({hour: this.work_start_time_.hour, minute: this.work_start_time_.minute}),
-                        input_mode: 'onlyTime', on_change: dt => {
-                            this.work_start_time_.hour = dt.hour
-                            this.work_start_time_.minute = dt.minute
-                            config.work_start_time = this.work_start_time_.hour + ':' + this.work_start_time_.minute
-                      } })
-                    //   .set
+                    //   m(DateTimeInput, { mode: 'time', date_time: this.work_start_time_, on_change: dt => {
+                      m(DateTimeInput, { mode: 'time', date_time: DateTime.local().set({ hour: config.start_time.hour, minute: config.start_time.minute }),
+                        on_change: dt => {
+                            config.start_time = {hour: dt.hour, minute: dt.minute}
+                            config.work_start_time = dt.hour + ':' + dt.minute}
+                        }),
                     ])
                 ]),
                 m('.col-md-3', [
                     // endWork
                     m('.input-group', [
                       m('.input-group-prepend', m('span.input-group-text', 'по')),
-                      m(DateTimeInput, { date_time: this.to_.set({hour: this.work_end_time_.hour, minute: this.work_end_time_.minute}),
-                          input_mode: 'onlyTime', on_change: dt => {
-                            this.work_end_time_.hour = dt.hour
-                            this.work_end_time_.minute = dt.minute
-                            config.work_end_time = this.work_end_time_.hour + ':' + this.work_end_time_.minute
-                        } })
+                      m(DateTimeInput, { mode: 'time',  date_time: DateTime.local().set({hour: config.end_time.hour, minute: config.end_time.minute}),
+                        on_change: dt => {
+                            config.end_time = {hour: dt.hour, minute: dt.minute}
+                            config.work_end_time = dt.hour + ':' + dt.minute} 
+                        })
                     ])
                 ]),
             ]) : '', //.row time
