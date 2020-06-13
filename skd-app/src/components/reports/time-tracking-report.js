@@ -738,7 +738,7 @@ export default class TtExport {
       m('#time_tracking_export_status'),
       m('.row.mb-3', [
           m('.col-auto', [
-              m('a.btn.btn-secondary.btn-carousel.d-flex', {
+              m('a.btn.btn-outline-secondary.btn-carousel.d-flex', {
                       href: '#slider-config',
                       role: 'button',
                       'data-slide': 'prev',
@@ -759,7 +759,7 @@ export default class TtExport {
               ])
           ]),
           m('.col-auto', [,
-              m('a.btn.btn-secondary.btn-carousel.d-flex', {
+              m('a.btn.btn-outline-secondary.btn-carousel.d-flex', {
                   href: '#slider-config',
                   role: 'button',
                   'data-slide': 'next'
