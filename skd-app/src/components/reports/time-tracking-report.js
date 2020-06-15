@@ -38,7 +38,6 @@ export default class TtExport {
         staff: []
     }
     this.timeReport = []
-    this.staffList_
     
     this.status_ = new Status()
 
@@ -72,7 +71,7 @@ export default class TtExport {
             let end_time = config.work_end_time.split(':')
             config.start_time = {hour: start_time[0], minute: start_time[1]}
             config.end_time = {hour: end_time[0], minute: end_time[1]}
-            this.getTimePeriod(config.period ,index)
+            this.onChangePeriod(config.period ,index)
         })
       })
       .then(() =>{
@@ -132,28 +131,6 @@ export default class TtExport {
         this.onError(err, 'Ошибка при удалении конфигурации')
       })
   }
-  getTimePeriod(period, iConfig) {
-    switch (period) {
-        case 'prev_day':
-            this.onYester(iConfig)
-            break;
-        case 'day':
-            this.onDaily(iConfig)
-            break;
-        case 'prev_week':
-            this.onLastWeek(iConfig)
-            break;
-        case 'week':
-            this.onWeekly(iConfig)
-            break;
-        case 'prev_month':
-            this.onLastMonth(iConfig)
-            break;
-        case 'month':
-            this.onMonthly(iConfig)
-            break;
-    }
-  }
   onChangePeriod(period, iConfig) {
     switch (period) {
         case 'prev_day':
@@ -211,14 +188,14 @@ export default class TtExport {
   }
   
   getReport(config, index) {
-    this.showFrom_ = this.from_
-    this.showTo_ = this.to_
+    this.showFrom_ = config.from
+    this.showTo_ = config.to
     
     config.save()
     .then(() => {
       let data_ = {
-          from : this.from_.ts,
-          to : this.to_.ts,
+          from : config.from.ts,
+          to : config.to.ts,
           work_start_time: config.work_start_time,
           work_end_time: config.work_end_time,
           format : 'JSON'
@@ -643,7 +620,7 @@ export default class TtExport {
         afterStart = this.milisecondsToTime(afterStart)
         beforeEnd = this.milisecondsToTime(beforeEnd)
         mRow = m('.row', [
-            m('.col.cell', this.showFrom_.day+' - '+this.showTo_.day),
+            m('.col.cell', this.showFrom_.day+ ' ' + this.showFrom_.monthLong+' - '+this.showTo_.day+' '+this.showTo_.monthLong),
             m('.col.cell'),
             m('.col.cell', this.timeTracker_.staff[numStaff].name),
             m('.col.cell'),
