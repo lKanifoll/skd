@@ -18,10 +18,8 @@ export default class StaffMassEditor extends StatusForm {
   constructor() {
     super()
     this.staffList = null
+    this.staffCount_ = 0
     this.search = null
-    this.searchStaffList = []
-    this.employee = null
-    this.singleMode = false
     this.dirs = null
     this.props = null
     this.accessProfiles = null
@@ -123,37 +121,74 @@ export default class StaffMassEditor extends StatusForm {
     return field
   }
 
-  setProgress(n) {
-    this.progressOptions.progress = n
-    m.redraw()
-  }
-
-  async saveEmployee(uid, formData, status) {
-    let res = {
-      employee: null,
-      error: null
-    }
-    try {
-      ({result: res.employee} = await asyncCatch(StaffModel.load, status, uid))
-      this.updateEmployeeByFormData(res.employee, formData)
-      await res.employee.save()
-    } catch (err) {
-      res.error = err
-    }
-    return res
-  }
-
-  async saveEmployees(uids, formData) {
+  async saveStaffList() {
     let i = 0
-    for (let uid of uids) {
-      i++
-      let {employee: empl, error: err} = await this.saveEmployee(uid, formData, null)
-      this.progressOptions.progress = Math.round(i * 100 / uids.length)
-
-      this.progressOptions.info = new ProgressInfo((err) ? `Ошибка сохранения: ${err}` : `Данные сотрудника [${empl.full_name}] сохранены`, err != null)
-      this.progressOptions.info.url = `/#!/employee/${empl.uuid}`
-      m.redraw()
+    for (const uuid of this.staffList) {
+      try {
+        const empl = await StaffModel.load(uuid)
+        this.updateEmployeeByFormData(empl, this.formOptions.formData)
+        await empl.save()
+        this.progressOptions.info = new ProgressInfo(`Данные сотрудника [${empl.full_name}] сохранены`, false)
+      } catch (err) {
+        this.progressOptions.info = new ProgressInfo(`Ошибка при сохранении: ${err}`, true)
+      }
+      this.progressOptions.info.url = `/#!/employee/${uuid}`
+      this.progressOptions.progress = Math.round(++i * 100 / this.staffList.length)
     }
+  }
+
+  async saveBySearch() {
+    let count = 0
+    let res = {}
+    const options = {
+      surname: this.search.surname,
+      name: this.search.name,
+      cursor: '',
+      filter: this.search.filter
+    }
+
+    try {
+      do {
+        res = await StaffModel.search(options)
+        count = await this.saveStaff(res.staff, count)
+        options.cursor = res.cursor
+      } while (res.cursor)
+    } catch (err) {
+      if (err.status === 401) { return m.route.set('/login') }
+      this.status.error = `Ошибка при загрузке данных пользователей: ${err.message}`
+      return
+    }
+  }
+
+  async saveAll() {
+    let count = 0
+    for (let page = 1;; ++page) {
+      try {
+        const staff = await StaffModel.loadPage(page)
+        if (!staff.length) { return }
+        count = await this.saveStaff(staff, count)
+      } catch (err) {
+        if (err.status === 401) { return m.route.set('/login') }
+        this.status.error = `Ошибка при загрузке данных пользователей: ${err.message}`
+        return
+      }
+    }
+  }
+
+  async saveStaff(staff, counter) {
+    for (const empl of staff) {
+      try {
+        this.updateEmployeeByFormData(empl, this.formOptions.formData)
+        await empl.save()
+        this.progressOptions.info = new ProgressInfo(`Данные сотрудника [${empl.full_name}] сохранены`, false)
+      } catch (err) {
+        this.progressOptions.info = new ProgressInfo(`Ошибка сохранения: ${err}`, true)
+      }
+      this.progressOptions.info.url = `/#!/employee/${empl.uuid}`
+      this.progressOptions.progress = Math.round(++counter * 100 / this.staffCount_)
+    }
+
+    return counter
   }
 
   async oncreate() {
@@ -179,70 +214,44 @@ export default class StaffMassEditor extends StatusForm {
     this.updateFormDataByEmployee(this.formOptions.formData, null)
 
     if (this.staffList) {
-      if (this.staffList.length === 1) {
-        const employeeUid = this.staffList[0]
-        this.singleMode = true;
+      this.formOptions.title += ` (Выбрано сотрудников: ${this.staffList.length})`
+      this.stopFormLoading()
+    } else if (this.search) {
+      let searchRes = { count: 0 }
+      const options = {
+        surname: this.search.surname,
+        name: this.search.name,
+        cursor: '',
+        filter: this.search.filter
+      };
 
-        ({result: this.employee} = await asyncCatch(StaffModel.load, this.status, employeeUid))
-        this.formOptions.title += ` сотрудника (${this.employee.full_name})`
-        this.updateFormDataByEmployee(this.formOptions.formData, this.employee)
-        this.stopFormLoading()
-      } else {
-        this.formOptions.title += ` (Выбрано сотрудников: ${this.staffList.length})`
-        this.stopFormLoading()
-      }
+      ({result: searchRes} = await asyncCatch(StaffModel.search, this.status, options))
+      this.staffCount_ = searchRes.count || 0
+      this.formOptions.title += ` (Найдено сотрудников: ${this.staffCount_})`
+      this.stopFormLoading()
     } else {
-      if (this.search) {
-        let options = {
-          surname: this.search.surname,
-          name: this.search.name,
-          cursor: 0,
-          filter: this.search.filter
-        };
-
-        ({result: this.searchResult} = await asyncCatch(StaffModel.search, this.status, options))
-
-        while (this.searchResult.cursor > 0) {
-          let staffList = this.searchResult.staff.map(c => c.uuid)
-          this.searchStaffList.push(...staffList)
-          options.cursor = this.searchResult.cursor;
-
-          ({result: this.searchResult} = await asyncCatch(StaffModel.search, this.status, options))
-        }
-        let staffList = this.searchResult.staff.map(c => c.uuid)
-        this.searchStaffList.push(...staffList)
-
-        this.formOptions.title += ` (Найдено сотрудников: ${this.searchStaffList.length})`
-        this.stopFormLoading()
-      } else {
-        this.formOptions.error = 'Ошибка: не выбран ни один из сотрудников!'
-        m.redraw()
-      }
+      ({ result: this.staffCount_ } = await asyncCatch(StaffModel.count, this.status))
+      this.formOptions.title += ` (Выбрано сотрудников: ${this.staffCount_})`
+      this.stopFormLoading()
     }
+    m.redraw()
   }
 
   async onSubmit() {
     this.status.clear()
 
+    this.progressOptions = {
+      progress: 0,
+      info: null,
+      title: 'Сохранение'
+    }
+
     if (this.staffList) {
-      if (this.singleMode && this.employee) {
-        this.setProgress(0)
-
-        this.progressOptions.info = new ProgressInfo(`Сохранение данных сотрудника [${this.employee.full_name}]...`, false)
-        this.setProgress(50)
-
-        let {employee: empl, error: err} = await this.saveEmployee(this.employee.uuid, this.formOptions.formData, null)
-
-        this.progressOptions.info = new ProgressInfo((err) ? `Ошибка сохранения: ${err}` : `Данные сотрудника [${empl.full_name}] сохранены`, err != null)
-        this.progressOptions.info.url = `/#!/employee/${empl.uuid}`
-        this.setProgress(100)
-      } else {
-        await this.saveEmployees(this.staffList, this.formOptions.formData)
-      }
+      await this.saveStaffList()
+    } else if (this.search) {
+      await this.saveBySearch()
     } else {
-      if (this.search && this.searchStaffList) {
-        await this.saveEmployees(this.searchStaffList, this.formOptions.formData)
-      }
+      await this.saveAll()
     }
   }
 
