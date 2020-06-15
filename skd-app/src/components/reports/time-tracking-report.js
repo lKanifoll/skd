@@ -38,14 +38,6 @@ export default class TtExport {
         staff: []
     }
     this.timeReport = []
-    this.disciplineTimeReport_ = [
-        // {
-            // date: ''
-            // staff: [
-                //      {name:'', time_entrance: '', time_exit: ''}
-            // ]
-        // }
-    ]
     this.staffList_
     
     this.status_ = new Status()
@@ -82,7 +74,6 @@ export default class TtExport {
             config.end_time = {hour: end_time[0], minute: end_time[1]}
             this.getTimePeriod(config.period ,index)
         })
-        console.log(this.configs_)
       })
       .then(() =>{
           this.noSelectTerras_ = this.terras_.filter(terra => !this.newConfig_.inner_zones.find(item => item === terra) && !this.newConfig_.outer_zones.find(item => item === terra))
@@ -142,7 +133,6 @@ export default class TtExport {
       })
   }
   getTimePeriod(period, iConfig) {
-    console.log(period)
     switch (period) {
         case 'prev_day':
             this.onYester(iConfig)
@@ -221,7 +211,6 @@ export default class TtExport {
   }
   
   getReport(config, index) {
-      console.log(config)
     this.showFrom_ = this.from_
     this.showTo_ = this.to_
     
@@ -245,9 +234,7 @@ export default class TtExport {
         .then(result => {
             result.pop();
             result = result.reverse();
-            console.log(result)
             result.forEach(event => this.buildTreeReport(event));
-            console.log(this.timeTracker_)
           })
         .catch(err => reject(err))
       })
@@ -307,46 +294,7 @@ export default class TtExport {
     }
   }
 
-  buildDisciplinReport(event) {
-    let eventDate = DateTime.fromFormat(event.Date_Time, "dd.MM.yyyy HH:mm:ss")
-    let newStaff = {}
-    let index = this.disciplineTimeReport_.findIndex(day => {
-        if (day.date) {
-            let day_date = DateTime.fromMillis(day.date)
-            return (day_date.startOf('day') === eventDate.startOf('day'))
-        }
-    })
-    if (index == -1) {
-        newStaff.uuid = event.User_UUID
-        newStaff.name = event.User_full_name
-        if (event.Zone_control === 'ENTRANCE') {
-            newStaff.time_entrance = eventDate.ts
-        }
-        if (event.Zone_control === 'EXIT') {
-            newStaff.exit = eventDate.ts
-        }
-
-        this.disciplineTimeReport_.push({
-            date: eventDate.startOf('day').ts,
-            staff: [newStaff]
-        })
-    } else {
-
-    }
-    this.disciplineTimeReport_ = [
-        // {
-            // date: ''
-            // staff: [
-                //      {name:'', time_entrance: '', time_exit: ''}
-            // ]
-        // }
-    ]
-    
-  }
-
   createConfigCard(config, index) {
-    // const terras = this.terras_.slice(0).filter(terra => !config.inner_zones.find(item => item === terra) && !config.outer_zones.find(item => item === terra))
-    // const isNew = config.uuid === this.newConfig_.uuid
 
     return m('form.card.shadow', [
       m('.card-header.d-flex.align-items-center',[
@@ -376,20 +324,24 @@ export default class TtExport {
 
         m('h5.card-title', 'Определение входа/выхода'),
 
-        // Select outer zones
-        m('.mb-2', m(ZonesSelect, { items: this.noSelectTerras_, selected_items: config.outer_zones, label: 'Внешние зоны' })),
-        // // Select inner zones
-        m('.mb-4', m(ZonesSelect, { items: this.noSelectTerras_, selected_items: config.inner_zones, label: 'Внутренние зоны' })),
+        m('.from-group.row', [
+            m('.col-md-6',
+                // Select outer zones
+                m('.mb-2', m(ZonesSelect, { items: this.noSelectTerras_, selected_items: config.outer_zones, label: 'Внешние зоны' })),
+            ),
+            m('.col-md-6',
+                // // Select inner zones
+                m('.mb-4', m(ZonesSelect, { items: this.noSelectTerras_, selected_items: config.inner_zones, label: 'Внутренние зоны' })),
+            )
+        ]),
 
         // Staff filter
         m('h5.card-title', 'Фильтровать по персоналу'),
         m('.mb-4', m(StaffFilter, {
           props: this.props_.map(prop => prop.clone()),
-          // props: this.propsClone_,
           dirs: this.dirs_,
           filter: index !== false ? this.configs_[index].staff_filter : this.newConfig_.staff_filter,
-          on_error: this.onError.bind(this),
-          // on_change: filter => config.staff_filter = filter
+          on_error: this.onError.bind(this)
         })),
         m('.row', 
         index !== false ? m('.col-12', 
@@ -446,9 +398,9 @@ export default class TtExport {
                     // startWork
                     m('.input-group', [
                       m('.input-group-prepend', m('span.input-group-text', 'с')),
-                    //   m(DateTimeInput, { mode: 'time', date_time: this.work_start_time_, on_change: dt => {
                       m(DateTimeInput, { mode: 'time', date_time: DateTime.local().set({ hour: config.start_time.hour, minute: config.start_time.minute }),
                         on_change: dt => {
+                            this.work_start_time_ = dt
                             config.start_time = {hour: dt.hour, minute: dt.minute}
                             config.work_start_time = dt.hour + ':' + dt.minute}
                         }),
@@ -460,6 +412,7 @@ export default class TtExport {
                       m('.input-group-prepend', m('span.input-group-text', 'по')),
                       m(DateTimeInput, { mode: 'time',  date_time: DateTime.local().set({hour: config.end_time.hour, minute: config.end_time.minute}),
                         on_change: dt => {
+                            this.work_end_time_ = dt
                             config.end_time = {hour: dt.hour, minute: dt.minute}
                             config.work_end_time = dt.hour + ':' + dt.minute} 
                         })
@@ -670,7 +623,6 @@ export default class TtExport {
                 let locReport = this.timeReport[index]
                 let locEntrance, locExit
                 if (locReport.entrance === undefined && locReport.exit >= this.showFrom_.ts && locReport.exit <= this.showTo_.ts) {
-                    console.log(locReport.exit)
                     locReport.entrance = locReport.exit
                 }
                 if (locReport.exit === undefined && locReport.entrance >= this.showFrom_.ts && locReport.entrance <= this.showTo_.ts) {
@@ -750,7 +702,7 @@ export default class TtExport {
                       'data-slide': 'prev',
                       onclick: () => {}
                   }, [
-                  m('.carousel-control-prev-icon.align-self-center', {'aria-hidden': true})
+                    m('i.fas.fa-angle-left.align-self-center')
               ])
           ]),
           m('.col', [
@@ -770,16 +722,11 @@ export default class TtExport {
                   role: 'button',
                   'data-slide': 'next'
               }, [
-                  m('.carousel-control-next-icon.align-self-center', {'aria-hidden': true})
+                m('i.fas.fa-angle-right.align-self-center')
               ])
           ])
       ]),
-      this.switchReport_ == 2 ? m('.table-grid', this.disciplinReportTable()) : this.staffBlockConstruct(),
-      
-      // m('.row', [
-      //   this.configs_.map(config => m('.col-lg-6.mb-4', { key: config.uuid }, this.createConfigCard(config))),
-      //   m('.col-lg-6', this.createConfigCard(this.newConfig_))
-      // ])
+      this.switchReport_ == 2 ? m('.table-grid.mx-3', this.disciplinReportTable()) : this.staffBlockConstruct()
     ]) // tt_report
   }
 }

@@ -52,10 +52,13 @@
     border: 1px solid #ced4da;
     background: #e9ecef;
     }
+    &.btn-carousel {
+      box-shadow: none
+    }
   }
 .btn-carousel {
   height: 100%;
-  box-shadow: none
+  font-size: 32px;
 }
 .switch-field {
   display: flex;
