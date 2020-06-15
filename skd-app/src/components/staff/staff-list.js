@@ -446,22 +446,39 @@ class StaffList {
   }
 
   onEdit() {
-    let staff = []
-    for (let page of this.pages_) {
-      if (!page) continue
-      for (let employee of page) {
-        if (employee.checked) staff.push(employee.uuid)
+    if (this.allChecked_) {
+      if (this.searchMode_) {
+        const [surname, name] = this.search_.trim().split(' ')
+        const search = { surname, name }
+        if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
+        return m.route.set('/staff/editor', { search: search })
+      } else {
+        return m.route.set('/staff/editor')
       }
     }
-    let params = {}
-    if (this.searchMode_) {
-      const [surname, name] = this.search_.trim().split(' ')
-      const search = { surname, name }
-      if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
-      params['search'] = search
+
+    const staff = []
+    for (const page of this.pages_) {
+      if (!page) { continue }
+      for (const employee of page) {
+        if (employee.checked) { staff.push(employee.uuid) }
+      }
     }
-    params['staff_list'] = staff
-    m.route.set('/staff/editor', params)
+
+    if (!staff.length) {
+      if (this.searchMode_) {
+        const [surname, name] = this.search_.trim().split(' ')
+        const search = { surname, name }
+        if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
+        return m.route.set('/staff/editor', { search: search })
+      } else {
+        return
+      }
+    }
+
+    if (staff.length === 1) { return m.route.set('/employee/' + staff[0]) }
+
+    m.route.set('/staff/editor', { staff_list: staff })
   }
 
   createFloatingImage() {
