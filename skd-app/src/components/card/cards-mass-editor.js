@@ -161,6 +161,12 @@ export default class CardsMassEditor extends StatusForm {
     this.status.clear()
     if (!this.cardsCount_) { return }
 
+    this.progressOptions = {
+      progress: 0,
+      info: null,
+      title: 'Сохранение'
+    }
+
     if (this.cardCodes) { await this.saveCards() }
     else if (this.searchQuery) { await this.saveSearchCards() }
     else { await this.saveAll() }
