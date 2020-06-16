@@ -152,8 +152,8 @@ class AccessRequestCreator {
           card = event.card_code
           user = await this.getCardUser(card)
           const users = await this.getPinUsers(event.pin)
-          pinAccepted = !!users.find(item => item.uuid === user.uuid)
-          duressPin = !pinAccepted && (user.uuid === (await this.getUserUnderDuress(event.pin)).uuid)
+          pinAccepted = users.some(item => item.uuid === user.uuid)
+          duressPin = !pinAccepted && (user.uuid === ((await this.getUserUnderDuress(event.pin)) || {}).uuid)
         } else {
           card = event.type === 'CARD READ' ? event.data : null
           if (card) {
