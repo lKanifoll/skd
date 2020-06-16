@@ -213,7 +213,7 @@ class CardList {
         }
       }
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/cards' }) }
       this.status_.error = `Ошибка при удалении работника: ${err.message}`
       m.redraw()
     }
@@ -342,7 +342,7 @@ class CardList {
       this.searching_ = false
       m.redraw()
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login') }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/cards' }) }
       this.status_.error = `Ошибка поиска: ${err.message}`
       this.searching_ = false
       m.redraw()
@@ -372,6 +372,32 @@ class CardList {
 
       m.route.set('/cards/export', { card_list: cardList })
     }
+  }
+
+  onEdit() {
+    if (this.allChecked_) {
+      return this.searchMode_ ?
+        m.route.set('/cards/editor', { search_query: this.searchQuery_ }) :
+        m.route.set('/cards/editor')
+    }
+
+    const codes = []
+    for (const page of this.pages_) {
+      if (!page) { continue }
+      for (const card of page) {
+        if (card.checked) { codes.push(card.code) }
+      }
+    }
+
+    if (!codes.length) {
+      return this.searchMode_ ?
+        m.route.set('/cards/editor', { search_query: this.searchQuery_ }) :
+        null
+    }
+
+    if (codes.length === 1) { return m.route.set('/card/' + codes[0]) }
+
+    m.route.set('/cards/editor', { card_codes: codes })
   }
 
   setStyle4Table() {
@@ -531,6 +557,7 @@ class CardList {
           button_group: [
             {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/cards/add'), title: 'Добавить'},
             {class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'},
+            {class: '.btn-sm.btn-outline-dark', icon: '.fa-edit', onclick_func: () => this.onEdit(), title: 'Редактировать'},
             {class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить'}
           ]
         })

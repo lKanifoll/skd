@@ -31,6 +31,7 @@ router.post('/', (req, res) => {
       } else {
         res.status(401).json({ success: false, message: 'Unauthorized' })
         Notifier.notify(Notifier.ALERT, `Пользователю ${req.body.login} отказано в доступе`)
+        log.warn(`Bad user login with ${req.body.login} from ${req.ip}`)
         EventSender.sendEvent({
           reason: EventSender.EVENT_TYPE_EXECUTE_TOKEN_REJECTED,
           object_type: AuthUserModel.TYPE,

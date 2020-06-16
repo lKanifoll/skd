@@ -1,0 +1,36 @@
+get:
+  tags:
+    - 'R3'
+  description: Get R3 native configuration
+  responses:
+    200:
+      description: Successfully received R3 native configuration
+      schema:
+        $ref: '../definitions/r3-config.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
+put:
+  tags:
+    - 'R3'
+  description: Set R3 native configuration
+  parameters:
+    - in: body
+      name: config
+      required: true
+      schema:
+        $ref: '../definitions/r3-config.yaml'
+  responses:
+    200:
+      description: Successfully set new R3 configuration
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'

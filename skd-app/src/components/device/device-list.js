@@ -84,6 +84,12 @@ export default class DeviceList {
     .then(res => {
       this.vpnMembers_ = res.vpn_members
       this.vpnMembers_.sort((a, b) => a.serial < b.serial ? -1 : 1)
+      this.vpnMembers_.forEach(member => {
+        const devices = this.mCtrlDevices_.get(member.serial)
+        if (devices) {
+          devices.forEach(dev => dev.controller_online = member.online)
+        }
+      })
       m.redraw()
     })
     .catch(err => {
@@ -249,9 +255,13 @@ export default class DeviceList {
           if (subdev.type === 'enclosure') { return }
 
           let statusClass = 'text-secondary'
-          if (subdev.is_in_use) { subdev.error_status ? statusClass = 'text-danger' : statusClass = 'text-success' }
+          if (subdev.is_in_use) { statusClass = subdev.error_status ? 'text-danger' : 'text-success' }
+          const circle = device.controller_online ?
+            m('.col-auto.mb-1', m('i.fas.fa-circle', { class: subdev.error_status ? 'text-danger' : 'text-success' })):
+            m('.col-auto.mb-1', m('i.fas.fa-circle.text-secondary', { style: 'opacity: .3' }))
+
           return m('.form-row.align-items-center', [
-            m('.col-auto.mb-1', m('i.fas.fa-circle', { class: subdev.error_status ? 'text-danger' : 'text-success' })),
+            circle,
             m('.col-lg.mb-1', [
               m('input.form-control', {
                 type: 'text',
@@ -357,11 +367,19 @@ export default class DeviceList {
               m('td.align-middle', device.address),
               m('td.align-middle', device.name),
               m('td.align-middle', device.vendor),
-              m('td.align-middle', [
-                device.has_error ? m('.spinner-grow.spinner-grow-sm.text-danger.mx-2') : m('i.fas.fa-circle.text-success.mx-2'),
-                device.has_link ? null : m('i.fas.fa-network-wired.text-danger.mx-2'),
-                device.body_opened ? m('i.fas.fa-lock-open.text-danger.mx-2') : null
-              ]),
+              m('td.align-middle',
+                device.controller_online ?
+                  [
+                    device.has_error ? m('.spinner-grow.spinner-grow-sm.text-danger.mx-2') : m('i.fas.fa-circle.text-success.mx-2'),
+                    device.has_link ? null : m('i.fas.fa-network-wired.text-danger.mx-2'),
+                    device.body_opened ? m('i.fas.fa-lock-open.text-danger.mx-2') : null
+                  ] :
+                  [
+                    device.has_error ? m('.spinner-grow.spinner-grow-sm.text-muted.mx-2', { style: 'opacity: .3' }) : m('i.fas.fa-circle.text-muted.mx-2', { style: 'opacity: .3' }),
+                    device.has_link ? null : m('i.fas.fa-network-wired.text-muted.mx-2', { style: 'opacity: .3' }),
+                    device.body_opened ? m('i.fas.fa-lock-open.text-muted.mx-2', { style: 'opacity: .3' }) : null
+                  ]
+              ),
               m('td.align-middle', [
                 m('button.btn.btn-outline-danger.btn-sm.mx-1', {
                   type: 'button',

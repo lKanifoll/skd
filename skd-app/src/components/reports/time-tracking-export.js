@@ -40,9 +40,7 @@ export default class TtExport {
         this.outerTerra_ = this.terras_.length ? this.terras_[0] : ''
         return TtExportConfigModel.loadAll()
       })
-      .then(configs => {
-        this.configs_ = configs
-      })
+      .then(configs => this.configs_ = configs)
       .catch(this.onError.bind(this))
   }
 
@@ -97,12 +95,12 @@ export default class TtExport {
   }
 
   createConfigCard(config) {
-    const terras = this.terras_.slice(0).filter(terra => !config.inner_zones.find(item => item === terra) && !config.outer_zones.find(item => item === terra))
+    const terras = this.terras_.filter(terra => !config.inner_zones.find(item => item === terra) && !config.outer_zones.find(item => item === terra))
     const isNew = config.uuid === this.newConfig_.uuid
 
     return m('form.card.shadow', [
       m('.card-header.d-flex.align-items-center',[
-        m('h4.flex-grow-1', PERIODS.find(period => period.id === config.period).name),
+        m('h4.flex-grow-1', config.name),
         isNew ? [
           m('button.btn.btn-outline-success', { id: config.uuid + '_create_btn', type: 'submit', onclick: this.onCreateNew.bind(this) }, m('i.fas.fa-plus'))
         ] : [
@@ -111,6 +109,22 @@ export default class TtExport {
         ]
       ]),
       m('.card-body', [
+        // Link
+        m('.input-group.flex-grow-1.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Ссылка API')),
+          m('input.form-control', { value: window.location.protocol + '//' + window.location.host + '/api/v1/tt_export/' + config.uuid, readonly: true })
+        ]),
+
+        // Name
+        m('.input-group.mb-2', [
+          m('.input-group-prepend', m('span.input-group-text', 'Имя')),
+          m('input.form-control', {
+            type: 'text',
+            value: config.name,
+            oninput: m.withAttr('value', value => config.name = value)
+          }, '')
+        ]),
+        
         // Export config
         m('.form-inline.mb-2', [
           m('select.custom-select.mr-2.mb-1', {
@@ -153,13 +167,7 @@ export default class TtExport {
           filter: config.staff_filter,
           on_error: this.onError.bind(this),
           on_change: filter => config.staff_filter = filter
-        })),
-
-        m('.input-group.flex-grow-1.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Ссылка API')),
-          m('input.form-control', { value: window.location.protocol + '//' + window.location.host + '/api/v1/tt_export/' + config.uuid, readonly: true })
-        ])
-
+        }))
       ]) // card-body
     ]) // form
   }

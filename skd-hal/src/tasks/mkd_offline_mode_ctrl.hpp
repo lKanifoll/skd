@@ -77,7 +77,7 @@ public:
     Mqtt.OnConnectCallback = 0;
   };
 
-  MkdOfflineConfig MakeNewConfiguration()
+  MkdOfflineConfig MakeNewConfiguration(bool excpAllow = false)
   {
     MkdOfflineConfig managedMkdRules;
 
@@ -112,7 +112,7 @@ public:
       // 4. Get a list of managed MKD devices
       std::set<std::string> managedMkdDevices;
       std::map<std::string, int> managedMkdDevicesAddr;
-      DeviceEnumerator DeviceEnum(true, false);
+      DeviceEnumerator DeviceEnum(true, false, true);
       DeviceEnum.ForEach([&](const DeviceEnumerator::Device& device) {
         if (device.Info.VendorName == "RUBEZH" && device.Info.ModelName == "STR1-AP")
         {
@@ -220,7 +220,9 @@ public:
     }
     catch (std::exception& e)
     {
-      Message(ml::error, "Redis configuration error: %s\n", e.what());
+      if (excpAllow)
+        throw;
+      Message(ml::warning, "Redis configuration error: %s\n", e.what());
     }
 
     return managedMkdRules;
@@ -282,31 +284,39 @@ protected:
 
         if (UpdateConfiguration)
         {
-          UpdateConfiguration = false;
-
-          conf = MakeNewConfiguration();
-          auto gtc = Osdp::GetTickCountMs();
-
-          for (const auto& lc : LastConfiguration)
+          try
           {
-            auto addr = lc.first;
-            const auto& lcRules = lc.second;
+            conf = MakeNewConfiguration(true);
+            auto gtc = Osdp::GetTickCountMs();
 
-            auto itr = conf.find(addr);
-            if (itr != conf.end())
+            UpdateConfiguration = false;
+
+            for (const auto& lc : LastConfiguration)
             {
-              const auto& rules = itr->second;
-              if (rules.size() == lcRules.size() && std::equal(rules.begin(), rules.end(), lcRules.begin()))
+              auto addr = lc.first;
+              const auto& lcRules = lc.second;
+
+              auto itr = conf.find(addr);
+              if (itr != conf.end())
               {
-                auto lcTime = LastConfigurationTime[addr];
-                size_t intervalMs = gtc - lcTime;
-                if (CacheConfigurationIntervalMs > intervalMs)
+                const auto& rules = itr->second;
+                if (rules.size() == lcRules.size() && std::equal(rules.begin(), rules.end(), lcRules.begin()))
                 {
-                  Message(ml::info, "Skip the equal settings for MKD %d (%zu s)\n", addr, intervalMs / 1000);
-                  conf.erase(addr);
+                  auto lcTime = LastConfigurationTime[addr];
+                  size_t intervalMs = gtc - lcTime;
+                  if (CacheConfigurationIntervalMs > intervalMs)
+                  {
+                    Message(ml::info, "Skip the equal settings for MKD %d (%zu s)\n", addr, intervalMs / 1000);
+                    conf.erase(addr);
+                  }
                 }
               }
             }
+          }
+          catch (std::exception& e)
+          {
+            Message(ml::warning, "Update configuration error: %s\n", e.what());
+            std::this_thread::sleep_for(std::chrono::seconds(10));
           }
         }
 

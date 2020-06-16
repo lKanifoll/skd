@@ -20,20 +20,27 @@ export default class SkdStaffProps {
     this.timerId_ = null
 
     this.status_ = new Status()
+    this.waitingForServer_ = false
+
+    this.onLeave_ = event => {
+      if (this.waitingForServer_) {
+        event.preventDefault()
+        event.returnValue = 'Процесс установки конфигурации ещё не закончен, вы уверены, что хотите уйти?'
+        return 'Процесс установки конфигурации ещё не закончен, вы уверены, что хотите уйти?'
+      }
+    }
   }
 
   oncreate() {
-    m.mount(document.getElementById('admin_staff_properties_status'), this.status_)
+    m.mount(document.getElementById('staff_properties_status'), this.status_)
+    window.addEventListener('beforeunload', this.onLeave_)
 
     StaffPropertyModel.loadAll()
       .then(props => {
         this.props_ = props
         return DirectoryModel.loadAll()
       })
-      .then(dirs => {
-        this.dirs_ = dirs
-        this.mountAllProps()
-      })
+      .then(dirs => this.dirs_ = dirs)
       .catch(err => {
         if (err.status == 401) { return m.route.set('/login', { redirect: '/skd/staff_properties' }) }
         this.status_.error = `Не удалось загрузить данные: ${err.message}`
@@ -44,12 +51,13 @@ export default class SkdStaffProps {
     if (this.timerId_) {
       clearTimeout(this.timerId_)
     }
+    window.removeEventListener('beforeunload', this.onLeave_)
   }
 
   onAddProp() {
     if (!this.newProp_.name_valid || !this.newProp_.display_name_valid
-        || this.props_.find(item => item.name === this.newProp_.name) !== undefined
-        || this.newProps_.find(item => item.name === this.newProp_.name) !== undefined) {
+        || this.props_.some(item => item.name === this.newProp_.name)
+        || this.newProps_.some(item => item.name === this.newProp_.name)) {
       this.invalidAdd_ = true
       return
     }
@@ -58,8 +66,6 @@ export default class SkdStaffProps {
 
     this.newProps_.push(this.newProp_)
     this.newProp_ = new StaffPropertyModel()
-
-    this.mountAllProps()
   }
 
   onDeleteProp(prop) {
@@ -84,7 +90,7 @@ export default class SkdStaffProps {
       if (prop.name === item.name) { ++count }
     })
 
-    if (count > 1 || !prop.name.match(/^(?!(?:uuid|cards|access_point))[\s\S]+/g)) {
+    if (count > 1 || !prop.name.match(/^(?!(?:uuid|cards|access_point|access_profile))[\s\S]+/g)) {
       document.getElementById(`${prop.id}_name`).classList.add('is-invalid')
       return false
     }
@@ -93,30 +99,18 @@ export default class SkdStaffProps {
   }
 
   validateAll() {
-    for (let prop of this.props_) {
-      if (!this.validateProp(prop)) {
-        return false
-      }
-    }
-
-    for (let prop of this.newProps_) {
-      if (!this.validateProp(prop)) {
-        return false
-      }
-    }
-
-    return true
+    return this.props_.every(prop => this.validateProp(prop)) && this.newProps_.every(prop => this.validateProp(prop))
   }
 
   async onSaveChanges() {
-    if (!this.validateAll() ) { return }
+    if (!this.validateAll()) { return }
 
     this.status_.clear()
     try {
       let promises = this.deleteProps_.map(prop => prop.delete())
       await Promise.all(promises)
 
-      for (let prop of this.props_) {
+      for (const prop of this.props_) {
         if (prop.modified_) {
           await prop.save()
         }
@@ -130,13 +124,11 @@ export default class SkdStaffProps {
       Array.prototype.push.apply(this.props_, this.newProps_)
       this.deleteProps_ = []
       this.newProps_ = []
-
-      this.status_.success = `Данные успешно сохранены`
+      m.redraw()
     } catch (err) {
-      if (err.status == 401) { return m.route.set('/login', { redirect: '/skd/staff_properties' }) }
-      this.status_.error = `Не удалось сохранить изменения: ${err.message}`
+      if (err.status == 401) { throw err }
+      throw new Error(`Не удалось сохранить изменения: ${err.message}`)
     }
-    this.mountAllProps()
   }
 
   createPropForm(prop, isNew) {
@@ -232,37 +224,11 @@ export default class SkdStaffProps {
     ])
   }
 
-  mountAllProps() {
-    const e = document.getElementById('staff_props_list')
-    m.mount(e, null)
-    m.mount(e, {
-      view: () => {
-        return [
-          this.props_.map(prop => m('li.list-group-item', { key: prop.id }, m(`#${prop.id}`))),
-          this.newProps_.map(prop => m('li.list-group-item', { key: prop.id }, m(`#${prop.id}`))),
-          m('li.list-group-item#new_prop_item', this.createPropForm(this.newProp_, true))
-        ]
-      },
-
-      oncreate: () => {
-        this.props_.forEach(prop => {
-          m.mount(document.getElementById(prop.id), {
-            view: () => { return this.createPropForm(prop, false) }
-          })
-        })
-        this.newProps_.forEach(prop => {
-          m.mount(document.getElementById(prop.id), {
-            view: () => { return this.createPropForm(prop, false) }
-          })
-        })
-      }
-    })
-  }
-
   onApplyChanges() {
     this.onSaveChanges()
-      .then(() => CommandModel.sendCommand(CommandModel.APPLY_STAFF_PROPERTIES))    
+      .then(() => CommandModel.sendCommand(CommandModel.APPLY_STAFF_PROPERTIES))
       .then(() => {
+        this.waitingForServer_ = true
         m.render(document.getElementById('staff_props_progress'), m('.progress.mb-4', [
           m('.progress-bar.bg-success', { role: 'progress', style: `width: ${this.progress_}%` })
         ]))
@@ -282,6 +248,8 @@ export default class SkdStaffProps {
       m.mount(document.getElementById('staff_props_progress'), null)
       this.progress_ = 0
       this.timerId_ = null
+      this.waitingForServer_ = false
+      m.redraw()
       return
     }
 
@@ -292,13 +260,18 @@ export default class SkdStaffProps {
     this.timerId_ = setTimeout(() => {
       this.onProgress()
     }, 200)
+    m.redraw()
   }
 
   view() {
     return m('admin_staff_properties', [
       m('#staff_props_progress'),
-      m('#admin_staff_properties_status'),
-      m('', m('ul.list-group.list-group-flush.mb-4#staff_props_list', { style: 'display: inline-block' })),
+      m('#staff_properties_status'),
+      m('div', m('ul.list-group.list-group-flush.mb-4', { style: 'display: inline-block' }, [
+        this.props_.map(prop => m('li.list-group-item', { key: prop.id }, this.createPropForm(prop, false))),
+        this.newProps_.map(prop => m('li.list-group-item', { key: prop.id }, this.createPropForm(prop, false))),
+        m('li.list-group-item#new_prop_item', this.createPropForm(this.newProp_, true))
+      ])),
       m('button.btn.btn-outline-success.mb-4#save_btn', {
         'data-placement': 'top',
         type: 'button',
@@ -314,6 +287,8 @@ export default class SkdStaffProps {
           this.onApplyChanges()
         }
       }, 'Применить конфигурацию'),
+
+      this.waitingForServer_ ? m('#confirm_leave', { style: 'display: none' }) : m('')
     ])
   }
 }

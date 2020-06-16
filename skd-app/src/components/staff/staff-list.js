@@ -51,6 +51,7 @@ class StaffList {
 
     this._tableProps_ = []
     this.navPages_ = []
+    this.confirmDialog_ = null
   }
 
   oncreate() {
@@ -87,8 +88,6 @@ class StaffList {
   }
 
   onremove() {
-    const e = document.getElementById('staff_list_confirm_dialog')
-    if (e) { m.mount(e, null) }
     clearTimeout(this.imageTimer_)
   }
 
@@ -103,7 +102,11 @@ class StaffList {
   async loadDirectories(directories) {
     const dirs = []
     for (let dir of directories) {
-      dirs.push(await DirectoryModel.load(dir))
+      try {
+        dirs.push(await DirectoryModel.load(dir))
+      } catch (err) {
+        if (err.status !== 404) { throw err }
+      }
     }
     return dirs
   }
@@ -356,9 +359,6 @@ class StaffList {
   }
 
   onDeleteSelected() {
-    const e = document.getElementById('staff_list_confirm_dialog')
-    if (!e) { return }
-
     let count = 0
     if (this.allChecked_) { count = this.staffCount_ }
     else {
@@ -369,15 +369,11 @@ class StaffList {
     }
     if (!count) { return }
 
-    // m.mount(e, null)
-    m.mount(e, {
-      view: () => {
-        return m(ConfirmDialog, {
-          id: 'del_staff_list',
-          question: `Вы действительно хотите удалить ${count} сотрудника(ов)?`,
-          on_confirm_cb: this.deleteSelected.bind(this)
-        })
-      }
+    this.deleteDialog_ = m(ConfirmDialog, {
+      id: 'del_staff_list',
+      question: `Вы действительно хотите удалить ${count} сотрудника(ов)?`,
+      on_confirm_cb: this.deleteSelected.bind(this),
+      on_cancel_cb: () => this.deleteDialog_ = null
     })
   }
 
@@ -449,6 +445,42 @@ class StaffList {
     }
   }
 
+  onEdit() {
+    if (this.allChecked_) {
+      if (this.searchMode_) {
+        const [surname, name] = this.search_.trim().split(' ')
+        const search = { surname, name }
+        if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
+        return m.route.set('/staff/editor', { search: search })
+      } else {
+        return m.route.set('/staff/editor')
+      }
+    }
+
+    const staff = []
+    for (const page of this.pages_) {
+      if (!page) { continue }
+      for (const employee of page) {
+        if (employee.checked) { staff.push(employee.uuid) }
+      }
+    }
+
+    if (!staff.length) {
+      if (this.searchMode_) {
+        const [surname, name] = this.search_.trim().split(' ')
+        const search = { surname, name }
+        if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
+        return m.route.set('/staff/editor', { search: search })
+      } else {
+        return
+      }
+    }
+
+    if (staff.length === 1) { return m.route.set('/employee/' + staff[0]) }
+
+    m.route.set('/staff/editor', { staff_list: staff })
+  }
+
   createFloatingImage() {
     if (!this.floatingEmployee_) { return m('') }
 
@@ -480,7 +512,6 @@ class StaffList {
 
     clearTimeout(this.imageTimer_)
     if (this.floatingEmployee_) {
-
       // Clear old photo
       this.onEmployeeLeave()
     }
@@ -556,15 +587,16 @@ class StaffList {
 
   createStaffTable() {
     this.setStyle4Table()
-    return m('div', { onwheel: event => { this.onTableScroll(event); event.preventDefault() } }, [
+    return m('div', { onwheel: event => { event.preventDefault(); this.onTableScroll(event); this.onEmployeeLeave() } }, [
 
       m(TableList, {
         data_title: this._tableProps_,
-        data_rows: this.staff_.map((employee, idx) => {return this.setRow4Table(employee, idx + this.startIdx_) } ),
+        data_rows: this.staff_.map((employee, idx) => this.setRow4Table(employee, idx + this.startIdx_)),
         loading : this.loading_,
         button_group: [
           {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/employee/add'), title: 'Добавить'},
           {class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'},
+          {class: '.btn-sm.btn-outline-dark', icon: '.fa-edit', onclick_func: () => this.onEdit(), title: 'Редактировать'},
           {class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить'}
         ]
       }),
@@ -686,8 +718,7 @@ class StaffList {
 
       // Found staff table
       this.createStaffTable(),
-
-      m('#staff_list_confirm_dialog')
+      this.deleteDialog_
     ]) // staff_list
   }
 }

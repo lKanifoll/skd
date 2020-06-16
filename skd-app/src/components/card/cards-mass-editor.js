@@ -1,0 +1,207 @@
+'use strict'
+import m from 'mithril'
+import Form from '../common/form'
+import ProgressBarControl from '../common/progress-bar-control'
+import StatusForm from '../common/status-form'
+import Field from '../../models/field'
+import TextControl from '../common/text-control'
+import SelectControl from '../common/select-control'
+import ExpireControl from '../common/expire-control'
+import ChecklistControl from '../common/checklist-control'
+import CardModel from '../../models/card'
+import asyncCatch from '../../helpers/async-catch.js'
+import ProgressInfo from '../../models/progress-info'
+
+export default class CardsMassEditor extends StatusForm {
+  constructor() {
+    super()
+    this.cardCodes = null
+    this.searchQuery = null
+    this.cardsCount_ = 0
+    this.extPrivileges = null
+
+    this.formOptions = {
+      title: 'Редактирование',
+      fields: [
+        new Field('privilege', 'Уровень привилегий', TextControl, { pattern: /^\d+$/, errorText: 'Введите целое число' }),
+        new Field('type', 'Тип карты', SelectControl, { values: ['Многоразовая', 'Разовая'] }),
+        new Field('expire', 'Время действия', ExpireControl),
+        new Field('comment', 'Описание', TextControl)
+      ],
+      formData: {
+        code: '1',
+        privilege: 1,
+        type: 0,
+        expire: '',
+        comment: '',
+        ext_privileges: []
+      },
+      loading: true,
+      error: null,
+      isFieldsSelectable: true,
+      submitButtonText: 'Сохранить'
+    }
+
+    this.progressOptions = {
+      progress: 0,
+      info: null,
+      title: 'Сохранение'
+    }
+  }
+
+  setCardDataByFormData(card) {
+    const checkedFields = this.formOptions.fields.filter(f => f.checked)
+    const formData = this.formOptions.formData
+
+    for (const f of checkedFields) {
+      switch (f.name) {
+        case 'privilege':
+          card.privilege = +formData.privilege
+          break
+        case 'type':
+          card.disposable = !!+formData.type
+          break
+        case 'expire':
+          card.expire = +formData.expire
+          break
+        case 'comment':
+          card.comment = formData.comment
+          break
+        case 'ext_privileges':
+          card.ext_privileges = formData.ext_privileges
+          break
+        default:
+      }
+    }
+  }
+
+  async saveCards() {
+    let i = 0
+    for (const code of this.cardCodes) {
+      try {
+        const card = await CardModel.load(code)
+        this.setCardDataByFormData(card)
+        await card.save()
+        this.progressOptions.progress = Math.round(++i * 100 / this.cardCodes.length)
+        this.progressOptions.info = new ProgressInfo(`Карта с кодом ${code} сохранена`, false)
+      } catch (err) {
+        this.progressOptions.info = new ProgressInfo(`Ошибка сохранения: ${err}`, true)
+      }
+      m.redraw()
+    }
+  }
+
+  async saveSearchCards() {
+    let res = {}
+    let err = null
+    let i = 0
+    do {
+      ({result: res, error: err} = await asyncCatch(CardModel.search, this.status, this.searchQuery, res.cursor))
+      if (err) { return }
+      i = await this.updateCardsData(res.cards, i)
+    } while (res.cursor)
+  }
+
+  async saveAll() {
+    let cards = []
+    let err = 0
+    for (let page = 1, i = 0;; ++page) {
+      ({result: cards, error: err} = await asyncCatch(CardModel.loadPage, this.status, page))
+      if (err) { return }
+      if (!cards.length) { break }
+      i = await this.updateCardsData(cards, i)
+    }
+  }
+
+  async updateCardsData(cards, counter) {
+    for (const card of cards) {
+      try {
+        this.setCardDataByFormData(card)
+        this.progressOptions.progress = Math.round(++counter * 100 / this.cardsCount_)
+        await card.save()
+        this.progressOptions.info = new ProgressInfo(`Карта с кодом ${card.code} сохранена`, false)
+      } catch (err) {
+        this.progressOptions.info = new ProgressInfo(`Ошибка сохранения: ${err}`, true)
+      }
+      m.redraw()
+    }
+
+    return counter
+  }
+
+  async oncreate() {
+    m.mount(document.getElementById('cards_mass_editor_status'), this.status)
+    this.cardCodes = m.route.param('card_codes')
+    this.searchQuery = m.route.param('search_query');
+
+    ({result: this.extPrivileges} = await asyncCatch(CardModel.getExtPrivileges, this.status))
+
+    this.formOptions.fields.push(new Field('ext_privileges', 'Доп.привилегии', ChecklistControl, {
+      values: this.extPrivileges
+    }))
+
+    if (this.cardCodes) {
+      this.formOptions.title += ` (выбрано карт: ${this.cardCodes.length})`
+      this.stopFormLoading()
+    } else if (this.searchQuery) {
+      let search = null;
+      ({result: search} = await asyncCatch(CardModel.search, this.status, this.searchQuery))
+      this.cardsCount_ = search.count || 0
+      this.formOptions.title += ` (найдено карт: ${this.cardsCount_})`
+      this.stopFormLoading()
+    } else {
+      ({ result: this.cardsCount_ } = await asyncCatch(CardModel.count, this.status))
+      this.cardsCount_ = this.cardsCount_ || 0
+      this.formOptions.title += ` (выбрано карт: ${this.cardsCount_})`
+      this.stopFormLoading()
+    }
+  }
+
+  async onSubmit() {
+    this.status.clear()
+    if (!this.cardsCount_) { return }
+
+    this.progressOptions = {
+      progress: 0,
+      info: null,
+      title: 'Сохранение'
+    }
+
+    if (this.cardCodes) { await this.saveCards() }
+    else if (this.searchQuery) { await this.saveSearchCards() }
+    else { await this.saveAll() }
+  }
+
+  getProgressBar() {
+    let progress = this.progressOptions.progress
+
+    return (progress > 0) ?
+      m('.row.mt-2',
+        m('.col-12.col-lg-6', [
+          m('.card.shadow', [
+            m('.card-header', m('h4', this.progressOptions.title)),
+            m('.card-body', [
+              m(ProgressBarControl, {
+                progressOptions: this.progressOptions
+              })
+            ])
+          ])
+        ])
+      ): null
+  }
+
+  view() {
+    return m('#cards_mass_editor', [
+      m('#cards_mass_editor_status'),
+      m('.row', [
+        m('.col-12.col-lg-6', [
+          m(Form, {
+            formOptions: this.formOptions,
+            onsubmit: () => this.onSubmit()
+          })
+        ])
+      ]),
+      this.getProgressBar()
+    ])
+  }
+}

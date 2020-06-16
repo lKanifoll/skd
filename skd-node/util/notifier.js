@@ -44,6 +44,8 @@ class Notifier {
   static get SRC_SERVICE() { return 'SERVICE' }
   /** @type {Notification.SourceType} */
   static get SRC_NETWORK() { return 'NETWORK' }
+  /** @type {Notification.SourceType} */
+  static get SRC_STAFF() { return 'STAFF' }
 
   /** @type {number} */
   static get ERR_CTL_CONNECTION_LOST() { return 2001 }

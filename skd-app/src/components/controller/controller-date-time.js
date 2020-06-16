@@ -134,6 +134,7 @@ export default class ControllerDateTime {
       .then(() => {
         this.status_.success = 'Настройки даты/времени успешно установлены'
         this.clearSpinner(btnId)
+        this.setupClock()
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -143,7 +144,7 @@ export default class ControllerDateTime {
   }
 
   setSpinner(btnId) {
-    m.render(document.getElementById(btnId), m('.spinner-grow', { role: 'status' }))
+    m.render(document.getElementById(btnId), m('.spinner-grow.spenner-grow-sm', { role: 'status' }))
   }
 
   clearSpinner(btnId) {
@@ -220,7 +221,8 @@ export default class ControllerDateTime {
                   } else {
                     event.target.classList.add('is-invalid')
                   }
-                }
+                },
+                onfocus: () => this.clearClock()
               }),
               m('.invalid-feedback', 'Формат ввода: чч:мм:сс')
             ])
@@ -287,7 +289,7 @@ export default class ControllerDateTime {
 
         m('.card-footer', [
           m('button.btn.btn-outline-dark.mr-2#set_btn', { onclick: () => { this.setConfig() } }, 'Установить'),
-          m('button.btn.btn-outline-dark#pc_btn', { style: this.dtStyle_, onclick: () => { this.pcSync() } }, 'Синхронизировать с ПК')
+          m('button.btn.btn-outline-dark#pc_btn', { style: this.dtStyle_, onclick: this.pcSync.bind(this) }, 'Синхронизировать с ПК')
         ])
       ])
     ])

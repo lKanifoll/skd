@@ -22,6 +22,10 @@ properties:
   sensor:
     description: Sensor to trigger automation
     type: string
+  code:
+    type: integer
+    min: 10
+    max: 99
   sensor_type:
     type: string
     enum: [NC, NO]

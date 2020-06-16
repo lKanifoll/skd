@@ -1,0 +1,47 @@
+type: array
+items:
+  type: object
+  required:
+    - controller
+    - configuration
+  properties:
+    controller:
+      type: string
+      description:
+    configuration:
+      type: object
+      required:
+        - devices
+        - sec_zones
+      properties:
+        devices:
+          type: array
+          items:
+            type: object
+            required:
+              - address
+              - type
+            properties:
+              address:
+                type: string
+                minLength: 1
+              type:
+                type: string
+              description:
+                type: string
+        sec_zones:
+          type: array
+          items:
+            type: object
+            required:
+              - address
+              - device_address
+            properties:
+              address:
+                type: string
+                minLength: 1
+            device_address:
+              type: string
+              minLength: 1
+            description:
+              type: string

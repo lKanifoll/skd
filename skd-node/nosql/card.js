@@ -39,6 +39,7 @@ class CardModel {
    *                                  or visitor: {@link module:nosql/visitor~VisitorModel VisitorModel})
    *                                  UUID to whom card attached or empty string
    * @property {string} [comment]   - card optional description
+   * @proerty {string[]} [ext_privileges] - card extended privileges
    */
 
   /**
@@ -81,6 +82,18 @@ class CardModel {
    * @type {string}
    */
   static get LIST_KEY() { return 'cards_all' }
+
+  /**
+   * Supported extender privieges desctiption
+   * @type {object[]}
+   */
+  static get EXT_PRIVILEGES() { return [
+    { name: 'SET_AP_STATE', description: 'Установка режима точек прохода (кроме постановки/снятия режима охраны)' },
+    { name: 'SET_ON_GUARD', description: 'Постановка точки прохода на охрану' },
+    { name: 'UNSET_ON_GUARD', description: 'Снятие точки прохода с охраны' },
+    { name: 'START_AUTOMATION', description: 'Запуск автоматизации' },
+    { name: 'CONFIRM_ACCESS', description: 'Подтверждение прохода' }
+  ] }
 
   /**
    * Get overall cards count
@@ -294,6 +307,7 @@ class CardModel {
     if (!this.data_.user_uuid) { this.data_.user_uuid = '' }
     if (!this.data_.comment) { this.data_.comment = '' }
     this.privilegeModified_ = false
+    this.data_.ext_privileges = Array.isArray(options.ext_privileges) ? options.ext_privileges.join(',') : (options.ext_privileges || '')
   }
 
   /** @type {number} */
@@ -356,6 +370,7 @@ class CardModel {
    * @returns {Promise} empty promise or error
    */
   update(data) {
+    data.ext_privileges = Array.isArray(data.ext_privileges) ? data.ext_privileges.join(',') : (data.ext_privileges || '')
     this.privilegeModified_ = this.data_.privilege !== data.privilege
     data.rev_id = parseInt(this.data_.rev_id, 10) + 1
     this.data_ = data
@@ -408,6 +423,7 @@ class CardModel {
    */
   json() {
     delete this.data_.rev_id
+    this.data_.ext_privileges = this.data_.ext_privileges ? this.data_.ext_privileges.split(',') : []
     return this.data_
   }
 }

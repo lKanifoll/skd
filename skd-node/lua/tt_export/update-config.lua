@@ -3,6 +3,7 @@
 --------------------------------------------------------------------------------
 -- Recrods configuration parameters. All KEYS and ARGV are string values
 -- KEYS[1] - UUID
+-- KEYS[2] - config type (export or report)
 -- ARGV[1] - config as JSON string
 -- ARGV[2] - replication flag ('r') to create on update or nil
 -- ARGV[3] - arbitration virctory flag ('false'-defeat, 'true'-victory)
@@ -10,7 +11,8 @@
 --------------------------------------------------------------------------------
 
 local uuid = KEYS[1]
-local key = 'apb_export_config:'..uuid
+local type = KEYS[2]
+local key = 'apb_'..type..'_config:'..uuid
 
 redis.call('select', 1)
 local replica = ARGV[2] == 'r'
@@ -36,7 +38,7 @@ for k,v in pairs(params) do
 end
 
 if replica and not exists then
-  redis.call('rpush', 'apb_export_configs_all', uuid)
+  redis.call('rpush', 'apb_'..type..'_configs_all', uuid)
 end
 
 redis.call('hmset', key, unpack(args))

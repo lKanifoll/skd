@@ -42,8 +42,8 @@ export default class DateTimePicker {
         ]),
         m('.card-body.py-0.px-0', [
           this.mode_ === 'date' ?
-            m(DatePicker, { date_time: this.dt_, on_selected_cb: dt => { this.onDateSelected(dt) } }) :
-            m(TimePicker, { date_time: this.dt_, on_selected_cb: dt => { this.onTimeSelected(dt) } })
+            m(DatePicker, { date_time: this.dt_, on_selected_cb: dt => this.onDateSelected(dt) }) :
+            m(TimePicker, { date_time: this.dt_, on_selected_cb: dt => this.onTimeSelected(dt) })
         ])
       ])
     ])

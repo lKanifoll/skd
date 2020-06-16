@@ -7,6 +7,7 @@ export default class SideMenu {
       m('br'),
       m('ul.nav.flex-column', [
         vnode.attrs.menus.map(menu => {
+          if (menu.hidden) { return }
           return m('li.nav-item.border-right', m('a.nav-link', {
             href: `${vnode.attrs.base_path}/${menu.path}`,
             onclick: event => {

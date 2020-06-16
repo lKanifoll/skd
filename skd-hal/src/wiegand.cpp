@@ -220,6 +220,24 @@ uint64_t GetFullCode(const uint8_t* data, int count)
 } // namespace _x8bit
 
 //-------------------------------------------------------------------------------------------------
+namespace _raw
+{
+uint64_t GetFullCode(const uint8_t* data, int count)
+{
+  uint64_t res = 0;
+  uint8_t* res_b = reinterpret_cast<uint8_t*>(&res);
+
+  int len = ((count % 64) + 7) / 8;
+  for (int i = 0; i < len; i++)
+  {
+    res_b[i] = data[len - 1 - i];
+  }
+
+  return res;
+}
+} // namespace _raw
+
+//-------------------------------------------------------------------------------------------------
 } // namespace Wiegand
 
 //-------------------------------------------------------------------------------------------------

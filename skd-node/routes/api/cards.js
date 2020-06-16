@@ -75,6 +75,13 @@ router.get('/count', (_req, res) => {
 })
 
 /**
+ * Get card extended privileges description
+ */
+router.get('/ext_privileges', (_req, res) => {
+  res.status(200).json(CardModel.EXT_PRIVILEGES)
+})
+
+/**
  * Get card by code
  */
 router.get('/:code', (req, res) => {
