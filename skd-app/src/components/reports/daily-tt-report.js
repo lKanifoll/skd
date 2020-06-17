@@ -1,3 +1,4 @@
+'use strict'
 import m from 'mithril'
 import { DateTime, Duration } from 'luxon'
 import DateTimeInput from '../journal/date-time-input'

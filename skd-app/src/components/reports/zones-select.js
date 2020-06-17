@@ -27,13 +27,8 @@ export default class ZonesSelect {
 
   onupdate(vnode) {
     if (this.items_ !== vnode.attrs.items || this.selected_ !== vnode.attrs.selected_items || this.label_ !== vnode.attrs.label) {
+      this.oninit(vnode)
       m.redraw()
-    }
-
-    this.oninit(vnode)
-
-    if (!this.items_.find(item => item === this.select_)) {
-      this.select_ = this.items_.length ? this.items_[0] : ''
     }
   }
 

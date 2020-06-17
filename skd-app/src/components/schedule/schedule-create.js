@@ -244,7 +244,7 @@ export default class ScheduleCreate {
 
     return m('.container', {
       style: { 'user-select': 'none', '-moz-user-select': 'none', '-ms-user-select': 'none' }
-    } , m('.row', months.map((month, idx) => m('.col-sm', { key: `month_${idx}`}, month))))
+    }, m('.row', months.map((month, idx) => m('.col-3', { key: `month_${idx}`,  style: 'min-width: 250px' }, month))))
   }
 
   createToolbox() {
