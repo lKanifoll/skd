@@ -62,7 +62,7 @@ export default class TtExport {
   }
 
   updateUnusedTerras(config) {
-    config.unused_terras = this.terras_.filter(terra => !config.inner_zones.find(item => item === terra) && !config.outer_zones.find(item => item === terra))
+    config.unused_terras = this.terras_.filter(terra => !config.inner_zones.some(item => item === terra) && !config.outer_zones.some(item => item === terra))
   }
 
   onCreateNew() {
