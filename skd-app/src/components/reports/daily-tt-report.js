@@ -1,6 +1,6 @@
 'use strict'
 import m from 'mithril'
-import { DateTime, Duration } from 'luxon'
+import { DateTime, Duration, FixedOffsetZone, LocalZone } from 'luxon'
 import DateTimeInput from '../journal/date-time-input'
 import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
@@ -73,7 +73,7 @@ export default class DailyTtReport {
   handleEvent(event) {
     if (!event.user_uuid || (!this.allEvents_ && event.event_type !== 'EXECUTED')) { return }
 
-    const dt = DateTime.fromMillis(event.timestamp)
+    const dt = DateTime.fromMillis(event.timestamp, { zone: event.tz_offset ? FixedOffsetZone.instance(event.tz_offset) : LocalZone.instance })
     let info = this.staffMap_[event.user_uuid]
     if (!info) { info = {}; this.staffMap_[event.user_uuid] = info }
 

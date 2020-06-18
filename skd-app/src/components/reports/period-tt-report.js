@@ -8,6 +8,7 @@ import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import TtReportConfigModel from '../../models/tt-report-config'
+import Status from '../status'
 import TimeTracker from './util/time-tracker'
 
 export default class PeriodTtReport {
@@ -17,15 +18,22 @@ export default class PeriodTtReport {
     this.eventsCount_ = 0
     this.staff_ = {}
     this.track_ = null
+    this.progress_ = 0
 
     this.props_ = []
     this.dirs_ = []
     this.terras_ = []
 
     this.loading_ = false
+    this.status_ = new Status()
+
+    this.config_ = new TtReportConfigModel()
+    this.stop_ = false
   }
 
   oninit() {
+    this.stop_ = false
+
     StaffPropertyModel.loadAll()
       .then(props => {
         this.props_ = props.filter(prop => prop.type === 'directory_entry')
@@ -49,10 +57,18 @@ export default class PeriodTtReport {
       .catch(this.onError.bind(this))
   }
 
+  oncreate() {
+    m.mount(document.getElementById('period_tt_report_status'), this.status_)
+  }
+
+  onremove() {
+    this.stop_ = true
+  }
+
   onError(err, dsc) {
     dsc = dsc || 'Ошибка при загрузке данных'
     if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/tt_export' }) }
-    // this.status_.error = `${dsc}: ${err.message}`
+    this.status_.error = `${dsc}: ${err.message}`
   }
 
   async onStartReport() {
@@ -66,26 +82,24 @@ export default class PeriodTtReport {
       this.eventsCount_ = await AccessEvent.count(this.from_.toJSDate(), this.to_.toJSDate())
 
       let res = {}
+      let processed = 0
       do {
         res = await AccessEvent.find(this.from_.toJSDate(), this.to_.toJSDate(), res.cursor)
         for (const event of res.events) {
           await tracker.handleAccess(event)
-          // if (!event.user_uuid) { continue }
-          // const data = this.staff_[event.user_uuid]
-          // if (data) {
-          //   ++data.count
-          // } else {
-          //   const employee = await StaffModel.load(event.user_uuid)
-          //   this.staff_[event.user_uuid] = { employee: employee, count: 1 }
-          // }
         }
+
+        processed += res.events.length
+        this.progress_ = Math.round(processed * 100 / this.eventsCount_)
+
+        if (this.stop_) { return }
       } while (res.cursor)
 
       this.staff_ = tracker.getTracks()
       const id = Object.keys(this.staff_)[0]
       this.track_ = (this.staff_[id] || { track: [] }).track
     } catch (err) {
-      // TODO: Handle error
+      this.status_.error = `Ошибка во время формирования отчёта: ${err.message}`
     }
 
     this.loading_ = false
@@ -102,11 +116,15 @@ export default class PeriodTtReport {
     ])
   }
 
-  createTrackTable() {
+  createTrackTable(context) {
     return m('table.table.table-sm.table-hover', [
-      m('thead', m('tr', m('th', 'Дата'), m('th', 'Приход'), m('th', 'Уход'), m('th', 'Отработано'))),
-      m('tbody', Object.keys(this.track_).map(date => {
-        const data = this.track_[date]
+      m('caption', context.employee.full_name),
+      m('thead', [
+        m('tr', m('th.text-center', { colspan: 4 }, context.employee.full_name)),
+        m('tr', m('th', 'Дата'), m('th', 'Приход'), m('th', 'Уход'), m('th', 'Отработано'))
+      ]),
+      m('tbody', Object.keys(context.track).map(date => {
+        const data = context.track[date]
         return m('tr', [
           m('td', date),
           m('td', data.first.toFormat('HH:mm')),
@@ -119,6 +137,7 @@ export default class PeriodTtReport {
 
   view() {
     return m('period_tt_report', [
+      m('#period_tt_report_status'),
       m('nav.navbar.navbar-expand-lg.navbar-ligth.bg-light.p-2.mb-4', [
         m('form.form-inline', { onsubmit: e => { e.preventDefault(); this.onStartReport() } }, [
           // From
@@ -139,9 +158,14 @@ export default class PeriodTtReport {
         ]) // form
       ]), // nav
 
-      this.createStaffStats(),
-      m('mb-4'),
-      this.track_ ? this.createTrackTable() : null
+      this.progress_ && this.progress_ < 100 ?
+        m('.progress.mb-4', [
+          m('.progress-bar.progress-bar-striped', { role: 'progressbar', style: `width: ${this.progress_}%` }, `${this.progress_}%`)
+        ]) : null,
+
+      m('.mb-4', this.createStaffStats()),
+
+      Object.keys(this.staff_).map(uuid => m('.mb-4', this.createTrackTable(this.staff_[uuid])))
     ])
   }
 }
