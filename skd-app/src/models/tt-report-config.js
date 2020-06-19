@@ -45,6 +45,7 @@ class TtReportConfigModel {
   get outer_zones() { return this.data_.outer_zones }
   /** @type {string[]} */
   get inner_zones() { return this.data_.inner_zones }
+  /** @type {object} */
   get staff_filter() { return this.data_.staff_filter }
   /** @type {string} */
   get work_start_time() { return this.data_.work_start_time }

@@ -96,13 +96,15 @@ export default class TimeIntervalPicker {
             m('tr', { onwheel: event => event.deltaY < 0 ? this.onInc('years') : this.onDec('years') }, [
               m('td.align-middle.text-left', 'Лет'),
               m('td.align-middle.text-center', [
-                m('button.btn.btn-link.text-dark', {
-                  type: 'button',
+                m('span.text-dark.mx-2', {
+                  role: 'button',
+                  style: 'cursor: pointer',
                   onclick: () => this.onDec('years'),
                 }, m('i.fa.fa-caret-left')),
                 m('span', this.years_),
-                m('button.btn.btn-link.text-dark', {
-                  type: 'button',
+                m('span.text-dark.mx-2', {
+                  role: 'button',
+                  style: 'cursor: pointer',
                   onclick: () => this.onInc('years'),
                 }, m('i.fa.fa-caret-right')),
               ])
@@ -112,13 +114,15 @@ export default class TimeIntervalPicker {
             m('tr', { onwheel: event => event.deltaY < 0 ? this.onInc('months') : this.onDec('months') }, [
               m('td.align-middle.text-left', 'Месяцев'),
               m('td.align-middle.text-center', [
-                m('button.btn.btn-link.text-dark', {
-                  type: 'button',
+                m('span.text-dark.mx-2', {
+                  role: 'button',
+                  sytle: 'cursor: pointer',
                   onclick: () => this.onDec('months')
                 }, m('i.fa.fa-caret-left')),
                 m('span', this.months_),
-                m('button.btn.btn-link.text-dark', {
-                  type: 'button',
+                m('span.text-dark.mx-2', {
+                  role: 'button',
+                  sytle: 'cursor: pointer',
                   onclick: () => this.onInc('months'),
                 }, m('i.fa.fa-caret-right')),
               ])
@@ -128,13 +132,15 @@ export default class TimeIntervalPicker {
             m('tr', { onwheel: event => event.deltaY < 0 ? this.onInc('days') : this.onDec('days') }, [
               m('td.align-middle.text-left', 'Дней'),
               m('td.align-middle.text-center', [
-                m('button.btn.btn-link.text-dark', {
-                  type: 'button',
+                m('span.text-dark.mx-2', {
+                  role: 'button',
+                  style: 'curosr: pointer',
                   onclick: () => this.onDec('days'),
                 }, m('i.fa.fa-caret-left')),
                 m('span', this.interval_.end < DateTime.local() ? 0 : this.days_ + 1),
-                m('button.btn.btn-link.text-dark', {
-                  type: 'button',
+                m('span.text-dark.mx-2', {
+                  role: 'button',
+                  style: 'curosr: pointer',
                   onclick: () => this.onInc('days'),
                 }, m('i.fa.fa-caret-right')),
               ])
@@ -142,7 +148,7 @@ export default class TimeIntervalPicker {
           ]) // tbody
         ]) // table
 
-      ])
+      ]) // dropdown
     ])
   }
 }

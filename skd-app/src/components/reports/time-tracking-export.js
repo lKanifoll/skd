@@ -168,13 +168,13 @@ export default class TtExport {
 
         // Staff filter
         m('h5.card-title', 'Фильтровать по персоналу'),
-        m('.mb-4', m(StaffFilter, {
+        m(StaffFilter, {
           props: this.props_,
           dirs: this.dirs_,
           filter: config.staff_filter,
           on_error: this.onError.bind(this),
           on_change: filter => config.staff_filter = filter
-        }))
+        })
       ]) // card-body
     ]) // form
   }

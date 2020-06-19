@@ -5,6 +5,7 @@ import DirectoryModel from '../../models/directory'
 export default class StaffFilter {
   constructor() {
     this.props_ = []
+    this.inputProps_ = this.props_
     this.filterProps_ = []
     this.prop_ = null
     this.onError_ = () => {}
@@ -14,7 +15,8 @@ export default class StaffFilter {
 
   oninit(vnode) {
     this.filter_ = vnode.attrs.filter || []
-    this.props_ = vnode.attrs.props || []
+    this.inputProps_ = vnode.attrs.props || []
+    this.props_ = this.inputProps_.map(prop => prop.clone())
     this.dirs_ = vnode.attrs.dirs || []
     this.onError_ = vnode.attrs.on_error || (() => {})
     this.onChange_ = vnode.attrs.on_change || (() => {})
@@ -38,7 +40,7 @@ export default class StaffFilter {
     this.onError_ = vnode.attrs.on_error || (() => {})
     this.onChange_ = vnode.attrs.on_change || (() => {})
 
-    if (this.dirs_ !== vnode.attrs.dirs || this.props_ !== vnode.attrs.props ||
+    if (this.dirs_ !== vnode.attrs.dirs || this.inputProps_ !== vnode.attrs.props ||
         this.filter_ !== vnode.attrs.filter) {
       this.oninit(vnode)
       m.redraw()
@@ -69,7 +71,6 @@ export default class StaffFilter {
   }
 
   onRemoveProp(idx) {
-    // alert(`Removing ${idx} from ${JSON.stringify(this.filterProps_)}`)
     this.filterProps_.splice(idx, 1)
     this.onChange_(this.filterProps_.map(prop => { return { prop_name: prop.name, prop_values: prop.dir_values } }))
   }
