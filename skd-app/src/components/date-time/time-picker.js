@@ -6,6 +6,9 @@ import genUuid from 'uuid/v1'
 export default class TimePicker {
   constructor(vnode) {
     this.dt_ = (vnode.attrs.date_time || DateTime.local()).set({ second: 0, millisecond: 0 })
+    this.hasLimit_ = (vnode.attrs.has_limit || false)
+    this.timeMin_ = (vnode.attrs.min_date_time || this.dt_.startOf('day'))
+    this.timeMax_ = (vnode.attrs.max_date_time || this.dt_.endOf('day'))
     this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
     this.id_ = genUuid()
     this.mode_ = 'hours'
@@ -17,6 +20,9 @@ export default class TimePicker {
 
   oncreate(vnode) {
     this.dt_ = (vnode.attrs.date_time || DateTime.local()).set({ second: 0, millisecond: 0 })
+    this.hasLimit_ = (vnode.attrs.has_limit || false)
+    this.timeMin_ = (vnode.attrs.min_date_time || this.dt_.startOf('day'))
+    this.timeMax_ = (vnode.attrs.max_date_time || this.dt_.endOf('day'))
     this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
     this.setHoursMode()
   }
@@ -24,6 +30,13 @@ export default class TimePicker {
   onupdate(vnode) {
     if (!this.dt_.equals(vnode.attrs.date_time)) {
       this.dt_ = vnode.attrs.date_time
+    }
+    if (vnode.attrs.min_date_time && !this.timeMin_.equals(vnode.attrs.min_date_time)) {
+      this.timeMin_ = vnode.attrs.min_date_time
+    }
+    if (vnode.attrs.max_date_time && !this.timeMax_.equals(vnode.attrs.max_date_time)) {
+      this.timeMax_ = vnode.attrs.max_date_time
+      if (vnode.attrs.min_date_time) console.log(this.timeMax_)
     }
   }
 
@@ -41,15 +54,20 @@ export default class TimePicker {
         const radius = 140
         for (let i = 0; i < 12; ++i) {
           const minute = i * 5
+          const disMinut = !this.hasLimit_ || (this.hasLimit_ && 
+            ((this.timeMin_.hour == this.dt_.hour && this.timeMin_.minute < minute) || this.timeMin_.hour < this.dt_.hour) && 
+            ((this.timeMax_.hour == this.dt_.hour && this.timeMax_.minute > minute) || this.timeMax_.hour > this.dt_.hour))
           const x = Math.cos(arch*i*Math.PI/180 - Math.PI/2)*radius + offset
           const y = Math.sin(arch*i*Math.PI/180 - Math.PI/2)*radius + offset
           minutes.push(m('.clock-hour.d-flex.align-items-center.justify-content-center.font-weight-bold', {
             style: `left: ${x}px; top: ${y}px`,
-            class: this.dt_.minute == minute ? 'bg-dark text-light' : 'bg-light text-dark',
+            class: disMinut ? this.dt_.minute == minute ? 'bg-dark text-light' : 'bg-light text-dark' : 'bg-light text-secondary',
             onclick: () => {
-              this.dt_ = this.dt_.set({ minute })
-              this.onSelected_(this.dt_)
-              this.setHoursMode()
+              if (disMinut) {
+                  this.dt_ = this.dt_.set({ minute })
+                  this.onSelected_(this.dt_)
+                  this.setHoursMode()                
+              }
             }
           }, minute))
         }
@@ -93,6 +111,17 @@ export default class TimePicker {
     ctx.fill()
   }
 
+  controlHasLimitHour(hour) {
+    return (
+      !this.hasLimit_ ||
+      (!!this.hasLimit_ && (
+        (this.timeMin_.hour < hour) || (this.timeMin_.hour == hour && this.timeMin_.minute < 55)
+        ) && (
+        (this.timeMax_.hour > hour) || (this.timeMax_.hour == hour && this.timeMax_.minute > 0)
+        ))
+      )
+  }
+
   setHoursMode() {
     this.mode_ = 'hours'
     const clock = document.getElementById(`clock_${this.id_}`)
@@ -105,17 +134,27 @@ export default class TimePicker {
         const offset = clock.offsetWidth/2 - 20
         const arch = 360/12
         let radius = 90
+        
         for (let i = 0; i < 12; ++i) {
           const hour = i + 1
+          const disHour = this.controlHasLimitHour(hour)
           const x = Math.cos(arch*i*Math.PI/180 - Math.PI/3)*radius + offset
           const y = Math.sin(arch*i*Math.PI/180 - Math.PI/3)*radius + offset
           hours.push(m('.clock-hour.d-flex.align-items-center.justify-content-center.font-weight-bold', {
             style: `left: ${x}px; top: ${y}px`,
-            class: this.dt_.hour == hour ? 'bg-dark text-light' : 'bg-light text-dark',
+            class: disHour ? this.dt_.hour == hour ? 'bg-dark text-light' : 'bg-light text-dark' : 'bg-light text-secondary',
             onclick: () => {
-              this.dt_ = this.dt_.set({ hour: hour })
-              this.onSelected_(this.dt_)
-              this.setMinutesMode()
+              if (this.hasLimit_ && (this.timeMin_.hour <= hour) && (this.timeMax_.hour >= hour)) {
+                console.log('its ok 1')
+                this.dt_ = this.dt_.set({ hour: hour })
+                this.onSelected_(this.dt_)
+                this.setMinutesMode()
+              } else {
+                console.log('something went wrong 1')
+                // console.log(this.this.hasLimit_)
+                console.log(this.timeMin_)
+                console.log(this.timeMax_)
+              }
             }
           }, hour))
         }
@@ -123,15 +162,22 @@ export default class TimePicker {
         radius = 140
         for (let i = 0; i < 12; ++i) {
           const hour = i !== 11 ? i + 13 : '00'
+          const disHour = this.controlHasLimitHour(hour)
+          // const disHour = (this.hasLimit_ && (this.timeMin_.hour <= hour) && (this.timeMax_.hour >= hour))
           const x = Math.cos(arch*i*Math.PI/180 - Math.PI/3)*radius + offset
           const y = Math.sin(arch*i*Math.PI/180 - Math.PI/3)*radius + offset
           hours.push(m('.clock-hour.d-flex.align-items-center.justify-content-center.font-weight-bold', {
             style: `left: ${x}px; top: ${y}px`,
-            class: this.dt_.hour == hour ? 'bg-dark text-light' : 'bg-light text-dark',
+            class: disHour ? this.dt_.hour == hour ? 'bg-dark text-light' : 'bg-light text-dark' : 'bg-light text-secondary',
             onclick: () => {
-              this.dt_ = this.dt_.set({ hour: hour })
-              this.onSelected_(this.dt_)
-              this.setMinutesMode()
+              if ((this.timeMin_.hour <= hour) && (this.timeMax_.hour >= hour)) {
+                console.log('its ok 2')
+                this.dt_ = this.dt_.set({ hour: hour })
+                this.onSelected_(this.dt_)
+                this.setMinutesMode()
+              } else {
+                console.log('something went wrong 2')
+              }
             }
           }, hour))
         }

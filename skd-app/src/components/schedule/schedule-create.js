@@ -496,8 +496,16 @@ export default class ScheduleCreate {
   }
 
   createIntervals(dayType, color) {
+    // console.log(this.schedule_.access_intervals[dayType])
     return m('div', [
       this.schedule_.access_intervals[dayType].map((interval, idx) => {
+        if (dayType == '1') {
+          // console.log('============')
+          // console.log(dayType)
+          // console.log(interval)
+          // console.log(DateTime.fromFormat(interval.to, 'H:mm'))
+          // console.log('=/========/=')
+        }
         return m('.mb-2.d-flex.flex-nowrap', { key: `interval_${dayType}_${idx}` }, [
           // From time
           m('.input-group.d-flex.flex-nowrap.mr-md-2', [
@@ -509,9 +517,13 @@ export default class ScheduleCreate {
                 readonly: true
               }),
               m('.dropdown-menu.py-0', {
-                onclick: event => event.stopPropagation()
+                onclick: event => {
+                  event.stopPropagation()
+                }
               }, m(TimePicker, {
                 date_time: DateTime.fromFormat(interval.from, 'H:mm'),
+                has_limit: true,
+                max_date_time: DateTime.fromFormat(interval.to, 'H:mm'),
                 on_selected_cb: dt => this.schedule_.access_intervals[dayType][idx].from = dt.toFormat('H:mm')
               }))
             ]),
@@ -530,6 +542,8 @@ export default class ScheduleCreate {
                 onclick: event => event.stopPropagation()
               }, m(TimePicker, {
                 date_time: DateTime.fromFormat(interval.to, 'H:mm'),
+                has_limit: true,
+                min_date_time: DateTime.fromFormat(interval.from, 'H:mm'),
                 on_selected_cb: dt => {
                   if (dt.hour === 0 && dt.minute === 0) {
                     this.schedule_.access_intervals[dayType][idx].to = '24:00'
