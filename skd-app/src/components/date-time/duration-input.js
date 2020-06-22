@@ -35,14 +35,15 @@ export default class DurationInput {
         type: 'text',
         'data-toggle': 'dropdown',
         readonly: true,
-        value: this.duration_.toFormat('h:mm')
+        value: this.duration_.toFormat('h:mm'),
+        style: 'width: 100%'
       }),
       m('.dropdown-menu.p-2', { onclick: event => event.stopPropagation() }, [
         m('table.table.table-sm.table-borderless', [
           m('tbody', [
 
             // Hours
-            m('tr', { onwheel: event => event.deltaY < 0 ? this.onInc('hours') : this.onDec('hours') }, [
+            m('tr', { onwheel: event => { event.preventDefault(); event.deltaY < 0 ? this.onInc('hours') : this.onDec('hours') } }, [
               m('td.align-middle.text-left', 'Часов'),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {
@@ -50,7 +51,7 @@ export default class DurationInput {
                   style: 'cursor: pointer',
                   onclick: () => this.onDec('hours'),
                 }, m('i.fa.fa-caret-left')),
-                m('span', this.duration_.toFormat('HH')),
+                m('span', this.duration_.toFormat('h:m').split(':')[0]),
                 m('span.text-dark.mx-2', {
                   role: 'button',
                   style: 'cursor: pointer',
@@ -60,7 +61,7 @@ export default class DurationInput {
             ]), // Hours
 
             // Minutes
-            m('tr', { onwheel: event => event.deltaY < 0 ? this.onInc('minutes') : this.onDec('minutes') }, [
+            m('tr', { onwheel: event => { event.preventDefault(); event.deltaY < 0 ? this.onInc('minutes') : this.onDec('minutes') } }, [
               m('td.align-middle.text-left', 'Минут'),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {
@@ -68,7 +69,7 @@ export default class DurationInput {
                   style: 'cursor: pointer',
                   onclick: () => this.onDec('minutes'),
                 }, m('i.fa.fa-caret-left')),
-                m('span', this.duration_.toFormat('mm')),
+                m('span', this.duration_.toFormat('h:m').split(':')[1]),
                 m('span.text-dark.mx-2', {
                   role: 'button',
                   style: 'cursor: pointer',

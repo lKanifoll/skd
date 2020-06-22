@@ -3,6 +3,7 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 import AuthService from '../services/auth'
 import Util from '../util'
+import { DateTime } from 'luxon'
 
 class TtReportConfigModel {
 
@@ -31,6 +32,12 @@ class TtReportConfigModel {
       work_end_time: '17:00',
       work_day_length_min: 8*60
     }
+
+    let dt = DateTime.fromFormat(this.data_.work_start_time, 'HH:mm')
+    if (!dt.isValid) { this.data_.work_start_time = '09:00' }
+    dt = DateTime.fromFormat(this.data_.work_end_time, 'HH:mm')
+    if (!dt.isValid) { this.data_.work_end_time = '17:00' }
+    this.data_.work_day_length_min = this.data_.work_day_length_min || 8*60
 
     this.data_.staff_filter = this.data_.staff_filter || []
   }

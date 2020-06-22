@@ -5,6 +5,7 @@ import DateTimeInput from '../journal/date-time-input'
 import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
 import Status from '../status'
+import DurationInput from '../date-time/duration-input'
 
 export default class DailyTtReport {
   constructor() {
@@ -12,7 +13,6 @@ export default class DailyTtReport {
     this.startDt_ = DateTime.local().set({ hour: 9, minute: 0 })
     this.endDt_ = DateTime.local().set({ hour: 18, minute: 0 })
     this.dayDuration_ = Duration.fromObject({ hours: 9 })
-    this.dayLength_ = this.dayDuration_.toFormat('h:mm')
     this.loading_ = false
     this.staffMap_ = {}
     this.apb_ = []
@@ -111,17 +111,6 @@ export default class DailyTtReport {
     info.length_violation = this.dayDuration_ > length ? this.dayDuration_.minus(length) : null
   }
 
-  onDayLengthChanged(event) {
-    this.dayLength_ = event.target.value
-    const dt = DateTime.fromFormat(this.dayLength_, 'h:mm')
-    if (dt.isValid) {
-      this.dayDuration_ = Duration.fromObject({ hours: dt.hour, minutes: dt.minute })
-      event.target.classList.remove('is-invalid')
-    } else {
-      event.target.classList.add('is-invalid')
-    }
-  }
-
   view() {
     return m('daily_tt_report', [
       m('#daily_apb_status'),
@@ -169,22 +158,17 @@ export default class DailyTtReport {
           // Work day specs
           m('.input-group.mr-2.mb-1', [
             m('.input-group-prepend', m('span.input-group-text', 'Начало')),
-              m('', { style: 'width: 70px' }, m(DateTimeInput, { mode: 'time', date_time: this.startDt_, on_change: dt => { this.startDt_ = dt } }))
+              m('span', { style: 'width: 70px' }, m(DateTimeInput, { mode: 'time', date_time: this.startDt_, on_change: dt => { this.startDt_ = dt } }))
           ]),
           m('.input-group.mr-2.mb-1', [
             m('.input-group-prepend', m('span.input-group-text', 'Окончание')),
-            m('', { style: 'width: 70px' }, m(DateTimeInput, { mode: 'time', date_time: this.endDt_, on_change: dt => this.endDt_ = dt }))
+            m('span', { style: 'width: 70px' }, m(DateTimeInput, { mode: 'time', date_time: this.endDt_, on_change: dt => this.endDt_ = dt }))
           ]),
 
           // Day length
           m('.input-group.mr-2.mb-1', [
             m('.input-group-prepend', m('span.input-group-text', 'Рабочий день')),
-            m('input.form-control', {
-              type: 'text',
-              value: this.dayLength_,
-              style: { width: '100px' },
-              oninput: event => this.onDayLengthChanged(event)
-            })
+            m('span', { style: 'width: 70px' }, m(DurationInput, { duration: this.dayDuration_, on_change: duration => this.dayDuration_ = duration })),
           ]),
 
           m('button.btn.btn-outline-dark.mb-1', { type: 'submit' }, 'Применить')
