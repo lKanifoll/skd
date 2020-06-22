@@ -12,6 +12,8 @@ export default class TimePicker {
     this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
     this.id_ = genUuid()
     this.mode_ = 'hours'
+
+    this.warningString_ = ''
   }
 
   set date_time(dt) {
@@ -36,7 +38,6 @@ export default class TimePicker {
     }
     if (vnode.attrs.max_date_time && !this.timeMax_.equals(vnode.attrs.max_date_time)) {
       this.timeMax_ = vnode.attrs.max_date_time
-      if (vnode.attrs.min_date_time) console.log(this.timeMax_)
     }
   }
 
@@ -66,7 +67,10 @@ export default class TimePicker {
               if (disMinut) {
                   this.dt_ = this.dt_.set({ minute })
                   this.onSelected_(this.dt_)
-                  this.setHoursMode()                
+                  this.setHoursMode()
+                  this.warningString_ = ''
+              } else {
+                this.warningString_ = 'временной интервал указан с ошибкой'
               }
             }
           }, minute))
@@ -145,15 +149,12 @@ export default class TimePicker {
             class: disHour ? this.dt_.hour == hour ? 'bg-dark text-light' : 'bg-light text-dark' : 'bg-light text-secondary',
             onclick: () => {
               if (this.hasLimit_ && (this.timeMin_.hour <= hour) && (this.timeMax_.hour >= hour)) {
-                console.log('its ok 1')
                 this.dt_ = this.dt_.set({ hour: hour })
                 this.onSelected_(this.dt_)
                 this.setMinutesMode()
+                this.warningString_ = ''
               } else {
-                console.log('something went wrong 1')
-                // console.log(this.this.hasLimit_)
-                console.log(this.timeMin_)
-                console.log(this.timeMax_)
+                this.warningString_ = 'временной интервал указан с ошибкой'
               }
             }
           }, hour))
@@ -171,12 +172,12 @@ export default class TimePicker {
             class: disHour ? this.dt_.hour == hour ? 'bg-dark text-light' : 'bg-light text-dark' : 'bg-light text-secondary',
             onclick: () => {
               if ((this.timeMin_.hour <= hour) && (this.timeMax_.hour >= hour)) {
-                console.log('its ok 2')
                 this.dt_ = this.dt_.set({ hour: hour })
                 this.onSelected_(this.dt_)
                 this.setMinutesMode()
+                this.warningString_ = ''
               } else {
-                console.log('something went wrong 2')
+                this.warningString_ = 'временной интервал указан с ошибкой'
               }
             }
           }, hour))
@@ -220,7 +221,10 @@ export default class TimePicker {
             this.onSelected_(this.dt_)
           } }, m('i.fa.fa-caret-right')),
         ]),
-        m('.card-body', m(`.clock#clock_${this.id_}`)),
+        m('.card-body', 
+          m(`.clock#clock_${this.id_}`),
+          m('.row', m('.col-12', m('p.mb-0.text-center.text-danger', this.warningString_)))
+        ),
         m('button.btn.btn-block.btn-outline-dark', {
           type: 'button',
           onclick: () => this.onNow()

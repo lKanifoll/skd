@@ -496,16 +496,8 @@ export default class ScheduleCreate {
   }
 
   createIntervals(dayType, color) {
-    // console.log(this.schedule_.access_intervals[dayType])
     return m('div', [
       this.schedule_.access_intervals[dayType].map((interval, idx) => {
-        if (dayType == '1') {
-          // console.log('============')
-          // console.log(dayType)
-          // console.log(interval)
-          // console.log(DateTime.fromFormat(interval.to, 'H:mm'))
-          // console.log('=/========/=')
-        }
         return m('.mb-2.d-flex.flex-nowrap', { key: `interval_${dayType}_${idx}` }, [
           // From time
           m('.input-group.d-flex.flex-nowrap.mr-md-2', [
