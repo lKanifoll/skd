@@ -159,7 +159,13 @@ export default class TtReportConfigCard {
           filter: this.config_.staff_filter,
           on_error: this.onError.bind(this),
           on_change: filter => this.config_.staff_filter = filter
-        })
+        }),
+
+        !this.createForm_ ?
+          m('button.btn.btn-outline-success.btn-block.mt-4', {
+            type: 'button',
+            onclick: () => m.route.set('/reports/period_tt_report', { config: this.config_.uuid }),
+          }, 'Перейти к формированию отчёта') : null
       ]) // card-body
     ]) // form
   }

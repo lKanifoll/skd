@@ -1,16 +1,41 @@
 'use strict'
 import StaffModel from '../../../models/staff'
+import DirectionFilter from './direction-filter'
 import { DateTime, FixedOffsetZone, LocalZone } from 'luxon'
 
 export default class TimeTracker {
-  constructor(onlyExecuted = false) {
-    this.onlyExecuted_ = onlyExecuted
+  constructor(options) {
+    this.config_ = options.config
+    this.onlyExecuted_ = options.onlyExecuted || false
     this.staff_ = {}
+    this.staffCache_ = {}
+
+    if (this.config_) {      
+      this.classifyDirection_ = DirectionFilter.getClassificationFunc(this.config_.inner_zones, this.config_.outer_zones)
+    }
   }
 
   async handleAccess(event) {
     if (!event.user_uuid) { return }
     if (this.onlyExecuted_ && event.event_type !== 'EXECUTED') { return }
+
+    // Zones filter
+    if (this.config_ && !this.classifyDirection_(event, this.config_.inner_zones, this.config_.outer_zones)) { return }
+
+    // Staff filter
+    if (this.config_ && this.config_.staff_filter.length) {
+      let empl = this.staffCache_[event.user_uuid]
+      if (!empl) {
+        empl = await StaffModel.load(event.user_uuid)
+        this.staffCache_[empl.uuid] = empl
+        empl.fits = this.config_.staff_filter.every(item => {
+          const emplValue = empl.getProperty(item.prop_name)
+          return item.prop_values.some(value => emplValue === value)
+        })
+      }
+
+      if (!empl.fits) { return }
+    }
 
     let ctx = this.staff_[event.user_uuid]
     if (ctx) {

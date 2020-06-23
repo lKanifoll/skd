@@ -3,7 +3,6 @@ import m from 'mithril'
 import { DateTime } from 'luxon'
 import DateTimeInput from '../journal/date-time-input'
 import AccessEvent from '../../models/access-event'
-// import StaffModel from '../../models/staff'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
@@ -23,16 +22,19 @@ export default class PeriodTtReport {
     this.props_ = []
     this.dirs_ = []
     this.terras_ = []
+    this.configs_ = []
+    this.config_ = null
 
     this.loading_ = false
     this.status_ = new Status()
-
-    this.config_ = new TtReportConfigModel()
     this.stop_ = false
+
   }
 
   oninit() {
     this.stop_ = false
+
+    const selectedCfg = m.route.param('config')
 
     StaffPropertyModel.loadAll()
       .then(props => {
@@ -51,6 +53,7 @@ export default class PeriodTtReport {
       })
       .then(configs => {
         this.configs_ = configs
+        this.onConfigSelected(selectedCfg)
         // this.configs_.forEach(config => this.updateUnusedTerras(config))
         // this.newConfig_.unused_terras = this.terras_.splice(0)
       })
@@ -71,9 +74,9 @@ export default class PeriodTtReport {
     this.status_.error = `${dsc}: ${err.message}`
   }
 
-  async onStartReport() {
+  async onMakeReport() {
     try {
-      const tracker = new TimeTracker()
+      const tracker = new TimeTracker({ config: this.config_ })
       this.loading_ = true
       this.staff_ = {}
       this.track_ = null
@@ -135,11 +138,59 @@ export default class PeriodTtReport {
     ])
   }
 
+  onConfigSelected(uuid) {
+    if (!uuid) { this.config_ = null; return }
+    this.config_ = this.configs_.find(config => config.uuid === uuid) || null
+
+    if (!this.config_) { return }
+
+    // Set period
+    const now = DateTime.local()
+    switch (this.config_.period) {
+      case 'day':
+        this.from_ = now.startOf('day')
+        this.to_ = now.endOf('day')
+        break
+      case 'prev_day':
+        this.from_ = now.minus({ days: 1 }).startOf('day')
+        this.to_ = now.minus({ days: 1 }).endOf('day')
+        break
+      case 'week':
+        this.from_ = now.startOf('week')
+        this.to_ = now.endOf('day')
+        break
+      case 'prev_week':
+        this.from_ = now.minus({ weeks: 1 }).startOf('week')
+        this.to_ = now.minus({ weeks: 1 }).endOf('week')
+        break
+      case 'month':
+        this.from_ = now.startOf('month')
+        this.to_ = now.endOf('day')
+        break
+      case 'prev_month':
+        this.from_ = now.minus({ months: 1 }).startOf('month')
+        this.to_ = now.minus({ months: 1}).endOf('month')
+        break
+    }
+  }
+
   view() {
     return m('period_tt_report', [
       m('#period_tt_report_status'),
       m('nav.navbar.navbar-expand-lg.navbar-ligth.bg-light.p-2.mb-4', [
-        m('form.form-inline', { onsubmit: e => { e.preventDefault(); this.onStartReport() } }, [
+        m('form.form-inline', { onsubmit: e => { e.preventDefault(); this.onMakeReport() } }, [
+          // Configs select
+          m('.input-group.mr-2', [
+            m('select.custom-select', {
+              value: this.config_ ? this.config_.uuid : '',
+              disabled: this.loading_,
+              onchange: m.withAttr('value', value => this.onConfigSelected(value))
+            }, [
+              m('option', { value: '', selected: this.config_ === null }, 'Выберите конфигурацию отчёта'),
+              this.configs_.map(config => m('option', { value: config.uuid, selected: this.config_ && this.config_.uuid === config.uuid }, config.name))
+            ])
+          ]),
+
           // From
           m('.input-group.mr-2', [
             m('.input-group-prepend', m('.input-group-text', 'C')),
@@ -152,9 +203,7 @@ export default class PeriodTtReport {
             m(DateTimeInput, { date_time: this.to_, on_change: dt => this.to_ = dt, mode: 'date' })
           ]),
 
-          m('button.btn.btn-outline-dark.mr-4', { type: 'submit', disabled: this.loading_ }, 'Сформировать' ),
-
-          m('label', 'Всего событий за период: ' + this.eventsCount_)
+          m('button.btn.btn-outline-dark.mr-4', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать' ),
         ]) // form
       ]), // nav
 

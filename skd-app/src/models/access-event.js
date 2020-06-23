@@ -162,6 +162,10 @@ class AccessEventModel extends EventModel {
   get pin_action() { return this.data_.pin }
   /** @type {number} */
   get card_code() { return this.data_.card_code }
+  /** @type {string} */
+  get to() { return this.data_.to }
+  /** @type {string} */
+  get from() { return this.data_.from }
 }
 
 export default AccessEventModel
