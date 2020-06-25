@@ -121,14 +121,14 @@ public:
       {
         if (!IsValidAnswer(packet))
         {
-          Message(ml::warning, "Last command execution failed\n");
+          Message(ml::info, "Last command execution failed\n");
           const Packet& LastSendPacket = Actions.List.front();
           if (Actions.IncompleteCounter > LastSendPacket.CtrlPrms().Out.RetryCounter)
           {
             int address = LastSendPacket.Header().ADDR;
             if (LastSendPacket.CtrlPrms().Out.RetryCounter)
             {
-              Message(ml::warning, "Too many retries. Delete the command for device %d\n", address);
+              Message(ml::info, "Too many retries. Delete the command for device %d\n", address);
             }
             Actions.IncompleteCounter = 0;
             Actions.List.pop_front();
@@ -184,37 +184,30 @@ public:
 
       if (formatCode == 0x00)
       {
-        auto CardReadEvt = [&](uint64_t cardCode) {
-          Message(ml::debug, "cardCode: %" PRIu64 " [%" PRIX64 "]\n", cardCode, cardCode);
+        auto CardReadEvt = [&](std::string cardCode) {
+          Message(ml::debug, "cardCode: %s\n", cardCode);
 
           Json::Value newEvent;
           newEvent["timestamp"] = std::to_string(GetTimestampMs());
           newEvent["type"] = "CARD READ";
-          newEvent["data"] = std::to_string(cardCode);
+          newEvent["data"] = cardCode;
           newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
           newEvent["subdev_addr"] = "/reader/" + std::to_string(readerNumber);
           newEvent["subdev_type"] = "reader";
           return newEvent.toStyledString();
         };
 
-        if (bitCount <= 64)
-        {
-          NewMqttEvent = CardReadEvt(Wiegand::_raw::GetFullCode(cardData, bitCount));
-        }
-        else
-        {
-          Message(ml::debug, "Temporary unsupported bitCount [%hu]\n", bitCount);
-        }
+        NewMqttEvent = CardReadEvt(Wiegand::_to_string::GetFullCode(cardData, bitCount));
       }
       else if (formatCode == 0x01)
       {
-        auto CardReadEvt = [&](uint64_t cardCode) {
-          Message(ml::debug, "cardCode: %" PRIu64 " [%" PRIX64 "]\n", cardCode, cardCode);
+        auto CardReadEvt = [&](std::string cardCode) {
+          Message(ml::debug, "cardCode: %s\n", cardCode);
 
           Json::Value newEvent;
           newEvent["timestamp"] = std::to_string(GetTimestampMs());
           newEvent["type"] = "CARD READ";
-          newEvent["data"] = std::to_string(cardCode);
+          newEvent["data"] = cardCode;
           newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
           newEvent["subdev_addr"] = "/reader/" + std::to_string(readerNumber);
           newEvent["subdev_type"] = "reader";
@@ -224,27 +217,31 @@ public:
         switch (bitCount)
         {
         case 26:
-          NewMqttEvent = CardReadEvt(Wiegand::_26bit::GetFullCode(cardData));
+          NewMqttEvent = CardReadEvt(std::to_string(Wiegand::_26bit::GetFullCode(cardData)));
           break;
         case 33:
-          NewMqttEvent = CardReadEvt(Wiegand::_33bit::GetFullCode(cardData));
+          NewMqttEvent = CardReadEvt(std::to_string(Wiegand::_33bit::GetFullCode(cardData)));
           break;
         case 34:
-          NewMqttEvent = CardReadEvt(Wiegand::_34bit::GetFullCode(cardData));
+          NewMqttEvent = CardReadEvt(std::to_string(Wiegand::_34bit::GetFullCode(cardData)));
           break;
         case 35:
-          NewMqttEvent = CardReadEvt(Wiegand::_35bit::GetFullCode(cardData));
+          NewMqttEvent = CardReadEvt(std::to_string(Wiegand::_35bit::GetFullCode(cardData)));
           break;
         case 37:
-          NewMqttEvent = CardReadEvt(Wiegand::_37bit::GetFullCode(cardData));
+          NewMqttEvent = CardReadEvt(std::to_string(Wiegand::_37bit::GetFullCode(cardData)));
           break;
         case 56:
-          NewMqttEvent = CardReadEvt(Wiegand::_56bit::GetFullCode(cardData));
+          NewMqttEvent = CardReadEvt(std::to_string(Wiegand::_56bit::GetFullCode(cardData)));
           break;
         default:
-          if ((bitCount >= 32) && (0 == bitCount % 8) && (bitCount <= 64))
+          if ((bitCount >= 24) && (0 == bitCount % 8))
           {
-            NewMqttEvent = CardReadEvt(Wiegand::_x8bit::GetFullCode(cardData, bitCount));
+            NewMqttEvent = CardReadEvt(Wiegand::_to_string::GetFullCode(cardData, bitCount));
+          }
+          else if ((bitCount >= 24) && (2 == bitCount % 8))
+          {
+            NewMqttEvent = CardReadEvt(Wiegand::_to_string::GetFullCodeWithoutBoundaryBits(cardData, bitCount));
           }
           else
           {

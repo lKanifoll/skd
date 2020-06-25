@@ -604,7 +604,7 @@ protected:
             if (parameters.end() != parameters.find(it.key().asString()))
             {
               rcli.HSET("osdp-config", it.key().asString(), std::to_string(it->asInt()));
-              Message(ml::warning, "Set OSDP config: %s = %d\n", it.key().asString().c_str(), it->asInt());
+              Message(ml::info, "Set OSDP config: %s = %d\n", it.key().asString().c_str(), it->asInt());
             }
           }
 
@@ -858,7 +858,7 @@ public:
 
           if (baudrrate && (baudrrate != RootEntry::Instance()->UserData.CurrOsdpBusBaudrate))
           {
-            Message(ml::warning, "Change Baudrate\n");
+            Message(ml::info, "Change Baudrate\n");
             DeviceSearch.FixBaudrate = true;
             SetOsdpBusBaudrate(baudrrate);
           }
@@ -879,7 +879,7 @@ public:
     {
       if (DeviceSearch.FixBaudrate)
       {
-        Message(ml::warning, "Restore Baudrate\n");
+        Message(ml::info, "Restore Baudrate\n");
         DeviceSearch.FixBaudrate = false;
         SetOsdpBusBaudrate();
       }
