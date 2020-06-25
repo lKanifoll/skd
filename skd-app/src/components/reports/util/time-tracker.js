@@ -10,7 +10,7 @@ export default class TimeTracker {
     this.staff_ = {}
     this.staffCache_ = {}
 
-    if (this.config_) {      
+    if (this.config_) {
       this.classifyDirection_ = DirectionFilter.getClassificationFunc(this.config_.inner_zones, this.config_.outer_zones)
     }
   }

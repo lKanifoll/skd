@@ -1,6 +1,6 @@
 'use strict'
 import m from 'mithril'
-import { DateTime } from 'luxon'
+import { DateTime, Duration } from 'luxon'
 import DateTimeInput from '../journal/date-time-input'
 import AccessEvent from '../../models/access-event'
 import StaffPropertyModel from '../../models/staff-property'
@@ -16,7 +16,6 @@ export default class PeriodTtReport {
     this.to_ = DateTime.local().endOf('day')
     this.eventsCount_ = 0
     this.staff_ = {}
-    this.track_ = null
     this.progress_ = 0
 
     this.props_ = []
@@ -29,6 +28,7 @@ export default class PeriodTtReport {
     this.status_ = new Status()
     this.stop_ = false
 
+    this.report_ = null
   }
 
   oninit() {
@@ -76,10 +76,10 @@ export default class PeriodTtReport {
 
   async onMakeReport() {
     try {
+      this.status_.clear()
       const tracker = new TimeTracker({ config: this.config_ })
       this.loading_ = true
       this.staff_ = {}
-      this.track_ = null
 
       // Calculate overall events count
       this.eventsCount_ = await AccessEvent.count(this.from_.toJSDate(), this.to_.toJSDate())
@@ -99,14 +99,116 @@ export default class PeriodTtReport {
       } while (res.cursor)
 
       this.staff_ = tracker.getTracks()
-      const id = Object.keys(this.staff_)[0]
-      this.track_ = (this.staff_[id] || { track: [] }).track
+      this.createReport()
     } catch (err) {
       this.status_.error = `Ошибка во время формирования отчёта: ${err.message}`
     }
 
     this.loading_ = false
     m.redraw()
+  }
+
+  calculateViolations(ids) {
+    let workStart = DateTime.fromFormat(this.config_.work_start_time, 'HH:mm')
+    let workEnd = DateTime.fromFormat(this.config_.work_end_time, 'HH:mm')
+    let dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
+
+    ids.forEach(uuid => {
+      const ctx = this.staff_[uuid]
+      for (const date in ctx.track) {
+        const data = ctx.track[date]
+        workStart = workStart.set({ day: data.first.day, month: data.first.month, year: data.first.year })
+        workEnd = workEnd.set({ day: data.last.day, month: data.last.month, year: data.last.year })
+        const diff = data.last.diff(data.first)
+        data.start_violation = data.first > workStart
+        data.end_violation = data.last < workEnd
+        data.length_violation = diff < dayLength ? diff : null
+        data.have_violations = data.start_violation || data.end_violation || data.length_violation
+      }
+    })
+  }
+
+  createReport() {
+    const ids = Object.keys(this.staff_)
+
+    if (ids.length === 0) { return this.status_.warning = 'Нет проходов за выбранный период!' }
+
+    this.calculateViolations(ids)
+
+    this.report_ = m('', ids.map(uuid => {
+      const ctx = this.staff_[uuid]
+      return m('.tt-report-table', [
+        m('.staff-col', ctx.employee.full_name),
+        m('.calendar-grid', this.createMonths(ctx.track))
+      ])
+    }))
+  }
+
+  createWeek(dt, month, track) {
+    const days = []
+
+    for (let i = 0; i < 7; ++i) {
+      if (month === dt.month && this.from_ <= dt && dt <= this.to_) {
+        const data = track[dt.toFormat('dd.MM.yyyy')]
+        let duration = ['0', '00'], first, last
+        if (data) {
+          duration =  data.last.diff(data.first).toFormat('h:mm').split(':')
+          first = data.first.toFormat('HH:mm').split(':')
+          last = data.last.toFormat('HH:mm').split(':')
+        }
+
+        days.push(m('.day-info', { class: dt.weekday === 7 ? 'sunday' : '' }, [
+          m('.day-info-center', [
+            m('.span.day-num', { class: data && data.have_violations ? 'text-danger' : '' }, dt.toFormat('dd')),
+            m('.span.result-time', { class: data && data.length_violation ? 'text-danger' : '' }, m('span.hh', duration[0]), m('span.mm', duration[1]))
+          ]),
+          m('.day-info-bottom', [
+            first ?
+              [m('span', { class: data && data.start_violation ? 'text-danger' : '' }, m('sapn.hh', first[0]), m('span.mm', first[1])),
+              m('span', '-'),
+              m('span', { class: data && data.end_violation ? 'text-danger' : '' }, m('sapn.hh', last[0]), m('span.mm', last[1]))] :
+              [m('span', ''), m('span', m.trust('&nbsp;')), m('span', '')]
+          ])
+        ]))
+      } else {
+        days.push(m('.day-info.empty', { id: dt.toFormat('dd.MM.yyy'), class: dt.weekday === 7 ? 'sunday' : '' }))
+      }
+
+      dt = dt.plus({ days: 1 })
+    }
+
+    return m('.week-block', days)
+  }
+
+  createMonth(dt, track) {
+    const month = dt.month
+    const end = dt.endOf('month')
+    const weeks = []
+
+    dt = dt.startOf('week')
+    while(dt <= end && dt <= this.to_) {
+      weeks.push(this.createWeek(dt, month, track))
+      dt = dt.plus({ days: 7 })
+    }
+
+    return weeks
+  }
+
+  createMonths(track) {
+    let cursor = this.from_.startOf('month')
+    const end = this.to_.endOf('month')
+
+    const months = []
+
+    while (cursor <= end) {
+      months.push(m('.month', [
+        m('.month-grid', this.createMonth(cursor, track)),
+        m('.statistic-col', cursor.monthLong)
+      ]))
+      cursor = cursor.plus({ months: 1 })
+    }
+
+    return months
   }
 
   createStaffStats() {
@@ -119,24 +221,24 @@ export default class PeriodTtReport {
     ])
   }
 
-  createTrackTable(context) {
-    return m('table.table.table-sm.table-hover', [
-      m('caption', context.employee.full_name),
-      m('thead', [
-        m('tr', m('th.text-center', { colspan: 4 }, context.employee.full_name)),
-        m('tr', m('th', 'Дата'), m('th', 'Приход'), m('th', 'Уход'), m('th', 'Отработано'))
-      ]),
-      m('tbody', Object.keys(context.track).map(date => {
-        const data = context.track[date]
-        return m('tr', [
-          m('td', date),
-          m('td', data.first.toFormat('HH:mm')),
-          m('td', data.last.toFormat('HH:mm')),
-          m('td', data.last.diff(data.first).toFormat('h:mm'))
-        ])
-      }))
-    ])
-  }
+  // createTrackTable(context) {
+  //   return m('table.table.table-sm.table-hover', [
+  //     m('caption', context.employee.full_name),
+  //     m('thead', [
+  //       m('tr', m('th.text-center', { colspan: 4 }, context.employee.full_name)),
+  //       m('tr', m('th', 'Дата'), m('th', 'Приход'), m('th', 'Уход'), m('th', 'Отработано'))
+  //     ]),
+  //     m('tbody', Object.keys(context.track).map(date => {
+  //       const data = context.track[date]
+  //       return m('tr', [
+  //         m('td', date),
+  //         m('td', data.first.toFormat('HH:mm')),
+  //         m('td', data.last.toFormat('HH:mm')),
+  //         m('td', data.last.diff(data.first).toFormat('h:mm'))
+  //       ])
+  //     }))
+  //   ])
+  // }
 
   onConfigSelected(uuid) {
     if (!uuid) { this.config_ = null; return }
@@ -212,9 +314,10 @@ export default class PeriodTtReport {
           m('.progress-bar.progress-bar-striped', { role: 'progressbar', style: `width: ${this.progress_}%` }, `${this.progress_}%`)
         ]) : null,
 
-      m('.mb-4', this.createStaffStats()),
+      // m('.mb-4', this.createStaffStats()),
 
-      Object.keys(this.staff_).map(uuid => m('.mb-4', this.createTrackTable(this.staff_[uuid])))
+      // Report
+      m('.mb-4', this.report_)
     ])
   }
 }

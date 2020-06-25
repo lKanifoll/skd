@@ -38,12 +38,12 @@ export default class TtExport {
         staff: []
     }
     this.timeReport = []
-    
+
     this.status_ = new Status()
 
     this.switchReport_ = 1
   }
-  
+
   oninit() {
     StaffPropertyModel.loadAll()
     .then(props => {
@@ -76,7 +76,7 @@ export default class TtExport {
       })
       .then(() =>{
           this.noSelectTerras_ = this.terras_.filter(terra => !this.newConfig_.inner_zones.find(item => item === terra) && !this.newConfig_.outer_zones.find(item => item === terra))
-      })  
+      })
       .catch(this.onError.bind(this))
 
       jquery('#slider-config').carousel({ride : false})
@@ -186,11 +186,11 @@ export default class TtExport {
       minutes = Math.floor((seconds % 3600) / 60)
       return {hours: hours, minutes: minutes}
   }
-  
+
   getReport(config, index) {
     this.showFrom_ = config.from
     this.showTo_ = config.to
-    
+
     config.save()
     .then(() => {
       let data_ = {
@@ -221,7 +221,7 @@ export default class TtExport {
   buildTreeReport(event) {
     let index = this.timeTracker_.staff.findIndex(staff => (staff.uuid && staff.uuid === event.User_UUID))
     let newStaff = {}
-    
+
     if (index !== -1) {
         let day_index, ts = DateTime.fromFormat(event.Date_Time, "dd.MM.yyyy HH:mm:ss")
         day_index = this.timeTracker_.staff[index].timeReport.findIndex(tr => {
@@ -320,8 +320,8 @@ export default class TtExport {
           filter: index !== false ? this.configs_[index].staff_filter : this.newConfig_.staff_filter,
           on_error: this.onError.bind(this)
         })),
-        m('.row', 
-        index !== false ? m('.col-12', 
+        m('.row',
+        index !== false ? m('.col-12',
                 m('.switch-field.w-100', [
                     m('.switch', [
                         m('input#radio-ttReport', {type : 'radio', checked: this.switchReport_ === 1}),
@@ -391,7 +391,7 @@ export default class TtExport {
                         on_change: dt => {
                             this.work_end_time_ = dt
                             config.end_time = {hour: dt.hour, minute: dt.minute}
-                            config.work_end_time = dt.hour + ':' + dt.minute} 
+                            config.work_end_time = dt.hour + ':' + dt.minute}
                         })
                     ])
                 ]),
@@ -439,7 +439,7 @@ export default class TtExport {
       let nDay = prop.ts ? DateTime.fromMillis(prop.ts) : null
       let data = {}
       let interval = {}
-      
+
       if (nDay !== null && this.timeReport.length > 0) {
           index = this.timeReport.findIndex(events => {
               let entrance, exit
@@ -448,7 +448,7 @@ export default class TtExport {
               if ((entrance && entrance.day == nDay.day && entrance.month == nDay.month) || (exit && exit.day == nDay.day && exit.month == nDay.month)) return true
               return false
           })
-          
+
           if (index >= 0) {
               data.timeStart = this.timeReport[index].entrance ? this.timeReport[index].entrance : this.timeReport[index].exit
               data.timeFinish = this.timeReport[index].exit ? this.timeReport[index].exit : this.timeReport[index].entrance
@@ -471,7 +471,7 @@ export default class TtExport {
                   ]),
               ]),
               m('.day-info-bottom', [
-                  m('span', 
+                  m('span',
                       data.timeStart != undefined ? [
                           m('span.hh', data.timeStart.hour),
                           m('span.mm', data.timeStart.minute < 10 ? '0'+data.timeStart.minute : data.timeStart.minute)
@@ -498,7 +498,7 @@ export default class TtExport {
       let arrWeekDays = []
       let day = {}
       let d, firstDate, curDate
-      
+
       if (!!startDay) {
         firstDate = DateTime.fromMillis(startDay)
         curDate = DateTime.fromMillis(startDay)
@@ -530,7 +530,7 @@ export default class TtExport {
           element : m('.week-block', arrWeekDays)
       }
   }
-  
+
   monthBlock(curStart) {
       let mainDate = DateTime.fromMillis(curStart)
       let lastDate = DateTime.fromMillis(curStart)
@@ -547,15 +547,15 @@ export default class TtExport {
           resultWeek = this.weekBlock(mainDate.ts, weekday, mainDate.daysInMonth)
           arrWeeks.push(resultWeek.element)
           mainDate = resultWeek.lastDay ? DateTime.fromMillis(resultWeek.lastDay) : mainDate
-          
+
           warningStop += 1
       }
-      
+
       if (arrWeeks.length == 1 || arrWeeks.length == 3 || arrWeeks.length == 5) {
           resultWeek = this.weekBlock(null, false, mainDate.daysInMonth)
           arrWeeks.push(resultWeek.element)
       }
-      
+
       return {
           lastDay: mainDate.ts,
           element: arrWeeks
@@ -565,7 +565,7 @@ export default class TtExport {
   disciplinReportTable() {
     let mRows = [], mRow
     let mainDate
-    
+
     mRows = [
         m('.row', [
             m('.col.cell', 'Дата'),
@@ -586,7 +586,7 @@ export default class TtExport {
         tempTimeStart = this.showFrom_.startOf('day').set({hour: this.work_start_time_.hour, minute: this.work_start_time_.minute})
         tempTimeEnd = this.showFrom_.startOf('day').set({hour: this.work_end_time_.hour, minute: this.work_end_time_.minute})
         this.timeReport = this.timeTracker_.staff[numStaff].timeReport
-        
+
         while (this.showTo_.diff(mainDate, 'days').toObject().days >= 0 && sumTime < 40) {
             sumTime++
             let index = this.timeReport.findIndex(events => {
@@ -612,7 +612,7 @@ export default class TtExport {
             } else {
                 omission++
             }
-            
+
             mainDate = mainDate.plus({days: 1})
             tempTimeStart = tempTimeStart.plus({days: 1})
             tempTimeEnd = tempTimeEnd.plus({days: 1})
@@ -640,11 +640,10 @@ export default class TtExport {
   staffBlockConstruct() {
     let mainDate, resultMonth
     let months = [], staff_list = []
-    let warningStop = 0
     for (let numStaff = 0; numStaff < this.timeTracker_.staff.length; numStaff++) {
         mainDate = this.showFrom_.ts
         this.timeReport = this.timeTracker_.staff[numStaff].timeReport
-        
+
         while (mainDate < this.showTo_.ts) {
             if (mainDate) {
               resultMonth = this.monthBlock(mainDate)
@@ -654,7 +653,6 @@ export default class TtExport {
               ]))
               mainDate = resultMonth.lastDay
             }
-          warningStop += 1
         }
         staff_list.push(m('.tt-report-table', [
             m('.staff-col', this.timeTracker_.staff[numStaff].name),
@@ -663,11 +661,11 @@ export default class TtExport {
         months = []
         resultMonth = {}
     }
-    
-    
+
+
     return staff_list
   }
-  
+
   view() {
     return m('tt_report', [
       m('#time_tracking_export_status'),
