@@ -244,7 +244,7 @@ uint64_t GetFullCode(const uint8_t* data, int count)
 //-------------------------------------------------------------------------------------------------
 namespace _to_string
 {
-std::string GetFullCode(const uint8_t* data, int count)
+std::string GetFullCode(const uint8_t* data, int count, bool hex)
 {
   boost::multiprecision::cpp_int intRes = 0;
   for (int i = 0, b = 0; i < count;)
@@ -261,11 +261,13 @@ std::string GetFullCode(const uint8_t* data, int count)
   }
 
   std::stringstream ss;
+  if (hex)
+    ss << std::hex;
   ss << intRes;
   return ss.str();
 }
 
-std::string GetFullCodeWithoutBoundaryBits(const uint8_t* data, int count)
+std::string GetFullCodeWithoutBoundaryBits(const uint8_t* data, int count, bool hex)
 {
   boost::multiprecision::cpp_int intRes = 0;
   for (int i = 0, b = 0; i < count;)
@@ -287,6 +289,8 @@ std::string GetFullCodeWithoutBoundaryBits(const uint8_t* data, int count)
   }
 
   std::stringstream ss;
+  if (hex)
+    ss << std::hex;
   ss << intRes;
   return ss.str();
 }

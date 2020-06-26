@@ -182,38 +182,25 @@ public:
       const uint16_t bitCount = DATA[2] | (DATA[3] << 8);
       const uint8_t* cardData = &DATA[4];
 
+      auto CardReadEvt = [&](std::string cardCode) {
+        Message(ml::debug, "cardCode: %s\n", cardCode);
+
+        Json::Value newEvent;
+        newEvent["timestamp"] = std::to_string(GetTimestampMs());
+        newEvent["type"] = "CARD READ";
+        newEvent["data"] = cardCode;
+        newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
+        newEvent["subdev_addr"] = "/reader/" + std::to_string(readerNumber);
+        newEvent["subdev_type"] = "reader";
+        return newEvent.toStyledString();
+      };
+
       if (formatCode == 0x00)
       {
-        auto CardReadEvt = [&](std::string cardCode) {
-          Message(ml::debug, "cardCode: %s\n", cardCode);
-
-          Json::Value newEvent;
-          newEvent["timestamp"] = std::to_string(GetTimestampMs());
-          newEvent["type"] = "CARD READ";
-          newEvent["data"] = cardCode;
-          newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
-          newEvent["subdev_addr"] = "/reader/" + std::to_string(readerNumber);
-          newEvent["subdev_type"] = "reader";
-          return newEvent.toStyledString();
-        };
-
         NewMqttEvent = CardReadEvt(Wiegand::_to_string::GetFullCode(cardData, bitCount));
       }
       else if (formatCode == 0x01)
       {
-        auto CardReadEvt = [&](std::string cardCode) {
-          Message(ml::debug, "cardCode: %s\n", cardCode);
-
-          Json::Value newEvent;
-          newEvent["timestamp"] = std::to_string(GetTimestampMs());
-          newEvent["type"] = "CARD READ";
-          newEvent["data"] = cardCode;
-          newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
-          newEvent["subdev_addr"] = "/reader/" + std::to_string(readerNumber);
-          newEvent["subdev_type"] = "reader";
-          return newEvent.toStyledString();
-        };
-
         switch (bitCount)
         {
         case 26:
@@ -245,7 +232,8 @@ public:
           }
           else
           {
-            Message(ml::debug, "Temporary unsupported bitCount [%hu]\n", bitCount);
+            NewMqttEvent = CardReadEvt("[" + Wiegand::_to_string::GetFullCode(cardData, bitCount, true) + "]x" +
+                                       std::to_string(bitCount));
           }
         }
       }
