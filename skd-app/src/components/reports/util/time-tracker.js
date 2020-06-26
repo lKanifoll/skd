@@ -7,7 +7,8 @@ export default class TimeTracker {
   constructor(options) {
     this.config_ = options.config
     this.onlyExecuted_ = options.onlyExecuted || false
-    this.staff_ = {}
+    this.staff_ = options.staff || {}
+    this.staffPreloaded_ = !!options.staff
     this.staffCache_ = {}
 
     if (this.config_) {
@@ -23,7 +24,7 @@ export default class TimeTracker {
     if (this.config_ && !this.classifyDirection_(event, this.config_.inner_zones, this.config_.outer_zones)) { return }
 
     // Staff filter
-    if (this.config_ && this.config_.staff_filter.length) {
+    if (!this.staffPreloaded_ && this.config_ && this.config_.staff_filter.length) {
       let empl = this.staffCache_[event.user_uuid]
       if (!empl) {
         empl = await StaffModel.load(event.user_uuid)
@@ -49,7 +50,7 @@ export default class TimeTracker {
       } else {
         if (dt < dayData.first) { dayData.first = dt }
       }
-    } else {
+    } else if (!this.staffPreloaded_) {
       ctx = { employee: await StaffModel.load(event.user_uuid), track: {}, count: 1 }
       const dt = DateTime.fromMillis(event.timestamp, { zone: event.tz_offset ? FixedOffsetZone.instance(event.tz_offset) : LocalZone.instance })
       ctx.track[dt.toFormat('dd.MM.yyyy')] = { first: dt, last: dt }

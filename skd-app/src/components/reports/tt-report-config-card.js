@@ -84,13 +84,13 @@ export default class TtReportConfigCard {
   }
 
   view() {
-    return m('form.card.shadow', [
+    return m('form.card.shadow', { onsubmit: event => { event.preventDefault(); this.createForm_ ? this.onCreate() : this.onSave(this.config_) } }, [
       m('.card-header.d-flex.align-items-center',[
         m('h4.flex-grow-1', this.config_.name),
         this.createForm_ ? [
-          m('button.btn.btn-outline-success', { id: this.config_.uuid + '_create_btn', type: 'submit', onclick: this.onCreate.bind(this) }, m('i.fas.fa-plus'))
+          m('button.btn.btn-outline-success', { id: this.config_.uuid + '_create_btn', type: 'submit' }, m('i.fas.fa-plus'))
         ] : [
-          m('button.btn.btn-outline-dark.mr-1', { id: this.config_.uuid + '_save_btn', type: 'submit', onclick: this.onSave.bind(this, this.config_) }, m('i.far.fa-save')),
+          m('button.btn.btn-outline-dark.mr-1', { id: this.config_.uuid + '_save_btn', type: 'submit' }, m('i.far.fa-save')),
           m('button.btn.btn-outline-danger', { id: this.config_.uuid + '_delete_btn', type: 'button', onclick: this.onDelete.bind(this, this.config_) }, m('i.fas.fa-trash-alt'))
         ]
       ]),
