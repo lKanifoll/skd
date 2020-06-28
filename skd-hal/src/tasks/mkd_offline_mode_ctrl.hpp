@@ -416,7 +416,7 @@ private:
 
   bool CheckValidAnswer(const Packet& packet)
   {
-    return IsValidAnswer(packet) || RepType::NAK == static_cast<RepType>(packet.REPLY());
+    return IsValidReply(packet) || /*MKD fw version is too old*/RepType::NAK == static_cast<RepType>(packet.REPLY());
   }
 
 private:

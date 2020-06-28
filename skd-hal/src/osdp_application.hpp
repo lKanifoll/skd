@@ -119,7 +119,7 @@ public:
       std::lock_guard<std::mutex> lk(Actions.Mutex);
       if (!Actions.Paused && Actions.IncompleteCounter)
       {
-        if (!IsValidAnswer(packet))
+        if (!IsValidReply(packet))
         {
           Message(ml::info, "Last command execution failed\n");
           const Packet& LastSendPacket = Actions.List.front();

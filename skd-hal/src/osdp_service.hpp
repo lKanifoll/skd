@@ -344,6 +344,9 @@ protected:
    */
   void CheckLinkStatus(const Packet& packet)
   {
+    if (CmdType::POLL != static_cast<CmdType>(packet.CtrlPrms().In.RequestCode))
+      return; // Check only POLL packets replies
+
     auto IsLinkOk = [&](int addr) { return LinkStatus.ErrCnt[addr] < LinkStatus.MaxErr; };
 
     int addr = packet.Header().ADDR;
@@ -351,7 +354,7 @@ protected:
     if (0 > addr || addr >= OsdpDeviceStatus.MaxAddr)
       return;
 
-    if (!packet && IsLinkOk(addr))
+    if (!IsValidReply(packet) && IsLinkOk(addr))
     {
       LinkStatus.ErrCnt[addr]++;
       if (!IsLinkOk(addr))
@@ -370,7 +373,7 @@ protected:
 
     bool lastFailState = !IsLinkOk(addr);
 
-    if (packet)
+    if (IsValidReply(packet))
     {
       LinkStatus.ErrCnt[addr] = 0;
       if (lastFailState || !LinkStatus.Initialized[addr])
@@ -709,7 +712,7 @@ public:
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       if (!Actions.Paused && Actions.IncompleteCounter)
       {
-        if (!IsValidAnswer(packet))
+        if (!IsValidReply(packet))
         {
           Message(ml::debug, "Last command execution failed\n");
           const Packet& LastSendPacket = Actions.List.front().packet;
