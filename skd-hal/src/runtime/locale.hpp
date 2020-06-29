@@ -78,6 +78,10 @@ public:
     m.rus = "Начало процесса обновления";
     AddMessage(m);
 
+    m.eng = "Checking the update file";
+    m.rus = "Проверка файла обновления";
+    AddMessage(m);
+
     m.eng = "Switching to the bootloader";
     m.rus = "Переключение в режим загрузчика";
     AddMessage(m);
