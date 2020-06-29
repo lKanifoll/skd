@@ -146,7 +146,7 @@ class EventModel {
 
   constructor(data) {
     this.data_ = data
-    this.dateTime_ = new Date(parseInt(this.data_.timestamp, 10))
+    this.dateTime_ = new Date(Number.parseInt(this.data_.timestamp, 10))
     this.dateTimeString_ = this.dateTime_.toLocaleString()
 
     const dt = DateTime.fromMillis(this.dateTime_.getTime())

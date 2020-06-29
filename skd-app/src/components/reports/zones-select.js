@@ -6,7 +6,7 @@ export default class ZonesSelect {
     this.selected_ = []
     this.items_ = []
     this.label_ = ''
-    this.select_ = ''
+    this.select_ = null
 
     this.oninit(vnode)
   }
@@ -16,41 +16,33 @@ export default class ZonesSelect {
     this.selected_ = vnode.attrs.selected_items || []
     this.label_ = vnode.attrs.label || ''
 
-    if (!this.select_ || !this.items_.length) {
-      this.select_ = this.items_.length ? this.items_[0] : ''
-    }
-  }
-
-  oncreate(vnode) {
-    this.oninit(vnode)
+    this.select_ = this.items_.length ? 0 : null
   }
 
   onupdate(vnode) {
     if (this.items_ !== vnode.attrs.items || this.selected_ !== vnode.attrs.selected_items || this.label_ !== vnode.attrs.label) {
+      this.oninit(vnode)
       m.redraw()
-    }
-
-    this.oninit(vnode)
-
-    if (!this.items_.find(item => item === this.select_)) {
-      this.select_ = this.items_.length ? this.items_[0] : ''
     }
   }
 
   onAddSelected() {
-    this.selected_.push(this.select_)
-    const idx = this.items_.findIndex(item => item === this.select_)
-    this.items_.splice(idx, 1)
-    this.select_ = this.items_.length ? this.items_[0] : ''
+    if (this.select_ === null) { return }
+    this.selected_.push(this.items_[this.select_])
+    this.items_.splice(this.select_, 1)
+    this.select_ = this.items_.length ? 0 : null
   }
 
   onRemoveSelected(idx) {
     const [item] = this.selected_.splice(idx, 1)
     this.items_.unshift(item)
-    this.select_ = item
+    this.select_ = 0
   }
 
   view() {
+    if (this.select_ && this.items_.length < this.select_) { this.select_ = this.items_.length ? 0 : null }
+    if (!this.select_ && this.items_.length) { this.select_ = 0 }
+
     return m('', [
       m('ul.list-group.list-group-flush.mb-2', [
         m('li.list-group-item.d-flex.align-items-center', [
@@ -67,13 +59,14 @@ export default class ZonesSelect {
       m('.input-group', { style: this.items_.length ? '' : 'display: none' }, [
         m('.input-group-prepend', m('button.btn.btn-outline-success', { type: 'button', onclick: this.onAddSelected.bind(this) }, m('i.fas.fa-plus'))),
         m('select.custom-select', {
-          value: this.select_,
-          onchange: m.withAttr('value', value => this.select_ = value)
+          disabled: this.items_.length === 0 || this.select_ === null,
+          value: this.select_ === null ? '' : this.items_[this.select_],
+          onchange: m.withAttr('value', value => this.select_ = this.items_.length ? this.items_.indexOf(value) : null)
         }, [
-          this.items_.map(item => m('option', { key: item, value: item, selected: this.select_ === item }, item))
+          this.items_.map((item, idx) => m('option', { key: item, value: item, selected: this.select_ === idx }, item))
         ])
       ])
 
-    ]) //
+    ])
   }
 }
