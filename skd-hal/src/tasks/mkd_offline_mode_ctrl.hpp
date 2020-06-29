@@ -442,7 +442,6 @@ private:
     std::mutex M;
   } TryConfDevices;
 
-  MkdOfflineConfig NewConfiguration;
   bool UpdateConfiguration = true;
 
   struct

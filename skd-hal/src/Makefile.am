@@ -30,4 +30,5 @@ skd_hal_SOURCES = \
   vendors.cpp vendors.h \
   tasks/template.hpp \
   tasks/mkd_firmware_upgrade.hpp \
-  tasks/mkd_offline_mode_ctrl.hpp
+  tasks/mkd_offline_mode_ctrl.hpp \
+  tasks/osdp_link_up_reconf.hpp

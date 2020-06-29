@@ -18,6 +18,7 @@
 #include "runtime/task_config.h"
 #include "tasks/mkd_firmware_upgrade.hpp"
 #include "tasks/mkd_offline_mode_ctrl.hpp"
+#include "tasks/osdp_link_up_reconf.hpp"
 #include "vendors.h"
 #include "wiegand.h"
 
@@ -385,6 +386,7 @@ protected:
       if (!OsdpDeviceStatus.GoodIncomingPacket[addr])
       {
         OsdpDeviceStatus.GoodIncomingPacket[addr] = true;
+        LinkUpReconfigurator->Run(addr);
       }
     }
 
@@ -690,6 +692,9 @@ private:
 
   std::shared_ptr<Task::MkdOfflineModeCtrl::Manager> MkdOfflineModeManager =
       std::make_shared<Task::MkdOfflineModeCtrl::Manager>();
+
+  std::shared_ptr<Task::LinkUpReconfiguration::Manager> LinkUpReconfigurator =
+      std::make_shared<Task::LinkUpReconfiguration::Manager>();
 };
 
 //-------------------------------------------------------------------------------------------------
