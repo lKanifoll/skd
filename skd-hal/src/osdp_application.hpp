@@ -868,8 +868,7 @@ protected:
             Json::Reader jsonReader;
             jsonReader.parse(newLicense, jsonValue);
 
-            if (newLicense.substr(0, 2) == "{}" ||
-                CheckLicense(jsonValue["serial"].asString(), jsonValue["license"].asString(),
+            if (CheckLicense(jsonValue["serial"].asString(), jsonValue["license"].asString(),
                              jsonValue["signature"].asString()))
             {
               License.IsCorrupted = false;
