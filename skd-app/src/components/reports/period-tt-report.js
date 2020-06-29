@@ -10,6 +10,7 @@ import TtReportConfigModel from '../../models/tt-report-config'
 import StaffModel from '../../models/staff'
 import Status from '../status'
 import TimeTracker from './util/time-tracker'
+import ReportBuilder from './util/report-builder'
 
 const MAX_PAGES = 7
 
@@ -38,6 +39,7 @@ export default class PeriodTtReport {
     this.status_ = new Status()
     this.stop_ = false
 
+    this.reportBuilder_ = null
     this.report_ = null
   }
 
@@ -163,6 +165,7 @@ export default class PeriodTtReport {
         return
       }
 
+      this.stage_ = 'Обработка журнала событий'
       const tracker = new TimeTracker({ config: this.config_, staff: this.staff_ })
 
       // Calculate overall events count
@@ -200,10 +203,9 @@ export default class PeriodTtReport {
     let workEnd = DateTime.fromFormat(this.config_.work_end_time, 'HH:mm')
     let dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
 
-    // console.log(`Staff: ${ids.length}`)
     for (let i = 0; i < ids.length; ++i) {
       await new Promise(resolve => window.setTimeout(() => {
-        for (let j = 0; j < 100 && i < ids.length; ++j, ++i) {
+        for (let j = 0; j < 20 && i < ids.length; ++j, ++i) {
           const ctx = this.staff_[ids[i]]
           for (const date in ctx.track) {
             const data = ctx.track[date]
@@ -217,6 +219,7 @@ export default class PeriodTtReport {
           }
           this.staffArray_.push(ctx)
         }
+        --i
         this.progress_ = Math.ceil((i+1)*100/ids.length)
         m.redraw()
         resolve()
@@ -226,103 +229,38 @@ export default class PeriodTtReport {
     }
 
     this.staff_ = {}
-    // console.log(`Staff: ${this.staffArray_.length}`)
+
+    // Sort by name
+    this.staffArray_.sort((a, b) => {
+      if (a.employee.full_name < b.employee.full_name) { return -1 }
+      if (a.employee.full_name > b.employee.full_name) { return 1 }
+      return 0
+    })
+
+    this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArray_)
   }
 
   createReport() {
     this.report_ = []
     this.updatePages()
 
-    let cursor = (this.page_ - 1)*this.pageSize_
-    if (cursor >= this.staffArray_.length) { return m.redraw() }
+    if (!this.reportBuilder_) { return }
+
+    let start = (this.page_ - 1)*this.pageSize_
+    if (start >= this.staffArray_.length) { return m.redraw() }
 
     let end = (this.page_)*this.pageSize_
     if (end > this.staffArray_.length) { end = this.staffArray_.length }
 
-    while (cursor < end) {
-      const ctx = this.staffArray_[cursor]
-      this.report_.push(m('.tt-report-table', [
-        m('.staff-col', ctx.employee.full_name),
-        m('.calendar-grid', this.createMonths(ctx.track))
-      ]))
-      ++cursor
-    }
-
+    this.report_ = this.reportBuilder_.build(start, end)
     m.redraw()
   }
 
   onNewPageSize() {
     this.pages_ = Math.floor(this.staffArray_.length/this.pageSize_)
-    if (this.staffArray_ % this.pageSize_) { ++this.pages_ }
+    if (this.staffArray_.length % this.pageSize_) { ++this.pages_ }
     this.page_ = 1
     this.createReport()
-  }
-
-  createWeek(dt, month, track) {
-    const days = []
-
-    for (let i = 0; i < 7; ++i) {
-      if (month === dt.month && this.from_ <= dt && dt <= this.to_) {
-        const data = track[dt.toFormat('dd.MM.yyyy')]
-        let duration = ['0', '00'], first, last
-        if (data) {
-          duration =  data.last.diff(data.first).toFormat('h:mm').split(':')
-          first = data.first.toFormat('HH:mm').split(':')
-          last = data.last.toFormat('HH:mm').split(':')
-        }
-
-        days.push(m('.day-info', { class: dt.weekday === 7 ? 'sunday' : '' }, [
-          m('.day-info-center', [
-            m('.span.day-num', { class: data && data.have_violations ? 'text-danger' : '' }, dt.toFormat('dd')),
-            m('.span.result-time', { class: data && data.length_violation ? 'text-danger' : '' }, m('span.hh', duration[0]), m('span.mm', duration[1]))
-          ]),
-          m('.day-info-bottom', [
-            first ?
-              [m('span', { class: data && data.start_violation ? 'text-danger' : '' }, m('sapn.hh', first[0]), m('span.mm', first[1])),
-              m('span', '-'),
-              m('span', { class: data && data.end_violation ? 'text-danger' : '' }, m('sapn.hh', last[0]), m('span.mm', last[1]))] :
-              [m('span', ''), m('span', m.trust('&nbsp;')), m('span', '')]
-          ])
-        ]))
-      } else {
-        days.push(m('.day-info.empty', { id: dt.toFormat('dd.MM.yyy'), class: dt.weekday === 7 ? 'sunday' : '' }))
-      }
-
-      dt = dt.plus({ days: 1 })
-    }
-
-    return m('.week-block', days)
-  }
-
-  createMonth(dt, track) {
-    const month = dt.month
-    const end = dt.endOf('month')
-    const weeks = []
-
-    dt = dt.startOf('week')
-    while(dt <= end && dt <= this.to_) {
-      weeks.push(this.createWeek(dt, month, track))
-      dt = dt.plus({ days: 7 })
-    }
-
-    return weeks
-  }
-
-  createMonths(track) {
-    let cursor = this.from_.startOf('month')
-    const end = this.to_.endOf('month')
-
-    const months = []
-
-    while (cursor <= end) {
-      months.push(m('.month', [
-        m('.month-grid', this.createMonth(cursor, track)),
-        m('.statistic-col', cursor.monthLong)
-      ]))
-      cursor = cursor.plus({ months: 1 })
-    }
-
-    return months
   }
 
   onConfigSelected(uuid) {
