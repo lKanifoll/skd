@@ -20,11 +20,11 @@ export default class ExpireControl extends FormControl {
             checked: this.field.checked,
             onchange: e => this.field.checked = e.target.checked
           })
-        ]):null,
+        ]) : null,
         m('span.input-group-text', this.field.title)
       ]),
       m(ExpireTimePicker, {
-        expire: this.obj[this.field.name]? this.obj[this.field.name] : '',
+        expire: this.obj[this.field.name] ? this.obj[this.field.name] : '',
         on_input_cb: expire => this.obj[this.field.name] = expire
       })
     ])
