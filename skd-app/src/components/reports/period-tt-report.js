@@ -90,11 +90,14 @@ export default class PeriodTtReport {
     // Load all staff
     if (!this.config_.staff_filter.length) {
       const count = await StaffModel.count()
+      console.log(`Staff count: ${count}`)
+      let loaded = 0
       for (let i = 1;; ++i) {
-        const page = StaffModel.loadPage(i)
+        const page = await StaffModel.loadPage(i)
         if (!page.length) { break }
         page.forEach(employee => { staff[employee.uuid] = { employee, track: {} } })
-        this.progress_ = Math.ceil(staff.length*100/count)
+        loaded += page.length
+        this.progress_ = Math.ceil(loaded*100/count)
       }
 
       return staff
@@ -161,6 +164,7 @@ export default class PeriodTtReport {
 
       if (Object.keys(this.staff_).length === 0) {
         this.status_.warning = 'Нет сотрудников соответствующих критериям отбора!'
+        this.loading_ = false
         m.redraw()
         return
       }
@@ -359,10 +363,10 @@ export default class PeriodTtReport {
   view() {
     return m('period_tt_report', [
       m('#period_tt_report_status'),
-      m('nav.navbar.navbar-expand-lg.navbar-ligth.bg-light.p-3.mb-4', [
+      m('nav.navbar.navbar-expand-lg.navbar-ligth.bg-light.px-3.pt-3.pb-2.mb-4', [
         m('form.form-inline', { onsubmit: e => { e.preventDefault(); this.onMakeReport() } }, [
           // Configs select
-          m('.input-group.mr-2', [
+          m('.input-group.mr-2.mb-1', [
             m('select.custom-select', {
               value: this.config_ ? this.config_.uuid : '',
               disabled: this.loading_,
@@ -374,18 +378,18 @@ export default class PeriodTtReport {
           ]),
 
           // From
-          m('.input-group.mr-2', [
+          m('.input-group.mr-2.mb-1', [
             m('.input-group-prepend', m('.input-group-text', 'C')),
             m(DateTimeInput, { date_time: this.from_, on_change: dt => this.from_ = dt, mode: 'date' })
           ]),
 
           // To
-          m('.input-group.mr-2', [
+          m('.input-group.mr-2.mb-1', [
             m('.input-group-prepend', m('.input-group-text', 'По')),
             m(DateTimeInput, { date_time: this.to_, on_change: dt => this.to_ = dt, mode: 'date' })
           ]),
 
-          m('.input-group.mr-4', [
+          m('.input-group.mr-4.mb-1', [
             m('.input-group-prepend', m('.input-group-text', 'Сотрудников на странице')),
             m('select.custom-select', {
               value: this.pageSize_,
@@ -393,7 +397,7 @@ export default class PeriodTtReport {
             }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num == this.pageSize_ }, num)))
           ]),
 
-          m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать' )
+          m('button.btn.btn-outline-dark.mb-1', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать' )
         ]) // form
       ]), // nav
 
