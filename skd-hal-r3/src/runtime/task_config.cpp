@@ -37,7 +37,7 @@
 
 //-------------------------------------------------------------------------------------------------
 /// Name of lock-file
-static const std::string LockFilename = "/var/run/skd_hal_r3.pid";
+static const std::string LockFilename = "/var/run/skd_hal.pid";
 
 //-------------------------------------------------------------------------------------------------
 const char* TaskConfig::SoftwareVersion() const
