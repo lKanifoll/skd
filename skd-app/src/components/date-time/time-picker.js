@@ -148,7 +148,7 @@ export default class TimePicker {
             style: `left: ${x}px; top: ${y}px`,
             class: disHour ? this.dt_.hour == hour ? 'bg-dark text-light' : 'bg-light text-dark' : 'bg-light text-secondary',
             onclick: () => {
-              if (this.hasLimit_ && (this.timeMin_.hour <= hour) && (this.timeMax_.hour >= hour)) {
+              if (this.hasLimit_ && (this.timeMin_.hour <= hour) && ((this.timeMax_.hour > hour) || (this.timeMax_.hour == hour && this.timeMax_.minute > 0))) {
                 this.dt_ = this.dt_.set({ hour: hour })
                 this.onSelected_(this.dt_)
                 this.setMinutesMode()
@@ -171,7 +171,7 @@ export default class TimePicker {
             style: `left: ${x}px; top: ${y}px`,
             class: disHour ? this.dt_.hour == hour ? 'bg-dark text-light' : 'bg-light text-dark' : 'bg-light text-secondary',
             onclick: () => {
-              if ((this.timeMin_.hour <= hour) && (this.timeMax_.hour >= hour)) {
+              if ((this.timeMin_.hour <= hour) && ((this.timeMax_.hour > hour) || (this.timeMax_.hour == hour && this.timeMax_.minute > 0))) {
                 this.dt_ = this.dt_.set({ hour: hour })
                 this.onSelected_(this.dt_)
                 this.setMinutesMode()
@@ -210,14 +210,16 @@ export default class TimePicker {
       }}, [
         m('.card-header.rounded-0.border-0.bg-dark.text-center.d-flex.justify-content-between.align-items-center', [
           m('button.btn.btn-dark', { type: 'button', onclick: () => {
-            this.dt_ = this.dt_.minus({ minutes: 1 })
+            let newDt = this.dt_.minus({ minutes: 1 })
+            this.dt_ = newDt.diff(this.timeMin_) > 0 ? newDt : this.dt_
             this.onSelected_(this.dt_)
           } }, m('i.fa.fa-caret-left')),
           m('h5', { style: 'cursor: pointer', onclick: () => {
             if (this.mode_ == 'hours') { this.setMinutesMode() } else { this.setHoursMode() }
           } }, this.dt_.toLocaleString({ hour: 'numeric', minute: 'numeric' })),
           m('button.btn.btn-dark', { type: 'button', onclick: () => {
-            this.dt_ = this.dt_.plus({ minutes: 1 })
+            let newDt = this.dt_.plus({ minutes: 1 })
+            this.dt_ = this.timeMax_.diff(newDt) > 0 ? newDt : this.dt_
             this.onSelected_(this.dt_)
           } }, m('i.fa.fa-caret-right')),
         ]),
@@ -225,10 +227,12 @@ export default class TimePicker {
           m(`.clock#clock_${this.id_}`),
           m('.row', m('.col-12', m('p.mb-0.text-center.text-danger', this.warningString_)))
         ),
-        m('button.btn.btn-block.btn-outline-dark', {
-          type: 'button',
-          onclick: () => this.onNow()
-        }, 'Сейчас')
+        m('.card-body', 
+          m('button.btn.btn-block.btn-outline-dark', {
+            type: 'button',
+            onclick: () => this.onNow()
+          }, 'Сейчас')
+        ),
       ])
     ])
   }
