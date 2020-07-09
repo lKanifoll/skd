@@ -397,15 +397,20 @@ export default class ScheduleCreate {
 
   createSchedule() {
     this.status_.clear()
-    this.schedule_.create()
-      .then(() => {
-        this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
-        this.schedule_ = new ScheduleModel()
-      })
-      .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось сохранить расписание: ${err.message}`
-      })
+    console.log(!!this.schedule_.name)
+    if (!!this.schedule_.name) {
+      this.schedule_.create()
+        .then(() => {
+          this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+          this.schedule_ = new ScheduleModel()
+        })
+        .catch(err => {
+          if (err.status === 401) { m.route.set('/login'); return }
+          this.status_.error = `Не удалось сохранить расписание: ${err.message}`
+        })
+    } else {
+      this.status_.error = 'Вы не заполнили имя расписания'
+    }
   }
 
   saveSchedule() {
