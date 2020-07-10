@@ -14,6 +14,7 @@ export default class ScheduleCreate {
     this.editForm_ = vnode.attrs.edit_form || false
     this.schedule_ = new ScheduleModel()
     this.init()
+    this.dateNow_ = DateTime.local()
     this.template_ = templates[0]
 
     this.haveSelection_ = false
@@ -304,18 +305,26 @@ export default class ScheduleCreate {
           ])
         ])
       ]),
-      m('button.btn.btn-outline-info.mr-1', { onclick: () => {
-        if (this.start_.year < this.selectedYear_) {
-          this.start_ = this.start_.set({ year: this.selectedYear_ }).startOf('year')
+      m('button.btn.btn-outline-info.mr-1', {
+        disabled: (this.start_.year >= this.dateNow_.year) ? false : true,
+        onclick: () => {
+          if (this.start_.year >= this.dateNow_.year) {
+            if (this.start_.year < this.selectedYear_) {
+              this.start_ = this.start_.set({ year: this.selectedYear_ }).startOf('year')
+            }
+            if (this.stop_.year > this.selectedYear_) {
+              this.stop_ = this.stop_.set({ year: this.selectedYear_ }).endOf('year')
+            }
+            this.haveSelection_ = true
+          }
         }
-        if (this.stop_.year > this.selectedYear_) {
-          this.stop_ = this.stop_.set({ year: this.selectedYear_ }).endOf('year')
-        }
-        this.haveSelection_ = true
-      } }, 'Выделить'),
+      }, 'Выделить'),
       m('button.btn.btn-outline-dark', {
         type: 'button',
-        onclick: () => { this.applyTemplate() }
+        disabled: (this.start_.year >= this.dateNow_.year) ? false : true,
+        onclick: () => { if (this.start_.year >= this.dateNow_.year) {
+          this.applyTemplate()
+        } }
       }, 'Применить'),
     ])
   }
