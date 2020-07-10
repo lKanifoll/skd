@@ -14,6 +14,7 @@ export default class ScheduleCreate {
     this.editForm_ = vnode.attrs.edit_form || false
     this.schedule_ = new ScheduleModel()
     this.init()
+    this.dateNow_ = DateTime.local()
     this.template_ = templates[0]
 
     this.haveSelection_ = false
@@ -304,18 +305,26 @@ export default class ScheduleCreate {
           ])
         ])
       ]),
-      m('button.btn.btn-outline-info.mr-1', { onclick: () => {
-        if (this.start_.year < this.selectedYear_) {
-          this.start_ = this.start_.set({ year: this.selectedYear_ }).startOf('year')
+      m('button.btn.btn-outline-info.mr-1', {
+        disabled: (this.start_.year >= this.dateNow_.year) ? false : true,
+        onclick: () => {
+          if (this.start_.year >= this.dateNow_.year) {
+            if (this.start_.year < this.selectedYear_) {
+              this.start_ = this.start_.set({ year: this.selectedYear_ }).startOf('year')
+            }
+            if (this.stop_.year > this.selectedYear_) {
+              this.stop_ = this.stop_.set({ year: this.selectedYear_ }).endOf('year')
+            }
+            this.haveSelection_ = true
+          }
         }
-        if (this.stop_.year > this.selectedYear_) {
-          this.stop_ = this.stop_.set({ year: this.selectedYear_ }).endOf('year')
-        }
-        this.haveSelection_ = true
-      } }, 'Выделить'),
+      }, 'Выделить'),
       m('button.btn.btn-outline-dark', {
         type: 'button',
-        onclick: () => { this.applyTemplate() }
+        disabled: (this.start_.year >= this.dateNow_.year) ? false : true,
+        onclick: () => { if (this.start_.year >= this.dateNow_.year) {
+          this.applyTemplate()
+        } }
       }, 'Применить'),
     ])
   }
@@ -397,15 +406,20 @@ export default class ScheduleCreate {
 
   createSchedule() {
     this.status_.clear()
-    this.schedule_.create()
-      .then(() => {
-        this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
-        this.schedule_ = new ScheduleModel()
-      })
-      .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось сохранить расписание: ${err.message}`
-      })
+    console.log(!!this.schedule_.name)
+    if (!!this.schedule_.name) {
+      this.schedule_.create()
+        .then(() => {
+          this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+          this.schedule_ = new ScheduleModel()
+        })
+        .catch(err => {
+          if (err.status === 401) { m.route.set('/login'); return }
+          this.status_.error = `Не удалось сохранить расписание: ${err.message}`
+        })
+    } else {
+      this.status_.error = 'Вы не заполнили имя расписания'
+    }
   }
 
   saveSchedule() {
@@ -509,9 +523,13 @@ export default class ScheduleCreate {
                 readonly: true
               }),
               m('.dropdown-menu.py-0', {
-                onclick: event => event.stopPropagation()
+                onclick: event => {
+                  event.stopPropagation()
+                }
               }, m(TimePicker, {
                 date_time: DateTime.fromFormat(interval.from, 'H:mm'),
+                has_limit: true,
+                max_date_time: DateTime.fromFormat(interval.to, 'H:mm'),
                 on_selected_cb: dt => this.schedule_.access_intervals[dayType][idx].from = dt.toFormat('H:mm')
               }))
             ]),
@@ -530,6 +548,8 @@ export default class ScheduleCreate {
                 onclick: event => event.stopPropagation()
               }, m(TimePicker, {
                 date_time: DateTime.fromFormat(interval.to, 'H:mm'),
+                has_limit: true,
+                min_date_time: DateTime.fromFormat(interval.from, 'H:mm'),
                 on_selected_cb: dt => {
                   if (dt.hour === 0 && dt.minute === 0) {
                     this.schedule_.access_intervals[dayType][idx].to = '24:00'
