@@ -14,11 +14,14 @@ const AccessEvent = require(path.join(__dirname, './access-event'))
 const NotificationEvent = require(path.join(__dirname, './notification-event'))
 const UserNotificationModel = require(path.join(__dirname, './user-notification'))
 const AccessPointsAutomationModel = require(path.join(__dirname, './access-points-automation'))
+const TtExportConfigModel = require(path.join(__dirname, './tt-export-config'))
+const TtReportConfigModel = require(path.join(__dirname, './tt-report-config'))
 
 const models = [
   CardModel, DirectoryModel, AuthUserModel, DeviceModel,
   ScheduleModel, AccessPointModel, AccessProfileModel, StaffPropertyModel,
-  StaffModel, ImageModel, UserNotificationModel, AccessPointsAutomationModel
+  StaffModel, ImageModel, UserNotificationModel, AccessPointsAutomationModel,
+  TtExportConfigModel, TtReportConfigModel
 ]
 const events = [AuditEvent, AccessEvent, NotificationEvent]
 
