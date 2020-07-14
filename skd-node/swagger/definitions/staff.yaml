@@ -87,3 +87,6 @@ staff:
       items:
         type: string
       required: true
+    pin:
+      type: string
+      maxLength: 8
