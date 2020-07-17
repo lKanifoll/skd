@@ -535,6 +535,16 @@ export default class StaffImport {
           if (dupUuid) { employee.uuid = dupUuid }
         }
 
+        // Pin
+        if (this.pincodeMapping_ > -1) {
+          if (params[this.pincodeMapping_].length >= 4 && params[this.pincodeMapping_].length <= 8) {
+            employee.pin = params[this.pincodeMapping_]
+          } else {
+            employee.data_.error = 'pin'
+            this.saveLocalLogImport(employee.data_)  
+          }
+        }
+        
         if (await this.importEmployee(employee)) { ++imported }
         // ++imported
 
@@ -548,6 +558,7 @@ export default class StaffImport {
         }
 
         if (this.fullNameParse_Warning) {
+          employee.data_.error = 'fullname'
           this.saveLocalLogImport(employee.data_)
         }
 
@@ -922,6 +933,19 @@ export default class StaffImport {
           this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.profileMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
         ])
       ]),
+      
+      // Pin Code
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Пин код')),
+        m('select.custom-select', {
+          value: this.pincodeMapping_,
+          disabled: this.loading_ || this.importing_,
+          oninput: event => this.pincodeMapping_ = parseInt(event.target.value, 10)
+        }, [
+          m('option', { value: -1, selected: this.pincodeMapping_ === -1 }),
+          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.pincodeMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
+        ])
+      ]),
 
       // Cards
       m('.input-group.mb-1', [
@@ -1127,18 +1151,29 @@ export default class StaffImport {
                   }
                 },
                 m('i.fas.fa-exclamation-circle'),
-                m('span', [' Необходимо проверить ФИО ('+JSON.parse(localStorage.getItem('importPersonalLog')).length] + ') сотрудников'),
+                m('span', [' Необходимо проверить данные ('+JSON.parse(localStorage.getItem('importPersonalLog')).length] + ') сотрудников'),
                 m('i.fa.float-right.py-1', {class: this.showWarningLog ? 'fa-caret-up' : 'fa-caret-down'})),
               m('#warningLogBody.list-group.list-group-flush', {
                 style: this.showWarningLog ? 'display: block' : 'display: none'
                 }, [
                 JSON.parse(localStorage.getItem('importPersonalLog')).map(employee => {
+                  let string_error, string_btn
+                  switch (employee.error) {
+                    case 'pin' :
+                      string_btn = 'прочитано'
+                      string_error = 'Некорекнтый пинкод'
+                      break;
+                    case 'fullname' :
+                      string_btn = 'запись верна'
+                      string_error = 'Рекомендуем проверить ФИО'
+                      break;
+                  }
                   return m('.list-group-item', [
                     m('.row', [
                       m('a.d-flex.align-items-center.col.list-group-item-action', {
                         href: `/#!/employee/${employee.uuid}`
                       },[
-                        m('span.text-danger', 'Рекомендуем проверить следующую запись: '),
+                        m('span.text-danger', string_error),
                         m('span', [`фамилия - ${employee.surname},  имя - ${employee.name}, отчество - ${employee.second_name}`]),
                       ]),
                       m('.col-auto.w-auto',
@@ -1147,7 +1182,7 @@ export default class StaffImport {
                           onclick: () => {
                             this.deleteLocalLogImport(employee.uuid)
                           }
-                        },'запись верна')
+                        },string_btn)
                       )
                     ])
                   ])
@@ -1157,7 +1192,7 @@ export default class StaffImport {
                     onclick: () => {
                       this.clearLocalLogImport()
                     }
-                }, ['Все верно']))
+                }, ['Очистить всё']))
               ])
             )
           )
