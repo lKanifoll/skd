@@ -164,7 +164,6 @@ export default class TimePicker {
         for (let i = 0; i < 12; ++i) {
           const hour = i !== 11 ? i + 13 : '00'
           const disHour = this.controlHasLimitHour(hour)
-          // const disHour = (this.hasLimit_ && (this.timeMin_.hour <= hour) && (this.timeMax_.hour >= hour))
           const x = Math.cos(arch*i*Math.PI/180 - Math.PI/3)*radius + offset
           const y = Math.sin(arch*i*Math.PI/180 - Math.PI/3)*radius + offset
           hours.push(m('.clock-hour.d-flex.align-items-center.justify-content-center.font-weight-bold', {
@@ -194,15 +193,33 @@ export default class TimePicker {
     this.onSelected_(this.dt_)
   }
 
+  diffMinLimit(unitTime) {
+    let minValStep = (this.timeMin_.diff(DateTime.local().startOf('day')).milliseconds == 0) ? 0 : 1
+
+    return this.dt_.diff(this.timeMin_, unitTime)[unitTime] > (0 + minValStep)
+  }
+
+  diffMaxLimit(unitTime) {
+    let minValStep = (DateTime.local().endOf('day').diff(this.timeMax_).milliseconds == 0) ? 0 : 1
+
+    return this.timeMax_.diff(this.dt_, unitTime)[unitTime] > (0 + minValStep)
+  }
+
   view() {
     return m('time_picker', [
       m('.card.text-white.border-0', { onwheel: event => {
         if (event.deltaY > 0) {
-          if (this.mode_ === 'hours') { this.dt_ = this.dt_.plus({ hours: 1 }) }
-          else { this.dt_ = this.dt_.plus({ minutes: 1 }) }
+          if (this.mode_ === 'hours') {
+            if ( this.diffMaxLimit('hours') ) {this.dt_ = this.dt_.plus({ hours: 1 })}
+          } else if ( this.diffMaxLimit('minutes') ) {
+            this.dt_ = this.dt_.plus({ minutes: 1 })
+          }
         } else {
-          if (this.mode_ === 'hours') { this.dt_ = this.dt_.minus({ hours: 1 }) }
-          else { this.dt_ = this.dt_.minus({ minutes: 1 }) }
+          if (this.mode_ === 'hours') {
+            if ( this.diffMinLimit('hours') ) {this.dt_ = this.dt_.minus({ hours: 1 })}
+          } else if ( this.diffMinLimit('minutes') ) {
+            this.dt_ = this.dt_.minus({ minutes: 1 })
+          }
         }
         event.preventDefault()
         event.stopPropagation()

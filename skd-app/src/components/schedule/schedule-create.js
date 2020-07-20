@@ -406,7 +406,6 @@ export default class ScheduleCreate {
 
   createSchedule() {
     this.status_.clear()
-    console.log(!!this.schedule_.name)
     if (!!this.schedule_.name) {
       this.schedule_.create()
         .then(() => {
@@ -424,14 +423,21 @@ export default class ScheduleCreate {
 
   saveSchedule() {
     this.status_.clear()
-    this.schedule_.save()
-      .then(() => {
-        this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
-      })
-      .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось сохранить расписание: ${err.message}`
-      })
+    let trueInterval = this.schedule_.access_intervals.forEach(element => {
+      console.log(element)
+    })
+    if (trueInterval) {
+      this.schedule_.save()
+        .then(() => {
+          this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+        })
+        .catch(err => {
+          if (err.status === 401) { m.route.set('/login'); return }
+          this.status_.error = `Не удалось сохранить расписание: ${err.message}`
+        })
+    } else {
+      this.status_.error = 'Интервал задан не верно'
+    }
   }
 
   deleteSchedule() {
@@ -560,6 +566,15 @@ export default class ScheduleCreate {
               }))
             ]),
           ]),
+          m('button.btn.btn-outline-danger.btn.ml-1', {
+            style: DateTime.fromFormat(interval.to, 'H:mm').diff(DateTime.fromFormat(interval.from, 'H:mm')).milliseconds > 0 ? 'display: none' : 'display: inline-block',
+            title: 'сбросить по умолчанию',
+            type: 'button',
+            onclick: () => {
+              this.schedule_.access_intervals[dayType][idx].from = '9:00'
+              this.schedule_.access_intervals[dayType][idx].to = '17:00'
+            }
+          }, m('i.fas.fa-redo-alt')),
           m('button.btn.btn-outline-danger.btn.ml-1', {
             type: 'button',
             onclick: () => {
