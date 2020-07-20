@@ -113,7 +113,7 @@ class ScheduleModel {
   get access_intervals() { return this.data_.access_intervals }
 
   /** @type {string} */
-  set name(value) { return this.data_.name = value }
+  set name(value) { this.data_.name = value }
 
   getFirstYear() {return this.data_.calendars[0].year ? this.data_.calendars[0].year : NaN; }
 

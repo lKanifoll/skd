@@ -11,22 +11,27 @@ import AuthService from '../services/auth'
 import Util from '../util'
 import validator from 'validator'
 import { DateTime } from 'luxon'
+import BasicModel from './basic-model'
+
+let EXT_PRIVILEGES = []
 
 /**
  * @class CardModel implementes access card
+ * @extends BasicModel
  * @alias CardModel
  */
-class CardModel {
+class CardModel extends BasicModel {
 
   /**
    * @typedef CardModel.CardParameters
    * @type {object}
-   * @property {string} code        - card code
-   * @property {number} privilege   - card access privilege
-   * @property {boolean} disposable - disposable card flag
-   * @property {number} expire      - card expiration timestamp
-   * @property {string} [comment]   - card description string
-   * @property {string} user_uuid   - card user
+   * @property {string} code             - card code
+   * @property {number} privilege        - card access privilege
+   * @property {boolean} disposable      - disposable card flag
+   * @property {number} expire           - card expiration timestamp
+   * @property {string} [comment]        - card description string
+   * @property {string} user_uuid        - card user
+   * @property {string[]} ext_privileges - extended privileges
    */
 
    /**
@@ -38,10 +43,23 @@ class CardModel {
     */
 
   /**
+   * Model API base path
+   * @readonly
+   * @type {String}
+   */
+  static get API_PATH() { return '/api/v1/cards' }
+
+  /**
    * Loading/searching page size
    * @type {number}
    */
   static get PAGE_SIZE() { return 15 }
+
+  static get EXT_PRIVILEGES() { return EXT_PRIVILEGES }
+
+  static loadDescriptions() {
+    return this.getExtPrivileges()
+  }
 
   /**
    * Load all cards from server. Loaded cards cached
@@ -90,76 +108,13 @@ class CardModel {
     })
   }
 
-  /**
-   * Load card from server by code
-   * @param  {number} code - card code
-   * @return {Promise<CardModel>}      loaded card or error
-   */
-  static load(code) {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: `/api/v1/cards/${code}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(data => resolve(new CardModel(data)))
-      .catch(err => reject(err))
-    })
-  }
-
-
-  /**
-   * Save card data
-   * @return {Promise} empty promise
-   */
-  static update(code, cardData) {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'PUT',
-        url: `/api/v1/cards/${code}`,
-        data: cardData,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(() => resolve())
-      .catch(err => reject(err))
-    })
-  }
-
-
     /**
    * Get extended privileges
    * @return {Promise<object[]>} extended privileges
    */
-  static getExtPrivileges() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: `/api/v1/cards/ext_privileges`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(data => resolve(data))
-      .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Get cards count
-   * @return {Promise<number>} promise with overall cards count
-   */
-  static count() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: `/api/v1/cards/count`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(data => resolve(data.count))
-      .catch(err => reject(err))
-    })
+  static async getExtPrivileges() {
+    EXT_PRIVILEGES = await this.getSubpath('/ext_privileges')
+    return EXT_PRIVILEGES
   }
 
   /**
@@ -167,44 +122,44 @@ class CardModel {
    * @param {CardModel.CardParameters} data - card parameters
    */
   constructor(data) {
+    super(data)
     this.checked_ = false
     this.deleted_ = false
     if (data) {
-      this.code_ = data.code
-      this.privilege_ = data.privilege
-      this.disposable_ = !!data.disposable
-      this.expire_ = data.expire || DateTime.local().minus({ years: 1, days: 1, months: 1 }).endOf('day').toMillis()
-      this.comment_ = data.comment
-      this.userUuid_ = data.user_uuid
-      this.extPrivilages_ = data.ext_privileges
+      this.data_.expire = data.expire || DateTime.local().minus({ years: 1, days: 1, months: 1 }).endOf('day').toMillis()
     } else {
-      this.code_ = null
-      this.privilege_ = null
-      this.disposable_ = false
-      this.expire = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
-      this.comment_ = ''
-      this.userUuid_ = ''
-      this.extPrivilages_ = []
+      this.data_ = {
+        code: null,
+        privilege: null,
+        disposable: false,
+        expir: DateTime.local().plus({ years: 5 }).endOf('day').toMillis(),
+        comment: '',
+        user_uuid: '',
+        ext_privileges: []
+      }
     }
+
+    this.data_.ext_privileges = this.data_.ext_privileges || []
   }
 
+  get id() { return this.data_.code }
   /** @type {number} */
-  get code() { return this.code_ }
+  get code() { return this.data_.code }
   /** @type {number} */
-  get privilege() { return this.privilege_ }
+  get privilege() { return this.data_.privilege }
   /** @type {boolean} */
-  get disposable() { return this.disposable_ }
+  get disposable() { return this.data_.disposable }
   /** @type {number} */
-  get expire() { return this.expire_ }
+  get expire() { return this.data_.expire }
   /** @type {string} */
-  get comment() { return this.comment_ }
+  get comment() { return this.data_.comment }
   /** @type {string} */
-  get user_uuid() { return this.userUuid_ }
+  get user_uuid() { return this.data_.user_uuid }
   /** @type {string} */
   get description() {
-    const desc = `${this.code_} уровень ${this.privilege_}`
-    if (this.comment_ && this.comment_ != '') {
-      return `${desc}: ${this.comment_}`
+    const desc = `${this.data_.code} уровень ${this.data_.privilege}`
+    if (this.data_.comment && this.data_.comment != '') {
+      return `${desc}: ${this.data_.comment}`
     } else {
       return desc
     }
@@ -216,120 +171,67 @@ class CardModel {
   /** @type {string} */
   get expire_string() { return DateTime.fromMillis(this.expire).toFormat('до dd.MM.yyyy') }
   /** @type {string[]} */
-  get ext_privileges() { return this.extPrivilages_ }
+  get ext_privileges() { return this.data_.ext_privileges }
+
+  /** @type {boolean} */
+  get valid() { return (this.code && this.privilege !== null) }
 
 
   /** @type {string} */
-  set user_uuid(value) { this.userUuid_ = value }
+  set user_uuid(value) { this.user_uuid = value }
   /** @type {number} */
   set code(value) {
-    if (!validator.isNumeric(value, { no_symbols: true })) { this.code_ = null }
-    else { this.code_ = value }
+    if (!validator.isNumeric(value, { no_symbols: true })) { this.data_.code = null }
+    else { this.data_.code = value }
   }
   /** @type {number} */
   set privilege(value) {
     const privilege = parseInt(value, 10)
-    if (Number.isNaN(privilege)) { this.privilege_ = null }
-    else { this.privilege_ = privilege }
+    if (Number.isNaN(privilege)) { this.data_.privilege = null }
+    else { this.data_.privilege = privilege }
   }
   /** @type {boolean} */
-  set disposable(value) { this.disposable_ = !!value }
+  set disposable(value) { this.data_.disposable = !!value }
   /** @type {number} */
   set expire(value) {
     const expire = parseInt(value, 10)
-    if (Number.isNaN(expire)) { this.expire_ = null }
-    else { this.expire_ = expire }
+    if (Number.isNaN(expire)) { this.data_.expire = null }
+    else { this.data_.expire = expire }
   }
   /** @type {string} */
-  set comment(value) { this.comment_ = value }
+  set comment(value) { this.data_.comment = value }
 
   /** @type {boolean} */
   set checked(value) { this.checked_ = value }
 
   /** @type {string[]} */
-  set ext_privileges(value) { this.extPrivilages_ = value }
+  set ext_privileges(value) { this.data_.ext_privileges = value }
 
   /**
    * Is card data valid
    * @return {Boolean} is card data valid
    */
   isValid() {
-     return (this.code && this.privilege_ !== null)
-  }
-
-  /**
-   * Convert to JSON object
-   * @return {object} JSON card representation sutable for server requests
-   */
-  json() {
-    return {
-      code: this.code_,
-      privilege: this.privilege_,
-      disposable: this.disposable_,
-      expire: this.expire_,
-      comment: this.comment_,
-      user_uuid: this.userUuid_,
-      ext_privileges: this.extPrivilages_
-    }
+     return (this.code && this.privilege !== null)
   }
 
   /**
    * Add new card to system
    * @return {Promise<CardModel>} promise with this
    */
-  create() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'POST',
-        url: '/api/v1/cards',
-        data: this.json(),
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(() => {
-          this.deleted_ = false
-          resolve(this)
-        })
-        .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Save card data
-   * @return {Promise} empty promise
-   */
-  save() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'PUT',
-        url: `/api/v1/cards/${this.code_}`,
-        data: this.json(),
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(() => resolve())
-        .catch(err => reject(err))
-    })
+  async create() {
+    await super.create()
+    this.deleted_ = false
+    return this
   }
 
   /**
    * Delete card from system
    * @return {Promise} empty promise
    */
-  delete() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'DELETE',
-        url: `/api/v1/cards/${this.code_}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(() => {
-        this.deleted_ = true
-        resolve()
-      })
-      .catch(err => reject(err))
-    })
+  async delete() {
+    await super.delete()
+    this.deleted_ = true
   }
 }
 
