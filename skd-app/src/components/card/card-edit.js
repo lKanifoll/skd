@@ -5,7 +5,6 @@ import EditForm from '../common/edit-form'
 import StatusForm from '../common/status-form'
 import Field from '../../models/field'
 import CardModel from '../../models/card'
-import asyncCatch from '../../helpers/async-catch.js'
 import TextControl from '../common/text-control'
 import SelectControl from '../common/select-control'
 import ExpireControl from '../common/expire-control'
@@ -17,7 +16,6 @@ export default class CardEdit extends StatusForm {
     super()
     this.card = null
     this.state = null
-    this.extPrivileges = null
 
     this.formOptions = {
       title: '',
@@ -52,11 +50,11 @@ export default class CardEdit extends StatusForm {
   }
 
   updateFormDataByCard(formData, card) {
-    formData.privilege = card.privilege_
-    formData.type = +card.disposable_
-    formData.expire = card.expire_
-    formData.comment = card.comment_
-    formData.ext_privileges = card.extPrivilages_
+    formData.privilege = card.privilege
+    formData.type = +card.disposable
+    formData.expire = card.expire
+    formData.comment = card.comment
+    formData.ext_privileges = card.ext_privileges
   }
 
   fillCardByFormData(card, formData) {
@@ -117,31 +115,31 @@ export default class CardEdit extends StatusForm {
     const code = m.route.param('code')
     this.formOptions.title = `#${code}`;
 
-    ({result: this.extPrivileges} = await asyncCatch(CardModel.getExtPrivileges, this.status));
+    try {
+      await CardModel.loadDescriptions()
+      this.card = await CardModel.load(code)
+      let employee = null
+      if (this.card.user_uuid) { employee = await StaffModel.load(this.card.user_uuid) }
 
-    ({result: this.card} = await asyncCatch(CardModel.load, this.status, code))
+      this.formOptions.fields.push(new Field('user_uuid', 'Пользователь', UrlControl, {
+        url: (employee)?`/employee/${employee.uuid}`:'',
+        text: (employee)?employee.full_name:'не привязана'
+      }))
 
-    let employee = null
+      this.formOptions.fields.push(new Field('ext_privileges', 'Доп.привилегии', ChecklistControl, {
+        values: CardModel.EXT_PRIVILEGES
+      }))
 
-    if (this.card.user_uuid)
-      ({result: employee} = await asyncCatch(StaffModel.load, this.status, this.card.user_uuid))
+      this.formOptions.saveOptions.onsave = () => this.onSave()
 
-    this.formOptions.fields.push(new Field('user_uid', 'Пользователь', UrlControl, {
-      url: (employee)?`/employee/${employee.uuid}`:'',
-      text: (employee)?employee.full_name:'не привязана'
-    }))
+      this.formOptions.deleteOptions.question = `Вы действительно хотите удалить карту #${this.card.code}?`
+      this.formOptions.deleteOptions.ondelete = () => this.onDelete()
 
-    this.formOptions.fields.push(new Field('ext_privileges', 'Доп.привилегии', ChecklistControl, {
-      values: this.extPrivileges
-    }))
-
-    this.formOptions.saveOptions.onsave = () => this.onSave()
-
-    this.formOptions.deleteOptions.question = `Вы действительно хотите удалить карту #${this.card.code}?`
-    this.formOptions.deleteOptions.ondelete = () => this.onDelete()
-
-    this.updateFormDataByCard(this.formOptions.formData, this.card)
-    this.stopFormLoading()
+      this.updateFormDataByCard(this.formOptions.formData, this.card)
+      this.stopFormLoading()
+    } catch (err) {
+      this.status.error = `Ошибка при загрузке данных: ${err.message}`
+    }
   }
 
   view() {

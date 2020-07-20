@@ -4,18 +4,17 @@
  * @see AccessPointsAutomationModel
  * @see AccessPointModel
  * @see DeviceModel
+ * @see BasicModel
  */
 
-import m from 'mithril'
-import AuthService from '../services/auth'
-import Util from '../util'
-import genUuid from 'uuid/v1'
+import BasicModel from './basic-model'
 
 /**
  * @class AccessPointsAutomationModel implments access points automation model
+ * @extends BasicModel
  * @alias AccessPointsAutomationModel
  */
-class AccessPointsAutomationModel {
+class AccessPointsAutomationModel extends BasicModel {
 
   /**
    * @typedef AccessPointsAutomationParameters
@@ -31,34 +30,27 @@ class AccessPointsAutomationModel {
    */
 
   /**
-   * Load all access points automations from server
-   * @return {Promise<AccessPointsAutomationModel[]>} - promise with loaded models
-   */
-  static loadAll() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: '/api/v1/access_points_automations',
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(autos => resolve(autos.map(auto => new AccessPointsAutomationModel(auto))))
-      .catch(err => reject(err))
-    })
-  }
+    * Model API base path
+    * @readonly
+    * @type {String}
+    */
+  static get API_PATH() { return '/api/v1/access_points_automations' }
 
   /**
    * Create new AccessPointsAutomationModel instance from raw data
    * @param {AccessPointsAutomationModel.AccessPointsAutomationParameters} data - raw data
    */
   constructor(data) {
-    this.data_ = data || {
-      uuid: genUuid(),
-      name: '',
-      access_points: [],
-      access_points_state: 'NORMAL',
-      sensor_type: 'NC',
-      return_to_initial_state: false
+    super(data)
+    if (!data) {
+      this.data_ = {
+        ...this.data_,
+        name: '',
+        access_points: [],
+        access_points_state: 'NORMAL',
+        sensor_type: 'NC',
+        return_to_initial_state: false
+      }
     }
   }
 
@@ -106,59 +98,6 @@ class AccessPointsAutomationModel {
   set sensor_line_control(value) { this.data_.sensor_line_control = !!value }
   /** @type {number} */
   set code(value) { this.data_.code = value }
-
-  /**
-   * Save access points automation on server
-   * @return {Promise} empty promise
-   */
-  save() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'PUT',
-        url: `/api/v1/access_points_automations/${this.uuid}`,
-        data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(() => resolve())
-      .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Create new access points automation on server
-   * @return {Promise} empty promise
-   */
-  create() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'POST',
-        url: '/api/v1/access_points_automations',
-        data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(() => resolve())
-      .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Delete access points automation from server
-   * @return {Promise} empty promise
-   */
-  delete() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'DELETE',
-        url: `/api/v1/access_points_automations/${this.uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(() => resolve())
-      .catch(err => reject(err))
-    })
-  }
 }
 
 export default AccessPointsAutomationModel

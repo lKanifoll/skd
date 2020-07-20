@@ -372,7 +372,7 @@ class StaffList {
     this.deleteDialog_ = m(ConfirmDialog, {
       id: 'del_staff_list',
       question: `Вы действительно хотите удалить ${count} сотрудника(ов)?`,
-      on_confirm_cb: this.deleteSelected.bind(this),
+      on_confirm_cb: () => { this.deleteSelected(); this.deleteDialog_ = null },
       on_cancel_cb: () => this.deleteDialog_ = null
     })
   }

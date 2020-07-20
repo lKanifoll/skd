@@ -134,14 +134,19 @@ export default class CardsMassEditor extends StatusForm {
     this.cardCodes = m.route.param('card_codes')
     this.searchQuery = m.route.param('search_query');
 
-    ({result: this.extPrivileges} = await asyncCatch(CardModel.getExtPrivileges, this.status))
+    try {
+      await CardModel.loadDescriptions()
+    } catch (err) {
+      this.status_.error = `Ошибка при загрузке списка доп. привилегий: ${err.message}`
+    }
 
     this.formOptions.fields.push(new Field('ext_privileges', 'Доп.привилегии', ChecklistControl, {
-      values: this.extPrivileges
+      values: CardModel.EXT_PRIVILEGES
     }))
 
     if (this.cardCodes) {
       this.formOptions.title += ` (выбрано карт: ${this.cardCodes.length})`
+      this.cardsCount_ = this.cardCodes.length
       this.stopFormLoading()
     } else if (this.searchQuery) {
       let search = null;
