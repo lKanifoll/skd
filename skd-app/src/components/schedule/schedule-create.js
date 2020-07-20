@@ -83,7 +83,7 @@ export default class ScheduleCreate {
     document.addEventListener('click', this.onClick_)
 
     if (this.editForm_) {
-      ScheduleModel.loadById(m.route.param('uuid'))
+      ScheduleModel.load(m.route.param('uuid'))
         .then(schedule => {
           this.schedule_ = schedule
           this.init()

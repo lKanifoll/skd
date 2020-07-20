@@ -105,13 +105,13 @@ export default class TtExport {
   createConfigCard(config) {
     const isNew = config.uuid === this.newConfig_.uuid
 
-    return m('form.card.shadow', [
+    return m('form.card.shadow', { onsubmit: e => { e.preventDefault(); isNew ? this.onCreateNew() : this.onSave() } }, [
       m('.card-header.d-flex.align-items-center',[
         m('h4.flex-grow-1', config.name),
         isNew ? [
-          m('button.btn.btn-outline-success', { id: config.uuid + '_create_btn', type: 'submit', onclick: this.onCreateNew.bind(this) }, m('i.fas.fa-plus'))
+          m('button.btn.btn-outline-success', { id: config.uuid + '_create_btn', type: 'submit' }, m('i.fas.fa-plus'))
         ] : [
-          m('button.btn.btn-outline-dark.mr-1', { id: config.uuid + '_save_btn', type: 'submit', onclick: this.onSave.bind(this, config) }, m('i.far.fa-save')),
+          m('button.btn.btn-outline-dark.mr-1', { id: config.uuid + '_save_btn', type: 'submit' }, m('i.far.fa-save')),
           m('button.btn.btn-outline-danger', { id: config.uuid + '_delete_btn', type: 'button', onclick: this.onDelete.bind(this, config) }, m('i.fas.fa-trash-alt'))
         ]
       ]),
