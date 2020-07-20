@@ -7,16 +7,16 @@
  */
 
 'use strict'
-import m from 'mithril'
-import genUuid from 'uuid/v1'
-import AuthService from '../services/auth'
-import Util from '../util'
+import BasicModel from './basic-model'
 
 /**
  * @class AccessProfileModel represents access profile
+ * @extends BasicModel
  * @alias AccessProfileModel
+ * @see ScheduleModel
+ * @see BasicModel
  */
-class AccessProfileModel {
+class AccessProfileModel extends BasicModel {
 
   /**
    * @typedef AccessProfileModel.AccessPointConfig
@@ -37,52 +37,25 @@ class AccessProfileModel {
    * @see AccessPointModel
    */
 
-  /**
-   * Load all access profiles from server
-   * @return {Promise<AccessProfileModel[]>} array of access profile model instances
-   */
-  static loadAll() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: '/api/v1/access_profiles',
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(profiles => resolve(profiles.map(profile => new AccessProfileModel(profile))))
-      .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Load access profile from server by it's UUID
-   * @param  {string} uuid
-   * @return {Promise<AccessProfileModel>}      access profile with specified UUID
-   */
-  static loadById(uuid) {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: `/api/v1/access_profiles/${uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(data => {
-        resolve(new AccessProfileModel(data))
-      })
-      .catch(err => reject(err))
-    })
-  }
+   /**
+    * Model API base path
+    * @readonly
+    * @type {String}
+    */
+   static get API_PATH() { return '/api/v1/access_profiles' }
 
   /**
    * Create new AccessProfileModel instance
    * @param {AccessProfileModel.ProfileParameters} data - access profile parameters
    */
   constructor(data) {
-    this.data_ = data || {
-      uuid: genUuid(),
-      name: '',
-      access_points: []
+    super(data)
+    if (!data) {
+      this.data_ = {
+        ...this.data_,
+        name: '',
+        access_points: []
+      }
     }
   }
 
@@ -136,59 +109,6 @@ class AccessProfileModel {
    */
   clearAccessPoints() {
     this.data_.access_points = []
-  }
-
-  /**
-   * Save access point parameters on server
-   * @return {Promise} empty promise
-   */
-  save() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'PUT',
-        url: `/api/v1/access_profiles/${this.uuid}`,
-        data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(() => resolve())
-      .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Create new access profile on server
-   * @return {Promise} empty promise
-   */
-  create() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'POST',
-        url: '/api/v1/access_profiles',
-        data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(() => resolve())
-      .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Delete access profile from server
-   * @return {Promise} empty promise
-   */
-  delete() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'DELETE',
-        url: `/api/v1/access_profiles/${this.uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(() => resolve())
-      .catch(err => reject(err))
-    })
   }
 }
 

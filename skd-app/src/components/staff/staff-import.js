@@ -541,10 +541,10 @@ export default class StaffImport {
             employee.pin = params[this.pincodeMapping_]
           } else {
             employee.data_.error = 'pin'
-            this.saveLocalLogImport(employee.data_)  
+            this.saveLocalLogImport(employee.data_)
           }
         }
-        
+
         if (await this.importEmployee(employee)) { ++imported }
         // ++imported
 
@@ -933,7 +933,7 @@ export default class StaffImport {
           this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.profileMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
         ])
       ]),
-      
+
       // Pin Code
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Пин код')),

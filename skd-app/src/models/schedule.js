@@ -5,52 +5,23 @@
  */
 
 'use strict'
-import m from 'mithril'
-import genUuid from 'uuid/v1'
+import BasicModel from './basic-model'
+import { v1 as genUuid } from 'uuid'
 import { DateTime } from 'luxon'
-import Util from '../util'
-import AuthService from '../services/auth'
 
 /**
  * @class ScheduleModel represents schedule
+ * @extends BasicModel
  * @alias ScheduleModel
  */
-class ScheduleModel {
+class ScheduleModel extends BasicModel {
 
   /**
-   * Load all schedules from server
-   * @return {Promise<ScheduleModel[]>} promise with schedule model instances array
+   * Model API base path
+   * @readonly
+   * @type {String}
    */
-  static loadAll() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: '/api/v1/schedules',
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(schedules => resolve(schedules.map(data => new ScheduleModel(data))))
-      .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Load schedule with specified UUID from server
-   * @param  {string} uuid - schedule UUID
-   * @return {Promise<Schedule>}      promise with loaded schedule
-   */
-  static loadById(uuid) {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: `/api/v1/schedules/${uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(data => resolve(new ScheduleModel(data)))
-      .catch(err => reject(err))
-    })
-  }
+  static get API_PATH() { return '/api/v1/schedules' }
 
   fillYears(year) {
     const calendar = {}
@@ -63,6 +34,7 @@ class ScheduleModel {
   }
 
   constructor(data) {
+    super(data)
     const now = DateTime.local();
     this.data_ = {}
     if (data) {
@@ -155,57 +127,12 @@ class ScheduleModel {
   }
 
   /**
-   * Create new schedule on server
-   * @return {Promise} empty promise
-   */
-  create() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'POST',
-        url: '/api/v1/schedules',
-        data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-       })
-       .then(() => resolve())
-       .catch(err => reject(err))
-    })
-  }
-
-  /**
    * Save schedule parameters on server
    * @return {Promise} empty promise
    */
-  save() {
+  async save() {
     this.verificationCalendars()
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'PUT',
-        url: `/api/v1/schedules/${this.uuid}`,
-        data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(() => resolve())
-      .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Delete schedule from server
-   * @return {Promise} empty promise
-   */
-  delete() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'DELETE',
-        url: `/api/v1/schedules/${this.uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      .then(() => resolve())
-      .catch(err => reject(err))
-    })
+    await super.save()
   }
 }
 
