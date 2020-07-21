@@ -1,0 +1,39 @@
+get:
+  tags:
+    - vpn
+  description: Get VPN members list
+  responses:
+    200:
+      description: Successfully got VPN members serial numbers list
+      schema:
+        type: object
+        required:
+          - vpn_members
+          - self
+        properties:
+          vpn_members:
+            description: Array of vpn members data (serial code and IP address)
+            type: array
+            items:
+              type: object
+              required:
+                - serial
+                - address
+                - online
+              properties:
+                serial:
+                  type: string
+                  description: Controller serial
+                address:
+                  type: string
+                  description: Controller current IP address
+                online:
+                  type: boolean
+                  description: Controller is online in VPN network
+          self:
+            type: string
+            description: This controller serial
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'

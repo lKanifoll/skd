@@ -1,0 +1,44 @@
+get:
+  tags:
+    - "access points"
+  definitions: Get specified access point
+  parameters:
+  - in: path
+    name: uuid
+    required: true
+    type: string
+  responses:
+    200:
+      description: Successfully got access point with specified uuid
+      schema:
+        $ref: '../../definitions/access-point/access-point.yaml'
+    404:
+      description: Specified access point does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+delete:
+  tags:
+    - "access points"
+  description: Delete access point
+  parameters:
+    - in: path
+      name: uuid
+      required: true
+      type: string
+  responses:
+    200:
+      description: Access point has been successfully deleted
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified access point does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

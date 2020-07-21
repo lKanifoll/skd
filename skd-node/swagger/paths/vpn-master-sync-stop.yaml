@@ -1,9 +1,0 @@
-post:
-  tags:
-    - vpn
-  description: Start/stop data synchronization to specified controller
-  responses:
-    200:
-      description: Successfully started/stopped data synchronization
-      schema:
-        $ref: '../definitions/status.yaml'

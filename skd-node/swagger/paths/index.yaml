@@ -1,69 +1,88 @@
+# Staff
 /staff:
-  $ref: './staff.yaml'
+  $ref: './staff/staff.yaml'
 /staff/count:
-  $ref: './staff-count.yaml'
+  $ref: './staff/staff-count.yaml'
 /staff/search:
-  $ref: './staff-search.yaml'
+  $ref: './staff/staff-search.yaml'
 /staff/{uuid}:
-  $ref: './staff-uuid.yaml'
+  $ref: './staff/staff-uuid.yaml'
+/staff_properties:
+  $ref: './staff/staff_properties.yaml'
+/staff_properties/{name}:
+  $ref: './staff/staff_properties-name.yaml'
+
+# Cards
 /cards:
-  $ref: './cards.yaml'
+  $ref: './cards/cards.yaml'
 /cards/search:
-  $ref: './cards-search.yaml'
+  $ref: './cards/cards-search.yaml'
 /cards/count:
-  $ref: './cards-count.yaml'
+  $ref: './cards/cards-count.yaml'
 /cards/ext_privileges:
-  $ref: './cards-ext_privileges.yaml'
+  $ref: './cards/cards-ext_privileges.yaml'
 /cards/{code}:
-  $ref: './cards-code.yaml'
+  $ref: './cards/cards-code.yaml'
+
+# Devices
 /devices:
-  $ref: './devices.yaml'
+  $ref: './devices/devices.yaml'
 /devices/count:
-  $ref: './devices_count.yaml'
+  $ref: './devices/devices_count.yaml'
 /devices/controllers_list:
-  $ref: './devices-controllers_list.yaml'
+  $ref: './devices/devices-controllers_list.yaml'
 /devices/by_controller/{controller}:
-  $ref: './devices-by_controller.yaml'
+  $ref: './devices/devices-by_controller.yaml'
 /devices/have_errors:
-  $ref: './devices-have_errors.yaml'
+  $ref: './devices/devices-have_errors.yaml'
 /devices/have_notifications:
-  $ref: './devices-have_notifications.yaml'
+  $ref: './devices/devices-have_notifications.yaml'
 /devices/find:
-  $ref: './devices-find.yaml'
+  $ref: './devices/devices-find.yaml'
 /devices/{uuid}:
-  $ref: './devices-uuid.yaml'
+  $ref: './devices/devices-uuid.yaml'
+/device_search/status:
+  $ref: './devices/device_search-status.yaml'
+/device_search:
+  $ref: './devices/device_search.yaml'
+/device_search/save:
+  $ref: './devices/device_search-save.yaml'
+
+# Access points
 /access_points:
-  $ref: './access_points.yaml'
+  $ref: './access_points/access_points.yaml'
 /access_points/single:
-  $ref: './access_points-single.yaml'
+  $ref: './access_points/access_points-single.yaml'
 /access_points/single/{uuid}:
-  $ref: './access_points-single-uuid.yaml'
+  $ref: './access_points/access_points-single-uuid.yaml'
 /access_points/double:
-  $ref: './access_points-double.yaml'
+  $ref: './access_points/access_points-double.yaml'
 /access_points/double/{uuid}:
-  $ref: './access_points-double-uuid.yaml'
+  $ref: './access_points/access_points-double-uuid.yaml'
 /access_points/turnstile:
-  $ref: './access_points-turnstile.yaml'
+  $ref: './access_points/access_points-turnstile.yaml'
 /access_points/turnstile/{uuid}:
-  $ref: './access_points-turnstile-uuid.yaml'
+  $ref: './access_points/access_points-turnstile-uuid.yaml'
 /access_points/turnstile_with_card_box:
-  $ref: './access_points-turnstile_with_card_box.yaml'
+  $ref: './access_points/access_points-turnstile_with_card_box.yaml'
 /access_points/turnstile_with_card_box/{uuid}:
-  $ref: './access_points-turnstile_with_card_box-uuid.yaml'
+  $ref: './access_points/access_points-turnstile_with_card_box-uuid.yaml'
 /access_points/barrier:
-  $ref: './access_points-barrier.yaml'
+  $ref: './access_points/access_points-barrier.yaml'
 /access_points/barrier/{uuid}:
-  $ref: './access_points-barrier-uuid.yaml'
+  $ref: './access_points/access_points-barrier-uuid.yaml'
 /access_points/ext_parameters:
-  $ref: './access_points-ext_parameters.yaml'
+  $ref: './access_points/access_points-ext_parameters.yaml'
 /access_points/{uuid}/state/{state}:
-  $ref: './access_points-uuid-state.yaml'
+  $ref: './access_points/access_points-uuid-state.yaml'
 /access_points/{uuid}:
-  $ref: './access_points-uuid.yaml'
+  $ref: './access_points/access_points-uuid.yaml'
 /access_points_automations:
-  $ref: './access_points_automations.yaml'
+  $ref: './access_points/access_points_automations.yaml'
 /access_points_automations/{uuid}:
-  $ref: './access_points_automations-uuid.yaml'
+  $ref: './access_points/access_points_automations-uuid.yaml'
+
+# Access profiles
 /access_profiles/:
   $ref: './access_profiles.yaml'
 /access_profiles/{uuid}:
@@ -72,46 +91,80 @@
   $ref: './schedules.yaml'
 /schedules/{uuid}:
   $ref: './schedules-uuid.yaml'
+
+# Events
 /audit_events/:
-  $ref: './audit_events.yaml'
+  $ref: './events/audit_events.yaml'
 /audit_events/types:
-  $ref: './events_types.yaml'
+  $ref: './events/events_types.yaml'
 /audit_events/count:
-  $ref: './events_count.yaml'
+  $ref: './events/events_count.yaml'
 /audit_events/{uuid}:
-  $ref: './audit_events-uuid.yaml'
+  $ref: './events/audit_events-uuid.yaml'
 /access_events/:
-  $ref: './access_events.yaml'
+  $ref: './events/access_events.yaml'
 /access_events/types:
-  $ref: './events_types.yaml'
+  $ref: './events/events_types.yaml'
 /access_events/count:
-  $ref: './events_count.yaml'
+  $ref: './events/events_count.yaml'
 /access_events/{uuid}:
-  $ref: './access_events-uuid.yaml'
+  $ref: './events/access_events-uuid.yaml'
 /notification_events/:
-  $ref: './notification_events.yaml'
+  $ref: './events/notification_events.yaml'
 /notification_events/error_codes:
-  $ref: './notification_events-error_codes.yaml'
+  $ref: './events/notification_events-error_codes.yaml'
 /notification_events/user_defined_notifications/{uuid}:
-  $ref: './notification_events-user_notifications-uuid.yaml'
+  $ref: './events/notification_events-user_notifications-uuid.yaml'
 /notification_events/user_defined_notifications/:
-  $ref: './notification_events-user_notifications.yaml'
+  $ref: './events/notification_events-user_notifications.yaml'
 /notification_events/count:
-  $ref: './events_count.yaml'
+  $ref: './events/events_count.yaml'
 /notification_events/types:
-  $ref: './events_types.yaml'
+  $ref: './events/events_types.yaml'
 /notification_events/{uuid}:
-  $ref: './notification_events-uuid.yaml'
+  $ref: './events/notification_events-uuid.yaml'
+
+# Time tracking
+/tt_export/configs/{uuid}:
+  $ref: './time_tracking/tt_export-configs-uuid.yaml'
+/tt_export/configs:
+  $ref: './time_tracking/tt_export-configs.yaml'
+/tt_export/{uuid}:
+  $ref: './time_tracking/tt_export-uuid.yaml'
+/tt_report/configs/{uuid}:
+  $ref: './time_tracking/tt_report-configs-uuid.yaml'
+/tt_report/configs:
+  $ref: './time_tracking/tt_report-configs.yaml'
+/tt_report/{uuid}:
+  $ref: './time_tracking/tt_report-uuid.yaml'
+
+# VPN
+/share_vpn/status:
+  $ref: './vpn/share_vpn-status.yaml'
+/share_vpn:
+  $ref: './vpn/share_vpn.yaml'
+/vpn/{serial}:
+  $ref: './vpn/vpn-serial.yaml'
+/vpn/members:
+  $ref: './vpn/vpn-members.yaml'
+/vpn/master/status:
+  $ref: './vpn/vpn-master-status.yaml'
+/vpn/master/sync/stop:
+  $ref: './vpn/vpn-master-sync-stop.yaml'
+/vpn/master/sync/{serial}/{action}:
+  $ref: './vpn/vpn-master-sync.yaml'
+/vpn/slave/status:
+  $ref: './vpn/vpn-slave-status.yaml'
+/vpn/slave/sync/{action}:
+  $ref: './vpn/vpn-slave-sync.yaml'
+
+# Misc
 /info:
   $ref: './info.yaml'
 /directories:
   $ref: './directories.yaml'
 /directories/{name}:
   $ref: './directories-name.yaml'
-/staff_properties:
-  $ref: './staff_properties.yaml'
-/staff_properties/{name}:
-  $ref: './staff_properties-name.yaml'
 /commands/{command}:
   $ref: './commands.yaml'
 /images/:
@@ -124,12 +177,6 @@
   $ref: './date_time.yaml'
 /date_time/timezones:
   $ref: './date_time-timezones.yaml'
-/device_search/status:
-  $ref: './device_search-status.yaml'
-/device_search:
-  $ref: './device_search.yaml'
-/device_search/save:
-  $ref: './device_search-save.yaml'
 /auth_users:
   $ref: './auth_users.yaml'
 /auth_users/{login}:
@@ -148,42 +195,12 @@
   $ref: './controller_search-status.yaml'
 /controller_search:
   $ref: './controller_search.yaml'
-/share_vpn/status:
-  $ref: './share_vpn-status.yaml'
-/share_vpn:
-  $ref: './share_vpn.yaml'
-/vpn/{serial}:
-  $ref: './vpn-serial.yaml'
-/vpn/members:
-  $ref: './vpn-members.yaml'
-/vpn/master/status:
-  $ref: './vpn-master-status.yaml'
-/vpn/master/sync/stop:
-  $ref: './vpn-master-sync-stop.yaml'
-/vpn/master/sync/{serial}/{action}:
-  $ref: './vpn-master-sync.yaml'
-/vpn/slave/status:
-  $ref: './vpn-slave-status.yaml'
-/vpn/slave/sync/{action}:
-  $ref: './vpn-slave-sync.yaml'
 /osdp/config:
   $ref: './osdp-config.yaml'
 /osdp/stats:
   $ref: './osdp-stats.yaml'
 /serial:
   $ref: './serial.yaml'
-/tt_export/configs/{uuid}:
-  $ref: './tt_export-configs-uuid.yaml'
-/tt_export/configs:
-  $ref: './tt_export-configs.yaml'
-/tt_export/{uuid}:
-  $ref: './tt_export-uuid.yaml'
-/tt_report/configs/{uuid}:
-  $ref: './tt_report-configs-uuid.yaml'
-/tt_report/configs:
-  $ref: './tt_report-configs.yaml'
-/tt_report/{uuid}:
-  $ref: './tt_report-uuid.yaml'
 /onvif:
   $ref: './onvif.yaml'
 /licence:
@@ -192,3 +209,9 @@
   $ref: './r3-integration.yaml'
 /r3/config:
   $ref: './r3-config.yaml'
+
+# Temporary access
+/tmp_access:
+  $ref: './tmp_access/tmp_access.yaml'
+/tmp_access/{uuid}:
+  $ref: './tmp_access/tmp_access-uuid.yaml'

@@ -1,0 +1,29 @@
+post:
+  tags:
+    - "access points"
+  description: Set access point state
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      required: true
+      minLength: 36
+      maxLength: 36
+    - in: path
+      name: state
+      type: string
+      enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED, GUARDED]
+      required: true
+  responses:
+    200:
+      description: Successfully set access point state
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'

@@ -1,0 +1,61 @@
+get:
+  tags:
+    - cards
+  description: Returns list of cards
+  parameters:
+    - in: query
+      name: page
+      type: integer
+      minimum: 1
+      description: Cards page id to load
+      required: true
+    - in: query
+      name: page_size
+      type: integer
+      minimum: 1
+      maximum: 200
+      description: Maximum number of cards in page
+      required: true
+  responses:
+    200:
+      description: Successfully returned specified page of registered cards
+      schema:
+        type: array
+        items:
+          $ref: '../../definitions/card.yaml'
+    400:
+      description: Invalid request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+post:
+  tags:
+    - cards
+  description: Add new card to system
+  parameters:
+  - in: body
+    name: card
+    description: Creates new card in database
+    required: true
+    schema:
+      $ref: '../../definitions/card.yaml'
+  responses:
+    201:
+      description: Card has been successfully added
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    409:
+      description: Card already exists
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

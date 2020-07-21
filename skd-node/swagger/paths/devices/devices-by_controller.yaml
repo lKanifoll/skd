@@ -1,0 +1,20 @@
+get:
+  tags:
+    - devices
+  description: Returns list of devices on specified controller
+  parameters:
+    - in: path
+      name: controller
+      type: string
+      required: true
+  responses:
+    200:
+      description: Successfully received devices on specified controller
+      schema:
+        type: array
+        items:
+          $ref: '../../definitions/device.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'

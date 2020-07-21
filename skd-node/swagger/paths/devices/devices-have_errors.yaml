@@ -1,0 +1,32 @@
+get:
+  tags:
+    - devices
+  description: Returns list of devices that have errors
+  parameters:
+    - in: query
+      name: page
+      schema:
+        type: integer
+        minimum: 1
+      required: true
+    - in: query
+      name: page_size
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+  responses:
+    200:
+      description: Successfully returned list of devices with errors
+      schema:
+        type: array
+        items:
+          $ref: '../../definitions/device.yaml'
+    400:
+      description: Bad parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
