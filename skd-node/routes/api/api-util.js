@@ -54,12 +54,12 @@ class ApiUtil {
       if (checkBody) {
         const bodyId = validateUuid(req.body.uuid)
         if (bodyId !== id) {
-          log.error(`Body and parameters id mismatch for ${DataModel.MODEL_DESCRIPTION}: ${req.params.id} != ${req.body.id}`)
-          res.status(400).json({ success: false, message: `Body and parameters id mismatch: ${req.params.id} != ${req.body.id}`})
+          log.error(`Body and parameters id mismatch for ${DataModel.MODEL_DESCRIPTION}: ${req.params.id} != ${req.body.uuid}`)
+          res.status(400).json({ success: false, message: `Body and parameters id mismatch: ${req.params.id} != ${req.body.uuid}`})
           return
         }
 
-        req.body.id = bodyId
+        req.body.uuid = bodyId
       }
 
       req.params.id = id

@@ -104,7 +104,7 @@ class TmpAccess extends BasicModelImpl {
  * @type {string}
  * @readonly
  */
- static get NAME_PROP() { return 'uuid' }
+ static get NAME_PROP() { return 'date' }
 
  /**
   * Create new instance of TmpAccess from raw model data

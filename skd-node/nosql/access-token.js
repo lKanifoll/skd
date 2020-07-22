@@ -4,21 +4,14 @@
  * @see AccessTokenModel
  */
 
-const redis = require('redis')
 const intel = require('intel')
 const config = require('config')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
+const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 
 const log = intel.getLogger('REST.MODEL.TOKEN')
-const db = redis.createClient(config.redis_main)
-
-db.on('error', err => { log.error(`Redis error: ${err}`) })
-
-// Sanely close redis connection
-process.on('SkdClose', () => {
-  db.quit()
-})
+const db = dbManager.createConnection(config.redis_main, log)
 
 /**
  * @class AccessTokenModel represents access token redis model
