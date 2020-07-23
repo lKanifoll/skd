@@ -1,0 +1,90 @@
+get:
+  tags:
+    - events
+  description: Get specified user defined notification
+  parameters:
+    - in: path
+      name: uuid
+      required: true
+      type: string
+      minLength: 36
+      maxLength: 36
+  responses:
+    200:
+      description: Successfully received user defined notification by UUID
+      schema:
+        $ref: '../../definitions/event/user-notification.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified user defined notification does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'
+put:
+  tags:
+    - events
+  description: Update specified user defined notification data
+  parameters:
+    - in: path
+      name: uuid
+      required: true
+      type: string
+      minLength: 36
+      maxLength: 36
+    - in: body
+      name: notification
+      required: true
+      schema:
+        $ref: '../../definitions/event/user-notification.yaml'
+  responses:
+    200:
+      description: Successfully update user defined notification data
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified user defined notification does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+delete:
+  tags:
+    - events
+  description: Delete specified user defined notification
+  parameters:
+    - in: path
+      name: uuid
+      required: true
+      type: string
+      minLength: 36
+      maxLength: 36
+  responses:
+    200:
+      description: Successfully deleted user defined notification
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified user defined notification does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'

@@ -1,0 +1,19 @@
+post:
+  tags:
+    - vpn
+  description: Start/stop data synchronization from another controller
+  parameters:
+    - in: path
+      name: action
+      type: string
+      required: true
+      enum: [stop]
+  responses:
+    200:
+      description: Successfully started/stopped data synchronization
+      schema:
+        $ref: '../../definitions/status.yaml'
+    409:
+      description: Synchronization already in progress
+      schema:
+        $ref: '../../definitions/status.yaml'

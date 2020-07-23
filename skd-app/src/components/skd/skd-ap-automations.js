@@ -209,7 +209,7 @@ export default class SkdApAutomation {
                 event.target.classList.add('is-invalid')
               } else {
                 const code = Number.parseInt(value, 10)
-                auto.code = code
+                auto.code = value === '' ? '' : code
                 if (value && code > 9 && code < 100) {
                   event.target.classList.remove('is-invalid')
                 } else { event.target.classList.add('is-invalid') }
@@ -306,12 +306,12 @@ export default class SkdApAutomation {
         m('ul.list-group.list-group-flush', {
           class: auto.access_points.length > 0 ? 'min-h' : ''
         }, [
-  
+
           // Added
           auto.access_points.map(point => {
             const name = this.mPoints_[point]
             if (name === undefined) { return null }
-  
+
             return m('li.list-group-item.form-inline.text-left', [
               m('button.btn.btn-outline-danger.mr-2', {
                 type: 'button',
@@ -320,12 +320,12 @@ export default class SkdApAutomation {
                   if (!auto.selected_point) { auto.selected_point = Object.keys(this.mPoints_)[0] }
                 }
               }, m('i.fas.fa-trash-alt')),
-              name
+              m('span', { class: name === undefined ? 'text-danger' : '' }, name === undefined ? 'Ранее удалённая' : name)
             ])
           }), // li
-  
+
         ]), // ul
-        
+
           // New
         m('.text-left', [
           m('.input-group', [

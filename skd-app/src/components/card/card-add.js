@@ -9,7 +9,6 @@ import Auth from '../../services/auth'
 import { DateTime } from 'luxon'
 import ExpireTimePicker from '../date-time/expire-time-picker'
 import ChecklistControl from '../common/checklist-control'
-import asyncCatch from '../../helpers/async-catch.js'
 import Field from '../../models/field'
 
 class CardAdd {
@@ -25,7 +24,6 @@ class CardAdd {
     this.defaultExpire_ = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
     this.defaultComment_ = `Добавлена ${Auth.login} ${DateTime.local().toFormat('dd.MM.yyyy')}`
 
-    this.extPrivileges = null
     this.extPrivFieldDef = null
     this.extPrivDataDef = {
       ext_privileges: []
@@ -50,11 +48,14 @@ class CardAdd {
   }
 
   async oninit() {
-    ({result: this.extPrivileges} = await asyncCatch(CardModel.getExtPrivileges, this.status_));
-
-    this.extPrivFieldDef = new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
-      values: this.extPrivileges
-    })
+    try {
+      await CardModel.loadDescriptions()
+      this.extPrivFieldDef = new Field('ext_privileges', 'Доп. привилегии', ChecklistControl, {
+        values: CardModel.EXT_PRIVILEGES
+      })
+    } catch (err) {
+      this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+    }
 
     this.extPrivOptionsDef = {
       field: this.extPrivFieldDef,
@@ -105,7 +106,7 @@ class CardAdd {
       ok = false
     }
 
-    if (!card.privilege_) {
+    if (!card.privilege) {
       document.getElementById('card_privilege_' + id).classList.add('is-invalid')
       ok = false
     }
@@ -139,8 +140,8 @@ class CardAdd {
     const id = manual ? 'manual_card' : card.code
     const tag = manual ? 'form' : ''
 
-    const extPrivField = new Field('ext_privileges', 'Доп.привилегии', 'checklist', {
-      values: (this.extPrivileges) ? this.extPrivileges : []
+    const extPrivField = new Field('ext_privileges', 'Доп.привилегии', ChecklistControl, {
+      values: CardModel.EXT_PRIVILEGES
     })
 
     const extPrivOptions = {

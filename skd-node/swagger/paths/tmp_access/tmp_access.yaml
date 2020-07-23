@@ -1,0 +1,42 @@
+get:
+  tags:
+    - "temporary access"
+  description: Returns all temporary access
+  parameters: []
+  responses:
+    200:
+      description: Successfully got all temporary access
+      schema:
+        type: array
+        items:
+          $ref: '../../definitions/tmp-access.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+post:
+  tags:
+    - "temporary access"
+  description: Add new temporary access
+  parameters:
+  - in: body
+    name: tmp_access
+    description: New temporary access properties
+    required: true
+    schema:
+      $ref: '../../definitions/tmp-access.yaml'
+  responses:
+    201:
+      description: Successfully created new temporary access
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    409:
+      description: Temporary access already exists
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

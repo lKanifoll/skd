@@ -9,6 +9,7 @@ staff:
     - position
     - uuid
     - access_point
+    - access_profile
     - cards
   properties:
     surname:
@@ -64,18 +65,12 @@ staff:
       required: true
       display_name: Должность
       value_directory: Должности
-    novoe_pole:
-      show_in_search: true
-      type: integer
-      required: false
-      value_directory: new
-      display_name: маркер
     test:
       show_in_search: true
       type: string
       required: false
-      value_directory: what?
-      display_name: тест
+      value_directory: what is that?
+      display_name: test
     uuid:
       type: string
       required: true
@@ -84,8 +79,14 @@ staff:
     access_point:
       type: string
       required: true
+    access_profile:
+      type: string
+      required: true
     cards:
       type: array
       items:
         type: string
       required: true
+    pin:
+      type: string
+      maxLength: 8

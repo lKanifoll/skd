@@ -1,0 +1,31 @@
+put:
+  tags:
+    - "access points"
+  description: Modify single-side access point data
+  parameters:
+  - in: path
+    name: uuid
+    required: true
+    type: string
+  - in: body
+    name: access_point
+    required: true
+    schema:
+      $ref: '../../definitions/access-point/access-point-single.yaml'
+  responses:
+    200:
+      description: Access point successfully updated
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid request parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified access point does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

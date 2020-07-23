@@ -36,6 +36,23 @@ class TtExportConfigModel {
   static get CONFIG_TYPE() { return 'export' }
   /** @type {string} */
   static get DEFAULT_FORMAT() { return 'CSV' }
+  /** @type {string} */
+  static get LIST_KEY() { return `apb_${this.CONFIG_TYPE}_configs_all` }
+
+  /**
+   * Access point automation object type
+   * @type {string}
+   * @readonly
+   */
+  static get TYPE() { return `apb_${this.CONFIG_TYPE}_configs` }
+
+  /**
+   * Get all access points UUIDs
+   * @return {Promise<string[]>} - access points UUIDs list
+   */
+  static readAllIds() {
+    return Util.readModelList(db, `apb_${this.CONFIG_TYPE}_configs_all`)
+  }
 
   /**
    * Read all tt export configurations
@@ -43,6 +60,15 @@ class TtExportConfigModel {
    */
   static readAll() {
     return Util.listModels(db, `apb_${this.CONFIG_TYPE}_configs_all`, `apb_${this.CONFIG_TYPE}_config:`, this, `tt ${this.CONFIG_TYPE} config`)
+  }
+
+  /**
+   * Read list of access points automations
+   * @param  {string[]} automations - automatisation UUIDs list
+   * @return {Promise<AccessPointsAutomationModel[]>}       promise with read models array
+   */
+  static async readList(configs) {
+    return Util.readModels(db, configs.map(uuid => `apb_${this.CONFIG_TYPE}_config:${uuid}`), this, `tt ${this.CONFIG_TYPE} config`)
   }
 
   /**
@@ -161,6 +187,20 @@ class TtExportConfigModel {
       } else {
         reject(new Error(`'tt_export/update-config.lua' sha1 was not found`))
       }
+    })
+  }
+
+  /**
+   * Set data replication revision
+   * @param {number|string} revision - access profile revision
+   * @returns {Promise} empty promise on success
+   */
+  setRevision(revision) {
+    return new Promise((resolve, reject) => {
+      db.hset(`apb_${this.constructor.CONFIG_TYPE}_config:` + this.uuid, 'rev_id', revision, err => {
+        if (err) { return reject(new Error(`Error setting revision to access points automation ${this.uuid}: ${err.message}`)) }
+        resolve()
+      })
     })
   }
 

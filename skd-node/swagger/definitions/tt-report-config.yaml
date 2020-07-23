@@ -1,6 +1,7 @@
 type: object
 required:
   - uuid
+  - name
   - period
   - outer_zones
   - inner_zones
@@ -12,6 +13,8 @@ properties:
     type: string
     minLength: 36
     maxLength: 36
+  name:
+    type: string
   period:
     type: string
     enum: [day, prev_day, week, prev_week, month, prev_month]

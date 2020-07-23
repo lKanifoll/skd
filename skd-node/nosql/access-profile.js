@@ -4,32 +4,28 @@
  * @see AccessProfileModel
  * @see module:nosql/access-profile
  * @see module:nosql/access-point
+ * @see modlue:nosql/basic-model-impl
  */
-const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
 const path = require('path')
-const uuid = require('uuid/v1')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
+const dbManager = require(path.join(__dirname, '../util/redis-manager'))
+const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_PROFILE')
-const db = redis.createClient(config.redis_main)
-
-db.on('error', err => { log.error(`Redis error: ${err}`) })
-
-// Sanely close redis connection
-process.on('SkdClose', () => {
-  db.quit()
-})
+const db = dbManager.createConnection(config.redis_main, log)
 
 /**
  * Class AccessProfileModel represents access profile redis model
+ * @extends BasicModelImpl
  * @alias AccessProfileModel
+ * @see BasicModelImpl
  */
-class AccessProfileModel {
+class AccessProfileModel extends BasicModelImpl {
   /**
    * @typedef AccessProfileModel.AccessProfileParameters
    * @type {object}
@@ -38,60 +34,89 @@ class AccessProfileModel {
    * @property {string[]} access_points - array of profile's access points
    */
 
-   /**
-    * Audit event object type
-    * @type {string}
-    * @readonly
-    */
-   static get TYPE() { return 'access_profiles' }
+  /**
+   * Db connection
+   * @type {object}
+   * @readonly
+   */
+  static get DB() { return db }
 
-   /**
-    * Model list key in db
-    * @type {string}
-    */
-   static get LIST_KEY() { return 'access_profiles_all' }
+  /**
+   * Model type
+   * @type {String}
+   * @readonly
+   */
+ static get TYPE() { return 'access_profiles' }
 
-   /**
-    * Get all access profiles UUIDs
-    * @return {Promise<string[]>} - access profiles UUIDs list
-    */
-   static readAllIds() {
-     return Util.readModelList(db, 'access_profiles_all')
-   }
+ /**
+  * Models list key in db
+  * @type {string}
+  * @readonly
+  */
+ static get LIST_KEY() { return 'access_profiles_all' }
 
-   /**
-    * Read all access profiles from redis
-    * @return {Promise<AccessProfileModel[]>} promise with array of model instances or error
-    */
-   static async readAll() {
-     const profiles = await Util.listModels(db, 'access_profiles_all', `access_profile:`, AccessProfileModel, 'access_profile')
-     const promises = profiles.map(profile => profile.readAccessPoints())
-     await Promise.all(promises)
-     return profiles
-   }
+ /**
+ * Models keys namespace in db
+ * @type {string}
+ * @readonly
+ */
+ static get DB_NAMESPACE() { return 'access_profile:' }
 
-   /**
-    * Read list of access profiles
-    * @param  {string[]} profiles - access profiles UUIDs list
-    * @return {Promise<AccessProfileModel[]>}       promise with read models array
-    */
-   static async readList(profiles) {
-     const models = await Util.readModels(db, profiles.map(uuid => `access_profile:${uuid}`), AccessProfileModel, 'access profile')
-     await Promise.all(models.map(profile => profile.readAccessPoints()))
-     return models
-   }
+ /**
+ * Model description
+ * @type {string}
+ * @readonly
+ */
+ static get MODEL_DESCRIPTION() { return 'access profile' }
 
-   /**
-    * Read access point with specified UUID
-    * @param  {string} uuid
-    * @return {Promise<AccessProfileModel|null>}      promise with access point model instance or null
-    */
-   static async findById(uuid) {
-     const profile = await Util.readModel(db, `access_profile:${uuid}`, AccessProfileModel, 'access_profile')
-     if (!profile) { return null }
-     await profile.readAccessPoints()
-     return profile
-   }
+ /**
+  * Model logger
+  * @type {object}
+  * @readonly
+  */
+ static get LOG() { return log }
+
+ /**
+  * Model creation redis script
+  * @type {string}
+  * @readonly
+  */
+ static get CREATE_SCRIPT() { return 'access-profile/create.lua' }
+
+ /**
+  * Model update redis script
+  * @type {string}
+  * @readonly
+  */
+ static get UPDATE_SCRIPT() { return 'access-profile/update.lua' }
+
+ /**
+  * Model deletion redis script
+  * @type {string}
+  * @readonly
+  */
+ static get DELETE_SCRIPT() { return 'access-profile/delete.lua' }
+
+ /**
+ * Model logger name
+ * @type {string}
+ * @readonly
+ */
+ static get LOGGER_NAME() { return 'ACCESS_PROFILE' }
+
+ /**
+ * Model name property
+ * @type {string}
+ * @readonly
+ */
+ static get NAME_PROP() { return 'name' }
+
+ /**
+  * Get model properties that are number
+  * @type {string[]}
+  * @readonly
+  */
+ static get NUMBER_PROPS() { return [] }
 
 
    /**
@@ -129,8 +154,8 @@ class AccessProfileModel {
     * @param {AccessProfileModel.AccessProfileParameters} data - parameters
     */
   constructor(data) {
+    super(data)
     if (data) {
-      this.data_ = data
       this.access_points_ = {}
       if (data.access_points) {
         data.access_points.forEach(access_point => {
@@ -139,7 +164,6 @@ class AccessProfileModel {
         delete this.data_.access_points
       }
     } else {
-      this.data_.uuid = uuid()
       this.data_.name = 'access profile'
       this.access_points_ = []
     }
@@ -154,18 +178,8 @@ class AccessProfileModel {
   /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
 
-  /**
-   * Set data replication revision
-   * @param {number|string} revision - access profile revision
-   * @returns {Promise} empty promise on success
-   */
-  setRevision(revision) {
-    return new Promise((resolve, reject) => {
-      db.hset('access_profile:' + this.uuid, 'rev_id', revision, err => {
-        if (err) { return reject(new Error(`Error setting revision to access profile ${this.uuid}: ${err.message}`)) }
-        resolve()
-      })
-    })
+  onRead() {
+    return this.readAccessPoints()
   }
 
   /**
@@ -226,30 +240,6 @@ class AccessProfileModel {
         })
       } else {
         reject(new Error(`'access-profile/update.lua' sha1 was not found`))
-      }
-    })
-  }
-
-  /**
-   * Remove access profile data from data base
-   * @return {Promise} empty promise or error
-   */
-  delete() {
-    return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('access-profile/delete.lua')
-      if (sha) {
-        db.evalsha(sha, 1, this.uuid, (err, res) => {
-          if (err) { reject(new Error(`Error deleting access profile ${this.uuid}: ${err}`)); return }
-          if (res) {
-            replicator.replicate('access-profile/delete.lua', [this.uuid], [])
-              .catch(err => log.error(`Error replicating ${this.uuid} with 'access-profile/delete.lua': ${err.message}`))
-            resolve()
-          } else {
-            reject(new RequestError(404, `Access profile ${this.uuid} does not exist exists`))
-          }
-        })
-      } else {
-        reject(new Error(`'access-profile/delete.lua' sha1 was not found`))
       }
     })
   }

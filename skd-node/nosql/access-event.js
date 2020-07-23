@@ -28,6 +28,7 @@ class AccessEventModel extends EventModel
       { reason: 'REMOTE BUTTON PRESSED', type: 'ALLOWED', description: 'Разрешён проход по нажатию кнопки удалённого открытия' },
       { reason: 'ACCESS POINT UNBLOCKED', type: 'ALLOWED', description: 'Разрешён проход через разблокированную точку прохода' },
       { reason: 'DURESS PIN CODE', type: 'ALLOWED', description: 'Разрешён проход по пин коду под принуждением' },
+      { reason: 'TEMPORARY ACCESS', type: 'ALLOWED', description: 'Разрешён проход по временному пропуску'},
 
       { reason: 'ACCESS POINT', type: 'EXECUTED', description: 'Совершён проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'EXECUTED', description: 'Совершён проход по профилю доступа' },
@@ -36,6 +37,7 @@ class AccessEventModel extends EventModel
       { reason: 'REMOTE BUTTON PRESSED', type: 'EXECUTED', description: 'Совершён проход по нажатию кнопки удалённого открытия' },
       { reason: 'ACCESS POINT UNBLOCKED', type: 'EXECUTED', description: 'Совершён проход через разблокированную точку прохода' },
       { reason: 'DURESS PIN CODE', type: 'EXECUTED', description: 'Совершён проход по пин коду под принуждением' },
+      { reason: 'TEMPORARY ACCESS', type: 'EXECUTED', description: 'Совершён проход по временному пропуску'},
 
       { reason: 'ACCESS POINT', type: 'UNEXECUTED', description: 'Несовершённый проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'UNEXECUTED', description: 'Несовершённый проход по профилю доступа' },
@@ -50,7 +52,7 @@ class AccessEventModel extends EventModel
       { reason: 'APB', type: 'FORBIDDEN', description: 'Доступ запрещён из-за нарушения правил зонального контроля' },
       { reason: 'NOT IN PROFILE', type: 'FORBIDDEN', description: 'Доступ запрещён из-за нехватки прав доступа' },
       { reason: 'NO SCHEDULE', type: 'FORBIDDEN', description: 'Доступ запрещён из-за отсутствия расписания' },
-      { reason: 'NOT IN SCHEDULE', type: 'FORBIDDEN', description: 'Доступ запрещён из-за попытки доступа вне расписания' },
+      { reason: 'NOT IN SCHEDULE', type: 'FORBIDDEN', description: 'Доступ запрещён из-за попытки прохода вне расписания' },
       { reason: 'NO CARD USER', type: 'FORBIDDEN', description: 'Доступ запрещён для карты не привязанной к пользователю' },
       { reason: 'UNKNOWN CARD', type: 'FORBIDDEN', description: 'Доступ запрещён для неизвестной карты' },
       { reason: 'LOW CARD PRIVILEGE', type: 'FORBIDDEN', description: 'Доступ запрещён из-за низких привилегий карты' },

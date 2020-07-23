@@ -9,6 +9,7 @@ const mqtt = require('mqtt')
 const config = require('config')
 const { exec } = require('child_process')
 const os = require('os')
+const fs = require('fs')
 
 const should = chai.should()
 chai.use(chaiHttp)
@@ -27,12 +28,11 @@ describe('network', () => {
     const iface = Object.keys(list).find(name => name === config.network_iface_name)
     let eth0 = iface ? list[iface].find(data => data.family === 'IPv4' && data.address.indexOf('169.254.') !== 0) : null
     // Link local ?
-    eth0 = eth0 ? eth0 : list[iface].find(data => data.family === 'IPv4')
+    if (iface) { eth0 = eth0 ? eth0 : list[iface].find(data => data.family === 'IPv4') }
 
     if (!eth0) {
-      const message = 'No active interfaces found'
-      log.error(message)
-      res.status(500).json({ success: false, message })
+      log.error('No active interfaces found')
+      done()
       return
     }
 
@@ -40,7 +40,7 @@ describe('network', () => {
     exec(`ip -4 route show default dev ${iface}`, (err, stdout, stderr) => {
       if (err) {
         log.error(`Error getting default gateway address: ${err.message}, stderr: ${stderr}`)
-        res.status(500).json({ success: false, message: `Error getting static address` })
+        done()
         return
       }
 
@@ -57,7 +57,7 @@ describe('network', () => {
         if (err) {
           const message = `Error getting DNS servers: ${err.message}`
           log.error(message)
-          res.status(500).json({ success: false, message: message})
+          done()
           return
         }
 
@@ -85,7 +85,7 @@ describe('network', () => {
         exec(`ip -4 a l permanent dev ${iface} scope global`, (err, stdout, stderr) => {
           if (err) {
             log.error(`Error getting static address: ${err.message}, stderr: ${stderr}`)
-            res.status(500).json({ success: false, message: `Error getting static address` })
+            done()
             return
           }
 
@@ -123,7 +123,7 @@ describe('network', () => {
   })
 
   after(done => {
-    client.end(() => { done() })
+    if (client) { client.end(() => done()) } else { done() }
   })
 
   it('should get network configuration on /api/v1/network GET', done => {

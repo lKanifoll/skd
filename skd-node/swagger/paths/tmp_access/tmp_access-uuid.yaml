@@ -1,0 +1,84 @@
+get:
+  tags:
+    - "temporary access"
+  definitions: Get specified temporary-access
+  parameters:
+  - in: path
+    name: uuid
+    type: string
+    required: true
+  responses:
+    200:
+      description: Got specified temporary-access
+      schema:
+        $ref: '../../definitions/tmp-access.yaml'
+    404:
+      description: Specified temporary-access was not found
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+put:
+  tags:
+    - "temporary access"
+  description: Modify temporary-access
+  parameters:
+  - in: path
+    name: uuid
+    type: string
+    required: true
+  - in: body
+    name: tmp_access
+    required: true
+    schema:
+      $ref: '../../definitions/tmp-access.yaml'
+  responses:
+    200:
+      description: Access profile successfully modified
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified temporary-access does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+delete:
+  tags:
+    - "temporary access"
+  description: Delete temporary-access
+  parameters:
+  - in: path
+    name: uuid
+    type: string
+    required: true
+  responses:
+    200:
+      description: Access profile successfully deleted
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified temporary-access does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
