@@ -210,13 +210,13 @@ export default class TimePicker {
       m('.card.text-white.border-0', { onwheel: event => {
         if (event.deltaY > 0) {
           if (this.mode_ === 'hours') {
-            if ( this.diffMaxLimit('hours') ) {this.dt_ = this.dt_.plus({ hours: 1 })}
+            if (this.diffMaxLimit('hours') ) {this.dt_ = this.dt_.plus({ hours: 1 })}
           } else if ( this.diffMaxLimit('minutes') ) {
             this.dt_ = this.dt_.plus({ minutes: 1 })
           }
         } else {
           if (this.mode_ === 'hours') {
-            if ( this.diffMinLimit('hours') ) {this.dt_ = this.dt_.minus({ hours: 1 })}
+            if (this.diffMinLimit('hours') ) {this.dt_ = this.dt_.minus({ hours: 1 })}
           } else if ( this.diffMinLimit('minutes') ) {
             this.dt_ = this.dt_.minus({ minutes: 1 })
           }
