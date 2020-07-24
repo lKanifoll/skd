@@ -97,6 +97,7 @@ const captcha = require(path.join(__dirname, 'routes/api/captcha'))
 const onvif = require(path.join(__dirname, 'routes/api/onvif'))
 const licence = require(path.join(__dirname, 'routes/api/licence'))
 const r3 = require(path.join(__dirname, 'routes/api/r3'))
+const tmp_access = require(path.join(__dirname, 'routes/api/tmp_access'))
 
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
@@ -254,6 +255,7 @@ async function startServer() {
     app.use('/api/v1/access_points_automations', AuthCheck.admin_check, access_points_automations)
     app.use('/api/v1/onvif', AuthCheck.admin_check, onvif)
     app.use('/api/v1/r3', AuthCheck.admin_check, r3)
+    app.use('/api/v1/tmp_access', AuthCheck.admin_check, tmp_access)
 
     // SSE
     app.use('/sse', AuthCheck.user_check, (req, res) => sseEmitter.onConnection(req, res))

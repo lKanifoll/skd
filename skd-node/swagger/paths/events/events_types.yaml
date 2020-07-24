@@ -1,0 +1,9 @@
+get:
+  tags:
+    - events
+  description: Get available events types list
+  responses:
+    200:
+      description: Successfully got events types
+      schema:
+        $ref: '../../definitions/event/events-types.yaml'

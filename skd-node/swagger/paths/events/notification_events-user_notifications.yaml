@@ -1,0 +1,40 @@
+get:
+  tags:
+    - events
+  description: Get all user defined notifications
+  responses:
+    200:
+      description: Successfully got all user defined notifications
+      schema:
+        $ref: '../../definitions/event/user-notification.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'
+post:
+  tags:
+    - events
+  description: Add new user defined notification
+  parameters:
+    - in: body
+      name: user_notification
+      schema:
+        $ref: '../../definitions/event/user-notification.yaml'
+      required: true
+  responses:
+    201:
+      description: Successfully created new user defined notification
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    409:
+      description: Notification with specified UUID already exists
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'

@@ -17,16 +17,10 @@ const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator  = require(path.join(__dirname, '../util/replicator'))
 const configurator = require(path.join(__dirname, '../util/configurator'))
 const Notifier = require(path.join(__dirname, '../util/notifier'))
+const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
-const db = redis.createClient(config.redis_main)
-
-db.on('error', err => log.critical(`Redis main db error: ${err}`))
-
-// Sanely close redis connection
-process.on('SkdClose', () => {
-  db.quit()
-})
+const db = dbManager.createConnection(config.redis_main, log)
 
 replicator.on('accessPointsListChanged', () => {
   configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
@@ -114,6 +108,9 @@ client.on('message', (_topic, message) => {
     log.error(`Error handling access points automation command "${message}": ${err.message}`)
   }
 })
+
+// Sanely close mqtt connection
+process.on('SkdClose', () => client.end())
 
 /**
  * @class AccessPointModel represents access point

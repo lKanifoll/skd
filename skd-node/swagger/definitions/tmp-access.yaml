@@ -1,0 +1,36 @@
+type: object
+required:
+  - uuid
+  - user_uuid
+  - interval_from
+  - interval_to
+  - date
+  - access_points
+properties:
+  uuid:
+    type: string
+    pattern: '[0-9a-fA-F]{8}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{12}'
+  user_uuid:
+    type: string
+    pattern: '[0-9a-fA-F]{8}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{12}'
+    description: User to give access to
+  interval_from:
+    type: string
+    description: 'Interval to give access from in format: "h:mm". For example: 9:00'
+    minLingth: 4
+    maxLength: 5
+  interval_to:
+    type: string
+    description: 'Interval to give access to in format: "h:mm". For example: 17:00'
+    minLingth: 4
+    maxLength: 5
+  date:
+    type: string
+    description: 'Access date in format: "dd:MM:yyyy"'
+    minLingth: 10
+    maxLength: 10
+  access_points:
+    type: array
+    items:
+      type: string
+      pattern: '[0-9a-fA-F]{8}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{12}'

@@ -1,0 +1,39 @@
+get:
+  tags:
+    - "access points"
+  description: Get all access points automations
+  responses:
+    200:
+      description: Successfully received all automations
+      schema:
+        $ref: '../../definitions/access-point/access-points-automation.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'
+post:
+  tags:
+    - "access points"
+  description: Create new access points automations
+  parameters:
+    - in: body
+      name: access_points_automation
+      schema:
+        $ref: '../../definitions/access-point/access-points-automation.yaml'
+  responses:
+    201:
+      description: Successfully created new automation
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    409:
+      description: Automation with specified UUID already exists
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'
