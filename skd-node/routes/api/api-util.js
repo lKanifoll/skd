@@ -122,7 +122,7 @@ class ApiUtil {
         .then(() => {
           log.info(`Successfully added new ${DataModel.MODEL_DESCRIPTION} ${model.id}`)
           res.status(201).json({ success: true, message: 'OK' })
-          if (sendAudit) { sendAuditEvent(EventSender.EVENT_TYPE_CREATE, { type: DataModel.TYPE, id: model.id, name: model[DataModel.NAME_PROP] }, req.user) }
+          if (sendAudit) { sendAuditEvent(EventSender.EVENT_TYPE_CREATE, { type: DataModel.TYPE, id: model.id, name: model[DataModel.AUDIT_NAME_PROP] }, req.user) }
         })
         .catch(err => {
           log.error(`Error creating new ${DataModel.MODEL_DESCRIPTION} ${model.id}: ${err.message}`)

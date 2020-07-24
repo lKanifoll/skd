@@ -109,7 +109,7 @@ class AccessProfileModel extends BasicModelImpl {
  * @type {string}
  * @readonly
  */
- static get NAME_PROP() { return 'name' }
+ static get AUDIT_NAME_PROP() { return 'audit_name' }
 
  /**
   * Get model properties that are number
@@ -177,6 +177,8 @@ class AccessProfileModel extends BasicModelImpl {
   get access_points() { return this.access_points_ }
   /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
+  /** @type {string} */
+  get audit_name() { return 'Профиль доступа ' + (this.name || this.id) }
 
   onRead() {
     return this.readAccessPoints()
