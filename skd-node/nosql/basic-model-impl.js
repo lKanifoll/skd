@@ -164,7 +164,7 @@ class BasicModelImpl {
    * @param  {string|number} id - model id
    * @return {Promise}       empty promise
    */
-  static deleteById(id) {
+  static deleteById(id, replicate = true) {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha(this.DELETE_SCRIPT)
       if (sha) {
@@ -172,8 +172,10 @@ class BasicModelImpl {
           if (err) { reject(new Error(`Error deleting ${this.MODEL_DESCRIPTION} ${id}: ${err}`)); return }
           if (!res) { reject(new RequestError(404, `${this.MODEL_DESCRIPTION} ${id} does not exist`)) }
 
-          replicator.replicate(this.DELETE_SCRIPT, [id], [])
+          if (replicate) {
+            replicator.replicate(this.DELETE_SCRIPT, [id], [])
             .catch(err => this.LOG.error(`Error replicating "${id}" with ${this.MODEL_DESCRIPTION}: ${err.message}`))
+          }
           resolve()
         })
       } else {

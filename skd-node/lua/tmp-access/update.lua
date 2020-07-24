@@ -51,6 +51,8 @@ end
 if params.date ~= old[2] then
   redis.call('lrem', 'tmp_access_by_date:'..old[2], 1, uuid)
   redis.call('rpush', 'tmp_access_by_date:'..params.date, uuid)
+  redis.call('zrem', 'tmp_access_by_ts', uuid)
+  redis.call('zadd', 'tmp_access_by_ts', params.exp, uuid)
 end
 if params.date ~= old[2] and params.user_uuid ~= old[1] then
   redis.call('lrem', 'tmp_access_by_user_and_date:'..old[1]..':'..old[2], 1, uuid)

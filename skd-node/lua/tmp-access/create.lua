@@ -38,5 +38,6 @@ end
 redis.call('rpush', 'tmp_access_by_user:'..params.user_uuid, uuid)
 redis.call('rpush', 'tmp_access_by_date:'..params.date, uuid)
 redis.call('rpush', 'tmp_access_by_user_and_date:'..params.user_uuid..':'..params.date, uuid)
+redis.call('zadd', 'tmp_access_by_ts', params.exp, uuid)
 
 return 'ok'
