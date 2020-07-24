@@ -91,11 +91,11 @@ class BasicModelImpl {
  static get LOGGER_NAME() { return 'BASIC_MODEL_IMPL' }
 
  /**
- * Model name property
+ * Model audit name name property
  * @type {string}
  * @readonly
  */
- static get NAME_PROP() { return 'id' }
+ static get AUDIT_NAME_PROP() { return 'id' }
 
  /**
   * Get model properties that are number

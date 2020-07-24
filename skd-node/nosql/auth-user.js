@@ -115,7 +115,7 @@ class AuthUserModel extends BasicModelImpl {
   * @type {string}
   * @readonly
   */
-  static get NAME_PROP() { return 'login' }
+  static get AUDIT_NAME_PROP() { return 'login' }
 
   /**
    * Get model properties that are number

@@ -106,7 +106,7 @@ class TmpAccessModel extends BasicModelImpl {
  * @type {string}
  * @readonly
  */
- static get NAME_PROP() { return 'date' }
+ static get AUDIT_NAME_PROP() { return 'audit_name' }
 
  /**
   * Create new instance of TmpAccess from raw model data
@@ -116,6 +116,9 @@ class TmpAccessModel extends BasicModelImpl {
    super(data)
    this.data_.exp = this.data_.exp || DateTime.fromFormat(data.date, 'dd.MM.yyyy', { zone: 'UTC' }).endOf('day').toMillis()
  }
+
+ /** @type{string} */
+ get audit_name() { return 'Временный пропуск на ' + this.data_.date }
 
  update(data) {
    data.exp = DateTime.fromFormat(data.date, 'dd.MM.yyyy', { zone: 'UTC' }).endOf('day').toMillis()

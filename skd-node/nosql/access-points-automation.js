@@ -115,7 +115,7 @@ class AccessPointsAutomationModel extends BasicModelImpl {
   * @type {string}
   * @readonly
   */
-  static get NAME_PROP() { return 'name' }
+  static get AUDIT_NAME_PROP() { return 'audit_name' }
 
   /**
    * Get model properties that are number
@@ -155,6 +155,8 @@ class AccessPointsAutomationModel extends BasicModelImpl {
   get uuid() { return this.data_.uuid }
   /** @type {string} **/
   get name() { return this.data_.name || '' }
+  /** @type {string} **/
+  get audit_name() { return 'Автоматизация ' + (this.name || this.id) }
 
   onRead() {
     return this.readAccessPoints()

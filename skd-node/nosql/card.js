@@ -12,16 +12,10 @@ const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
+const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 
-const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('REST.MODEL.CARD')
-
-db.on('error', err => log.critical(`Redis error: ${err}`))
-
-// Sanely close redis connection
-process.on('SkdClose', () => {
-  db.quit()
-})
+const db = dbManager.createConnection(config.redis_main, log)
 
 /**
  * Class CardModel represents card in database
