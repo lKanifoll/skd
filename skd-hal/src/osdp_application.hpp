@@ -395,7 +395,7 @@ public:
     break;
     case RepType::ISTATR:
     {
-      if (Message(ml::info, "[%hhu] Input Status Report: ", packet.Header().ADDR))
+      if (Message(ml::error, "[%hhu] Input Status Report: ", packet.Header().ADDR))
         packet.print();
 
       auto SendInputEvent = [&](const std::string& subdev, bool state, const std::string& error = "") {
