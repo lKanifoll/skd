@@ -31,7 +31,7 @@ const testEmployee = {
   second_name: 'Семенович',
   surname: 'Сидоров',
   position: 'Инженер',
-  access_profile: 'mocha_test_access_profile',
+  access_profile: uuid(),
   access_point: '',
   cards: ['111111', '222222', '333333'],
   image_hash: ''
@@ -43,7 +43,7 @@ const testEmployee2 = {
   second_name: 'Семенович',
   surname: 'Сидоров',
   position: 'Бухгалтер',
-  access_profile: 'mocha_test_access_profile',
+  access_profile: uuid(),
   access_point: '',
   cards: [],
   image_hash: '',
@@ -55,8 +55,8 @@ const modifiedEmployee = {
   second_name: 'Семенович_modified',
   surname: 'Сидоров_modified',
   position: 'Инженер',
-  access_profile: 'mocha_test_access_profile_modified',
-  access_point: 'mocha_test_access_point_modified',
+  access_profile: testEmployee.access_profile,
+  access_point: testEmployee.access_point,
   cards: ['111111', '999999'],
   image_hash: ''
 }
