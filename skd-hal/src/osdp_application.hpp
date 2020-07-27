@@ -443,7 +443,9 @@ public:
           SendInputEvent(subdev, false, "LINE BREAK");
         }
         else
+        {
           SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Unknown state"_locale);
+        }
       }
     }
     break;

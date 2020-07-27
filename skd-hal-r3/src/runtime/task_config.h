@@ -112,6 +112,7 @@ private:
     size_t MaxInitTimeMs = 5000;
 
     bool DefaultRwDelayTimeoutMs = true;
+    bool UnbufferedOut = false;
   } UserConfig;
 
   friend class EntryPoint<TaskConfig>;
