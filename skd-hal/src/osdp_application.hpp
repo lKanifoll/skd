@@ -418,8 +418,7 @@ public:
 
       for (size_t i = 0; i < packet.SizeofDATA(); i++)
       {
-        if ((!EventsFiler.CheckEventChange(packet.Header().ADDR, i, DATA[i], EventsFiler.ISTATRDataCache)) &&
-            (Osdp::InternalProxyAddress != packet.Header().ADDR))
+        if (!EventsFiler.CheckEventChange(packet.Header().ADDR, i, DATA[i], EventsFiler.ISTATRDataCache))
           continue;
 
         const std::string subdev = "/input/" + std::to_string(i);
