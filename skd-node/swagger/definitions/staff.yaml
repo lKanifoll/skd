@@ -1,17 +1,21 @@
 staff:
   type: object
   required:
+    - uuid
     - surname
     - name
     - second_name
     - department
     - city
     - position
-    - uuid
     - access_point
     - access_profile
     - cards
   properties:
+    uuid:
+      type: string
+      required: true
+      pattern: '[0-9a-fA-F]{8}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{12}'
     surname:
       type: string
       display_name: Фамилия
@@ -71,17 +75,14 @@ staff:
       required: false
       value_directory: what is that?
       display_name: test
-    uuid:
-      type: string
-      required: true
-      minLength: 36
-      maxLength: 36
     access_point:
       type: string
       required: true
+      pattern: '(^$|[0-9a-fA-F]{8}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{12})'
     access_profile:
       type: string
       required: true
+      pattern: '(^$|[0-9a-fA-F]{8}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{12})'
     cards:
       type: array
       items:
