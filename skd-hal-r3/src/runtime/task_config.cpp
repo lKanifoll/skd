@@ -79,6 +79,7 @@ const char* TaskConfig::Usage() const
           HELP_STR("-n, --num-files NUM           set maximum number of open files") 
           HELP_STR("    --verbose LVL             set verbosity level [def: 0]") 
           HELP_STR("    --change-verbosity        increment verbosity level for the running process") 
+          HELP_STR("-u                            unbuffered out") 
           HELP_STR("-h, --help                    print this help") 
           HELP_STR("-i, --info                    about the program") 
           HELP_STR("-v                            print version")
@@ -282,6 +283,10 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
       printf("%s\n", this->SoftwareInfo());
       exit(0);
     }
+    else if ("-u" == argvs[i])
+    {
+      this->UserConfig.UnbufferedOut = true;
+    }
     else if ("-h" == argvs[i] || "--help" == argvs[i])
     {
       printf("\nUsage: %s %s\n", argvs[0].c_str(), this->Usage());
@@ -402,6 +407,10 @@ int TaskConfig::ApplyInputArgs()
   if (this->NumberOfFilesLimit)
   {
     SetNumberOfFilesLimit(this->NumberOfFilesLimit);
+  }
+  if (this->UserConfig.UnbufferedOut)
+  {
+    setbuf(stdout, NULL);
   }
 
   signal(SIGINT, TaskConfig::SignalHandler);  // Interrupt signal
