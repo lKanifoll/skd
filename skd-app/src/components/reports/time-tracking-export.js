@@ -105,7 +105,7 @@ export default class TtExport {
   createConfigCard(config) {
     const isNew = config.uuid === this.newConfig_.uuid
 
-    return m('form.card.shadow', { onsubmit: e => { e.preventDefault(); isNew ? this.onCreateNew() : this.onSave() } }, [
+    return m('form.card.shadow', { onsubmit: e => { e.preventDefault(); isNew ? this.onCreateNew() : this.onSave(config) } }, [
       m('.card-header.d-flex.align-items-center',[
         m('h4.flex-grow-1', config.name),
         isNew ? [
