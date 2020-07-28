@@ -1,0 +1,91 @@
+'use strict'
+import m from 'mithril'
+
+export default class ReportBuilder {
+  constructor(from, to, staff) {
+    this.from_ = from
+    this.to_ = to
+    this.staffArray_ = staff
+  }
+
+  build(start, end) {
+    const report = []
+
+    while (start < end) {
+      const ctx = this.staffArray_[start++]
+      report.push(m('.tt-report-table', [
+        m('.staff-col', ctx.employee.full_name),
+        m('.calendar-grid', this.createMonths(ctx.track))
+      ]))
+    }
+
+    return report
+  }
+
+  createWeek(dt, month, track) {
+    const days = []
+
+    for (let i = 0; i < 7; ++i) {
+      if (month === dt.month && this.from_ <= dt && dt <= this.to_) {
+        const data = track[dt.toFormat('dd.MM.yyyy')]
+        let duration = ['0', '00'], first, last
+        if (data) {
+          duration =  data.last.diff(data.first).toFormat('h:mm').split(':')
+          first = data.first.toFormat('HH:mm').split(':')
+          last = data.last.toFormat('HH:mm').split(':')
+        }
+
+        days.push(m('.day-info', { class: dt.weekday === 7 ? 'sunday' : '' }, [
+          m('.day-info-center', [
+            m('.span.day-num', { class: data && data.have_violations ? 'text-danger' : '' }, dt.toFormat('dd')),
+            m('.span.result-time', { class: data && data.length_violation ? 'text-danger' : '' }, m('span.hh', duration[0]), m('span.mm', duration[1]))
+          ]),
+          m('.day-info-bottom', [
+            first ?
+              [m('span', { class: data && data.start_violation ? 'text-danger' : '' }, m('sapn.hh', first[0]), m('span.mm', first[1])),
+              m('span', '-'),
+              m('span', { class: data && data.end_violation ? 'text-danger' : '' }, m('sapn.hh', last[0]), m('span.mm', last[1]))] :
+              [m('span', ''), m('span', m.trust('&nbsp;')), m('span', '')]
+          ])
+        ]))
+      } else {
+        days.push(m('.day-info.empty', { id: dt.toFormat('dd.MM.yyy'), class: dt.weekday === 7 ? 'sunday' : '' }))
+      }
+
+      dt = dt.plus({ days: 1 })
+    }
+
+    return m('.week-block', days)
+  }
+
+  createMonth(dt, track) {
+    const month = dt.month
+    const end = dt.endOf('month')
+    const weeks = []
+
+    dt = dt.startOf('week')
+    while(dt <= end && dt <= this.to_) {
+      weeks.push(this.createWeek(dt, month, track))
+      dt = dt.plus({ days: 7 })
+    }
+
+    return weeks
+  }
+
+  createMonths(track) {
+    let cursor = this.from_.startOf('month')
+    const end = this.to_.endOf('month')
+
+    const months = []
+
+    while (cursor <= end) {
+      months.push(m('.month', [
+        m('.month-grid', this.createMonth(cursor, track)),
+        m('.statistic-col', cursor.monthLong)
+      ]))
+      cursor = cursor.plus({ months: 1 })
+    }
+
+    return months
+  }
+}

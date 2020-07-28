@@ -10,12 +10,14 @@ import m from 'mithril'
 import SubdeviceModel from './subdevice'
 import Util from '../util'
 import AuthService from '../services/auth'
+import BasicModel from './basic-model'
 
 /**
  * @class DeviceModel represents device
+ * @extends BasicModel
  * @alias DeviceModel
  */
-class DeviceModel {
+class DeviceModel extends BasicModel {
   /**
    * @typedef DeviceModel.DeviceParameters
    * @type {object}
@@ -28,6 +30,13 @@ class DeviceModel {
    * @property {number} baudrate                                    - device baudrate
    * @property {SubdeviceModel.SubdeviceParameters[]} [subdevices]  - device subdevices array
    */
+
+  /**
+    * Model API base path
+    * @readonly
+    * @type {String}
+    */
+  static get API_PATH() { return '/api/v1/devices' }
 
   /**
    * Default devices loading page size
@@ -178,24 +187,6 @@ class DeviceModel {
   }
 
   /**
-   * Load device by UUID
-   * @param  {string} uuid - device UUID
-   * @return {Promise<DeviceModel>}      promise with specified device
-   */
-  static load(uuid) {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: `/api/v1/devices/${uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(data => resolve(new DeviceModel(data)))
-        .catch(err => reject(err))
-    })
-  }
-
-  /**
    * Find device on controller by address
    * @param  {string} controller - controller serial
    * @param  {string} address    - device address
@@ -220,6 +211,7 @@ class DeviceModel {
    * @param {DeviceModel.DeviceParameters} data - device parameters
    */
   constructor(data) {
+    super(data)
     this.data_ = data
     this.subdevices_ = []
     this.body_opened_ = false
@@ -294,44 +286,17 @@ class DeviceModel {
    * Save device from device search results in system
    * @return {Promise} empty promise
    */
-  save() {
+  async save() {
     this.data_.subdevices = this.subdevices_.map(subdev => subdev.data)
 
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'PUT',
-        url: `/api/v1/devices/${this.uuid}`,
-        data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(() => {
-          delete this.data_.subdevices
-          this.modifyed_ = false
-          resolve()
-        })
-        .catch(err => {
-          delete this.data_.subdevices
-          reject(err)
-        })
-    })
-  }
-
-  /**
-   * Remove device from system
-   * @return {Promise} empty promise
-   */
-  delete() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'DELETE',
-        url: `/api/v1/devices/${this.uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(() => resolve())
-        .catch(err => reject(err))
-    })
+    try {
+      await super.save()
+      this.modifyed_ = false
+      delete this.data_.subdevices
+    } catch(err) {
+      delete this.data_.subdevices
+      throw err
+    }
   }
 
   /**

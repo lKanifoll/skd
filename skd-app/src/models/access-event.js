@@ -42,6 +42,12 @@ class AccessEventModel extends EventModel {
       default: this.rowClass_ = ''
     }
 
+    // User data from server if loaded
+    if (this.constructor.type_list.length) {
+      this.setupHumanType()
+      return
+    }
+
     switch (this.data_.reason) {
       case 'ACCESS REQUEST': this.humanType_ = 'запрос доступа'; break
 
@@ -78,6 +84,17 @@ class AccessEventModel extends EventModel {
 
     if (this.data_.type === 'EXECUTED') { this.humanType_ = this.humanType_.replace('разрешён', 'совершён').replace('доступ', 'проход') }
     if (this.data_.type === 'UNEXECUTED') { this.humanType_ = this.humanType_.replace('разрешён', 'не совершён').replace('доступ', 'проход') }
+  }
+
+  setupHumanType() {
+    const type = this.constructor.type_list.find(item => item.reason === `${this.data_.type}:${this.data_.reason}`)
+    if (type) { this.humanType_ = type.description }
+    else { this.humanType_ = this.data_.reason }
+
+    if (this.data_.reason === 'DURESS PIN CODE') {
+      this.rowClass_ = 'table-danger'
+      this.textClass_ = 'text-danger'
+    }
   }
 
   createMoveDirection() {
@@ -162,6 +179,10 @@ class AccessEventModel extends EventModel {
   get pin_action() { return this.data_.pin }
   /** @type {number} */
   get card_code() { return this.data_.card_code }
+  /** @type {string} */
+  get to() { return this.data_.to }
+  /** @type {string} */
+  get from() { return this.data_.from }
 }
 
 export default AccessEventModel

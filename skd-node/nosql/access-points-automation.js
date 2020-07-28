@@ -5,31 +5,27 @@
  * @see AccessPointsAutomationModel
  * @see AccessPointModel
  * @see DeviceModel
+ * @see BasicModelImpl
  */
 
 const intel = require('intel')
-const redis = require('redis')
 const config = require('config')
 const path = require('path')
-const Util = require(path.join(__dirname, './util'))
-const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
-const RequestError = require(path.join(__dirname, '../util/request-error'))
-const replicator = require(path.join(__dirname, '../util/replicator'))
+const dbManager = require(path.join(__dirname, '../util/redis-manager'))
+const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_POINTS_AUTOMATION')
-const db = redis.createClient(config.redis_main)
-
-db.on('error', err => log.critical(`Redis error: ${err}`))
-
-process.on('SkdClose', () => {
-  db.quit()
-})
+const db = dbManager.createConnection(config.redis_main, log)
 
 /**
  * @class AccessPointsAutomationModel implements access points automation
+ * @extends BasicModelImpl
  * @alias AccessPointsAutomationModel
+ * @see AccessPointModel
+ * @see DeviceModel
+ * @see BasicModelImpl
  */
-class AccessPointsAutomationModel {
+class AccessPointsAutomationModel extends BasicModelImpl {
 
   /**
    * @typedef AccessPointsAutomationParameters
@@ -44,85 +40,96 @@ class AccessPointsAutomationModel {
    * @property {string} [state_return_timout_sec] - timeout to return access points to initial state
    */
 
-  /**
-   * Access point automation object type
-   * @type {string}
-   * @readonly
-   */
+   /**
+    * Db connection
+    * @type {object}
+    * @readonly
+    */
+   static get DB() { return db }
+
+   /**
+    * Model type
+    * @type {String}
+    * @readonly
+    */
   static get TYPE() { return 'access_points_automations' }
 
   /**
-   * Model list key in db
+   * Models list key in db
    * @type {string}
+   * @readonly
    */
   static get LIST_KEY() { return 'access_points_automations_all' }
 
   /**
-   * Get all access points automations UUIDs
-   * @return {Promise<string[]>} - access points UUIDs list
-   */
-  static async readAllIds() {
-    return Util.readModelList(db, 'access_points_automations_all')
-  }
+  * Models keys namespace in db
+  * @type {string}
+  * @readonly
+  */
+  static get DB_NAMESPACE() { return 'access_points_automation:' }
 
   /**
-   * Read all access points automations from database
-   * @return {Promise<AccessPointsAutomationModel[]>} - promise with array of access points or error
-   */
-  static async readAll() {
-    const models = await Util.listModels(db, AccessPointsAutomationModel.LIST_KEY, `access_points_automation:`, AccessPointsAutomationModel, 'access points automation')
-    await Promise.all(models.map(model => model.readAccessPoints()))
-    return models
-  }
+  * Model description
+  * @type {string}
+  * @readonly
+  */
+  static get MODEL_DESCRIPTION() { return 'access points automation' }
 
   /**
-   * Read list of access points automations
-   * @param  {string[]} automations - automatisation UUIDs list
-   * @return {Promise<AccessPointsAutomationModel[]>}       promise with read models array
+   * Model logger
+   * @type {object}
+   * @readonly
    */
-  static async readList(autos) {
-    const models = await Util.readModels(db, autos.map(uuid => `access_points_automation:${uuid}`), AccessPointsAutomationModel, 'access points automation')
-    await Promise.all(models.map(model => model.readAccessPoints()))
-    return models
-  }
+  static get LOG() { return log }
 
   /**
-   * Delete access points automation UUIDS
-   * @param  {string} uuid - UUID
-   * @return {Promise}      empty promise
+   * Model creation redis script
+   * @type {string}
+   * @readonly
    */
-  static deleteById(uuid) {
-    return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('access-points-automation/delete.lua')
-      if (!sha) { throw new Error(`'access-points-automation/delete.lua' sha was not found`) }
-
-      db.evalsha(sha, 1, uuid, (err, res) => {
-        if (err) { return reject(new Error(`Db error: ${err}`)) }
-        if (!res) { return reject(new RequestError(404, `Access points automation ${uuid} does not exists`)) }
-        replicator.replicate('access-points-automation/delete.lua', [this.uuid])
-          .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-points-automation/delete.lua': ${err.message}`))
-        resolve()
-      })
-    })
-  }
+  static get CREATE_SCRIPT() { return 'access-points-automation/create.lua' }
 
   /**
-   * Find access point by UUID
-   * @param  {string} uuid - UUID to search
-   * @return {Promise<AccessPointsAutomationModel>}      promise with found access point or null or error
+   * Model update redis script
+   * @type {string}
+   * @readonly
    */
-  static async findById(uuid) {
-    const model = await Util.readModel(db, `access_points_automation:${uuid}`, AccessPointsAutomationModel, 'access points automation')
-    if (!model) { return null }
-    await model.readAccessPoints()
-    return model
-  }
+  static get UPDATE_SCRIPT() { return 'access-points-automation/update.lua' }
+
+  /**
+   * Model deletion redis script
+   * @type {string}
+   * @readonly
+   */
+  static get DELETE_SCRIPT() { return 'access-points-automation/delete.lua' }
+
+  /**
+  * Model logger name
+  * @type {string}
+  * @readonly
+  */
+  static get LOGGER_NAME() { return 'ACCESS_POINTS_AUTOMATION' }
+
+  /**
+  * Model name property
+  * @type {string}
+  * @readonly
+  */
+  static get AUDIT_NAME_PROP() { return 'audit_name' }
+
+  /**
+   * Get model properties that are number
+   * @type {string[]}
+   * @readonly
+   */
+  static get NUMBER_PROPS() { return [] }
 
   /**
    * Create new instance of AccessPointsAutomationModel
    * @param {AccessPointsAutomationModel.AccessPointsAutomationParameters} data - raw data
    */
   constructor(data) {
+    super(data)
     this.data_ = data
 
     this.data_.sensor_type = data.sensor_type || 'NC'
@@ -148,49 +155,11 @@ class AccessPointsAutomationModel {
   get uuid() { return this.data_.uuid }
   /** @type {string} **/
   get name() { return this.data_.name || '' }
+  /** @type {string} **/
+  get audit_name() { return 'Автоматизация ' + (this.name || this.id) }
 
-  /**
-   * Create new access points automation in db
-   * @return {Pomise} empty promise
-   */
-  create() {
-    return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('access-points-automation/create.lua')
-      if (!sha) { throw new Error(`'access-points-automation/create.lua' sha was not found`) }
-
-      const dataStr = JSON.stringify(this.data_)
-      db.evalsha(sha, 1, this.uuid, dataStr, (err, res) => {
-        if (err) { return reject(new Error(`Db error: ${err}`)) }
-        if (!res) { return reject(new RequestError(409, `Access points automation ${this.uuid} already exists`)) }
-        if (res !== 'ok') { return reject(new RequestError(400, res[1])) }
-        replicator.replicate('access-points-automation/create.lua', [this.uuid], [dataStr])
-          .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-points-automation/create.lua': ${err.message}`))
-        resolve()
-      })
-    })
-  }
-
-  /**
-   * Update access point automation data by UUID
-   * @param  {AccessPointsAutomationModel.AccessPointsAutomationParameters} data - raw data
-   * @return {Promise}      empty promise
-   */
-  update(data) {
-    return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('access-points-automation/update.lua')
-      if (!sha) { throw new Error(`'access-points-automation/update.lua' sha was not found`) }
-
-      data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
-      const dataStr = JSON.stringify(data)
-      db.evalsha(sha, 1, this.uuid, dataStr, (err, res) => {
-        if (err) { return reject(new Error(`Db error: ${err}`)) }
-        if (!res) { return reject(new RequestError(404, `Access points automation ${this.uuid} does not exists`)) }
-        if (res !== 'ok') { return reject(new RequestError(400, res[1])) }
-        replicator.replicate('access-points-automation/update.lua', [this.uuid], [dataStr])
-          .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-points-automation/update.lua': ${err.message}`))
-        resolve()
-      })
-    })
+  onRead() {
+    return this.readAccessPoints()
   }
 
   /**
@@ -202,20 +171,6 @@ class AccessPointsAutomationModel {
       db.lrange('access_points_automation_points:' + this.uuid, 0, -1, (err, res) => {
         if (err) { return reject(new Error(`Error reading access points list from db: ${err}`)) }
         this.data_.access_points = res
-        resolve()
-      })
-    })
-  }
-
-  /**
-   * Set data replication revision
-   * @param {number|string} revision - access profile revision
-   * @returns {Promise} empty promise on success
-   */
-  setRevision(revision) {
-    return new Promise((resolve, reject) => {
-      db.hset('access_points_automation:' + this.uuid, 'rev_id', revision, err => {
-        if (err) { return reject(new Error(`Error setting revision to access points automation ${this.uuid}: ${err.message}`)) }
         resolve()
       })
     })

@@ -1,0 +1,15 @@
+get:
+  tags:
+    - devices
+  description: Returns existing devices controllers list
+  responses:
+    200:
+      description: Successfully received devices controllers list
+      schema:
+        type: array
+        items:
+          type: string
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'

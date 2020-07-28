@@ -250,7 +250,7 @@ private:
     SendCommand(packet);
     packet = ReceiveAnswer(5000);
 
-    if (!IsValidAnswer(packet) || static_cast<unsigned char>(Osdp::RepType::KIRILLOV_BOOT_VER) != packet.REPLY())
+    if (!IsValidReply(packet) || static_cast<unsigned char>(Osdp::RepType::KIRILLOV_BOOT_VER) != packet.REPLY())
       return false;
 
     auto data = packet.DATA();
@@ -274,7 +274,7 @@ private:
       SendCommand(packet);
       packet = ReceiveAnswer(5000);
 
-      if (!IsValidAnswer(packet) || static_cast<unsigned char>(Osdp::RepType::PDID) != packet.REPLY())
+      if (!IsValidReply(packet) || static_cast<unsigned char>(Osdp::RepType::PDID) != packet.REPLY())
         return false;
 
       auto data = packet.DATA();
@@ -458,7 +458,7 @@ private:
 
   bool CheckAck(const Packet& packet)
   {
-    return IsValidAnswer(packet) ? RepType::ACK == static_cast<RepType>(packet.REPLY()) : false;
+    return IsValidReply(packet) ? RepType::ACK == static_cast<RepType>(packet.REPLY()) : false;
   }
 
   bool CheckUpdateFile(const std::string& filename)

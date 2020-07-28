@@ -37,10 +37,13 @@ export default class TtExport {
         points.forEach(point => point.tags.forEach(tag => {
           if (!this.terras_.find(terra => terra === tag)) { this.terras_.push(tag) }
         }))
-        this.outerTerra_ = this.terras_.length ? this.terras_[0] : ''
         return TtExportConfigModel.loadAll()
       })
-      .then(configs => this.configs_ = configs)
+      .then(configs => {
+        this.configs_ = configs
+        this.configs_.forEach(config => this.updateUnusedTerras(config))
+        this.newConfig_.unused_terras = this.terras_.splice(0)
+      })
       .catch(this.onError.bind(this))
   }
 
@@ -58,11 +61,16 @@ export default class TtExport {
     m.mount(document.getElementById('time_tracking_export_status'), null)
   }
 
+  updateUnusedTerras(config) {
+    config.unused_terras = this.terras_.filter(terra => !config.inner_zones.some(item => item === terra) && !config.outer_zones.some(item => item === terra))
+  }
+
   onCreateNew() {
     this.newConfig_.create()
       .then(() => {
         this.configs_.push(this.newConfig_)
         this.newConfig_ = new TtExportConfigModel()
+        this.newConfig_.unused_terras = this.terras_.splice(0)
       })
       .catch(this.onError.bind(this))
   }
@@ -95,16 +103,15 @@ export default class TtExport {
   }
 
   createConfigCard(config) {
-    const terras = this.terras_.filter(terra => !config.inner_zones.find(item => item === terra) && !config.outer_zones.find(item => item === terra))
     const isNew = config.uuid === this.newConfig_.uuid
 
-    return m('form.card.shadow', [
+    return m('form.card.shadow', { onsubmit: e => { e.preventDefault(); isNew ? this.onCreateNew() : this.onSave() } }, [
       m('.card-header.d-flex.align-items-center',[
         m('h4.flex-grow-1', config.name),
         isNew ? [
-          m('button.btn.btn-outline-success', { id: config.uuid + '_create_btn', type: 'submit', onclick: this.onCreateNew.bind(this) }, m('i.fas.fa-plus'))
+          m('button.btn.btn-outline-success', { id: config.uuid + '_create_btn', type: 'submit' }, m('i.fas.fa-plus'))
         ] : [
-          m('button.btn.btn-outline-dark.mr-1', { id: config.uuid + '_save_btn', type: 'submit', onclick: this.onSave.bind(this, config) }, m('i.far.fa-save')),
+          m('button.btn.btn-outline-dark.mr-1', { id: config.uuid + '_save_btn', type: 'submit' }, m('i.far.fa-save')),
           m('button.btn.btn-outline-danger', { id: config.uuid + '_delete_btn', type: 'button', onclick: this.onDelete.bind(this, config) }, m('i.fas.fa-trash-alt'))
         ]
       ]),
@@ -124,7 +131,7 @@ export default class TtExport {
             oninput: m.withAttr('value', value => config.name = value)
           }, '')
         ]),
-        
+
         // Export config
         m('.form-inline.mb-2', [
           m('select.custom-select.mr-2.mb-1', {
@@ -155,19 +162,19 @@ export default class TtExport {
         m('h5.card-title', 'Определение входа/выхода'),
 
         // Select outer zones
-        m('.mb-2', m(ZonesSelect, { items: terras, selected_items: config.outer_zones, label: 'Внешние зоны' })),
+        m('.mb-2', m(ZonesSelect, { items: config.unused_terras, selected_items: config.outer_zones, label: 'Внешние зоны' })),
         // Select inner zones
-        m('.mb-4', m(ZonesSelect, { items: terras, selected_items: config.inner_zones, label: 'Внутренние зоны' })),
+        m('.mb-4', m(ZonesSelect, { items: config.unused_terras, selected_items: config.inner_zones, label: 'Внутренние зоны' })),
 
         // Staff filter
         m('h5.card-title', 'Фильтровать по персоналу'),
-        m('.mb-4', m(StaffFilter, {
-          props: this.props_.map(prop => prop.clone()),
+        m(StaffFilter, {
+          props: this.props_,
           dirs: this.dirs_,
           filter: config.staff_filter,
           on_error: this.onError.bind(this),
           on_change: filter => config.staff_filter = filter
-        }))
+        })
       ]) // card-body
     ]) // form
   }

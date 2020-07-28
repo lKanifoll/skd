@@ -128,7 +128,9 @@ export default class Journal {
           return VpnMember.loadAll()
       }).then(members_list => {
         this.controllersList_ = members_list.members
-      }).catch(err => {
+        return AccessEventModel.loadTypeList()
+      })
+      .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
         this.status_.error = `Ошибка во время загрузки точек доступа: ${err.message}`
       })

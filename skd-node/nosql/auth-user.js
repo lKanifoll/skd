@@ -5,7 +5,6 @@
  * @see StaffModel
  */
 
-const redis = require('redis')
 const intel = require('intel')
 const config = require('config')
 const path = require('path')
@@ -14,15 +13,11 @@ const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
+const dbManager = require(path.join(__dirname, '../util/redis-manager'))
+const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
 
 const log = intel.getLogger('REST.MODEL.AUTH')
-const db = redis.createClient(config.redis_main)
-db.on('error', err => log.critical(`Redis main db error: ${err}`))
-
-// Sanely close redis connection
-process.on('SkdClose', () => {
-  db.quit()
-})
+const db = dbManager.createConnection(config.redis_main, log)
 
 function makeHash(password, salt) {
   const hash = crypto.createHmac('sha512', salt)
@@ -34,7 +29,7 @@ function makeHash(password, salt) {
  * @class AuthUser represents authorization user
  * @alias AuthUser
  */
-class AuthUserModel {
+class AuthUserModel extends BasicModelImpl {
 
   /**
    * @typedef AuthModel.AuthParameters
@@ -46,7 +41,14 @@ class AuthUserModel {
    */
 
    /**
-    * Audit events object type
+    * Db connection
+    * @type {object}
+    * @readonly
+    */
+   static get DB() { return db }
+
+   /**
+    * Model type
     * @type {String}
     * @readonly
     */
@@ -55,8 +57,72 @@ class AuthUserModel {
   /**
    * Models list key in db
    * @type {string}
+   * @readonly
    */
   static get LIST_KEY() { return 'auth_users_all' }
+
+  /**
+  * Models keys namespace in db
+  * @type {string}
+  * @readonly
+  */
+  static get DB_NAMESPACE() { return 'auth_user:' }
+
+  /**
+  * Model description
+  * @type {string}
+  * @readonly
+  */
+  static get MODEL_DESCRIPTION() { return 'authentication user' }
+
+  /**
+   * Model logger
+   * @type {object}
+   * @readonly
+   */
+  static get LOG() { return log }
+
+  /**
+   * Model creation redis script
+   * @type {string}
+   * @readonly
+   */
+  static get CREATE_SCRIPT() { return 'auth-user/create.lua' }
+
+  /**
+   * Model update redis script
+   * @type {string}
+   * @readonly
+   */
+  static get UPDATE_SCRIPT() { return 'auth-user/update.lua' }
+
+  /**
+   * Model deletion redis script
+   * @type {string}
+   * @readonly
+   */
+  static get DELETE_SCRIPT() { return 'auth-user/delete.lua' }
+
+  /**
+  * Model logger name
+  * @type {string}
+  * @readonly
+  */
+  static get LOGGER_NAME() { return 'AUTH_USER' }
+
+  /**
+  * Model name property
+  * @type {string}
+  * @readonly
+  */
+  static get AUDIT_NAME_PROP() { return 'login' }
+
+  /**
+   * Get model properties that are number
+   * @type {string[]}
+   * @readonly
+   */
+  static get NUMBER_PROPS() { return [] }
 
   /**
    * Creates default authorization user, if there are no users in db
@@ -80,49 +146,6 @@ class AuthUserModel {
   }
 
   /**
-   * Get all authentication users
-   * @return {Promise<string[]>} - users logins list
-   */
-  static readAllIds() {
-    return Util.readModelList(db, 'auth_users_all')
-  }
-
-  /**
-   * Read all authorization user
-   * @return {Promise<AuthUserModel[]>} - array of authorization users models instances
-   */
-  static async readAll() {
-    const models = await Util.listModels(db, 'auth_users_all', 'auth_user:', AuthUserModel, 'authorization user')
-    models.forEach(model => { delete model.data_.salt; delete model.data_.password })
-    return models
-  }
-
-  /**
-   * Read list of authentication users
-   * @param  {number[]} logins - users logins list
-   * @return {Promise<AuthUserModel[]>}       promise with read models array
-   */
-  static readList(logins) {
-    return Util.readModels(db, logins.map(login => `auth_user:${login}`), AuthUserModel, 'device')
-  }
-
-  /**
-   * Find authorization user by login
-   * @param  {string}  login - user login
-   * @return {Promise<AuthModel|null>}       promis with found auth user model instance or null
-   */
-  static async findById(login) {
-    const model = await Util.readModel(db, `auth_user:${login}`, AuthUserModel, 'authorization user')
-
-    if (!model) { return null }
-
-    delete model.data_.salt
-    delete model.data_.password
-
-    return model
-  }
-
-  /**
    * Find user and authorize it if found
    * @param  {string}  login    - user login
    * @param  {string}  password - password
@@ -139,23 +162,6 @@ class AuthUserModel {
     delete user.data_.salt
     delete user.data_.password
     return user
-  }
-
-  /**
-   * Read image revision id from db
-   * @param  {string} login - auth user login
-   * @return {Promise<number>}      promise with revision id
-   */
-  static readRevision(login) {
-    return new Promise((resolve, reject) => {
-      db.hget('auth_user:' + login, 'rev_id', (err, res) => {
-        if (err) { return reject(new Error(`Error getting revison id: ${err}`)) }
-        if (res === null) { return resolve(0) }
-        let revision = parseInt(res, 0)
-        if (isNaN(revision)) { revision = 0 }
-        resolve(revision)
-      })
-    })
   }
 
   /**
@@ -204,38 +210,16 @@ class AuthUserModel {
   }
 
   /**
-   * Delete authorization user
-   * @param  {string} login - user login
-   * @return {Promise}       empty promise
-   */
-  static deleteById(login) {
-    return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('auth-user/delete.lua')
-      if (sha) {
-        db.evalsha(sha, 1, login, (err, res) => {
-          if (err) { reject(new Error(`Error deleting authorization user ${login}: ${err}`)); return }
-          if (!res) { reject(new RequestError(404, `User ${login} does not exist`)) }
-
-          replicator.replicate('auth-user/delete.lua', [login], [])
-            .catch(err => log.error(`Error replicating "${login}" with 'auth-user/delete.lua': ${err.message}`))
-          resolve()
-
-          AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
-        })
-      } else {
-        reject(new Error(`'auth-user/delete.lua' sha1 was not found`))
-      }
-    })
-  }
-
-  /**
    * Create new authorization user model instance
    * @param {AuthUser.AuthParameters} params - auth user params
    */
   constructor(params) {
+    super(params)
     this.data_ = params
   }
 
+  /** @type {string} */
+  get id() { return this.data_.login }
   /** @type {string} */
   get login() { return this.data_.login }
   /** @type {string} */
@@ -249,10 +233,17 @@ class AuthUserModel {
   /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
 
+  set id(value) { this.data_.login = value }
   /** @type {string} */
   set password(value) { this.data_.password = value }
   /** @type {string} */
   set salt(value) { this.data_.salt = value }
+
+  onRead() {
+    delete this.data_.salt
+    delete this.data_.password
+    return Promise.resolve()
+  }
 
   /**
    * Generate salt and password salted hash
@@ -268,51 +259,6 @@ class AuthUserModel {
 
         resolve()
       })
-    })
-  }
-
-  /**
-   * Set authentication user data replication revision
-   * @param {number|string} revision - authentication user revision
-   * @returns {Promise} empty promise on success
-   */
-  setRevision(revision) {
-    return new Promise((resolve, reject) => {
-      db.hset('auth_user:' + this.login, 'rev_id', revision, err => {
-        if (err) { return reject(new Error(`Error setting revision to auth user ${this.login}: ${err.message}`)) }
-        resolve()
-      })
-    })
-  }
-
-  /**
-   * Create new auth user record in db.
-   * Rejects if user with same login already exists
-   * @return {Promise} empty promise
-   */
-  async create(skipCreds = false) {
-    if (!skipCreds) { await this.makeCredentials() }
-
-    return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('auth-user/create.lua')
-      if (sha) {
-        const dataStr = JSON.stringify(this.data_)
-        db.evalsha(sha, 1, this.login, dataStr, (err, res) => {
-          if (err) { reject(new Error(`Error creating authorization user ${this.login}: ${err}`)); return }
-          if (!res) { reject(new RequestError(409, `User ${this.login} already exists`)) }
-
-          if (res !== 'ok') {
-            return reject(new RequestError(400, res))
-          }
-
-          replicator.replicate('auth-user/create.lua', [this.login], [dataStr])
-            .catch(err => log.error(`Error replicating ${this.login} with 'auth-user/create.lua': ${err.message}`))
-
-          resolve()
-        })
-      } else {
-        reject(new Error(`'auth-user/create.lua' sha1 was not found`))
-      }
     })
   }
 

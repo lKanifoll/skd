@@ -18,6 +18,7 @@
 #include "runtime/task_config.h"
 #include "tasks/mkd_firmware_upgrade.hpp"
 #include "tasks/mkd_offline_mode_ctrl.hpp"
+#include "tasks/osdp_link_up_reconf.hpp"
 #include "vendors.h"
 #include "wiegand.h"
 
@@ -344,6 +345,9 @@ protected:
    */
   void CheckLinkStatus(const Packet& packet)
   {
+    if (CmdType::POLL != static_cast<CmdType>(packet.CtrlPrms().In.RequestCode))
+      return; // Check only POLL packets replies
+
     auto IsLinkOk = [&](int addr) { return LinkStatus.ErrCnt[addr] < LinkStatus.MaxErr; };
 
     int addr = packet.Header().ADDR;
@@ -351,7 +355,7 @@ protected:
     if (0 > addr || addr >= OsdpDeviceStatus.MaxAddr)
       return;
 
-    if (!packet && IsLinkOk(addr))
+    if (!IsValidReply(packet) && IsLinkOk(addr))
     {
       LinkStatus.ErrCnt[addr]++;
       if (!IsLinkOk(addr))
@@ -370,7 +374,7 @@ protected:
 
     bool lastFailState = !IsLinkOk(addr);
 
-    if (packet)
+    if (IsValidReply(packet))
     {
       LinkStatus.ErrCnt[addr] = 0;
       if (lastFailState || !LinkStatus.Initialized[addr])
@@ -382,6 +386,7 @@ protected:
       if (!OsdpDeviceStatus.GoodIncomingPacket[addr])
       {
         OsdpDeviceStatus.GoodIncomingPacket[addr] = true;
+        LinkUpReconfigurator->Run(addr);
       }
     }
 
@@ -604,7 +609,7 @@ protected:
             if (parameters.end() != parameters.find(it.key().asString()))
             {
               rcli.HSET("osdp-config", it.key().asString(), std::to_string(it->asInt()));
-              Message(ml::warning, "Set OSDP config: %s = %d\n", it.key().asString().c_str(), it->asInt());
+              Message(ml::info, "Set OSDP config: %s = %d\n", it.key().asString().c_str(), it->asInt());
             }
           }
 
@@ -687,6 +692,9 @@ private:
 
   std::shared_ptr<Task::MkdOfflineModeCtrl::Manager> MkdOfflineModeManager =
       std::make_shared<Task::MkdOfflineModeCtrl::Manager>();
+
+  std::shared_ptr<Task::LinkUpReconfiguration::Manager> LinkUpReconfigurator =
+      std::make_shared<Task::LinkUpReconfiguration::Manager>();
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -709,7 +717,7 @@ public:
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       if (!Actions.Paused && Actions.IncompleteCounter)
       {
-        if (!IsValidAnswer(packet))
+        if (!IsValidReply(packet))
         {
           Message(ml::debug, "Last command execution failed\n");
           const Packet& LastSendPacket = Actions.List.front().packet;
@@ -858,7 +866,7 @@ public:
 
           if (baudrrate && (baudrrate != RootEntry::Instance()->UserData.CurrOsdpBusBaudrate))
           {
-            Message(ml::warning, "Change Baudrate\n");
+            Message(ml::info, "Change Baudrate\n");
             DeviceSearch.FixBaudrate = true;
             SetOsdpBusBaudrate(baudrrate);
           }
@@ -879,7 +887,7 @@ public:
     {
       if (DeviceSearch.FixBaudrate)
       {
-        Message(ml::warning, "Restore Baudrate\n");
+        Message(ml::info, "Restore Baudrate\n");
         DeviceSearch.FixBaudrate = false;
         SetOsdpBusBaudrate();
       }

@@ -126,6 +126,7 @@ private:
     bool DefaultOsdpBusTimeoutMs = true;
     bool DefaultOsdpBusBaudrate = true;
     bool DefaultOsdpRwDelayTimeoutMs = true;
+    bool UnbufferedOut = false;
   } UserConfig;
 
   friend class EntryPoint<TaskConfig>;

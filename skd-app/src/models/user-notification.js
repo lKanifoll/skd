@@ -4,21 +4,20 @@
  * @see UserNotificationModel
  * @see DeviceModel
  * @see SubdeviceModel
+ * @see BasicModel
  */
 
 'use strict'
-import m from 'mithril'
-import AuthService from '../services/auth'
-import Util from '../util'
-import genUuid from 'uuid/v1'
+import BasicModel from './basic-model'
 
 /**
  * @class UserNotificatoinModel implements user defined notification
  * @alias UserNotificationModel
  * @see DeviceModel
  * @see SubdeviceModel
+ * @see BasicModel
  */
-class UserNotificationModel {
+class UserNotificationModel extends BasicModel {
 
   /**
    * One of INFO, WARN, ALERT
@@ -47,54 +46,27 @@ class UserNotificationModel {
    */
 
   /**
-   * Load all user notifications from server
-   * @return {Promise<UserNotificationModel[]>} promise with loaded models instances
+   * Model API base path
+   * @readonly
+   * @type {String}
    */
-  static loadAll() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: '/api/v1/notification_events/user_defined_notifications',
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(notifications => {
-          resolve(notifications.map(notification => new UserNotificationModel(notification)))
-        })
-        .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Load user defined notification from server by UUID and add it to loaded list
-   * @param  {string} uuid - user defined notification UUID
-   * @return {Promise<UserNotificationModel>}      Promise with loaded user defined notification or error
-   */
-  static load(uuid) {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: `/api/v1/notification_events/user_defined_notifications/${uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(data => resolve(new UserNotificationModel(data)))
-        .catch(err => reject(err))
-    })
-  }
+  static get API_PATH() { return '/api/v1/notification_events/user_defined_notifications' }
 
   /**
    * Create new user defined notification instance
    * @param {UserNotificationModel.UserNotificationParams} data - raw json data
    */
   constructor(data) {
-    this.data_ = data || {
-      uuid: genUuid(),
-      sensor_type: 'NC',
-      notification_type: 'ALERT',
-      error_code: 4001,
-      state_description: '',
-      signal_input_devices: []
+    super(data)
+    if (!data) {
+      this.data_ = {
+        ...this.data_,
+        sensor_type: 'NC',
+        notification_type: 'ALERT',
+        error_code: 4001,
+        state_description: '',
+        signal_input_devices: []
+      }
     }
 
     this.subdevices_ = []
@@ -220,54 +192,6 @@ class UserNotificationModel {
       case 'WARN': this.textClass_ = 'text-warning'; break
       case 'ALERT': this.textClass_ = 'text-danger'; break
     }
-  }
-
-  /**
-   * Create new user notification on server
-   * @return {Promise} Empty promise or error
-   */
-  create() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'POST',
-        url: '/api/v1/notification_events/user_defined_notifications',
-        useBody: true,
-        data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      }).then(() => resolve()).catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Save user notification data to server
-   * @return {Promise} Empty promise or error
-   */
-  save() {
-    return new Promise((resolve, reject) => {
-      return m.request({
-        method: 'PUT',
-        url: `/api/v1/notification_events/user_defined_notifications/${this.uuid}`,
-        data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      }).then(() => resolve()).catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Delete user defined notification from server
-   * @return {Promise} empty promise or error
-   */
-  delete() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'DELETE',
-        url: `/api/v1/notification_events/user_defined_notifications/${this.uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      }).then(() => resolve()).catch(err => reject(err))
-    })
   }
 }
 

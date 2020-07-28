@@ -32,6 +32,7 @@ class CardList {
 
     this.allChecked_ = false
     this._tableProps_ = []
+    this.deleteDialog_ = null
   }
 
   oncreate() {
@@ -158,9 +159,6 @@ class CardList {
   }
 
   onDeleteSelected() {
-    const e = document.getElementById('card_list_confirm_dialog')
-    if (!e) { return }
-
     let count = 0
     if (this.allChecked_) { count = this.cardsCount_ }
     else {
@@ -171,14 +169,11 @@ class CardList {
     }
     if (!count) { return }
 
-    m.mount(e, {
-      view: () => {
-        return m(ConfirmDialog, {
-          id: 'del_staff_list',
-          question: `Вы действительно хотите удалить ${count} карт(ы)?`,
-          on_confirm_cb: () => this.deleteSelected()
-        })
-      }
+    this.deleteDialog_ = m(ConfirmDialog, {
+      id: 'del_staff_list',
+      question: `Вы действительно хотите удалить ${count} карт(ы)?`,
+      on_confirm_cb: () => { this.deleteSelected(); this.deleteDialog_ = null },
+      on_cancel_cb: () => this.deleteDialog_ = null
     })
   }
 
@@ -563,7 +558,7 @@ class CardList {
         })
       ]),
 
-      m('#card_list_confirm_dialog')
+      this.deleteDialog_
     ])
   }
 }

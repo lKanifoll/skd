@@ -5,6 +5,7 @@ import DirectoryModel from '../../models/directory'
 export default class StaffFilter {
   constructor() {
     this.props_ = []
+    this.inputProps_ = this.props_
     this.filterProps_ = []
     this.prop_ = null
     this.onError_ = () => {}
@@ -14,7 +15,8 @@ export default class StaffFilter {
 
   oninit(vnode) {
     this.filter_ = vnode.attrs.filter || []
-    this.props_ = vnode.attrs.props || []
+    this.inputProps_ = vnode.attrs.props || []
+    this.props_ = this.inputProps_.map(prop => prop.clone())
     this.dirs_ = vnode.attrs.dirs || []
     this.onError_ = vnode.attrs.on_error || (() => {})
     this.onChange_ = vnode.attrs.on_change || (() => {})
@@ -38,7 +40,7 @@ export default class StaffFilter {
     this.onError_ = vnode.attrs.on_error || (() => {})
     this.onChange_ = vnode.attrs.on_change || (() => {})
 
-    if (this.dirs_ !== vnode.attrs.dirs || (!this.props_.length && this.props_ !== vnode.attrs.props) ||
+    if (this.dirs_ !== vnode.attrs.dirs || this.inputProps_ !== vnode.attrs.props ||
         this.filter_ !== vnode.attrs.filter) {
       this.oninit(vnode)
       m.redraw()
@@ -82,7 +84,11 @@ export default class StaffFilter {
             m('.form-inline.flex-grow-1', [
               prop.dir_values.map((value, idx) => m('h5.mx-1.my-1', m('.badge.badge-primary.badge-pill.font-weight-normal.px-3', value, m('i.fas.fa-times.ml-2', { onclick: this.onRemoveFilterPropValue.bind(this, prop, idx) }))))
             ]),
-            m('button.btn.btn-sm.btn-outline-danger', { type: 'button', onclick: () => this.onRemoveProp(idx) }, m('i.far.fa-trash-alt'))
+            m('button.btn.btn-sm.btn-outline-danger', {
+              type: 'button',
+              title: 'Убрать',
+              onclick: () => this.onRemoveProp(idx)
+            }, m('i.far.fa-trash-alt'))
           ])) :
         m('li.list-group-item', 'Весь персонал')
       ]),
@@ -90,14 +96,13 @@ export default class StaffFilter {
       m('.input-group', { style: this.props_.length ? '' : 'display: none' }, [
         m('.input-group-prepend', m('button.btn.btn-outline-success', {
           type: 'button',
+          title: 'Добавить',
           onclick: this.onAddProp.bind(this)
         }, m('i.fas.fa-plus'))),
         m('select.custom-select', {
           value: this.prop_ ? this.props_.name : '',
           oninput: m.withAttr('value', value => this.prop_ = value ? this.props_.find(prop => prop.name === value) || null : null)
-        }, [
-          this.props_.map(prop => m('option', { key: prop.name, value: prop.name, selected: this.prop_ && this.prop_.name === prop.name }, prop.display_name))
-        ]),
+        }, this.props_.map(prop => m('option', { key: prop.name, value: prop.name, selected: this.prop_ && this.prop_.name === prop.name }, prop.display_name))),
 
         this.prop_ ?
           m('select.custom-select', {

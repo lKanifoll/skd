@@ -209,7 +209,7 @@ export default class SkdApAutomation {
                 event.target.classList.add('is-invalid')
               } else {
                 const code = Number.parseInt(value, 10)
-                auto.code = code
+                auto.code = value === '' ? '' : code
                 if (value && code > 9 && code < 100) {
                   event.target.classList.remove('is-invalid')
                 } else { event.target.classList.add('is-invalid') }
@@ -301,28 +301,33 @@ export default class SkdApAutomation {
           [m('i.fas.fa-angle-double-down'), m('strong.mx-1', `Точки прохода (${auto.access_points.length})`), m('i.fas.fa-angle-double-down')],
         ]),
 
-      // Added
-      m('ul.list-group.collapse#' + auto.uuid, [
-
+      m('.collapse#' + auto.uuid, [
         // Added
-        auto.access_points.map(point => {
-          const name = this.mPoints_[point]
-          if (name === undefined) { return null }
+        m('ul.list-group.list-group-flush', {
+          class: auto.access_points.length > 0 ? 'min-h' : ''
+        }, [
 
-          return m('li.list-group-item.form-inline.text-left', [
-            m('button.btn.btn-outline-danger.mr-2', {
-              type: 'button',
-              onclick: () => {
-                auto.access_points = auto.access_points.filter(item => item !== point)
-                if (!auto.selected_point) { auto.selected_point = Object.keys(this.mPoints_)[0] }
-              }
-            }, m('i.fas.fa-trash-alt')),
-            name
-          ])
-        }),
+          // Added
+          auto.access_points.map(point => {
+            const name = this.mPoints_[point]
+            if (name === undefined) { return null }
 
-        // New
-        m('li.list-group-item.text-left', [
+            return m('li.list-group-item.form-inline.text-left', [
+              m('button.btn.btn-outline-danger.mr-2', {
+                type: 'button',
+                onclick: () => {
+                  auto.access_points = auto.access_points.filter(item => item !== point)
+                  if (!auto.selected_point) { auto.selected_point = Object.keys(this.mPoints_)[0] }
+                }
+              }, m('i.fas.fa-trash-alt')),
+              m('span', { class: name === undefined ? 'text-danger' : '' }, name === undefined ? 'Ранее удалённая' : name)
+            ])
+          }), // li
+
+        ]), // ul
+
+          // New
+        m('.text-left', [
           m('.input-group', [
             m('.input-group-prepend', [
               m('button.btn.btn-outline-success', {
@@ -347,8 +352,7 @@ export default class SkdApAutomation {
 
           ]) // input-group
         ]) // li
-
-      ]) // ul
+      ])
     ])
   }
 

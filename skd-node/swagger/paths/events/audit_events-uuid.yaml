@@ -1,0 +1,27 @@
+get:
+  tags:
+    - events
+  description: Returns audit event with specified UUID
+  parameters:
+  - name: uuid
+    in: path
+    required: true
+    type: string
+    description: Audit event uuid
+  responses:
+    200:
+      description: Successfully got event with specified UUID
+      schema:
+        $ref: '../../definitions/event/audit-event.yaml'
+    404:
+      description: Specified event was not found
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

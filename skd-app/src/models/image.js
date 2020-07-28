@@ -2,18 +2,18 @@
  * Image model implementation module
  * @module modules/image
  * @see ImageModel
+ * @see BasicModel
  */
 
 'use strict'
-import m from 'mithril'
-import Util from '../util'
-import AuthService from '../services/auth'
+import BasicModel from './basic-model'
 
 /**
  * @class ImageModel implements image model implementation
+ * @extends BasicModel
  * @alias ImageModel
  */
-class ImageModel {
+class ImageModel extends BasicModel {
 
   /**
    * @typedef ImageModel.ImageParameters
@@ -23,33 +23,18 @@ class ImageModel {
    */
 
   /**
-   * Load image data from backend
-   * @param  {string} uuid - image UUID
-   * @return {Promise<ImageModel>}      promise with ImageModel instance
+   * Model API base path
+   * @readonly
+   * @type {String}
    */
-  static load(uuid) {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: `/api/v1/images/${uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(image => {
-          resolve(new ImageModel(image))
-        })
-        .catch(err => {
-          reject(err)
-        })
-    })
-  }
+  static get API_PATH() { return '/api/v1/images' }
 
   /**
    * Create new ImageModel instance from data
    * @param {object} data - image parameters
    */
   constructor(data) {
-    this.data_ = data
+    super(data)
   }
 
   /** @type {string} */
@@ -57,59 +42,6 @@ class ImageModel {
 
   /** @type {string} */
   get image_data() { return this.data_.image_data }
-
-  /**
-   * Add new image on server
-   * @return {Promise} empty promise
-   */
-  create() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'POST',
-        url: '/api/v1/images',
-        data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(() => resolve())
-        .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Update image data
-   * @return {Promise} empty promise
-   */
-  save() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'PUT',
-        url: `/api/v1/images/${this.uuid}`,
-        data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(() => resolve())
-        .catch(err => reject(err))
-    })
-  }
-
-  /**
-   * Delete image from server
-   * @return {Promise} empty promise
-   */
-  delete() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'DELETE',
-        url: `/api/v1/images/${this.uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(() => resolve())
-        .catch(err => reject(err))
-    })
-  }
 }
 
 export default ImageModel

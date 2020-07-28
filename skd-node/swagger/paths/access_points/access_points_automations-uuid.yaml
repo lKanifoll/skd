@@ -1,0 +1,91 @@
+get:
+  tags:
+    - "access points"
+  description: Get access points automation points automation by UUID
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      minLength: 36
+      maxLength: 36
+      required: true
+  responses:
+    200:
+      description: Successfully received automation
+      schema:
+        $ref: '../../definitions/access-point/access-points-automation.yaml'
+    404:
+      description: Specified automation does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+put:
+  tags:
+    - "access points"
+  description: Update specified access points automation data
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      minLength: 36
+      maxLength: 36
+      required: true
+    - in: body
+      name: access_points_automation
+      schema:
+        $ref: '../../definitions/access-point/access-points-automation.yaml'
+      required: true
+  responses:
+    200:
+      description: Successfully updated automation data
+      schema:
+        $ref: '../../definitions/access-point/access-points-automation.yaml'
+    404:
+      description: Specified automation does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+delete:
+  tags:
+    - "access points"
+  description: Delete specified access points automation
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      minLength: 36
+      maxLength: 36
+      required: true
+  responses:
+    200:
+      description: Successfully deleted specified automation
+      schema:
+        $ref: '../../definitions/access-point/access-points-automation.yaml'
+    404:
+      description: Specified automation does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'
