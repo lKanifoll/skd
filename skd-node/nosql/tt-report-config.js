@@ -12,6 +12,7 @@ class TtReportConfigModel extends TtExportConfigModel {
   /**
    * @typedef TtReportConfigModel.ReportParameters
    * @property {string} period                - export events in period
+   * @property {string} name                  - user defined name
    * @property {string[]} outer_zones         - zones moving to which is interpreted as exit, from - entrance
    * @property {string[]} inner_zones         - zones moving to which is interpreted as entrance, from - exit
    * @property {object[]} [staff_filter]      - staff filter
@@ -25,6 +26,9 @@ class TtReportConfigModel extends TtExportConfigModel {
   static get CONFIG_TYPE() { return 'report' }
   /** @type {string} */
   static get DEFAULT_FORMAT() { return 'JSON' }
+
+  /** @type {string} */
+  get audit_name() { return 'Конфигурация отчёта УРВ ' + this.data_.name }
 
   /**
    * Get configuration as JSON object

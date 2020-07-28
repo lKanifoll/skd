@@ -6,6 +6,7 @@ const { DateTime } = require('luxon')
 const AuthUserModel = require(path.join(__dirname, '../../nosql/auth-user'))
 const Notifier = require(path.join(__dirname, '../../util/notifier'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+const CertBuilder = require(path.join(__dirname, '../../util/cert-builder'))
 
 const log = intel.getLogger('REST.API.LOGIN')
 
@@ -18,7 +19,7 @@ router.post('/', (req, res) => {
   AuthUserModel.findAndAuth(req.body.login, req.body.password)
     .then(user => {
       if (user) {
-        const token = jwt.sign({ login: user.login, role: user.role, exp: DateTime.utc().plus({ hours: 10 }).toSeconds() }, 'chaosphere')
+        const token = jwt.sign({ login: user.login, role: user.role, exp: DateTime.utc().plus({ hours: 10 }).toSeconds() }, CertBuilder.secret)
         res.status(200).json({ user: user.json(), token })
         EventSender.sendEvent({
           reason: EventSender.EVENT_TYPE_EXECUTE_TOKEN_ACCEPTED,

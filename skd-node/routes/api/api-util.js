@@ -150,7 +150,7 @@ class ApiUtil {
         })
         .then(() => {
           res.status(200).json({ success: true, message: 'OK' })
-          if (sendAudit) { sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, { type: DataModel.TYPE, id: model.id, name: model[DataModel.NAME_PROP] }, req.user) }
+          if (sendAudit) { sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, { type: DataModel.TYPE, id: model.id, name: model[DataModel.AUDIT_NAME_PROP] }, req.user) }
         })
         .catch(err => {
           log.error(`Error updating ${DataModel.MODEL_DESCRIPTION} ${req.params.id}: ${err.message}`)
@@ -179,7 +179,7 @@ class ApiUtil {
         })
         .then(() => {
           res.status(200).json({ success: true, message: 'OK' })
-          if (sendAudit) { sendAuditEvent(EventSender.EVENT_TYPE_DELETE, { type: DataModel.TYPE, id: model.id, name: model[DataModel.NAME_PROP] }, req.user) }
+          if (sendAudit) { sendAuditEvent(EventSender.EVENT_TYPE_DELETE, { type: DataModel.TYPE, id: model.id, name: model[DataModel.AUDIT_NAME_PROP] }, req.user) }
         })
         .catch(err => {
           log.error(`Error deleting ${DataModel.MODEL_DESCRIPTION}: ${err.message}`)

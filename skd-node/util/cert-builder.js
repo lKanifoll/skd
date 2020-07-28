@@ -14,6 +14,7 @@ const intel = require('intel')
 const log = intel.getLogger('REST.CERT_BUILDER')
 let key = ''
 let cert = ''
+let caKey = ''
 
 /**
  * @class CertBuilder implementes SSL certificates creator
@@ -27,6 +28,12 @@ class CertBuilder {
   /** @type {string} */
   static get certificate() { return cert }
 
+  /** @type {string} */
+  static get ca_key() { return caKey }
+
+  /** @type {string} */
+  static get secret() { return key || caKey || 'chaosphere' }
+
   /**
    * Read CA key and certificate
    * @return {Promise<object>} read key and cert
@@ -38,6 +45,8 @@ class CertBuilder {
         else { resolve(data.toString()) }
       })
     })
+
+    caKey = key
 
     const cert = await new Promise((resolve, reject) => {
       fs.readFile(path.join(__dirname, '../cert/ca.crt'), (err, data) => {
