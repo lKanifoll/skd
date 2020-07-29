@@ -40,7 +40,14 @@ export default class TimePicker {
       this.timeMax_ = vnode.attrs.max_date_time
     }
   }
-
+  controlHasLimitMinute(minute) {
+    return (
+      !this.hasLimit_ ||
+      (!!this.hasLimit_ && 
+        ((this.timeMin_.hour == this.dt_.hour && this.timeMin_.minute < minute) || this.timeMin_.hour < this.dt_.hour) && 
+        ((this.timeMax_.hour == this.dt_.hour && this.timeMax_.minute > minute) || this.timeMax_.hour > this.dt_.hour || this.timeMax_.hour === 0))
+      )
+  }
   setMinutesMode() {
     this.mode_ = 'minutes'
     const clock = document.getElementById(`clock_${this.id_}`)
@@ -55,9 +62,7 @@ export default class TimePicker {
         const radius = 140
         for (let i = 0; i < 12; ++i) {
           const minute = i * 5
-          const disMinut = !this.hasLimit_ || (this.hasLimit_ && 
-            ((this.timeMin_.hour == this.dt_.hour && this.timeMin_.minute < minute) || this.timeMin_.hour < this.dt_.hour) && 
-            ((this.timeMax_.hour == this.dt_.hour && this.timeMax_.minute > minute) || this.timeMax_.hour > this.dt_.hour))
+          const disMinut = this.controlHasLimitMinute(minute)
           const x = Math.cos(arch*i*Math.PI/180 - Math.PI/2)*radius + offset
           const y = Math.sin(arch*i*Math.PI/180 - Math.PI/2)*radius + offset
           minutes.push(m('.clock-hour.d-flex.align-items-center.justify-content-center.font-weight-bold', {
@@ -146,9 +151,9 @@ export default class TimePicker {
           const y = Math.sin(arch*i*Math.PI/180 - Math.PI/3)*radius + offset
           hours.push(m('.clock-hour.d-flex.align-items-center.justify-content-center.font-weight-bold', {
             style: `left: ${x}px; top: ${y}px`,
-            class: disHour ? this.dt_.hour == hour ? 'bg-dark text-light' : 'bg-light text-dark' : 'bg-light text-secondary',
+            class: disHour || ((hour === '00' && this.timeMax_.millisecond === this.dt_.endOf('day').millisecond) || this.timeMax_.hour === 0) ? (this.dt_.hour == hour) ? 'bg-dark text-light' : 'bg-light text-dark' : 'bg-light text-secondary',
             onclick: () => {
-              if (this.hasLimit_ && (this.timeMin_.hour <= hour) && ((this.timeMax_.hour > hour) || (this.timeMax_.hour == hour && this.timeMax_.minute > 0))) {
+              if ( disHour || (hour === '00' && this.timeMax_.millisecond === this.dt_.endOf('day').millisecond || this.timeMax_.hour === 0) ) {
                 this.dt_ = this.dt_.set({ hour: hour })
                 this.onSelected_(this.dt_)
                 this.setMinutesMode()
@@ -159,18 +164,19 @@ export default class TimePicker {
             }
           }, hour))
         }
-
+        
         radius = 140
         for (let i = 0; i < 12; ++i) {
           const hour = i !== 11 ? i + 13 : '00'
           const disHour = this.controlHasLimitHour(hour)
           const x = Math.cos(arch*i*Math.PI/180 - Math.PI/3)*radius + offset
           const y = Math.sin(arch*i*Math.PI/180 - Math.PI/3)*radius + offset
+          
           hours.push(m('.clock-hour.d-flex.align-items-center.justify-content-center.font-weight-bold', {
             style: `left: ${x}px; top: ${y}px`,
-            class: disHour ? this.dt_.hour == hour ? 'bg-dark text-light' : 'bg-light text-dark' : 'bg-light text-secondary',
+            class: disHour || ((hour === '00' && this.timeMax_.millisecond === this.dt_.endOf('day').millisecond) || this.timeMax_.hour === 0) ? (this.dt_.hour == hour) ? 'bg-dark text-light' : 'bg-light text-dark' : 'bg-light text-secondary',
             onclick: () => {
-              if ((this.timeMin_.hour <= hour) && ((this.timeMax_.hour > hour) || (this.timeMax_.hour == hour && this.timeMax_.minute > 0))) {
+              if ( disHour || (hour === '00' && this.timeMax_.millisecond === this.dt_.endOf('day').millisecond) || this.timeMax_.hour === 0 ) {
                 this.dt_ = this.dt_.set({ hour: hour })
                 this.onSelected_(this.dt_)
                 this.setMinutesMode()
