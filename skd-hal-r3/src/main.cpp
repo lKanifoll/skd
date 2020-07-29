@@ -46,6 +46,22 @@ int main(int argc, char** argv)
   const std::string channelName = "channel." + std::to_string(RootEntry::Instance()->Settings().ChannelId);
   Json::Value jsonChannelConfig = jsonConfig.get(channelName.c_str(), Json::Value());
 
+  /* Waiting for redis load
+   */
+  while (true)
+  {
+    try
+    {
+      Redis::Client rcli;
+      if (rcli.PING())
+        break;
+    }
+    catch (std::exception&)
+    {
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  }
+
   /* Local devices and zones database
    */
   DeviceEnumerator hwEnum;
