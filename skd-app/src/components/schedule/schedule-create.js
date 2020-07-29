@@ -406,32 +406,62 @@ export default class ScheduleCreate {
 
   createSchedule() {
     this.status_.clear()
-    console.log(!!this.schedule_.name)
+
+    for (let dayType in this.schedule_.access_intervals) {
+      if (trueInterval && this.schedule_.access_intervals[dayType].length > 0) {
+        trueInterval = this.schedule_.access_intervals[dayType].every(interval => {
+          return DateTime.fromFormat(interval.from, 'H:mm') < DateTime.fromFormat(interval.to, 'H:mm')
+        })
+      }
+    } 
+    
     if (!!this.schedule_.name) {
-      this.schedule_.create()
-        .then(() => {
-          this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
-          this.schedule_ = new ScheduleModel()
-        })
-        .catch(err => {
-          if (err.status === 401) { m.route.set('/login'); return }
-          this.status_.error = `Не удалось сохранить расписание: ${err.message}`
-        })
+      if (trueInterval) {
+        this.schedule_.create()
+          .then(() => {
+            this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+            this.schedule_ = new ScheduleModel()
+          })
+          .catch(err => {
+            if (err.status === 401) { m.route.set('/login'); return }
+            this.status_.error = `Не удалось сохранить расписание: ${err.message}`
+          })
+      } else {
+        this.status_.error = 'Интервал задан не верно'
+      }
     } else {
       this.status_.error = 'Вы не заполнили имя расписания'
     }
   }
 
   saveSchedule() {
+    let trueInterval = true
     this.status_.clear()
-    this.schedule_.save()
-      .then(() => {
-        this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
-      })
-      .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось сохранить расписание: ${err.message}`
-      })
+
+    for (let dayType in this.schedule_.access_intervals) {
+      if (trueInterval && this.schedule_.access_intervals[dayType].length > 0) {
+        trueInterval = this.schedule_.access_intervals[dayType].every(interval => {
+          return DateTime.fromFormat(interval.from, 'H:mm') < DateTime.fromFormat(interval.to, 'H:mm')
+        })
+      }
+    } 
+    
+    if (!!this.schedule_.name) {
+      if (trueInterval) {
+        this.schedule_.save()
+          .then(() => {
+            this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+          })
+          .catch(err => {
+            if (err.status === 401) { m.route.set('/login'); return }
+            this.status_.error = `Не удалось сохранить расписание: ${err.message}`
+          })
+      } else {
+        this.status_.error = 'Интервал задан не верно'
+      }
+    } else {
+      this.status_.error = 'Вы не заполнили имя расписания'
+    }
   }
 
   deleteSchedule() {
@@ -512,11 +542,14 @@ export default class ScheduleCreate {
   createIntervals(dayType, color) {
     return m('div', [
       this.schedule_.access_intervals[dayType].map((interval, idx) => {
+        let DT_from = DateTime.fromFormat(interval.from, 'H:mm')
+        let DT_to = DateTime.fromFormat(interval.to, 'H:mm')
+        let alert_class = DT_from >= DT_to ? '.is-invalid' : ''
         return m('.mb-2.d-flex.flex-nowrap', { key: `interval_${dayType}_${idx}` }, [
           // From time
           m('.input-group.d-flex.flex-nowrap.mr-md-2', [
             m(`.dropdown#schedule_from_input_${dayType}_${idx}.flex-grow-1.flex-shrink-1`, [
-              m('input.form-control', {
+              m('input.form-control'+alert_class, {
                 type: 'text',
                 value: interval.from,
                 'data-toggle': 'dropdown',
@@ -527,9 +560,9 @@ export default class ScheduleCreate {
                   event.stopPropagation()
                 }
               }, m(TimePicker, {
-                date_time: DateTime.fromFormat(interval.from, 'H:mm'),
+                date_time: DT_from,
                 has_limit: true,
-                max_date_time: DateTime.fromFormat(interval.to, 'H:mm'),
+                max_date_time: DT_to,
                 on_selected_cb: dt => this.schedule_.access_intervals[dayType][idx].from = dt.toFormat('H:mm')
               }))
             ]),
@@ -538,7 +571,7 @@ export default class ScheduleCreate {
           // To time
           m('.input-group', [
             m(`.dropdown#schedule_to_input_${dayType}_${idx}.flex-grow-1.flex-shrink-1`, [
-              m('input.form-control.rounded-left-0', {
+              m('input.form-control.rounded-left-0'+alert_class, {
                 type: 'text',
                 value: interval.to,
                 'data-toggle': 'dropdown',
@@ -547,9 +580,9 @@ export default class ScheduleCreate {
               m('.dropdown-menu.py-0', {
                 onclick: event => event.stopPropagation()
               }, m(TimePicker, {
-                date_time: DateTime.fromFormat(interval.to, 'H:mm'),
+                date_time: DT_to,
                 has_limit: true,
-                min_date_time: DateTime.fromFormat(interval.from, 'H:mm'),
+                min_date_time: DT_from,
                 on_selected_cb: dt => {
                   if (dt.hour === 0 && dt.minute === 0) {
                     this.schedule_.access_intervals[dayType][idx].to = '24:00'
@@ -560,6 +593,15 @@ export default class ScheduleCreate {
               }))
             ]),
           ]),
+          m('button.btn.btn-outline-danger.btn.ml-1', {
+            style: DateTime.fromFormat(interval.to, 'H:mm').diff(DateTime.fromFormat(interval.from, 'H:mm')).milliseconds > 0 ? 'display: none' : 'display: inline-block',
+            title: 'сбросить по умолчанию',
+            type: 'button',
+            onclick: () => {
+              this.schedule_.access_intervals[dayType][idx].from = '9:00'
+              this.schedule_.access_intervals[dayType][idx].to = '17:00'
+            }
+          }, m('i.fas.fa-redo-alt')),
           m('button.btn.btn-outline-danger.btn.ml-1', {
             type: 'button',
             onclick: () => {
