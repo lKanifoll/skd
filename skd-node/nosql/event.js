@@ -4,23 +4,16 @@
  * @see EventModel
  */
 const path = require('path')
-const redis = require('redis')
 const intel = require('intel')
 const config = require('config')
 const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 
 const log = intel.getLogger('REST.MODEL.EVENT')
-const db = redis.createClient(config.redis_journal)
-
-db.on('error', err => { log.error(`Redis error: ${err}`) })
-
-// Sanely close redis connection
-process.on('SkdClose', () => {
-  db.quit()
-})
+const db = dbManager.createConnection(config.redis_journal, log)
 
 /**
  * @class EventModel represents event model

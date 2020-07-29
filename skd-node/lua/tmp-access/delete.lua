@@ -19,6 +19,7 @@ local old = redis.call('hmget', key, 'user_uuid', 'date')
 redis.call('lrem', 'tmp_access_by_user:'..old[1], 1, uuid)
 redis.call('lrem', 'tmp_access_by_date:'..old[2], 1, uuid)
 redis.call('lrem', 'tmp_access_by_user_and_date:'..old[1]..':'..old[2], 1, uuid)
+redis.call('zrem', 'tmp_access_by_ts', uuid)
 
 redis.call('del', key, key..':points')
 redis.call('lrem', 'tmp_access_all', 1, uuid)

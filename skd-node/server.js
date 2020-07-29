@@ -62,61 +62,39 @@ intel.config({
   }
 })
 
-// Import routes
-const staff = require(path.join(__dirname, 'routes/api/staff'))
-const cards = require(path.join(__dirname, 'routes/api/cards'))
-const devices = require(path.join(__dirname, 'routes/api/devices'))
-const access_points = require(path.join(__dirname, 'routes/api/access_points'))
-const access_profiles = require(path.join(__dirname, 'routes/api/access_profiles'))
-const events = require(path.join(__dirname, 'routes/api/events'))
-const schedules = require(path.join(__dirname, 'routes/api/schedules'))
-const info = require(path.join(__dirname, 'routes/api/info'))
-const directories = require(path.join(__dirname, 'routes/api/directories'))
-const staff_properties = require(path.join(__dirname, 'routes/api/staff_properties'))
-const commands = require(path.join(__dirname, 'routes/api/commands'))
-const images = require(path.join(__dirname, 'routes/api/images'))
-const network = require(path.join(__dirname, 'routes/api/network'))
-const date_time = require(path.join(__dirname, 'routes/api/date_time'))
-const device_search = require(path.join(__dirname, 'routes/api/device_search'))
-const auth_users = require(path.join(__dirname, 'routes/api/auth_users'))
-const login = require(path.join(__dirname, 'routes/api/login'))
-const firmware_update = require(path.join(__dirname, 'routes/api/firmware_update'))
-const osdp_update = require(path.join(__dirname, 'routes/api/osdp_update'))
-const certificate_api = require(path.join(__dirname, 'routes/api/certificate'))
-const extend_session = require(path.join(__dirname, 'routes/api/extend_session'))
-const controller_search = require(path.join(__dirname, 'routes/api/controller_search'))
-const share_vpn = require(path.join(__dirname, 'routes/api/share_vpn'))
-const vpn = require(path.join(__dirname, 'routes/api/vpn'))
-const osdp = require(path.join(__dirname, 'routes/api/osdp'))
-const serial = require(path.join(__dirname, 'routes/api/serial'))
-const tt_export = require(path.join(__dirname, 'routes/api/tt_export'))
-const error_codes = require(path.join(__dirname, 'routes/api/error_codes'))
-const user_defined_notifications = require(path.join(__dirname, 'routes/api/user_defined_notifications'))
-const access_points_automations = require(path.join(__dirname, 'routes/api/access_points_automations'))
-const captcha = require(path.join(__dirname, 'routes/api/captcha'))
-const onvif = require(path.join(__dirname, 'routes/api/onvif'))
-const licence = require(path.join(__dirname, 'routes/api/licence'))
-const r3 = require(path.join(__dirname, 'routes/api/r3'))
-const tmp_access = require(path.join(__dirname, 'routes/api/tmp_access'))
-
+// Models
+const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
+const ImageModel = require(path.join(__dirname, './nosql/image'))
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
 const NotificationEventModel = require(path.join(__dirname, './nosql/notification-event'))
 const TtExportConfigModel = require(path.join(__dirname, './nosql/tt-export-config'))
 const TtReportConfigModel = require(path.join(__dirname, './nosql/tt-report-config'))
-const ImageModel = require(path.join(__dirname, './nosql/image'))
-const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
-const replicator = require(path.join(__dirname, './util/replicator'))
-const SwaggerGenerator = require(path.join(__dirname, './util/swagger-generator'))
-const RequestError = require(path.join(__dirname, './util/request-error'))
-const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
-const AuthCheck = require(path.join(__dirname, './util/auth-check'))
-const sseEmitter = require(path.join(__dirname, './util/sse-emitter'))
-const Notifier = require(path.join(__dirname, './util/notifier'))
-const CertBuilder = require(path.join(__dirname, './util/cert-builder'))
-const CaptchaChecker = require(path.join(__dirname, './util/captcha-checker'))
-const onvifHandler = require(path.join(__dirname, './util/onvif/onvif-handler'))
-const configurator = require(path.join(__dirname, './util/configurator'))
+
+// Utility
+const [
+  AuthCheck, Notifier, CertBuilder, CaptchaChecker, RequestError, LuaLoader,
+  SwaggerGenerator, sseEmitter, configurator, replicator, onvifHandler
+] = [
+  'auth-check', 'notifier', 'cert-builder', 'captcha-checker', 'request-error',
+  'lua-loader', 'swagger-generator', 'sse-emitter', 'configurator', 'replicator',
+  'onvif/onvif-handler'
+].map(utilPath => require(path.join(__dirname, './util/' + utilPath)))
+
+// Routes
+const [
+  info, network, date_time, auth_users, login, certificate_api, extend_session, captcha,
+  firmware_update, licence, serial, commands, controller_search, share_vpn, vpn, staff,
+  cards, devices, access_points, access_profiles, events, schedules, directories,
+  staff_properties, images, device_search, osdp_update, osdp, tt_export, error_codes,
+  user_defined_notifications, access_points_automations, onvif, r3, tmp_access
+] = [
+  'info', 'network', 'date_time', 'auth_users', 'login', 'certificate', 'extend_session',
+  'captcha', 'firmware_update', 'licence', 'serial', 'commands', 'controller_search', 'share_vpn',
+  'vpn', 'staff', 'cards', 'devices', 'access_points', 'access_profiles', 'events', 'schedules',
+  'directories', 'staff_properties', 'images', 'device_search', 'osdp_update', 'osdp', 'tt_export',
+  'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access'
+].map(apiPath => require(path.join(__dirname, './routes/api/' + apiPath)))
 
 const opt = getopt.create([
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -130,38 +108,6 @@ app.use(bodyParser.json({ limit: '20mb' }))
 
 log.info(`Getting swagger definition from ${opt.options['swagger-path']}`)
 SwaggerGenerator.basePath = opt.options['swagger-path']
-
-// Configure passport
-// JWT
-passport.use(new JwtStrategy({
-  jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-  secretOrKey: 'chaosphere'
-}, (jwtPayload, done) => {
-  AuthUserModel.findById(jwtPayload.login)
-    .then(user => {
-      if (jwtPayload.exp*1000 < Date.now()) {
-        log.warning(`Trying to login with expired token as ${jwtPayload.login}`)
-        return done(new RequestError(401, `${jwtPayload.login} token expired`))
-      }
-
-      if (user) {
-        return done(null, user)
-      }
-
-      const message = `Trying to log in as non-existant user ${jwtPayload.login}!`
-      log.warning(message)
-      return done(new RequestError(401, message), false)
-    })
-    .catch(err => {
-      const message = `Error getting authorization user ${jwtPayload.login} from db: ${err.message}`
-      log.error(message)
-      return done(new Error(message), false)
-    })
-}))
-passport.serializeUser((user, done) => done(null, user.login))
-passport.deserializeUser((login, done) => {
-  AuthUserModel.findById(login).then(user => done(null, user)).catch(err => done(err, false))
-})
 
 // Digest for onvif
 const onvifPassport = new passport.Passport()
@@ -179,6 +125,47 @@ onvifPassport.use(new DigestStrategy({ qop: 'auth', realm: 'strazh.rubezh' }, (u
 }))
 
 async function startServer() {
+  // Create server certificate
+  let certificate = ''
+  try {
+    certificate = await CertBuilder.createCert()
+  } catch (err) {
+    log.warn(`Error building server certificate: ${err.message}`)
+  }
+
+  // Configure passport
+  // JWT
+  passport.use(new JwtStrategy({
+    jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+    secretOrKey: CertBuilder.secret
+  }, (jwtPayload, done) => {
+    AuthUserModel.findById(jwtPayload.login)
+      .then(user => {
+        if (jwtPayload.exp*1000 < Date.now()) {
+          log.warning(`Trying to login with expired token as ${jwtPayload.login}`)
+          return done(new RequestError(401, `${jwtPayload.login} token expired`))
+        }
+
+        if (user) {
+          return done(null, user)
+        }
+
+        const message = `Trying to log in as non-existant user ${jwtPayload.login}!`
+        log.warning(message)
+        return done(new RequestError(401, message), false)
+      })
+      .catch(err => {
+        const message = `Error getting authorization user ${jwtPayload.login} from db: ${err.message}`
+        log.error(message)
+        return done(new Error(message), false)
+      })
+  }))
+  passport.serializeUser((user, done) => done(null, user.login))
+  passport.deserializeUser((login, done) => {
+    AuthUserModel.findById(login).then(user => done(null, user)).catch(err => done(err, false))
+  })
+
+  // Generate swagger staff api specification
   if (opt.options.configure) {
     await SwaggerGenerator.generateStaff()
   }
@@ -281,9 +268,6 @@ async function startServer() {
 
     // Default auth user
     AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
-
-    // Create server certificate
-    const certificate = await CertBuilder.createCert()
 
     // Onvif HTTP server
     const onvifApp = express()

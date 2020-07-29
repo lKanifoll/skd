@@ -10,6 +10,7 @@
 
 //-------------------------------------------------------------------------------------------------
 #include <cstdint>
+#include <string>
 
 //-------------------------------------------------------------------------------------------------
 /* @brief Wiegand-specific functions
@@ -119,6 +120,23 @@ namespace _x8bit
 {
 uint64_t GetFullCode(const uint8_t* data, int count);
 } // namespace _x8bit
+
+//-------------------------------------------------------------------------------------------------
+/* @brief Raw Card Format
+ */
+namespace _raw
+{
+uint64_t GetFullCode(const uint8_t* data, int count);
+} // namespace _raw
+
+//-------------------------------------------------------------------------------------------------
+/* @brief Raw Card Format to string
+ */
+namespace _to_string
+{
+std::string GetFullCode(const uint8_t* data, int count, bool hex = false);
+std::string GetFullCodeWithoutBoundaryBits(const uint8_t* data, int count, bool hex = false);
+} // namespace _to_string
 
 } // namespace Wiegand
 

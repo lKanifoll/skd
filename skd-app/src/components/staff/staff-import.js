@@ -16,9 +16,6 @@ import validator from 'validator'
 const WIDTH = 320
 const HEIGHT = 240
 
-let PREV_IMPORT_IMAGE = ''
-let PREV_FILE_DATA = ''
-
 function capFirst(string) {
   if (!string) { return string }
   return string.charAt(0).toLocaleUpperCase() + string.slice(1).toLocaleLowerCase()
@@ -536,12 +533,15 @@ export default class StaffImport {
         }
 
         // Pin
-        if (this.pincodeMapping_ > -1) {
-          if (params[this.pincodeMapping_].length >= 4 && params[this.pincodeMapping_].length <= 8) {
-            employee.pin = params[this.pincodeMapping_]
-          } else {
-            employee.data_.error = 'pin'
-            this.saveLocalLogImport(employee.data_)
+        if (this.pinMapping_ > -1) {
+          const newPin = params[this.pinMapping_]
+          if (newPin) {
+            if (newPin.length >= 4 && newPin.length <= 8) {
+              employee.pin = newPin
+            } else {
+              employee.data_.error = 'pin'
+              this.saveLocalLogImport(employee.data_)
+            }
           }
         }
 
@@ -681,8 +681,6 @@ export default class StaffImport {
           const ctx = canvas.getContext('2d')
           drawImageProp(ctx, image)
           raw = canvas.toDataURL('image/jpeg', 0.7)
-          PREV_IMPORT_IMAGE = raw.slice(0)
-          PREV_FILE_DATA = reader.result
           resolve(new ImageModel({ uuid, image_data: raw }))
         }
         image.onerror = err => reject(new Error(`Ошибка при обработке фото ${file.name}: ${err.type}`))
@@ -938,12 +936,12 @@ export default class StaffImport {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Пин код')),
         m('select.custom-select', {
-          value: this.pincodeMapping_,
+          value: this.pinMapping_,
           disabled: this.loading_ || this.importing_,
-          oninput: event => this.pincodeMapping_ = parseInt(event.target.value, 10)
+          oninput: event => this.pinMapping_ = parseInt(event.target.value, 10)
         }, [
-          m('option', { value: -1, selected: this.pincodeMapping_ === -1 }),
-          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.pincodeMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
+          m('option', { value: -1, selected: this.pinMapping_ === -1 }),
+          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.pinMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
         ])
       ]),
 
@@ -1173,8 +1171,8 @@ export default class StaffImport {
                       m('a.d-flex.align-items-center.col.list-group-item-action', {
                         href: `/#!/employee/${employee.uuid}`
                       },[
-                        m('span.text-danger', string_error),
-                        m('span', [`фамилия - ${employee.surname},  имя - ${employee.name}, отчество - ${employee.second_name}`]),
+                        m('span.text-danger.mr-4', string_error),
+                        m('span', [`ФИО сотрудника: ${employee.surname} ${employee.name} ${employee.second_name}`]),
                       ]),
                       m('.col-auto.w-auto',
                         m('button.btn-secondary.btn btn-success', {

@@ -53,14 +53,12 @@ if #newCards ~= 0 and redis.call('exists', unpack(newCards)) ~= #newCards then
   return { 'error', 'One or few of supplied cards do not exist!' }
 end
 
--- Record staff data
-local args = {}
-for k, v in pairs(cjson.decode(ARGV[2])) do
-  table.insert(args, k)
-  table.insert(args, v)
+-- Remove old pin link
+local pin = redis.call('hget', tokenKey, 'pin')
+local savePin = tokenParams.pin == '********'
+if tokenParams.pin ~= nil and pin ~= '' and not savePin and pin ~= false and pin ~= nil and tokenParams.pin ~= pin then
+  redis.call('lrem', 'pin:'..pin, 0, uuid)
 end
-redis.call('del', staffKey)
-redis.call('hmset', staffKey, unpack(args))
 
 -- Detach old cards from token
 for i, v in ipairs(cjson.decode(ARGV[1])) do
@@ -74,16 +72,18 @@ for i, v in ipairs(cjson.decode(ARGV[1])) do
   redis.call('hdel', tokenKey, id)
 end
 
+-- Record staff data
+local args = {}
+for k, v in pairs(cjson.decode(ARGV[2])) do
+  table.insert(args, k)
+  table.insert(args, v)
+end
+redis.call('del', staffKey)
+redis.call('hmset', staffKey, unpack(args))
+
 -- Attach cards to token
 for i, v in ipairs(newCards) do
   redis.call('hset', v, 'user_uuid', uuid)
-end
-
--- Remove old pin link
-local pin = redis.call('hget', tokenKey, 'pin')
-local savePin = tokenParams.pin == '********'
-if tokenParams.pin ~= nil and pin ~= '' and not savePin and pin ~= false and pin ~= nil and tokenParams.pin ~= pin then
-  redis.call('lrem', 'pin:'..pin, 0, uuid)
 end
 
 -- Create pin link

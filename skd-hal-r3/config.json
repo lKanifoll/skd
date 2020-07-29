@@ -1,0 +1,14 @@
+{
+  "channel.1": {
+    "deviceList": [
+      {
+        "addr": 1,
+        "delay": 0
+      }
+    ],
+    "HidDevice": {
+      "vendorId": "0xc251",
+      "productId": "0x1303"
+    }
+  }
+}

@@ -110,6 +110,14 @@ class AuditEventModel extends EventModel {
         return m('a', { href: '/skd/auth_users', oncreate: m.route.link }, this.object_name)
       case 'notification_events/user_defined_notifications':
         return m('a', { href: '/skd/notifications', oncreate: m.route.link }, this.object_name)
+      case 'tt_export/configs':
+      case 'apb_export_configs':
+        return m('a', { href: '/reports/tt_export', oncreate: m.route.link }, this.object_name)
+      case 'tt_report/configs':
+      case 'apb_report_configs':
+        return m('a', { href: '/reports/tt_report_configs', oncreate: m.route.link }, this.object_name)
+      case 'access_points_automations':
+        return m('a', { href: '/skd/access_points_automations', oncreate: m.route.link }, this.object_name)
       default:
         return m(`a[href=${this.object_link}]`, { oncreate: m.route.link }, this.object_name)
     }

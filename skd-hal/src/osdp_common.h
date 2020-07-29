@@ -26,7 +26,7 @@ uint16_t CalculatePacketCrc16(const void* data, size_t size);
 
 int CheckPacketIntegrity(const void* data, size_t size);
 bool IsValidPacketHeader(const void* data);
-bool IsValidAnswer(const Packet& packet);
+bool IsValidReply(const Packet& packet);
 
 uint64_t GetTickCountMs();
 uint64_t GetTimestampMs();

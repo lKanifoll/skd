@@ -83,8 +83,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
         const ints = intervals[dayType]
 
         // Check now is in permitted interval
+        const zone = FixedOffsetZone.instance(process.env.TZ_OFFSET)
         for (let int of ints) {
-          const zone = FixedOffsetZone.instance(process.env.TZ_OFFSET)
           const from = DateTime.fromFormat(int.from, 'h:mm', { zone })
           const to = DateTime.fromFormat(int.to, 'h:mm', { zone })
           if (!to.isValid || !from.isValid) { continue }
@@ -98,6 +98,49 @@ class AccessEventsHandler extends EventsHandlerImpl {
         resolve(hasAccess)
       })
     })
+  }
+
+  /**
+   * Check if user have temporary access through access point
+   * @param  {string}  user        - UUID
+   * @param  {string}  accessPoint - UUID
+   * @return {Promise<boolean>}             yes or no
+   */
+  async checkTmpAccess(user, accessPoint) {
+    const zone = FixedOffsetZone.instance(process.env.TZ_OFFSET)
+    const dt = DateTime.local().setZone(zone)
+    const date = dt.toFormat('dd.MM.yyyy')
+
+    const access = await new Promise((resolve, reject) => {
+      this.mainDb_.lrange('tmp_access_by_user_and_date:' + user + ':' + date, 0, -1, (err, res) => {
+        if (err) { reject(new Error(`Error getting temporary access for user ${user} and date ${date}: ${err}`)) }
+        else { resolve(res || []) }
+      })
+    })
+
+    for (const id of access) {
+      const data = await new Promise((resolve, reject) => {
+        this.mainDb_.hgetall('tmp_access:' + id, (err, res) => {
+          if (err) { reject(new Error(`Error reading temporary access ${id}: ${err}`)) }
+          else { resolve(res) }
+        })
+      })
+
+      data.points = await new Promise((resolve, reject) => {
+        this.mainDb_.lrange('tmp_access:' + id + ':points', 0, -1, (err, res) => {
+          if (err) { reject(new Error(`Error reading temporary access ${id} points: ${err}`)) }
+          else resolve(res || [])
+        })
+      })
+
+      if (data.points.some(point => point === accessPoint)) {
+        const from = DateTime.fromFormat(data.interval_from, 'h:mm', { zone })
+        const to = DateTime.fromFormat(data.interval_to, 'h:mm', { zone })
+        if (from.isValid && to.isValid && dt >= from && dt <= to) { return true }
+      }
+    }
+
+    return false
   }
 
   /**
@@ -224,9 +267,13 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: true, reason: 'ACCESS POINT' }
     }
 
+    let hasTmpAccess = false
+    let tmpAccessCached = false
     if (!profileUuid) {
       this.log_.warn(`No access profile for user ${event.user_uuid}`)
-      return { access: false, reason: 'NO PROFILE' }
+      hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
+      tmpAccessCached = true
+      if (!hasTmpAccess) { return { access: false, reason: 'NO PROFILE' } }
     }
 
     // Checking card has privilege to pass this access point
@@ -268,15 +315,21 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     if (!profilePoints || !(event.access_point_uuid in profilePoints)) {
       this.log_.warn(`Access point ${event.access_point_uuid} (${event.access_point_name}) not in profile ${profileUuid}`)
-      return { access: false, reason: 'NOT IN PROFILE' }
+      if (!tmpAccessCached) {
+        hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
+        tmpAccessCached = true
+      }
+      if (!hasTmpAccess) { return { access: false, reason: 'NOT IN PROFILE' } }
     }
 
     const scheduleUuid = profilePoints[event.access_point_uuid]
-    if (scheduleUuid) {
-      this.log_.verbose(`Checking schedule ${scheduleUuid} permission`)
+    if (scheduleUuid && !tmpAccessCached && !hasTmpAccess) {
+      this.log_.verbose(`Checking schedule ${scheduleUuid} permission for user ${event.user_uuid}`)
       const inSchedule = await this.checkInSchedule(scheduleUuid)
       if (!inSchedule) {
-        return { access: false, reason: 'NOT IN SCHEDULE' }
+        hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
+        tmpAccessCached = true
+        if (!hasTmpAccess) { return { access: false, reason: 'NOT IN SCHEDULE' } }
       }
     }
 
@@ -284,7 +337,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: accessPoint.duress_access_forbidden === '1' ? false : true, reason: 'DURESS PIN CODE' }
     }
 
-    return { access: true, reason: 'ACCESS PROFILE' }
+    return { access: true, reason: hasTmpAccess ? 'TEMPORARY ACCESS' : 'ACCESS PROFILE' }
   }
 
   /**

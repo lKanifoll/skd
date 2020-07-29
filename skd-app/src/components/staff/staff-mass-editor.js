@@ -197,8 +197,8 @@ export default class StaffMassEditor extends StatusForm {
     this.search = m.route.param('search');
 
     ({result: this.dirs} = await asyncCatch(DirectoryModel.loadAll, this.status));
-    ({result: this.accessProfiles} = await asyncCatch(AccessProfileModel.loadAll, this.status));
-    ({result: this.props} = await asyncCatch(StaffPropertyModel.loadAll, this.status))
+    ({result: this.props} = await asyncCatch(StaffPropertyModel.loadAll, this.status));
+    this.accessProfiles = (await AccessProfileModel.loadAll()) || []
 
     this.formOptions.fields = this.props
       .filter(prop => this.unnecessaryFields.indexOf(prop.name) === -1)
@@ -230,7 +230,7 @@ export default class StaffMassEditor extends StatusForm {
       this.formOptions.title += ` (Найдено сотрудников: ${this.staffCount_})`
       this.stopFormLoading()
     } else {
-      ({ result: this.staffCount_ } = await asyncCatch(StaffModel.count, this.status))
+      this.staffCount_ = await StaffModel.count()
       this.formOptions.title += ` (Выбрано сотрудников: ${this.staffCount_})`
       this.stopFormLoading()
     }

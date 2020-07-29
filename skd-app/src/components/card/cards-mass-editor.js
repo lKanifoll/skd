@@ -144,21 +144,26 @@ export default class CardsMassEditor extends StatusForm {
       values: CardModel.EXT_PRIVILEGES
     }))
 
-    if (this.cardCodes) {
-      this.formOptions.title += ` (выбрано карт: ${this.cardCodes.length})`
-      this.cardsCount_ = this.cardCodes.length
-      this.stopFormLoading()
-    } else if (this.searchQuery) {
-      let search = null;
-      ({result: search} = await asyncCatch(CardModel.search, this.status, this.searchQuery))
-      this.cardsCount_ = search.count || 0
-      this.formOptions.title += ` (найдено карт: ${this.cardsCount_})`
-      this.stopFormLoading()
-    } else {
-      ({ result: this.cardsCount_ } = await asyncCatch(CardModel.count, this.status))
-      this.cardsCount_ = this.cardsCount_ || 0
-      this.formOptions.title += ` (выбрано карт: ${this.cardsCount_})`
-      this.stopFormLoading()
+    try {
+      if (this.cardCodes) {
+        this.formOptions.title += ` (выбрано карт: ${this.cardCodes.length})`
+        this.cardsCount_ = this.cardCodes.length
+        this.stopFormLoading()
+      } else if (this.searchQuery) {
+        let search = null;
+        search = await CardModel.search(this.searchQuery)
+        this.cardsCount_ = search.count || 0
+        this.formOptions.title += ` (найдено карт: ${this.cardsCount_})`
+        this.stopFormLoading()
+      } else {
+        this.cardsCount_ = await CardModel.count()
+        this.cardsCount_ = this.cardsCount_ || 0
+        this.formOptions.title += ` (выбрано карт: ${this.cardsCount_})`
+        this.stopFormLoading()
+      }
+    } catch (err) {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/cards/list' }) }
+      this.status.error = `Ошибка при загрузке данных карт: ${err.message}`
     }
   }
 

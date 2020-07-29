@@ -5,8 +5,10 @@
 
 const path = require('path')
 const config = require('config')
+const { DateTime } = require('luxon')
 const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
+const Util = require(path.join(__dirname, './util'))
 
 const log = require('intel').getLogger('REST.MODEL.TMP_ACCESS')
 const db = dbManager.createConnection(config.redis_main, log)
@@ -16,7 +18,7 @@ const db = dbManager.createConnection(config.redis_main, log)
  * @extends BasicModelImpl
  * @alias TmpAccessModel
  */
-class TmpAccess extends BasicModelImpl {
+class TmpAccessModel extends BasicModelImpl {
 
   /**
    * @typedef TmpAccess.AccessParams
@@ -104,7 +106,7 @@ class TmpAccess extends BasicModelImpl {
  * @type {string}
  * @readonly
  */
- static get NAME_PROP() { return 'date' }
+ static get AUDIT_NAME_PROP() { return 'audit_name' }
 
  /**
   * Create new instance of TmpAccess from raw model data
@@ -112,6 +114,15 @@ class TmpAccess extends BasicModelImpl {
   */
  constructor(data) {
    super(data)
+   this.data_.exp = this.data_.exp || DateTime.fromFormat(data.date, 'dd.MM.yyyy', { zone: 'UTC' }).endOf('day').toMillis()
+ }
+
+ /** @type{string} */
+ get audit_name() { return 'Временный пропуск на ' + this.data_.date }
+
+ update(data) {
+   data.exp = DateTime.fromFormat(data.date, 'dd.MM.yyyy', { zone: 'UTC' }).endOf('day').toMillis()
+   return super.update(data)
  }
 
  onRead() {
@@ -122,6 +133,32 @@ class TmpAccess extends BasicModelImpl {
      })
    })
  }
+
+ json() {
+   delete this.data_.exp
+   return super.json()
+ }
 }
 
-module.exports = TmpAccess
+// Setup auto cleanup
+async function cleanupOld() {
+  try {
+    let dt = DateTime.local()
+    dt = DateTime.utc(dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.millisecond).minus({ days: 3 })
+    let old = []
+    let deleted = 0
+    do {
+      old = await Util.zscore(db, 'tmp_access_by_ts', 0, dt.toMillis(), 100, 'temporary access')
+      for (const id of old) {
+        await TmpAccessModel.deleteById(id, false)
+        ++deleted
+      }
+    } while(old.length)
+    log.info(`Successfully deleted ${deleted} old temporary access units`)
+  } catch (err) { log.error(`Error deleting old temporary access: ${err.message}`) }
+}
+const timer = setInterval(cleanupOld, 24*60*60*1000)
+process.on('SkdClose', () => clearInterval(timer))
+setTimeout(cleanupOld, 30000)
+
+module.exports = TmpAccessModel

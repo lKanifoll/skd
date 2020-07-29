@@ -109,7 +109,7 @@ bool IsValidPacketHeader(const void* data)
 }
 
 //-------------------------------------------------------------------------------------------------
-bool IsValidAnswer(const Packet& packet)
+bool IsValidReply(const Packet& packet)
 {
   if (!packet)
     return false;

@@ -77,7 +77,7 @@ public:
     Mqtt.OnConnectCallback = 0;
   };
 
-  MkdOfflineConfig MakeNewConfiguration()
+  MkdOfflineConfig MakeNewConfiguration(bool excpAllow = false)
   {
     MkdOfflineConfig managedMkdRules;
 
@@ -112,7 +112,7 @@ public:
       // 4. Get a list of managed MKD devices
       std::set<std::string> managedMkdDevices;
       std::map<std::string, int> managedMkdDevicesAddr;
-      DeviceEnumerator DeviceEnum(true, false);
+      DeviceEnumerator DeviceEnum(true, false, true);
       DeviceEnum.ForEach([&](const DeviceEnumerator::Device& device) {
         if (device.Info.VendorName == "RUBEZH" && device.Info.ModelName == "STR1-AP")
         {
@@ -220,7 +220,9 @@ public:
     }
     catch (std::exception& e)
     {
-      Message(ml::error, "Redis configuration error: %s\n", e.what());
+      if (excpAllow)
+        throw;
+      Message(ml::warning, "Redis configuration error: %s\n", e.what());
     }
 
     return managedMkdRules;
@@ -255,8 +257,17 @@ public:
 
   void SetMkdLinkStatus(uint8_t addr, bool status)
   {
-    if (addr < MkdStatus.MaxAddr)
-      MkdStatus.Link[addr] = status ? 1 : 0;
+    if (addr >= MkdStatus.MaxAddr)
+      return;
+
+    auto prevStatus = MkdStatus.Link[addr];
+    MkdStatus.Link[addr] = status ? 1 : 0;
+
+    if (status && !prevStatus)
+    {
+      std::lock_guard<std::mutex> lk(TryConfDevices.M);
+      TryConfDevices.Set.insert(addr);
+    }
   }
 
   bool GetMkdLinkStatus(uint8_t addr)
@@ -278,76 +289,82 @@ protected:
       {
         std::this_thread::sleep_for(std::chrono::seconds(1));
 
-        MkdOfflineConfig conf;
+        MkdOfflineConfig currentConfiguration;
 
         if (UpdateConfiguration)
         {
-          UpdateConfiguration = false;
-
-          conf = MakeNewConfiguration();
-          auto gtc = Osdp::GetTickCountMs();
-
-          for (const auto& lc : LastConfiguration)
+          try
           {
-            auto addr = lc.first;
-            const auto& lcRules = lc.second;
+            currentConfiguration = MakeNewConfiguration(true);
+            auto gtc = Osdp::GetTickCountMs();
 
-            auto itr = conf.find(addr);
-            if (itr != conf.end())
+            UpdateConfiguration = false;
+
+            for (const auto& lc : LastConfiguration)
             {
-              const auto& rules = itr->second;
-              if (rules.size() == lcRules.size() && std::equal(rules.begin(), rules.end(), lcRules.begin()))
+              auto addr = lc.first;
+              const auto& lcRules = lc.second;
+
+              auto itr = currentConfiguration.find(addr);
+              if (itr != currentConfiguration.end())
               {
-                auto lcTime = LastConfigurationTime[addr];
-                size_t intervalMs = gtc - lcTime;
-                if (CacheConfigurationIntervalMs > intervalMs)
+                const auto& rules = itr->second;
+                if (rules.size() == lcRules.size() && std::equal(rules.begin(), rules.end(), lcRules.begin()))
                 {
-                  Message(ml::info, "Skip the equal settings for MKD %d (%zu s)\n", addr, intervalMs / 1000);
-                  conf.erase(addr);
+                  auto lcTime = LastConfigurationTime[addr];
+                  size_t intervalMs = gtc - lcTime;
+                  if (CacheConfigurationIntervalMs > intervalMs)
+                  {
+                    Message(ml::info, "Skip the equal settings for MKD %d (%zu s)\n", addr, intervalMs / 1000);
+                    currentConfiguration.erase(addr);
+                  }
                 }
               }
             }
           }
+          catch (std::exception& e)
+          {
+            Message(ml::warning, "Update configuration error: %s\n", e.what());
+            std::this_thread::sleep_for(std::chrono::seconds(10));
+          }
         }
 
-        if (conf.empty())
+        if (!TryConfDevices.Set.empty())
         {
-          continue;
+          std::lock_guard<std::mutex> lk(TryConfDevices.M);
+          for (auto addr : TryConfDevices.Set)
+          {
+            if (currentConfiguration.count(addr) == 0 && LastConfiguration.count(addr) > 0)
+              currentConfiguration[addr] = LastConfiguration[addr];
+          }
+          TryConfDevices.Set.clear();
         }
 
-        while (!conf.empty() && !UpdateConfiguration)
+        if (!currentConfiguration.empty())
         {
-          std::list<int> SuccessDevices;
-
-          for (const auto& c : conf)
+          for (const auto& c : currentConfiguration)
           {
             auto addr = c.first;
+            LastConfiguration[addr] = c.second;
+            LastConfigurationTime[addr] = 0;
 
             if (!GetMkdLinkStatus(addr))
-            {
               continue;
-            }
 
             if (CmdSetOfflineMode(addr, c.second))
             {
-              SuccessDevices.push_back(addr);
+              Message(ml::info, "MKD %d: offline configuration success\n", addr);
               LastConfigurationTime[addr] = Osdp::GetTickCountMs();
-              LastConfiguration[addr] = c.second;
             }
             else
             {
-              Message(ml::info, "MKD %d: offline configuration problems\n", addr);
+              Message(ml::info, "MKD %d: offline configuration failed\n", addr);
+              if (GetMkdLinkStatus(addr))
+              {
+                std::lock_guard<std::mutex> lk(TryConfDevices.M);
+                TryConfDevices.Set.insert(addr);
+              }
             }
-          };
-
-          if (SuccessDevices.empty())
-          {
-            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-          }
-
-          for (const auto& addr : SuccessDevices)
-          {
-            conf.erase(addr);
           }
         }
       }
@@ -406,7 +423,7 @@ private:
 
   bool CheckValidAnswer(const Packet& packet)
   {
-    return IsValidAnswer(packet) || RepType::NAK == static_cast<RepType>(packet.REPLY());
+    return IsValidReply(packet) || /*MKD fw version is too old*/ RepType::NAK == static_cast<RepType>(packet.REPLY());
   }
 
 private:
@@ -419,7 +436,12 @@ private:
   std::map<uint8_t, uint64_t> LastConfigurationTime;
   const uint64_t CacheConfigurationIntervalMs = 60000;
 
-  MkdOfflineConfig NewConfiguration;
+  struct
+  {
+    std::set<int> Set;
+    std::mutex M;
+  } TryConfDevices;
+
   bool UpdateConfiguration = true;
 
   struct

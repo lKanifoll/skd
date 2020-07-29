@@ -4,28 +4,29 @@
  * @see TtExportConfigModel
  */
 
-const redis = require('redis')
 const intel = require('intel')
 const config = require('config')
 const path = require('path')
-const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
+const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 
 const log = intel.getLogger('REST.MODEL.TT_EXPORT_CONFIG')
-const db = redis.createClient(config.redis_config)
-db.on('error', err => log.critical(`Redis error: ${err.message}`))
+const db = dbManager.createConnection(config.redis_config, log)
 
 /**
  * @class TtExportConfigModel represents time tracking export configuration
+ * @extends BasicModelImpl
  * @alias TtExportConfigModel
  */
-class TtExportConfigModel {
+class TtExportConfigModel extends BasicModelImpl {
 
   /**
    * @typedef TtExportConfigModel.ExportParameters
    * @property {string} period            - export events in period
+   * @property {string} name              - user defined name
    * @property {string[]} outer_zones     - zones moving to which is interpreted as exit, from - entrance
    * @property {string[]} inner_zones     - zones moving to which is interpreted as entrance, from - exit
    * @property {string} delimeter         - CSV delimeter
@@ -36,49 +37,90 @@ class TtExportConfigModel {
   static get CONFIG_TYPE() { return 'export' }
   /** @type {string} */
   static get DEFAULT_FORMAT() { return 'CSV' }
-  /** @type {string} */
-  static get LIST_KEY() { return `apb_${this.CONFIG_TYPE}_configs_all` }
 
   /**
-   * Access point automation object type
-   * @type {string}
+   * Db connection
+   * @type {object}
    * @readonly
    */
-  static get TYPE() { return `apb_${this.CONFIG_TYPE}_configs` }
+  static get DB() { return db }
 
   /**
-   * Get all access points UUIDs
-   * @return {Promise<string[]>} - access points UUIDs list
+   * Model type
+   * @type {String}
+   * @readonly
    */
-  static readAllIds() {
-    return Util.readModelList(db, `apb_${this.CONFIG_TYPE}_configs_all`)
-  }
+ static get TYPE() { return `tt_${this.CONFIG_TYPE}/configs` }
 
-  /**
-   * Read all tt export configurations
-   * @return {Promise<TtExportConfigModel[]>} - promise with tt export configurations array
-   */
-  static readAll() {
-    return Util.listModels(db, `apb_${this.CONFIG_TYPE}_configs_all`, `apb_${this.CONFIG_TYPE}_config:`, this, `tt ${this.CONFIG_TYPE} config`)
-  }
+ /**
+  * Models list key in db
+  * @type {string}
+  * @readonly
+  */
+ static get LIST_KEY() { return `apb_${this.CONFIG_TYPE}_configs_all` }
 
-  /**
-   * Read list of access points automations
-   * @param  {string[]} automations - automatisation UUIDs list
-   * @return {Promise<AccessPointsAutomationModel[]>}       promise with read models array
-   */
-  static async readList(configs) {
-    return Util.readModels(db, configs.map(uuid => `apb_${this.CONFIG_TYPE}_config:${uuid}`), this, `tt ${this.CONFIG_TYPE} config`)
-  }
+ /**
+ * Models keys namespace in db
+ * @type {string}
+ * @readonly
+ */
+ static get DB_NAMESPACE() { return `apb_${this.CONFIG_TYPE}_config:` }
 
-  /**
-   * Get tt export configuration by id
-   * @param  {string} uuid - config UUID
-   * @return {Promise<TtExportConfigModel|null>}      promise with configuration or null
-   */
-  static findById(uuid) {
-    return Util.readModel(db, `apb_${this.CONFIG_TYPE}_config:` + uuid, this, `tt ${this.CONFIG_TYPE} config`)
-  }
+ /**
+ * Model description
+ * @type {string}
+ * @readonly
+ */
+ static get MODEL_DESCRIPTION() { return `tt ${this.CONFIG_TYPE} config` }
+
+ /**
+  * Model logger
+  * @type {object}
+  * @readonly
+  */
+ static get LOG() { return log }
+
+ /**
+  * Model creation redis script
+  * @type {string}
+  * @readonly
+  */
+ static get CREATE_SCRIPT() { return 'tt_export/create-config.lua' }
+
+ /**
+  * Model update redis script
+  * @type {string}
+  * @readonly
+  */
+ static get UPDATE_SCRIPT() { return 'tt_export/update-config.lua' }
+
+ /**
+  * Model deletion redis script
+  * @type {string}
+  * @readonly
+  */
+ static get DELETE_SCRIPT() { return 'tt_export/delete-config.lua' }
+
+ /**
+ * Model logger name
+ * @type {string}
+ * @readonly
+ */
+ static get LOGGER_NAME() { return 'TT_CONFIG' }
+
+ /**
+ * Model audit name name property
+ * @type {string}
+ * @readonly
+ */
+ static get AUDIT_NAME_PROP() { return 'audit_name' }
+
+ /**
+  * Get model properties that are number
+  * @type {string[]}
+  * @readonly
+  */
+ static get NUMBER_PROPS() { return [] }
 
   /**
    * Delete tt export configuration by id
@@ -87,21 +129,21 @@ class TtExportConfigModel {
    */
   static deleteById(uuid) {
     return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('tt_export/delete-config.lua')
+      const sha = LuaLoader.getScriptSha(this.DELETE_SCRIPT)
       if (sha) {
         db.evalsha(sha, 2, uuid, this.CONFIG_TYPE, (err, res) => {
           if (err) { reject(new Error(`Error deleting zone control export "${uuid}": ${err}`)); return }
 
           if (res === 'ok') {
-            replicator.replicate('tt_export/delete-config.lua', [uuid, this.CONFIG_TYPE], [])
-              .catch(err => log.error(`Error replicating 'tt_export/delete-config.lua': ${err.message}`))
+            replicator.replicate(this.DELETE_SCRIPT, [uuid, this.CONFIG_TYPE], [])
+              .catch(err => log.error(`Error replicating '${this.DELETE_SCRIPT}': ${err.message}`))
             resolve()
           } else {
-            reject(new RequestError(404, `Zone control export configuration "${uuid}" does not exists`))
+            reject(new RequestError(404, `Time tracking ${this.CONFIG_TYPE} configuration "${uuid}" does not exists`))
           }
         })
       } else {
-        reject(new Error(`'tt_export/delete-config.lua' sha1 was not found`))
+        reject(new Error(`'${this.DELETE_SCRIPT}' sha1 was not found`))
       }
     })
   }
@@ -111,7 +153,7 @@ class TtExportConfigModel {
    * @param {TtExportConfigModel.ExportParameters} data - export parameters
    */
   constructor(data) {
-    this.data_ = data
+    super(data)
 
     if (Array.isArray(data.outer_zones)) {
       this.data_.outer_zones = data.outer_zones.join(',')
@@ -140,6 +182,8 @@ class TtExportConfigModel {
   get outer_zones() { return this.data_.outer_zones.length ? this.data_.outer_zones.split(',') : [] }
   /** @type {string} */
   get format() { return this.data_.format }
+  /** @type {string} */
+  get audit_name() { return 'Конфигурация экспорта УРВ ' + this.data_.name }
 
   /**
    * Create tt export configuration in db
@@ -147,12 +191,12 @@ class TtExportConfigModel {
    */
   create() {
     return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('tt_export/create-config.lua')
+      const sha = LuaLoader.getScriptSha(this.constructor.CREATE_SCRIPT)
       if (sha) {
         db.evalsha(sha, 2, this.uuid, this.constructor.CONFIG_TYPE, JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error creating tt config ${this.uuid}: ${err}`)); return }
           if (res === 'ok') {
-            replicator.replicate('tt_export/create-config.lua', [this.uuid, this.constructor.CONFIG_TYPE], [JSON.stringify(this.data_)])
+            replicator.replicate(this.constructor.CREATE_SCRIPT, [this.uuid, this.constructor.CONFIG_TYPE], [JSON.stringify(this.data_)])
               .catch(err => log.error(`Data replication error: ${err.message}`))
             resolve()
           } else {
@@ -160,7 +204,7 @@ class TtExportConfigModel {
           }
         })
       } else {
-        reject(new Error(`'tt_export/create-config.lua' sha1 was not found`))
+        reject(new Error(`'${this.constructor.CREATE_SCRIPT}' sha1 was not found`))
       }
     })
   }
@@ -176,31 +220,17 @@ class TtExportConfigModel {
     this.data_ = update.data_
 
     return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('tt_export/update-config.lua')
+      const sha = LuaLoader.getScriptSha(this.constructor.UPDATE_SCRIPT)
       if (sha) {
         db.evalsha(sha, 2, this.uuid, this.constructor.CONFIG_TYPE, JSON.stringify(this.data_), err => {
           if (err) { reject(new Error(`Error recording card ${this.uuid}: ${err}`)); return }
-          replicator.replicate('tt_export/update-config.lua', [this.uuid, this.constructor.CONFIG_TYPE], [JSON.stringify(this.data_)])
+          replicator.replicate(this.constructor.UPDATE_SCRIPT, [this.uuid, this.constructor.CONFIG_TYPE], [JSON.stringify(this.data_)])
             .catch(err => log.error(`Data replication error: ${err.message}`))
           resolve()
         })
       } else {
-        reject(new Error(`'tt_export/update-config.lua' sha1 was not found`))
+        reject(new Error(`'${this.constructor.UPDATE_SCRIPT}' sha1 was not found`))
       }
-    })
-  }
-
-  /**
-   * Set data replication revision
-   * @param {number|string} revision - access profile revision
-   * @returns {Promise} empty promise on success
-   */
-  setRevision(revision) {
-    return new Promise((resolve, reject) => {
-      db.hset(`apb_${this.constructor.CONFIG_TYPE}_config:` + this.uuid, 'rev_id', revision, err => {
-        if (err) { return reject(new Error(`Error setting revision to access points automation ${this.uuid}: ${err.message}`)) }
-        resolve()
-      })
     })
   }
 

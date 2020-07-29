@@ -8,6 +8,10 @@
 //-------------------------------------------------------------------------------------------------
 #include "wiegand.h"
 
+#include <boost/multiprecision/cpp_int.hpp>
+
+#include <sstream>
+
 //-------------------------------------------------------------------------------------------------
 namespace Wiegand
 {
@@ -218,6 +222,79 @@ uint64_t GetFullCode(const uint8_t* data, int count)
   return res;
 }
 } // namespace _x8bit
+
+//-------------------------------------------------------------------------------------------------
+namespace _raw
+{
+uint64_t GetFullCode(const uint8_t* data, int count)
+{
+  uint64_t res = 0;
+  uint8_t* res_b = reinterpret_cast<uint8_t*>(&res);
+
+  int len = ((count % 64) + 7) / 8;
+  for (int i = 0; i < len; i++)
+  {
+    res_b[i] = data[len - 1 - i];
+  }
+
+  return res;
+}
+} // namespace _raw
+
+//-------------------------------------------------------------------------------------------------
+namespace _to_string
+{
+std::string GetFullCode(const uint8_t* data, int count, bool hex)
+{
+  boost::multiprecision::cpp_int intRes = 0;
+  for (int i = 0, b = 0; i < count;)
+  {
+    for (int ii = 0; ii < 8 && i < count; ii++, i++)
+    {
+      intRes <<= 1;
+      bool value = (data[b] >> (8 - ii) - 1) & 1;
+      if (value)
+        intRes |= 1;
+    }
+
+    b++;
+  }
+
+  std::stringstream ss;
+  if (hex)
+    ss << std::hex;
+  ss << intRes;
+  return ss.str();
+}
+
+std::string GetFullCodeWithoutBoundaryBits(const uint8_t* data, int count, bool hex)
+{
+  boost::multiprecision::cpp_int intRes = 0;
+  for (int i = 0, b = 0; i < count;)
+  {
+    for (int ii = 0; ii < 8 && i < count; ii++, i++)
+    {
+      if (i == 0) // Skip the first bit
+        continue;
+      if (i == count - 1) // Skip the last bit
+        continue;
+
+      intRes <<= 1;
+      bool value = (data[b] >> (8 - ii) - 1) & 1;
+      if (value)
+        intRes |= 1;
+    }
+
+    b++;
+  }
+
+  std::stringstream ss;
+  if (hex)
+    ss << std::hex;
+  ss << intRes;
+  return ss.str();
+}
+} // namespace _to_string
 
 //-------------------------------------------------------------------------------------------------
 } // namespace Wiegand
