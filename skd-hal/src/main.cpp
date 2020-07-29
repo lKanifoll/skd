@@ -54,6 +54,22 @@ int main(int argc, char** argv)
    */
   int WatchDog = 0;
 
+  /* Waiting for redis load
+   */
+  while (true)
+  {
+    try
+    {
+      Redis::Client rcli;
+      if (rcli.PING())
+        break;
+    }
+    catch (std::exception&)
+    {
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  }
+
   /* Init serial port
    */
   Json::Value jsonSerialPortConfig = jsonChannelConfig.get("serialPort", Json::Value());
@@ -127,7 +143,8 @@ int main(int argc, char** argv)
     UpdateStatistics(packet);
 
     // Programmable delay for a non-zero-address device
-    if (size_t delay = packet.Header().ADDR != Osdp::InternalProxyAddress ? RootEntry::Instance()->Settings().OsdpBusTimeoutMs : 0)
+    if (size_t delay =
+            packet.Header().ADDR != Osdp::InternalProxyAddress ? RootEntry::Instance()->Settings().OsdpBusTimeoutMs : 0)
     {
       std::this_thread::sleep_for(std::chrono::milliseconds(delay));
     }
