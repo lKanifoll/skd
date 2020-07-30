@@ -178,7 +178,7 @@ class CardModel extends BasicModel {
 
 
   /** @type {string} */
-  set user_uuid(value) { this.user_uuid = value }
+  set user_uuid(value) { this.data_.user_uuid = value }
   /** @type {number} */
   set code(value) {
     if (!validator.isNumeric(value, { no_symbols: true })) { this.data_.code = null }

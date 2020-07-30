@@ -31,6 +31,8 @@ export default class Employee {
     this.clearAuthUser_ = null
     this.editForm_ = false
     this.confirmDialog_ = new ConfirmDialog()
+
+    this.saving_ = false
   }
 
   oncreate() {
@@ -195,7 +197,7 @@ export default class Employee {
     this.status_.clear()
     if (!this.validate()) { return }
 
-    m.render(document.getElementById('create_employee_btn'), m('.spinner-grow.spinner-grow-sm'))
+    this.saving_ = true
     this.employee_.create()
       .then(() => {
         if (this.photo_ !== null) {
@@ -210,14 +212,14 @@ export default class Employee {
         } else { return }
       })
       .then(() => {
-        m.render(document.getElementById('create_employee_btn'), null)
         this.editForm_ = true
+        this.saving_ = false
         m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
         this.status_.error = `Ошибка при создании пользователя: ${err.message}`
-        m.render(document.getElementById('create_employee_btn'), m('i.fa.fa-plus'))
+        this.saving_ = false
       })
   }
 
@@ -225,7 +227,7 @@ export default class Employee {
     this.status_.clear()
     if (!this.validate()) { return }
 
-    m.render(document.getElementById('save_employee_btn'), m('.spinner-grow.spinner-grow-sm'))
+    this.saving_ = true
     this.employee_.save()
       .then(() => {
         if (this.photo_ !== null) {
@@ -249,13 +251,13 @@ export default class Employee {
       })
       .then(() => {
         this.clearAuthUser_ = this.authUser_
-        m.render(document.getElementById('save_employee_btn'), m('i.far.fa-save'))
+        this.saving_ = false
         m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/employee/' + this.employee_.uuid }) }
         this.status_.error = `Ошибка при сохранении данных: ${err.message}`
-        m.render(document.getElementById('save_employee_btn'), m('i.far.fa-save'))
+        this.saving_ = false
       })
   }
 
@@ -329,7 +331,7 @@ export default class Employee {
   createControlButtons() {
     if (this.editForm_) {
       return [
-        m('button.btn.btn-outline-dark.mr-2#save_employee_btn', { type: 'submit' }, m('i.far.fa-save')),
+        m('button.btn.btn-outline-dark.mr-2#save_employee_btn', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save')),
         m('button.btn.btn-outline-danger#delete_employee_btn', {
           type: 'button',
           onclick: () => {
@@ -344,7 +346,7 @@ export default class Employee {
       ]
     }
 
-    return m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus#create_employee_btn'))
+    return m('button.btn.btn-outline-success', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus#create_employee_btn'))
   }
 
   createEmployeeView() {
