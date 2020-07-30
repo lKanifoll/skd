@@ -6,7 +6,7 @@ class RequestError extends Error {
 
   get status() { return this.status_}
 
-  set status(value) { return this.status_ = value }
+  set status(value) { this.status_ = value }
 }
 
 module.exports = RequestError

@@ -1,15 +1,14 @@
-const redis = require('redis')
 const config = require('config')
 const fs = require('fs')
 const path = require('path')
 const intel = require('intel')
 const glob = require('glob')
+const dbManager = require(path.join(__dirname, './redis-manager'))
 
 let LUA_ROOT_PATH = path.join(__dirname, '../lua')
 
 const log = intel.getLogger('REST.LUA')
-const db = redis.createClient(config.redis_main)
-db.on('error', err => log.critical(`Redis error: ${err}`))
+const db = dbManager.createConnection(config.redis_main, log)
 
 let reloadScripts = false
 db.on('reconnecting', () => reloadScripts = true)
@@ -23,10 +22,6 @@ db.on('connect', () => {
     })
     reloadScripts = false
   }
-})
-
-process.on('SkdClose', () => {
-  db.quit()
 })
 
 let scripts = {}

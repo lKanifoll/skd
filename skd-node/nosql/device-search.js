@@ -1,22 +1,16 @@
 const config = require('config')
-const redis = require('redis')
 const intel = require('intel')
 const path = require('path')
+const { v1: genUuid } = require('uuid')
 const Util = require(path.join(__dirname, 'util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
 const configurator = require(path.join(__dirname, '../util/configurator'))
-const genUuid = require('uuid/v1')
+const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 
 const log = intel.getLogger('REST.MODEL.DEVICE_SEARCH')
-const db = redis.createClient(config.redis_search)
-db.on('error', err => { log.error(`Redis search db error: ${err}`) })
-
-// Sanely close redis connection
-process.on('SkdClose', () => {
-  db.quit()
-})
+const db = dbManager.createConnection(config.redis_search, log)
 
 class SubdeviceModel {
   static readAll(device) {

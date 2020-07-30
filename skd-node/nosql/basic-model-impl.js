@@ -127,8 +127,10 @@ class BasicModelImpl {
    * @param  {number[]} logins - users logins list
    * @return {Promise<BasicModelImpl[]>}       promise with read models array
    */
-  static readList(ids) {
-    return Util.readModels(this.DB, ids.map(id => `${this.DB_NAMESPACE}${id}`), this, this.MODEL_DESCRIPTION)
+  static async readList(ids) {
+    const models = await Util.readModels(this.DB, ids.map(id => `${this.DB_NAMESPACE}${id}`), this, this.MODEL_DESCRIPTION)
+    if (models.length && models[0].onRead) { await Promise.all(models.map(model => model.onRead())) }
+    return models
   }
 
   /**
