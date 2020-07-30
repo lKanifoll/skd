@@ -8,18 +8,17 @@ const XMLWriter = require('xml-writer')
 const genUuid = require('uuid/v1')
 const config = require('config')
 const os = require('os')
-const redis = require('redis')
 const ONVIF = require(path.join(__dirname, './onvif-common'))
 const OnvifDeviceHandler = require(path.join(__dirname, './onvif-device-handler'))
 const OnvifEventHandler = require(path.join(__dirname, './onvif-event-handler'))
 const OnvifPullPointSubscriptionHandler = require(path.join(__dirname, './onvif-pull-point-subscription-handler'))
+const dbManager = require(path.join(__dirname, '../redis-manager'))
 
 const INSTANCE_ID = Math.round(Date.now()/1000)
 let MESSAGE_NUMBER = 0
 
 const log = intel.getLogger('REST.ONVIF')
-const db = redis.createClient(config.redis_private)
-db.on('error', err => log.critical(`Redis error: ${err}`))
+const db = dbManager.createConnection(config.redis_private, log)
 
 class OnvifHandler {
 
