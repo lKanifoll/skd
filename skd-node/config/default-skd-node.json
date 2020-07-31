@@ -11,24 +11,12 @@
   "port": 5000,
   "onvif_port": 6666,
   "onvif_auth": false,
-  "redis_main": {
-    "db": 0
-  },
-  "redis_config": {
-    "db": 1
-  },
-  "redis_journal": {
-    "db": 2
-  },
-  "redis_search": {
-    "db": 3
-  },
-  "redis_replica_queue": {
-    "db": 4
-  },
-  "redis_private": {
-    "db": 6
-  },
+  "redis_main": { "db": 0 },
+  "redis_config": { "db": 1 },
+  "redis_journal": { "db": 2 },
+  "redis_search": { "db": 3 },
+  "redis_replica_queue": { "db": 4 },
+  "redis_private": { "db": 6 },
 
   "upnp_udn_prefix": "7537abe7-e9e7-4170-",
   "network_iface_name": "enp0s3",
@@ -41,7 +29,6 @@
   "default_device_uuid": "88cebcae-2645-45fc-9329-9addda563ad8",
   "model_name": "global",
   "sync_objects_in_one_send": 200,
-  "basic_licence_max_cluster_size": 3,
 
   "log_level": "ALL",
   "_supported_log_levels": ["ALL", "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "CRITICAL", "NONE"],
