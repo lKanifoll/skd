@@ -96,11 +96,15 @@ const [
   'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access'
 ].map(apiPath => require(path.join(__dirname, './routes/api/' + apiPath)))
 
-const opt = getopt.create([
+const options = [
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
   ['c', 'configure', 'generate swagger staff definition before server start'],
   ['h', 'help', 'display this help']
-]).bindHelp().parseSystem()
+]
+if (process.env.NODE_ENV === 'test') {
+  options.push(['R', 'reporter'],['O', 'reporter-options'])
+}
+const opt = getopt.create(options).bindHelp().parseSystem()
 
 const log = intel.getLogger('REST')
 const app = express()
