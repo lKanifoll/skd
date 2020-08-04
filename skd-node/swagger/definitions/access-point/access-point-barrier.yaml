@@ -63,22 +63,22 @@ properties:
     enum: [card, card_and_pin, card_or_pin]
   close_timeout:
     type: integer
-    minimum: 3
+    minimum: 0
     maximum: 30
     description: Access point locks close timeout in seconds
   remote_close_timeout:
     type: integer
-    minimum: 3
+    minimum: 0
     maximum: 30
     description: Access point locks close timeout after been opened programmatically in seconds
   unclosed_sound_indication_timeout:
     type: integer
-    minimum: 3
+    minimum: 0
     maximum: 1800
     description: Timout for sound indication of unclosed door
   pass_throug_min_time:
     type: integer
-    minimum: 3
+    minimum: 0
     maximum: 30
     description: Access point locks close timeout after been opened programmatically in seconds
   extended_open_sensor:
@@ -134,8 +134,14 @@ properties:
     type: boolean
     description: Exit side in offline mode is a
   duress_access_forbidden:
-    type: 'boolean'
+    type: boolean
     description: Do not allow access through access point under duress
+  access_multiplicity:
+    type: integer
+    description: How many people needed at one time to get access on this access point
+  access_multiplicity_timeout_sec:
+    type: integer
+    description: Maximum time to wait for next user to accomplish mulitplicity access
 
 subdevice:
   type: string

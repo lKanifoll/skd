@@ -79,14 +79,6 @@ export default class Journal {
   }
 
   oninit() {
-    let flag = sessionStorage.getItem('journal_auto_update')
-    if (flag !== null) {
-      this.autoUpdate_ = !(flag === 'true')
-      this.toggleAutoUpdate()
-    }
-    this.eventsType_ = sessionStorage.getItem('journal_event_type') || AccessEventModel.TYPE
-
-
     const from = sessionStorage.getItem('journal_from')
     if (from !== null) { this.from_ = DateTime.fromMillis(parseInt(from, 10)) }
     const to = sessionStorage.getItem('journal_to')
@@ -101,10 +93,6 @@ export default class Journal {
     }
 
     this.initFilterList(ctx.Model)
-  }
-
-  oncreate() {
-    if (!AuthService.token) { return m.route.set('/login', { redirect: '/journal' }) }
 
     AccessPointsFactory.loadAll().then(points => {
         this.accessPointsList_ = points
@@ -130,11 +118,22 @@ export default class Journal {
         this.controllersList_ = members_list.members
         return AccessEventModel.loadTypeList()
       })
+      .then(() => {
+        let flag = sessionStorage.getItem('journal_auto_update')
+        if (flag !== null) {
+          this.autoUpdate_ = !(flag === 'true')
+          this.toggleAutoUpdate()
+        }
+        this.eventsType_ = sessionStorage.getItem('journal_event_type') || AccessEventModel.TYPE
+      })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/journal' }) }
         this.status_.error = `Ошибка во время загрузки точек доступа: ${err.message}`
       })
+  }
 
+  oncreate() {
+    if (!AuthService.token) { return m.route.set('/login', { redirect: '/journal' }) }
 
     window.addEventListener('scroll', this.onScrollCb_)
     document.body.addEventListener('click', this.onClick_)
