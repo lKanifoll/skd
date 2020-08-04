@@ -32,7 +32,7 @@ class CertBuilder {
   static get ca_key() { return caKey }
 
   /** @type {string} */
-  static get secret() { return key || caKey || 'chaosphere' }
+  static get secret() { return (key || caKey || 'chaosphere') }
 
   /**
    * Read CA key and certificate

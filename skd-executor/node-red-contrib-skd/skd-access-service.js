@@ -3,7 +3,7 @@ const mqtt = require('mqtt')
 function cleanupTimedoutRequests(reqMap) {
   const now = Date.now()
   for (let [key, value] of reqMap) {
-    if (now - value.timestamp > 3000) {
+    if (now - value.timestamp > 30000) {
       reqMap.delete(key)
     } else {
       break
@@ -22,7 +22,7 @@ module.exports = function(RED) {
     const eventsTopic = '/' + config.serial + config.access_events_topic
 
     const msgMap = new Map()
-    const cleanupTimer = setInterval(() => { cleanupTimedoutRequests(msgMap) }, 3000)
+    const cleanupTimer = setInterval(() => { cleanupTimedoutRequests(msgMap) }, 30000)
 
     const client = mqtt.connect(config.mqtt_server)
     node.status({ fill: 'yellow', shape: 'ring', text: 'disconnected' })
