@@ -8,6 +8,7 @@ import Status from '../status'
 import AuthService from '../../services/auth'
 import Util from '../../util'
 import CreateApDialog from './create-ap-dialog'
+import ConfirmDialog from '../confirm-dialog'
 
 export default class DeviceList {
   constructor() {
@@ -383,10 +384,23 @@ export default class DeviceList {
               m('td.align-middle', [
                 m('button.btn.btn-outline-danger.btn-sm.mx-1', {
                   type: 'button',
-                  onclick: event => {
-                    this.onDeleteDevice(device)
-                    event.stopPropagation()
-                  }
+                  'data-toggle': 'modal',
+                  'data-target': '#delete_device_' + device.uuid,
+                  onclick: () => {
+                    m.mount(document.getElementById(`device_delete_dialog`), {
+                      view: () => {
+                        return m(ConfirmDialog, {
+                          question: `Вы действительно хотите удалить ${device.name}?`,
+                          on_confirm_cb: () => { this.onDeleteDevice(device) },
+                          id: 'delete_device_' + device.uuid
+                        })
+                      }
+                    })
+
+                    // this.onDeleteDevice(device)
+                    // event.stopPropagation()
+                  },
+                  onmousedown: event => event.stopPropagation()
                 }, m('i.fas.fa-trash-alt'))
               ])
             ])
@@ -414,7 +428,10 @@ export default class DeviceList {
           m('button.btn.btn-outline-dark.float-right.btn-sm', { onclick: this.onUpdateControllerDevices.bind(this, controller) }, m('i.fas.fa-sync-alt'))
         ]),
       ]),
-      m('.card-body', this.createDevicesTable(devices))
+      m('.card-body', [
+        this.createDevicesTable(devices),
+        m('#device_delete_dialog')
+      ])
     ])
   }
 
