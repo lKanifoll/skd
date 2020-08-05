@@ -68,7 +68,6 @@ export default class AccessProfilePointsEdit {
   }
 
   view() {
-    console.log(this.addedPoints_)
     return m('access_profile_points_edit', [
       m('ul.list-group.list-group-flush', {
           class: this.addedPoints_.length > 0 ? 'min-h' : ''
