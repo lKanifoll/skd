@@ -5,7 +5,6 @@
  * @see NotificationEventModel
  */
 
-const redis = require('redis')
 const intel = require('intel')
 const config = require('config')
 const path = require('path')
@@ -13,12 +12,10 @@ const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 
 const log = intel.getLogger('REST.MODEL.USER_NOTIFICATION')
-const db = redis.createClient(config.redis_main)
-db.on('error', err => log.critical(`Redis error: ${err}`))
-
-process.on('SkdClose', () => db.quit())
+const db = dbManager.createConnection(config.redis_main, log)
 
 /**
  * @class UserNotifcationModel represents user notification

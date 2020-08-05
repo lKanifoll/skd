@@ -146,6 +146,15 @@ class AuthUserModel extends BasicModelImpl {
   }
 
   /**
+   * Read list of authentication users
+   * @param  {number[]} logins - users logins list
+   * @return {Promise<AuthUserModel[]>}       promise with read models array
+   */
+  static readList(logins) {
+    return Util.readModels(db, logins.map(login => `auth_user:${login}`), AuthUserModel, 'device')
+  }
+
+  /**
    * Find user and authorize it if found
    * @param  {string}  login    - user login
    * @param  {string}  password - password
@@ -260,6 +269,11 @@ class AuthUserModel extends BasicModelImpl {
         resolve()
       })
     })
+  }
+
+  create(skipCreds = false) {
+    if (!skipCreds) { this.makeCredentials() }
+    return super.create()
   }
 
   /**

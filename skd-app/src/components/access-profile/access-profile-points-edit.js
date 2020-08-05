@@ -69,9 +69,7 @@ export default class AccessProfilePointsEdit {
 
   view() {
     return m('access_profile_points_edit', [
-      m('ul.list-group.list-group-flush', {
-          class: this.addedPoints_.length > 0 ? 'min-h' : ''
-        }, [
+      m('.list-group', [
         this.addedPoints_.map(point => {
           return m('.list-group-item', { key: point.uuid }, [
             m('.input-group', [
@@ -99,29 +97,30 @@ export default class AccessProfilePointsEdit {
             ]), // input-group
           ])
         }),
-      ]), // list-group
-      // Add access point
-      this.notAddedPoints_.length ?
-        m('', [
-          m('.input-group.my-2', [
-            m('.input-group-prepend', [
-              m('button.btn.btn-outline-success', { type: 'button', onclick: () => { this.addAccessPoint() } }, m('i.fa.fa-plus'))
-            ]),
-            m('select.custom-select', {
-              id: 'profile_points',
-              oninput: m.withAttr('value', value => { this.selectedPointUuid_ = value })
-            }, [
-              this.notAddedPoints_.map(point => {
-                return m('option', {
-                  key: point.uuid,
-                  selected: this.selectedPointUuid_ ? point.uuid === this.selectedPointUuid_ : false,
-                  value: point.uuid
-                }, point.name)
-              })
-            ])
-          ]),
-        ]) : m('')
 
+        // Add access point
+        this.notAddedPoints_.length ?
+          m('.list-group-item', [
+            m('.input-group.my-2', [
+              m('.input-group-prepend', [
+                m('button.btn.btn-outline-success', { type: 'button', onclick: () => { this.addAccessPoint() } }, m('i.fa.fa-plus'))
+              ]),
+              m('select.custom-select', {
+                id: 'profile_points',
+                oninput: m.withAttr('value', value => { this.selectedPointUuid_ = value })
+              }, [
+                this.notAddedPoints_.map(point => {
+                  return m('option', {
+                    key: point.uuid,
+                    selected: this.selectedPointUuid_ ? point.uuid === this.selectedPointUuid_ : false,
+                    value: point.uuid
+                  }, point.name)
+                })
+              ])
+            ]),
+          ]) : m('')
+
+      ]) // list-group
     ])
   }
 }

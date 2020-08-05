@@ -61,7 +61,8 @@ class AccessEventModel extends EventModel
       { reason: 'ACCESS POINT BLOCKED', type: 'FORBIDDEN', description: 'Доступ запрещён: точка прохода заблокирована' },
       { reason: 'ACCESS POINT SIDE BLOCKED', type: 'FORBIDDEN', description: 'Доступ запрещён: точка прохода частично заблокирована' },
       { reason: 'DISPOSABLE CARDS FORBIDDEN', type: 'FORBIDDEN', description: 'Доступ по разовым картам запрещён' },
-      { reason: 'DURESS PIN CODE', type: 'FORBIDDEN', description: 'Доступ запрещён: попытка доступа по пин-коду под принуждением' }
+      { reason: 'DURESS PIN CODE', type: 'FORBIDDEN', description: 'Доступ запрещён: попытка доступа по пин-коду под принуждением' },
+      { reason: 'INSUFFICIENT MULTIPLICITY', type: 'FORBIDDEN', description: 'Доступ запрещён: недостаточное кол-во людей для прохода' }
     ]
   }
 

@@ -15,20 +15,19 @@ const EventEmitter = require('events')
 const LuaLoader = require(path.join(__dirname, './lua-loader'))
 const pinger = require(path.join(__dirname, './pinger'))
 const Notifier = require(path.join(__dirname, './notifier'))
+const dbManager = require(path.join(__dirname, './redis-manager'))
 
 const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000 || 5000
 const MAX_REPLICATION_SENDS = config.max_replications_sends || 300
 
-const db = redis.createClient(config.redis_replica_queue)
 const log = intel.getLogger('REST.REPLICA')
+const db = dbManager.createConnection(config.redis_replica_queue, log)
 const cmdTopic = config.replica_cmd
 const resTopic = config.replica_res
 const myResTopic = config.replica_res + '/' + config.serial
 const retryTopic = config.replica_cmd + '/' + config.serial
 const vpnMembersTopic = '/' + config.serial + config.vpn_members_update
 const apUpdateTopic = '/' + config.serial + config.access_point_state_topic
-
-db.on('error', err => log.critical(`Redis error: ${err}`))
 
 const vpnMembers = [config.serial]
 let vpnMembersHash = ''

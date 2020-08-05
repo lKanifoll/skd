@@ -9,7 +9,7 @@ function authValidator(req, res, next) {
   const log = intel.getLogger('REST.API.AUTH_USERS')
   if (!req.body.password) {
     log.error(`Error creating/updating authorization user ${req.body.login}: User password was not specified`)
-    res.staus(400).json({ success: false, message: 'Password is required to create new authorization user' })
+    res.status(400).json({ success: false, message: 'Password is required to create new authorization user' })
     return
   }
 
@@ -39,7 +39,7 @@ function checkId(req, res, next) {
 router.get('/', ApiUtil.defaultModelsGet(AuthUserModel))
 router.get('/:id', ApiUtil.defaultModelGet(AuthUserModel))
 router.post('/', authValidator, ApiUtil.defaultModelPost(AuthUserModel))
-router.put('/:id', checkId, authValidator, ApiUtil.defaultModelPut(AuthUserModel))
+router.put('/:id', checkId, ApiUtil.defaultModelPut(AuthUserModel))
 router.delete('/:id', ApiUtil.defaultModelDelete(AuthUserModel))
 
 module.exports = router
