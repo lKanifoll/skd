@@ -22,6 +22,7 @@ export default class DeviceList {
     this.selectedDevice_ = null
     this.info_ = {}
     this.inModal_ = false
+    this.deleteDialog_ = m('div')
 
     this.onMouseDown_ = event => {
       if (!this.inModal_ && this.selectedDevice_ !== null && event.target.closest('[device_table]') === null) {
@@ -384,17 +385,12 @@ export default class DeviceList {
               m('td.align-middle', [
                 m('button.btn.btn-outline-danger.btn-sm.mx-1', {
                   type: 'button',
-                  'data-toggle': 'modal',
-                  'data-target': '#delete_device_' + device.uuid,
                   onclick: () => {
-                    m.mount(document.getElementById(`device_delete_dialog`), {
-                      view: () => {
-                        return m(ConfirmDialog, {
-                          question: `Вы действительно хотите удалить ${device.name}?`,
-                          on_confirm_cb: () => { this.onDeleteDevice(device) },
-                          id: 'delete_device_' + device.uuid
-                        })
-                      }
+                    this.deleteDialog_ = m(ConfirmDialog, {
+                      question: `Вы действительно хотите удалить ${device.name}?`,
+                      on_confirm_cb: () => { this.onDeleteDevice(device) },
+                      on_cancel_cb: () => { this.deleteDialog_ = null; m.redraw() },
+                      id: 'deleteDialog'
                     })
 
                     // this.onDeleteDevice(device)
@@ -487,7 +483,7 @@ export default class DeviceList {
       m('#device_list_status'),
       this.loading_ ? m('.d-flex.justify-content-center.mb-4', m('.spinner-border', { role: 'status' })) : null,
       cards,
-      m('#create_ap_dialog')
+      this.deleteDialog_
     ])
   }
 }
