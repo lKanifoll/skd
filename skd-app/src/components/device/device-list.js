@@ -392,9 +392,6 @@ export default class DeviceList {
                       on_cancel_cb: () => { this.deleteDialog_ = null; m.redraw() },
                       id: 'deleteDialog'
                     })
-
-                    // this.onDeleteDevice(device)
-                    // event.stopPropagation()
                   },
                   onmousedown: event => event.stopPropagation()
                 }, m('i.fas.fa-trash-alt'))
