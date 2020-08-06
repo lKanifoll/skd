@@ -1,9 +1,7 @@
 @import '../node_modules/bootstrap/scss/bootstrap';
-@import '../node_modules/@glidejs/glide/src/assets/sass/glide.core';
-@import '../node_modules/@glidejs/glide/src/assets/sass/glide.theme';
 
 .dropdown.multifunc {
-  
+
   .dropdown-item label {width: 100%}
 
   .badge {
@@ -65,7 +63,7 @@
   justify-content: center;
   overflow: hidden;
    // 0 1px 5px rgba(0, 0, 0, 0.3), 0 1px rgba(255, 255, 255, 0.1)
-  
+
   .switch {
     flex-grow: 1;
     input[type='radio'] {
@@ -236,7 +234,7 @@
     display: flex;
     flex-wrap: wrap;
     width: 100%;
-    
+
     .month {
       display: flex;
       width: 100%;
@@ -273,7 +271,7 @@
           background: #c4c4c4;
         }
       }
-      
+
       .weekDay, .day-info-top {
         border-bottom: 1px solid #a0a0a0;
         text-align: center;
@@ -289,7 +287,7 @@
           flex-grow: 1;
         }
       }
-      
+
       &.sunday {
         background: #f0f0f0;
 
@@ -297,7 +295,7 @@
           background: #e0e0e0;
         }
       }
-      
+
       .day-num {
         position: relative;
         display: inline-block;
@@ -326,7 +324,7 @@
         display: inline-block;
         line-height: 14px;
       }
-      
+
       .hh {
         padding: 0 2px 0 1px;
         font-size: 13px;
@@ -358,7 +356,7 @@
     .week-block {
       width: calc(50% + 1px);
       .day-info {
-        .day-info-bottom {  
+        .day-info-bottom {
           span {
             text-align: left;
           }
