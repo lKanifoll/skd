@@ -370,8 +370,13 @@ export default class Journal {
     const fields = [...Object.keys(exportMap).map(key => exportMap[key])]
     this.events_.forEach(event => {
       const ts = DateTime.fromMillis(event.timestamp).toFormat('dd.MM.yyyy HH:mm:ss;')
-      rows.push(ts + fields.map(col => `${event[col]}`).join(';') + '\n')
+      event.humanType_ = event.humanType_.replace(/\n|\t/, " ")
+      rows.push(ts + fields.map(col => { 
+        if (col == 'reason') {return event[col].replace(/\n|\t/, " ")}
+        else {return `${event[col]}`}
+      }).join(';') + '\n')
     })
+
     const file = new Blob(rows, { endings: 'native', type: 'binary' })
 
     const url = window.URL.createObjectURL(file)
