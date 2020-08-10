@@ -2,17 +2,17 @@
 import m from 'mithril'
 import StaffModel from '../../models/staff'
 import Field from '../../models/field'
-import Form from '../common/form'
-import ProgressBarControl from '../common/progress-bar-control'
-import StatusForm from '../common/status-form'
+import Form from '../common/mass-editor/form'
+import ProgressBarControl from '../common/mass-editor/progress-bar-control'
+import StatusForm from '../common/mass-editor/status-form'
 import StaffPropertyModel from '../../models/staff-property'
 import AccessProfileModel from '../../models/access-profile'
 import DirectoryModel from '../../models/directory'
 import asyncCatch from '../../helpers/async-catch.js'
 import ProgressInfo from '../../models/progress-info'
-import TextControl from '../common/text-control'
-import SelectControl from '../common/select-control'
-import DropDownControl from '../common/dropdown-control'
+import TextControl from '../common/mass-editor/text-control'
+import SelectControl from '../common/mass-editor/select-control'
+import DropDownControl from '../common/mass-editor/dropdown-control'
 
 export default class StaffMassEditor extends StatusForm {
   constructor() {

@@ -1,6 +1,6 @@
 'use strict'
 import m from 'mithril';
-import DropdownInput from '../dropdown-input'
+import DropdownInput from '../../dropdown-input'
 import FormControl from './form-control'
 
 export default class DropdownControl extends FormControl {

@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import Form from './form'
-import ConfirmDialog from '../confirm-dialog'
+import ConfirmDialog from '../../confirm-dialog'
 
 export default class EditForm extends Form {
   constructor(vnode) {
