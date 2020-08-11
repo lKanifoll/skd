@@ -5,7 +5,7 @@ import CardModel from '../../models/card'
 import StaffModel from '../../models/staff'
 import Status from '../status'
 import TableList from '../table-list'
-import ConfirmDialog from '../confirm-dialog'
+import ConfirmDialog from '../common/confirm-dialog'
 
 const MAX_PAGES = 7
 

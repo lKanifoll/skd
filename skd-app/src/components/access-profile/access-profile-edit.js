@@ -3,7 +3,7 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 import AccessProfileModel from '../../models/access-profile'
 import AccessProfilePointsEdit from './access-profile-points-edit'
-import ConfirmDialog from '../confirm-dialog'
+import ConfirmDialog from '../common/confirm-dialog'
 import Status from '../status'
 
 export default class AccessProfileEdit {

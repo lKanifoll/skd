@@ -8,7 +8,7 @@ import Status from '../status'
 import AuthService from '../../services/auth'
 import Util from '../../util'
 import CreateApDialog from './create-ap-dialog'
-import ConfirmDialog from '../confirm-dialog'
+import ConfirmDialog from '../common/confirm-dialog'
 
 export default class DeviceList {
   constructor() {
