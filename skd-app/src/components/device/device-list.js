@@ -8,6 +8,7 @@ import Status from '../status'
 import AuthService from '../../services/auth'
 import Util from '../../util'
 import CreateApDialog from './create-ap-dialog'
+import ConfirmDialog from '../confirm-dialog'
 
 export default class DeviceList {
   constructor() {
@@ -21,6 +22,7 @@ export default class DeviceList {
     this.selectedDevice_ = null
     this.info_ = {}
     this.inModal_ = false
+    this.deleteDialog_ = m('div')
 
     this.onMouseDown_ = event => {
       if (!this.inModal_ && this.selectedDevice_ !== null && event.target.closest('[device_table]') === null) {
@@ -383,10 +385,15 @@ export default class DeviceList {
               m('td.align-middle', [
                 m('button.btn.btn-outline-danger.btn-sm.mx-1', {
                   type: 'button',
-                  onclick: event => {
-                    this.onDeleteDevice(device)
-                    event.stopPropagation()
-                  }
+                  onclick: () => {
+                    this.deleteDialog_ = m(ConfirmDialog, {
+                      question: `Вы действительно хотите удалить ${device.name}?`,
+                      on_confirm_cb: () => { this.onDeleteDevice(device) },
+                      on_cancel_cb: () => { this.deleteDialog_ = null; m.redraw() },
+                      id: 'deleteDialog'
+                    })
+                  },
+                  onmousedown: event => event.stopPropagation()
                 }, m('i.fas.fa-trash-alt'))
               ])
             ])
@@ -414,7 +421,10 @@ export default class DeviceList {
           m('button.btn.btn-outline-dark.float-right.btn-sm', { onclick: this.onUpdateControllerDevices.bind(this, controller) }, m('i.fas.fa-sync-alt'))
         ]),
       ]),
-      m('.card-body', this.createDevicesTable(devices))
+      m('.card-body', [
+        this.createDevicesTable(devices),
+        m('#device_delete_dialog')
+      ])
     ])
   }
 
@@ -470,7 +480,7 @@ export default class DeviceList {
       m('#device_list_status'),
       this.loading_ ? m('.d-flex.justify-content-center.mb-4', m('.spinner-border', { role: 'status' })) : null,
       cards,
-      m('#create_ap_dialog')
+      this.deleteDialog_
     ])
   }
 }

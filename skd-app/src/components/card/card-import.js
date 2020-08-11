@@ -140,10 +140,19 @@ export default class CardImport {
         for (let i = this.skipHeader_ ? 1 : 0; i < this.importData_.length; ++i) {
           const data = this.importData_[i]
           const card = new CardModel()
+
           this.params_.forEach(param => {
+            if(param.name === 'expire') return;
             if (param.mapping > -1) { card[param.name] = data[param.mapping] }
             else { card[param.name] = param.default }
           })
+
+          const expireDate = DateTime.fromFormat(data[this.params_[3].mapping], 'dd.MM.yyyy HH:mm:ss');
+          if (expireDate.isValid) {
+            card.expire = expireDate.ts;
+          } else {
+            card.expire = this.params_[3].default
+          }
 
           const dispMapping = this.params_[2].mapping
           if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }

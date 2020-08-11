@@ -1,0 +1,5 @@
+Dockerfile-compose
+node_modules
+.dockerignore
+node-red/node_modules
+node-red-contrib-skd/node_modules

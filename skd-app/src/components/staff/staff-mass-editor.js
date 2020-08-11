@@ -2,17 +2,16 @@
 import m from 'mithril'
 import StaffModel from '../../models/staff'
 import Field from '../../models/field'
-import Form from '../common/form'
-import ProgressBarControl from '../common/progress-bar-control'
-import StatusForm from '../common/status-form'
+import Form from '../common/mass-editor/form'
+import ProgressBarControl from '../common/mass-editor/progress-bar-control'
+import StatusForm from '../common/mass-editor/status-form'
 import StaffPropertyModel from '../../models/staff-property'
 import AccessProfileModel from '../../models/access-profile'
 import DirectoryModel from '../../models/directory'
-import asyncCatch from '../../helpers/async-catch.js'
 import ProgressInfo from '../../models/progress-info'
-import TextControl from '../common/text-control'
-import SelectControl from '../common/select-control'
-import DropDownControl from '../common/dropdown-control'
+import TextControl from '../common/mass-editor/text-control'
+import SelectControl from '../common/mass-editor/select-control'
+import DropDownControl from '../common/mass-editor/dropdown-control'
 
 export default class StaffMassEditor extends StatusForm {
   constructor() {
@@ -194,47 +193,52 @@ export default class StaffMassEditor extends StatusForm {
   async oncreate() {
     m.mount(document.getElementById('staff_mass_editor_status'), this.status)
     this.staffList = m.route.param('staff_list')
-    this.search = m.route.param('search');
+    this.search = m.route.param('search')
 
-    ({result: this.dirs} = await asyncCatch(DirectoryModel.loadAll, this.status));
-    ({result: this.props} = await asyncCatch(StaffPropertyModel.loadAll, this.status));
-    this.accessProfiles = (await AccessProfileModel.loadAll()) || []
+    try {
+      this.dirs = await DirectoryModel.loadAll()
+      this.props = await StaffPropertyModel.loadAll()
 
-    this.formOptions.fields = this.props
-      .filter(prop => this.unnecessaryFields.indexOf(prop.name) === -1)
-      .map(prop => this.getFieldByProperty(prop))
+      this.accessProfiles = (await AccessProfileModel.loadAll()) || []
 
-    this.formOptions.fields.push(new Field('access_profile', 'Профиль доступа', SelectControl, {
-      objects: this.accessProfiles,
-      titleField: 'name',
-      keyField: 'uuid',
-      emptyValue: ''
-    }))
+      this.formOptions.fields = this.props
+        .filter(prop => this.unnecessaryFields.indexOf(prop.name) === -1)
+        .map(prop => this.getFieldByProperty(prop))
 
-    this.updateFormDataByEmployee(this.formOptions.formData, null)
+      this.formOptions.fields.push(new Field('access_profile', 'Профиль доступа', SelectControl, {
+        objects: this.accessProfiles,
+        titleField: 'name',
+        keyField: 'uuid',
+        emptyValue: ''
+      }))
 
-    if (this.staffList) {
-      this.formOptions.title += ` (Выбрано сотрудников: ${this.staffList.length})`
-      this.stopFormLoading()
-    } else if (this.search) {
-      let searchRes = { count: 0 }
-      const options = {
-        surname: this.search.surname,
-        name: this.search.name,
-        cursor: '',
-        filter: this.search.filter
-      };
+      this.updateFormDataByEmployee(this.formOptions.formData, null)
 
-      ({result: searchRes} = await asyncCatch(StaffModel.search, this.status, options))
-      this.staffCount_ = searchRes.count || 0
-      this.formOptions.title += ` (Найдено сотрудников: ${this.staffCount_})`
-      this.stopFormLoading()
-    } else {
-      this.staffCount_ = await StaffModel.count()
-      this.formOptions.title += ` (Выбрано сотрудников: ${this.staffCount_})`
-      this.stopFormLoading()
+      if (this.staffList) {
+        this.formOptions.title += ` (Выбрано сотрудников: ${this.staffList.length})`
+        this.stopFormLoading()
+      } else if (this.search) {
+        let searchRes = { count: 0 }
+        const options = {
+          surname: this.search.surname,
+          name: this.search.name,
+          cursor: '',
+          filter: this.search.filter
+        };
+
+        searchRes = await StaffModel.search(options)
+        this.staffCount_ = searchRes.count || 0
+        this.formOptions.title += ` (Найдено сотрудников: ${this.staffCount_})`
+        this.stopFormLoading()
+      } else {
+        this.staffCount_ = await StaffModel.count()
+        this.formOptions.title += ` (Выбрано сотрудников: ${this.staffCount_})`
+        this.stopFormLoading()
+      }
+      m.redraw()
+    } catch (err) {
+      this.status.error = `Ошибка при загрузке данных: ${err.message}`
     }
-    m.redraw()
   }
 
   async onSubmit() {

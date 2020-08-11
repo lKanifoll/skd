@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
-import ExpireTimePicker from '../date-time/expire-time-picker'
-import FormControl from '../common/form-control'
+import ExpireTimePicker from '../../date-time/expire-time-picker'
+import FormControl from './form-control'
 
 export default class ExpireControl extends FormControl {
   constructor(vnode) {

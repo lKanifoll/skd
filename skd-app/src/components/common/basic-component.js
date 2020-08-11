@@ -1,6 +1,6 @@
 'use strict'
 import m from 'mithril'
-import Status from './status'
+import Status from '../status'
 
 export default class BasicComponent {
   constructor() {

@@ -8,7 +8,7 @@ import sse from '../../services/sse-listener'
 import Auth from '../../services/auth'
 import { DateTime } from 'luxon'
 import ExpireTimePicker from '../date-time/expire-time-picker'
-import ChecklistControl from '../common/checklist-control'
+import ChecklistControl from '../common/mass-editor/checklist-control'
 import Field from '../../models/field'
 
 class CardAdd {
