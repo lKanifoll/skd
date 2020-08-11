@@ -405,6 +405,7 @@ export default class ScheduleCreate {
   }
 
   createSchedule() {
+    let trueInterval = true
     this.status_.clear()
 
     for (let dayType in this.schedule_.access_intervals) {
@@ -413,9 +414,9 @@ export default class ScheduleCreate {
           return DateTime.fromFormat(interval.from, 'H:mm') < DateTime.fromFormat(interval.to, 'H:mm')
         })
       }
-    } 
-    
-    if (!!this.schedule_.name) {
+    }
+
+    if (this.schedule_.name) {
       if (trueInterval) {
         this.schedule_.create()
           .then(() => {
@@ -444,9 +445,9 @@ export default class ScheduleCreate {
           return DateTime.fromFormat(interval.from, 'H:mm') < DateTime.fromFormat(interval.to, 'H:mm')
         })
       }
-    } 
-    
-    if (!!this.schedule_.name) {
+    }
+
+    if (this.schedule_.name) {
       if (trueInterval) {
         this.schedule_.save()
           .then(() => {
