@@ -27,6 +27,8 @@ class VpnMember {
 		})
 	}
 
+	get serial() { return this.serial_ }
+
 }
 
 export default VpnMember
