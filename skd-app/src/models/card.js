@@ -132,7 +132,7 @@ class CardModel extends BasicModel {
         code: null,
         privilege: null,
         disposable: false,
-        expir: DateTime.local().plus({ years: 5 }).endOf('day').toMillis(),
+        expire: DateTime.local().plus({ years: 5 }).endOf('day').toMillis(),
         comment: '',
         user_uuid: '',
         ext_privileges: []

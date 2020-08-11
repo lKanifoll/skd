@@ -21,7 +21,6 @@ export default class TtReportConfigCard {
     this.status_ = new Status()
     this.createForm_ = false
     this.deleteDialog_ = m('div')
-    this.confirmDialog_ = new ConfirmDialog()
   }
 
   oninit(vnode) {
@@ -96,7 +95,6 @@ export default class TtReportConfigCard {
           m('button.btn.btn-outline-dark.mr-1', { id: this.config_.uuid + '_save_btn', type: 'submit' }, m('i.far.fa-save')),
           m('button.btn.btn-outline-danger', {
               id: this.config_.uuid + '_delete_btn', type: 'button',
-              // onclick: this.onDelete.bind(this, this.config_)
               onclick: () => {
                 this.deleteDialog_ = m(ConfirmDialog, {
                   question: `Отчет ${this.config_.name} будет удалён. Продолжить?`,
