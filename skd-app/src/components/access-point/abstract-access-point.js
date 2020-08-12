@@ -2,7 +2,7 @@
 import m from 'mithril'
 import Status from '../status'
 import AbstractAccessPointModel from '../../models/access-point/abstract-access-point'
-import ConfirmDialog from '../confirm-dialog'
+import ConfirmDialog from '../common/confirm-dialog'
 import jquery from 'jquery'
 
 const supportedDevices = ['button', 'remote_button', 'lock', 'reader', 'open_sensor', 'side_a_reader', 'side_b_reader',
