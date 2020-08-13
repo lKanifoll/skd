@@ -2,6 +2,7 @@
 import m from 'mithril'
 import BasicComponent from '../common/basic-component'
 import R3IntegrationModel from '../../models/r3-integration'
+import R3ConnectionModel from '../../models/r3-connection'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import SelectInput from '../common/controls/select-input'
 import VpnMemberModel from '../../models/vpn-members'
@@ -15,7 +16,7 @@ export default class SkdR3 extends BasicComponent {
     this.saving_ = false
     this.points_ = []
     this.controllers_ = []
-    this.newConn_ = {}
+    this.newConn_ = new R3ConnectionModel()
   }
 
   oninit(vnode) {
@@ -60,7 +61,7 @@ export default class SkdR3 extends BasicComponent {
   }
 
   componentView() {
-    return m('', [
+    return m('.container', [
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.p-2.mb-3', [
         this.integration_ ?
         m('form.form-inline', { onsubmit: () => { event.preventDefault(); this.onSave() } }, [

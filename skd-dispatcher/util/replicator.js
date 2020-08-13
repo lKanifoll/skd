@@ -245,7 +245,6 @@ class Replicator extends EventEmitter {
    */
   getRetryWindow() {
     return new Promise((resolve, reject) => {
-      log.warn(`Replication window from ${this.replicaCursor_} to ${this.replicaCursor_ + MAX_REPLICATIONS - 1}`)
       db.lrange('commands_queue', this.replicaCursor_, this.replicaCursor_ + MAX_REPLICATIONS - 1, (err, res) => {
         if (err) { reject(new Error(`Error getting retry queue: ${err}`)) } else { resolve(res) }
       })
@@ -270,7 +269,6 @@ class Replicator extends EventEmitter {
    * Replication command retry timer callback
    */
   async onRetryTimer() {
-    log.warn(`Starting replication retry`)
     if (!this.get_) {
       log.error(`Can't send replica retry: get script not loaded!`)
       this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
@@ -279,14 +277,12 @@ class Replicator extends EventEmitter {
 
     // Skip retry if no one is available
     if (pinger.available_count === 0) {
-      log.warn(`No controllers available, skipping retry`)
       this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
       return
     }
 
     try {
       const ids = await this.getRetryWindow()
-      log.warn(`Got replication window: ${JSON.stringify(ids)}`)
 
       // Nothing to replicate
       if (!ids.length) {
@@ -299,8 +295,6 @@ class Replicator extends EventEmitter {
       const now = Date.now()
       const sendsPerController = vpnMembers.reduce((acc, serial) => { acc[serial] = 0; return acc }, {})
       const maxControllerSends = config.max_replications_sends_per_cluster_controller/vpnMembers.length
-      log.warn(`VPN members: ${JSON.stringify(vpnMembers)}`)
-      log.warn(`sendsPerController: ${JSON.stringify(sendsPerController)}, maxControllerSends ${maxControllerSends}`)
       for (let id of ids) {
         let res
         try {
@@ -317,7 +311,6 @@ class Replicator extends EventEmitter {
 
         // Remove queue entries for non members
         let receivers = res[2]
-        log.warn(`Got receivers: ${JSON.stringify(receivers)}`)
         for (let i = 0; i < receivers.length; ++i) {
           const receiver = receivers[i]
           if (!vpnMembers.find(member => member === receiver)) {
@@ -333,7 +326,6 @@ class Replicator extends EventEmitter {
 
         // Check if receivers available
         receivers = res[2].filter(rcv => pinger.isAvailable(rcv) && sendsPerController[rcv] < maxControllerSends)
-        log.warn(`sending to receivers: ${JSON.stringify(receivers)}`)
         if (!receivers.length) { continue }
 
         const timestamp = res[0]

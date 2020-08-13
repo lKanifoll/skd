@@ -13,8 +13,13 @@ export default class TextInput extends BasicControl {
   }
 
   onInput(event) {
+
     if (this.opt_.model && this.opt_.model_prop) {
-      this.opt_.model[this.opt_.model_prop] = event.target.value
+
+      let value = event.target.value
+      if (this.opt_.max_length) { if (value.length > this.opt_.max_length) { value = value.slice(0, this.opt_.max_length - 1); return } }
+
+      this.opt_.model[this.opt_.model_prop] = value
     }
   }
 

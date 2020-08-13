@@ -97,7 +97,7 @@ class AccessPointsAutomationModel extends BasicModel {
   /** @type {boolean} */
   set sensor_line_control(value) { this.data_.sensor_line_control = !!value }
   /** @type {number} */
-  set code(value) { this.data_.code = value }
+  set code(value) { if (!value) { delete this.data_.code } else { this.data_.code = value } }
 }
 
 export default AccessPointsAutomationModel
