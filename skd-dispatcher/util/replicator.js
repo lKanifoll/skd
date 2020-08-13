@@ -299,7 +299,8 @@ class Replicator extends EventEmitter {
       const now = Date.now()
       const sendsPerController = vpnMembers.reduce((acc, serial) => { acc[serial] = 0; return acc }, {})
       const maxControllerSends = config.max_replications_sends_per_cluster_controller/vpnMembers.length
-      log.warn(`sendsPerController: ${sendsPerController}, maxControllerSends ${maxControllerSends}`)
+      log.warn(`VPN members: ${JSON.stringify(vpnMembers)}`)
+      log.warn(`sendsPerController: ${JSON.stringify(sendsPerController)}, maxControllerSends ${maxControllerSends}`)
       for (let id of ids) {
         let res
         try {
@@ -316,6 +317,7 @@ class Replicator extends EventEmitter {
 
         // Remove queue entries for non members
         let receivers = res[2]
+        log.warn(`Got receivers: ${JSON.stringify(receivers)}`)
         for (let i = 0; i < receivers.length; ++i) {
           const receiver = receivers[i]
           if (!vpnMembers.find(member => member === receiver)) {
