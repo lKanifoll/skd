@@ -32,7 +32,7 @@ class AuthUserModel {
       login: '',
       password: '',
       user: '',
-      role: ''
+      role: 'admin'
     }
   }
 
