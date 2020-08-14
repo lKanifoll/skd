@@ -23,7 +23,7 @@ class R3IntegrationModel {
   static save() {
     return new Promise((resolve, reject) => {
       m.request({
-        method: 'POST',
+        method: 'PUT',
         url: '/api/v1/r3/integration',
         data: this.data_,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
@@ -34,6 +34,7 @@ class R3IntegrationModel {
 
   constructor(data) {
     this.data_ = data
+    this.data_.connections = this.data_.connections.map(conn => new R3ConnectionModel(conn))
   }
 
   /** @types {string} */

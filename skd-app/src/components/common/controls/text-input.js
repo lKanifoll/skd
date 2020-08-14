@@ -10,6 +10,7 @@ export default class TextInput extends BasicControl {
 
   oninit(vnode) {
     super.oninit(vnode)
+    this.opt_.min_length = this.opt_.min_length || 0
   }
 
   onInput(event) {
@@ -26,12 +27,15 @@ export default class TextInput extends BasicControl {
   view(vnode) {
     this.oninit(vnode)
 
+    const value = this.opt_.model[this.opt_.model_prop]
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', this.opt_.name)),
       m('input.form-control', {
+        class: this.opt_.min_length && value.length < this.opt_.min_length ? 'is-invalid' : '',
         type: 'text',
-        value: this.opt_.model[this.opt_.model_prop],
+        value,
         disabled: this.opt_.disabled,
+        required: this.opt_requied,
         oninput: () => this.onInput(event)
       }), // input
       m('.invalid-feedback', this.opt_.invalid_feedback)
