@@ -24,33 +24,32 @@ export default class CardImport {
   }
 
   oninit() {
-    this.params_ = [
-      {
-        name: 'code',
+    this.params_ = {
+      code: {
         display_name: 'Код',
         mapping: -1
-      }, {
-        name: 'privilege',
+      },
+      privilege: {
         display_name: 'Уровень привилегий',
         mapping: -1,
         default: 1
-      }, {
-        name: 'disposable',
+      },
+      disposable: {
         display_name: 'Тип',
         mapping: -1,
         default: false
-      }, {
-        name: 'expire',
+      },
+      expire: {
         display_name: 'Время действия',
         mapping: -1,
         default: DateTime.local().plus({ years: 1 }).endOf('day').toMillis()
-      }, {
-        name: 'comment',
+      },
+      comment: {
         display_name: 'Описание',
         mapping: -1,
         default: `Импортирована ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`
       }
-    ]
+    }
   }
 
   oncreate() {
@@ -105,8 +104,9 @@ export default class CardImport {
       } else {
         this.importData_ = Papa.parse(data, { delimeter: this.delimeter_, skipEmptyLines: true }).data
         this.importCols_ = this.importData_[0]
-        for (let i = 0; i < this.importCols_.length && i < this.params_.length; ++i) {
-          this.params_[i].mapping = i
+        const paramsKeys = Object.keys(this.params_)
+        for (let i = 0; i < this.importCols_.length && i < paramsKeys.length; ++i) {
+          this.params_[paramsKeys[i]].mapping = i
         }
       }
     } catch (err) {
@@ -118,7 +118,7 @@ export default class CardImport {
 
   async onImport() {
     // Validate default parameters
-    if (Number.isNaN(parseInt(this.params_[1].default, 10))) { return }
+    if (Number.isNaN(parseInt(this.params_.privilege.default, 10))) { return }
     this.status_.clear()
 
     this.loading_ = true
@@ -141,24 +141,25 @@ export default class CardImport {
           const data = this.importData_[i]
           const card = new CardModel()
 
-          this.params_.forEach(param => {
-            if(param.name === 'expire') return;
-            if (param.mapping > -1) { card[param.name] = data[param.mapping] }
-            else { card[param.name] = param.default }
-          })
+          for (const key in this.params_) {
+            let param = this.params_[key]
+            if(key === 'expire') continue
+            if (param.mapping > -1) { card[key] = data[param.mapping] }
+            else { card[key] = param.default }
+          }
 
-          const expireDate = DateTime.fromFormat(data[this.params_[3].mapping], 'dd.MM.yyyy HH:mm:ss');
+          const expireDate = DateTime.fromFormat(data[this.params_.expire.mapping], 'dd.MM.yyyy HH:mm:ss');
           if (expireDate.isValid) {
             card.expire = expireDate.ts;
           } else {
-            card.expire = this.params_[3].default
+            card.expire = this.params_.expire.default
           }
 
-          const dispMapping = this.params_[2].mapping
+          const dispMapping = this.params_.disposable.mapping
           if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
           if (!card.code) { continue }
-          if (card.privilege === null) { card.privilege = this.params_[1].default }
-          if (!card.comment) { card.comment = this.params_[4].default }
+          if (card.privilege === null) { card.privilege = this.params_.privilege.default }
+          if (!card.comment) { card.comment = this.params_.comment.default }
 
           if (await this.importCard(card)) { ++imported }
           if (card.replaced) { ++replaced }
@@ -187,15 +188,15 @@ export default class CardImport {
         m('input.form-control', {
           type: 'text',
           placeholder: 'Укажите уровень привилегий',
-          value: this.params_[1].default,
+          value: this.params_.privilege.default,
           disabled: this.loading_,
           oninput: event => {
              const value = parseInt(event.target.value, 10)
              if (Number.isNaN(value)) {
-               this.params_[1].default = event.target.value
+               this.params_.privilege.default = event.target.value
                event.target.classList.add('is-invalid')
              } else {
-               this.params_[1].default = value
+               this.params_.privilege.default = value
                event.target.classList.remove('is-invalid')
              }
           }
@@ -207,11 +208,11 @@ export default class CardImport {
       m('.input-group.mb-1', [
         m('input-group-prepend', m('span.input-group-text', 'Тип')),
         m('select.custom-select', {
-          value: this.params_[2].default,
-          oninput: m.withAttr('value', value => this.params_[2].default = value === 'true')
+          value: this.params_.disposable.default,
+          oninput: m.withAttr('value', value => this.params_.disposable.default = value === 'true')
         }, [
-          m('option', { value: 'false', selected: this.params_[2].default }, 'Многоразовая'),
-          m('option', { value: 'true', selected: this.params_[2].default }, 'Разовая')
+          m('option', { value: 'false', selected: this.params_.disposable.default }, 'Многоразовая'),
+          m('option', { value: 'true', selected: this.params_.disposable.default }, 'Разовая')
         ])
       ]),
 
@@ -219,8 +220,8 @@ export default class CardImport {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Время действия')),
         m(ExpireTimePicker, {
-          expire: this.params_[3].default,
-          on_input_cb: expire => this.params_[3].default = expire
+          expire: this.params_.expire.default,
+          on_input_cb: expire => this.params_.expire.default = expire
         })
       ]),
 
@@ -230,16 +231,18 @@ export default class CardImport {
         m('input.form-control', {
           type: 'text',
           placeholder: 'Укажите описание карты',
-          value: this.params_[4].default,
+          value: this.params_.comment.default,
           disabled: this.loading_,
-          oninput: m.withAttr('value', value => this.params_[4].default = value)
+          oninput: m.withAttr('value', value => this.params_.comment.default = value)
         })
       ]),
 
       // Parameters accordance
       m('h5.card-title', 'Соответствие параметров'),
-      this.params_.map(param => {
-        return m('.input-group.mb-1', { key: param.name }, [
+      Object.keys(this.params_).map(key => {
+        const param = this.params_[key]
+
+        return m('.input-group.mb-1', { key }, [
           m('.input-group-prepend', m('span.input-group-text', param.display_name)),
           m('select.custom-select', {
             value: param.mapping,
