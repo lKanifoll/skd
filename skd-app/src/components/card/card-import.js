@@ -5,6 +5,11 @@ import CardModel from '../../models/card'
 import Papa from 'papaparse'
 import { DateTime } from 'luxon'
 import ExpireTimePicker from '../date-time/expire-time-picker'
+import TextInput from '../common/controls/text-input'
+import NumberInput from '../common/controls/number-input'
+import BooleanSelect from '../common/controls/boolean-select'
+import ExpireInput from '../common/controls/expire-input'
+import SelectInput from '../common/controls/select-input'
 
 export default class CardImport {
   constructor() {
@@ -183,57 +188,40 @@ export default class CardImport {
       m('h5.card-title', 'Параметры по-умолчанию (если значение не указано либо неверно)'),
 
       // Privilege
-      m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Уровень привилегий')),
-        m('input.form-control', {
-          type: 'text',
-          placeholder: 'Укажите уровень привилегий',
-          value: this.params_.privilege.default,
-          disabled: this.loading_,
-          oninput: event => {
-             const value = parseInt(event.target.value, 10)
-             if (Number.isNaN(value)) {
-               this.params_.privilege.default = event.target.value
-               event.target.classList.add('is-invalid')
-             } else {
-               this.params_.privilege.default = value
-               event.target.classList.remove('is-invalid')
-             }
-          }
-        }),
-        m('.invalid-feedback', 'Введите целое число')
+      m('.mb-1', {}, [
+        m(NumberInput, {
+          name: 'Уровень привилегий',
+          model: this.params_.privilege,
+          model_prop: 'default',
+        })
       ]),
 
       // Disposable
-      m('.input-group.mb-1', [
-        m('input-group-prepend', m('span.input-group-text', 'Тип')),
-        m('select.custom-select', {
-          value: this.params_.disposable.default,
-          oninput: m.withAttr('value', value => this.params_.disposable.default = value === 'true')
-        }, [
-          m('option', { value: 'false', selected: this.params_.disposable.default }, 'Многоразовая'),
-          m('option', { value: 'true', selected: this.params_.disposable.default }, 'Разовая')
-        ])
+      m('.mb-1', {}, [
+        m(BooleanSelect, {
+          name: 'Тип',
+          true_name: 'Многоразовая',
+          false_name: 'Разовая',
+          model: this.params_.disposable,
+          model_prop: 'default'
+        })
       ]),
 
       // Expire
-      m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Время действия')),
-        m(ExpireTimePicker, {
-          expire: this.params_.expire.default,
-          on_input_cb: expire => this.params_.expire.default = expire
+      m('.mb-1', {}, [
+        m(ExpireInput, {
+          name: 'Время действия',
+          model: this.params_.expire,
+          model_props: 'default'
         })
       ]),
 
       // Comment
-      m('.input-group.mb-4', [
-        m('.input-group-prepend', m('span.input-group-text', 'Описание')),
-        m('input.form-control', {
-          type: 'text',
-          placeholder: 'Укажите описание карты',
-          value: this.params_.comment.default,
-          disabled: this.loading_,
-          oninput: m.withAttr('value', value => this.params_.comment.default = value)
+      m('.mb-4', {}, [
+        m(TextInput, {
+          name: 'Описание',
+          model: this.params_.comment,
+          model_prop: 'default'
         })
       ]),
 
@@ -242,16 +230,24 @@ export default class CardImport {
       Object.keys(this.params_).map(key => {
         const param = this.params_[key]
 
-        return m('.input-group.mb-1', { key }, [
-          m('.input-group-prepend', m('span.input-group-text', param.display_name)),
-          m('select.custom-select', {
-            value: param.mapping,
-            disabled: this.loading_,
-            oninput: m.withAttr('value', value => param.mapping = parseInt(value, 10))
-          }, [
-            m('option', { value: -1, selected: param.mapping === -1 }),
-            this.importCols_.map((col, idx) => m('option', { value: idx, key: col, selected: param.mapping === idx }, col + ' (поле ' + (idx + 1) + ')'))
-          ])
+        const emptyOptionArr = [{
+          value: -1,
+          name: ''
+        }]
+        const options = this.importCols_.map((col, i) => {
+          return {
+            value: i,
+            name: `${col} (поле ${i + 1})`,
+          }
+        })
+
+        return m('.mb-1', {}, [
+          m(SelectInput, {
+            name: param.display_name,
+            options: [...emptyOptionArr, ...options],
+            model: param,
+            model_prop: 'mapping'
+          })
         ])
       })
     ])
@@ -264,33 +260,44 @@ export default class CardImport {
         m('form.form-inline.mt-2', { onsubmit: event => { event.preventDefault(); this.onUpload() } }, [
 
           // Select format
-          m('select.custom-select.mr-2.mb-2', {
-            value: this.format_,
-            disabled: this.loading_,
-            oninput: m.withAttr('value', value => { this.format_ = value; this.file_ = null })
-          }, [
-            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV'),
-            m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON')
+          m('.mr-2.mb-2', {}, [
+            m(SelectInput, {
+              options: [
+                { value: 'CSV', name: 'В формате CSV' },
+                { value: 'JSON', name: 'В формате JSON' }
+              ],
+              disabled: this.loading_,
+              model: this,
+              model_prop: 'format_'
+            }),
           ]),
 
           this.format_ === 'CSV' ?
             // Choose delitmeter
-            m('select.custom-select.mr-2.mb-2', {
-              value: this.delimeter_,
-              oninput: m.withAttr('value', value => this.delimeter_ = value)
-            }, [
-              m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
-              m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
-              m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
+            m('.mr-2.mb-2', {}, [
+              m(SelectInput, {
+                options: [
+                  { value: ';', name: 'разделитель ";"' },
+                  { value: ',', name: 'разделитель ","' },
+                  { value: '\t', name: 'разделитель табуляция' }
+                ],
+                // disabled: this.loading_,
+                model: this,
+                model_prop: 'delimeter_'
+              }),
             ]) : null,
 
           // Choose encoding
-          m('select.custom-select.mr-2.mb-2', {
-            value: this.encoding_,
-            oninput: m.withAttr('value', value => this.encoding_ = value)
-          }, [
-            m('option', { value: 'UTF-8', selected: this.encoding_ === 'UTF-8' }, 'кодировка UTF-8'),
-            m('option', { value: 'CP1251', selected: this.encoding_ === 'CP1251' }, 'кодировка CP1251')
+          m('.mr-2.mb-2', {}, [
+            m(SelectInput, {
+              options: [
+                { value: 'UTF-8', name: 'кодировка UTF-8' },
+                { value: 'CP1251', name: 'кодировка CP1251' },
+              ],
+              // disabled: this.loading_,
+              model: this,
+              model_prop: 'encoding_'
+            }),
           ]),
 
           // Browse file
