@@ -5,6 +5,9 @@ import AccessPointsAutomationModel from '../../models/access-points-automation'
 import DeviceModel from '../../models/device'
 import validator from 'validator'
 import jquery from 'jquery'
+import TextInput from '../common/controls/text-input'
+import SelectInput from '../common/controls/select-input'
+import BooleanSelect from '../common/controls/boolean-select'
 
 export default class SkdApAutomation {
   constructor() {
@@ -141,15 +144,7 @@ export default class SkdApAutomation {
       ]), // card-header
       m('.card-body', [
 
-        // Name
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Имя')),
-          m('input.form-control', {
-            type: 'text',
-            value: auto.name,
-            oninput: m.withAttr('value', value => auto.name = value)
-          })
-        ]),
+        m('.mb-1', m(TextInput, { model: auto, model_prop: 'name', name: 'Имя' })),
 
         // Sensor
         m('.input-group.mb-1', [
@@ -174,29 +169,21 @@ export default class SkdApAutomation {
         ]),
 
         // Sensor type
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип датчика')),
-          m('select.custom-select', {
-            value: auto.sensor_type,
-            onchange: m.withAttr('value', value => auto.sensor_type = value)
-          }, [
-            m('option', { value: 'NC', selected: auto.sensor_type === 'NC' || !auto.sensor_type }, 'Нормально замкнутый'),
-            m('option', { value: 'NO', selected: auto.sensor_type === 'NO' }, 'Нормально разомкнутый')
-          ])
-        ]),
+        m('.mb-1', m(SelectInput, {
+          model: auto,
+          model_prop: 'sensor_type',
+          name: 'Тип датчика',
+          options: [{ value: 'NC', name: 'Нормально замкнутый' }, { value: 'NO', name: 'Нормально разомкнутый' }]
+        })),
 
-        // Sensor line control
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Контроль линии')),
-          m('select.custom-select', {
-            value: auto.sensor_line_control,
-            onchange: m.withAttr('value', value => auto.sensor_line_control = (value === 'true'))
-          }, [
-            m('option', { value: 'true', selected: auto.sensor_line_control }, 'Включен'),
-            m('option', { value: 'false', selected: !auto.sensor_line_control }, 'Выключен')
-          ])
-        ]),
-
+        m('.mb-1', m(BooleanSelect, {
+          model: auto,
+          model_prop: 'sensor_line_control',
+          name: 'Контроль линии',
+          true_name: 'Включен',
+          false_name: 'Выключен',
+        })),
+        
         // Code
         m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Код активации')),
@@ -210,29 +197,30 @@ export default class SkdApAutomation {
               } else {
                 const code = Number.parseInt(value, 10)
                 auto.code = value === '' ? '' : code
-                if (value && code > 9 && code < 100) {
+                if (!value || (code > 9 && code < 100)) {
                   event.target.classList.remove('is-invalid')
                 } else { event.target.classList.add('is-invalid') }
               }
             }
           }),
-          m('.invalid-feedback', 'Введите целое число от 10 до 99')
+          m('.invalid-feedback', 'Введите целое число от 10 до 99 либо пустую строку')
         ]),
 
         // Acess point state
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Сменить режим работы на')),
-          m('select.custom-select', {
-            value: auto.access_points_state,
-            onchange: m.withAttr('value', value => auto.access_points_state = value)
-          }, [
-            m('option', { value: 'NORMAL', selected: auto.access_points_state === 'NORMAL' }, 'Дежурный'),
-            m('option', { value: 'BLOCKED', selected: auto.access_points_state === 'BLOCKED' }, 'Заблокирована'),
-            m('option', { value: 'BLOCKED_SIDE_A', selected: auto.access_points_state === 'BLOCKED_SIDE_A' }, 'Заблокирована сторона А'),
-            m('option', { value: 'BLOCKED_SIDE_B', selected: auto.access_points_state === 'BLOCKED_SIDE_B' }, 'Заблокирована сторона В'),
-            m('option', { value: 'UNBLOCKED', selected: auto.access_points_state === 'UNBLOCKED' }, 'Разблокирована'),
-            m('option', { value: 'GUARDED', selected: auto.access_points_state === 'GUARDED' }, 'На охране'),
-          ])
+        m('.mb-1', [
+          m(SelectInput, {
+            model: auto,
+            model_prop: 'access_points_state',
+            name: 'Сменить режим работы на',
+            options: [
+              { value: 'NORMAL', name: 'Дежурный' },
+              { value: 'BLOCKED', name: 'Заблокирована' },
+              { value: 'BLOCKED_SIDE_A', name: 'Заблокирована сторона А' },
+              { value: 'BLOCKED_SIDE_B', name: 'Заблокирована сторона В' },
+              { value: 'UNBLOCKED', name: 'Разблокирована' },
+              { value: 'GUARDED', name: 'На охране' },
+            ]
+          }),
         ]),
 
         m('.input-group', [

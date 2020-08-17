@@ -2,7 +2,7 @@ import m from 'mithril'
 import AuthService from '../../services/auth'
 import Util from '../../util'
 import Status from '../status'
-import ConfirmDialog from '../confirm-dialog'
+import ConfirmDialog from '../common/confirm-dialog'
 import { DateTime } from 'luxon'
 
 export default class SystemVpn {

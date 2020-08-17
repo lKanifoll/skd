@@ -108,7 +108,7 @@ class CardModel extends BasicModel {
     })
   }
 
-    /**
+  /**
    * Get extended privileges
    * @return {Promise<object[]>} extended privileges
    */
@@ -129,10 +129,10 @@ class CardModel extends BasicModel {
       this.data_.expire = data.expire || DateTime.local().minus({ years: 1, days: 1, months: 1 }).endOf('day').toMillis()
     } else {
       this.data_ = {
-        code: null,
-        privilege: null,
+        code: '',
+        privilege: 1,
         disposable: false,
-        expir: DateTime.local().plus({ years: 5 }).endOf('day').toMillis(),
+        expire: DateTime.local().plus({ years: 5 }).endOf('day').toMillis(),
         comment: '',
         user_uuid: '',
         ext_privileges: []
@@ -174,7 +174,7 @@ class CardModel extends BasicModel {
   get ext_privileges() { return this.data_.ext_privileges }
 
   /** @type {boolean} */
-  get valid() { return (this.code && this.privilege !== null) }
+  get valid() { return (this.code && typeof this.privilege === 'number' ) }
 
 
   /** @type {string} */

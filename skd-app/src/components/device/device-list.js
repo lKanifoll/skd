@@ -8,7 +8,7 @@ import Status from '../status'
 import AuthService from '../../services/auth'
 import Util from '../../util'
 import CreateApDialog from './create-ap-dialog'
-import ConfirmDialog from '../confirm-dialog'
+import ConfirmDialog from '../common/confirm-dialog'
 
 export default class DeviceList {
   constructor() {
@@ -388,7 +388,7 @@ export default class DeviceList {
                   onclick: () => {
                     this.deleteDialog_ = m(ConfirmDialog, {
                       question: `Вы действительно хотите удалить ${device.name}?`,
-                      on_confirm_cb: () => { this.onDeleteDevice(device) },
+                      on_confirm_cb: () => { this.onDeleteDevice(device); this.deleteDialog_ = null },
                       on_cancel_cb: () => { this.deleteDialog_ = null; m.redraw() },
                       id: 'deleteDialog'
                     })
@@ -480,7 +480,8 @@ export default class DeviceList {
       m('#device_list_status'),
       this.loading_ ? m('.d-flex.justify-content-center.mb-4', m('.spinner-border', { role: 'status' })) : null,
       cards,
-      this.deleteDialog_
+      this.deleteDialog_,
+      m('#create_ap_dialog')
     ])
   }
 }

@@ -1,0 +1,79 @@
+'use strict'
+import m from 'mithril'
+import BasicComponent from './basic-component'
+import { v1 as genUuid } from 'uuid'
+
+export default class CardForm extends BasicComponent {
+  constructor() {
+    super()
+    this.componentName_ = 'card_form_' + genUuid()
+    this.saving_ = false
+    this.deleting_ = false
+  }
+
+  oninit(vnode) {
+    super.oninit(vnode)
+
+    const opt = vnode.attrs
+    this.controls_ = opt.controls || []
+    this.componentPath_ = opt.path || '/'
+    this.name_ = opt.name
+    this.model_ = opt.model
+    this.edit_ = !!opt.edit_form
+    this.onCreated_ = opt.on_created || (() => {})
+    this.onDeleted_ = opt.on_deleted || (() => {})
+  }
+
+  async onSubmit() {
+    if (!this.model_ || !this.model_.valid) { return }
+
+    this.saving_ = true
+    if (this.edit_) {
+      try {
+        await this.model_.save()
+      } catch (err) {
+        this.onError(err, 'Не удалось сохранить')
+      }
+    } else {
+      try {
+        await this.model_.create()
+        this.onCreated_(this.model_)
+      } catch (err) {
+        this.onError(err, 'Не уадлось создать')
+      }
+    }
+    this.saving_ = false
+  }
+
+  async onDelete() {
+    if (!this.model_) { return }
+
+    this.deleting_ = true
+    try {
+      await this.model_.delete()
+      this.onDeleted_(this.model_)
+    } catch (err) { this.onError(err, 'Не удалось удалить')}
+    this.deleting_ = false
+  }
+
+  view(vnode) {
+    this.oninit(vnode)
+    return m(this.componentName_, [
+      m('form.card.shadow', { onsubmit: event => { event.preventDefault(); this.onSubmit() } }, [
+        m('.card-header.d-flex.align-items-center', [
+          m('h4.mr-1.flex-grow-1', this.name_),
+          m('', [
+            this.edit_ ? [
+              m('button.btn.btn-outline-dark.mr-1', { type: 'submit', disabled: !this.model_.valid }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save')),
+              m('button.btn.btn-outline-danger', { type: 'button', onclick: this.onDelete.bind(this) }, this.deleting_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-trash-alt'))
+            ] : m('button.btn.btn-outline-success', { type: 'submit', disabled: !this.model_.valid }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus'))
+          ])
+        ]), // card-header
+        m('.card-body', [
+          m('#' + this.componentName_ + '_status'),
+          this.controls_.map(control => m('.mb-1', m(control.class, { ...control.attrs, model: this.model_ })))
+        ])
+      ]) // card
+    ])
+  }
+}

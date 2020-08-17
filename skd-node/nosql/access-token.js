@@ -99,9 +99,8 @@ class AccessTokenModel {
       this.modified_ = true
     }
 
-    if (this.data_.access_point !== data.access_point || this.data_.access_profile !== data.access_profile) {
-      this.modified_ = true
-    }
+    const toCheck = ['access_point', 'access_profile', 'pin']
+    this.modified_ = toCheck.some(key => this.data_[key] !== data[key])
 
     this.data_ = data
   }

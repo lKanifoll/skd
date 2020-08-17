@@ -6,7 +6,7 @@ import StaffPropertiesModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import Status from '../status'
 import TableList from '../table-list'
-import ConfirmDialog from '../confirm-dialog'
+import ConfirmDialog from '../common/confirm-dialog'
 import StaffFloatingImage from './staff-floating-image'
 
 const MAX_PAGES = 7

@@ -3,6 +3,7 @@ import m from 'mithril'
 import TtReportConfig from '../../models/tt-report-config'
 import Status from '../status'
 import genUuid from 'uuid/v1'
+import ConfirmDialog from '../common/confirm-dialog'
 import ZonesSelect from './zones-select'
 import StaffFilter from './staff-filter'
 import DateTimeInput from '../journal/date-time-input'
@@ -19,6 +20,7 @@ export default class TtReportConfigCard {
     this.config_ = new TtReportConfig()
     this.status_ = new Status()
     this.createForm_ = false
+    this.deleteDialog_ = m('div')
   }
 
   oninit(vnode) {
@@ -91,7 +93,19 @@ export default class TtReportConfigCard {
           m('button.btn.btn-outline-success', { id: this.config_.uuid + '_create_btn', type: 'submit' }, m('i.fas.fa-plus'))
         ] : [
           m('button.btn.btn-outline-dark.mr-1', { id: this.config_.uuid + '_save_btn', type: 'submit' }, m('i.far.fa-save')),
-          m('button.btn.btn-outline-danger', { id: this.config_.uuid + '_delete_btn', type: 'button', onclick: this.onDelete.bind(this, this.config_) }, m('i.fas.fa-trash-alt'))
+          m('button.btn.btn-outline-danger', {
+              id: this.config_.uuid + '_delete_btn', type: 'button',
+              onclick: () => {
+                this.deleteDialog_ = m(ConfirmDialog, {
+                  question: `Отчет ${this.config_.name} будет удалён. Продолжить?`,
+                  on_confirm_cb: () => { this.onDelete(); this.deleteDialog_ = null },
+                  on_cancel_cb: () => this.deleteDialog_ = null,
+                  id: 'deleteDialog'
+                })
+              }
+            },
+            m('i.fas.fa-trash-alt')
+          )
         ]
       ]),
       m('.card-body', [
@@ -166,7 +180,8 @@ export default class TtReportConfigCard {
             type: 'button',
             onclick: () => m.route.set('/reports/period_tt_report', { config: this.config_.uuid }),
           }, 'Перейти к формированию отчёта') : null
-      ]) // card-body
+      ]), // card-body
+      this.deleteDialog_
     ]) // form
   }
 }

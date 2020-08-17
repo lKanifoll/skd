@@ -1,15 +1,14 @@
 'use strict'
 import m from 'mithril'
-import Form from '../common/form'
-import ProgressBarControl from '../common/progress-bar-control'
-import StatusForm from '../common/status-form'
+import Form from '../common/mass-editor/form'
+import ProgressBarControl from '../common/mass-editor/progress-bar-control'
+import StatusForm from '../common/mass-editor/status-form'
 import Field from '../../models/field'
-import TextControl from '../common/text-control'
-import SelectControl from '../common/select-control'
-import ExpireControl from '../common/expire-control'
-import ChecklistControl from '../common/checklist-control'
+import TextControl from '../common/mass-editor/text-control'
+import SelectControl from '../common/mass-editor/select-control'
+import ExpireControl from '../common/mass-editor/expire-control'
+import ChecklistControl from '../common/mass-editor/checklist-control'
 import CardModel from '../../models/card'
-import asyncCatch from '../../helpers/async-catch.js'
 import ProgressInfo from '../../models/progress-info'
 
 export default class CardsMassEditor extends StatusForm {
@@ -93,11 +92,14 @@ export default class CardsMassEditor extends StatusForm {
 
   async saveSearchCards() {
     let res = {}
-    let err = null
     let i = 0
     do {
-      ({result: res, error: err} = await asyncCatch(CardModel.search, this.status, this.searchQuery, res.cursor))
-      if (err) { return }
+      try {
+        res = await CardModel.search(this.searchQuery, res.cursor)
+      } catch (err) {
+        this.status.error = `Ошибка во время поиска карт: ${err.message}`
+        return
+      }
       i = await this.updateCardsData(res.cards, i)
     } while (res.cursor)
   }
@@ -106,7 +108,12 @@ export default class CardsMassEditor extends StatusForm {
     let cards = []
     let err = 0
     for (let page = 1, i = 0;; ++page) {
-      ({result: cards, error: err} = await asyncCatch(CardModel.loadPage, this.status, page))
+      try {
+        cards = await CardModel.loadPage(page)
+      } catch (err) {
+        this.status.error = `Ошибка при загрузке карт: ${err.message}`
+        return
+      }
       if (err) { return }
       if (!cards.length) { break }
       i = await this.updateCardsData(cards, i)
@@ -132,7 +139,7 @@ export default class CardsMassEditor extends StatusForm {
   async oncreate() {
     m.mount(document.getElementById('cards_mass_editor_status'), this.status)
     this.cardCodes = m.route.param('card_codes')
-    this.searchQuery = m.route.param('search_query');
+    this.searchQuery = m.route.param('search_query')
 
     try {
       await CardModel.loadDescriptions()
@@ -150,7 +157,7 @@ export default class CardsMassEditor extends StatusForm {
         this.cardsCount_ = this.cardCodes.length
         this.stopFormLoading()
       } else if (this.searchQuery) {
-        let search = null;
+        let search = null
         search = await CardModel.search(this.searchQuery)
         this.cardsCount_ = search.count || 0
         this.formOptions.title += ` (найдено карт: ${this.cardsCount_})`
