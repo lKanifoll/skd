@@ -480,7 +480,8 @@ export default class DeviceList {
       m('#device_list_status'),
       this.loading_ ? m('.d-flex.justify-content-center.mb-4', m('.spinner-border', { role: 'status' })) : null,
       cards,
-      this.deleteDialog_
+      this.deleteDialog_,
+      m('#create_ap_dialog')
     ])
   }
 }
