@@ -2,7 +2,23 @@
 import m from 'mithril'
 import BasicControl from './basic-control'
 
+/**
+ * Select котором можно выбрать либо true либо false
+ * @class BooleanSelect
+ * @extends BasicControl
+ * @alias BooleanSelect
+ * */
 export default class BooleanSelect extends BasicControl {
+  /**
+   * @typedef BooleanSelect.Options
+   * @type {object}
+   * @property {string} name       - Имя поля, необязательный параметр
+   * @property {string} true_name  - Имя опции со значением true
+   * @property {string} false_name - Имя опции со значением false
+   * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
+   * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и записывается вводимое значение
+   * @property {string} model_prop - Имя свойства model
+   * */
   constructor() {
     super()
   }
