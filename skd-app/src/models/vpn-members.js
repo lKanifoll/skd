@@ -21,11 +21,13 @@ class VpnMember {
 			.then(res => {
 				let members = res.vpn_members.map(member => new VpnMember(member))
 				members.sort((a, b) => a.serial < b.serial ? -1 : 1)
-				resolve({members : members, self: res.self})
+				resolve({ members, self: res.self })
 			})
       .catch(err => reject(err))
 		})
 	}
+
+	get serial() { return this.serial_ }
 
 }
 
