@@ -56,7 +56,7 @@ export default class SkdR3 extends BasicComponent {
 
   createConnectionCard(conn) {
     // if (!conn.controller && this.controllers_) { conn.controller = this.controllers_[0] }
-    return m('.card', [
+    return m('.card.shadow', [
       m('.card-header', conn.controller),
       m('.card-body', [
         m('.mb-1', m(SelectInput, {
@@ -67,14 +67,14 @@ export default class SkdR3 extends BasicComponent {
         })),
 
         m('.mb-4', m(TextInput, { name: 'Адрес модуля МС-1', model: conn, model_prop: 'ms1_address', required: true })),
-        m(R3ZonesInput, { zones: conn.zones })
+        m(R3ZonesInput, { zones: conn.zones, points: this.points_ })
       ])
     ])
   }
 
   componentView() {
     return m('.container', [
-      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.p-2.mb-3', [
+      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.p-3.mb-3.shadow', [
         this.integration_ ?
         m('form.form-inline', { onsubmit: () => { event.preventDefault(); this.onSave() } }, [
           m('.mr-2', m(SelectInput, {
