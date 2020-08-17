@@ -519,7 +519,7 @@ export default class Journal {
               onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
             }, [
               m('td.text-center', m('strong', this.autoUpdate_ ? this.autoEventsCount_ - idx : this.searchCount_ - idx)),
-              ROW.map((col, idx) => m('td', { class: idx <= 1 ? 'text-nowrap' : null }, event[col]))
+              ROW.map((col, idx) => m('td', event[col]))
             ])
           }
         }), // map

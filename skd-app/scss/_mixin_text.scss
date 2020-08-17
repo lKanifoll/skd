@@ -1,0 +1,52 @@
+@import '_mixin_media.scss';
+
+.show-text {
+    &-xxl-nowrap {
+        @include media((
+            display: (
+                all: block,
+                xxl: inline-block
+            ),
+            white-space: (
+                all: normal,
+                xl: nowrap
+            ),
+            margin-right: (
+                all: 0,
+                xl: .5em
+            )
+        ))
+    }
+    &-xl-nowrap {
+        @include media((
+            display: (
+                all: block,
+                xl: inline-block
+            ),
+            white-space: (
+                all: normal,
+                lg: nowrap
+            ),
+            margin-right: (
+                all: 0,
+                lg: .5em
+            )
+        ))
+    }
+    &-lg-nowrap {
+        @include media((
+            display: (
+                all: block,
+                lg: inline-block
+            ),
+            white-space: (
+                all: normal,
+                md: nowrap
+            ),
+            margin-right: (
+                all: 0,
+                md: .5em
+            )
+        ))
+    }
+}

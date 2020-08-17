@@ -113,6 +113,7 @@ export default class DropdownInputSearch {
 			maxItems = 7
 		}
 		if (this.funcMode_.searchInput) {--maxItems}
+		if (this.funcMode_.multiselect) {--maxItems}
 
 		return maxItems
 	}
@@ -183,36 +184,61 @@ export default class DropdownInputSearch {
 					this.value_.length > 0 ? this.value_.map((val, idx) => m('span.badge.badge-fullsize.badge-secondary.selected', { key: idx }, val.title)) : null,
 					this.value_.length > 1 ?m('span.badge-more', m('span.badge.badge-fullsize.badge-secondary','...')) : null
 				]),
-				m('button#toggleDD' + this.id_ + '.input-group-append.btn.btn-append.dropdown-toggle.dropdown-toggle-split', {
-					type: 'button',
-					'data-toggle': 'dropdown'
-				}),
-
-				m('.dropdown-menu', {style: 'min-width: 100%'},[
-
-					(this.funcMode_.searchInput) ? m('.px-4.py-2', [
-						m('.input-group', [
-							m('label.input-group-prepend.m-0', {for: ''}, m('span.input-group-text', 'Поиск')),
-							m('input.form-control', {
-								type: 'text',
-								oninput: m.withAttr('value', value => this.onInput(value)),
-							})
-						])
-					]) : null,
-
-					(this.funcMode_.multiselect) ? m('.dropdown-divider') : null,
-
-					m('div', {style: this.scroll_ ? `max-height: ${this.maxHeightItems_}px; overflow: hidden auto;` : ''}, [
-						this.value_.length > 0 ?
-							(!this.funcMode_.multiselect) ?
-								this.value_.map((val, idx) => this.drawItemSingl(val, true)) :
-								this.value_.map((val, idx) => this.drawItemMulti(val, idx, true))
-						: null,
+				m('.input-group-append', [
+					m('button#toggleDD' + this.id_ + '.btn.btn-append.dropdown-toggle.dropdown-toggle-split', {
+						type: 'button',
+						'data-toggle': 'dropdown'
+					}),
 	
-						(!this.funcMode_.multiselect) ?
-							this.filtered_.map((item, idx) => this.drawItemSingl(item)) :
-							this.filtered_.map((item, idx) => this.drawItemMulti(item, idx))
-					]),
+					m('.dropdown-menu', {style: 'min-width: 100%'},[
+	
+						(this.funcMode_.searchInput) ? m('.px-4.py-2', [
+							m('.input-group', [
+								m('label.input-group-prepend.m-0', {for: ''}, m('span.input-group-text', 'Поиск')),
+								m('input.form-control', {
+									type: 'text',
+									oninput: m.withAttr('value', value => this.onInput(value)),
+								})
+							])
+						]) : null,
+	
+						(this.funcMode_.searchInput && (this.filtered_.length > 0 || this.value_.length > 0)) ? m('.dropdown-divider.mb-0') : null,
+	
+						m('div', {style: this.scroll_ ? `max-height: ${this.maxHeightItems_}px; overflow: hidden auto;` : ''}, [
+							this.value_.length > 0 ?
+								(!this.funcMode_.multiselect) ?
+									this.value_.map((val, idx) => this.drawItemSingl(val, true)) :
+									this.value_.map((val, idx) => this.drawItemMulti(val, idx, true))
+							: null,
+		
+							(!this.funcMode_.multiselect) ?
+								this.filtered_.map((item, idx) => this.drawItemSingl(item)) :
+								this.filtered_.map((item, idx) => this.drawItemMulti(item, idx))
+						]),
+						(this.funcMode_.multiselect && (this.filtered_.length > 0 || this.value_.length > 0)) ? m('.dropdown-divider.mt-0') : null,
+						(this.funcMode_.multiselect && (this.filtered_.length > 0 || this.value_.length > 0)) ? m('div.px-3', 
+							m('.row', [
+								m('.col', m('button.btn.btn-outline-primary.btn-block', {
+									disabled: this.filtered_.length < 1 ? 'disable' : '',
+									onclick: event => {
+										event.preventDefault()
+										this.filtered_.forEach(item => {this.value_.push(item)})
+										this.onInputCb_2_(this.value_)
+										this.filterValues()
+									}
+								}, 'Выбрать всё')),
+								m('.col', m('button.btn.btn-outline-primary.btn-block', {
+									disabled: this.value_.length < 1 ? 'disable' : '',
+									onclick: event => {
+										event.preventDefault();
+										this.value_ = []
+										this.onInputCb_2_(this.value_)
+										this.filterValues()
+									}
+								}, 'Отменить всё')),
+							])
+						) : null,
+					])
 				])
 			])
 		])
