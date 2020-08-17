@@ -15,6 +15,8 @@ export default class BasicControl {
   onupdate() {
   }
 
+  isInputValid() { return true }
+
   view(vnode) {
     this.oninit(vnode)
   }

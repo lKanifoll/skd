@@ -24,6 +24,13 @@ export default class TextInput extends BasicControl {
     }
   }
 
+  isInputValid(value) {
+    if (this.opt_.min_length && value.length < this.opt_.min_length) { return false }
+    if (this.opt_.max_length && value.length > this.opt_.max_length) { return false }
+
+    return true
+  }
+
   view(vnode) {
     this.oninit(vnode)
 
@@ -31,11 +38,11 @@ export default class TextInput extends BasicControl {
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', this.opt_.name)),
       m('input.form-control', {
-        class: this.opt_.min_length && value.length < this.opt_.min_length ? 'is-invalid' : '',
+        class: this.isInputValid(value) ? '' : 'is-invalid',
         type: 'text',
         value,
         disabled: this.opt_.disabled,
-        required: this.opt_requied,
+        required: this.opt_.requied,
         oninput: () => this.onInput(event)
       }), // input
       m('.invalid-feedback', this.opt_.invalid_feedback)

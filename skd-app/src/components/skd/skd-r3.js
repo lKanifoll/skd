@@ -7,6 +7,7 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import TextInput from '../common/controls/text-input'
 import SelectInput from '../common/controls/select-input'
 import VpnMemberModel from '../../models/vpn-members'
+import R3ZonesInput from './r3-zones-input'
 
 export default class SkdR3 extends BasicComponent {
   constructor() {
@@ -65,7 +66,8 @@ export default class SkdR3 extends BasicComponent {
           options: this.controllers_.map(ctl => { return { value: ctl, name: ctl } })
         })),
 
-        m(TextInput, { name: 'Адрес модуля МС-1', model: conn, model_prop: 'ms1_address', min_length: 1 })
+        m('.mb-4', m(TextInput, { name: 'Адрес модуля МС-1', model: conn, model_prop: 'ms1_address', required: true })),
+        m(R3ZonesInput, { zones: conn.zones })
       ])
     ])
   }
