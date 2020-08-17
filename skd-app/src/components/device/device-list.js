@@ -388,7 +388,7 @@ export default class DeviceList {
                   onclick: () => {
                     this.deleteDialog_ = m(ConfirmDialog, {
                       question: `Вы действительно хотите удалить ${device.name}?`,
-                      on_confirm_cb: () => { this.onDeleteDevice(device) },
+                      on_confirm_cb: () => { this.onDeleteDevice(device); this.deleteDialog_ = null },
                       on_cancel_cb: () => { this.deleteDialog_ = null; m.redraw() },
                       id: 'deleteDialog'
                     })
