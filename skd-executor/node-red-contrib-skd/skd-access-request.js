@@ -357,6 +357,8 @@ class AccessRequestCreator {
     for (const id of ids) {
       ret.push({ uuid: id, ...(await this.readUserData(id)) })
     }
+
+    return ret
   }
 
   readUserData(uuid) {
