@@ -8,7 +8,7 @@ import BasicControl from './basic-control'
  * @extends BasicControl
  * @alias BooleanSelect
  * */
-export default class BooleanSelect extends BasicControl {
+class BooleanSelect extends BasicControl {
   /**
    * @typedef BooleanSelect.Options
    * @type {object}
@@ -48,3 +48,5 @@ export default class BooleanSelect extends BasicControl {
     ])
   }
 }
+
+export default BooleanSelect

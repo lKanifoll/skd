@@ -7,7 +7,7 @@ import TextInput from './text-input'
  * @extends TextInput
  * @alias NumberInput
  * */
-export default class NumberInput extends TextInput {
+class NumberInput extends TextInput {
   /**
    * @typedef NumberInput.Options
    * @type {object}
@@ -42,3 +42,5 @@ export default class NumberInput extends TextInput {
     event.target.classList.remove('is-invalid')
   }
 }
+
+export default NumberInput

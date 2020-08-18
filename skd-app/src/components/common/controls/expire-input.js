@@ -8,7 +8,7 @@ import ExpireTimePicker from '../../date-time/expire-time-picker'
  * @extends BasicControl
  * @alias ExpireInput
  * */
-export default class ExpireInput extends BasicControl {
+class ExpireInput extends BasicControl {
   /**
    * @typedef ExpireInput.Options
    * @type {object}
@@ -33,3 +33,5 @@ export default class ExpireInput extends BasicControl {
     ])
   }
 }
+
+export default ExpireInput

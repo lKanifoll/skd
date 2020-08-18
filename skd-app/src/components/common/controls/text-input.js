@@ -8,7 +8,7 @@ import BasicControl from './basic-control'
  * @extends BasicControl
  * @alias TextInput
  * */
-export default class TextInput extends BasicControl {
+class TextInput extends BasicControl {
   /**
    * @typedef TextInput.Options
    * @type {object}
@@ -47,3 +47,5 @@ export default class TextInput extends BasicControl {
     ]) // input-group
   }
 }
+
+export default TextInput

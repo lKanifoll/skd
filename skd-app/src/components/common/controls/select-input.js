@@ -6,9 +6,9 @@ import BasicControl from './basic-control'
  * обычный Select с возможностью задать имя
  * @class SelectInput
  * @extends BasicControl
- * @alias Select
+ * @alias SelectInput
  * */
-export default class SelectInput extends BasicControl {
+class SelectInput extends BasicControl {
   /**
    * @typedef SelectInput.Options
    * @type {object}
@@ -44,3 +44,5 @@ export default class SelectInput extends BasicControl {
     ])
   }
 }
+
+export default SelectInput
