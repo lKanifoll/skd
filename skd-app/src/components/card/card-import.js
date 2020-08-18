@@ -194,7 +194,7 @@ class CardImport extends BasicComponent{
           if (!card.code) { continue }
           if (card.privilege === null) { card.privilege = this.params_.privilege.default }
           if (!card.comment) { card.comment = this.params_.comment.default }
-          if (card.ext_privileges) { card.ext_privileges = this.params_.ext_privileges.default }
+          if (!card.ext_privileges.length) { card.ext_privileges = this.params_.ext_privileges.default }
 
           if (await this.importCard(card)) { ++imported }
           if (card.replaced) { ++replaced }
