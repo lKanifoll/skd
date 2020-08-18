@@ -1,7 +1,21 @@
 'use strict'
 import TextInput from './text-input'
 
-export default class NumberInput extends TextInput {
+/**
+ * Input, в который можно ввести только числа
+ * @class NumberInput
+ * @extends TextInput
+ * @alias NumberInput
+ * */
+class NumberInput extends TextInput {
+  /**
+   * @typedef NumberInput.Options
+   * @type {object}
+   * @property {string} name       - Имя поля, необязательный параметр
+   * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
+   * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимое значение
+   * @property {string} model_prop - Имя свойства model
+   * */
   constructor() {
     super()
   }
@@ -28,3 +42,5 @@ export default class NumberInput extends TextInput {
     event.target.classList.remove('is-invalid')
   }
 }
+
+export default NumberInput
