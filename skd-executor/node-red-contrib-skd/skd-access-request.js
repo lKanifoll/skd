@@ -155,7 +155,7 @@ class AccessRequestCreator {
           pinAccepted = users.some(item => item.uuid === user.uuid)
           if (!pinAccepted) {
             const duressUsers = await this.getUsersUnderDuress(event.pin)
-            duressPin = !pinAccepted && duressUsers.some(item => item.uuid === user.uuid)
+            duressPin = duressUsers.some(item => item.uuid === user.uuid)
           }
         } else {
           card = event.type === 'CARD READ' ? event.data : null
@@ -336,10 +336,10 @@ class AccessRequestCreator {
   }
 
   async getUsersUnderDuress(pin) {
-    if (!pin) { return null }
+    if (!pin) { return [] }
 
     const last = Number.parseInt(pin.charAt(pin.length - 1), 10)
-    if (Number.isNaN(last)) { return null }
+    if (Number.isNaN(last)) { return [] }
     let duressPin = pin.slice(0, pin.length - 1)
     if (last === 9) { duressPin += '0' }
     else { duressPin += (last + 1).toString() }
@@ -357,6 +357,8 @@ class AccessRequestCreator {
     for (const id of ids) {
       ret.push({ uuid: id, ...(await this.readUserData(id)) })
     }
+
+    return ret
   }
 
   readUserData(uuid) {
