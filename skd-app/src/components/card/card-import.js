@@ -1,5 +1,6 @@
 'use strict'
 import m from 'mithril'
+import BasicComponent from '../common/basic-component'
 import Status from '../status'
 import CardModel from '../../models/card'
 import Papa from 'papaparse'
@@ -11,8 +12,11 @@ import ExpireInput from '../common/controls/expire-input'
 import SelectInput from '../common/controls/select-input'
 import CheckListInput from '../common/controls/checklist-input'
 
-export default class CardImport {
+class CardImport extends BasicComponent{
   constructor() {
+    super()
+    this.componentName_ = 'cards_import'
+    this.componentPath_ = '/cards/import'
     this.format_ = 'CSV'
     this.file_ = null
     this.loading_ = false
@@ -28,7 +32,9 @@ export default class CardImport {
     this.skipHeader_ = true
   }
 
-  oninit() {
+  oninit(vnode) {
+    super.oninit(vnode)
+
     this.params_ = {
       code: {
         display_name: 'Код',
@@ -417,3 +423,5 @@ export default class CardImport {
     ]) // card_import
   }
 }
+
+export default CardImport
