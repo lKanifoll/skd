@@ -52,6 +52,28 @@ public:
     ClientRelease();
   }
 
+  bool PING()
+  {
+    bool res = false;
+    redisReply* rReply = nullptr;
+    try
+    {
+      if (!(rReply = reinterpret_cast<redisReply*>(redisCommand(Context, "PING"))))
+        throw std::runtime_error("Can't execute redis command: " + std::string(strerror(errno)));
+      if (REDIS_REPLY_ERROR == rReply->type)
+        throw std::runtime_error(rReply->str);
+      if ("PONG" == std::string(rReply->str, rReply->len))
+        res = true;
+      freeReplyObject(rReply);
+    }
+    catch (std::exception& e)
+    {
+      if (rReply)
+        freeReplyObject(rReply);
+    }
+    return res;
+  }
+
   void SELECT(int index)
   {
     redisReply* rReply = nullptr;
