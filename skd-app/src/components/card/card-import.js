@@ -1,13 +1,22 @@
 'use strict'
 import m from 'mithril'
+import BasicComponent from '../common/basic-component'
 import Status from '../status'
 import CardModel from '../../models/card'
 import Papa from 'papaparse'
 import { DateTime } from 'luxon'
-import ExpireTimePicker from '../date-time/expire-time-picker'
+import TextInput from '../common/controls/text-input'
+import NumberInput from '../common/controls/number-input'
+import BooleanSelect from '../common/controls/boolean-select'
+import ExpireInput from '../common/controls/expire-input'
+import SelectInput from '../common/controls/select-input'
+import CheckListInput from '../common/controls/checklist-input'
 
-export default class CardImport {
+class CardImport extends BasicComponent{
   constructor() {
+    super()
+    this.componentName_ = 'cards_import'
+    this.componentPath_ = '/cards/import'
     this.format_ = 'CSV'
     this.file_ = null
     this.loading_ = false
@@ -21,9 +30,12 @@ export default class CardImport {
     this.stop_ = false
     this.encoding_ = 'UTF-8'
     this.skipHeader_ = true
+    this.availableExtPrivileges_ = []
   }
 
-  oninit() {
+  oninit(vnode) {
+    super.oninit(vnode)
+
     this.params_ = {
       code: {
         display_name: 'Код',
@@ -48,13 +60,19 @@ export default class CardImport {
         display_name: 'Описание',
         mapping: -1,
         default: `Импортирована ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`
+      },
+      ext_privileges: {
+        display_name: 'Дополнительные привилегии',
+        mapping: -1,
+        default: []
       }
     }
   }
 
-  oncreate() {
+  async oncreate() {
     this.stop_ = false
     m.mount(document.getElementById('card_import_status'), this.status_)
+    this.availableExtPrivileges_ = await CardModel.getExtPrivileges()
   }
 
   onremove() {
@@ -142,24 +160,41 @@ export default class CardImport {
           const card = new CardModel()
 
           for (const key in this.params_) {
-            let param = this.params_[key]
+            const param = this.params_[key]
+
             if(key === 'expire') continue
-            if (param.mapping > -1) { card[key] = data[param.mapping] }
-            else { card[key] = param.default }
+
+            if (param.mapping > -1) {
+
+              if(key === 'ext_privileges') {
+                const extPrivilegesArr = data[param.mapping].split(',')
+                  extPrivilegesArr.forEach(extPrivilege => {
+                    this.availableExtPrivileges_.some(i => {
+                      if(i.name === extPrivilege) {
+                        card.ext_privileges.push(extPrivilege)
+                        return true
+                      }
+                    })
+                  })
+              } else {
+                card[key] = data[param.mapping]
+              }
+
+            }
+            else {
+              card[key] = param.default
+            }
           }
 
           const expireDate = DateTime.fromFormat(data[this.params_.expire.mapping], 'dd.MM.yyyy HH:mm:ss');
-          if (expireDate.isValid) {
-            card.expire = expireDate.ts;
-          } else {
-            card.expire = this.params_.expire.default
-          }
+          card.expire = expireDate.isValid ? expireDate.ts : this.params_.expire.default
 
           const dispMapping = this.params_.disposable.mapping
           if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
           if (!card.code) { continue }
           if (card.privilege === null) { card.privilege = this.params_.privilege.default }
           if (!card.comment) { card.comment = this.params_.comment.default }
+          if (card.ext_privileges) { card.ext_privileges = this.params_.ext_privileges.default }
 
           if (await this.importCard(card)) { ++imported }
           if (card.replaced) { ++replaced }
@@ -177,83 +212,156 @@ export default class CardImport {
     this.loading_ = false
   }
 
-  createParamsConfig() {
-    return m('.mb-2', [
-      // Default parameters values
-      m('h5.card-title', 'Параметры по-умолчанию (если значение не указано либо неверно)'),
+  getDefaultParamsCard() {
+    return m('.col-lg-6 ', [
+      m('.card.shadow', [
+        m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+          m('.mb-2', [
+            // Default parameters values
+            m('h5.card-title', 'Параметры по-умолчанию (если значение не указано либо неверно)'),
 
-      // Privilege
-      m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Уровень привилегий')),
-        m('input.form-control', {
-          type: 'text',
-          placeholder: 'Укажите уровень привилегий',
-          value: this.params_.privilege.default,
-          disabled: this.loading_,
-          oninput: event => {
-             const value = parseInt(event.target.value, 10)
-             if (Number.isNaN(value)) {
-               this.params_.privilege.default = event.target.value
-               event.target.classList.add('is-invalid')
-             } else {
-               this.params_.privilege.default = value
-               event.target.classList.remove('is-invalid')
-             }
-          }
-        }),
-        m('.invalid-feedback', 'Введите целое число')
-      ]),
+            // Privilege
+            m('.mb-1', {}, [
+              m(NumberInput, {
+                name: this.params_.privilege.display_name,
+                model: this.params_.privilege,
+                model_prop: 'default',
+              })
+            ]),
 
-      // Disposable
-      m('.input-group.mb-1', [
-        m('input-group-prepend', m('span.input-group-text', 'Тип')),
-        m('select.custom-select', {
-          value: this.params_.disposable.default,
-          oninput: m.withAttr('value', value => this.params_.disposable.default = value === 'true')
-        }, [
-          m('option', { value: 'false', selected: this.params_.disposable.default }, 'Многоразовая'),
-          m('option', { value: 'true', selected: this.params_.disposable.default }, 'Разовая')
-        ])
-      ]),
+            // Disposable
+            m('.mb-1', {}, [
+              m(BooleanSelect, {
+                name: this.params_.disposable.display_name,
+                true_name: 'Многоразовая',
+                false_name: 'Разовая',
+                model: this.params_.disposable,
+                model_prop: 'default'
+              })
+            ]),
 
-      // Expire
-      m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Время действия')),
-        m(ExpireTimePicker, {
-          expire: this.params_.expire.default,
-          on_input_cb: expire => this.params_.expire.default = expire
-        })
-      ]),
+            // Expire
+            m('.mb-1', {}, [
+              m(ExpireInput, {
+                name: this.params_.expire.display_name,
+                model: this.params_.expire,
+                model_props: 'default'
+              })
+            ]),
 
-      // Comment
-      m('.input-group.mb-4', [
-        m('.input-group-prepend', m('span.input-group-text', 'Описание')),
-        m('input.form-control', {
-          type: 'text',
-          placeholder: 'Укажите описание карты',
-          value: this.params_.comment.default,
-          disabled: this.loading_,
-          oninput: m.withAttr('value', value => this.params_.comment.default = value)
-        })
-      ]),
+            // Comment
+            m('.mb-1', {}, [
+              m(TextInput, {
+                name: this.params_.comment.display_name,
+                model: this.params_.comment,
+                model_prop: 'default'
+              })
+            ]),
 
-      // Parameters accordance
-      m('h5.card-title', 'Соответствие параметров'),
-      Object.keys(this.params_).map(key => {
-        const param = this.params_[key]
-
-        return m('.input-group.mb-1', { key }, [
-          m('.input-group-prepend', m('span.input-group-text', param.display_name)),
-          m('select.custom-select', {
-            value: param.mapping,
-            disabled: this.loading_,
-            oninput: m.withAttr('value', value => param.mapping = parseInt(value, 10))
-          }, [
-            m('option', { value: -1, selected: param.mapping === -1 }),
-            this.importCols_.map((col, idx) => m('option', { value: idx, key: col, selected: param.mapping === idx }, col + ' (поле ' + (idx + 1) + ')'))
+            // Extra privileges
+            m('.mb-4', {}, [
+              m(CheckListInput, {
+                name: this.params_.ext_privileges.display_name,
+                options: CardModel.EXT_PRIVILEGES.map(priv => {
+                  return { value: priv.name, name: priv.description }
+                }),
+                model: this.params_.ext_privileges,
+                model_prop: 'default',
+              })
+            ]),
           ])
         ])
-      })
+      ])
+    ])
+  }
+
+  getAccordanceParamsCard() {
+    return m('.col-lg-6', [
+      m('.card.shadow', { style: 'max-width: 640px' }, [
+        m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+
+          // Parameters accordance
+          m('h5.card-title', 'Соответствие параметров'),
+          Object.keys(this.params_).map(key => {
+            const param = this.params_[key]
+
+            const emptyOptionArr = [{
+              value: -1,
+              name: ''
+            }]
+            const options = this.importCols_.map((col, i) => {
+              return {
+                value: i,
+                name: `${col} (поле ${i + 1})`,
+              }
+            })
+
+            return m('.mb-1', {}, [
+              m(SelectInput, {
+                name: param.display_name,
+                options: [...emptyOptionArr, ...options],
+                model: param,
+                model_prop: 'mapping'
+              })
+            ])
+          }),
+
+          // Progress bar
+          this.progress_ ? this.getProgressBar() : null,
+
+          this.getCardFooter()
+        ])
+      ])
+    ])
+  }
+
+  getJsonParamsCard() {
+    return m('.card.shadow', { style: 'max-width: 640px' }, [
+      m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+        // Progress bar
+        this.progress_ ? this.getProgressBar() : null,
+
+        this.getCardFooter()
+      ])
+    ])
+  }
+
+  getCardFooter() {
+    return m('.form-inline', [
+
+      this.format_ === 'CSV'
+        ? m('.custom-control.custom-checkbox.mr-2.my-2', [
+            m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
+            m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
+          ])
+        : null,
+
+      m('.custom-control.custom-checkbox.mr-2.my-2', [
+        m('input.custom-control-input', {
+          type: 'checkbox',
+          checked: this.replacePresent_,
+          disabled: this.loading_
+        }),
+        m('label.custom-control-label.my-2', {
+          onclick: () => { this.replacePresent_ = !this.replacePresent_ },
+          disabled: this.loading_
+        }, 'Заменять существующие')
+      ]),
+
+      m('button.btn.btn-outline-dark.my-2', {
+        type: 'submit',
+        disabled: !this.importData_.length || this.loading_
+      }, 'Импортировать')
+    ])
+  }
+
+  getProgressBar() {
+    return m('.progress.mb-2', [
+      m('.progress-bar.progress-bar-striped', {
+        role: 'progressbar',
+        style: `width: ${this.progress_}%`,
+        class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
+      }, `${this.progress_}%`)
     ])
   }
 
@@ -264,33 +372,44 @@ export default class CardImport {
         m('form.form-inline.mt-2', { onsubmit: event => { event.preventDefault(); this.onUpload() } }, [
 
           // Select format
-          m('select.custom-select.mr-2.mb-2', {
-            value: this.format_,
-            disabled: this.loading_,
-            oninput: m.withAttr('value', value => { this.format_ = value; this.file_ = null })
-          }, [
-            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV'),
-            m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON')
+          m('.mr-2.mb-2', {}, [
+            m(SelectInput, {
+              options: [
+                { value: 'CSV', name: 'В формате CSV' },
+                { value: 'JSON', name: 'В формате JSON' }
+              ],
+              disabled: this.loading_,
+              model: this,
+              model_prop: 'format_'
+            }),
           ]),
 
           this.format_ === 'CSV' ?
             // Choose delitmeter
-            m('select.custom-select.mr-2.mb-2', {
-              value: this.delimeter_,
-              oninput: m.withAttr('value', value => this.delimeter_ = value)
-            }, [
-              m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
-              m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
-              m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
+            m('.mr-2.mb-2', {}, [
+              m(SelectInput, {
+                options: [
+                  { value: ';', name: 'разделитель ";"' },
+                  { value: ',', name: 'разделитель ","' },
+                  { value: '\t', name: 'разделитель табуляция' }
+                ],
+                disabled: this.loading_,
+                model: this,
+                model_prop: 'delimeter_'
+              }),
             ]) : null,
 
           // Choose encoding
-          m('select.custom-select.mr-2.mb-2', {
-            value: this.encoding_,
-            oninput: m.withAttr('value', value => this.encoding_ = value)
-          }, [
-            m('option', { value: 'UTF-8', selected: this.encoding_ === 'UTF-8' }, 'кодировка UTF-8'),
-            m('option', { value: 'CP1251', selected: this.encoding_ === 'CP1251' }, 'кодировка CP1251')
+          m('.mr-2.mb-2', {}, [
+            m(SelectInput, {
+              options: [
+                { value: 'UTF-8', name: 'кодировка UTF-8' },
+                { value: 'CP1251', name: 'кодировка CP1251' },
+              ],
+              disabled: this.loading_,
+              model: this,
+              model_prop: 'encoding_'
+            }),
           ]),
 
           // Browse file
@@ -314,46 +433,13 @@ export default class CardImport {
         ]) // form
       ]), // nav
 
-      m('.card.shadow', { style: 'max-width: 640px' }, [
-        m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
-
-          this.format_ !== 'JSON' ? this.createParamsConfig() : null,
-
-          // Progress bar
-          this.progress_ ?
-            m('.progress.mb-2', [
-              m('.progress-bar.progress-bar-striped', {
-                role: 'progressbar',
-                style: `width: ${this.progress_}%`,
-                class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
-              }, `${this.progress_}%`)
-            ]) : null,
-
-          m('.form-inline', [
-            this.format_ === 'CSV' ?
-              m('.custom-control.custom-checkbox.mr-2.my-2', [
-                m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
-                m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
-              ]) : null,
-            m('.custom-control.custom-checkbox.mr-2.my-2', [
-              m('input.custom-control-input', {
-                type: 'checkbox',
-                checked: this.replacePresent_,
-                disabled: this.loading_
-              }),
-              m('label.custom-control-label.my-2', {
-                onclick: () => { this.replacePresent_ = !this.replacePresent_ },
-                disabled: this.loading_
-              }, 'Заменять существующие')
-            ]),
-            m('button.btn.btn-outline-dark.my-2', {
-              type: 'submit',
-              disabled: !this.importData_.length || this.loading_
-            }, 'Импортировать')
-          ])
-        ]) // card-body
-      ]), // card
-
+      // body
+      m('.row', [
+        this.format_ !== 'JSON' ? this.getDefaultParamsCard() : null,
+        this.format_ !== 'JSON' ? this.getAccordanceParamsCard() : this.getJsonParamsCard(),
+      ]),
     ]) // card_import
   }
 }
+
+export default CardImport
