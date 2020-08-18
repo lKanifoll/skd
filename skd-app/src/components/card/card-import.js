@@ -1,5 +1,6 @@
 'use strict'
 import m from 'mithril'
+import BasicComponent from '../common/basic-component'
 import Status from '../status'
 import CardModel from '../../models/card'
 import Papa from 'papaparse'
@@ -11,8 +12,11 @@ import ExpireInput from '../common/controls/expire-input'
 import SelectInput from '../common/controls/select-input'
 import CheckListInput from '../common/controls/checklist-input'
 
-export default class CardImport {
+class CardImport extends BasicComponent{
   constructor() {
+    super()
+    this.componentName_ = 'cards_import'
+    this.componentPath_ = '/cards/import'
     this.format_ = 'CSV'
     this.file_ = null
     this.loading_ = false
@@ -26,9 +30,12 @@ export default class CardImport {
     this.stop_ = false
     this.encoding_ = 'UTF-8'
     this.skipHeader_ = true
+    this.availableExtPrivileges_ = []
   }
 
-  oninit() {
+  oninit(vnode) {
+    super.oninit(vnode)
+
     this.params_ = {
       code: {
         display_name: 'Код',
@@ -65,7 +72,7 @@ export default class CardImport {
   async oncreate() {
     this.stop_ = false
     m.mount(document.getElementById('card_import_status'), this.status_)
-    await CardModel.getExtPrivileges()
+    this.availableExtPrivileges_ = await CardModel.getExtPrivileges()
   }
 
   onremove() {
@@ -153,24 +160,41 @@ export default class CardImport {
           const card = new CardModel()
 
           for (const key in this.params_) {
-            let param = this.params_[key]
+            const param = this.params_[key]
+
             if(key === 'expire') continue
-            if (param.mapping > -1) { card[key] = data[param.mapping] }
-            else { card[key] = param.default }
+
+            if (param.mapping > -1) {
+
+              if(key === 'ext_privileges') {
+                const extPrivilegesArr = data[param.mapping].split(',')
+                  extPrivilegesArr.forEach(extPrivilege => {
+                    this.availableExtPrivileges_.some(i => {
+                      if(i.name === extPrivilege) {
+                        card.ext_privileges.push(extPrivilege)
+                        return true
+                      }
+                    })
+                  })
+              } else {
+                card[key] = data[param.mapping]
+              }
+
+            }
+            else {
+              card[key] = param.default
+            }
           }
 
           const expireDate = DateTime.fromFormat(data[this.params_.expire.mapping], 'dd.MM.yyyy HH:mm:ss');
-          if (expireDate.isValid) {
-            card.expire = expireDate.ts;
-          } else {
-            card.expire = this.params_.expire.default
-          }
+          card.expire = expireDate.isValid ? expireDate.ts : this.params_.expire.default
 
           const dispMapping = this.params_.disposable.mapping
           if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
           if (!card.code) { continue }
           if (card.privilege === null) { card.privilege = this.params_.privilege.default }
           if (!card.comment) { card.comment = this.params_.comment.default }
+          if (card.ext_privileges) { card.ext_privileges = this.params_.ext_privileges.default }
 
           if (await this.importCard(card)) { ++imported }
           if (card.replaced) { ++replaced }
@@ -417,3 +441,5 @@ export default class CardImport {
     ]) // card_import
   }
 }
+
+export default CardImport
