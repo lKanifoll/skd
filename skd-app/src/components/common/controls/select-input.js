@@ -2,7 +2,22 @@
 import m from 'mithril'
 import BasicControl from './basic-control'
 
-export default class SelectInput extends BasicControl {
+/**
+ * обычный Select с возможностью задать имя
+ * @class SelectInput
+ * @extends BasicControl
+ * @alias SelectInput
+ * */
+class SelectInput extends BasicControl {
+  /**
+   * @typedef SelectInput.Options
+   * @type {object}
+   * @property {string} name       - Имя поля, необязательный параметр
+   * @property {array} options     - опции, доступные для выбора. Каждая опция представляет собой объект со свойствами value - значением, и name - отображаемым именем
+   * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
+   * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается выбранная опция
+   * @property {string} model_prop - Имя свойства model, в которое будет записана выбранная опция
+   * */
   constructor() {
     super()
     this.opt_.options = []
@@ -29,3 +44,5 @@ export default class SelectInput extends BasicControl {
     ])
   }
 }
+
+export default SelectInput

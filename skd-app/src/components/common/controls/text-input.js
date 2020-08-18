@@ -2,7 +2,21 @@
 import m from 'mithril'
 import BasicControl from './basic-control'
 
-export default class TextInput extends BasicControl {
+/**
+ * Текстовый инпут с возможностью задать имя
+ * @class TextInput
+ * @extends BasicControl
+ * @alias TextInput
+ * */
+class TextInput extends BasicControl {
+  /**
+   * @typedef TextInput.Options
+   * @type {object}
+   * @property {string} name       - Имя поля, необязательный параметр
+   * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
+   * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимое значение
+   * @property {string} model_prop - Имя свойства model
+   * */
   constructor() {
     super()
     this.opt_ = {}
@@ -33,3 +47,5 @@ export default class TextInput extends BasicControl {
     ]) // input-group
   }
 }
+
+export default TextInput
