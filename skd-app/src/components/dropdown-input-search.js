@@ -210,7 +210,7 @@ export default class DropdownInputSearch {
 									this.value_.map((val, idx) => this.drawItemSingl(val, true)) :
 									this.value_.map((val, idx) => this.drawItemMulti(val, idx, true))
 							: null,
-		
+							(this.funcMode_.multiselect && (this.filtered_.length > 0 && this.value_.length > 0)) ? m('.mb-2') : null,
 							(!this.funcMode_.multiselect) ?
 								this.filtered_.map((item, idx) => this.drawItemSingl(item)) :
 								this.filtered_.map((item, idx) => this.drawItemMulti(item, idx))
