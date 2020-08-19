@@ -153,7 +153,10 @@ class AccessRequestCreator {
           user = await this.getCardUser(card)
           const users = await this.getPinUsers(event.pin)
           pinAccepted = users.some(item => item.uuid === user.uuid)
-          duressPin = !pinAccepted && (user.uuid === ((await this.getUserUnderDuress(event.pin)) || {}).uuid)
+          if (!pinAccepted) {
+            const duressUsers = await this.getUsersUnderDuress(event.pin)
+            duressPin = duressUsers.some(item => item.uuid === user.uuid)
+          }
         } else {
           card = event.type === 'CARD READ' ? event.data : null
           if (card) {
@@ -164,7 +167,7 @@ class AccessRequestCreator {
             user = (await this.getPinUsers(event.pin))[0] || { uuid: '', name: '', terra: '' }
             pinAccepted = !!user.uuid
             if (!user.uuid) {
-              user = (await this.getUserUnderDuress(event.pin)) || { uuid: '', name: '', terra: '' }
+              user = (await this.getUsersUnderDuress(event.pin))[0] || { uuid: '', name: '', terra: '' }
               duressPin = !!user.uuid
             }
           }
@@ -332,11 +335,11 @@ class AccessRequestCreator {
     return ret
   }
 
-  async getUserUnderDuress(pin) {
-    if (!pin) { return null }
+  async getUsersUnderDuress(pin) {
+    if (!pin) { return [] }
 
     const last = Number.parseInt(pin.charAt(pin.length - 1), 10)
-    if (Number.isNaN(last)) { return null }
+    if (Number.isNaN(last)) { return [] }
     let duressPin = pin.slice(0, pin.length - 1)
     if (last === 9) { duressPin += '0' }
     else { duressPin += (last + 1).toString() }
@@ -348,9 +351,14 @@ class AccessRequestCreator {
       })
     })
 
-    if (!ids.length) { return null }
+    if (!ids.length) { return [] }
 
-    return { uuid: ids[0], ...(await this.readUserData(ids[0])) }
+    const ret = []
+    for (const id of ids) {
+      ret.push({ uuid: id, ...(await this.readUserData(id)) })
+    }
+
+    return ret
   }
 
   readUserData(uuid) {

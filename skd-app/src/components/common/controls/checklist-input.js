@@ -3,7 +3,21 @@ import m from 'mithril'
 import BasicControl from './basic-control'
 import { v1 as genUuid } from 'uuid'
 
-export default class CheckListInput extends BasicControl {
+/**
+ * Список чекбоксов
+ * @class CheckListInput
+ * @extends BasicControl
+ * @alias CheckListInput
+ * */
+class CheckListInput extends BasicControl {
+  /**
+   * @typedef CheckListInput.Options
+   * @type {object}
+   * @property {string} name       - Имя поля, необязательный параметр
+   * @property {array} options     - опции, доступные для выбора. Каждая опция представляет собой объект со свойствами value - значением, и name - отображаемым именем
+   * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается выбранная опция
+   * @property {string} model_prop - Имя свойства model, в которое будет записана выбранная опция
+   * */
   constructor() {
     super()
     this.id_ = genUuid()
@@ -45,3 +59,5 @@ export default class CheckListInput extends BasicControl {
     ])
   }
 }
+
+export default CheckListInput

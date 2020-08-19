@@ -2,7 +2,20 @@ import m from 'mithril'
 import BasicControl from './basic-control'
 import ExpireTimePicker from '../../date-time/expire-time-picker'
 
-export default class ExpireInput extends BasicControl {
+/**
+ * Контрол для отображения и задания времени действия пропуска.
+ * @class ExpireInput
+ * @extends BasicControl
+ * @alias ExpireInput
+ * */
+class ExpireInput extends BasicControl {
+  /**
+   * @typedef ExpireInput.Options
+   * @type {object}
+   * @property {string} name       - Имя поля, необязательный параметр
+   * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимое значение
+   * @property {string} model_prop - Имя свойства model
+   * */
   constructor() {
     super()
   }
@@ -20,3 +33,5 @@ export default class ExpireInput extends BasicControl {
     ])
   }
 }
+
+export default ExpireInput
