@@ -47,17 +47,27 @@ export default class SkdR3 extends BasicComponent {
   async onSave() {
     this.saving_ = true
     try {
-      await R3IntegrationModel.save()
+      await this.integration_.save()
     } catch (err) {
       this.onError(err)
     }
     this.saving_ = false
   }
 
-  createConnectionCard(conn) {
+  onAddConnection() {
+    this.integration_.connections.push(this.newConn_)
+    this.newConn_ = new R3ConnectionModel()
+  }
+
+  createConnectionCard(conn, idx) {
     // if (!conn.controller && this.controllers_) { conn.controller = this.controllers_[0] }
-    return m('.card.shadow', [
-      m('.card-header', conn.controller),
+    return m('form.card.shadow.mb-3', { onsubmit: event => { event.preventDefault(); this.onAddConnection() } }, [
+      m('.card-header.d-flex.justify-content-between.align-items-center', [
+        conn.controller || m(''),
+        this.newConn_ === conn ?
+          m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fas.fa-plus')) :
+          m('button.btn.btn-outline-danger', { type: 'button', onclick: () => this.integration_.connections.splice(idx, 1) }, m('i.far.fa-trash-alt'))
+      ]),
       m('.card-body', [
         m('.mb-1', m(SelectInput, {
           name: 'Контроллер',
@@ -89,7 +99,7 @@ export default class SkdR3 extends BasicComponent {
             disable: this.saving_
           }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : 'Сохранить')
         ]):
-        m('.text-center', m('.spinner-border'))
+        m('.d-flex.flex-grow-1.justify-content-center', m('.spinner-border'))
       ]), // navbar
 
       this.integration_ ?

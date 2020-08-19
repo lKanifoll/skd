@@ -20,18 +20,6 @@ class R3IntegrationModel {
     })
   }
 
-  static save() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'PUT',
-        url: '/api/v1/r3/integration',
-        data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      }).then(resolve).catch(reject)
-    })
-  }
-
   constructor(data) {
     this.data_ = data
     this.data_.connections = this.data_.connections.map(conn => new R3ConnectionModel(conn))
@@ -45,6 +33,23 @@ class R3IntegrationModel {
   /** @types {string} */
   set state(value) { this.data_.state = value }
 
+
+  save() {
+    const data = {
+      ...this.data_,
+      connections: this.data_.connections.map(conn => conn.data_)
+    }
+
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'PUT',
+        url: '/api/v1/r3/integration',
+        data,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      }).then(resolve).catch(reject)
+    })
+  }
 }
 
 export default R3IntegrationModel
