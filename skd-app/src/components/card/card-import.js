@@ -31,52 +31,67 @@ class CardImport extends BasicComponent{
     this.encoding_ = 'UTF-8'
     this.skipHeader_ = true
     this.availableExtPrivileges_ = []
-  }
-
-  oninit(vnode) {
-    super.oninit(vnode)
-
-    this.params_ = {
-      code: {
-        display_name: 'Код',
-        mapping: -1
-      },
-      privilege: {
-        display_name: 'Уровень привилегий',
-        mapping: -1,
-        default: 1
-      },
-      disposable: {
-        display_name: 'Тип',
-        mapping: -1,
-        default: false
-      },
-      expire: {
-        display_name: 'Время действия',
-        mapping: -1,
-        default: DateTime.local().plus({ years: 1 }).endOf('day').toMillis()
-      },
-      comment: {
-        display_name: 'Описание',
-        mapping: -1,
-        default: `Импортирована ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`
-      },
-      ext_privileges: {
-        display_name: 'Дополнительные привилегии',
-        mapping: -1,
-        default: []
+    this.onLeave_ = event => {
+      if (this.loading_) {
+        const msg = 'Процесс импорта ещё не закончен, вы уверены, что хотите уйти?'
+        event.preventDefault()
+        event.returnValue = msg
+        return msg
       }
     }
   }
 
+  oninit(vnode) {
+    super.oninit(vnode)
+    this.params_ = {
+        code: {
+          display_name: 'Код',
+          mapping: -1
+        },
+        privilege: {
+          display_name: 'Уровень привилегий',
+          mapping: -1,
+          default: 1
+        },
+        disposable: {
+          display_name: 'Тип',
+          mapping: -1,
+          default: false
+        },
+        expire: {
+          display_name: 'Время действия',
+          mapping: -1,
+          default: DateTime.local().plus({ years: 1 }).endOf('day').toMillis()
+        },
+        comment: {
+          display_name: 'Описание',
+          mapping: -1,
+          default: `Импортирована ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`
+        },
+        ext_privileges: {
+          display_name: 'Дополнительные привилегии',
+          mapping: -1,
+          default: []
+        }
+      }
+  }
+
   async oncreate() {
     this.stop_ = false
-    m.mount(document.getElementById('card_import_status'), this.status_)
-    this.availableExtPrivileges_ = await CardModel.getExtPrivileges()
+    window.addEventListener('beforeunload', this.onLeave_)
+
+    try {
+      m.mount(document.getElementById('card_import_status'), this.status_)
+      this.availableExtPrivileges_ = await CardModel.getExtPrivileges()
+    } catch (err) {
+      this.onError(err)
+    }
+
   }
 
   onremove() {
     this.stop_ = true
+    window.removeEventListener('beforeunload', this.onLeave_)
     m.mount(document.getElementById('card_import_status'), null)
   }
 
@@ -438,6 +453,8 @@ class CardImport extends BasicComponent{
         this.format_ !== 'JSON' ? this.getDefaultParamsCard() : null,
         this.format_ !== 'JSON' ? this.getAccordanceParamsCard() : this.getJsonParamsCard(),
       ]),
+
+      this.loading_ ? m('#confirm_leave', { style: 'display: none' }) : null
     ]) // card_import
   }
 }
