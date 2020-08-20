@@ -1,13 +1,16 @@
 'use strict'
 import m from 'mithril'
 import BasicComponent from '../common/basic-component'
-import R3IntegrationModel from '../../models/r3-integration'
-import R3ConnectionModel from '../../models/r3-connection'
+import R3IntegrationModel from '../../models/r3/r3-integration'
+import R3ConnectionModel from '../../models/r3/r3-connection'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import TextInput from '../common/controls/text-input'
+import FileInput from '../common/controls/file-input'
 import SelectInput from '../common/controls/select-input'
 import VpnMemberModel from '../../models/vpn-members'
 import R3ZonesInput from './r3-zones-input'
+
+const BAUD = [9600, 19200, 38400, 57600, 115200]
 
 export default class SkdR3 extends BasicComponent {
   constructor() {
@@ -35,11 +38,14 @@ export default class SkdR3 extends BasicComponent {
       .then(res => {
         this.controllers_.push(...res.members.map(item => item.serial))
         this.newConn_.controller = res.self
-        // this.integration_.connections.forEach(conn => {
-        //   if (this.controllers_.every(serial => conn.controller != serial)) {
-        //     this.controllers_.push(conn.controller)
-        //   }
-        // })
+
+        // If deleted controllers have setups
+        this.integration_.connections.forEach(conn => {
+          if (this.controllers_.every(serial => conn.controller != serial)) {
+            this.controllers_.push(conn.controller)
+          }
+        })
+
       })
       .catch(this.onError.bind(this))
   }
@@ -60,7 +66,6 @@ export default class SkdR3 extends BasicComponent {
   }
 
   createConnectionCard(conn, idx) {
-    // if (!conn.controller && this.controllers_) { conn.controller = this.controllers_[0] }
     return m('form.card.shadow.mb-3', { onsubmit: event => { event.preventDefault(); this.onAddConnection() } }, [
       m('.card-header.d-flex.justify-content-between.align-items-center', [
         conn.controller || m(''),
@@ -69,14 +74,39 @@ export default class SkdR3 extends BasicComponent {
           m('button.btn.btn-outline-danger', { type: 'button', onclick: () => this.integration_.connections.splice(idx, 1) }, m('i.far.fa-trash-alt'))
       ]),
       m('.card-body', [
-        m('.mb-1', m(SelectInput, {
+        m(SelectInput, {
           name: 'Контроллер',
           model: conn,
           model_prop: 'controller',
-          options: this.controllers_.map(ctl => { return { value: ctl, name: ctl } })
-        })),
+          options: this.controllers_.map(ctl => { return { value: ctl, name: ctl } }),
+          css_class: 'mb-1'
+        }),
 
-        m('.mb-4', m(TextInput, { name: 'Адрес модуля МС-1', model: conn, model_prop: 'ms1_address', required: true })),
+        m(TextInput, {
+          name: 'Адрес модуля МС-1',
+          model: conn,
+          model_prop: 'ms1_address',
+          required: true,
+          css_class: 'mb-1',
+          min_length: 1
+        }),
+
+        m(SelectInput, {
+          name: 'Скорость шины МС-1',
+          model: conn,
+          model_prop: 'ms1_baud_rate',
+          options: BAUD.map(baud => { return { name: baud, value: baud } }),
+          value_type: 'integer',
+          css_class: 'mb-1',
+        }),
+
+        m(FileInput, {
+          model: conn,
+          model_prop: 'config_file',
+          css_class: 'mb-4',
+          name: 'Файл конфиграции МС-1'
+        }),
+
         m(R3ZonesInput, { zones: conn.zones, points: this.points_ })
       ])
     ])

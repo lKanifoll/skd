@@ -1,8 +1,8 @@
 'use strict'
 
 import m from 'mithril'
-import Util from '../util'
-import AuthService from '../services/auth'
+import Util from '../../util'
+import AuthService from '../../services/auth'
 import R3ConnectionModel from './r3-connection'
 
 class R3IntegrationModel {

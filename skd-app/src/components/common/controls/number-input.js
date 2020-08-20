@@ -6,7 +6,7 @@ import TextInput from './text-input'
  * @class NumberInput
  * @extends TextInput
  * @alias NumberInput
- * */
+ */
 class NumberInput extends TextInput {
   /**
    * @typedef NumberInput.Options
@@ -15,7 +15,8 @@ class NumberInput extends TextInput {
    * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
    * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимое значение
    * @property {string} model_prop - Имя свойства model
-   * */
+   * @property {string} css_class  - css class to apply on top wrapper div
+   */
   constructor() {
     super()
   }
