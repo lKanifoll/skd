@@ -28,6 +28,12 @@ class CardImport extends BasicComponent{
     this.importData_ = []
     this.delimeter_ = ';'
     this.stop_ = false
+    this.pauseState_ = {
+      isPaused: false,
+      iteration: null,
+      imported: 0,
+      replaced: 0
+    }
     this.encoding_ = 'UTF-8'
     this.skipHeader_ = true
     this.availableExtPrivileges_ = []
@@ -95,6 +101,25 @@ class CardImport extends BasicComponent{
     m.mount(document.getElementById('card_import_status'), null)
   }
 
+  onStop_() {
+    this.progress_ = 0
+    this.loading_ = false
+    this.stop_ = true
+    this.pauseState_ = {
+      isPaused: false,
+      iteration: null,
+      imported: 0,
+      replaced: 0
+    }
+  }
+
+  onPause_() {
+    const state = this.pauseState_
+    const isPaused = state.isPaused
+
+    state.isPaused = !isPaused
+  }
+
   readImportFile() {
     return new Promise((resolve, reject) => {
       const reader = new FileReader()
@@ -154,14 +179,19 @@ class CardImport extends BasicComponent{
     if (Number.isNaN(parseInt(this.params_.privilege.default, 10))) { return }
     this.status_.clear()
 
+    const pauseState = this.pauseState_
+    const pausedIteration = pauseState.iteration
+
     this.loading_ = true
-    let imported = 0
-    let replaced = 0
+    this.stop_ = false
+    let imported = pausedIteration ? pauseState.imported : 0
+    let replaced = pausedIteration ? pauseState.replaced : 0
     this.progress_ = 1
 
     try {
       if (this.format_ === 'JSON') {
         for(let i = 0; i < this.importData_.length; ++i) {
+          if(!this.loading_) break
           const card = new CardModel(this.importData_[i])
           if (await this.importCard(card)) { ++imported }
           if (card.replaced) { ++replaced }
@@ -170,7 +200,17 @@ class CardImport extends BasicComponent{
           if (this.stop_) { return }
         }
       } else {
-        for (let i = this.skipHeader_ ? 1 : 0; i < this.importData_.length; ++i) {
+        let i = pausedIteration
+          ? pausedIteration
+          : this.skipHeader_ ? 1 : 0
+
+        for (i; i < this.importData_.length; ++i) {
+          if(pauseState.isPaused) {
+            pauseState.iteration = i
+            pauseState.imported = imported
+            pauseState.replaced = replaced
+            break
+          }
           const data = this.importData_[i]
           const card = new CardModel()
 
@@ -181,6 +221,7 @@ class CardImport extends BasicComponent{
 
             if (param.mapping > -1) {
 
+              // import extra privileges
               if(key === 'ext_privileges') {
                 const extPrivilegesArr = data[param.mapping].split(',')
                   extPrivilegesArr.forEach(extPrivilege => {
@@ -213,13 +254,15 @@ class CardImport extends BasicComponent{
 
           if (await this.importCard(card)) { ++imported }
           if (card.replaced) { ++replaced }
+          if (this.stop_) break
           this.progress_ = Math.round(i*100/this.importData_.length) || 1
           m.redraw()
-          if (this.stop_) { return }
         }
       }
-      this.progress_ = 100
-      this.status_.success = `Успешно импортировано карт: ${imported}, из них заменено: ${replaced}`
+      if(!this.stop_ && !pauseState.isPaused) {
+        this.progress_ = 100
+        this.status_.success = `Успешно импортировано карт: ${imported}, из них заменено: ${replaced}`
+      }
     } catch (err) {
       this.status_.error = `Ошибка во время импорта: ${err.message}`
     }
@@ -322,9 +365,9 @@ class CardImport extends BasicComponent{
           }),
 
           // Progress bar
-          this.progress_ ? this.getProgressBar() : null,
+          // this.progress_ ? this.getProgressBar() : null,
 
-          this.getCardFooter()
+          // this.getCardFooter()
         ])
       ])
     ])
@@ -342,31 +385,59 @@ class CardImport extends BasicComponent{
   }
 
   getCardFooter() {
-    return m('.form-inline', [
+    return m('.col-12 ', [
+      m('.card.shadow', [
 
-      this.format_ === 'CSV'
-        ? m('.custom-control.custom-checkbox.mr-2.my-2', [
-            m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
-            m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
+        m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+
+          m('.form-inline.align-items-baseline', [
+            m('button.btn.btn-outline-dark.my-2', {
+              type: 'submit',
+              disabled: !this.importData_.length || this.loading_
+            }, 'Импортировать'),
+
+            m('button.btn.btn-outline-danger.ml-2', {
+              type: 'button',
+              disabled: !this.progress_ || this.stop_ || this.progress_ === 100,
+              onclick: () => this.onStop_(),
+            }, m('i.fa.fa-stop')),
+
+            m('button.btn.btn-outline-dark.ml-2', {
+              type: 'button',
+              disabled: !this.progress_ || this.progress_ === 100,
+              onclick: () => { this.onPause_(); this.onImport() }
+            }, this.pauseState_.isPaused ? m('i.fa.fa-play') : m('i.fa.fa-pause')),
+
+            m('.col-9', [
+              this.getProgressBar(),
+              // this.progress_ ? this.getProgressBar() : null,
+            ]),
+          ]),
+
+          m('.form-inline', [
+            this.format_ === 'CSV'
+              ? m('.custom-control.custom-checkbox.mr-2', [
+                m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
+                m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
+              ])
+              : null,
+
+            m('.custom-control.custom-checkbox.mr-2', [
+              m('input.custom-control-input', {
+                type: 'checkbox',
+                checked: this.replacePresent_,
+                disabled: this.loading_
+              }),
+              m('label.custom-control-label', {
+                onclick: () => { this.replacePresent_ = !this.replacePresent_ },
+                disabled: this.loading_
+              }, 'Заменять существующие')
+            ]),
           ])
-        : null,
 
-      m('.custom-control.custom-checkbox.mr-2.my-2', [
-        m('input.custom-control-input', {
-          type: 'checkbox',
-          checked: this.replacePresent_,
-          disabled: this.loading_
-        }),
-        m('label.custom-control-label.my-2', {
-          onclick: () => { this.replacePresent_ = !this.replacePresent_ },
-          disabled: this.loading_
-        }, 'Заменять существующие')
-      ]),
+        ])
 
-      m('button.btn.btn-outline-dark.my-2', {
-        type: 'submit',
-        disabled: !this.importData_.length || this.loading_
-      }, 'Импортировать')
+      ])
     ])
   }
 
@@ -452,6 +523,11 @@ class CardImport extends BasicComponent{
       m('.row', [
         this.format_ !== 'JSON' ? this.getDefaultParamsCard() : null,
         this.format_ !== 'JSON' ? this.getAccordanceParamsCard() : this.getJsonParamsCard(),
+      ]),
+
+      //footer
+      m('.row', [
+        this.getCardFooter(),
       ]),
 
       this.loading_ ? m('#confirm_leave', { style: 'display: none' }) : null
