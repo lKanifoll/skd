@@ -117,7 +117,7 @@ class AccessEventModel extends EventModel {
   /** @type {string} */
   get access_point_name() {
     const direction = this.createMoveDirection()
-    return this.data_.access_point_name + (direction ? ` (${direction})` : '')
+    return '<span class="show-text-xl-nowrap">' + this.data_.access_point_name + '</span>' + (direction ? ` <span class="d-inline-block">(${direction})</span>` : '')
   }
   /** @type {string} */
   get user_link() { return `/employee/${this.data_.user_uuid}` }
@@ -127,21 +127,21 @@ class AccessEventModel extends EventModel {
   get author_link() {
     if (this.user_name) {
       return m('span', [
-        m(`a[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name),
+        m(`a.show-text-xxl-nowrap[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name),
         this.data_.card_code ?
-          m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`) : null
+          m(`a.d-inline-block[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, `(карта #${this.data_.card_code})`) : null
       ])
     } else {
       return m('span', [
-        m('span', 'неизвестно'),
+        m('span.d-inline-block.mr-xl-1', 'неизвестно'),
         this.data_.reason === 'UNKNOWN CARD' ?
           m('span', ` (карта #${this.data_.card_code})`) :
-          this.data_.card_code ? m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, ` (карта #${this.data_.card_code})`) : null
+          this.data_.card_code ? m(`a.d-inline-block[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, `(карта #${this.data_.card_code})`) : null
       ])
     }
   }
   /** @type {object} */
-  get href() { return m(`a[href=/skd/access_points]`, { oncreate: m.route.link }, this.access_point_name) }
+  get href() { return m(`a[href=/skd/access_points]`, { oncreate: m.route.link }, m.trust(this.access_point_name)) }
   /** @type {object} */
   get staff_link() {
     return m(`a[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name)
