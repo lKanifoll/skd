@@ -38,7 +38,7 @@ class CardImport extends BasicComponent{
     this.skipHeader_ = true
     this.availableExtPrivileges_ = []
     this.onLeave_ = event => {
-      if (this.loading_) {
+      if (this.loading_ || this.progress_) {
         const msg = 'Процесс импорта ещё не закончен, вы уверены, что хотите уйти?'
         event.preventDefault()
         event.returnValue = msg
@@ -373,71 +373,68 @@ class CardImport extends BasicComponent{
     ])
   }
 
-  getJsonParamsCard() {
-    return m('.card.shadow', { style: 'max-width: 640px' }, [
-      m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
-        // Progress bar
-        this.progress_ ? this.getProgressBar() : null,
-
-        this.getCardFooter()
-      ])
-    ])
-  }
+  // getJsonParamsCard() {
+  //   return m('.card.shadow', { style: 'max-width: 640px' }, [
+  //     m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+  //       // Progress bar
+  //       this.progress_ ? this.getProgressBar() : null,
+  //
+  //       this.getCardFooter()
+  //     ])
+  //   ])
+  // }
 
   getCardFooter() {
-    return m('.col-12 ', [
-      m('.card.shadow', [
+    return m('.card.shadow', [
+      m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
 
-        m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+        m('.form-inline.align-items-baseline', [
+          m('button.btn.btn-outline-dark.my-2', {
+            type: 'submit',
+            disabled: !this.importData_.length || this.loading_
+          }, 'Импортировать'),
 
-          m('.form-inline.align-items-baseline', [
-            m('button.btn.btn-outline-dark.my-2', {
-              type: 'submit',
-              disabled: !this.importData_.length || this.loading_
-            }, 'Импортировать'),
+          m('button.btn.btn-outline-danger.ml-2', {
+            type: 'button',
+            disabled: !this.progress_ || this.stop_ || this.progress_ === 100,
+            onclick: () => this.onStop_(),
+          }, m('i.fa.fa-stop')),
 
-            m('button.btn.btn-outline-danger.ml-2', {
-              type: 'button',
-              disabled: !this.progress_ || this.stop_ || this.progress_ === 100,
-              onclick: () => this.onStop_(),
-            }, m('i.fa.fa-stop')),
+          m('button.btn.btn-outline-dark.ml-2', {
+            type: 'button',
+            disabled: !this.progress_ || this.progress_ === 100,
+            onclick: () => { this.onPause_(); this.onImport() }
+          }, this.pauseState_.isPaused ? m('i.fa.fa-play') : m('i.fa.fa-pause')),
 
-            m('button.btn.btn-outline-dark.ml-2', {
-              type: 'button',
-              disabled: !this.progress_ || this.progress_ === 100,
-              onclick: () => { this.onPause_(); this.onImport() }
-            }, this.pauseState_.isPaused ? m('i.fa.fa-play') : m('i.fa.fa-pause')),
-
-            m('.col-9', [
-              this.getProgressBar(),
-              // this.progress_ ? this.getProgressBar() : null,
-            ]),
+          m('.ml-3', {style: { flex: '1 1 auto'}}, [
+            this.getProgressBar(),
+            // this.progress_ ? this.getProgressBar() : null,
           ]),
+        ]),
 
-          m('.form-inline', [
-            this.format_ === 'CSV'
-              ? m('.custom-control.custom-checkbox.mr-2', [
-                m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
-                m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
-              ])
-              : null,
+        m('.form-inline', [
+          this.format_ === 'CSV'
+            ? m('.custom-control.custom-checkbox.mr-2', [
+              m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
+              m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
+            ])
+            : null,
 
-            m('.custom-control.custom-checkbox.mr-2', [
-              m('input.custom-control-input', {
-                type: 'checkbox',
-                checked: this.replacePresent_,
-                disabled: this.loading_
-              }),
-              m('label.custom-control-label', {
-                onclick: () => { this.replacePresent_ = !this.replacePresent_ },
-                disabled: this.loading_
-              }, 'Заменять существующие')
-            ]),
-          ])
-
+          m('.custom-control.custom-checkbox.mr-2', [
+            m('input.custom-control-input', {
+              type: 'checkbox',
+              checked: this.replacePresent_,
+              disabled: this.loading_
+            }),
+            m('label.custom-control-label', {
+              onclick: () => { this.replacePresent_ = !this.replacePresent_ },
+              disabled: this.loading_
+            }, 'Заменять существующие')
+          ]),
         ])
 
       ])
+
     ])
   }
 
@@ -522,11 +519,12 @@ class CardImport extends BasicComponent{
       // body
       m('.row', [
         this.format_ !== 'JSON' ? this.getDefaultParamsCard() : null,
-        this.format_ !== 'JSON' ? this.getAccordanceParamsCard() : this.getJsonParamsCard(),
+        this.format_ !== 'JSON' ? this.getAccordanceParamsCard() : null,
+        // this.format_ !== 'JSON' ? this.getAccordanceParamsCard() : this.getJsonParamsCard(),
       ]),
 
       //footer
-      m('.row', [
+      m('.sticky-bottom.sticky-with-border', [
         this.getCardFooter(),
       ]),
 
