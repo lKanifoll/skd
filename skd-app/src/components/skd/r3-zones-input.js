@@ -101,7 +101,6 @@ export default class R3ZonesInput {
           style: this.dragPoint_ === point ? 'background-color:#ffb0b7' : '',
           ondragover: event => { event.preventDefault(); this.dragging_ = zone.id },
         }, m('.d-flex.justify-content-between', this.pointsMap_.get(point).name, m('span.text-danger', {
-          type: 'button',
           onclick: () => zone.access_points = zone.access_points.filter(item => item !== point)
         }, m('i.fa.fa-times'))))),
       ])),

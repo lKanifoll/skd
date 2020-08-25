@@ -9,8 +9,9 @@ import FileInput from '../common/controls/file-input'
 import SelectInput from '../common/controls/select-input'
 import VpnMemberModel from '../../models/vpn-members'
 import R3ZonesInput from './r3-zones-input'
+import R3ConfigModel from '../../models/r3/r3-config'
 
-const BAUD = [9600, 19200, 38400, 57600, 115200]
+const BAUDS = [9600, 19200, 38400, 57600, 115200]
 
 export default class SkdR3 extends BasicComponent {
   constructor() {
@@ -22,6 +23,7 @@ export default class SkdR3 extends BasicComponent {
     this.points_ = []
     this.controllers_ = []
     this.newConn_ = new R3ConnectionModel()
+    this.configsMap_ = new Map()
   }
 
   oninit(vnode) {
@@ -45,7 +47,16 @@ export default class SkdR3 extends BasicComponent {
             this.controllers_.push(conn.controller)
           }
         })
+        return R3ConfigModel.load()
+      })
+      .then(configs => {
+        this.configsMap_.clear()
+        configs.forEach(config => this.configsMap_.set(config.controller, config))
 
+        this.integration_.connections.forEach(conn => {
+          const config = this.configsMap_.get(conn.controller)
+          if (config) { conn.config_file = { name: 'Файл загружен' }; conn.config = config }
+        })
       })
       .catch(this.onError.bind(this))
   }
@@ -53,9 +64,15 @@ export default class SkdR3 extends BasicComponent {
   async onSave() {
     this.saving_ = true
     try {
+      const configs = []
+      this.integration_.connections.forEach(conn => {
+        if (conn.config) { configs.push(conn.config) }
+      })
+      await R3ConfigModel.save(configs)
       await this.integration_.save()
     } catch (err) {
-      this.onError(err)
+      if (err.status === 400) { this.status_.error = 'Неверный формат файла конфиграции' }
+      else { this.onError(err) }
     }
     this.saving_ = false
   }
@@ -63,6 +80,22 @@ export default class SkdR3 extends BasicComponent {
   onAddConnection() {
     this.integration_.connections.push(this.newConn_)
     this.newConn_ = new R3ConnectionModel()
+  }
+
+  loadConfigFile(conn) {
+    if (!conn.config_file) { return }
+
+    const reader = new FileReader()
+    reader.onload = event => {
+      try {
+        conn.config = new R3ConfigModel({ controller: conn.controller, configuration: JSON.parse(event.target.result) })
+      } catch (err) {
+        conn.config = null
+        this.onError(err, `Ошибка загрузки файла конфиграции: Неверный формат файла`)
+      }
+    }
+
+    reader.readAsText(conn.config_file)
   }
 
   createConnectionCard(conn, idx) {
@@ -95,16 +128,18 @@ export default class SkdR3 extends BasicComponent {
           name: 'Скорость шины МС-1',
           model: conn,
           model_prop: 'ms1_baud_rate',
-          options: BAUD.map(baud => { return { name: baud, value: baud } }),
+          options: BAUDS.map(baud => { return { name: baud, value: baud } }),
           value_type: 'integer',
           css_class: 'mb-1',
         }),
 
         m(FileInput, {
           model: conn,
+          disabled: !conn.controller,
           model_prop: 'config_file',
           css_class: 'mb-4',
-          name: 'Файл конфиграции МС-1'
+          name: 'Файл конфиграции МС-1',
+          on_change: this.loadConfigFile.bind(this, conn)
         }),
 
         m(R3ZonesInput, { zones: conn.zones, points: this.points_ })

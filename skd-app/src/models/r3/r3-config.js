@@ -14,7 +14,26 @@ class R3ConfigModel {
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(res => resolve(new R3ConfigModel(res)))
+      .then(res => resolve(res.map(config => new R3ConfigModel(config))))
+      .catch(err => reject(err))
+    })
+  }
+
+  /**
+   * Save R3 MS1 configuration
+   * @param  {R3ConfigModel[]} configs - R3 configuration models
+   * @return {Promise} empty promise
+   */
+  static save(configs) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'PUT',
+        url: '/api/v1/r3/config',
+        data: configs.map(config => config.data_),
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+      .then(resolve)
       .catch(err => reject(err))
     })
   }
@@ -35,10 +54,6 @@ class R3ConfigModel {
   set controller(value) { this.data_.controller = value }
   /** @type {object} */
   set configuration(value) { this.data_.configuration = value }
-
-  // save() {
-  //   return new Promise((resolve, reject))
-  // }
 }
 
 export default R3ConfigModel

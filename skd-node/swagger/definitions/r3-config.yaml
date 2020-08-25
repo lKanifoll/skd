@@ -20,12 +20,12 @@ items:
             type: object
             required:
               - address
-              - type
+              - deviceType
             properties:
               address:
                 type: integer
                 min: 0
-              type:
+              deviceType:
                 type: integer
               description:
                 type: string
