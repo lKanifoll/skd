@@ -11,7 +11,7 @@ import AccessPointList from '../components/access-point/access-point-list'
 import AuthService from '../services/auth'
 import SkdNotifications from '../components/skd/skd-notifications'
 import AccessPointsAutomation from '../components/skd/skd-ap-automations'
-// import SkdR3 from '../components/skd/skd-r3'
+import SkdR3 from '../components/skd/skd-r3'
 
 export default class SkdView extends SideMenuView {
   constructor(vnode) {
@@ -30,7 +30,7 @@ export default class SkdView extends SideMenuView {
         { path: 'directories', name: 'Справочники', gen_vnode: () => m(SkdDirectories) },
         { path: 'staff_properties', name: 'Поля персонала', gen_vnode: () => m(SkdStaffProps) },
         { path: 'auth_users', name: 'Профили входа', gen_vnode: () => m(SkdAuthUsers) },
-        // { path: 'r3', name: 'Интеграция c R3', gen_vnode: () => m(SkdR3) }
+        { path: 'r3', name: 'Интеграция c R3', gen_vnode: () => m(SkdR3) }
       ]
     } else {
       this.menus_ = [
