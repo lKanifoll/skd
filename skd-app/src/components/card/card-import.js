@@ -182,7 +182,6 @@ class CardImport extends BasicComponent{
     const state = this.importState_
     this.loading_ = true
     this.stop_ = false
-    this.progress_ = 1
 
     try {
       if (this.format_ === 'JSON') {
@@ -194,6 +193,7 @@ class CardImport extends BasicComponent{
         }
       } else {
         if(!this.progress_) state.iteration = this.skipHeader_ ? 1 : 0
+        console.log(state);
 
         for (state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
           if(this.pause_) break
@@ -282,6 +282,7 @@ class CardImport extends BasicComponent{
                 name: this.params_.privilege.display_name,
                 model: this.params_.privilege,
                 model_prop: 'default',
+                disabled: this.loading_
               })
             ]),
 
@@ -292,7 +293,8 @@ class CardImport extends BasicComponent{
                 true_name: 'Многоразовая',
                 false_name: 'Разовая',
                 model: this.params_.disposable,
-                model_prop: 'default'
+                model_prop: 'default',
+                disabled: this.loading_
               })
             ]),
 
@@ -301,7 +303,8 @@ class CardImport extends BasicComponent{
               m(ExpireInput, {
                 name: this.params_.expire.display_name,
                 model: this.params_.expire,
-                model_props: 'default'
+                model_props: 'default',
+                disabled: this.loading_
               })
             ]),
 
@@ -310,7 +313,8 @@ class CardImport extends BasicComponent{
               m(TextInput, {
                 name: this.params_.comment.display_name,
                 model: this.params_.comment,
-                model_prop: 'default'
+                model_prop: 'default',
+                disabled: this.loading_
               })
             ]),
 
@@ -323,6 +327,7 @@ class CardImport extends BasicComponent{
                 }),
                 model: this.params_.ext_privileges,
                 model_prop: 'default',
+                disabled: this.loading_
               })
             ]),
           ])
@@ -357,7 +362,8 @@ class CardImport extends BasicComponent{
                 name: param.display_name,
                 options: [...emptyOptionArr, ...options],
                 model: param,
-                model_prop: 'mapping'
+                model_prop: 'mapping',
+                disabled: this.loading_
               })
             ])
           }),
@@ -402,9 +408,16 @@ class CardImport extends BasicComponent{
         m('.form-inline', [
           this.format_ === 'CSV'
             ? m('.custom-control.custom-checkbox.mr-2', [
-              m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
-              m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
-            ])
+                m('input.custom-control-input', {
+                  type: 'checkbox',
+                  checked: this.skipHeader_,
+                  disabled: this.loading_
+                }),
+                m('label.custom-control-label', {
+                  onclick: () => { this.skipHeader_ = !this.skipHeader_ },
+                  disabled: this.loading_
+                }, 'Пропустить заголовок')
+              ])
             : null,
 
           m('.custom-control.custom-checkbox.mr-2', [
