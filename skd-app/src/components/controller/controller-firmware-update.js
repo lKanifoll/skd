@@ -135,7 +135,7 @@ export default class ControllerFirmwareUpdate {
           m('.custom-file', [
             m('input.custom-file-input#firmware_file', {
               type: 'file',
-              onchange: m.withAttr('files', files => { if (files.length) { this.loadFromFile(files[0]) } })
+              onchange: event => { if (event.target.files.length) { this.loadFromFile(event.target.files[0]) } }
             }),
             m('label.custom-file-label#firmware_file_label', {
               for: 'firmware_file',

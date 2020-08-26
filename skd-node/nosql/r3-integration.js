@@ -57,7 +57,8 @@ class R3IntegrationModel {
       multi.hgetall('r3_integration:' + ctl, (err, res) => {
         if (err) { return log.error(`Error reading R3 controller integration for ${ctl}: ${err}`) }
 
-        const int = { ms1_address: res.ms1_address, controller: ctl }
+        const int = { ms1_address: res.ms1_address, controller: ctl, ms1_baud_rate: Number.parseInt(res.ms1_baud_rate, 10) }
+        delete res.ms1_baud_rate
         delete res.ms1_address
         delete res.controller
         int.zones = Object.keys(res).map(id => {
@@ -86,6 +87,7 @@ class R3IntegrationModel {
     const connections = data.connections.map(conn => {
       const ret = conn.zones.reduce((acc, zone) => { acc[zone.id.toString()] = zone.access_points.join(','); return acc }, {})
       ret.ms1_address = conn.ms1_address
+      ret.ms1_baud_rate = conn.ms1_baud_rate
       ret.controller = conn.controller
       return ret
     })

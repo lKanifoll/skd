@@ -13,6 +13,7 @@ properties:
       required:
         - controller
         - ms1_address
+        - ms1_baud_rate
         - zones
       properties:
         controller:
@@ -21,6 +22,9 @@ properties:
         ms1_address:
           type: string
           description: Address of MS-1 module on RS485 buss
+        ms1_baud_rate:
+          type: integer
+          enum: [9600, 19200, 38400, 57600, 115200]
         zones:
           type: array
           items:
