@@ -8,6 +8,7 @@ export default class TimeIntervalPicker {
     this.years_ = 0
     this.months_ = 0
     this.days_ = 1
+    this.disabled = false
     this.onInputCb_ = () => {}
     this.expire_ = Date.now()
   }
@@ -16,6 +17,7 @@ export default class TimeIntervalPicker {
     const now = Date.now()
     const expire = vnode.attrs.expire || now
     this.expire_ = expire
+    this.disabled = vnode.attrs.disabled
     const dt = DateTime.fromMillis(expire).endOf('day')
     const int = expire < now ?
       Interval.fromDateTimes(dt.minus({ hours: 1 }), dt) :
@@ -86,7 +88,8 @@ export default class TimeIntervalPicker {
         'data-toggle': 'dropdown',
         readonly: true,
         class: this.interval_.end < DateTime.local() ? 'text-danger' : '',
-        value: 'До ' + this.interval_.end.setLocale('ru').toLocaleString({ day: 'numeric', month: 'long', year: 'numeric' })
+        value: 'До ' + this.interval_.end.setLocale('ru').toLocaleString({ day: 'numeric', month: 'long', year: 'numeric' }),
+        disabled: this.disabled
       }),
       m('.dropdown-menu.p-2', { onclick: event => event.stopPropagation() }, [
         m('table.table.table-borderless.table-sm', [
