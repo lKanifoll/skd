@@ -20,7 +20,8 @@ const testInt = {
   state: 'ACTIVE',
   connections: [{
     controller: config.serial,
-    ms1_address: '11',
+    ms1_address: '/1/12',
+    ms1_baud_rate: 115200,
     zones: [
       { id: 1, access_points: [genUuid(), genUuid(), genUuid()] },
       { id: 3, access_points: [genUuid()] },
@@ -33,17 +34,27 @@ const testConfig = [{
   controller: config.serial,
   configuration: {
     devices: [{
-      address: '1',
-      type: 'XX',
+      address: 1,
+      deviceType: 1,
       description: 'Test device'
     }, {
-      address: '2',
-      type: 'XX'
+      address: 2,
+      deviceType: 1
     }],
     sec_zones: [{
-      address: '1',
-      device_address: '2',
-      description: 'Test zone'
+      devices: [{
+        address: 1,
+        zone: 1
+      }],
+      address: 1,
+      description: 'Test zone 1'
+    }, {
+      devices: [{
+        address: 2,
+        zone: 2
+      }],
+      address: 2,
+      description: 'Test zone 2'
     }]
   }
 }]

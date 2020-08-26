@@ -7,8 +7,9 @@ import BasicControl from './basic-control'
  * @class SelectInput
  * @extends BasicControl
  * @alias SelectInput
- * */
+ */
 class SelectInput extends BasicControl {
+
   /**
    * @typedef SelectInput.Options
    * @type {object}
@@ -17,10 +18,17 @@ class SelectInput extends BasicControl {
    * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
    * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается выбранная опция
    * @property {string} model_prop - Имя свойства model, в которое будет записана выбранная опция
-   * */
+   * @property {string} css_class  - css class to apply on top wrapper div
+   */
+
   constructor() {
     super()
     this.opt_.options = []
+  }
+
+  oninit(vnode) {
+    super.oninit(vnode)
+    if (!Array.isArray(this.opt_.options)) { this.opt_.options = [] }
   }
 
   onChange(event) {
@@ -29,19 +37,17 @@ class SelectInput extends BasicControl {
     this.opt_.model[this.opt_.model_prop] = value
   }
 
-  view(vnode) {
-    this.oninit(vnode)
-
+  inputView() {
     const modelValue = this.opt_.model[this.opt_.model_prop]
 
-    return m('.input-group', [
+    return [
       this.opt_.name ? m('.input-group-prepend', m('span.input-group-text', this.opt_.name)) : null,
       m('select.custom-select', {
         value: modelValue,
         disabled: this.opt_.disabled,
         onchange: this.onChange.bind(this)
       }, this.opt_.options.map((option, idx) => m('option', { key: idx, value: option.value, selected: option.value === modelValue }, option.name)))
-    ])
+    ]
   }
 }
 
