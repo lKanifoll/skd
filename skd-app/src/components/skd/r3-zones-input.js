@@ -5,31 +5,169 @@ export default class R3ZonesInput {
   constructor() {
     this.zonesTab_ = true
     this.zones_ = []
+    this.points_ = []
+    this.newZone_ = 1
+    this.dragPoint_ = null
+    this.pointsMap_ = new Map()
+    this.dragging_ = null
   }
 
   oninit(vnode) {
     this.zones_ = vnode.attrs.zones || []
+    this.points_ = vnode.attrs.points || []
+
+    this.points_.sort((a, b) => {
+      if (a.name < b.name) { return -1 }
+      if (a.name > b.name) { return 1 }
+      return 0
+    })
+
+    this.pointsMap_.clear()
+    this.points_.forEach(point => this.pointsMap_.set(point.uuid, { uuid: point.uuid, name: point.name, in_zones: [] }))
+
+    this.zones_.forEach(zone => {
+      zone.access_points.forEach(uuid => {
+        const point = this.pointsMap_.get(uuid)
+        if (!point) { this.pointsMap_.set(uuid, { uuid, name: 'Точка прохода удалена!', in_zones: [Number.parseInt(zone.id, 10)] }) }
+        else { point.in_zones.push(zone.id) }
+      })
+      zone.access_points.sort(this.compareZonePoints.bind(this))
+    })
+    this.zones_.sort(this.compareZones.bind(this))
+
+    this.pointsMap_.forEach(value => value.in_zones.sort())
+  }
+
+  compareZonePoints(a, b) {
+    if (this.pointsMap_.get(a).name < this.pointsMap_.get(b).name) { return -1 }
+    if (this.pointsMap_.get(a).name > this.pointsMap_.get(b).name) { return 1 }
+    return 0
+  }
+
+  compareZones(a, b) {
+    if (a.id < b.id) { return -1 }
+    if (a.id > b.id) { return 1 }
+    return 0
   }
 
   onupdate(vnode) {
-    if (vnode.attrs.zones !== this.zones_) {
+    if (vnode.attrs.zones !== this.zones_ || vnode.attrs.points !== this.points_) {
       this.oninit(vnode)
       m.redraw()
     }
   }
 
+  onZonesTab(event) {
+    event.preventDefault()
+    this.zonesTab_ = true
+  }
+
+  onPointsTab(event) {
+    event.preventDefault()
+    this.zonesTab_ = false
+  }
+
+  onDropPoint(zone) {
+    this.dragging_ = null
+
+    if (!this.dragPoint_) { return }
+
+    if (zone.access_points.every(item => item !== this.dragPoint_)) {
+      this.pointsMap_.get(this.dragPoint_).in_zones.push(Number.parseInt(zone.id, 10))
+      zone.access_points.push(this.dragPoint_)
+      zone.access_points.sort(this.compareZonePoints.bind(this))
+    }
+    this.dragPoint_ = null
+  }
+
+  createZoneInput(zone, idx) {
+    let style = ''
+    if (this.dragging_ == zone.id && this.dragPoint_) {
+      style = zone.access_points.some(item => item === this.dragPoint_) ? 'background-color:#f1b0b7' : 'background-color:#c3e6cb'
+    }
+
+    return m('.row.pt-2.px-2.mb-2', {
+      style,
+      ondragover: event => { event.preventDefault(); this.dragging_ = zone.id },
+      ondragleave: () => this.dragging_ = null,
+      ondrop: this.onDropPoint.bind(this, zone)
+    }, [
+      m('.col-lg-2.d-flex.align-items-center.justify-content-center', m('strong', zone.id)),
+      m('.col-lg-8', {
+        style: 'cursor:pointer;',
+      }, m('ul.list-group.mb-2', [
+        zone.access_points.map(point => m('li.list-group-item', {
+          key: point,
+          style: this.dragPoint_ === point ? 'background-color:#ffb0b7' : '',
+          ondragover: event => { event.preventDefault(); this.dragging_ = zone.id },
+        }, m('.d-flex.justify-content-between', this.pointsMap_.get(point).name, m('span.text-danger', {
+          onclick: () => zone.access_points = zone.access_points.filter(item => item !== point)
+        }, m('i.fa.fa-times'))))),
+      ])),
+      m('.col-lg-2.d-flex.align-items-stretch.text-center', m('button.btn.btn-sm.btn-outline-danger.mb-2', {
+        type: 'button',
+        onclick: () => this.zones_.splice(idx, 1)
+      }, m('i.far.fa-trash-alt')))
+    ])
+  }
+
+  onNewZone() {
+    if (!this.newZone_ || this.zones_.some(item => item.id == this.newZone_)) { return }
+
+    this.zones_.push({ id: this.newZone_, access_points: [] })
+    this.zones_.sort(this.compareZones.bind(this))
+    ++this.newZone_
+  }
+
+  onNewZoneInput(event) {
+    const value = event.target.value
+    if (!value) { this.newZone_ = ''; return }
+
+    this.newZone_ = Number.parseInt(event.target.value, 10)
+    if (Number.isNaN(this.newZone_)) { this.newZone_ = '' }
+  }
+
+  createZonesTab() {
+    return m('.row',[
+      m('.col-lg-6', [
+        m('.mt-1.mb-2', this.zones_.map(this.createZoneInput.bind(this))),
+        m('.input-group.mt-1', [
+          m('.input-group-prepend', m('button.btn.btn-outline-success', { type: 'button', onclick: this.onNewZone.bind(this) }, m('i.fa.fa-plus'))),
+          m('input.form-control', {
+            type: 'text',
+            value: this.newZone_,
+            oninput: event => this.onNewZoneInput(event)
+          })
+        ])
+      ]), // col
+
+      m('.col-lg-6', [
+        m('ul.list-group.mt-1', this.points_.map(point => m('li.list-group-item', {
+          key: point.uuid,
+          draggable: true,
+          style: 'cursor: pointer;',
+          ondrag: () => this.dragPoint_ = point.uuid,
+          ondragend: () => this.dragPoint_ = null
+        }, point.name))),
+      ])
+    ])
+  }
+
+  createPointsTab() {
+    return m('ul.list-group', this.points_.map(point => m('li.list-group-item', m('.row', [
+      m('.col-lg-6', point.name),
+      m('.col-lg-6.text-center', m('strong', this.pointsMap_.get(point.uuid).in_zones.join(', ')))
+    ]))))
+  }
+
   view() {
     return m('', [
-      m('nav.nav-pills.nav-justified', [
-        m('a.nav-link', { class: this.zonesTab_ ? 'active' : '' }, 'Зоны -> Точки'),
-        m('a.nav-link', { class: !this.zonesTab_ ? 'active' : '' }, 'Точки -> Зоны')
+      m('ul.nav.nav-pills.nav-justified.mb-2', [
+        m('li.nav-item', m('a.nav-link', { class: this.zonesTab_ ? 'active' : '', href: '#', onclick: this.onZonesTab.bind(this) }, 'Распределение точек по зонам')),
+        m('li.nav-item', m('a.nav-link', { class: !this.zonesTab_ ? 'active' : '', href: '#', onclick: this.onPointsTab.bind(this) }, 'Распределение зон по точкам'))
       ]),
 
-      this.zonesTab_ ?
-        m('', [
-          
-        ]) :
-        m('')
+      this.zonesTab_ ? this.createZonesTab() : this.createPointsTab()
     ])
   }
 }

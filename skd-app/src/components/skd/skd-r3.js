@@ -1,13 +1,17 @@
 'use strict'
 import m from 'mithril'
 import BasicComponent from '../common/basic-component'
-import R3IntegrationModel from '../../models/r3-integration'
-import R3ConnectionModel from '../../models/r3-connection'
+import R3IntegrationModel from '../../models/r3/r3-integration'
+import R3ConnectionModel from '../../models/r3/r3-connection'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import TextInput from '../common/controls/text-input'
+import FileInput from '../common/controls/file-input'
 import SelectInput from '../common/controls/select-input'
 import VpnMemberModel from '../../models/vpn-members'
 import R3ZonesInput from './r3-zones-input'
+import R3ConfigModel from '../../models/r3/r3-config'
+
+const BAUDS = [9600, 19200, 38400, 57600, 115200]
 
 export default class SkdR3 extends BasicComponent {
   constructor() {
@@ -19,6 +23,7 @@ export default class SkdR3 extends BasicComponent {
     this.points_ = []
     this.controllers_ = []
     this.newConn_ = new R3ConnectionModel()
+    this.configsMap_ = new Map()
   }
 
   oninit(vnode) {
@@ -35,11 +40,23 @@ export default class SkdR3 extends BasicComponent {
       .then(res => {
         this.controllers_.push(...res.members.map(item => item.serial))
         this.newConn_.controller = res.self
-        // this.integration_.connections.forEach(conn => {
-        //   if (this.controllers_.every(serial => conn.controller != serial)) {
-        //     this.controllers_.push(conn.controller)
-        //   }
-        // })
+
+        // If deleted controllers have setups
+        this.integration_.connections.forEach(conn => {
+          if (this.controllers_.every(serial => conn.controller != serial)) {
+            this.controllers_.push(conn.controller)
+          }
+        })
+        return R3ConfigModel.load()
+      })
+      .then(configs => {
+        this.configsMap_.clear()
+        configs.forEach(config => this.configsMap_.set(config.controller, config))
+
+        this.integration_.connections.forEach(conn => {
+          const config = this.configsMap_.get(conn.controller)
+          if (config) { conn.config_file = { name: 'Файл загружен' }; conn.config = config }
+        })
       })
       .catch(this.onError.bind(this))
   }
@@ -47,34 +64,92 @@ export default class SkdR3 extends BasicComponent {
   async onSave() {
     this.saving_ = true
     try {
-      await R3IntegrationModel.save()
+      const configs = []
+      this.integration_.connections.forEach(conn => {
+        if (conn.config) { configs.push(conn.config) }
+      })
+      await R3ConfigModel.save(configs)
+      await this.integration_.save()
     } catch (err) {
-      this.onError(err)
+      if (err.status === 400) { this.status_.error = 'Неверный формат файла конфиграции' }
+      else { this.onError(err) }
     }
     this.saving_ = false
   }
 
-  createConnectionCard(conn) {
-    // if (!conn.controller && this.controllers_) { conn.controller = this.controllers_[0] }
-    return m('.card', [
-      m('.card-header', conn.controller),
+  onAddConnection() {
+    this.integration_.connections.push(this.newConn_)
+    this.newConn_ = new R3ConnectionModel()
+  }
+
+  loadConfigFile(conn) {
+    if (!conn.config_file) { return }
+
+    const reader = new FileReader()
+    reader.onload = event => {
+      try {
+        conn.config = new R3ConfigModel({ controller: conn.controller, configuration: JSON.parse(event.target.result) })
+      } catch (err) {
+        conn.config = null
+        this.onError(err, `Ошибка загрузки файла конфиграции: Неверный формат файла`)
+      }
+    }
+
+    reader.readAsText(conn.config_file)
+  }
+
+  createConnectionCard(conn, idx) {
+    return m('form.card.shadow.mb-3', { onsubmit: event => { event.preventDefault(); this.onAddConnection() } }, [
+      m('.card-header.d-flex.justify-content-between.align-items-center', [
+        conn.controller || m(''),
+        this.newConn_ === conn ?
+          m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fas.fa-plus')) :
+          m('button.btn.btn-outline-danger', { type: 'button', onclick: () => this.integration_.connections.splice(idx, 1) }, m('i.far.fa-trash-alt'))
+      ]),
       m('.card-body', [
-        m('.mb-1', m(SelectInput, {
+        m(SelectInput, {
           name: 'Контроллер',
           model: conn,
           model_prop: 'controller',
-          options: this.controllers_.map(ctl => { return { value: ctl, name: ctl } })
-        })),
+          options: this.controllers_.map(ctl => { return { value: ctl, name: ctl } }),
+          css_class: 'mb-1'
+        }),
 
-        m('.mb-4', m(TextInput, { name: 'Адрес модуля МС-1', model: conn, model_prop: 'ms1_address', required: true })),
-        m(R3ZonesInput, { zones: conn.zones })
+        m(TextInput, {
+          name: 'Адрес модуля МС-1',
+          model: conn,
+          model_prop: 'ms1_address',
+          required: true,
+          css_class: 'mb-1',
+          min_length: 1
+        }),
+
+        m(SelectInput, {
+          name: 'Скорость шины МС-1',
+          model: conn,
+          model_prop: 'ms1_baud_rate',
+          options: BAUDS.map(baud => { return { name: baud, value: baud } }),
+          value_type: 'integer',
+          css_class: 'mb-1',
+        }),
+
+        m(FileInput, {
+          model: conn,
+          disabled: !conn.controller,
+          model_prop: 'config_file',
+          css_class: 'mb-4',
+          name: 'Файл конфиграции МС-1',
+          on_change: this.loadConfigFile.bind(this, conn)
+        }),
+
+        m(R3ZonesInput, { zones: conn.zones, points: this.points_ })
       ])
     ])
   }
 
   componentView() {
     return m('.container', [
-      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.p-2.mb-3', [
+      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.p-3.mb-3.shadow', [
         this.integration_ ?
         m('form.form-inline', { onsubmit: () => { event.preventDefault(); this.onSave() } }, [
           m('.mr-2', m(SelectInput, {
@@ -89,7 +164,7 @@ export default class SkdR3 extends BasicComponent {
             disable: this.saving_
           }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : 'Сохранить')
         ]):
-        m('.text-center', m('.spinner-border'))
+        m('.d-flex.flex-grow-1.justify-content-center', m('.spinner-border'))
       ]), // navbar
 
       this.integration_ ?

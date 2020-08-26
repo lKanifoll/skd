@@ -7,8 +7,9 @@ import BasicControl from './basic-control'
  * @class TextInput
  * @extends BasicControl
  * @alias TextInput
- * */
+ */
 class TextInput extends BasicControl {
+
   /**
    * @typedef TextInput.Options
    * @type {object}
@@ -16,9 +17,13 @@ class TextInput extends BasicControl {
    * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
    * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимое значение
    * @property {string} model_prop - Имя свойства model
-   * */
+   * @property {string} css_class  - css class to apply on top wrapper div
+   */
+
   constructor() {
     super()
+
+    /** @type {TextInput.Options} */
     this.opt_ = {}
   }
 
@@ -45,12 +50,11 @@ class TextInput extends BasicControl {
     return true
   }
 
-  view(vnode) {
-    this.oninit(vnode)
-
+  inputView() {
     const value = this.opt_.model[this.opt_.model_prop]
-    return m('.input-group', [
-      m('.input-group-prepend', m('span.input-group-text', this.opt_.name)),
+
+    return [
+      this.opt_.name ? m('.input-group-prepend', m('span.input-group-text', this.opt_.name)) : null,
       m('input.form-control', {
         class: this.isInputValid(value) ? '' : 'is-invalid',
         type: 'text',
@@ -59,8 +63,7 @@ class TextInput extends BasicControl {
         required: this.opt_.requied,
         oninput: () => this.onInput(event)
       }), // input
-      m('.invalid-feedback', this.opt_.invalid_feedback)
-    ]) // input-group
+    ]
   }
 }
 
