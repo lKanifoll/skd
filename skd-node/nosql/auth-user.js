@@ -30,15 +30,22 @@ function makeHash(password, salt) {
  * @alias AuthUser
  */
 class AuthUserModel extends BasicModelImpl {
-
   /**
    * @typedef AuthModel.AuthParameters
    * @type {object}
-   * @property {string} login     - user login
-   * @property {string} password  - user password
-   * @property {string} user      - owners's UUID
-   * @property {string} role      - authorized user privileges role
+   * @property {string}  login         - user login
+   * @property {string}  password      - user password
+   * @property {string}  user          - owners's UUID
+   * @property {string}  role          - authorized user privileges role
+   * @property {integer} exp           - token life time (in minutes), by default 10 hours = DEFAULT_TOKEN_LIFETIME minutes
    */
+
+  /**
+   *
+   * @type {number}
+   * @readonly
+   */
+  static get DEFAULT_TOKEN_LIFETIME() { return 600 }
 
    /**
     * Db connection
@@ -122,20 +129,20 @@ class AuthUserModel extends BasicModelImpl {
    * @type {string[]}
    * @readonly
    */
-  static get NUMBER_PROPS() { return [] }
+  static get NUMBER_PROPS() { return ['exp'] }
 
   /**
    * Creates default authorization user, if there are no users in db
    * @return {Promise} empty promise
    */
   static async createDefault() {
-    const user = new AuthUserModel({ login: 'admin', password: 'abc12345', user: '',  role: 'admin' })
+    const user = new AuthUserModel({ login: 'admin', password: 'abc12345', user: '',  role: 'admin'})
     await user.makeCredentials()
 
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('auth-user/create-default.lua')
       if (sha) {
-        db.evalsha(sha, 3, user.login, user.password, user.salt, err => {
+        db.evalsha(sha, 4, user.login, user.password, user.salt, user.exp, err => {
           if (err) { reject(new Error(`Error creating default authorization user ${user.login}: ${err}`)); return }
           resolve()
         })
@@ -225,6 +232,10 @@ class AuthUserModel extends BasicModelImpl {
   constructor(params) {
     super(params)
     this.data_ = params
+
+    if (!this.data_.exp) {
+        this.data_.exp = AuthUserModel.DEFAULT_TOKEN_LIFETIME;
+    }
   }
 
   /** @type {string} */
@@ -237,6 +248,8 @@ class AuthUserModel extends BasicModelImpl {
   get salt() { return this.data_.salt }
   /** @type {string} */
   get role() { return this.data_.role }
+  /** @type {integer} */
+  get exp() { return this.data_.exp }
   /** @type {string} */
   get user() { return this.data_.user }
   /** @type {number|string|undefined} */
