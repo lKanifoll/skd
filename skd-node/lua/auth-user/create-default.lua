@@ -6,6 +6,7 @@
 -- KEYS[1] - default user login
 -- KEYS[2] - default user password
 -- KEYS[3] - default user salt
+-- KEYS[4] - default token life time
 -- Returns nil if users list not empty, 'ok' if operation succeeded
 --------------------------------------------------------------------------------
 
@@ -22,6 +23,6 @@ if redis.call('llen', 'auth_users_all') ~= 0 then
 end
 
 redis.call('rpush', 'auth_users_all', login)
-redis.call('hmset', key, 'login', login, 'password', password, 'user', '', 'role', 'admin', 'salt', KEYS[3], 'rev_id', 0)
+redis.call('hmset', key, 'login', login, 'password', password, 'user', '', 'role', 'admin', 'exp', KEYS[4], 'salt', KEYS[3], 'rev_id', 0)
 
 return 'ok'

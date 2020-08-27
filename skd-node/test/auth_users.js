@@ -20,26 +20,30 @@ const testUser = {
   login: 'testUser',
   password: 'password',
   user: '',
-  role: 'admin'
+  role: 'admin',
+  exp: AuthUserModel.DEFAULT_TOKEN_LIFETIME
 }
 
 const testUserRet = {
   login: 'testUser',
   user: '',
-  role: 'admin'
+  role: 'admin',
+  exp: AuthUserModel.DEFAULT_TOKEN_LIFETIME
 }
 
 const updateUser = {
   login: testUser.login,
   password: 'new_password',
   user: '',
-  role: 'user'
+  role: 'user',
+  exp: AuthUserModel.DEFAULT_TOKEN_LIFETIME
 }
 
 const updateUserRet = {
   login: testUser.login,
   user: '',
-  role: 'user'
+  role: 'user',
+  exp: AuthUserModel.DEFAULT_TOKEN_LIFETIME
 }
 
 describe('auth_users', () => {
@@ -62,7 +66,7 @@ describe('auth_users', () => {
       res.should.json
       res.body.should.be.a('array')
       res.body.length.should.equal(1)
-      res.body[0].should.deep.equal({ login: 'admin', user: '', role: 'admin' })
+      res.body[0].should.deep.equal({ login: 'admin', user: '', role: 'admin', exp: AuthUserModel.DEFAULT_TOKEN_LIFETIME})
       done()
     })
   })

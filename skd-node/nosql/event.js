@@ -113,7 +113,7 @@ class EventModel {
   /**
    * Search event by it's UUID
    * @param  {string} uuid
-   * @return {Proimse<EventModel|null>}      promise with found event or null
+   * @return {Promise<EventModel|null>}      promise with found event or null
    */
   static findById(uuid) {
     return Util.readModel(db, `${this.TYPE}_event:${uuid}`, this, `${this.TYPE} event`)
