@@ -277,7 +277,7 @@ export default class SkdAuthUsers {
 
       // Token life time input
       m('.form-group', [
-        m('label', { for: `${prefix}_exp_input` }, 'Время сессии в минутах'),
+        m('label', { for: `${prefix}_exp_input` }, 'Время сессии'),
         m('span', { id: `${prefix}_exp_input`, class: user.exp < 5 ? 'is-invalid' : ''},
           m(DurationInput,
             {
