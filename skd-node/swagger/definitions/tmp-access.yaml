@@ -26,7 +26,7 @@ properties:
     maxLength: 5
   date:
     type: string
-    description: 'Access date in format: "dd:MM:yyyy"'
+    description: 'Access date in format: "dd.MM.yyyy"'
     minLingth: 10
     maxLength: 10
   access_points:
