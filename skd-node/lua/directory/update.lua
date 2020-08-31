@@ -5,7 +5,7 @@
 -- KEYS[1] - directory name
 -- ARGV[1] - new directory parameters as JSON string
 -- ARGV[2] - replication flag ('r') to allow creation on update or nil
--- ARGV[4] - arbitration virctory flag ('false'-defeat, 'true'-victory)
+-- ARGV[4] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if directory does not exist, 'ok' otherwise
 --------------------------------------------------------------------------------
 
