@@ -22,7 +22,7 @@ class CardImport extends BasicComponent{
     this.file_ = null
     this.loading_ = false
     this.status_ = new Status()
-    this.importLog = []
+    this.importLog_ = new Log()
     this.progress_ = 0
     this.replacePresent_ = true
     this.importCols_ = []
@@ -108,6 +108,7 @@ class CardImport extends BasicComponent{
     this.loading_ = false
     this.stop_ = true
     this.pause_ = false
+    this.importLog_.clear()
     this.importState_ = {
       iteration: 0,
       imported: 0,
@@ -154,6 +155,7 @@ class CardImport extends BasicComponent{
     if (!this.file_) { return }
     if(this.progress_) this.onStop_()
 
+    this.importLog_.clear()
     this.loading_ = true
     try {
       let data = await this.readImportFile()
@@ -185,15 +187,14 @@ class CardImport extends BasicComponent{
 
     try {
       if (this.format_ === 'JSON') {
-        for(let i = 0; i < this.importData_.length; ++i) {
+        for(state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
           if(this.pause_) break
-          const card = new CardModel(this.importData_[i])
+          const card = new CardModel(this.importData_[state.iteration])
 
           if(!await this.updateImportState(card)) break
         }
       } else {
         if(!this.progress_) state.iteration = this.skipHeader_ ? 1 : 0
-        console.log(state);
 
         for (state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
           if(this.pause_) break
@@ -201,7 +202,7 @@ class CardImport extends BasicComponent{
           const data = this.importData_[state.iteration]
           const card = new CardModel()
 
-          //import columns
+          //import columns (params)
           for (const key in this.params_) {
             const param = this.params_[key]
 
@@ -237,12 +238,17 @@ class CardImport extends BasicComponent{
           //set default value if necessary
           const dispMapping = this.params_.disposable.mapping
           if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
-          if (!card.code) { continue }
+          if (!card.code) {
+            this.importLog_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутсвует код')
+            continue
+          }
           if (card.privilege === null) { card.privilege = this.params_.privilege.default }
           if (!card.comment) { card.comment = this.params_.comment.default }
           if (!card.ext_privileges.length) { card.ext_privileges = this.params_.ext_privileges.default }
 
+          if(state.iteration === 50) throw 'Йа ошибко!!!'
           if(!await this.updateImportState(card)) break
+          this.importLog_.addMessage(`code ${card.code}`,'Импортировано')
         }
       }
       if(!this.stop_ && !this.pause_) {
@@ -250,7 +256,9 @@ class CardImport extends BasicComponent{
         this.status_.success = `Успешно импортировано карт: ${state.imported}, из них заменено: ${state.replaced}`
       }
     } catch (err) {
-      this.status_.error = `Ошибка во время импорта: ${err.message}`
+      this.onPause_()
+      this.importLog_.addError(err.message || err,'Ошибка импорта')
+      // this.status_.error = `Ошибка во время импорта: ${err.message}`
     }
 
     if(!this.pause_) this.loading_ = false
@@ -384,7 +392,7 @@ class CardImport extends BasicComponent{
         m('.form-inline.align-items-baseline', [
           m('button.btn.btn-outline-dark.my-2', {
             type: 'submit',
-            disabled: !this.importData_.length || this.loading_ || this.pause_
+            disabled: !this.importData_.length || this.loading_ || this.pause_ || this.progress_ === 100
           }, 'Импортировать'),
 
           m('button.btn.btn-outline-danger.ml-2', {
@@ -452,16 +460,11 @@ class CardImport extends BasicComponent{
     return m('#logAccordion.accordion.shadow.mt-2', [
       m('.card', [
         m('#headingOne.card-header[data-toggle=collapse][data-target=#collapseOne][aria-expanded=true][aria-controls=collapseOne]', [
-            'Аккордеон'
+            'Журнал импорта'
         ])
       ]),
       m('#collapseOne.collapse.card[aria-labelledby=headingOne][data-parent=#logAccordion]' , [
-        m('', { style: { height: '300px', overflowY: 'auto' } }, [
-          this.importLog.map(log => {
-
-          })
-        ])
-        // m(Log, {})
+        m(this.importLog_)
       ]),
     ])
   }

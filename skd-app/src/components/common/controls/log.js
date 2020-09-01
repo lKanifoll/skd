@@ -1,6 +1,7 @@
 'use strict'
 import m from 'mithril'
 import BasicControl from './basic-control'
+import {match} from "cytoscape/src/selector/query-type-match";
 
 /**
  * окно log
@@ -16,23 +17,120 @@ class Log extends BasicControl {
 	 * */
 	constructor() {
 		super()
+		this.log_ = []
 	}
 
-	view() {
-		return 	m('', { style: { height: '300px', overflowY: 'auto' } }, [
+	addMessage(text,group) {
+		const msg = this.newMessage_(text, '', 'info', group)
+		this.addMessage_(msg)
+	}
 
-		])
+	addError(text, group) {
+		const msg = this.newMessage_(text, '.text-danger', 'error', group)
+		this.addMessage_(msg)
+	}
 
-		// m('#logAccordion.accordion.shadow.mt-2', [
+	addWarning(text, group) {
+		const msg = this.newMessage_(text, '.text-warning', 'warning', group)
+		this.addMessage_(msg)
+	}
+
+	clear() {
+		this.log_ = []
+	}
+
+	addMessage_(msg) {
+		const log = this.log_
+		const lastRow = log.length ? log[log.length - 1] : null
+
+		if(msg.group && lastRow?.group === msg.group) {
+			lastRow.messages.push(msg)
+		} else {
+			log.push(this.newRow_(msg))
+		}
+	}
+
+	newMessage_(text, styleClass, type, group) {
+		return {
+			group,
+			text,
+			type,
+			styleClass
+		}
+	}
+
+	newRow_(msg) {
+		return {
+			group: msg.group,
+			type: msg.type,
+			styleClass: msg.styleClass,
+			style: { display: 'flex', flexDirection: 'row', alignItems: 'center', margin: '0px 4px' },
+			messages: [msg]
+		}
+	}
+
+	oninit(vnode) {
+
+	}
+
+	getTriangle() {
+		return m('i.fas.fa-exclamation-triangle', { style: { marginRight: '4px' } })
+	}
+
+	getCaret(isExpanded) {
+		return m(`i.fas.fa-caret-${isExpanded ? 'down' : 'right'}`, { style: { marginRight: '4px' } })
+	}
+
+	handleExpand(e) {
+		const caret = e.currentTarget.querySelector('i')
+		caret.className = caret.className.replace(/right|down/, match => {
+			return match === 'right' ? 'down' : 'right'
+		})
+	}
+
+	getRowAccordion(row, rowNum) {
+		let isExpanded = false
+		row.style.cursor = 'pointer'
+		return m(`#rowAccordion${rowNum}.accordion${row.styleClass}`, [
 			// m('.card', [
-			// 	m('#headingOne.card-header[data-toggle=collapse][data-target=#collapseOne][aria-expanded=true][aria-controls=collapseOne]', [
-			// 		'Аккордеон'
-			// 	])
+				m(`#heading${rowNum}[data-toggle=collapse][data-target=#collapse${rowNum}][aria-expanded=${isExpanded}][aria-controls=collapse${rowNum}]`,
+					{ style: row.style, onclick: e => { this.handleExpand(e) } },
+					[
+						this.getCaret(isExpanded),
+						m('', { style: { marginRight: '4px' } }, `(${row.messages.length})`),
+						(row.type === 'warning' || row.type === 'error') && this.getTriangle(),
+						m('',`${row.group}`)
+					]
+				),
 			// ]),
-			// m('#collapseOne.collapse.card[aria-labelledby=headingOne][data-parent=#logAccordion]' , [
-			// 	m('', { style: { height: '300px', overflowY: 'auto' } })
-			// ]),
-		// ])
+			m(
+				`#collapse${rowNum}.collapse[aria-labelledby=heading${rowNum}][data-parent=#rowAccordion${rowNum}]`,
+				row.messages.map(msg => {
+					return m(`${row.styleClass}`, { style: { paddingLeft: '24px' } }, `${msg.group}: ${msg.text}`)
+				})
+			),
+		])
+	}
+
+	view(vnode) {
+		super.view(vnode)
+
+		return 	m('', { style: { height: '300px', overflowY: 'auto', margin: '0 4px 0 4px' } }, [
+
+			this.log_.map((row, rowNum) => {
+				return row.messages.length > 1
+					// ? m('', `(${row.messages.length}) ${row.group}`)
+					? this.getRowAccordion(row, rowNum)
+					: m(
+						`${row.styleClass}`,
+						{ style: row.style },
+						[
+							(row.type === 'warning' || row.type === 'error') && this.getTriangle(),
+							m('', `${row.group ? row.group + ': ' : ''} ${row.messages[0].text}`)
+						]
+					)
+			})
+		])
 	}
 }
 
