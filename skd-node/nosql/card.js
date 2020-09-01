@@ -175,7 +175,7 @@ class CardModel {
         start = ret[0]
         if (start === 0) { break } // no cards left to count
 
-        count += parseInt(ret[1], 10)
+        count += Number.parseInt(ret[1], 10)
         if (ret[2] !== 0)  { cursor = ret[2] }
 
         for (let i = 3; i < ret.length; ++i) {
@@ -205,7 +205,7 @@ class CardModel {
         })
       })
 
-      cursor = parseInt(ret[0], 10)
+      cursor = Number.parseInt(ret[0], 10)
       for (let i = 1; i < ret.length; ++i) {
         found.push(ret[i])
       }

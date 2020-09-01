@@ -5,10 +5,16 @@ import DirectoryModel from '../../models/directory'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import TtReportConfigModel from '../../models/tt-report-config'
 import TtReportConfigCard from './tt-report-config-card'
+import BasicComponent from '../common/basic-component'
 import Status from '../status'
 
-export default class TtReportTemplates {
+export default class TtReportTemplates extends BasicComponent {
   constructor() {
+    super()
+
+    this.componentName_ = 'tt_report_configs'
+    this.componentPath_ = '/reports/tt_report_configs'
+
     this.configs_ = []
     this.newConfig_ = new TtReportConfigModel()
     this.terras_ = []
@@ -47,38 +53,29 @@ export default class TtReportTemplates {
     config.unused_terras = this.terras_.filter(terra => !config.inner_zones.some(item => item === terra) && !config.outer_zones.some(item => item === terra))
   }
 
-  onError(err) {
-    if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/tt_report_configs' }) }
-    this.status_.error = `Ошибка во время загрузки данных: ${err.message}`
-  }
-
   onCreated() {
     this.configs_.push(this.newConfig_)
     this.newConfig_ = new TtReportConfigModel()
     this.newConfig_.unused_terras = this.terras_.slice(0)
   }
 
-  view() {
-    return m('tt_report_configs', [
-      m('#tt_report_configs_status'),
-      m('.row', [
-        this.configs_.map(config => m('.col-6.mb-4', m(TtReportConfigCard, {
-          config,
-          dirs: this.dirs_,
-          terras: this.terras_,
-          staff_props: this.props_,
-          on_deleted: () => this.configs_ = this.configs_.filter(item => item.uuid !== config.uuid)
-        }))),
-        m('.col-6.mb-4', m(TtReportConfigCard, {
-          config: this.newConfig_,
-          create_form: true,
-          dirs: this.dirs_,
-          terras: this.terras_,
-          staff_props: this.props_,
-          on_created: this.onCreated.bind(this)
-        }))
-      ])
-
-    ]) // tt_report_configs
+  componentView() {
+    return m('.row', [
+      this.configs_.map(config => m('.col-6.mb-4', m(TtReportConfigCard, {
+        config,
+        dirs: this.dirs_,
+        terras: this.terras_,
+        staff_props: this.props_,
+        on_deleted: () => this.configs_ = this.configs_.filter(item => item.uuid !== config.uuid)
+      }))),
+      m('.col-6.mb-4', m(TtReportConfigCard, {
+        config: this.newConfig_,
+        create_form: true,
+        dirs: this.dirs_,
+        terras: this.terras_,
+        staff_props: this.props_,
+        on_created: this.onCreated.bind(this)
+      }))
+    ]) // row
   }
 }
