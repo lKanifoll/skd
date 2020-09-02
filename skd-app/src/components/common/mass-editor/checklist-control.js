@@ -58,6 +58,7 @@ export default class ChecklistControl extends FormControl {
               checked: this.obj[this.field.name].includes(val.name),
               onchange: e => { if (!allDisabled) this.processCheckbox(e.target, this.onchange) }
             })),
+            //TODO а нельзя сделать проще через label.custom-control-label и аттрибут for?
             m('.text-wrapper', {
               onclick: () => {
                 let cb = document.getElementById(val.uid)

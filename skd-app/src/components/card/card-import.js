@@ -52,36 +52,36 @@ class CardImport extends BasicComponent{
   oninit(vnode) {
     super.oninit(vnode)
     this.params_ = {
-        code: {
-          display_name: 'Код',
-          mapping: -1
-        },
-        privilege: {
-          display_name: 'Уровень привилегий',
-          mapping: -1,
-          default: 1
-        },
-        disposable: {
-          display_name: 'Тип',
-          mapping: -1,
-          default: false
-        },
-        expire: {
-          display_name: 'Время действия',
-          mapping: -1,
-          default: DateTime.local().plus({ years: 1 }).endOf('day').toMillis()
-        },
-        comment: {
-          display_name: 'Описание',
-          mapping: -1,
-          default: `Импортирована ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`
-        },
-        ext_privileges: {
-          display_name: 'Дополнительные привилегии',
-          mapping: -1,
-          default: []
-        }
+      code: {
+        display_name: 'Код',
+        mapping: -1
+      },
+      privilege: {
+        display_name: 'Уровень привилегий',
+        mapping: -1,
+        default: 1
+      },
+      disposable: {
+        display_name: 'Тип',
+        mapping: -1,
+        default: false
+      },
+      expire: {
+        display_name: 'Время действия',
+        mapping: -1,
+        default: DateTime.local().plus({ years: 1 }).endOf('day').toMillis()
+      },
+      comment: {
+        display_name: 'Описание',
+        mapping: -1,
+        default: `Импортирована ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`
+      },
+      ext_privileges: {
+        display_name: 'Дополнительные привилегии',
+        mapping: -1,
+        default: []
       }
+    }
   }
 
   async oncreate() {
@@ -240,6 +240,8 @@ class CardImport extends BasicComponent{
           if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
           if (!card.code) {
             this.importLog_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутсвует код')
+            this.onPause_()
+
             continue
           }
           if (card.privilege === null) { card.privilege = this.params_.privilege.default }
@@ -386,57 +388,65 @@ class CardImport extends BasicComponent{
   }
 
   getCardFooter() {
+    console.log(this)
     return m('.card.shadow', [
       m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
 
         m('.form-inline.align-items-baseline', [
+          // import button
           m('button.btn.btn-outline-dark.my-2', {
             type: 'submit',
             disabled: !this.importData_.length || this.loading_ || this.pause_ || this.progress_ === 100
           }, 'Импортировать'),
 
+          // stop button
           m('button.btn.btn-outline-danger.ml-2', {
             type: 'button',
             disabled: !this.progress_ || this.stop_ || this.progress_ === 100,
             onclick: () => this.onStop_(),
           }, m('i.fa.fa-stop')),
 
+          // pause/play button
           m('button.btn.btn-outline-dark.ml-2', {
             type: 'button',
             disabled: !this.progress_ || this.progress_ === 100,
             onclick: () => { this.onPause_(); this.onImport() }
           }, this.pause_ ? m('i.fa.fa-play') : m('i.fa.fa-pause')),
 
+          // progress bar
           m('.ml-3', {style: { flex: '1 1 auto'}}, [
             this.getProgressBar(),
-            // this.progress_ ? this.getProgressBar() : null,
           ]),
         ]),
 
+        // checkbox skip header
         m('.form-inline', [
           this.format_ === 'CSV'
             ? m('.custom-control.custom-checkbox.mr-2', [
                 m('input.custom-control-input', {
+                  id: "checkSkipHeaderCard",
                   type: 'checkbox',
+                  onclick: () => { if(!this.loading_) this.skipHeader_ = !this.skipHeader_ },
                   checked: this.skipHeader_,
                   disabled: this.loading_
                 }),
                 m('label.custom-control-label', {
-                  onclick: () => { this.skipHeader_ = !this.skipHeader_ },
-                  disabled: this.loading_
+                  for: 'checkSkipHeaderCard'
                 }, 'Пропустить заголовок')
               ])
             : null,
 
+          // checkbox replace
           m('.custom-control.custom-checkbox.mr-2', [
             m('input.custom-control-input', {
+              id: "checkReplaceCard",
+              onclick: () => { if(!this.loading_) this.replacePresent_ = !this.replacePresent_ },
               type: 'checkbox',
               checked: this.replacePresent_,
               disabled: this.loading_
             }),
             m('label.custom-control-label', {
-              onclick: () => { this.replacePresent_ = !this.replacePresent_ },
-              disabled: this.loading_
+              for: 'checkReplaceCard'
             }, 'Заменять существующие')
           ]),
         ])
@@ -464,7 +474,7 @@ class CardImport extends BasicComponent{
         ])
       ]),
       m('#collapseOne.collapse.card[aria-labelledby=headingOne][data-parent=#logAccordion]' , [
-        m(this.importLog_)
+        m(this.importLog_, {pauseFunc: () => this.onPause_()})
       ]),
     ])
   }

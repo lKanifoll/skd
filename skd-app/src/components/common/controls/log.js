@@ -20,6 +20,11 @@ class Log extends BasicControl {
 		this.log_ = []
 	}
 
+	oninit(vnode) {
+		super.oninit(vnode)
+		this.pauseFunc_ = vnode.attrs.pauseFunc
+	}
+
 	addMessage(text,group) {
 		const msg = this.newMessage_(text, '', 'info', group)
 		this.addMessage_(msg)
@@ -37,6 +42,10 @@ class Log extends BasicControl {
 
 	clear() {
 		this.log_ = []
+	}
+
+	pause() {
+		(this.pauseFunc_)()
 	}
 
 	addMessage_(msg) {
@@ -69,10 +78,6 @@ class Log extends BasicControl {
 		}
 	}
 
-	oninit(vnode) {
-
-	}
-
 	getTriangle() {
 		return m('i.fas.fa-exclamation-triangle', { style: { marginRight: '4px' } })
 	}
@@ -92,23 +97,24 @@ class Log extends BasicControl {
 		let isExpanded = false
 		row.style.cursor = 'pointer'
 		return m(`#rowAccordion${rowNum}.accordion${row.styleClass}`, [
-			// m('.card', [
-				m(`#heading${rowNum}[data-toggle=collapse][data-target=#collapse${rowNum}][aria-expanded=${isExpanded}][aria-controls=collapse${rowNum}]`,
-					{ style: row.style, onclick: e => { this.handleExpand(e) } },
-					[
-						this.getCaret(isExpanded),
-						m('', { style: { marginRight: '4px' } }, `(${row.messages.length})`),
-						(row.type === 'warning' || row.type === 'error') && this.getTriangle(),
-						m('',`${row.group}`)
-					]
-				),
-			// ]),
+
+			m(`#heading${rowNum}[data-toggle=collapse][data-target=#collapse${rowNum}][aria-expanded=${isExpanded}][aria-controls=collapse${rowNum}]`,
+				{ style: row.style, onclick: e => { this.handleExpand(e) } },
+				[
+					this.getCaret(isExpanded),
+					m('', { style: { marginRight: '4px' } }, `(${row.messages.length})`),
+					(row.type === 'warning' || row.type === 'error') && this.getTriangle(),
+					m('',`${row.group}`)
+				]
+			),
+
 			m(
 				`#collapse${rowNum}.collapse[aria-labelledby=heading${rowNum}][data-parent=#rowAccordion${rowNum}]`,
 				row.messages.map(msg => {
 					return m(`${row.styleClass}`, { style: { paddingLeft: '24px' } }, `${msg.group}: ${msg.text}`)
 				})
-			),
+			)
+
 		])
 	}
 
@@ -116,7 +122,6 @@ class Log extends BasicControl {
 		super.view(vnode)
 
 		return 	m('', { style: { height: '300px', overflowY: 'auto', margin: '0 4px 0 4px' } }, [
-
 			this.log_.map((row, rowNum) => {
 				return row.messages.length > 1
 					// ? m('', `(${row.messages.length}) ${row.group}`)
