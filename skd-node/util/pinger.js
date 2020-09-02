@@ -48,11 +48,11 @@ class Pinger {
   isAvailable(serial) { return serial in this.#members_ }
 
   updateLicenceStatus(serial, licence) {
-    db.lpos('vpn_members', serial, (err, res) => {
-      if (err) { return log.error(`Error getting licence member from vpn member list: ${err}`) }
+    db.lrange('vpn_members', 0, -1, (err, res) => {
+      if (err) { return log.error(`Error reading vpn member list: ${err}`) }
 
       // Not a vpn member -> remove licence information
-      if (res === null) {
+      if (!res.some(member => member === serial)) {
         db.hdel('vpn_members_licence', serial)
         return
       }
