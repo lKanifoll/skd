@@ -47,10 +47,21 @@ class Pinger {
    */
   isAvailable(serial) { return serial in this.#members_ }
 
-  writeLicenceStatus(serial, licence) {
-    db.hset('vpn_members_licence', serial, licence ? licence : 'BASIC', err => {
-      if (err) { log.error(`Error recording vpn member licence: ${err}`)}
+  updateLicenceStatus(serial, licence) {
+    db.lpos('vpn_members', serial, (err, res) => {
+      if (err) { return log.error(`Error getting licence member from vpn member list: ${err}`) }
+
+      // Not a vpn member -> remove licence information
+      if (res === null) {
+        db.hdel('vpn_members_licence', serial)
+        return
+      }
+
+      db.hset('vpn_members_licence', serial, licence ? licence : 'BASIC', err => {
+        if (err) { log.error(`Error recording vpn member licence: ${err}`)}
+      })
     })
+
   }
 
   /**
@@ -64,7 +75,7 @@ class Pinger {
       if (ping.controller === config.serial) { return } // Skip ourselves
       if (!(ping.controller in this.#members_)) { Notifier.notify(Notifier.INFO, `Связь с контроллером ${ping.controller} установлена`, Notifier.SRC_NETWORK, 'Ping сервис', Notifier.ERR_CTL_CONNECTION_LOST) }
       this.#members_[ping.controller] = Date.now()
-      this.writeLicenceStatus(ping.controller, ping.licence)
+      this.updateLicenceStatus(ping.controller, ping.licence)
     } catch (err) {
       log.error(`Error handling ping command (${message}): ${err.message}`)
     }
