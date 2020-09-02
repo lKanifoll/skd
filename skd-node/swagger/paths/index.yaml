@@ -215,3 +215,9 @@
   $ref: './tmp_access/tmp_access.yaml'
 /tmp_access/{uuid}:
   $ref: './tmp_access/tmp_access-uuid.yaml'
+/tmp_access/by_user/{user_uuid}:
+  $ref: './tmp_access/tmp_access-by_user-uuid.yaml'
+/tmp_access/by_date/{date}:
+  $ref: './tmp_access/tmp_access-by_date.yaml'
+/tmp_access/by_user_and_date/{user_uuid}/{date}:
+  $ref: './tmp_access/tmp_access-by_user_and_date.yaml'

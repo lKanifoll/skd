@@ -1,0 +1,32 @@
+get:
+  tags:
+    - "temporary access"
+  definitions: Get specified temporary-access
+  parameters:
+  - in: path
+    name: user_uuid
+    type: string
+    required: true
+  - in: path
+    name: date
+    type: string
+    required: true
+  responses:
+    200:
+      description: Successfully got all temporary access
+      schema:
+        type: array
+        items:
+          $ref: '../../definitions/tmp-access.yaml'
+    404:
+      description: Specified temporary-access was not found
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
