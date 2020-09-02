@@ -97,7 +97,7 @@ class ApiUtil {
    * @param  {string} foreignNamespace    - namespace
    * @return {function}                   - router middleware function
    */
-  static getModelsForeignKey(DataModel, findFunction, foreignNamespace) {
+  static getModelsByForeignKey(DataModel, findFunction, foreignNamespace) {
     return (req, res) => {
       const params = JSON.stringify(req.params).split('"').join('').split('=').join(':')
       const log = intel.getLogger('REST.API.' + DataModel.LOGGER_NAME + '.GET.' + params)

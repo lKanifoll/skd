@@ -183,7 +183,7 @@ class Util {
    * @param  {object} dbNamespace      - redis common database handler
    * @return {Promise<Model[]>}          promise with model instance or null or error
    */
-  static async readModelsForeignKeys(db, foreignNamespace, foreignKeys, Model, name, dbNamespace) {
+  static async readModelsByForeignKeys(db, foreignNamespace, foreignKeys, Model, name, dbNamespace) {
     if (!name) { name = 'object' }
 
     const params = []

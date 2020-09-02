@@ -141,7 +141,7 @@ class TmpAccessModel extends BasicModelImpl {
   * @return {Promise<BasicModelImpl|null>}       promise with found model instance or null
   */
  static async findByForeignKeys(foreignNamespace, keys) {
-   let models = await Util.readModelsForeignKeys(TmpAccessModel.DB, foreignNamespace, keys, TmpAccessModel, TmpAccessModel.MODEL_DESCRIPTION, TmpAccessModel.DB_NAMESPACE)
+   let models = await Util.readModelsByForeignKeys(TmpAccessModel.DB, foreignNamespace, keys, TmpAccessModel, TmpAccessModel.MODEL_DESCRIPTION, TmpAccessModel.DB_NAMESPACE)
    await Promise.all(models.map(model => model.onRead()))
    return models;
  }
