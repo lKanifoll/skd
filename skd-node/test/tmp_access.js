@@ -17,7 +17,7 @@ const log = intel.getLogger('TEST.TMP_ACCESS')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
 const testAccess = {
-  uuid: genUuid(),
+  uuid: genUuid().toUpperCase(),
   user_uuid: genUuid(),
   interval_from: '9:00',
   interval_to: '9:00',
@@ -25,12 +25,25 @@ const testAccess = {
   access_points: [genUuid(), genUuid()]
 }
 
+const testAccessControl = {
+  uuid: testAccess.uuid.toLowerCase(),
+  user_uuid: testAccess.user_uuid.toLowerCase(),
+  interval_from: testAccess.interval_from,
+  interval_to: testAccess.interval_to,
+  date: testAccess.date,
+  access_points: testAccess.access_points
+}
+
+for (let i=0; i<testAccessControl.access_points.length; i++) {
+  testAccessControl.access_points[i] = testAccessControl.access_points[i].toLowerCase()
+}
+
 const update = {
-  uuid: testAccess.uuid,
-  user_uuid: genUuid(),
+  uuid: testAccessControl.uuid,
+  user_uuid: testAccess.user_uuid,
   interval_from: '10:00',
   interval_to: '18:00',
-  date: '21.07.2020',
+  date: testAccess.date,
   access_points: [genUuid(), genUuid(), genUuid()]
 }
 
@@ -65,7 +78,7 @@ describe('tmp_access', () => {
       res.body.should.be.a('array')
       res.body.length.should.equal(1)
       res.body[0].should.be.a('object')
-      res.body[0].should.deep.equal(testAccess)
+      res.body[0].should.deep.equal(testAccessControl)
       done()
     })
   })
@@ -95,6 +108,48 @@ describe('tmp_access', () => {
     })
   })
 
+  it('should get temporary access on /api/v1/tmp_access/by_user/<USER_UUID> GET', done => {
+    chai.request(server).get(`/api/v1/tmp_access/by_user/${testAccess.user_uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.be.a('object')
+      res.body[0].should.deep.equal(update)
+      done()
+    })
+  })
+
+  it('should get temporary access on /api/v1/tmp_access/by_date/<DATE> GET', done => {
+    chai.request(server).get(`/api/v1/tmp_access/by_date/${testAccess.date}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.be.a('object')
+      res.body[0].should.deep.equal(update)
+      done()
+    })
+  })
+
+  it('should get temporary access on /api/v1/tmp_access/by_user_and_date/<USER_UUID>/<DATE> GET', done => {
+    chai.request(server).get(`/api/v1/tmp_access/by_user_and_date/${testAccess.user_uuid}/${testAccess.date}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.be.a('object')
+      res.body[0].should.deep.equal(update)
+      done()
+    })
+  })
+
   it('should delete temporary access on /api/v1/tmp_access/<UUID> DELETE', done => {
     chai.request(server).delete(`/api/v1/tmp_access/${testAccess.uuid}`).end((err, res) => {
       should.not.exist(err)
@@ -110,6 +165,45 @@ describe('tmp_access', () => {
 
   it('should get temporary access on /api/v1/tmp_access/<UUID> GET', done => {
     chai.request(server).get(`/api/v1/tmp_access/${testAccess.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(404)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(false)
+      done()
+    })
+  })
+
+  it('should get temporary access on /api/v1/tmp_access/by_user/<USER_UUID> GET', done => {
+    chai.request(server).get(`/api/v1/tmp_access/by_user/${testAccess.user_uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(404)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(false)
+      done()
+    })
+  })
+
+  it('should get temporary access on /api/v1/tmp_access/by_date/<DATE> GET', done => {
+    chai.request(server).get(`/api/v1/tmp_access/by_date/${testAccess.date}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(404)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(false)
+      done()
+    })
+  })
+
+  it('should get temporary access on /api/v1/tmp_access/by_date/<USER_UUID>/<DATE> GET', done => {
+    chai.request(server).get(`/api/v1/tmp_access/by_user_and_date/${testAccess.user_uuid}/${testAccess.date}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(404)

@@ -21,7 +21,7 @@ const db = dbManager.createConnection(config.redis_main, log)
 class TmpAccessModel extends BasicModelImpl {
 
   /**
-   * @typedef TmpAccess.AccessParams
+   * @typedef TmpAccessModel.AccessParams
    * @type {object}
    * @property {string}   uuid
    * @property {string}   user_uuid
@@ -110,7 +110,7 @@ class TmpAccessModel extends BasicModelImpl {
 
  /**
   * Create new instance of TmpAccess from raw model data
-  * @param {TmpAccess.AccessParams} data - raw model data
+  * @param {TmpAccessModel.AccessParams} data - raw model data
   */
  constructor(data) {
    super(data)
@@ -119,10 +119,31 @@ class TmpAccessModel extends BasicModelImpl {
 
  /** @type{string} */
  get audit_name() { return 'Временный пропуск на ' + this.data_.date }
+ /** @type {string} */
+ get user_uuid() { return this.data_.user_uuid }
+ /** @type {string} */
+ get date() { return this.data_.date }
+
+ /** @type {string} */
+ set user_uuid(value) { this.data_.user_uuid = value }
+ /** @type {string} */
+ set date(value) { this.data_.date = value }
 
  update(data) {
    data.exp = DateTime.fromFormat(data.date, 'dd.MM.yyyy', { zone: 'UTC' }).endOf('day').toMillis()
    return super.update(data)
+ }
+
+ /**
+  * Find model by keys
+  * @param  {string} foreignNamespace
+  * @param  {array<string|number>} keys
+  * @return {Promise<BasicModelImpl|null>}       promise with found model instance or null
+  */
+ static async findByForeignKeys(foreignNamespace, keys) {
+   let models = await Util.readModelsForeignKeys(TmpAccessModel.DB, foreignNamespace, keys, TmpAccessModel, TmpAccessModel.MODEL_DESCRIPTION, TmpAccessModel.DB_NAMESPACE)
+   await Promise.all(models.map(model => model.onRead()))
+   return models;
  }
 
  onRead() {
