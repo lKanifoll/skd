@@ -42,42 +42,42 @@ export default class MultiSelect extends BasicControl {
     if (!this.newSelected_) {
       this.newSelected_ = notSelected.length ? notSelected[0] : null
     }
-
-    return m('.card', m('.card-body', [
+    return m('div', [
       m('span.text-center', { style: 'cursor: pointer' }, m('.text-center', { onclick: this.toggleCollapse.bind(this) }, [
         this.expanded_ ?
           [m('i.fas.fa-angle-double-up'), m('strong.mx-1', `${this.opt_.name} (${selected.length})`), m('i.fas.fa-angle-double-up')] :
           [m('i.fas.fa-angle-double-down'), m('strong.mx-1', `${this.opt_.name} (${selected.length})`), m('i.fas.fa-angle-double-down')]
       ])),
-
       m('.collapse.mt-1#' + this.id_, [
-        m('ul.list-group.list-group-flush.text-left', [
-          this.opt_.options.map((option) => {
-            if (selected.every(value => value !== option.value)) { return null }
-            return m('li.list-group-item.form-inline.text-left', [
-              m('button.btn.btn-outline-danger.mr-2', {
+          m('ul.list-group.list-group-flush', {
+            class: selected.length > 0 ? 'min-h' : ''
+          }, [
+            this.opt_.options.map((option) => {
+              if (selected.every(value => value !== option.value)) { return null }
+              return m('li.list-group-item.form-inline.text-left', [
+                m('button.btn.btn-outline-danger.mr-2', {
+                  type: 'button',
+                  onclick: this.removeFromSelection.bind(this, option)
+                }, m('i.far.fa-trash-alt')),
+                m('span', { class: option.name === undefined ? 'text-danger' : '' }, option.name === undefined ? 'Ранее удалённая' : option.name)
+              ])
+            })
+          ]), // ul
+  
+          this.newSelected_ ?
+            m('.text-left', m('.input-group', [
+              m('.input-group-prepend', m('button.btn.btn-outline-success', {
                 type: 'button',
-                onclick: this.removeFromSelection.bind(this, option)
-              }, m('i.far.fa-trash-alt')),
-              m('span', { class: option.name === undefined ? 'text-danger' : '' }, option.name === undefined ? 'Ранее удалённая' : option.name)
-            ])
-          })
-        ]), // ul
-
-        this.newSelected_ ?
-          m('.text-left', m('.input-group', [
-            m('.input-group-prepend', m('button.btn.btn-outline-success', {
-              type: 'button',
-              onclick: this.onNewAdded.bind(this)
-            }, m('i.fa.fa-plus'))),
-            m('select.custom-select', {
-              value: this.newSelected_ ? this.newSelected_.value : '',
-              onchange: event => this.newSelected_ = this.opt_.options.find(item => item.value === event.target.value)
-            }, notSelected.map((option, idx) => {
-              return m('option', { key: idx, value: option.value, selected: option.value === this.newSelected_.value }, option.name)
-            }))
-          ])) : null
+                onclick: this.onNewAdded.bind(this)
+              }, m('i.fa.fa-plus'))),
+              m('select.custom-select', {
+                value: this.newSelected_ ? this.newSelected_.value : '',
+                onchange: event => this.newSelected_ = this.opt_.options.find(item => item.value === event.target.value)
+              }, notSelected.map((option, idx) => {
+                return m('option', { key: idx, value: option.value, selected: option.value === this.newSelected_.value }, option.name)
+              }))
+            ])) : null
       ]) // collapse
-    ]))
+    ])
   }
 }
