@@ -52,16 +52,21 @@ export default class MultiSelect extends BasicControl {
           m('ul.list-group.list-group-flush', {
             class: selected.length > 0 ? 'min-h' : ''
           }, [
-            this.opt_.options.map((option) => {
-              if (selected.every(value => value !== option.value)) { return null }
+            selected.map(value => {
+              let optionLi = this.opt_.options.find(option => option.value == value)
+              if (optionLi === undefined) {
+                optionLi = {}
+                optionLi.value = value
+              }
               return m('li.list-group-item.form-inline.text-left', [
                 m('button.btn.btn-outline-danger.mr-2', {
                   type: 'button',
-                  onclick: this.removeFromSelection.bind(this, option)
+                  onclick: this.removeFromSelection.bind(this, optionLi)
                 }, m('i.far.fa-trash-alt')),
-                m('span', { class: option.name === undefined ? 'text-danger' : '' }, option.name === undefined ? 'Ранее удалённая' : option.name)
+                m('span', { class: optionLi.name === undefined ? 'text-danger' : '' }, optionLi.name === undefined ? 'Ранее удалённая' : optionLi.name)
               ])
             })
+
           ]), // ul
   
           this.newSelected_ ?
