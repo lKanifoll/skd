@@ -31,6 +31,7 @@ export default class MultiSelect extends BasicControl {
   onNewAdded() {
     this.opt_.model[this.opt_.model_prop].push(this.newSelected_.value)
     this.newSelected_ = null
+    m.redraw()
   }
 
   view(vnode) {
