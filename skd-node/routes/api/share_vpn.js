@@ -94,7 +94,7 @@ router.get('/', async (req, res) => {
       })
 
       const keys = Object.keys(licences)
-      haveViolation = keys.some(key => licences[key] !== 'ENTERPRISE')
+      haveViolation = keys.some(key => (licences[key] !== 'ENTERPRISE' && replicator.vpn_members.some(member => member === key)))
     } catch (err) {
       const message = `Error checking cluster licences: ${err.message}`
       log.error(`Error getting vpn connection string: ${message}`)

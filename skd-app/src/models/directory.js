@@ -1,6 +1,6 @@
 /**
  * Directory model implementation module
- * @module models/direcotry
+ * @module models/directory
  * @see DirectoryModel
  */
 

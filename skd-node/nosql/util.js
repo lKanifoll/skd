@@ -174,6 +174,39 @@ class Util {
   }
 
   /**
+   * Read model instance from db
+   * @param  {object} db               - redis database handler
+   * @param  {string} foreignNamespace - model instance key
+   * @param  {object} foreignKey       - model instance key
+   * @param  {function} Model          - model class prototype
+   * @param  {string} [name='object']  - model instance name for error message
+   * @param  {object} dbNamespace      - redis common database handler
+   * @return {Promise<Model[]>}          promise with model instance or null or error
+   */
+  static async readModelsByForeignKeys(db, foreignNamespace, foreignKeys, Model, name, dbNamespace) {
+    if (!name) { name = 'object' }
+
+    const params = []
+    for (const key in foreignKeys) {
+      params.push(foreignKeys[key])
+    }
+
+    let uuidsArray
+    await new Promise((resolve, reject) => {
+      db.lrange(`${foreignNamespace}${params.join(':')}`, 0, -1, (err, res) => {
+        if (err) { reject(new Error(`Error reading temporary access points from db: ${err}`)) }
+        else { uuidsArray = res || []; resolve() }
+      })
+    })
+
+    for (let i=0; i < uuidsArray.length; i++) {
+      uuidsArray[i] = `${dbNamespace}${uuidsArray[i]}`;
+    }
+
+    return Util.readModels(db, uuidsArray, Model, name);
+  }
+
+  /**
    * Get elements from zset in range by score.
    * If limit exeeded, returns last limit elements
    * @param  {object} db           - redis db client

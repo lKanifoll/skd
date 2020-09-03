@@ -22,17 +22,22 @@ function sendAuditEvent(reason, object, author) {
   })
 }
 
-function validateUuid(uuid) {
-  uuid = uuid.toLowerCase()
-  if (!validator.isUUID(uuid)) { return null }
-  return uuid
-}
-
 /**
  * @class ApiUtil represents API utilities namespace
  * @alias ApiUtil
  */
 class ApiUtil {
+
+  /**
+   * UUID validate format
+   * @param {string} uuid
+   * @returns {string|null}
+   */
+  static validateUuid(uuid) {
+    uuid = uuid.toLowerCase()
+    if (!validator.isUUID(uuid)) { return null }
+    return uuid
+  }
 
   /**
    * Create UUID validator middleware
@@ -44,7 +49,7 @@ class ApiUtil {
     return (req, res, next) => {
       const log = intel.getLogger('REST.API.' + DataModel.LOGGER_NAME)
 
-      const id = validateUuid(req.params.id)
+      const id = ApiUtil.validateUuid(req.params.id)
       if (!id) {
         log.error(`Bad id for ${DataModel.MODEL_DESCRIPTION}: "${req.params.id}"`)
         res.status(400).json({ success: false, message: `Bad id parameter (${req.params.id})` })
@@ -52,7 +57,7 @@ class ApiUtil {
       }
 
       if (checkBody) {
-        const bodyId = validateUuid(req.body.uuid)
+        const bodyId = ApiUtil.validateUuid(req.body.uuid)
         if (bodyId !== id) {
           log.error(`Body and parameters id mismatch for ${DataModel.MODEL_DESCRIPTION}: ${req.params.id} != ${req.body.uuid}`)
           res.status(400).json({ success: false, message: `Body and parameters id mismatch: ${req.params.id} != ${req.body.uuid}`})
@@ -80,6 +85,30 @@ class ApiUtil {
         .then(models => res.status(200).json(models.map(model => model.json())))
         .catch(err => {
           log.error(`Error getting ${DataModel.MODEL_DESCRIPTION}: ${err.message}`)
+          res.status(err.status || 500).json({ success: false, message: err.message })
+        })
+    }
+  }
+
+  /**
+   * Create GET middleware to get model by id
+   * @param  {function} DataModel         - model class
+   * @param  {function} findFunction      - find function
+   * @param  {string} foreignNamespace    - namespace
+   * @return {function}                   - router middleware function
+   */
+  static getModelsByForeignKey(DataModel, findFunction, foreignNamespace) {
+    return (req, res) => {
+      const params = JSON.stringify(req.params).split('"').join('').split('=').join(':')
+      const log = intel.getLogger('REST.API.' + DataModel.LOGGER_NAME + '.GET.' + params)
+
+      findFunction(foreignNamespace, req.params)
+        .then(models => {
+          if (!models || models.length === 0) { throw new RequestError(404, `${DataModel.MODEL_DESCRIPTION} ${params} does not exist`) }
+          res.status(200).json(models.map(model => model.json()))
+        })
+        .catch(err => {
+          log.error(`Error getting ${DataModel.MODEL_DESCRIPTION} ${params}: ${err.message}`)
           res.status(err.status || 500).json({ success: false, message: err.message })
         })
     }

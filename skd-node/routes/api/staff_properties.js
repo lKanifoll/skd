@@ -3,44 +3,22 @@ const path = require('path')
 const intel = require('intel')
 const StaffPropertyModel = require(path.join(__dirname, '../../nosql/staff-property'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
+const ApiUtil = require(path.join(__dirname, './api-util'))
+const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
-/**
- * Get all existing staff properties
- */
-router.get('/', (_req, res) => {
-  const log = intel.getLogger(`REST.API.STAFF_PROPERTIES.GET`)
+function sendAuditEvent(reason, object, author) {
+  EventSender.sendEvent({
+    reason: reason,
+    object_type: object.type,
+    object_id: object.id,
+    object_name: object.name,
+    author_id: author.login,
+    author_name: author.login
+  })
+}
 
-  StaffPropertyModel.readAll()
-    .then(props => {
-      log.verbose(`Sending ${props.length} staff properties`)
-      res.status(200).json(props.map(prop => prop.json()))
-    })
-    .catch(err => {
-      log.error(`Error reading properties: ${err.message}`)
-      res.status(500).json({ success: false, message: err.message })
-    })
-})
-
-/**
- * Get staff property by name
- */
-router.get('/:name', (req, res) => {
-  const log = intel.getLogger(`REST.API.STAFF_PROPERTIES.GET.${req.params.name}`)
-
-  StaffPropertyModel.findByName(req.params.name)
-    .then(prop => {
-      if (prop) {
-        res.status(200).json(prop.json())
-      } else {
-        throw new RequestError(404, `Staff property "${req.params.name}" does not exist`)
-      }
-    })
-    .catch(err => {
-      const status = err.status || 500
-      log.error(`Error getting staff property "${req.params.name}": ${err.message}`)
-      res.status(status).json({ success: false, message: err.message })
-    })
-})
+router.get('/', ApiUtil.defaultModelsGet(StaffPropertyModel))
+router.get('/:id', ApiUtil.defaultModelGet(StaffPropertyModel))
 
 /**
  * Create new
@@ -65,10 +43,13 @@ router.post('/', (req, res) => {
   }
 
   log.debug(`Adding new staff properties: ${JSON.stringify(req.body)}`)
-
   StaffPropertyModel.createProperties(req.body)
     .then(() => {
       res.status(201).json({ success: true, message: `Successfully created ${req.body.length} new staff properties` })
+      req.body.forEach(data => {
+        const model = new StaffPropertyModel(data)
+        sendAuditEvent(EventSender.EVENT_TYPE_CREATE, { type: StaffPropertyModel.TYPE, id: model.name, name: model[StaffPropertyModel.AUDIT_NAME_PROP] }, req.user)
+      })
     })
     .catch(err => {
       const status = err.status || 500
@@ -93,7 +74,8 @@ router.put('/:name', (req, res) => {
     }
   }
 
-  StaffPropertyModel.findByName(req.params.name)
+  const model = new StaffPropertyModel(req.body)
+  StaffPropertyModel.findById(req.params.name)
     .then(prop => {
       if (prop) {
         log.info(`Updating staff property "${req.params.name}" with ${JSON.stringify(req.body)}`)
@@ -105,6 +87,7 @@ router.put('/:name', (req, res) => {
     .then(() => {
       log.info(`Successfully update staff property "${req.params.name}"`)
       res.status(200).json({ success: true, message: 'OK' })
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, { type: StaffPropertyModel.TYPE, id: model.name, name: model[StaffPropertyModel.AUDIT_NAME_PROP] }, req.user)
     })
     .catch(err => {
       const status = err.status || 500
@@ -127,7 +110,9 @@ router.delete('/:name', (req, res) => {
   }
 
   log.debug(`Deleting staff property "${req.params.name}"`)
-  StaffPropertyModel.findByName(req.params.name)
+
+  const model = new StaffPropertyModel(req.params)
+  StaffPropertyModel.findById(req.params.name)
     .then(prop => {
       if (prop) {
         return prop.delete()
@@ -138,6 +123,7 @@ router.delete('/:name', (req, res) => {
     .then(() => {
       log.info(`Staff property "${req.params.name}" successfully deleted`)
       res.status(200).json({ success: true, message: 'OK' })
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, { type: StaffPropertyModel.TYPE, id: model.name, name: model[StaffPropertyModel.AUDIT_NAME_PROP] }, req.user)
     })
     .catch(err => {
       const status = err.status || 500
