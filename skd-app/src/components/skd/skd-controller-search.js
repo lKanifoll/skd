@@ -194,9 +194,7 @@ export default class SkdControllerSearch {
                 m('input.form-control', {
                   type: 'text',
                   value: this.manualIp_,
-                  oninput: m.withAttr('value', value => {
-                    this.manualIp_ = value
-                  })
+                  oninput: event => this.manualIp_ = event.target.value
                 }),
                 m('.input-group-append', m('button.btn.btn-outline-success', {
                   type: 'submit',

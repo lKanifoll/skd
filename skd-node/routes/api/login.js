@@ -19,7 +19,7 @@ router.post('/', (req, res) => {
   AuthUserModel.findAndAuth(req.body.login, req.body.password)
     .then(user => {
       if (user) {
-        const token = jwt.sign({ login: user.login, role: user.role, exp: DateTime.utc().plus({ hours: 10 }).toSeconds() }, CertBuilder.secret)
+        const token = jwt.sign({ login: user.login, role: user.role, exp: DateTime.utc().plus({ minutes: user.exp }).toSeconds() }, CertBuilder.secret)
         res.status(200).json({ user: user.json(), token })
         EventSender.sendEvent({
           reason: EventSender.EVENT_TYPE_EXECUTE_TOKEN_ACCEPTED,

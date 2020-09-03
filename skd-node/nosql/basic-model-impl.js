@@ -15,7 +15,7 @@ const replicator = require(path.join(__dirname, '../util/replicator'))
  * @details Inheritor MAST reimplement static get methods: DB, TYPE, LIST_KEY,
  * DB_NAMESPACE, MODEL_DESCRIPTION, LOG, CREATE_SCRIPT, UPDATE_SCRIPT,
  * DELETE_SCRIPT, LOGGER_NAME
- * Inherito MAY implement onModelRead method to make some processing after model
+ * Inheritor MAY implement onModelRead method to make some processing after model
  * data has been read from db
  * @alias BasicModelImpl
  */
@@ -124,7 +124,7 @@ class BasicModelImpl {
 
   /**
    * Read list of authentication users
-   * @param  {number[]} logins - users logins list
+   * @param {number[]} ids - users logins list
    * @return {Promise<BasicModelImpl[]>}       promise with read models array
    */
   static async readList(ids) {
@@ -135,8 +135,8 @@ class BasicModelImpl {
 
   /**
    * Find model by id
-   * @param  {string|number}  id - user login
-   * @return {Promise<BasicModelImpl|null>}       promis with found model instance or null
+   * @param  {string|number} id - user login
+   * @return {Promise<BasicModelImpl|null>}       promise with found model instance or null
    */
   static async findById(id) {
     const model = await Util.readModel(this.DB, `${this.DB_NAMESPACE}${id}`, this, this.MODEL_DESCRIPTION)
@@ -152,7 +152,7 @@ class BasicModelImpl {
   static readRevision(id) {
     return new Promise((resolve, reject) => {
       this.DB.hget(this.DB_NAMESPACE + id, 'rev_id', (err, res) => {
-        if (err) { return reject(new Error(`Error getting revison id: ${err}`)) }
+        if (err) { return reject(new Error(`Error getting revision id: ${err}`)) }
         if (res === null) { return resolve(0) }
         let revision = Number.parseInt(res, 0)
         if (Number.isNaN(revision)) { revision = 0 }
@@ -163,8 +163,9 @@ class BasicModelImpl {
 
   /**
    * Delete model
-   * @param  {string|number} id - model id
-   * @return {Promise}       empty promise
+   * @param  {string|number} id   - model id
+   * @param  {boolean} replicate  - enable replicate flag
+   * @return {Promise}            empty promise
    */
   static deleteById(id, replicate = true) {
     return new Promise((resolve, reject) => {

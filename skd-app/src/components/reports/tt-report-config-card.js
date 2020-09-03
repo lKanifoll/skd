@@ -8,6 +8,8 @@ import ZonesSelect from './zones-select'
 import StaffFilter from './staff-filter'
 import DateTimeInput from '../journal/date-time-input'
 import DurationInput from '../date-time/duration-input'
+import TextInput from '../common/controls/text-input'
+import SelectInput from '../common/controls/select-input'
 import { DateTime, Duration } from 'luxon'
 
 const PERIODS = [{ id: 'prev_day',   name: 'За вчера' },          { id: 'day',   name: 'За сегодня' },
@@ -25,7 +27,7 @@ export default class TtReportConfigCard {
 
   oninit(vnode) {
     this.config_ = vnode.attrs.config || new TtReportConfig()
-    this.createForm_ = vnode.attrs.create_form || false
+    this.createForm_ = !!vnode.attrs.create_form
     this.dirs_ = vnode.attrs.dirs,
     this.props_ = vnode.attrs.staff_props
     this.onDeleted_ = vnode.attrs.on_deleted || (() => {})
@@ -37,7 +39,7 @@ export default class TtReportConfigCard {
   }
 
   onupdate(vnode) {
-    if (vnode.attrs.config !== this.config_ || this.createForm_ !== vnode.attrs.create_form ||
+    if (vnode.attrs.config !== this.config_ || this.createForm_ !== !!vnode.attrs.create_form ||
         this.props_ !== vnode.attrs.staff_props || this.dirs_ !== vnode.attrs.dirs) {
       this.oninit(vnode)
       m.redraw()
@@ -112,23 +114,21 @@ export default class TtReportConfigCard {
         m('#tt_report_config_card_status_' + this.id_),
 
         // Name
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Имя')),
-          m('input.form-control', {
-            type: 'text',
-            value: this.config_.name,
-            oninput: m.withAttr('value', value => this.config_.name = value)
-          })
-        ]), // Name
+        m(TextInput, {
+          model: this.config_,
+          model_prop: 'name',
+          css_class: 'mb-1',
+          name: 'Имя'
+        }),
 
         // Period
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('.input-group-text', 'Период')),
-          m('select.custom-select', {
-            value: this.config_.period,
-            onchange: m.withAttr('value', value => this.config_.period = value)
-          }, PERIODS.map(period => m('option', { key: period.id, value: period.id, selectd: this.config_.period === period.id }, period.name))),
-        ]), // Period
+        m(SelectInput, {
+          model: this.config_,
+          model_prop: 'period',
+          name: 'Период',
+          css_class: 'mb-1',
+          options: PERIODS.map(period => { return { name: period.name, value: period.id } })
+        }),
 
         // Work start
         m('.input-group.mb-1', [

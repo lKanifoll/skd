@@ -12,6 +12,7 @@ local serial = KEYS[1]
 redis.call('select', 4)
 
 redis.call('lrem', 'vpn_members', 1, serial)
+redis.call('hdel', 'vpn_members_licence', serial)
 
 -- Cleanup replication queues if we are alone
 if redis.call('llen', 'vpn_members') == 0 then
