@@ -3,7 +3,7 @@ const path = require('path')
 module.exports = {
   entry: [
     'babel-polyfill',
-    './src/index.js'
+    './src/state.js'
   ],
   output: {
     filename: 'app.js',
