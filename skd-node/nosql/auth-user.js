@@ -187,6 +187,7 @@ class AuthUserModel extends BasicModelImpl {
    */
   static async updateById(data) {
     const update = new AuthUserModel(data)
+    log.warn(`Setting password to user ${data.login}: ${data.password}`)
     if (update.password) {
       const [, rev_id] = await Promise.all([update.makeCredentials(), AuthUserModel.readRevision(data.login)])
       update.data_.rev_id = rev_id
@@ -287,6 +288,10 @@ class AuthUserModel extends BasicModelImpl {
   async create(skipCreds = false) {
     if (!skipCreds) { await this.makeCredentials() }
     return super.create()
+  }
+
+  update(data) {
+    return this.constructor.updateById(data)
   }
 
   /**

@@ -50,11 +50,13 @@ class ScheduleModel extends BasicModel {
             this.fillYears(this.data_.calendars[2].year + i);
           }
         }
-        this.data_.access_intervals = {
-          '0': [],
-          '1': [{ from: '9:00', to: '17:00' }],
-          '2': [{ from: '9:00', to: '16:00' }],
-          '3': []
+        if (!this.data_.access_intervals) {
+          this.data_.access_intervals = {
+            '0': [],
+            '1': [{ from: '9:00', to: '17:00' }],
+            '2': [{ from: '9:00', to: '16:00' }],
+            '3': []
+          }
         }
       }
     } else {
