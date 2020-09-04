@@ -14,9 +14,6 @@ class LogView {
 	 * //@property {string} name       - Имя поля, необязательный параметр
 	 * */
 
-	// constructor() {
-	// }
-
 	oninit(vnode) {
 		this.state = vnode.attrs.logState
 	}
@@ -38,11 +35,13 @@ class LogView {
 
 	getRowAccordion_(row, rowNum) {
 		let isExpanded = false
+		const id = `${rowNum}${this.state._id}`
 		row.style.cursor = 'pointer'
-		return m(`#rowAccordion${rowNum}.accordion${row.styleClass}`, [
+
+		return m(`#rowAccordion${id}.accordion${row.styleClass}`, [
 
 			m(
-				`#heading${rowNum}[data-toggle=collapse][data-target=#collapse${rowNum}][aria-expanded=${isExpanded}][aria-controls=collapse${rowNum}]`,
+				`#heading${id}[data-toggle=collapse][data-target=#collapse${id}][aria-expanded=${isExpanded}][aria-controls=collapse${id}]`,
 				{ style: row.style, onclick: e => { this.handleExpand_(e) } },
 				[
 					this.getCaret_(isExpanded),
@@ -53,7 +52,7 @@ class LogView {
 			),
 
 			m(
-				`#collapse${rowNum}.collapse[aria-labelledby=heading${rowNum}][data-parent=#rowAccordion${rowNum}]`,
+				`#collapse${id}.collapse[aria-labelledby=heading${id}][data-parent=#rowAccordion${id}]`,
 				row.messages.map(msg => {
 					return m(`${row.styleClass}`, { style: { paddingLeft: '24px' } }, `${msg.group}: ${msg.text}`)
 				})
@@ -86,7 +85,7 @@ class LogView {
 					m('input.custom-control-input', {
 						id: "logExceptionPauseCheck",
 						type: 'checkbox',
-						onclick: (e) => this.state.handleExceptionPause_(e),
+						onclick: e => this.state.handleExceptionPause_(e),
 						checked: this.state.isExceptionPaused_,
 						// disabled: this.isProcessActive_
 					}),

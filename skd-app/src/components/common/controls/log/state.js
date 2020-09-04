@@ -1,6 +1,8 @@
+import genUuid from 'uuid/v1'
 
 class Log {
 	constructor(vnode) {
+		this.id_ = genUuid()
 		this.log_ = []
 		this.pauseFunc_ = vnode?.pauseFunc
 		this.isExceptionPaused_ = false
