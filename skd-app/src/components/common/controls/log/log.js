@@ -1,4 +1,7 @@
+'use strict'
 import genUuid from 'uuid/v1'
+
+//TODO может сделать наведение экрана на ошибку если isExceptionPaused_ = true
 
 class Log {
 	constructor(vnode) {

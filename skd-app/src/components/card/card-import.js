@@ -11,8 +11,9 @@ import BooleanSelect from '../common/controls/boolean-select'
 import ExpireInput from '../common/controls/expire-input'
 import SelectInput from '../common/controls/select-input'
 import CheckListInput from '../common/controls/checklist-input'
-import Log from "../common/controls/log/state";
-import LogView from "../common/controls/log/view";
+import Log from '../common/controls/log/log'
+import LogView from '../common/controls/log/view'
+import LogAccordion from '../common/controls/log/log-accordion/accordion-log'
 
 class CardImport extends BasicComponent{
   constructor() {
@@ -471,18 +472,18 @@ class CardImport extends BasicComponent{
     ])
   }
 
-  getLogAccordion() {
-    return m('#logAccordion.accordion.shadow.mt-2', [
-      m('.card', [
-        m('#headingOne.card-header[data-toggle=collapse][data-target=#collapseOne][aria-expanded=true][aria-controls=collapseOne]', [
-            'Журнал импорта'
-        ])
-      ]),
-      m('#collapseOne.collapse.card[aria-labelledby=headingOne][data-parent=#logAccordion]', { style: { padding: '20px' } }, [
-        m(LogView, { logState: this.log_ })
-      ]),
-    ])
-  }
+  // getLogAccordion() {
+  //   return m('#logAccordion.accordion.shadow.mt-2', [
+  //     m('.card', [
+  //       m('#headingOne.card-header[data-toggle=collapse][data-target=#collapseOne][aria-expanded=true][aria-controls=collapseOne]', [
+  //           'Журнал импорта'
+  //       ])
+  //     ]),
+  //     m('#collapseOne.collapse.card[aria-labelledby=headingOne][data-parent=#logAccordion]', { style: { padding: '20px' } }, [
+  //       m(LogView, { logState: this.log_ })
+  //     ]),
+  //   ])
+  // }
 
   view() {
     return m('card_import', [
@@ -557,8 +558,8 @@ class CardImport extends BasicComponent{
         this.format_ !== 'JSON' ? this.getDefaultParamsCard() : null,
         this.format_ !== 'JSON' ? this.getAccordanceParamsCard() : null,
       ]),
-
-      this.getLogAccordion(),
+      m(LogAccordion, { logState: this.log_ }),
+      // this.getLogAccordion(),
 
       //footer
       m('.sticky-bottom.sticky-with-border.mt-2', [
