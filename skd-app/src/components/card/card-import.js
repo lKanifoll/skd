@@ -11,7 +11,8 @@ import BooleanSelect from '../common/controls/boolean-select'
 import ExpireInput from '../common/controls/expire-input'
 import SelectInput from '../common/controls/select-input'
 import CheckListInput from '../common/controls/checklist-input'
-import Log from "../common/controls/log";
+import Log from "../common/controls/log/state";
+import LogView from "../common/controls/log/view";
 
 class CardImport extends BasicComponent{
   constructor() {
@@ -24,7 +25,6 @@ class CardImport extends BasicComponent{
     this.status_ = new Status()
     this.log_ = new Log({
       pauseFunc: () => this.onPause_(),
-      isProcessActive: this.loading_,
     })
     this.progress_ = 0
     this.importCols_ = []
@@ -54,10 +54,6 @@ class CardImport extends BasicComponent{
 
   oninit(vnode) {
     super.oninit(vnode)
-    // this.log_ = new Log({
-    //   pauseFunc: () => this.onPause_(),
-    //   isProcessActive: this.loading_,
-    // })
     this.params_ = {
       code: {
         display_name: 'Код',
@@ -94,10 +90,8 @@ class CardImport extends BasicComponent{
   async oncreate() {
     this.stop_ = false
     window.addEventListener('beforeunload', this.onLeave_)
-
     try {
       m.mount(document.getElementById('card_import_status'), this.status_)
-      m.mount(document.getElementById('importLog'), this.log_)
       this.availableExtPrivileges_ = await CardModel.getExtPrivileges()
     } catch (err) {
       throw err
@@ -110,7 +104,6 @@ class CardImport extends BasicComponent{
     this.stop_ = true
     window.removeEventListener('beforeunload', this.onLeave_)
     m.mount(document.getElementById('card_import_status'), null)
-    m.mount(document.getElementById('importLog'), null)
   }
 
   onStop_() {
@@ -127,7 +120,6 @@ class CardImport extends BasicComponent{
   }
 
   onPause_() {
-    // this.pause_ = !this.pause_
     this.pause_ = true
   }
 
@@ -209,7 +201,7 @@ class CardImport extends BasicComponent{
         if(!this.progress_) state.iteration = this.skipHeader_ ? 1 : 0
 
         for (state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
-          // if(this.pause_) break
+          if(this.pause_) break
 
           const data = this.importData_[state.iteration]
           const card = new CardModel()
@@ -252,7 +244,6 @@ class CardImport extends BasicComponent{
           if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
           if (!card.code) {
             this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутсвует код')
-            // this.onPause_()
             continue
           }
           if (card.privilege === null) { card.privilege = this.params_.privilege.default }
@@ -260,7 +251,7 @@ class CardImport extends BasicComponent{
           if (!card.ext_privileges.length) { card.ext_privileges = this.params_.ext_privileges.default }
 
           // if(state.iteration === 50) throw 'Йа ошибко!!!'
-          if(this.pause_) break
+          // if(this.pause_) break
           if(!await this.updateImportState(card)) break
           this.log_.addMessage(`code ${card.code}`,'Импортировано')
         }
@@ -488,11 +479,7 @@ class CardImport extends BasicComponent{
         ])
       ]),
       m('#collapseOne.collapse.card[aria-labelledby=headingOne][data-parent=#logAccordion]', { style: { padding: '20px' } }, [
-        m('#importLog')
-        // m(this.log_, {
-        //   pauseFunc: () => this.onPause_(),
-        //   isProcessActive: this.loading_,
-        // })
+        m(LogView, { logState: this.log_ })
       ]),
     ])
   }
