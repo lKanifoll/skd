@@ -97,6 +97,22 @@ describe('auth_users', () => {
     })
   })
 
+  it('should login as ' + testUser.login + ' on /api/v1/login POST', done => {
+    chai.request(server).post('/api/v1/login').send({ login: testUser.login, password: testUser.password }).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('user')
+      res.body.user.should.be.a('object')
+      res.body.user.login.should.equal(testUser.login)
+      res.body.should.have.property('token')
+      res.body.token.should.be.a('string')
+      done()
+    })
+  })
+
   it('should update authorization user data on /api/v1/auth_users/<login> PUT', done => {
     chai.request(server).put(`/api/v1/auth_users/${testUser.login}`).send(updateUser).end((err, res) => {
       should.not.exist(err)
@@ -122,6 +138,22 @@ describe('auth_users', () => {
     })
   })
 
+  it('should login as ' + updateUser.login + ' on /api/v1/login POST', done => {
+    chai.request(server).post('/api/v1/login').send({ login: updateUser.login, password: updateUser.password }).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('user')
+      res.body.user.should.be.a('object')
+      res.body.user.login.should.equal(updateUser.login)
+      res.body.should.have.property('token')
+      res.body.token.should.be.a('string')
+      done()
+    })
+  })
+
   it('should delete authorization user on /api/v1/auth_users/<login> DELETE', done => {
     chai.request(server).delete(`/api/v1/auth_users/${testUser.login}`).end((err, res) => {
       should.not.exist(err)
@@ -131,6 +163,19 @@ describe('auth_users', () => {
       res.body.should.be.a('object')
       res.body.should.have.property('success')
       res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should login as ' + testUser.login + ' on /api/v1/login POST', done => {
+    chai.request(server).post('/api/v1/login').send({ login: testUser.login, password: testUser.password }).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(401)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(false)
       done()
     })
   })
