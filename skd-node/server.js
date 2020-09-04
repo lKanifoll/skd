@@ -296,6 +296,7 @@ async function startServer() {
     if (config.https) {
       srv = https.createServer(certificate, app)
       redirHttp = express()
+      redirHttp.get('/api/v1/serial', (_req, res) => res.status(200).send(config.serial))
       redirHttp.get('*', (req, res) => { res.redirect('https://' + req.headers.host + req.url) })
       httpSrv = redirHttp.listen(8080)
     } else {

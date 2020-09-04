@@ -1,15 +1,15 @@
 process.env.NODE_ENV = 'test'
 
 const chai = require('chai')
-      chaiHttp = require('chai-http')
-      path = require('path')
-      server = require(path.join(__dirname, '../server'))
-      uuid = require('uuid/v1')
-      redis = require('redis')
-      config = require('config')
-      intel = require('intel')
-      fs = require('fs')
-      yaml = require('js-yaml')
+const chaiHttp = require('chai-http')
+const path = require('path')
+const server = require(path.join(__dirname, '../server'))
+const redis = require('redis')
+const config = require('config')
+const intel = require('intel')
+const fs = require('fs')
+const yaml = require('js-yaml')
+const { v1: genUuid } = require('uuid')
 
 chai.use(chaiHttp)
 const should = chai.should()
@@ -26,24 +26,24 @@ testCards = [
 ]
 
 const testEmployee = {
-  uuid: uuid(),
+  uuid: genUuid(),
   name: 'Петр',
   second_name: 'Семенович',
   surname: 'Сидоров',
   position: 'Инженер',
-  access_profile: uuid(),
+  access_profile: '',
   access_point: '',
   cards: ['111111', '222222', '333333'],
   image_hash: ''
 }
 
 const testEmployee2 = {
-  uuid: uuid(),
+  uuid: genUuid(),
   name: 'Семён',
   second_name: 'Семенович',
   surname: 'Сидоров',
   position: 'Бухгалтер',
-  access_profile: uuid(),
+  access_profile: genUuid().toUpperCase(),
   access_point: '',
   cards: [],
   image_hash: '',
@@ -55,7 +55,7 @@ const modifiedEmployee = {
   second_name: 'Семенович_modified',
   surname: 'Сидоров_modified',
   position: 'Инженер',
-  access_profile: testEmployee.access_profile,
+  access_profile: genUuid(),
   access_point: testEmployee.access_point,
   cards: ['111111', '999999'],
   image_hash: ''
