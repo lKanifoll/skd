@@ -128,10 +128,10 @@ export default class R3ZonesInput {
   }
 
   createZonesTab() {
-    return m('.row',[
+    return m('.row.mt-2',[
       m('.col-lg-6', [
-        m('.mt-1.mb-2', this.zones_.map(this.createZoneInput.bind(this))),
-        m('.input-group.mt-1', [
+        m('.mb-2', {style: this.zones_.length ? 'display: block; max-height: 347px; overflow: hidden auto' : 'display: none'}, this.zones_.map(this.createZoneInput.bind(this))),
+        m('.input-group', [
           m('.input-group-prepend', m('button.btn.btn-outline-success', { type: 'button', onclick: this.onNewZone.bind(this) }, m('i.fa.fa-plus'))),
           m('input.form-control', {
             type: 'text',
@@ -141,8 +141,10 @@ export default class R3ZonesInput {
         ])
       ]), // col
 
-      m('.col-lg-6', [
-        m('ul.list-group.mt-1', this.points_.map(point => m('li.list-group-item', {
+      m('.col-lg-6', {
+        style: 'max-height: 393px; overflow: hidden auto'
+      }, [
+        m('ul.list-group', this.points_.map(point => m('li.list-group-item', {
           key: point.uuid,
           draggable: true,
           style: 'cursor: pointer;',
