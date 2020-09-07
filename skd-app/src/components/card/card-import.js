@@ -25,6 +25,7 @@ class CardImport extends BasicComponent{
     this.status_ = new Status()
     this.log_ = new Log({
       pauseFunc: () => this.onPause_(),
+      // isExceptionPaused: true
     })
     this.progress_ = 0
     this.importCols_ = []
@@ -132,26 +133,11 @@ class CardImport extends BasicComponent{
     })
   }
 
-  async importCard(card) {
-    let isImported = false
-    try {
-      await card.create()
-      isImported = true
-    } catch (err) {
-      if (err.status === 409) {
-        if (this.replacePresent_) {
-          const old = await CardModel.load(card.code)
-          card.user_uuid = old.user_uuid
-          await card.save()
-          card.replaced = true
-          isImported = true
-        }
-        return isImported
-      }
-      throw err
-    }
-
-    return isImported
+  onBrowse(files) {
+    this.onStop_()
+    this.importData_ = []
+    this.importCols_ = []
+    return files.length ? this.file_ = files[0] : this.file_ = null
   }
 
   async onUpload() {
@@ -266,6 +252,28 @@ class CardImport extends BasicComponent{
     }
 
     if(!this.pause_) this.loading_ = false
+  }
+
+  async importCard(card) {
+    let isImported = false
+    try {
+      await card.create()
+      isImported = true
+    } catch (err) {
+      if (err.status === 409) {
+        if (this.replacePresent_) {
+          const old = await CardModel.load(card.code)
+          card.user_uuid = old.user_uuid
+          await card.save()
+          card.replaced = true
+          isImported = true
+        }
+        return isImported
+      }
+      throw err
+    }
+
+    return isImported
   }
 
   async updateImportState(card) {
@@ -524,7 +532,7 @@ class CardImport extends BasicComponent{
                 type: 'file',
                 accept: this.format_ === 'JSON' ? '.json' : '.csv',
                 disabled: this.loading_,
-                onchange: m.withAttr('files', files => files.length ? this.file_ = files[0] : this.file_ = null)
+                onchange: m.withAttr('files', files => this.onBrowse(files))
               }),
               m('label.custom-file-label', {
                 for: 'import_file_input',

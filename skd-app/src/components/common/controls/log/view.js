@@ -88,7 +88,7 @@ class LogView extends BasicView {
 						id: "logExceptionPauseCheck",
 						type: 'checkbox',
 						onclick: e => state.handleExceptionPause_(e),
-						checked: state.isExceptionPaused_,
+						checked: state.isExceptionPaused,
 						// disabled: this.isProcessActive_
 					}),
 					m('label.custom-control-label', {

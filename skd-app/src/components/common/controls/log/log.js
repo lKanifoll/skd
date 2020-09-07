@@ -1,16 +1,16 @@
 'use strict'
 import genUuid from 'uuid/v1'
 
-//TODO может сделать наведение экрана на ошибку если isExceptionPaused_ = true
+//TODO может сделать наведение экрана на ошибку если isExceptionPaused = true
 
 class Log {
 	constructor(vnode) {
 		this.id_ = genUuid()
 		this.log_ = []
-		this.pauseFunc_ = vnode.pauseFunc
-		this.isExceptionPaused_ = false
-		this.isProcessActive_ = null
-		this.exceptionList_ = ['warning', 'error']
+		this.pauseFunc_ = vnode.pauseFunc || null
+		this.isExceptionPaused_ = vnode.isExceptionPaused || false
+		this.isProcessActive_ = vnode.isProcessActive || null
+		this.exceptionList_ = vnode.exceptionList || ['warning', 'error']
 		this.statistic = {
 			error: 0,
 			warning: 0,
@@ -19,11 +19,11 @@ class Log {
 		}
 	}
 
-	set isProcessActive(val) {
-		this.isProcessActive_ = !!val
-	}
-
-	get isProcessActive() { return this.isProcessActive_ }
+	// set isProcessActive(val) {
+	// 	this.isProcessActive_ = !!val
+	// }
+	//
+	// get isProcessActive() { return this.isProcessActive_ }
 
 	addMessage(text,group) {
 		const msg = this.newMessage_(text, '', 'info', group)

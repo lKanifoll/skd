@@ -16,14 +16,17 @@ class LogAccordion extends BasicView {
 
 	onupdate(vnode) {
 		const state = vnode.attrs.logState
-		const lastRow = state.log_[state.log_.length - 1]
-		let lastMsg = lastRow?.messages[lastRow.messages.length - 1]
 
 		if(!state.log_.length) {
-			lastMsg = null
 			this.headerMessage = null
+			return
 		}
-		if(state.exceptionList_.some(exc => exc === lastMsg?.type)) this.headerMessage = lastMsg
+
+		const lastRow = state.log_[state.log_.length - 1]
+		const lastMsg = lastRow.messages[lastRow.messages.length - 1]
+		const isException = state.exceptionList_.some(exc => exc === lastMsg.type)
+
+		if( isException || (lastMsg.type === 'success' && !this.headerMessage)) this.headerMessage = lastMsg
 	}
 
 	getHeaderStyle_() {
@@ -53,9 +56,9 @@ class LogAccordion extends BasicView {
 						statistic.warning ? m('.text-warning.ml-2', [ this.getIcon_('warning'), `(${statistic.warning})` ]) : null,
 						statistic.error ? m('.text-danger.ml-2', [ this.getIcon_('error'), `(${statistic.error})` ]) : null,
 						statistic.success ? m('.text-success.ml-2', [ this.getIcon_('success'), `(${statistic.success})` ]) : null,
-						m('.ml-2', [
-							this.headerMessage?.group ? this.headerMessage.group + ': ' : null,
-							this.headerMessage?.text
+						this.headerMessage && m('.ml-2', [
+							this.headerMessage.group ? this.headerMessage.group + ': ' : null,
+							this.headerMessage.text
 						])
 					]
 				)
