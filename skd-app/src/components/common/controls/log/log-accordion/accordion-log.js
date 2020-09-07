@@ -10,6 +10,7 @@ class LogAccordion extends BasicView {
 
 	oninit(vnode) {
 		this.state = vnode.attrs.logState
+		this.name = vnode.attrs.name
 		this.headerMessage = null
 	}
 
@@ -47,7 +48,7 @@ class LogAccordion extends BasicView {
 					{ onclick: e => this.handleExpand_(e) },
 					[
 						this.getCaret_(isExpanded),
-						'Журнал импорта',
+						this.name,
 						statistic.info ? m('.text-dark.ml-2', [ this.getIcon_('info'), `(${statistic.info})` ]) : null,
 						statistic.warning ? m('.text-warning.ml-2', [ this.getIcon_('warning'), `(${statistic.warning})` ]) : null,
 						statistic.error ? m('.text-danger.ml-2', [ this.getIcon_('error'), `(${statistic.error})` ]) : null,

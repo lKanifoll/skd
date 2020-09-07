@@ -543,8 +543,7 @@ class CardImport extends BasicComponent{
         this.format_ !== 'JSON' ? this.getDefaultParamsCard() : null,
         this.format_ !== 'JSON' ? this.getAccordanceParamsCard() : null,
       ]),
-      m(LogAccordion, { logState: this.log_ }),
-      // this.getLogAccordion(),
+      m(LogAccordion, { logState: this.log_, name: 'Журнал импорта' }),
 
       //footer
       m('.sticky-bottom.sticky-with-border.mt-2', [
