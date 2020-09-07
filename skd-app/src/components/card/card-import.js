@@ -12,7 +12,6 @@ import ExpireInput from '../common/controls/expire-input'
 import SelectInput from '../common/controls/select-input'
 import CheckListInput from '../common/controls/checklist-input'
 import Log from '../common/controls/log/log'
-import LogView from '../common/controls/log/view'
 import LogAccordion from '../common/controls/log/log-accordion/accordion-log'
 
 class CardImport extends BasicComponent{
@@ -252,7 +251,6 @@ class CardImport extends BasicComponent{
           if (!card.ext_privileges.length) { card.ext_privileges = this.params_.ext_privileges.default }
 
           // if(state.iteration === 50) throw 'Йа ошибко!!!'
-          // if(this.pause_) break
           if(!await this.updateImportState(card)) break
           this.log_.addMessage(`code ${card.code}`,'Импортировано')
         }
@@ -471,19 +469,6 @@ class CardImport extends BasicComponent{
       }, `${this.progress_}%`)
     ])
   }
-
-  // getLogAccordion() {
-  //   return m('#logAccordion.accordion.shadow.mt-2', [
-  //     m('.card', [
-  //       m('#headingOne.card-header[data-toggle=collapse][data-target=#collapseOne][aria-expanded=true][aria-controls=collapseOne]', [
-  //           'Журнал импорта'
-  //       ])
-  //     ]),
-  //     m('#collapseOne.collapse.card[aria-labelledby=headingOne][data-parent=#logAccordion]', { style: { padding: '20px' } }, [
-  //       m(LogView, { logState: this.log_ })
-  //     ]),
-  //   ])
-  // }
 
   view() {
     return m('card_import', [

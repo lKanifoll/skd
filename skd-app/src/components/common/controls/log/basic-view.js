@@ -5,7 +5,9 @@ class BasicView {
 	constructor() {
 		this.icons = {
 			warning: 'i.fas.fa-exclamation-triangle',
-			error: 'i.fas.fa-exclamation-triangle'
+			error: 'i.fas.fa-exclamation-triangle',
+			info: 'i.fas.fa-info-circle',
+			success: 'i.fas.fa-check-circle',
 		}
 	}
 
@@ -23,7 +25,15 @@ class BasicView {
 	}
 
 	getCaret_(isExpanded) {
-		return m(`i.fas.fa-caret-${isExpanded ? 'down' : 'right'}`, { style: { marginRight: '4px' } })
+		return m(`i.fas.fa-caret-${isExpanded ? 'down' : 'right'}`, {
+			style: {
+				marginRight: '4px',
+				width: '16px',
+				height: '16px',
+				verticalAlign: 'middle',
+				textAlign: 'center'
+			}
+		})
 	}
 }
 
