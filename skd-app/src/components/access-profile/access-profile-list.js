@@ -69,7 +69,7 @@ export default class AccessProfileList {
 
     const schedule = this.schedules_.find(item => item.uuid === mainSchedule)
     if (!schedule) {
-      return { name: mainSchedule, count: counts[maxIdx] }
+      return { name: 'Расписание удалено', count: counts[maxIdx] }
     }
 
     return { name: schedule.name, count: counts[maxIdx] }
