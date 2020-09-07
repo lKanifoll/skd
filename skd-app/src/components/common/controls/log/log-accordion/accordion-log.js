@@ -10,22 +10,52 @@ class LogAccordion extends BasicView {
 
 	oninit(vnode) {
 		this.state = vnode.attrs.logState
+		this.headerMessage = null
+	}
+
+	onupdate(vnode) {
+		const state = vnode.attrs.logState
+		const lastRow = state.log_[state.log_.length - 1]
+		let lastMsg = lastRow?.messages[lastRow.messages.length - 1]
+
+		if(!state.log_.length) {
+			lastMsg = null
+			this.headerMessage = null
+		}
+		if(state.exceptionList_.some(exc => exc === lastMsg?.type)) this.headerMessage = lastMsg
+	}
+
+	getHeaderStyle_() {
+		const statistic = this.state.statistic
+		if(statistic.error) return '.border-danger.text-danger'
+		if(statistic.warning) return '.border-warning.text-warning'
+		if(statistic.success) return '.border-success.text-success'
+		return ''
 	}
 
 	view() {
 		const state = this.state
+		const statistic = state.statistic
 		const id = state.id_
 		let isExpanded = false
 
-		return m(`#logAccordion${id}.accordion.shadow.mt-2`, [
+		return m(`#logAccordion${id}.shadow.mt-2`, { style: { borderRadius: '0.25rem' } }, [
 			//header
-			m('.card', [
+			m(`.card${this.getHeaderStyle_()}`, [
 				m(
-					`#headingOne${id}.card-header[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${isExpanded}][aria-controls=collapseLogAccordion${id}]`,
+					`#headingOne${id}.card-body.form-inline[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${isExpanded}][aria-controls=collapseLogAccordion${id}]`,
 					{ onclick: e => this.handleExpand_(e) },
 					[
 						this.getCaret_(isExpanded),
-						'Журнал импорта'
+						'Журнал импорта',
+						statistic.info ? m('.text-dark.ml-2', [ this.getIcon_('info'), `(${statistic.info})` ]) : null,
+						statistic.warning ? m('.text-warning.ml-2', [ this.getIcon_('warning'), `(${statistic.warning})` ]) : null,
+						statistic.error ? m('.text-danger.ml-2', [ this.getIcon_('error'), `(${statistic.error})` ]) : null,
+						statistic.success ? m('.text-success.ml-2', [ this.getIcon_('success'), `(${statistic.success})` ]) : null,
+						m('.ml-2', [
+							this.headerMessage?.group ? this.headerMessage.group + ': ' : null,
+							this.headerMessage?.text
+						])
 					]
 				)
 			]),

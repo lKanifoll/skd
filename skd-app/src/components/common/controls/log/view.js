@@ -26,17 +26,17 @@ class LogView extends BasicView {
 	getRowAccordion_(row, rowNum) {
 		let isExpanded = false
 		const id = `${rowNum}${this.state._id}`
-		row.style.cursor = 'pointer'
+		const style = { display: 'flex', flexDirection: 'row', alignItems: 'center', cursor: 'pointer' }
 
 		return m(`#rowAccordion${id}.accordion${row.styleClass}`, [
 
 			m(
 				`#heading${id}[data-toggle=collapse][data-target=#collapse${id}][aria-expanded=${isExpanded}][aria-controls=collapse${id}]`,
-				{ style: row.style, onclick: e => { this.handleExpand_(e) } },
+				{ style, onclick: e => { this.handleExpand_(e) } },
 				[
 					this.getCaret_(isExpanded),
-					m('', { style: { marginRight: '4px' } }, `(${row.messages.length})`),
 					this.getIcon_(row.type),
+					m('', { style: { marginRight: '4px' } }, `(${row.messages.length})`),
 					m('',`${row.group}`)
 				]
 			),
@@ -57,23 +57,32 @@ class LogView extends BasicView {
 		return 	m('.d-flex.flex-column', { style: { height: '300px', overflowY: 'auto', margin: '0 4px 0 4px' } }, [
 			m('.flex-fill', [
 				state.log_.map((row, rowNum) => {
-					return row.messages.length > 1
-						? this.getRowAccordion_(row, rowNum)
-						: m(
+
+					if(row.messages.length > 1) {
+						return this.getRowAccordion_(row, rowNum)
+					} else {
+						const style = { display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: '20px' }
+
+						return m(
 							`${row.styleClass}`,
-							{ style: row.style },
+							{ style },
 							[
-								// (row.type === 'warning' || row.type === 'error') && this.getTriangle_(),
 								this.getIcon_(row.type),
 								m('', `${row.group ? row.group + ': ' : ''} ${row.messages[0].text}`)
 							]
 						)
+					}
+
 				})
 			]),
 
-			//checkbox
-			state.pauseFunc_ &&
+			//footer
 			m('.form-inline', {}, [
+				//clear button
+				m('.btn.btn-light.mr-2', { type: 'button', onclick: e => state.clear() }, 'Очистить'),
+
+				//checkbox
+				state.pauseFunc_ &&
 				m('.custom-control.custom-checkbox.mr-2', [
 					m('input.custom-control-input', {
 						id: "logExceptionPauseCheck",

@@ -7,10 +7,16 @@ class Log {
 	constructor(vnode) {
 		this.id_ = genUuid()
 		this.log_ = []
-		this.pauseFunc_ = vnode?.pauseFunc
+		this.pauseFunc_ = vnode.pauseFunc
 		this.isExceptionPaused_ = false
 		this.isProcessActive_ = null
 		this.exceptionList_ = ['warning', 'error']
+		this.statistic = {
+			error: 0,
+			warning: 0,
+			info: 0,
+			success: 0
+		}
 	}
 
 	set isProcessActive(val) {
@@ -21,26 +27,33 @@ class Log {
 
 	addMessage(text,group) {
 		const msg = this.newMessage_(text, '', 'info', group)
+		this.statistic.info++
 		this.addMessage_(msg)
 	}
 
 	addSuccess(text,group) {
 		const msg = this.newMessage_(text, '.text-success', 'success', group)
+		this.statistic.success++
 		this.addMessage_(msg)
 	}
 
 	addError(text, group) {
 		const msg = this.newMessage_(text, '.text-danger', 'error', group)
+		this.statistic.error++
 		this.addMessage_(msg)
 	}
 
 	addWarning(text, group) {
 		const msg = this.newMessage_(text, '.text-warning', 'warning', group)
+		this.statistic.warning++
 		this.addMessage_(msg)
 	}
 
 	clear() {
 		this.log_ = []
+		Object.keys(this.statistic).forEach(key => {
+			this.statistic[key] = 0
+		})
 	}
 
 	pause() {
@@ -74,7 +87,6 @@ class Log {
 			group: msg.group,
 			type: msg.type,
 			styleClass: msg.styleClass,
-			style: { display: 'flex', flexDirection: 'row', alignItems: 'center', margin: '0px 4px' },
 			messages: [msg]
 		}
 	}
