@@ -14,6 +14,7 @@ class TextInput extends BasicControl {
    * @typedef TextInput.Options
    * @type {object}
    * @property {string} name       - Имя поля, необязательный параметр
+   * @property {string} type       - Тип поля, необязательный параметр
    * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
    * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимое значение
    * @property {string} model_prop - Имя свойства model
@@ -57,7 +58,7 @@ class TextInput extends BasicControl {
       this.opt_.name ? m('.input-group-prepend', m('span.input-group-text', this.opt_.name)) : null,
       m('input.form-control', {
         class: this.isInputValid(value) ? '' : 'is-invalid',
-        type: 'text',
+        type: this.opt_.type ? this.opt_.type : 'text',
         value,
         disabled: this.opt_.disabled,
         required: this.opt_.requied,
