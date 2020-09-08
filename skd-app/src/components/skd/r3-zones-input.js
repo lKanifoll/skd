@@ -128,9 +128,20 @@ export default class R3ZonesInput {
   }
 
   createZonesTab() {
+    let mheight_L, mheight_R
+    if (window.innerHeight > 969) {
+      mheight_L = '543px'
+      mheight_R = '589px'
+    } else if (window.innerHeight > 800) {
+      mheight_L = '347px'
+      mheight_R = '393px'
+    } else {
+      mheight_L = '298px'
+      mheight_R = '344px'
+    }
     return m('.row.mt-2',[
       m('.col-lg-6', [
-        m('.mb-2', {style: this.zones_.length ? 'display: block; max-height: 347px; overflow: hidden auto' : 'display: none'}, this.zones_.map(this.createZoneInput.bind(this))),
+        m('.mb-2', {style: this.zones_.length ? 'display: block; max-height: '+mheight_L+'; overflow: hidden auto' : 'display: none'}, this.zones_.map(this.createZoneInput.bind(this))),
         m('.input-group', [
           m('.input-group-prepend', m('button.btn.btn-outline-success', { type: 'button', onclick: this.onNewZone.bind(this) }, m('i.fa.fa-plus'))),
           m('input.form-control', {
@@ -142,7 +153,7 @@ export default class R3ZonesInput {
       ]), // col
 
       m('.col-lg-6', {
-        style: 'max-height: 393px; overflow: hidden auto'
+        style: 'max-height: '+mheight_R+'; overflow: hidden auto'
       }, [
         m('ul.list-group', this.points_.map(point => m('li.list-group-item', {
           key: point.uuid,
@@ -156,10 +167,18 @@ export default class R3ZonesInput {
   }
 
   createPointsTab() {
-    return m('ul.list-group', this.points_.map(point => m('li.list-group-item', m('.row', [
+    let mheight
+    if (window.innerHeight > 969) {
+      mheight = '589px'
+    } else if (window.innerHeight > 800) {
+      mheight = '393px'
+    } else {
+      mheight = '344px'
+    }
+    return m('div', {style: 'display: block; max-height: '+mheight+'; overflow: hidden auto' }, m('ul.list-group', this.points_.map(point => m('li.list-group-item', m('.row', [
       m('.col-lg-6', point.name),
       m('.col-lg-6.text-center', m('strong', this.pointsMap_.get(point.uuid).in_zones.join(', ')))
-    ]))))
+    ])))))
   }
 
   view() {
