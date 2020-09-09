@@ -11,6 +11,7 @@ import StaffModel from '../../models/staff'
 import Status from '../status'
 import TimeTracker from './util/time-tracker'
 import ReportBuilder from './util/report-builder'
+import TextInput from '../common/controls/text-input'
 
 const MAX_PAGES = 7
 
@@ -21,8 +22,10 @@ export default class PeriodTtReport {
     this.eventsCount_ = 0
     this.staff_ = {}
     this.staffArray_ = []
+    this.staffArrayFiltered_ = []
     this.progress_ = 0
     this.stage_ = ''
+    this.filterName_ = ''
 
     this.pageSize_ = 10
     this.pages_ = 1
@@ -90,7 +93,6 @@ export default class PeriodTtReport {
     // Load all staff
     if (!this.config_.staff_filter.length) {
       const count = await StaffModel.count()
-      console.log(`Staff count: ${count}`)
       let loaded = 0
       for (let i = 1;; ++i) {
         const page = await StaffModel.loadPage(i)
@@ -159,6 +161,7 @@ export default class PeriodTtReport {
       this.status_.clear()
       this.loading_ = true
       this.staffArray_ = []
+      this.staffArrayFiltered_ = []
       this.stage_ = 'Загрузка персонала'
       this.staff_ = await this.preloadStaff()
 
@@ -241,7 +244,30 @@ export default class PeriodTtReport {
       return 0
     })
 
-    this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArray_)
+    this.staffArrayFiltered_ = this.staffArray_
+
+    this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_)
+  }
+  
+  subFilter() {
+    const count = this.staffArray_.length
+    this.staffArrayFiltered_ = []
+    this.staffArrayFiltered_ = this.staffArray_.filter((staff, index) => {
+        let surname_name = staff.employee.surname+' '+staff.employee.name
+        let name_surname = staff.employee.name+' '+staff.employee.surname
+        
+          surname_name = surname_name.toLowerCase()
+          name_surname = name_surname.toLowerCase()
+
+          this.progress_ = Math.ceil((index+1)*100/count)
+          console.log(this.progress_)
+          m.redraw()
+
+
+        return (surname_name.match(new RegExp(this.filterName_)) || name_surname.match(new RegExp(this.filterName_)))
+      })
+    this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_)
+    this.onNewPageSize()
   }
 
   createReport() {
@@ -251,18 +277,20 @@ export default class PeriodTtReport {
     if (!this.reportBuilder_) { return }
 
     let start = (this.page_ - 1)*this.pageSize_
-    if (start >= this.staffArray_.length) { return m.redraw() }
+    if (start >= this.staffArrayFiltered_.length) { return m.redraw() }
 
     let end = (this.page_)*this.pageSize_
-    if (end > this.staffArray_.length) { end = this.staffArray_.length }
+    if (end > this.staffArrayFiltered_.length) { end = this.staffArrayFiltered_.length }
+
+    console.log(this.staffArrayFiltered_)
 
     this.report_ = this.reportBuilder_.build(start, end)
     m.redraw()
   }
 
   onNewPageSize() {
-    this.pages_ = Math.floor(this.staffArray_.length/this.pageSize_)
-    if (this.staffArray_.length % this.pageSize_) { ++this.pages_ }
+    this.pages_ = Math.floor(this.staffArrayFiltered_.length/this.pageSize_)
+    if (this.staffArrayFiltered_.length % this.pageSize_) { ++this.pages_ }
     this.page_ = 1
     this.createReport()
   }
@@ -404,6 +432,18 @@ export default class PeriodTtReport {
       this.progress_ && this.progress_ < 100 ?
         m('.progress.mb-4', [
           m('.progress-bar.progress-bar-striped', { role: 'progressbar', style: `width: ${this.progress_}%` }, `${this.progress_}% - ${this.stage_}`)
+        ]) : null,
+
+        this.staffArrayFiltered_.length || this.filterName_?
+        m('.row.mb-2', [
+          m('.col-8',
+            m(TextInput, { model: this, model_prop: 'filterName_', name: 'фильтр по фамилии и имени', type: 'search' }) 
+          ),
+          m('.col-4', 
+            m('button.btn.btn-outline-primary', {
+              onclick: event => {event.preventDefault(); this.subFilter()}
+            }, 'Поиск')
+          ),
         ]) : null,
 
       // Report
