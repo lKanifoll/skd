@@ -44,6 +44,7 @@ export default class PeriodTtReport {
 
     this.reportBuilder_ = null
     this.report_ = null
+    this.showSubFilter_ = false
   }
 
   oninit() {
@@ -389,61 +390,80 @@ export default class PeriodTtReport {
   }
 
   view() {
+    console.log(this.staffArray_)
     return m('period_tt_report', [
       m('#period_tt_report_status'),
-      m('nav.navbar.navbar-expand-lg.navbar-ligth.bg-light.px-3.pt-3.pb-2.mb-4', [
-        m('form.form-inline', { onsubmit: e => { e.preventDefault(); this.onMakeReport() } }, [
-          // Configs select
-          m('.input-group.mr-2.mb-1', [
-            m('select.custom-select', {
-              value: this.config_ ? this.config_.uuid : '',
-              disabled: this.loading_,
-              onchange: m.withAttr('value', value => this.onConfigSelected(value))
-            }, [
-              m('option', { value: '', selected: this.config_ === null }, 'Выберите конфигурацию отчёта'),
-              this.configs_.map(config => m('option', { value: config.uuid, selected: this.config_ && this.config_.uuid === config.uuid }, config.name))
+
+      m('.bg-light.px-2.py-2.mb-3', [
+        //Form
+        m('form', { onsubmit: e => { e.preventDefault(); this.onMakeReport() } }, [
+          m('.form-row', [
+            m('.col-xl-3.mb-2.mb-xl-0',[
+              // Configs select
+              m('.input-group',[
+                m('select.custom-select', {
+                  value: this.config_ ? this.config_.uuid : '',
+                  disabled: this.loading_,
+                  onchange: m.withAttr('value', value => this.onConfigSelected(value))
+                }, [
+                  m('option', { value: '', selected: this.config_ === null }, 'Выберите конфигурацию отчёта'),
+                  this.configs_.map(config => m('option', { value: config.uuid, selected: this.config_ && this.config_.uuid === config.uuid }, config.name))
+                ])
+              ])
+            ]),
+            m('.col-lg-6.col-xl-2.mb-2.mb-xl-0', [
+              // From
+              m('.input-group', [
+                m('.input-group-prepend', m('.input-group-text', 'C')),
+                m(DateTimeInput, { date_time: this.from_, on_change: dt => this.from_ = dt, mode: 'date' })
+              ]),
+            ]),
+            m('.col-lg-6.col-xl-2.mb-2.mb-xl-0', [
+              // To
+              m('.input-group.mr-2', [
+                m('.input-group-prepend', m('.input-group-text', 'По')),
+                m(DateTimeInput, { date_time: this.to_, on_change: dt => this.to_ = dt, mode: 'date' })
+              ]),
+            ]),
+            m('.col-xl-3.mb-2.mb-xl-0', [
+              m('.input-group.mr-4', [
+                m('.input-group-prepend', m('.input-group-text', 'Сотрудников на странице')),
+                m('select.custom-select', {
+                  value: this.pageSize_,
+                  onchange: m.withAttr('value', value => { this.pageSize_ = +value; this.onNewPageSize() })
+                }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num == this.pageSize_ }, num)))
+              ])
+            ]),
+            m('.col-lg', [
+              m('button.btn.btn-outline-dark.mr-3', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать' ),
+              this.staffArray_.length ?
+                m('a.btn.btn-outline-dark', 
+                  {
+                    role: 'button',
+                    'data-toggle': 'collapse',
+                    href: '#subFilterRow',
+                    disabled: this.loading_ || !this.config_,
+                    'aria-expanded': false,
+                    'aria-controls' : 'subFilterRow',
+                    onclick: e => {e.preventDefault(); this.showSubFilter_ = !this.showSubFilter_}
+                  },
+                  this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down')
+                )
+              : null
             ])
-          ]),
-
-          // From
-          m('.input-group.mr-2.mb-1', [
-            m('.input-group-prepend', m('.input-group-text', 'C')),
-            m(DateTimeInput, { date_time: this.from_, on_change: dt => this.from_ = dt, mode: 'date' })
-          ]),
-
-          // To
-          m('.input-group.mr-2.mb-1', [
-            m('.input-group-prepend', m('.input-group-text', 'По')),
-            m(DateTimeInput, { date_time: this.to_, on_change: dt => this.to_ = dt, mode: 'date' })
-          ]),
-
-          m('.input-group.mr-4.mb-1', [
-            m('.input-group-prepend', m('.input-group-text', 'Сотрудников на странице')),
-            m('select.custom-select', {
-              value: this.pageSize_,
-              onchange: m.withAttr('value', value => { this.pageSize_ = +value; this.onNewPageSize() })
-            }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num == this.pageSize_ }, num)))
-          ]),
-
-          m('button.btn.btn-outline-dark.mb-1', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать' )
-        ]) // form
-      ]), // nav
+          ])
+        ]), //Form
+        this.staffArray_.length ? m('#subFilterRow.form-row.mt-2.collapse', [
+          m('.col-lg-7.mb-2.mb-lg-0', m(TextInput, { model: this, model_prop: 'filterName_', name: 'фильтр по фамилии и имени', type: 'search' })),
+          m('.col-lg-5', m('button.btn.btn-outline-primary', {onclick: event => { event.preventDefault(); this.subFilter()} }, 'Применить'))
+        ]) : null
+      ]),
+      
 
       this.progress_ && this.progress_ < 100 ?
-        m('.progress.mb-4', [
-          m('.progress-bar.progress-bar-striped', { role: 'progressbar', style: `width: ${this.progress_}%` }, `${this.progress_}% - ${this.stage_}`)
-        ]) : null,
-
-        this.staffArrayFiltered_.length || this.filterName_?
-        m('.row.mb-2', [
-          m('.col-8',
-            m(TextInput, { model: this, model_prop: 'filterName_', name: 'фильтр по фамилии и имени', type: 'search' }) 
-          ),
-          m('.col-4', 
-            m('button.btn.btn-outline-primary', {
-              onclick: event => {event.preventDefault(); this.subFilter()}
-            }, 'Поиск')
-          ),
+        m('.progress.mb-4', {style: 'position: relative'}, [
+          m('.progress-bar.progress-bar-striped', { role: 'progressbar', style: `width: ${this.progress_}%` }),
+          m('.progress-bar-info', m('span', `${this.progress_}% - ${this.stage_}`))
         ]) : null,
 
       // Report
