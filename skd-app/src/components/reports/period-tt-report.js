@@ -251,19 +251,14 @@ export default class PeriodTtReport {
   }
   
   subFilter() {
-    const count = this.staffArray_.length
     this.staffArrayFiltered_ = []
-    this.staffArrayFiltered_ = this.staffArray_.filter((staff, index) => {
+    this.filterName_ = this.filterName_.toLowerCase()
+    this.staffArrayFiltered_ = this.staffArray_.filter((staff) => {
         let surname_name = staff.employee.surname+' '+staff.employee.name
         let name_surname = staff.employee.name+' '+staff.employee.surname
         
           surname_name = surname_name.toLowerCase()
           name_surname = name_surname.toLowerCase()
-
-          this.progress_ = Math.ceil((index+1)*100/count)
-          console.log(this.progress_)
-          m.redraw()
-
 
         return (surname_name.match(new RegExp(this.filterName_)) || name_surname.match(new RegExp(this.filterName_)))
       })
@@ -282,8 +277,6 @@ export default class PeriodTtReport {
 
     let end = (this.page_)*this.pageSize_
     if (end > this.staffArrayFiltered_.length) { end = this.staffArrayFiltered_.length }
-
-    console.log(this.staffArrayFiltered_)
 
     this.report_ = this.reportBuilder_.build(start, end)
     m.redraw()
@@ -390,7 +383,6 @@ export default class PeriodTtReport {
   }
 
   view() {
-    console.log(this.staffArray_)
     return m('period_tt_report', [
       m('#period_tt_report_status'),
 
@@ -435,7 +427,7 @@ export default class PeriodTtReport {
               ])
             ]),
             m('.col-lg', [
-              m('button.btn.btn-outline-dark.mr-3', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать' ),
+              m('button.btn.btn-outline-dark.mr-2', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать' ),
               this.staffArray_.length ?
                 m('a.btn.btn-outline-dark', 
                   {
