@@ -11,8 +11,9 @@ import BooleanSelect from '../common/controls/boolean-select'
 import ExpireInput from '../common/controls/expire-input'
 import SelectInput from '../common/controls/select-input'
 import CheckListInput from '../common/controls/checklist-input'
-import Log from '../common/controls/log/log'
-import LogAccordion from '../common/controls/log/log-accordion/accordion-log'
+import Log from '../common/log/log'
+import LogAccordion from '../common/log/log-accordion/view'
+import LogDialog from "../common/log/log-dialog/view"
 
 class CardImport extends BasicComponent{
   constructor() {
@@ -25,7 +26,7 @@ class CardImport extends BasicComponent{
     this.status_ = new Status()
     this.log_ = new Log({
       pauseFunc: () => this.onPause_(),
-      // isExceptionPaused: true
+      isExceptionPaused: true
     })
     this.progress_ = 0
     this.importCols_ = []
@@ -230,13 +231,14 @@ class CardImport extends BasicComponent{
           if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
           if (!card.code) {
             this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутсвует код')
+            this.showLogDialog()
             continue
           }
           if (card.privilege === null) { card.privilege = this.params_.privilege.default }
           if (!card.comment) { card.comment = this.params_.comment.default }
           if (!card.ext_privileges.length) { card.ext_privileges = this.params_.ext_privileges.default }
 
-          // if(state.iteration === 50) throw 'Йа ошибко!!!'
+          if(state.iteration === 50) throw 'Йа ошибко!!!'
           if(!await this.updateImportState(card)) break
           this.log_.addMessage(`code ${card.code}`,'Импортировано')
         }
@@ -286,6 +288,30 @@ class CardImport extends BasicComponent{
     this.progress_ = Math.round(state.iteration * 100 / this.importData_.length) || 1
     m.redraw()
     return true
+  }
+
+  showLogDialog() {
+    console.log(this)
+    m.render(document.getElementById('log-dialog-component'),
+      m(LogDialog,
+        {
+          logState: this.log_,
+          question: 'wtf',
+          confirmCb: () => this.onImport(),
+          cancelCb: () => this.onPause_()
+        },
+        m('form.card-body', [
+          this.importCols_.map((colName, i) => {
+            return m('.mb-1', [
+              m(TextInput, {
+                name: colName,
+                model: this.importData_[this.importState_.iteration],
+                model_prop: i,
+              })
+            ])
+          }),
+      ]))
+    )
   }
 
   getDefaultParamsCard() {
@@ -557,6 +583,14 @@ class CardImport extends BasicComponent{
       m('.sticky-bottom.sticky-with-border.mt-2', [
         this.getCardFooter(),
       ]),
+
+      m('#log-dialog-component'),
+      // m(LogDialog, {
+      //   logState: this.log_,
+      //   question: 'wtf',
+      //   confirmCb: () => alert('Yhea'),
+      //   cancelCb: () => alert('no')
+      // }, m('', 'hi!')),
 
       //confirm leave dialog
       this.loading_ ? m('#confirm_leave', { style: 'display: none' }) : null
