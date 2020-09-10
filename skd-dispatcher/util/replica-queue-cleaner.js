@@ -21,12 +21,12 @@ class ReplicaQueueCleaner {
     db.on('error', err => log.error(`Redis error: ${err}`))
 
     for (let idx = 0;;) {
-      const stop = idx + MAX_EVENTS
+      const stop = idx + MAX_EVENTS - 1
       try {
         log.debug(`Checking events in replica queue to cleanup from ${idx} to ${stop}`)
         const res = await this.execScript(db, idx, stop)
         if (res.checked === 0) { break }
-        if (res.removed) { log.info(`Removed ${res.removed} unnecessary events from replication queue`) }        
+        if (res.removed) { log.info(`Removed ${res.removed} unnecessary events from replication queue`) }
         idx += MAX_EVENTS - res.removed
       } catch (err) {
         log.error(`Error checking events from ${idx} to ${stop}`)
