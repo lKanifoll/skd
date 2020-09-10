@@ -22,6 +22,8 @@ for i, v in ipairs(events) do
     redis.call('lrem', 'commands_queue', 1, v)
     redis.call('del', 'command:'..v, 'command:'..v..':receivers')
     redis.call('select', 2)
+
+    removed = removed + 1
   end
 end
 
