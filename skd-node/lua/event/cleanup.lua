@@ -41,9 +41,11 @@ for i = 1, eventsCount, 2 do
 end
 
 -- Remove events from replication retry queue
+local remCount = 1
+if master == 'access' then remCount = 3 else remCount = 1 end
 redis.call('select', 5)
 for i = 1, eventsCount, 2 do
-  redis.call('lrem', 'commands_queue', 1, events[i])
+  redis.call('lrem', 'commands_queue', remCount, events[i])
   redis.call('del', 'command:'..events[i], 'command:'..events[i]..':receivers')
 end
 redis.call('select', 2)
@@ -58,16 +60,17 @@ for i, v in ipairs(events) do
 end
 
 -- Remove events from replication retry queue
+if slave1 == 'access' then remCount = 3 else remCount = 1 end
 redis.call('select', 5)
 for i, v in ipairs(events) do
-  redis.call('lrem', 'commands_queue', 1, v)
+  redis.call('lrem', 'commands_queue', remCount, v)
   redis.call('del', 'command:'..v, 'command:'..v..':receivers')
 end
 redis.call('select', 2)
 
 deleted = deleted + #events
 
--- Slave 1
+-- Slave 2
 events = redis.call('zrevrangebyscore', slave2, earliest, 0, 'LIMIT', 0, count)
 for i, v in ipairs(events) do
   redis.call('zrem', slave2, v)
@@ -75,9 +78,10 @@ for i, v in ipairs(events) do
 end
 
 -- Remove events from replication retry queue
+if slave2 == 'access' then remCount = 3 else remCount = 1 end
 redis.call('select', 5)
 for i, v in ipairs(events) do
-  redis.call('lrem', 'commands_queue', 1, v)
+  redis.call('lrem', 'commands_queue', remCount, v)
   redis.call('del', 'command:'..v, 'command:'..v..':receivers')
 end
 redis.call('select', 2)

@@ -412,7 +412,7 @@ export default class DeviceList {
       m('span.mr-2', m('i.fas.fa-wifi.text-danger'))
     }
 
-    return m('.card.mb-4.shadow', { key: 'card_' + controller, style: 'min-width: 700px' }, [
+    return m('.card.mb-4.shadow', { key: 'card_' + controller }, [
       m('.card-header', [
         m('h5', [
           controller === this.info_.serial ? m('i.fa.fa-home.mr-2.text-success') : null,
@@ -422,7 +422,7 @@ export default class DeviceList {
         ]),
       ]),
       m('.card-body', [
-        this.createDevicesTable(devices),
+        m('.overflow-auto-x', this.createDevicesTable(devices)),
         m('#device_delete_dialog')
       ])
     ])
