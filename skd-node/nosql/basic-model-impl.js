@@ -199,6 +199,8 @@ class BasicModelImpl {
   get id() { return this.data_.uuid }
   /** @type {string} */
   get uuid() { return this.data_.uuid }
+  /** @type {number|string} */
+  get rev_id() { return this.data_.rev_id }
 
   /** @type {string|number} */
   set id(value) { this.data_.uuid = value }
