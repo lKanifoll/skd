@@ -1,5 +1,6 @@
 'use strict'
 import m from 'mithril'
+import BasicView from './basic-view'
 
 /**
  * окно log
@@ -7,46 +8,35 @@ import m from 'mithril'
  * @extends Log
  * @alias LogView
  * */
-class LogView {
+class LogView extends BasicView {
 	/**
 	 * @typedef LogView.Options
 	 * @type {object}
 	 * //@property {string} name       - Имя поля, необязательный параметр
 	 * */
 
+	constructor() {
+		super();
+	}
+
 	oninit(vnode) {
 		this.state = vnode.attrs.logState
-	}
-
-	handleExpand_(e) {
-		const caret = e.currentTarget.querySelector('i')
-		caret.className = caret.className.replace(/right|down/, match => {
-			return match === 'right' ? 'down' : 'right'
-		})
-	}
-
-	getTriangle_() {
-		return m('i.fas.fa-exclamation-triangle', { style: { marginRight: '4px' } })
-	}
-
-	getCaret_(isExpanded) {
-		return m(`i.fas.fa-caret-${isExpanded ? 'down' : 'right'}`, { style: { marginRight: '4px' } })
 	}
 
 	getRowAccordion_(row, rowNum) {
 		let isExpanded = false
 		const id = `${rowNum}${this.state._id}`
-		row.style.cursor = 'pointer'
+		const style = { display: 'flex', flexDirection: 'row', alignItems: 'center', cursor: 'pointer' }
 
 		return m(`#rowAccordion${id}.accordion${row.styleClass}`, [
 
 			m(
 				`#heading${id}[data-toggle=collapse][data-target=#collapse${id}][aria-expanded=${isExpanded}][aria-controls=collapse${id}]`,
-				{ style: row.style, onclick: e => { this.handleExpand_(e) } },
+				{ style, onclick: e => { this.handleExpand_(e) } },
 				[
 					this.getCaret_(isExpanded),
+					this.getIcon_(row.type),
 					m('', { style: { marginRight: '4px' } }, `(${row.messages.length})`),
-					(row.type === 'warning' || row.type === 'error') && this.getTriangle_(),
 					m('',`${row.group}`)
 				]
 			),
@@ -62,31 +52,43 @@ class LogView {
 	}
 
 	view() {
+		const state = this.state
+
 		return 	m('.d-flex.flex-column', { style: { height: '300px', overflowY: 'auto', margin: '0 4px 0 4px' } }, [
 			m('.flex-fill', [
-				this.state.log_.map((row, rowNum) => {
-					return row.messages.length > 1
-						? this.getRowAccordion_(row, rowNum)
-						: m(
+				state.log_.map((row, rowNum) => {
+
+					if(row.messages.length > 1) {
+						return this.getRowAccordion_(row, rowNum)
+					} else {
+						const style = { display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: '20px' }
+
+						return m(
 							`${row.styleClass}`,
-							{ style: row.style },
+							{ style },
 							[
-								(row.type === 'warning' || row.type === 'error') && this.getTriangle_(),
+								this.getIcon_(row.type),
 								m('', `${row.group ? row.group + ': ' : ''} ${row.messages[0].text}`)
 							]
 						)
+					}
+
 				})
 			]),
 
-			//checkbox
-			this.state.pauseFunc_ &&
+			//footer
 			m('.form-inline', {}, [
+				//clear button
+				m('.btn.btn-light.mr-2', { type: 'button', onclick: e => state.clear() }, 'Очистить'),
+
+				//checkbox
+				state.pauseFunc_ &&
 				m('.custom-control.custom-checkbox.mr-2', [
 					m('input.custom-control-input', {
 						id: "logExceptionPauseCheck",
 						type: 'checkbox',
-						onclick: e => this.state.handleExceptionPause_(e),
-						checked: this.state.isExceptionPaused_,
+						onclick: e => state.handleExceptionPause_(e),
+						checked: state.isExceptionPaused,
 						// disabled: this.isProcessActive_
 					}),
 					m('label.custom-control-label', {

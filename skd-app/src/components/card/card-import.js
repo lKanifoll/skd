@@ -11,8 +11,8 @@ import BooleanSelect from '../common/controls/boolean-select'
 import ExpireInput from '../common/controls/expire-input'
 import SelectInput from '../common/controls/select-input'
 import CheckListInput from '../common/controls/checklist-input'
-import Log from "../common/controls/log/state";
-import LogView from "../common/controls/log/view";
+import Log from '../common/controls/log/log'
+import LogAccordion from '../common/controls/log/log-accordion/accordion-log'
 
 class CardImport extends BasicComponent{
   constructor() {
@@ -25,6 +25,7 @@ class CardImport extends BasicComponent{
     this.status_ = new Status()
     this.log_ = new Log({
       pauseFunc: () => this.onPause_(),
+      // isExceptionPaused: true
     })
     this.progress_ = 0
     this.importCols_ = []
@@ -132,26 +133,11 @@ class CardImport extends BasicComponent{
     })
   }
 
-  async importCard(card) {
-    let isImported = false
-    try {
-      await card.create()
-      isImported = true
-    } catch (err) {
-      if (err.status === 409) {
-        if (this.replacePresent_) {
-          const old = await CardModel.load(card.code)
-          card.user_uuid = old.user_uuid
-          await card.save()
-          card.replaced = true
-          isImported = true
-        }
-        return isImported
-      }
-      throw err
-    }
-
-    return isImported
+  onBrowse(files) {
+    this.onStop_()
+    this.importData_ = []
+    this.importCols_ = []
+    return files.length ? this.file_ = files[0] : this.file_ = null
   }
 
   async onUpload() {
@@ -251,7 +237,6 @@ class CardImport extends BasicComponent{
           if (!card.ext_privileges.length) { card.ext_privileges = this.params_.ext_privileges.default }
 
           // if(state.iteration === 50) throw 'Йа ошибко!!!'
-          // if(this.pause_) break
           if(!await this.updateImportState(card)) break
           this.log_.addMessage(`code ${card.code}`,'Импортировано')
         }
@@ -267,6 +252,28 @@ class CardImport extends BasicComponent{
     }
 
     if(!this.pause_) this.loading_ = false
+  }
+
+  async importCard(card) {
+    let isImported = false
+    try {
+      await card.create()
+      isImported = true
+    } catch (err) {
+      if (err.status === 409) {
+        if (this.replacePresent_) {
+          const old = await CardModel.load(card.code)
+          card.user_uuid = old.user_uuid
+          await card.save()
+          card.replaced = true
+          isImported = true
+        }
+        return isImported
+      }
+      throw err
+    }
+
+    return isImported
   }
 
   async updateImportState(card) {
@@ -471,19 +478,6 @@ class CardImport extends BasicComponent{
     ])
   }
 
-  getLogAccordion() {
-    return m('#logAccordion.accordion.shadow.mt-2', [
-      m('.card', [
-        m('#headingOne.card-header[data-toggle=collapse][data-target=#collapseOne][aria-expanded=true][aria-controls=collapseOne]', [
-            'Журнал импорта'
-        ])
-      ]),
-      m('#collapseOne.collapse.card[aria-labelledby=headingOne][data-parent=#logAccordion]', { style: { padding: '20px' } }, [
-        m(LogView, { logState: this.log_ })
-      ]),
-    ])
-  }
-
   view() {
     return m('card_import', [
       m('#card_import_status'),
@@ -538,7 +532,7 @@ class CardImport extends BasicComponent{
                 type: 'file',
                 accept: this.format_ === 'JSON' ? '.json' : '.csv',
                 disabled: this.loading_,
-                onchange: m.withAttr('files', files => files.length ? this.file_ = files[0] : this.file_ = null)
+                onchange: m.withAttr('files', files => this.onBrowse(files))
               }),
               m('label.custom-file-label', {
                 for: 'import_file_input',
@@ -557,8 +551,7 @@ class CardImport extends BasicComponent{
         this.format_ !== 'JSON' ? this.getDefaultParamsCard() : null,
         this.format_ !== 'JSON' ? this.getAccordanceParamsCard() : null,
       ]),
-
-      this.getLogAccordion(),
+      m(LogAccordion, { logState: this.log_, name: 'Журнал импорта' }),
 
       //footer
       m('.sticky-bottom.sticky-with-border.mt-2', [
