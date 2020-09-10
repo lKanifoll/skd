@@ -173,7 +173,7 @@ export default class AccessProfileList {
     if (!element) { return }
     m.mount(element, {
       view: () => {
-        return this.tableView_ ? this.createProfilesTable() : this.createProfilesCards()
+        return this.tableView_ ? m('.overflow-auto-x', this.createProfilesTable()) : this.createProfilesCards()
       }
     })
   }
