@@ -17,6 +17,7 @@ const devUpdater = require(path.join(__dirname, './util/device-status-updater'))
 const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
 const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
 const replicator = require(path.join(__dirname, './util/replicator'))
+const ReplicaQueueCleaner = require(path.join(__dirname, './util/replica-queue-cleaner'))
 
 // Configure logging
 intel.config({
@@ -112,6 +113,10 @@ LuaLoader.loadScripts()
     client.on('error', err => {
       log.error(`MQTT error: ${err}`)
     })
+
+    // Cleanup replication queue
+    const cleaner = new ReplicaQueueCleaner()
+    cleaner.startCleanup()
   })
   .catch(err => {
     log.error(`Error loading lua scripts: ${err.message}`)
