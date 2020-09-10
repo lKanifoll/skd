@@ -17,7 +17,7 @@ local removed = 0
 
 redis.call('select', 2)
 for i, v in ipairs(events) do
-  if redis.call('exists', v) == false then
+  if redis.call('exists', 'access_event:'..v, 'audit_event:'..v, 'notification_event:'..v) == 0 then
     redis.call('select', 5)
     redis.call('lrem', 'commands_queue', 1, v)
     redis.call('del', 'command:'..v, 'command:'..v..':receivers')
