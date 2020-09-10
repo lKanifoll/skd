@@ -251,8 +251,8 @@ export default class PeriodTtReport {
   }
   
   subFilter() {
+    let search_str = this.filterName_.toLowerCase().replace(/[^\s0-9A-Za-zА-Яа-яЁё-]/,'').replace(/\s+/g, ' ').trim()
     this.staffArrayFiltered_ = []
-    this.filterName_ = this.filterName_.toLowerCase()
     this.staffArrayFiltered_ = this.staffArray_.filter((staff) => {
         let surname_name = staff.employee.surname+' '+staff.employee.name
         let name_surname = staff.employee.name+' '+staff.employee.surname
@@ -260,7 +260,7 @@ export default class PeriodTtReport {
           surname_name = surname_name.toLowerCase()
           name_surname = name_surname.toLowerCase()
 
-        return (surname_name.match(new RegExp(this.filterName_)) || name_surname.match(new RegExp(this.filterName_)))
+        return (surname_name.match(new RegExp(search_str)) || name_surname.match(new RegExp(search_str)))
       })
     this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_)
     this.onNewPageSize()
