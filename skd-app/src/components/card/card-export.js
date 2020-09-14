@@ -80,7 +80,7 @@ export default class CardExport {
     this.progress_ = 1
     do {
       next = await this.loadCardPage(++page)
-      Array.prototype.push.apply(cards, next.map(card => {
+      cards.push(...next.map(card => {
         return { code: card.code, privilege: card.privilege, disposable: card.disposable, expire: card.expire, comment: card.comment }
       }))
       this.progress_ = Math.ceil(page*100/pages) - 1 || 1

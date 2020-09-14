@@ -51,10 +51,10 @@ class LogView extends BasicView {
 		])
 	}
 
-	view() {
+	view(vnode) {
 		const state = this.state
 
-		return 	m('.d-flex.flex-column', { style: { height: '300px', overflowY: 'auto', margin: '0 4px 0 4px' } }, [
+		return 	m('.d-flex.flex-column', { style: { height: '400px', overflowY: 'auto', margin: '0 4px 0 4px' } }, [
 			m('.flex-fill', [
 				state.log_.map((row, rowNum) => {
 
@@ -77,24 +77,27 @@ class LogView extends BasicView {
 			]),
 
 			//footer
-			m('.form-inline', {}, [
-				//clear button
-				m('.btn.btn-light.mr-2', { type: 'button', onclick: e => state.clear() }, 'Очистить'),
+			m('', [
+				m('', vnode.children),
+				m('.form-inline.mt-2', [
+					//clear button
+					m('.btn.btn-light.mr-2', { type: 'button', onclick: e => state.clear() }, 'Очистить'),
 
-				//checkbox
-				state.pauseFunc_ &&
-				m('.custom-control.custom-checkbox.mr-2', [
-					m('input.custom-control-input', {
-						id: "logExceptionPauseCheck",
-						type: 'checkbox',
-						onclick: e => state.handleExceptionPause_(e),
-						checked: state.isExceptionPaused,
-						// disabled: this.isProcessActive_
-					}),
-					m('label.custom-control-label', {
-						for: 'logExceptionPauseCheck'
-					}, 'Останавливаться на исключениях')
-				]),
+					//checkbox
+					state.pauseFunc_ &&
+					m('.custom-control.custom-checkbox.mr-2', [
+						m('input.custom-control-input', {
+							id: "logExceptionPauseCheck",
+							type: 'checkbox',
+							onclick: e => state.handleExceptionPause_(e),
+							checked: state.isExceptionPaused_,
+							// disabled: this.isProcessActive_
+						}),
+						m('label.custom-control-label', {
+							for: 'logExceptionPauseCheck'
+						}, 'Останавливаться на исключениях')
+					]),
+				])
 			])
 		])
 	}
