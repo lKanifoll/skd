@@ -1,6 +1,7 @@
 @import '../node_modules/bootstrap/scss/bootstrap';
 @import '_mixin_media';
 @import '_mixin_text';
+@import '_mixin_component';
 
 .dropdown.multifunc {
 
@@ -463,3 +464,16 @@
   cursor: default;
 }
 
+// overflow adapted
+
+.overflow-auto {
+  overflow: auto;
+  &-x {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  &-y {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}

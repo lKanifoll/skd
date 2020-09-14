@@ -80,27 +80,26 @@ export default class EventCard {
     return m('#event_card_' + this.event_.uuid, { key: 'event_card_' + this.event_.uuid }, [
       m(`canvas#${this.event_.uuid}_event_image_canvas`, { style: 'display: none;', width: 320, height: 240 }),
       m('.card.py-1', { class: this.bgClass_ }, [
-        m('.d-flex.flex-row', [
-          m(`.align-items-center.mx-1.my-2#${this.event_.uuid}_event_image_container`, this.imageNode_),
-          m('.card-body.align-items-center', [
-            m('h5.card-title.font-weight-bold', { class: this.event_.textClass_ }, this.event_.type.toLocaleUpperCase()),
-            m('table.table.table-borderless.table-sm', { style: 'width: auto' }, [
-              m('tbody', { class: this.textClass_ }, [
-                Object.keys(this.event_.description_map).map(key => {
-                  return m('tr', { key: 'event_card_' + this.event_.uuid + '_' + key }, [
-                    m('td', m('strong', key)),
-                    m('td', this.event_[this.event_.description_map[key]])
-                  ])
-                })
-              ])
-            ]) // talbe
-          ]), // card-body
+        m('.card-body', [
+          m('.row.py-2', [
+            m(`.col-lg-auto#${this.event_.uuid}_event_image_container`, this.imageNode_),
+            m('.col-lg', [
+              m('h5.card-title.font-weight-bold', { class: this.event_.textClass_ }, this.event_.type.toLocaleUpperCase()),
+              Object.keys(this.event_.description_map).map(key => {
+                return m('.row', {key: 'event_card_'+this.event_.uuid+'_'+key}, [
+                  m('.col-auto.col-xl-2', m('strong', key)),
+                  m('.col-auto', this.event_[this.event_.description_map[key]])
+                ])
+              })
+            ])
+          ]),
           this.onCloseCb_ ?
-            m('.d-flex.align-items-end.justify-content-end', m('button.btn.btn-outline-dark.btn-sm.mr-1', {
-              type: 'button',
-              onclick: event => { event.stopPropagation(); this.onCloseCb_();  }
-            }, m('i.far.fa-window-minimize'))) : null
-        ]) // row
+          m('.row.justify-content-end',  m('button.btn.btn-outline-dark.btn-sm.mr-1', {
+            type: 'button',
+            onclick: event => { event.stopPropagation(); this.onCloseCb_();  }
+          }, m('i.far.fa-window-minimize'))) : null
+        ]),
+
       ]) // card
     ])
   }

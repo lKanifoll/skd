@@ -466,9 +466,9 @@ export default class DeviceSearch {
           ])
         ]), // card
 
-        m('.card.shadow', { style: 'min-width: 720px' }, [
+        m('.card.shadow', [
           m('.card-header', m('h4', 'Результаты последнего поиска')),
-          m('.card-body', [
+          m('.card-body.overflow-auto-x', m('div', {style: 'min-width: 720px; margin: 0 -1.25rem; padding: 0 1.25rem'}, [
             m('table.table.table-hover.text-center#search_results', { device_table: true }, [
               m('thead', [
                 m('tr', { onclick: () => { this.selectedRow_ = null } }, [
@@ -528,7 +528,7 @@ export default class DeviceSearch {
                 })
               ]) // tbody
             ]) // table
-          ])
+          ]))
         ]) // card
 
       ]) // row

@@ -15,10 +15,10 @@ export default class ReportsView extends SideMenuView {
 
   oninit() {
     this.menus_ = [
-      { path: 'tt_report_configs', name: 'Настройки отчётов УРВ', gen_vnode: () => m('.container-fluid', m(TtReportConfigs)) },
-      { path: 'period_tt_report', name: 'Отчёт УРВ за период', gen_vnode: () => m('.container-fluid', m(PeriodTtReport)) },
-      { path: 'daily_tt_report', name: 'Дневной отчёт УРВ', gen_vnode: () => m('.container-fluid', m(DailyTtReport)) },
-      { path: 'tt_export', name: 'Настройка экспорта данных УРВ', gen_vnode: () => m('.container-fluid', m(TimeTrackingExport)) },
+      { path: 'tt_report_configs', name: 'Настройки отчётов УРВ', gen_vnode: () => m(TtReportConfigs) },
+      { path: 'period_tt_report', name: 'Отчёт УРВ за период', gen_vnode: () => m(PeriodTtReport) },
+      { path: 'daily_tt_report', name: 'Дневной отчёт УРВ', gen_vnode: () => m(DailyTtReport) },
+      { path: 'tt_export', name: 'Настройка экспорта данных УРВ', gen_vnode: () => m(TimeTrackingExport) },
       { path: 'access_export', name: 'Экспорт событий доступа', gen_vnode: () => m(AccessExport) }
     ]
   }
