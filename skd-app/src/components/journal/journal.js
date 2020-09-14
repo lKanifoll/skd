@@ -651,7 +651,7 @@ export default class Journal {
           ]), // navbar
         ]), // form
       ]),
-      this.createEventsTable()
+      m('.overflow-auto-x', this.createEventsTable())
     ])
   }
 }

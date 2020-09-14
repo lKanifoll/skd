@@ -300,7 +300,7 @@ export default class AccessPointList {
                 m('td.text-center', { colspan: 3 }, point.terra.split(':', 1)[0]) :
                 [
                   m('td', point.side_a_terra.split(':', 1)[0]),
-                  m('td.text-center', apb),
+                  m('td.text-center', m('nobr', apb)),
                   m('td', point.side_b_terra.split(':', 1)[0])
                 ],
             ])
@@ -399,7 +399,7 @@ export default class AccessPointList {
     const element = document.getElementById('points_list')
     if (!element) { return }
     m.mount(element, {
-      view: () => this.tableView_ ? this.createPointsTable() : this.createPointsCards()
+      view: () => this.tableView_ ? m('.overflow-auto-x', this.createPointsTable()) : this.createPointsCards()
     })
   }
 
