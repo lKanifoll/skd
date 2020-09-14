@@ -37,7 +37,7 @@ class LogAccordion extends BasicView {
 		return ''
 	}
 
-	view() {
+	view(vnode) {
 		const state = this.state
 		const statistic = state.statistic
 		const id = state.id_
@@ -68,7 +68,7 @@ class LogAccordion extends BasicView {
 			m(
 				`#collapseLogAccordion${id}.collapse.card[aria-labelledby=headingOne][data-parent=#logAccordion${id}]`,
 				{ style: { padding: '20px', transition: 'all 0.1s linear' } },
-				[ m(LogView, { logState: state }) ]
+				m(LogView, { logState: state }, vnode.children)
 			),
 		])
 	}

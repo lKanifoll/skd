@@ -27,5 +27,7 @@
   "max_replications_sends": 300,
   "max_replications_sends_per_cluster_controller": 1000,
 
-  "device_status_update_timeout_sec": 30
+  "device_status_update_timeout_sec": 30,
+
+  "replication_cleanup_max_events": 300
 }
