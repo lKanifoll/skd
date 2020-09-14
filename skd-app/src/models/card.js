@@ -176,6 +176,16 @@ class CardModel extends BasicModel {
   /** @type {boolean} */
   get valid() { return (this.code && typeof this.privilege === 'number' ) }
 
+  /** @type {object} */
+  get data() { return this.data_ }
+
+  /** @type {object} */
+  get formatData() {
+    const data =  JSON.parse(JSON.stringify(this.data_))
+    data.expire = DateTime.fromMillis(data.expire).toFormat('dd.MM.yyyy HH:mm:ss')
+    data.ext_privileges = data.ext_privileges.length ? data.ext_privileges.join(',') : '""'
+    return data
+  }
 
   /** @type {string} */
   set user_uuid(value) { this.data_.user_uuid = value }
