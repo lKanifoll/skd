@@ -49,21 +49,53 @@ const installerRights = [
   '/api/v1/vpn'
 ]
 
-const userRights = [
-  '/api/v1/audit_events',
-  '/api/v1/access_events',
-  '/api/v1/notification_events/error_codes',
-  '/api/v1/notification_events',
-  '/api/v1/info',
-  '/api/v1/images',
-  '/api/v1/certificate',
-  '/sse'
-]
-
 const roles = {
+  'admin' : -1,
   'manager' : managerRights,
   'installer' : installerRights,
-  'user' : userRights
+  'user' : -2
+}
+
+const functor = []
+functor[true] = (req, res, next) => {//test function
+  passport.authenticate('jwt', { session: false }, (err, user) => {
+    if (err) { res.status(err.status || 500).json({ success: false, message: err.message }); return }
+    user = { login: 'test-user', role: process.env.USER_ROLE }
+
+    if (process.env.USER_ROLE) {
+      if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return }
+
+      if (
+        (user.role === 'installer' && roles[user.role].indexOf(req.baseUrl) === -1) ||
+        (typeof roles[user.role] !== 'number' && req.method !== 'GET' && roles[user.role].indexOf(req.baseUrl) === -1) ||
+        (user.role === 'user' && req.method !== 'GET')
+      ) {
+        res.status(403).json({success: false, message: 'Forbidden'})
+        return
+      }
+    }
+
+    req.user = user
+    next()
+  })(req, res, next)
+}
+functor[false] = (req, res, next) => {//real function
+  passport.authenticate('jwt', { session: false }, (err, user) => {
+    if (err) { res.status(err.status || 500).json({ success: false, message: err.message }); return }
+    if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return }
+
+    if (
+      (user.role === 'installer' && roles[user.role].indexOf(req.baseUrl) === -1) ||
+      (typeof roles[user.role] !== 'number' && req.method !== 'GET' && roles[user.role].indexOf(req.baseUrl) === -1) ||
+      (user.role === 'user' && req.method !== 'GET')
+    ) {
+      res.status(403).json({success: false, message: 'Forbidden'})
+      return
+    }
+
+    req.user = user
+    next()
+  })(req, res, next)
 }
 
 /**
@@ -76,29 +108,10 @@ class AuthCheck {
    * @return {function}      role checker function
    */
   static get checkFunc() {
-    return (req, res, next) => {
-      passport.authenticate('jwt', { session: false }, (err, user) => {
-        if (err) { res.status(err.status || 500).json({ success: false, message: err.message }); return }
-
-        if (process.env.NODE_ENV !== 'test') {
-          if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return }
-
-          if (user.role !== 'admin' && req.method !== 'GET' && roles[user.role].indexOf(req.baseUrl) === -1) {
-            res.status(403).json({success: false, message: 'Forbidden'})
-            return
-          }
-
-          if ((user.role === 'user') && req.method !== 'GET') {
-            res.status(403).json({success: false, message: 'Forbidden'})
-            return
-          }
-        }
-
-        req.user = user
-        next()
-      })(req, res, next)
-    }
+    return functor[process.env.NODE_ENV === 'test']
   }
+
+  static get roles() { return roles }
 }
 
 module.exports = AuthCheck
