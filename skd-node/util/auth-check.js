@@ -50,10 +50,8 @@ const installerRights = [
 ]
 
 const roles = {
-  'admin' : -1,
   'manager' : managerRights,
   'installer' : installerRights,
-  'user' : -2
 }
 
 const functor = []
@@ -65,13 +63,25 @@ functor[true] = (req, res, next) => {//test function
     if (process.env.USER_ROLE) {
       if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return }
 
-      if (
-        (user.role === 'installer' && roles[user.role].indexOf(req.baseUrl) === -1) ||
-        (typeof roles[user.role] !== 'number' && req.method !== 'GET' && roles[user.role].indexOf(req.baseUrl) === -1) ||
-        (user.role === 'user' && req.method !== 'GET')
-      ) {
-        res.status(403).json({success: false, message: 'Forbidden'})
-        return
+      switch (user.role) {
+        case 'user':
+          if (req.method !== 'GET') {
+            res.status(403).json({success: false, message: 'Forbidden'})
+            return
+          }
+          break
+        case 'manager':
+          if (req.method !== 'GET' && roles[user.role].indexOf(req.baseUrl) === -1) {
+            res.status(403).json({success: false, message: 'Forbidden'})
+            return
+          }
+          break
+        case 'installer':
+          if (roles[user.role].indexOf(req.baseUrl) === -1) {
+            res.status(403).json({success: false, message: 'Forbidden'})
+            return
+          }
+          break
       }
     }
 
@@ -84,13 +94,25 @@ functor[false] = (req, res, next) => {//real function
     if (err) { res.status(err.status || 500).json({ success: false, message: err.message }); return }
     if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return }
 
-    if (
-      (user.role === 'installer' && roles[user.role].indexOf(req.baseUrl) === -1) ||
-      (typeof roles[user.role] !== 'number' && req.method !== 'GET' && roles[user.role].indexOf(req.baseUrl) === -1) ||
-      (user.role === 'user' && req.method !== 'GET')
-    ) {
-      res.status(403).json({success: false, message: 'Forbidden'})
-      return
+    switch (user.role) {
+      case 'user':
+        if (req.method !== 'GET') {
+          res.status(403).json({success: false, message: 'Forbidden'})
+          return
+        }
+        break
+      case 'manager':
+        if (req.method !== 'GET' && roles[user.role].indexOf(req.baseUrl) === -1) {
+          res.status(403).json({success: false, message: 'Forbidden'})
+          return
+        }
+        break
+      case 'installer':
+        if (roles[user.role].indexOf(req.baseUrl) === -1) {
+          res.status(403).json({success: false, message: 'Forbidden'})
+          return
+        }
+        break
     }
 
     req.user = user
