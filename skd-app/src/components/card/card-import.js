@@ -11,8 +11,9 @@ import BooleanSelect from '../common/controls/boolean-select'
 import ExpireInput from '../common/controls/expire-input'
 import SelectInput from '../common/controls/select-input'
 import CheckListInput from '../common/controls/checklist-input'
-import Log from '../common/controls/log/log'
-import LogAccordion from '../common/controls/log/log-accordion/accordion-log'
+import Log from '../common/log/log'
+import LogAccordion from '../common/log/log-accordion/view'
+import Exporter from '../common/exporter'
 
 class CardImport extends BasicComponent{
   constructor() {
@@ -27,6 +28,7 @@ class CardImport extends BasicComponent{
       pauseFunc: () => this.onPause_(),
       // isExceptionPaused: true
     })
+    this.exceptionRows_ = []
     this.progress_ = 0
     this.importCols_ = []
     this.params_ = []
@@ -112,6 +114,7 @@ class CardImport extends BasicComponent{
     this.loading_ = false
     this.stop_ = true
     this.pause_ = false
+    this.exceptionRows_ = []
     this.log_.clear()
     this.importState_ = {
       iteration: 0,
@@ -225,13 +228,17 @@ class CardImport extends BasicComponent{
           const expireDate = DateTime.fromFormat(data[this.params_.expire.mapping], 'dd.MM.yyyy HH:mm:ss');
           card.expire = expireDate.isValid ? expireDate.ts : this.params_.expire.default
 
-          //set default value if necessary
-          const dispMapping = this.params_.disposable.mapping
-          if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
+          //set exceptions
           if (!card.code) {
+            this.exceptionRows_.push(card.formatData)
+            console.log('this.exceptionRows_', this.exceptionRows_)
             this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутсвует код')
             continue
           }
+
+          //set default value if necessary
+          const dispMapping = this.params_.disposable.mapping
+          if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
           if (card.privilege === null) { card.privilege = this.params_.privilege.default }
           if (!card.comment) { card.comment = this.params_.comment.default }
           if (!card.ext_privileges.length) { card.ext_privileges = this.params_.ext_privileges.default }
@@ -291,7 +298,7 @@ class CardImport extends BasicComponent{
   getDefaultParamsCard() {
     return m('.col-lg-6 ', [
       m('.card.shadow', [
-        m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+        m('.form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
           m('.mb-2', [
             // Default parameters values
             m('h5.card-title', 'Параметры по-умолчанию (если значение не указано либо неверно)'),
@@ -359,7 +366,7 @@ class CardImport extends BasicComponent{
   getAccordanceParamsCard() {
     return m('.col-lg-6', [
       m('.card.shadow', { style: 'max-width: 640px' }, [
-        m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+        m('.form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
 
           // Parameters accordance
           m('h5.card-title', 'Соответствие параметров'),
@@ -552,6 +559,13 @@ class CardImport extends BasicComponent{
         this.format_ !== 'JSON' ? this.getAccordanceParamsCard() : null,
       ]),
       m(LogAccordion, { logState: this.log_, name: 'Журнал импорта' }),
+
+      // exporter
+      this.exceptionRows_.length !== 0 && m('.card.shadow', [
+        m('.form.card-body', [
+          m(Exporter, { name: 'Экспорт ошибок', rows: this.exceptionRows_, keys: ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'], format: this.format_, delimeter: this.delimeter_ })
+        ])
+      ]),
 
       //footer
       m('.sticky-bottom.sticky-with-border.mt-2', [
