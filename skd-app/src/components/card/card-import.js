@@ -231,7 +231,6 @@ class CardImport extends BasicComponent{
           //set exceptions
           if (!card.code) {
             this.exceptionRows_.push(card.formatData)
-            console.log('this.exceptionRows_', this.exceptionRows_)
             this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутсвует код')
             continue
           }
@@ -558,13 +557,16 @@ class CardImport extends BasicComponent{
         this.format_ !== 'JSON' ? this.getDefaultParamsCard() : null,
         this.format_ !== 'JSON' ? this.getAccordanceParamsCard() : null,
       ]),
-      m(LogAccordion, { logState: this.log_, name: 'Журнал импорта' }),
-
-      // exporter
-      this.exceptionRows_.length !== 0 && m('.card.shadow', [
-        m('.form.card-body', [
-          m(Exporter, { name: 'Экспорт ошибок', rows: this.exceptionRows_, keys: ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'], format: this.format_, delimeter: this.delimeter_ })
-        ])
+      m(LogAccordion, { logState: this.log_, name: 'Журнал импорта' }, [
+        // exporter
+        this.exceptionRows_.length !== 0 && m('.card.mb-2',
+          m(Exporter, {
+            name: 'Экспорт ошибок',
+            rows: this.exceptionRows_,
+            keys: ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'],
+            format: this.format_,
+            delimeter: this.delimeter_ })
+        )
       ]),
 
       //footer

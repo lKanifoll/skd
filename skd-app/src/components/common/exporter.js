@@ -30,7 +30,7 @@ class Exporter {
 	}
 
 	oninit(vnode){
-		this.name_ = vnode.attrs.name || 'Экспорт'
+		this.name_ = vnode.attrs.name
 		this.rows_ = vnode.attrs.rows
 		this.keys_=vnode.attrs.keys // ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges']
 		this.format_ = vnode.attrs.format || 'JSON'
@@ -77,7 +77,6 @@ class Exporter {
 			: rows.push(...this.rows_.map((row, i) => {
 					const rowsArr = []
 					this.keys_.forEach(key => rowsArr.push(row[key]))
-					console.log(rowsArr);
 					return rowsArr.join(this.delimeter_) + '\n'
 				}))
 
@@ -93,7 +92,6 @@ class Exporter {
 				file = new Blob([await this.generateJSON_()])
 			} else {
 				const rows = await this.generateCSV_()
-				console.log('blob rows', rows)
 				file = new Blob(rows, { endings: 'native', type: 'binary' })
 			}
 
@@ -109,7 +107,7 @@ class Exporter {
 	view() {
 		return m('cards_export', [
 			m('#cards_export_status'),
-			m('', this.name_),
+			this.name_ && m('.card-header', this.name_),
 			m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
 				m('form.form-inline.my-2', { onsubmit: event => { event.preventDefault(); this.onExport_() } }, [
 					m('select.custom-select', {
