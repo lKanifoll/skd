@@ -5,6 +5,7 @@ import { DateTime } from 'luxon'
 import Status from '../status'
 import TimePicker from '../date-time/time-picker'
 import DatePicker from '../date-time/date-picker'
+import DateTimeInput from '../date-time/date-time-input'
 import jquery from 'jquery'
 
 const templates = ['5/2', '5/2 + сокращённая пятница', '2/2', '1/3', '']
@@ -274,49 +275,22 @@ export default class ScheduleCreate {
             m('.col-md.mb-2.mb-xl-0', [
               // Date from
               m('.input-group', [
-                m('.input-group-prepend', m('.input-group-text', 'с')),
-                m('.dropdown#schedule_start_date_input.casing-form-control', [
-                  m('input.form-control', {
-                    type: 'text',
-                    value: this.start_.toFormat('d.MM.yyyy'),
-                    'data-toggle': 'dropdown',
-                    readonly: true
-                  }),
-                  m('.dropdown-menu.py-0', { onclick: event => event.stopPropagation() }, [
-                    m(DatePicker, {
-                      date_time: this.start_,
-                      on_selected_cb: dt => {
-                        this.start_ = dt
-                        this.haveSelection_ = true
-                      }
-                    })
-                  ])
-                ])
+                m('.input-group-prepend', m('span.input-group-text', 'с')),
+                m(DateTimeInput, { date_time: this.start_, mode: 'date', on_change: dt => {
+                  this.start_ = dt
+                  this.haveSelection_ = true
+                } })
               ]),
             ]),
             m('.col-md.mb-2.mb-xl-0', [
               // Date to
               m('.input-group', [
-                m('.input-group-prepend', m('.input-group-text', 'по')),
-                m('.dropdown#schedule_stop_date_input.casing-form-control', [
-                  m('input.form-control', {
-                    type: 'text',
-                    value: this.stop_.toFormat('d.MM.yyyy'),
-                    'data-toggle': 'dropdown',
-                    readonly: true
-                  }),
-                  m('.dropdown-menu.py-0', { onclick: event => event.stopPropagation() }, [
-                    m(DatePicker, {
-                      date_time: this.stop_,
-                      on_selected_cb: dt => {
-                        this.stop_ = dt
-                        jquery('#schedule_stop_date_input').dropdown('hide')
-                        this.haveSelection_ = true
-                      }
-                    })
-                  ])
-                ])
-              ])
+                m('.input-group-prepend', m('span.input-group-text', 'с')),
+                m(DateTimeInput, { date_time: this.stop_, mode: 'date', on_change: dt => {
+                  this.stop_ = dt
+                  this.haveSelection_ = true
+                } })
+              ]),
             ]),
             m('.col-md-auto.mb-2.mb-xl-0', [
               m('button.btn.btn-outline-info', {
@@ -448,13 +422,9 @@ export default class ScheduleCreate {
         if (tempDay.diff(xday, 'days') >= 0) {
           if (shiftDay > 0) {
             tempDay = tempDay.plus({days: 1})
-            console.log(year + ' было - ' + DateTime.fromFormat(day, 'd.M').toISODate())
-            console.log(this.selectedYear_ + ' стало - ' + tempDay.toISODate())
             this.calendar_[day] = cloneCalendare[tempDay.day+'.'+tempDay.month]
           } else {
             tempDay = tempDay.minus({days: 1})
-            console.log(year + ' было - ' +  DateTime.fromFormat(day, 'd.M').toISODate())
-            console.log(this.selectedYear_ + ' стало - ' + tempDay.toISODate())
             this.calendar_[day] = cloneCalendare[tempDay.day+'.'+tempDay.month]
           }   
         } else {
