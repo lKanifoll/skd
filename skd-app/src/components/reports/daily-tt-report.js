@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import { DateTime, Duration, FixedOffsetZone, LocalZone } from 'luxon'
-import DateTimeInput from '../journal/date-time-input'
+import DateTimeInput from '../date-time/date-time-input'
 import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
 import Status from '../status'

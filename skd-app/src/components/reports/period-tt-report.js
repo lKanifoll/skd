@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import { DateTime, Duration } from 'luxon'
-import DateTimeInput from '../journal/date-time-input'
+import DateTimeInput from '../date-time/date-time-input'
 import AccessEvent from '../../models/access-event'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'

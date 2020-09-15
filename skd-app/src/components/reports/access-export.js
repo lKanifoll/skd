@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import { DateTime } from 'luxon'
-import DateTimeInput from '../journal/date-time-input'
+import DateTimeInput from '../date-time/date-time-input'
 import Status from '../status'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import StaffFilter from './staff-filter'
