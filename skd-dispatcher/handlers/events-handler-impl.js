@@ -33,7 +33,7 @@ class EventsHandlerImpl extends EventsHandler {
 
   /**
    * Handle event replication
-   * @param  {object} event - event data
+   * @param  {object} cmd - event data
    */
   async onReplica(cmd) {
     const success = await this.recordEvent(cmd.event, cmd.event.type !== 'REQUEST', true)
@@ -54,7 +54,7 @@ class EventsHandlerImpl extends EventsHandler {
       replicator.replicate(type, event).catch(err => this.log_.error(`Error replicating ${type} event: ${err.message}`))
     }
 
-    const success = await new Promise(resolve => {
+    return await new Promise(resolve => {
       const sha = LuaLoader.getScriptSha('event-create.lua')
       if (sha) {
         this.journalDb_.evalsha(sha, 1, event.uuid, type, JSON.stringify(event), replaceExisting ? 'r': '', (err, res) => {
@@ -67,8 +67,6 @@ class EventsHandlerImpl extends EventsHandler {
         resolve(false)
       }
     })
-
-    return success
   }
 
   /**
