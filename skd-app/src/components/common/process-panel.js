@@ -63,13 +63,15 @@ class ProcessPanel {
 					// { onsubmit: event => { event.preventDefault(); this.start_() } },
 					[
 						// start process button
-						(!progress && name)
-							? m('button.btn.btn-outline-dark.mr-2', {
-									type: 'submit',
-									onclick: e => this.start_(),
-									disabled: disabled || this.isStarted_ || this.isPaused_ || progress === 100,
-								}, name)
-							: m('', [
+
+							 m('.animation-wrapper', { style: { display: `${(!progress && name) ? 'inline' : 'none'}` } }, [
+									m('button.btn.btn-outline-dark', {
+										type: 'submit',
+										onclick: e => this.start_(),
+										disabled: disabled || this.isStarted_ || this.isPaused_ || progress === 100,
+									}, name)
+								]),
+							 m('.animation-wrapper', { style: { display: `${(!progress && name) ? 'none' : 'inline'}` } }, [
 								// pause/play button
 									m('button.btn.btn-outline-dark.mr-2', {
 										type: 'button',
