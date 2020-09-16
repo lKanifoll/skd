@@ -13,6 +13,7 @@ class CheckListInput extends BasicControl {
   /**
    * @typedef CheckListInput.Options
    * @type {object}
+   * @property {boolean} disabled  - Недоступность для редактирования всех чекбоксов, необязательный параметр
    * @property {string} name       - Имя поля, необязательный параметр
    * @property {array} options     - опции, доступные для выбора. Каждая опция представляет собой объект со свойствами value - значением, и name - отображаемым именем
    * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается выбранная опция
@@ -49,6 +50,7 @@ class CheckListInput extends BasicControl {
                 id: `${this.id_}_${option.value}`,
                 type: 'checkbox',
                 checked: selected,
+                disabled: this.opt_.disabled,
                 onchange: event => this.onChange(event, option, selected)
               }),
               m('label.custom-control-label', { for: `${this.id_}_${option.value}` }, option.name)

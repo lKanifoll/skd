@@ -277,54 +277,56 @@ export default class SystemVpn {
   }
 
   view() {
-    return m('.container-fluid', [
-      m('.card.shadow', { style: 'min-width: 720px' }, [
+    return [
+      m('.card.shadow', [
         m('.card-header.d-flex.align-items-center.justify-content-between', [
           m('h4', 'Контроллеры в кластере'),
           m('button.btn.btn-outline-dark', { type: 'button', onclick: this.getVpnMembers.bind(this) }, this.loadingVpnMembers_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-sync-alt'))
         ]),
-        m('.card-body', [
+        m('.card-body.overflow-auto-x', [
           m('#system_vpn_status'),
-          m('table.table', [
-            m('tbody', [
-              this.members_.map((member, idx) => {
-                const isSelf = member.serial === this.self_
-                return m('tr', { class: isSelf ? 'table-success' : (!member.online ? 'table-danger' : '') }, [
-                  m('th.align-middle', idx + 1),
-                  isSelf ? [
-                    m('td.align-middle', m('i.fas.fa-home.text-success')),
-                    m('td.align-middle', m('a', { href: `${window.location.protocol}//${member.address}` }, member.address)),
-                    m('td.align-middle', member.serial),
-                    m('td.align-middle', { style: 'max-width: 600px' }, this.createSlaveStatus()),
-                    m('td.align-middle', this.createSlaveButtons()),
-                    m('td.align-middle')
-                  ]: [
-                    m('td.align-middle', member.online ? m('i.fa.fa-circle.text-success') : m('.spinner-grow.spinner-grow-sm.text-danger')),
-                    m('td.align-middle', m('a', { href: `${window.location.protocol}//${member.address}`}, member.address)),
-                    m('td.align-middle', member.serial),
-                    m('td.align-middle', { style: 'max-width: 600px' }, this.createMasterStatus(member)),
-                    m('td.align-middle', this.createMasterButton(member)),
-                    m('td.align-middle', m('button.btn.btn-sm.btn-outline-danger', {
-                      onclick: () => {
-                        m.mount(document.getElementById('confirm_dialog'), { view: () => {
-                          return m(ConfirmDialog, {
-                            question: 'Контроллер ' + member.serial + ' будет удалён из кластера. Продолжить?',
-                            id: 'confirm_delete_' + member.serial,
-                            on_confirm_cb: () => { this.onDeleteFromVpn(member.serial) }
-                          })
-                        } })
-                      },
-                      disabled: this.masterStage_ !== 'STOPPED' || this.slaveStage_ !== 'STOPPED'
-                    }, 'Удалить из кластера'))
-                  ]
-                ])
-              })
-            ]) // tbody
-          ]) // table
+          m('div', {style: 'min-width: 720px; margin: 0 -1.25rem; padding: 0 1.25rem'},
+            m('table.table', [
+              m('tbody', [
+                this.members_.map((member, idx) => {
+                  const isSelf = member.serial === this.self_
+                  return m('tr', { class: isSelf ? 'table-success' : (!member.online ? 'table-danger' : '') }, [
+                    m('th.align-middle', idx + 1),
+                    isSelf ? [
+                      m('td.align-middle', m('i.fas.fa-home.text-success')),
+                      m('td.align-middle', m('a', { href: `${window.location.protocol}//${member.address}` }, member.address)),
+                      m('td.align-middle', member.serial),
+                      m('td.align-middle', { style: 'max-width: 600px' }, this.createSlaveStatus()),
+                      m('td.align-middle', this.createSlaveButtons()),
+                      m('td.align-middle')
+                    ]: [
+                      m('td.align-middle', member.online ? m('i.fa.fa-circle.text-success') : m('.spinner-grow.spinner-grow-sm.text-danger')),
+                      m('td.align-middle', m('a', { href: `${window.location.protocol}//${member.address}`}, member.address)),
+                      m('td.align-middle', member.serial),
+                      m('td.align-middle', { style: 'max-width: 600px' }, this.createMasterStatus(member)),
+                      m('td.align-middle', this.createMasterButton(member)),
+                      m('td.align-middle', m('button.btn.btn-sm.btn-outline-danger', {
+                        onclick: () => {
+                          m.mount(document.getElementById('confirm_dialog'), { view: () => {
+                            return m(ConfirmDialog, {
+                              question: 'Контроллер ' + member.serial + ' будет удалён из кластера. Продолжить?',
+                              id: 'confirm_delete_' + member.serial,
+                              on_confirm_cb: () => { this.onDeleteFromVpn(member.serial) }
+                            })
+                          } })
+                        },
+                        disabled: this.masterStage_ !== 'STOPPED' || this.slaveStage_ !== 'STOPPED'
+                      }, 'Удалить из кластера'))
+                    ]
+                  ])
+                })
+              ]) // tbody
+            ]) // table
+          )
         ]) // card-body
       ]), // card
 
       m('#confirm_dialog')
-    ])
+    ]
   }
 }

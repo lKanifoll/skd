@@ -226,25 +226,27 @@ export default class HomePage {
     return m('.card.shadow.mb-3', [
       m('.card-header', m('h4', 'Недавние тревоги')),
       m('.card-body', [
-        m('table.table.table-sm.table-hover', { events_table: true }, [
-          m('thead', m('tr', ['Дата/Время', 'Событие', 'Источник', 'Контроллер'].map((item, idx) => m('td', { key: idx }, m('strong', item))))),
-          m('tbody', { events_table: true }, this.alerts_.map((event, idx) => {
-            if (event.uuid === this.selectedAlert_) {
-              return m('tr', { key: idx }, m('td', { colspan: 4 }, m(EventCard, { event, on_close_cb: () => this.selectedAlert_ = null })))
-            }
-            return m('tr', {
-              key: idx,
-              class: event.new ? event.row_class : '',
-              onclick: e => { this.selectedAlert_ = event.uuid; event.new = false; e.stopPropagation() },
-              style: 'cursor: pointer'
-            }, [
-              m('td', event.date_time_string),
-              m('td', { class: event.new ? '' : event.text_class, style: 'max-width: 640px' }, event.reason),
-              m('td', event.author_link),
-              m('td', event.controller)
-            ])
-          }))
-        ])
+        m('.overflow-auto-x', 
+          m('table.table.table-sm.table-hover', { events_table: true }, [
+            m('thead', m('tr', ['Дата/Время', 'Событие', 'Источник', 'Контроллер'].map((item, idx) => m('td', { key: idx }, m('strong', item))))),
+            m('tbody', { events_table: true }, this.alerts_.map((event, idx) => {
+              if (event.uuid === this.selectedAlert_) {
+                return m('tr', { key: idx }, m('td', { colspan: 4 }, m(EventCard, { event, on_close_cb: () => this.selectedAlert_ = null })))
+              }
+              return m('tr', {
+                key: idx,
+                class: event.new ? event.row_class : '',
+                onclick: e => { this.selectedAlert_ = event.uuid; event.new = false; e.stopPropagation() },
+                style: 'cursor: pointer'
+              }, [
+                m('td', event.date_time_string),
+                m('td', { class: event.new ? '' : event.text_class, style: 'max-width: 640px' }, event.reason),
+                m('td', event.author_link),
+                m('td', event.controller)
+              ])
+            }))
+          ])
+        )
       ])
     ])
   }

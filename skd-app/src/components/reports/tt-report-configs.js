@@ -61,14 +61,14 @@ export default class TtReportTemplates extends BasicComponent {
 
   componentView() {
     return m('.row', [
-      this.configs_.map(config => m('.col-6.mb-4', m(TtReportConfigCard, {
+      this.configs_.map(config => m('.col-xl-6.mb-4', m(TtReportConfigCard, {
         config,
         dirs: this.dirs_,
         terras: this.terras_,
         staff_props: this.props_,
         on_deleted: () => this.configs_ = this.configs_.filter(item => item.uuid !== config.uuid)
       }))),
-      m('.col-6.mb-4', m(TtReportConfigCard, {
+      m('.col-xl-6.mb-4', m(TtReportConfigCard, {
         config: this.newConfig_,
         create_form: true,
         dirs: this.dirs_,
