@@ -4,7 +4,6 @@ import ScheduleModel from '../../models/schedule'
 import { DateTime } from 'luxon'
 import Status from '../status'
 import TimePicker from '../date-time/time-picker'
-import DatePicker from '../date-time/date-picker'
 import DateTimeInput from '../date-time/date-time-input'
 import jquery from 'jquery'
 
