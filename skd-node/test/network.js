@@ -76,9 +76,15 @@ describe('network', () => {
           address: eth0.address,
           netmask: eth0.netmask,
           gateway: eth0.gateway,
-          mac_address: eth0.mac,
-          dns1: servers[0],
-          dns2: servers[1]
+          mac_address: eth0.mac
+        }
+
+        if (servers[0]) {
+          networkConf.dns1 = servers[0]
+        }
+
+        if (servers[1]) {
+          networkConf.dns2 = servers[1]
         }
 
         // Check static

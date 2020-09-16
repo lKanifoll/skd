@@ -15,6 +15,7 @@ import Log from '../common/log/log'
 import LogAccordion from '../common/log/log-accordion/view'
 import LogDialog from "../common/log/log-dialog/view"
 import Exporter from '../common/exporter'
+import ProcessPanel from "../common/process-panel"
 
 class CardImport extends BasicComponent{
   constructor() {
@@ -429,55 +430,33 @@ class CardImport extends BasicComponent{
     ])
   }
 
-  getCardFooter() {
-    return m('.card.shadow', [
-      m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
-
-        m('.form-inline.align-items-baseline', [
-          // import button
-          m('button.btn.btn-outline-dark.my-2', {
-            type: 'submit',
-            disabled: !this.importData_.length || this.loading_ || this.pause_ || this.progress_ === 100
-          }, 'Импортировать'),
-
-          //TODO совместить кнопки import и pause/play
-
-          // pause/play button
-          m('button.btn.btn-outline-dark.ml-2', {
-            type: 'button',
-            onclick: () => this.pause_ ? this.onImport() : this.onPause_(),
-            disabled: !this.progress_ || this.progress_ === 100
-          }, this.pause_ ? m('i.fa.fa-play') : m('i.fa.fa-pause')),
-
-          // stop button
-          m('button.btn.btn-outline-danger.ml-2', {
-            type: 'button',
-            onclick: () => this.onStop_(),
-            disabled: !this.progress_ || this.stop_ || this.progress_ === 100,
-          }, m('i.fa.fa-stop')),
-
-          // progress bar
-          m('.ml-3', { style: { flex: '1 1 auto' } }, [
-            this.getProgressBar(),
-          ]),
-        ]),
-
-        // checkbox line
+  getProcessPanel() {
+    return m(
+      ProcessPanel,
+      {
+        name: 'Импортировать',
+        progress: this.progress_,
+        disabled: !this.importData_.length,
+        startCb: () => this.onImport(),
+        pauseCb: () => this.onPause_(),
+        stopCb: () => this.onStop_()
+      },
+      [
         m('.form-inline', [
           // checkbox skip header
           this.format_ === 'CSV'
             ? m('.custom-control.custom-checkbox.mr-2', [
-                m('input.custom-control-input', {
-                  id: "checkSkipHeaderCard",
-                  type: 'checkbox',
-                  onclick: () => { if(!this.loading_) this.skipHeader_ = !this.skipHeader_ },
-                  checked: this.skipHeader_,
-                  disabled: this.loading_
-                }),
-                m('label.custom-control-label', {
-                  for: 'checkSkipHeaderCard'
-                }, 'Пропустить заголовок')
-              ])
+              m('input.custom-control-input', {
+                id: "checkSkipHeaderCard",
+                type: 'checkbox',
+                onclick: () => { if(!this.loading_) this.skipHeader_ = !this.skipHeader_ },
+                checked: this.skipHeader_,
+                disabled: this.loading_
+              }),
+              m('label.custom-control-label', {
+                for: 'checkSkipHeaderCard'
+              }, 'Пропустить заголовок')
+            ])
             : null,
 
           // checkbox replace
@@ -494,10 +473,76 @@ class CardImport extends BasicComponent{
             }, 'Заменять существующие')
           ]),
         ])
-
-      ])
-
-    ])
+      ]
+    )
+    // return m('.card.shadow', [
+    //   m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+    //
+    //     m('.form-inline.align-items-baseline', [
+    //       // import button
+    //       m('button.btn.btn-outline-dark.my-2', {
+    //         type: 'submit',
+    //         disabled: !this.importData_.length || this.loading_ || this.pause_ || this.progress_ === 100
+    //       }, 'Импортировать'),
+    //
+    //       //TODO совместить кнопки import и pause/play
+    //
+    //       // pause/play button
+    //       m('button.btn.btn-outline-dark.ml-2', {
+    //         type: 'button',
+    //         onclick: () => this.pause_ ? this.onImport() : this.onPause_(),
+    //         disabled: !this.progress_ || this.progress_ === 100
+    //       }, this.pause_ ? m('i.fa.fa-play') : m('i.fa.fa-pause')),
+    //
+    //       // stop button
+    //       m('button.btn.btn-outline-danger.ml-2', {
+    //         type: 'button',
+    //         onclick: () => this.onStop_(),
+    //         disabled: !this.progress_ || this.stop_ || this.progress_ === 100,
+    //       }, m('i.fa.fa-stop')),
+    //
+    //       // progress bar
+    //       m('.ml-3', { style: { flex: '1 1 auto' } }, [
+    //         this.getProgressBar(),
+    //       ]),
+    //     ]),
+    //
+    //     // checkbox line
+    //     // m('.form-inline', [
+    //     //   // checkbox skip header
+    //     //   this.format_ === 'CSV'
+    //     //     ? m('.custom-control.custom-checkbox.mr-2', [
+    //     //         m('input.custom-control-input', {
+    //     //           id: "checkSkipHeaderCard",
+    //     //           type: 'checkbox',
+    //     //           onclick: () => { if(!this.loading_) this.skipHeader_ = !this.skipHeader_ },
+    //     //           checked: this.skipHeader_,
+    //     //           disabled: this.loading_
+    //     //         }),
+    //     //         m('label.custom-control-label', {
+    //     //           for: 'checkSkipHeaderCard'
+    //     //         }, 'Пропустить заголовок')
+    //     //       ])
+    //     //     : null,
+    //     //
+    //     //   // checkbox replace
+    //     //   m('.custom-control.custom-checkbox.mr-2', [
+    //     //     m('input.custom-control-input', {
+    //     //       id: "checkReplaceCard",
+    //     //       type: 'checkbox',
+    //     //       onclick: () => { if(!this.loading_) this.replacePresent_ = !this.replacePresent_ },
+    //     //       checked: this.replacePresent_,
+    //     //       disabled: this.loading_
+    //     //     }),
+    //     //     m('label.custom-control-label', {
+    //     //       for: 'checkReplaceCard'
+    //     //     }, 'Заменять существующие')
+    //     //   ]),
+    //     // ])
+    //
+    //   ])
+    //
+    // ])
   }
 
   getProgressBar() {
@@ -597,7 +642,11 @@ class CardImport extends BasicComponent{
 
       //footer
       m('.sticky-bottom.sticky-with-border.mt-2', [
-        this.getCardFooter(),
+        m('.card.shadow', [
+          m('form.card-body', [
+            this.getProcessPanel(),
+          ])
+        ])
       ]),
 
       m('#log-dialog-component'),
