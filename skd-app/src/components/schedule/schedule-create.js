@@ -277,7 +277,7 @@ export default class ScheduleCreate {
               m('.input-group', [
                 m('.input-group-prepend', m('span.input-group-text', 'с')),
                 m(DateTimeInput, { date_time: this.start_, mode: 'date', on_change: dt => {
-                  this.start_ = dt
+                  this.start_ = dt.year != this.selectedYear_ ? dt.set({year: this.selectedYear_}) : dt
                   this.haveSelection_ = true
                 } })
               ]),
@@ -287,7 +287,7 @@ export default class ScheduleCreate {
               m('.input-group', [
                 m('.input-group-prepend', m('span.input-group-text', 'с')),
                 m(DateTimeInput, { date_time: this.stop_, mode: 'date', on_change: dt => {
-                  this.stop_ = dt
+                  this.stop_ = dt.year != this.selectedYear_ ? dt.set({year: this.selectedYear_}) : dt
                   this.haveSelection_ = true
                 } })
               ]),
@@ -456,7 +456,10 @@ export default class ScheduleCreate {
         this.schedule_.create()
           .then(() => {
             this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+            // this.init()
             this.schedule_ = new ScheduleModel()
+            this.calendar_ = this.schedule_.getCalendar(this.selectedYear_)
+            this.haveSelection_ = false
           })
           .catch(err => {
             if (err.status === 401) { m.route.set('/login'); return }
