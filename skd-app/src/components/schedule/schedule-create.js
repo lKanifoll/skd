@@ -407,9 +407,11 @@ export default class ScheduleCreate {
       if(!!cloneCalendare['29.2']) { // 29.2 => 1.3
         shiftDay = -1
         forCalendare = cloneCalendare
+        console.log('shiftDay = '+ shiftDay)
       } else { //1.3 => 29.2
         shiftDay = 1
         forCalendare = this.calendar_
+        console.log('shiftDay = '+ shiftDay)
       }
     }
     xday = DateTime.fromFormat('29.2', 'd.M')
@@ -421,11 +423,11 @@ export default class ScheduleCreate {
         
         if (tempDay.diff(xday, 'days') >= 0) {
           if (shiftDay > 0) {
-            tempDay = tempDay.plus({days: 1})
-            this.calendar_[day] = cloneCalendare[tempDay.day+'.'+tempDay.month]
-          } else {
             tempDay = tempDay.minus({days: 1})
-            this.calendar_[day] = cloneCalendare[tempDay.day+'.'+tempDay.month]
+            this.calendar_[tempDay.day+'.'+tempDay.month] = cloneCalendare[day]
+          } else {
+            tempDay = tempDay.plus({days: 1})
+            this.calendar_[tempDay.day+'.'+tempDay.month] = cloneCalendare[day]
           }   
         } else {
           this.calendar_[day] = cloneCalendare[day]
@@ -434,6 +436,7 @@ export default class ScheduleCreate {
         this.calendar_[day] = cloneCalendare[day]
       }
     }
+    console.log(this.calendar_['29.2'])
   }
 
   createSchedule() {
