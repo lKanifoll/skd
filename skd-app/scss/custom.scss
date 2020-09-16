@@ -477,3 +477,23 @@
     overflow-y: auto;
   }
 }
+
+.process-panel {
+  @keyframes show-disabled {
+    from { opacity: 1; }
+    to { opacity: .65; }
+  }
+  @keyframes show-enabled {
+    from { opacity: .65; }
+    to { opacity: 1; }
+  }
+  &>.btn:disabled {
+    animation: show-disabled .3s;
+    animation-direction: alternate;
+  }
+  &>.btn:enabled {
+    animation: show-enabled .3s;
+    animation-direction: alternate;
+  }
+
+}
