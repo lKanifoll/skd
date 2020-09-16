@@ -11,8 +11,10 @@ import BooleanSelect from '../common/controls/boolean-select'
 import ExpireInput from '../common/controls/expire-input'
 import SelectInput from '../common/controls/select-input'
 import CheckListInput from '../common/controls/checklist-input'
-import Log from "../common/controls/log/state";
-import LogView from "../common/controls/log/view";
+import Log from '../common/log/log'
+import LogAccordion from '../common/log/log-accordion/view'
+import Exporter from '../common/exporter'
+import ProcessPanel from "../common/process-panel"
 
 class CardImport extends BasicComponent{
   constructor() {
@@ -25,7 +27,9 @@ class CardImport extends BasicComponent{
     this.status_ = new Status()
     this.log_ = new Log({
       pauseFunc: () => this.onPause_(),
+      // isExceptionPaused: true
     })
+    this.exceptionRows_ = []
     this.progress_ = 0
     this.importCols_ = []
     this.params_ = []
@@ -111,6 +115,7 @@ class CardImport extends BasicComponent{
     this.loading_ = false
     this.stop_ = true
     this.pause_ = false
+    this.exceptionRows_ = []
     this.log_.clear()
     this.importState_ = {
       iteration: 0,
@@ -132,26 +137,11 @@ class CardImport extends BasicComponent{
     })
   }
 
-  async importCard(card) {
-    let isImported = false
-    try {
-      await card.create()
-      isImported = true
-    } catch (err) {
-      if (err.status === 409) {
-        if (this.replacePresent_) {
-          const old = await CardModel.load(card.code)
-          card.user_uuid = old.user_uuid
-          await card.save()
-          card.replaced = true
-          isImported = true
-        }
-        return isImported
-      }
-      throw err
-    }
-
-    return isImported
+  onBrowse(files) {
+    this.onStop_()
+    this.importData_ = []
+    this.importCols_ = []
+    return files.length ? this.file_ = files[0] : this.file_ = null
   }
 
   async onUpload() {
@@ -239,19 +229,21 @@ class CardImport extends BasicComponent{
           const expireDate = DateTime.fromFormat(data[this.params_.expire.mapping], 'dd.MM.yyyy HH:mm:ss');
           card.expire = expireDate.isValid ? expireDate.ts : this.params_.expire.default
 
-          //set default value if necessary
-          const dispMapping = this.params_.disposable.mapping
-          if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
+          //set exceptions
           if (!card.code) {
+            this.exceptionRows_.push(card.formatData)
             this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутсвует код')
             continue
           }
+
+          //set default value if necessary
+          const dispMapping = this.params_.disposable.mapping
+          if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
           if (card.privilege === null) { card.privilege = this.params_.privilege.default }
           if (!card.comment) { card.comment = this.params_.comment.default }
           if (!card.ext_privileges.length) { card.ext_privileges = this.params_.ext_privileges.default }
 
           // if(state.iteration === 50) throw 'Йа ошибко!!!'
-          // if(this.pause_) break
           if(!await this.updateImportState(card)) break
           this.log_.addMessage(`code ${card.code}`,'Импортировано')
         }
@@ -269,6 +261,28 @@ class CardImport extends BasicComponent{
     if(!this.pause_) this.loading_ = false
   }
 
+  async importCard(card) {
+    let isImported = false
+    try {
+      await card.create()
+      isImported = true
+    } catch (err) {
+      if (err.status === 409) {
+        if (this.replacePresent_) {
+          const old = await CardModel.load(card.code)
+          card.user_uuid = old.user_uuid
+          await card.save()
+          card.replaced = true
+          isImported = true
+        }
+        return isImported
+      }
+      throw err
+    }
+
+    return isImported
+  }
+
   async updateImportState(card) {
     const state = this.importState_
 
@@ -284,7 +298,7 @@ class CardImport extends BasicComponent{
   getDefaultParamsCard() {
     return m('.col-lg-6 ', [
       m('.card.shadow', [
-        m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+        m('.form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
           m('.mb-2', [
             // Default parameters values
             m('h5.card-title', 'Параметры по-умолчанию (если значение не указано либо неверно)'),
@@ -352,7 +366,7 @@ class CardImport extends BasicComponent{
   getAccordanceParamsCard() {
     return m('.col-lg-6', [
       m('.card.shadow', { style: 'max-width: 640px' }, [
-        m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+        m('.form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
 
           // Parameters accordance
           m('h5.card-title', 'Соответствие параметров'),
@@ -390,55 +404,33 @@ class CardImport extends BasicComponent{
     ])
   }
 
-  getCardFooter() {
-    return m('.card.shadow', [
-      m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
-
-        m('.form-inline.align-items-baseline', [
-          // import button
-          m('button.btn.btn-outline-dark.my-2', {
-            type: 'submit',
-            disabled: !this.importData_.length || this.loading_ || this.pause_ || this.progress_ === 100
-          }, 'Импортировать'),
-
-          //TODO совместить кнопки import и pause/play
-
-          // pause/play button
-          m('button.btn.btn-outline-dark.ml-2', {
-            type: 'button',
-            onclick: () => this.pause_ ? this.onImport() : this.onPause_(),
-            disabled: !this.progress_ || this.progress_ === 100
-          }, this.pause_ ? m('i.fa.fa-play') : m('i.fa.fa-pause')),
-
-          // stop button
-          m('button.btn.btn-outline-danger.ml-2', {
-            type: 'button',
-            onclick: () => this.onStop_(),
-            disabled: !this.progress_ || this.stop_ || this.progress_ === 100,
-          }, m('i.fa.fa-stop')),
-
-          // progress bar
-          m('.ml-3', { style: { flex: '1 1 auto' } }, [
-            this.getProgressBar(),
-          ]),
-        ]),
-
-        // checkbox line
+  getProcessPanel() {
+    return m(
+      ProcessPanel,
+      {
+        name: 'Импортировать',
+        progress: this.progress_,
+        disabled: !this.importData_.length,
+        startCb: () => this.onImport(),
+        pauseCb: () => this.onPause_(),
+        stopCb: () => this.onStop_()
+      },
+      [
         m('.form-inline', [
           // checkbox skip header
           this.format_ === 'CSV'
             ? m('.custom-control.custom-checkbox.mr-2', [
-                m('input.custom-control-input', {
-                  id: "checkSkipHeaderCard",
-                  type: 'checkbox',
-                  onclick: () => { if(!this.loading_) this.skipHeader_ = !this.skipHeader_ },
-                  checked: this.skipHeader_,
-                  disabled: this.loading_
-                }),
-                m('label.custom-control-label', {
-                  for: 'checkSkipHeaderCard'
-                }, 'Пропустить заголовок')
-              ])
+              m('input.custom-control-input', {
+                id: "checkSkipHeaderCard",
+                type: 'checkbox',
+                onclick: () => { if(!this.loading_) this.skipHeader_ = !this.skipHeader_ },
+                checked: this.skipHeader_,
+                disabled: this.loading_
+              }),
+              m('label.custom-control-label', {
+                for: 'checkSkipHeaderCard'
+              }, 'Пропустить заголовок')
+            ])
             : null,
 
           // checkbox replace
@@ -455,10 +447,76 @@ class CardImport extends BasicComponent{
             }, 'Заменять существующие')
           ]),
         ])
-
-      ])
-
-    ])
+      ]
+    )
+    // return m('.card.shadow', [
+    //   m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
+    //
+    //     m('.form-inline.align-items-baseline', [
+    //       // import button
+    //       m('button.btn.btn-outline-dark.my-2', {
+    //         type: 'submit',
+    //         disabled: !this.importData_.length || this.loading_ || this.pause_ || this.progress_ === 100
+    //       }, 'Импортировать'),
+    //
+    //       //TODO совместить кнопки import и pause/play
+    //
+    //       // pause/play button
+    //       m('button.btn.btn-outline-dark.ml-2', {
+    //         type: 'button',
+    //         onclick: () => this.pause_ ? this.onImport() : this.onPause_(),
+    //         disabled: !this.progress_ || this.progress_ === 100
+    //       }, this.pause_ ? m('i.fa.fa-play') : m('i.fa.fa-pause')),
+    //
+    //       // stop button
+    //       m('button.btn.btn-outline-danger.ml-2', {
+    //         type: 'button',
+    //         onclick: () => this.onStop_(),
+    //         disabled: !this.progress_ || this.stop_ || this.progress_ === 100,
+    //       }, m('i.fa.fa-stop')),
+    //
+    //       // progress bar
+    //       m('.ml-3', { style: { flex: '1 1 auto' } }, [
+    //         this.getProgressBar(),
+    //       ]),
+    //     ]),
+    //
+    //     // checkbox line
+    //     // m('.form-inline', [
+    //     //   // checkbox skip header
+    //     //   this.format_ === 'CSV'
+    //     //     ? m('.custom-control.custom-checkbox.mr-2', [
+    //     //         m('input.custom-control-input', {
+    //     //           id: "checkSkipHeaderCard",
+    //     //           type: 'checkbox',
+    //     //           onclick: () => { if(!this.loading_) this.skipHeader_ = !this.skipHeader_ },
+    //     //           checked: this.skipHeader_,
+    //     //           disabled: this.loading_
+    //     //         }),
+    //     //         m('label.custom-control-label', {
+    //     //           for: 'checkSkipHeaderCard'
+    //     //         }, 'Пропустить заголовок')
+    //     //       ])
+    //     //     : null,
+    //     //
+    //     //   // checkbox replace
+    //     //   m('.custom-control.custom-checkbox.mr-2', [
+    //     //     m('input.custom-control-input', {
+    //     //       id: "checkReplaceCard",
+    //     //       type: 'checkbox',
+    //     //       onclick: () => { if(!this.loading_) this.replacePresent_ = !this.replacePresent_ },
+    //     //       checked: this.replacePresent_,
+    //     //       disabled: this.loading_
+    //     //     }),
+    //     //     m('label.custom-control-label', {
+    //     //       for: 'checkReplaceCard'
+    //     //     }, 'Заменять существующие')
+    //     //   ]),
+    //     // ])
+    //
+    //   ])
+    //
+    // ])
   }
 
   getProgressBar() {
@@ -468,19 +526,6 @@ class CardImport extends BasicComponent{
         style: `width: ${this.progress_}%`,
         class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
       }, `${this.progress_}%`)
-    ])
-  }
-
-  getLogAccordion() {
-    return m('#logAccordion.accordion.shadow.mt-2', [
-      m('.card', [
-        m('#headingOne.card-header[data-toggle=collapse][data-target=#collapseOne][aria-expanded=true][aria-controls=collapseOne]', [
-            'Журнал импорта'
-        ])
-      ]),
-      m('#collapseOne.collapse.card[aria-labelledby=headingOne][data-parent=#logAccordion]', { style: { padding: '20px' } }, [
-        m(LogView, { logState: this.log_ })
-      ]),
     ])
   }
 
@@ -538,7 +583,7 @@ class CardImport extends BasicComponent{
                 type: 'file',
                 accept: this.format_ === 'JSON' ? '.json' : '.csv',
                 disabled: this.loading_,
-                onchange: m.withAttr('files', files => files.length ? this.file_ = files[0] : this.file_ = null)
+                onchange: m.withAttr('files', files => this.onBrowse(files))
               }),
               m('label.custom-file-label', {
                 for: 'import_file_input',
@@ -557,12 +602,25 @@ class CardImport extends BasicComponent{
         this.format_ !== 'JSON' ? this.getDefaultParamsCard() : null,
         this.format_ !== 'JSON' ? this.getAccordanceParamsCard() : null,
       ]),
-
-      this.getLogAccordion(),
+      m(LogAccordion, { logState: this.log_, name: 'Журнал импорта' }, [
+        // exporter
+        this.exceptionRows_.length !== 0 && m('.card.mb-2',
+          m(Exporter, {
+            name: 'Экспорт ошибок',
+            rows: this.exceptionRows_,
+            keys: ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'],
+            format: this.format_,
+            delimeter: this.delimeter_ })
+        )
+      ]),
 
       //footer
       m('.sticky-bottom.sticky-with-border.mt-2', [
-        this.getCardFooter(),
+        m('.card.shadow', [
+          m('form.card-body', [
+            this.getProcessPanel(),
+          ])
+        ])
       ]),
 
       //confirm leave dialog

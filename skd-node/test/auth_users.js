@@ -8,6 +8,9 @@ const intel = require('intel')
 const config = require('config')
 const redis = require('redis')
 const AuthUserModel = require(path.join(__dirname, '../nosql/auth-user'))
+const configurator = require(path.join(__dirname, '../util/configurator'))
+
+configurator.is_basic_licence = false
 
 const should = chai.should()
 chai.use(chaiHttp)

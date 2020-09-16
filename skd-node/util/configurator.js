@@ -79,9 +79,11 @@ process.on('SkdClose', () => {
 class Configurator {
   constructor() {
     this.handlers_ = {}
+    this.basicLicence = basicLicence;
   }
 
-  get is_basic_licence() { return basicLicence }
+  get is_basic_licence() { return this.basicLicence }
+  set is_basic_licence(value) { this.basicLicence = value }
 
   sendRequest(request) {
     client.publish(setTopic, JSON.stringify(request), { qos: 2 })
