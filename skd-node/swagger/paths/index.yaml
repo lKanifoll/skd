@@ -221,3 +221,5 @@
   $ref: './tmp_access/tmp_access-by_date.yaml'
 /tmp_access/by_user_and_date/{user_uuid}/{date}:
   $ref: './tmp_access/tmp_access-by_user_and_date.yaml'
+
+# Access confirmation

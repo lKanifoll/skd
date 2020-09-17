@@ -7,6 +7,7 @@ const log = intel.getLogger('REST.SSE_EMITTER')
 
 const NOTIFICATION_EVENTS_TOPIC = '/' + config.serial + config.notification_events_topic
 const REPLICA_RETRY_TOPIC = config.events_replica + '/' + config.serial
+const EXT_HOOK_REQ_TOPIC = '/' + config.serial + config.ext_hook_req_topic
 
 class SseEmitter {
   constructor() {
@@ -29,7 +30,7 @@ class SseEmitter {
     })
 
     this.mqttClient_.on('error', err => log.error(`MQTT error: ${err.message}`))
-    this.mqttClient_.on('message', (topic, message) => {
+    this.mqttClient_.on('message', (topic, message) => {      
       if (topic === config.events_replica || topic === REPLICA_RETRY_TOPIC) {
         try {
           if (this.clients_.length) {
@@ -42,6 +43,8 @@ class SseEmitter {
           const event = JSON.parse(message)
           if (event.error_code === 2001) { this.clients_.forEach(client => client.write({ event: 'notification', data: message.toString() })) }
         } catch (err) { /* skip */ }
+      } else if (topic === EXT_HOOK_REQ_TOPIC) {
+        this.clients_.forEach(client => client.write({ event: 'access_confirmation', data: message.toString() }))
       } else {
         this.clients_.forEach(client => client.write({ event: 'log', data: message.toString() }))
       }

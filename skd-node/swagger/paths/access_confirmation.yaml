@@ -1,0 +1,32 @@
+post:
+  tags:
+    - "access confirmation"
+  description: Send access confirmation
+  parameters:
+  - in: body
+    name: confirmation
+    description: Access confirmation result
+    required: true
+    schema:
+      type: object
+      required:
+        - request_uuid
+        - resolution
+      properties:
+        request_uuid:
+          type: string
+          pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+        resolution:
+          type: string
+          enum: [ALLOWED, FORBIDDEN]
+  responses:
+    200:
+      description: Successfully counsumed access confirmation
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
