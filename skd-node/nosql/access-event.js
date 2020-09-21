@@ -29,6 +29,7 @@ class AccessEventModel extends EventModel
       { reason: 'ACCESS POINT UNBLOCKED', type: 'ALLOWED', description: 'Разрешён проход через разблокированную точку прохода' },
       { reason: 'DURESS PIN CODE', type: 'ALLOWED', description: 'Разрешён проход по пин коду под принуждением' },
       { reason: 'TEMPORARY ACCESS', type: 'ALLOWED', description: 'Разрешён проход по временному пропуску'},
+      { reason: 'EXTERNAL RESOLUTION', type: 'ALLOWED', description: 'Проход разрешён внешней системой' },
 
       { reason: 'ACCESS POINT', type: 'EXECUTED', description: 'Совершён проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'EXECUTED', description: 'Совершён проход по профилю доступа' },
@@ -38,6 +39,7 @@ class AccessEventModel extends EventModel
       { reason: 'ACCESS POINT UNBLOCKED', type: 'EXECUTED', description: 'Совершён проход через разблокированную точку прохода' },
       { reason: 'DURESS PIN CODE', type: 'EXECUTED', description: 'Совершён проход по пин коду под принуждением' },
       { reason: 'TEMPORARY ACCESS', type: 'EXECUTED', description: 'Совершён проход по временному пропуску'},
+      { reason: 'EXTERNAL RESOLUTION', type: 'EXECUTED', description: 'Совершён проход по разрешению внешней системы' },
 
       { reason: 'ACCESS POINT', type: 'UNEXECUTED', description: 'Несовершённый проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'UNEXECUTED', description: 'Несовершённый проход по профилю доступа' },
@@ -46,6 +48,7 @@ class AccessEventModel extends EventModel
       { reason: 'REMOTE BUTTON PRESSED', type: 'UNEXECUTED', description: 'Несовершённый проход по нажатию кнопки удалённого открытия' },
       { reason: 'ACCESS POINT UNBLOCKED', type: 'UNEXECUTED', description: 'Несовершённый проход через разблокированную точку прохода' },
       { reason: 'DURESS PIN CODE', type: 'UNEXECUTED', description: 'Несовершённый проход по пин коду под принуждением' },
+      { reason: 'EXTERNAL RESOLUTION', type: 'UNEXECUTED', description: 'Несовершённый проход по разрешению внешней системы' },
 
       { reason: 'REQUEST TIMEOUT', type: 'FORBIDDEN', description: 'Доступ запрещён из-за долгой обработки запроса' },
       { reason: 'NO PROFILE', type: 'FORBIDDEN', description: 'Доступ запрещён из-за отсутствия профиля доступа' },
@@ -63,7 +66,9 @@ class AccessEventModel extends EventModel
       { reason: 'DISPOSABLE CARDS FORBIDDEN', type: 'FORBIDDEN', description: 'Доступ по разовым картам запрещён' },
       { reason: 'DURESS PIN CODE', type: 'FORBIDDEN', description: 'Доступ запрещён: попытка доступа по пин-коду под принуждением' },
       { reason: 'INSUFFICIENT MULTIPLICITY', type: 'FORBIDDEN', description: 'Доступ запрещён: недостаточное кол-во людей для прохода' },
-      { reason: 'ACCESS POINT GUARDED', type: 'FORBIDDEN', description: 'Доступ запрещён: точка прохода на охране' }
+      { reason: 'ACCESS POINT GUARDED', type: 'FORBIDDEN', description: 'Доступ запрещён: точка прохода на охране' },
+      { reason: 'EXTERNAL RESOLUTION', type: 'FORBIDDEN', description: 'Доступ запрещён внешней системой' },
+      { reason: 'EXTERNAL RESOLUTION TIMEOUT', type: 'FORBIDDEN', description: 'Доступ запрещён: время ожидания подтверждения внешней системой истекло' },
     ]
   }
 

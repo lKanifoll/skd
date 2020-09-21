@@ -463,10 +463,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
           }
         } else { // access multiplicity
           // Handle outer access validation hook
-          if (accessPoint.external_access_validation === '1' && reply.reason !== 'ACCESS POINT UNBLOCKED') {
-            this.hookCtx_[event.uuid] = { request: event, response: reply, timestamp: Date.now() }
+          if (accessPoint.external_access_confirmation === '1' && reply.reason !== 'ACCESS POINT UNBLOCKED') {
+            this.hookCtx_[event.uuid] = { request: event, response: reply, timestamp: Date.now(), timer: setTimeout(() => this.handleExtHookTimeout(event.uuid), 3000) }
             this.mqttClient_.publish(extHookReqTopic, JSON.stringify({ request: event, response: reply }), { qos: 2 }, err => {
-              this.log_.error(`Error sending external hook request: ${err.message}`)
+              if (err) { this.log_.error(`Error sending external hook request: ${err.message}`) }
             })
             return
           }
@@ -612,20 +612,38 @@ class AccessEventsHandler extends EventsHandlerImpl {
   handleExtHook(event) {
     const ctx = this.hookCtx_[event.request_uuid]
     if (!ctx) { return this.log_.warn(`Got access request external hook response ${event.request_uuid} too late, skipping`) }
+    delete this.hookCtx_[event.request_uuid]
 
-    ctx.reply.type = event.resolution
-    ctx.reply.reason = 'EXTERNAL RESOLUTION'
+    ctx.response.type = event.resolution
+    ctx.response.reason = 'EXTERNAL RESOLUTION'
 
-    const message = JSON.stringify(ctx.reply)
-    this.log_.info(`Sending ${ctx.reply.type} for ${event.user_uuid} through ${event.access_point_uuid}`)
+    this.sendReply(ctx.response)
+
+    clearTimeout(ctx.timer)
+  }
+
+  handleExtHookTimeout(uuid) {
+    const ctx = this.hookCtx_[uuid]
+    if (!ctx) { return }
+    delete this.hookCtx_[uuid]
+
+    this.log_.warn(`External hook timeout expired for request ${uuid}`)
+
+    ctx.response.type = 'FORBIDDEN'
+    ctx.response.reason = 'EXTERNAL RESOLUTION TIMEOUT'
+
+    this.sendReply(ctx.response)
+  }
+
+  sendReply(reply) {
+    delete reply.detach_card
+    this.recordEvent(reply, true)
+
+    const message = JSON.stringify(reply)
+    this.log_.info(`Sending ${reply.type} for ${reply.user_uuid} through ${reply.access_point_uuid}`)
     this.mqttClient_.publish(commandsTopic, message, { qos: 2 }, err => {
       if (err) { this.log_.error(`Error sending access command (${message}): ${err.message}`) }
     })
-
-    delete ctx.reply.detach_card
-    this.recordEvent(ctx.reply, true)
-
-    delete this.hookCtx_[event.request_uuid]
   }
 }
 

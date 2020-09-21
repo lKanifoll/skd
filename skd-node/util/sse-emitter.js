@@ -27,10 +27,13 @@ class SseEmitter {
       this.mqttClient_.subscribe(REPLICA_RETRY_TOPIC, err => {
         if (err) { return log.error(`Error subscribing to events retry: ${err.message}`) }
       }, { qos: 2 })
+      this.mqttClient_.subscribe(EXT_HOOK_REQ_TOPIC, err => {
+        if (err) { return log.error(`Error subscribing to ext hook: ${err.message}`) }
+      }, { qos: 2 })
     })
 
     this.mqttClient_.on('error', err => log.error(`MQTT error: ${err.message}`))
-    this.mqttClient_.on('message', (topic, message) => {      
+    this.mqttClient_.on('message', (topic, message) => {
       if (topic === config.events_replica || topic === REPLICA_RETRY_TOPIC) {
         try {
           if (this.clients_.length) {

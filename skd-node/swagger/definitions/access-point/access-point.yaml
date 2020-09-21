@@ -146,6 +146,9 @@ properties:
   access_multiplicity_timeout_sec:
     type: integer
     description: Maximum time to wait for next user to accomplish mulitplicity access
+  external_access_confirmation:
+    type: boolean
+    description: Access must be granted by external system
 
 subdevice:
   type: string
