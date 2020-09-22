@@ -192,14 +192,18 @@ class BasicModelImpl {
    */
   constructor(params) {
     this.data_ = params
-    this.constructor.NUMBER_PROPS.forEach(number => this.data_[number] = Number.parseInt(this.data_[number], 10))
+    this.constructor.NUMBER_PROPS.forEach(number => {
+      if (number in this.data_) {
+        this.data_[number] = Number.parseInt(this.data_[number], 10)
+      }
+    })
   }
 
   /** @type {string|number} */
   get id() { return this.data_.uuid }
   /** @type {string} */
   get uuid() { return this.data_.uuid }
-  /** @type {number|string} */
+  /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
 
   /** @type {string|number} */
