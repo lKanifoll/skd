@@ -464,7 +464,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
         } else { // access multiplicity
           // Handle outer access validation hook
           if (accessPoint.external_access_confirmation === '1' && reply.reason !== 'ACCESS POINT UNBLOCKED') {
-            this.hookCtx_[event.uuid] = { request: event, response: reply, timestamp: Date.now(), timer: setTimeout(() => this.handleExtHookTimeout(event.uuid), 3000) }
+            let timeout = Number.parseInt(accessPoint.external_access_confirmation_timeout_sec, 10)
+            if (!timeout || Number.isNaN(timeout)) { timeout = 3000 } else { timeout *= 1000 }
+            this.hookCtx_[event.uuid] = {
+              request: event,
+              response: reply,
+              timestamp: Date.now(),
+              timer: setTimeout(() => this.handleExtHookTimeout(event.uuid), timeout),
+              allow_after_timeout: accessPoint.confirm_access_after_external_timeout == '1',
+            }
             this.mqttClient_.publish(extHookReqTopic, JSON.stringify({ request: event, response: reply }), { qos: 2 }, err => {
               if (err) { this.log_.error(`Error sending external hook request: ${err.message}`) }
             })
@@ -629,8 +637,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     this.log_.warn(`External hook timeout expired for request ${uuid}`)
 
-    ctx.response.type = 'FORBIDDEN'
-    ctx.response.reason = 'EXTERNAL RESOLUTION TIMEOUT'
+    if (!ctx.allow_after_timeout) {
+      ctx.response.type = 'FORBIDDEN'
+      ctx.response.reason = 'EXTERNAL RESOLUTION TIMEOUT'
+    }
 
     this.sendReply(ctx.response)
   }
