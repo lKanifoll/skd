@@ -73,5 +73,7 @@
   "vpn_members_update": "/test/vpn/members/update",
   "access_point_state_topic": "/test/access_point_update",
   "automation_topic": "/test/automation",
-  "licence_topic": "/test/licence"
+  "licence_topic": "/test/licence",
+  "ext_hook_req_topic": "/access_ext_hook/req",
+  "ext_hook_res_topic": "/access_ext_hook/res"
 }

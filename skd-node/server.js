@@ -87,13 +87,14 @@ const [
   firmware_update, licence, serial, commands, controller_search, share_vpn, vpn, staff,
   cards, devices, access_points, access_profiles, events, schedules, directories,
   staff_properties, images, device_search, osdp_update, osdp, tt_export, error_codes,
-  user_defined_notifications, access_points_automations, onvif, r3, tmp_access
+  user_defined_notifications, access_points_automations, onvif, r3, tmp_access, access_confirmation
 ] = [
   'info', 'network', 'date_time', 'auth_users', 'login', 'certificate', 'extend_session',
   'captcha', 'firmware_update', 'licence', 'serial', 'commands', 'controller_search', 'share_vpn',
   'vpn', 'staff', 'cards', 'devices', 'access_points', 'access_profiles', 'events', 'schedules',
   'directories', 'staff_properties', 'images', 'device_search', 'osdp_update', 'osdp', 'tt_export',
-  'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access'
+  'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access',
+  'access_confirmation'
 ].map(apiPath => require(path.join(__dirname, './routes/api/' + apiPath)))
 
 const options = [
@@ -246,7 +247,8 @@ async function startServer() {
     app.use('/api/v1/access_points_automations', AuthCheck.checkFunc, access_points_automations)
     app.use('/api/v1/onvif', AuthCheck.checkFunc, onvif)
     app.use('/api/v1/r3', AuthCheck.checkFunc, r3)
-    app.use('/api/v1/tmp_access', AuthCheck.checkFunc, tmp_access)
+    app.use('/api/v1/tmp_access', AuthCheck.checkFunc, tmp_access),
+    app.use('/api/v1/access_confirmation', AuthCheck.checkFunc, access_confirmation)
 
     // SSE
     app.use('/sse', AuthCheck.checkFunc, (req, res) => sseEmitter.onConnection(req, res))

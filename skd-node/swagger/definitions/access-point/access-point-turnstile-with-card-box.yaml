@@ -158,6 +158,15 @@ properties:
   access_multiplicity_timeout_sec:
     type: integer
     description: Maximum time to wait for next user to accomplish mulitplicity access
+  external_access_confirmation:
+    type: boolean
+    description: Access must be granted by external system
+  external_access_confirmation_timeout_sec:
+    type: integer
+    description: External system access confirmation timeout in seconds
+  confirm_access_after_external_timeout:
+    type: boolean
+    description: Auto confirm access after external system response timeout expired
 
 subdevice:
   type: string
