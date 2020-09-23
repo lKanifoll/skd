@@ -163,6 +163,9 @@ class AccessRequestCreator {
           if (card) {
             this.log_.debug(`Handling CARD READ event for card ${card} on ${event.device_addr}:${event.subdev_addr}`)
             user = await this.getCardUser(card)
+          } else if (event.type === 'API REQUEST') {
+            this.log_.debug(`Handling API REQUEST event for ${event.user_uuid}`)
+            user = { uuid: event.user_uuid, ...(await this.readUserData(event.user_uuid)) }
           } else {
             const users = await this.getPinUsers(event.pin)
             ambiguousPin = users.length > 1

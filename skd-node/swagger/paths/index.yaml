@@ -225,3 +225,5 @@
 # Access confirmation
 /access_confirmation:
   $ref: './access_confirmation.yaml'
+/request_access:
+  $ref: './request_access.yaml'

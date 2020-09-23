@@ -46,6 +46,7 @@
   "data_sync_res": "/replica/sync/responses",
   "events_replica": "/replica/DISPATCHER/commands",
   "licence_replica": "/replica/licence",
+  "api_access_topic": "/replica/api_access",
   "log_all_topic": "/log/all",
   "log_error_topic": "/log/error",
   "events_topic": "/events/audit",
