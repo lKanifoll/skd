@@ -11,7 +11,7 @@ const redis = require('redis')
  * @property {string} req_id                 - request UUID
  * @property {number} timestamp              - request timestamp
  * @property {string} reason                 - access event reason
- * @property {stirng} type                   - access event type
+ * @property {string} type                   - access event type
  * @property {string} user_uuid              - request cause user UUID
  * @property {string} user_name              - request cause user full name
  * @property {string} user_terra             - request cause user current location
@@ -138,6 +138,7 @@ class AccessRequestCreator {
     let apPinAccepted = false
     let duressPin = false
     let badApPin = false
+    let ambiguousPin = false
 
     if (!buttonEvent) {
       // Access point pin code automatically
@@ -163,8 +164,10 @@ class AccessRequestCreator {
             this.log_.debug(`Handling CARD READ event for card ${card} on ${event.device_addr}:${event.subdev_addr}`)
             user = await this.getCardUser(card)
           } else {
+            const users = await this.getPinUsers(event.pin)
+            ambiguousPin = users.length > 1
             this.log_.debug(`Handling PIN CODE event on ${event.device_addr}:${event.subdev_addr}`)
-            user = (await this.getPinUsers(event.pin))[0] || { uuid: '', name: '', terra: '' }
+            user = users[0] || { uuid: '', name: '', terra: '' }
             pinAccepted = !!user.uuid
             if (!user.uuid) {
               user = (await this.getUsersUnderDuress(event.pin))[0] || { uuid: '', name: '', terra: '' }
@@ -212,7 +215,7 @@ class AccessRequestCreator {
       case 'card_and_pin':
         accessRequest.card_code = event.card_code
         accessRequest.card_privilege = user.privilege
-        accessRequest.pin = pinAccepted ? 'ACCEPTED' : (duressPin ? 'DURESS' : 'REJECTED')
+        accessRequest.pin = duressPin ? 'DURESS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
         break
       case 'card':
         accessRequest.card_code = event.data
@@ -223,7 +226,7 @@ class AccessRequestCreator {
           accessRequest.card_code = event.data
           accessRequest.card_privilege = user.privilege
         } else {
-          accessRequest.pin = pinAccepted ? 'ACCEPTED' : (duressPin ? 'DURESS' : 'REJECTED')
+          accessRequest.pin = duressPin ? 'DURESS' : ambiguousPin ? 'AMBIGUOUS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
         }
         break
       default: throw new Error(`Error creating access request from event ${JSON.stringify(event)}: Unsupported identification method ${event.identification_method}`)

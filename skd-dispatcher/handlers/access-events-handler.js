@@ -58,7 +58,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
   }
 
   /**
-   * Check that acess is in schedule
+   * Check that access is in schedule
    * @param  {string} uuid - schedule UUID
    * @return {Promise<boolean>}      yes or no
    */
@@ -221,6 +221,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
           case 'ACCEPTED': return { access: true, reason: 'PIN CODE' }
           case 'REJECTED': return { access: false, reason: 'WRONG PIN CODE' }
           case 'DURESS': return { access: accessPoint.duress_access_forbidden === '1' ? false : true, reason: 'DURESS PIN CODE' }
+          case 'AMBIGUOUS': return { access: false, reason: 'AMBIGUOUS IDENTIFIER' }
         }
       }
     }
@@ -247,6 +248,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     // Check pin code
+    if (event.pin === 'AMBIGUOUS') {
+      return { access: false, reason: 'AMBIGUOUS IDENTIFIER' }
+    }
+
     if (event.pin === 'REJECTED') {
       // Bad pin code
       return { access: false, reason: 'WRONG PIN CODE' }

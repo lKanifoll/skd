@@ -1,9 +1,12 @@
 const mqtt = require('mqtt')
 
+const MAX_TIMEOUT = 30000
+const MSG_MAP_MAX_SIZE = 100
+
 function cleanupTimedoutRequests(reqMap) {
   const now = Date.now()
   for (let [key, value] of reqMap) {
-    if (now - value.timestamp > 30000) {
+    if (now - value.timestamp > MAX_TIMEOUT) {
       reqMap.delete(key)
     } else {
       break
@@ -22,7 +25,7 @@ module.exports = function(RED) {
     const eventsTopic = '/' + config.serial + config.access_events_topic
 
     const msgMap = new Map()
-    const cleanupTimer = setInterval(() => { cleanupTimedoutRequests(msgMap) }, 30000)
+    const cleanupTimer = setInterval(() => { cleanupTimedoutRequests(msgMap) }, MAX_TIMEOUT)
 
     const client = mqtt.connect(config.mqtt_server)
     node.status({ fill: 'yellow', shape: 'ring', text: 'disconnected' })
@@ -66,7 +69,7 @@ module.exports = function(RED) {
         })
       } else {
         // Access request
-        if (msgMap.size > 100) {
+        if (msgMap.size > MSG_MAP_MAX_SIZE) {
           log.error(`Access requests queue is too big (${msgMap.size})! Dropping all pending access requests`)
           msgMap.clear()
         }
