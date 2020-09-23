@@ -55,6 +55,7 @@ db.on('error', err => log.critical(`Redis error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
+  client.end()
   db.quit()
 })
 
