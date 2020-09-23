@@ -69,6 +69,7 @@ class AccessEventModel extends EventModel
       { reason: 'ACCESS POINT GUARDED', type: 'FORBIDDEN', description: 'Доступ запрещён: точка прохода на охране' },
       { reason: 'EXTERNAL RESOLUTION', type: 'FORBIDDEN', description: 'Доступ запрещён внешней системой' },
       { reason: 'EXTERNAL RESOLUTION TIMEOUT', type: 'FORBIDDEN', description: 'Доступ запрещён: время ожидания подтверждения внешней системой истекло' },
+      { reason: 'AMBIGUOUS IDENTIFIER', type: 'FORBIDDEN', description: 'Доступ запрещён: невозможно однозначно идентифицировать пользователя' }
     ]
   }
 
