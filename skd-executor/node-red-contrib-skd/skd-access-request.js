@@ -207,8 +207,7 @@ class AccessRequestCreator {
       identification_method: event.identification_method
     }
 
-    if (ambiguousPin) { accessRequest.pin = 'AMBIGUOUS'; return accessRequest }
-    else if (apPinAccepted) { accessRequest.pin = 'ACCEPTED'; return accessRequest }
+    if (apPinAccepted) { accessRequest.pin = 'ACCEPTED'; return accessRequest }
     else if (badApPin) { accessRequest.pin = 'REJECTED'; return accessRequest }
     if (buttonEvent) { return accessRequest }
 
