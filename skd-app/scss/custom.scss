@@ -37,6 +37,14 @@
     }
   }
 
+  & > .casing-form-control {
+    position: relative;
+    flex: 1 1 auto;
+    width: 1%;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+
   &-prepend {
     & + dropdown {
       & > .form-control {
@@ -475,5 +483,16 @@
   &-y {
     overflow-x: hidden;
     overflow-y: auto;
+  }
+}
+
+.process-panel {
+  @keyframes show {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .animation-wrapper {
+      animation: show .3s;
+      animation-direction: alternate;
   }
 }

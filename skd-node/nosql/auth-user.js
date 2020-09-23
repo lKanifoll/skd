@@ -26,16 +26,16 @@ function makeHash(password, salt) {
 }
 
 /**
- * @class AuthUser represents authorization user
- * @alias AuthUser
+ * @class AuthUserModel represents authorization user
+ * @alias AuthUserModel
  */
 class AuthUserModel extends BasicModelImpl {
   /**
-   * @typedef AuthModel.AuthParameters
+   * @typedef AuthUserModel.AuthParameters
    * @type {object}
    * @property {string}  login         - user login
    * @property {string}  password      - user password
-   * @property {string}  user          - owners's UUID
+   * @property {string}  user          - owner's UUID
    * @property {string}  role          - authorized user privileges role
    * @property {integer} exp           - token life time (in minutes), by default 10 hours = DEFAULT_TOKEN_LIFETIME minutes
    */
@@ -47,12 +47,12 @@ class AuthUserModel extends BasicModelImpl {
    */
   static get DEFAULT_TOKEN_LIFETIME() { return 600 }
 
-   /**
-    * Db connection
-    * @type {object}
-    * @readonly
-    */
-   static get DB() { return db }
+  /**
+   * Db connection
+   * @type {object}
+   * @readonly
+   */
+  static get DB() { return db }
 
    /**
     * Model type

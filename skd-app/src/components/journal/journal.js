@@ -14,7 +14,7 @@ import Status from '.././status'
 import AuthService from '../../services/auth'
 import listener from '../../services/sse-listener'
 import { DateTime } from 'luxon'
-import DateTimeInput from './date-time-input'
+import DateTimeInput from '../date-time/date-time-input'
 
 const HEADERS = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
 const ROW = ['date_time_string', 'type', 'href', 'author_link']
