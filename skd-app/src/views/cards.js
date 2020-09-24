@@ -1,11 +1,6 @@
 'use strict'
 import m from 'mithril'
 import SideMenuView from '../components/side-menu-view'
-import CardList from '../components/card/card-list'
-import CardForm from '../components/card/card-add'
-import CardExport from '../components/card/card-export'
-import CardImport from '../components/card/card-import'
-import CardsMassEditor from '../components/card/cards-mass-editor'
 
 export default class CardsView extends SideMenuView {
   constructor(vnode) {
@@ -14,6 +9,8 @@ export default class CardsView extends SideMenuView {
   }
 
   oninit() {
+    console.log(this.roleManage_.subMenu)
+
     this.menus_ = [
       { path: 'list', name: 'Поиск', gen_vnode: () => m('.container-fluid', m(CardList)) },
       { path: 'add', name: 'Добавление', gen_vnode: () => m('.container-fluid', m(CardForm)) },

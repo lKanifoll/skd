@@ -1,6 +1,7 @@
 'use strict'
 import m from 'mithril'
 import AuthService from '../services/auth'
+import roleManage from '../models/role-manage'
 import jquery from 'jquery'
 
 
@@ -12,8 +13,14 @@ const role = {
           { path: 'import', name: 'Импорт', component: 'StaffImport'},
           { path: 'editor', name: 'Редактор', component: 'StaffMassEditor'}
       ]},
-      { path: 'cards', name: 'Карты' },
-      { path: 'journal', name: 'Журнал событий' },
+      { path: 'cards', name: 'Карты', submenu: [
+        { path: 'list', name: 'Поиск', component: 'CardList'},
+        { path: 'add', name: 'Добавление', component: 'CardForm'},
+        { path: 'export', name: 'Экспорт', component: 'CardExport'},
+        { path: 'import', name: 'Импорт', component: 'CardImport'},
+        { path: 'editor', name: 'Редактор', hidden: true, component: 'CardsMassEditor'}
+      ]},
+      { path: 'journal', name: 'Журнал событий'},
       { path: 'reports', name: 'Отчёты' },
       { path: 'admin', name: 'Администрирование доступа' },
       { path: 'skd', name: 'Настройки СКД' },
@@ -84,13 +91,16 @@ export default class Navigation {
 
   oninit(vnode) { 
     const current_path = vnode.attrs.path
+    let i
     this.loginExpire_ = AuthService.time_to_expire
     if (AuthService.token) {
       switch(AuthService.role) {
         case 'admin':
-          this.menus.mainMenu = role.admin.map(point => { 
+          this.menus.mainMenu = roleManage().getMenus(current_path).map(point => { 
             return {path: point.path, name: point.name, realClass: point.path === current_path ? 'nav-item active' : 'nav-item'}
           })
+          i = role.admin.findIndex(point => { return point.path === current_path })
+          if (i != -1) this.menus.subMenu = role.admin[i].submenu
           // this.menus.mainMenu = role.admin
           //   return {
           //     mainMenu: {path: point.path, name: point.name, realClass: point.path === vnode.attrs.path ? 'nav-item active' : 'nav-item'},
@@ -109,6 +119,8 @@ export default class Navigation {
         // case 'op': break
       }
     }
+
+    console.log(this.menus)
   }
 
   oncreate() {
@@ -132,6 +144,8 @@ export default class Navigation {
 
     let menus = [{ path: 'login', name: 'Авторизация' }]
 
+    // console.log(this.menus)
+
     if (AuthService.token) {
       switch (AuthService.role) {
         case 'admin': menus = adminMenus; break
@@ -139,8 +153,6 @@ export default class Navigation {
         case 'user': menus = userMenus; break
       }
     }
-
-    console.log(menus)
 
     return m('nav.navbar.navbar-expand-lg.navbar-dark.bg-dark', [
       m('a.navbar-brand', { href: '/', oncreate: m.route.link }, m('img', { src: '/brand-icon.svg', style: { width: 'auto', height: '40px' } })),

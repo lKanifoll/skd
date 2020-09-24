@@ -1,10 +1,6 @@
 'use strict'
 import m from 'mithril'
 import SideMenuView from '../components/side-menu-view'
-import StaffList from '../components/staff/staff-list'
-import StaffExport from '../components/staff/staff-export'
-import StaffImport from '../components/staff/staff-import'
-import StaffMassEditor from '../components/staff/staff-mass-editor'
 
 export default class StaffView extends SideMenuView{
   constructor(vnode) {
