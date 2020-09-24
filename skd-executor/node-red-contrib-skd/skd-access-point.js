@@ -91,6 +91,11 @@ class AccessPointReader {
       })
     })
 
+    if (!point) {
+      this.log_.warn(`Access point ${uuid} does not exist`)
+      return null
+    }
+
     let subdevices = []
     switch(point.type) {
       case 'single': subdevices = ['reader', 'lock', 'button', 'remote_button', 'open_sensor']; break
