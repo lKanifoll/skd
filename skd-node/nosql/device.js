@@ -37,6 +37,7 @@ client.on('message', async (topic, message) => {
     const currentDevice = await DeviceModel.findByAddr(config.serial, takenDevice.address)
 
     if (
+      currentDevice != null &&
       currentDevice.data_.vendor !== takenDevice.vendor &&
       currentDevice.data_.model_name === takenDevice.model_name &&
       currentDevice.data_.vendor_name === takenDevice.vendor_name
@@ -366,7 +367,7 @@ class DeviceModel {
       } else {
         this.subdevices_ = []
       }
-      this.data_.baudrate = data.baudrate ? parseInt(data.baudrate, 10) : 115200
+      this.data_.baudrate = data.baudrate ? Number.parseInt(data.baudrate, 10) : 115200
     } else {
       /**
        * Raw device data
@@ -480,7 +481,7 @@ class DeviceModel {
       return Promise.reject(new RequestError(400, `Can change only "name" parameter for subdevices`))
     }
 
-    this.data_.rev_id = parseInt(this.data_.rev_id, 10) + 1
+    this.data_.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     const oldBaudrate = this.data_.baudrate
     this.data_.baudrate = data.baudrate
 
