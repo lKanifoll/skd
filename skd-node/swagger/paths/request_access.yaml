@@ -1,0 +1,35 @@
+post:
+  tags:
+    - 'request access'
+  description: Make access request for user through access point
+  parameters:
+    - in: body
+      name: request
+      required: true
+      schema:
+        type: object
+        required:
+          - user_uuid
+          - access_point_uuid
+          - from_side
+        properties:
+          user_uuid:
+            type: string
+            pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+          access_point_uuid:
+            type: string
+            pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+          from_side:
+            type: string
+            enum: [a, b]
+  responses:
+    200:
+      description: Successfully created access request
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'

@@ -18,12 +18,45 @@ const RequestError = require(path.join(__dirname, '../util/request-error'))
 const configurator = require(path.join(__dirname, '../util/configurator'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
 
+const mqtt = require('mqtt')
+const deviceStatusTopic = '/' + config.serial + config.device_search_events
+
+const client = mqtt.connect(config.mqtt_server)
+client.on('connect', () => {
+  client.subscribe(deviceStatusTopic, err => {
+    if (err) { log.error(`Error subscribing to topic "${deviceStatusTopic}": ${err}`) }
+    else { log.info(`Successfully subscribed to config reply topic "${deviceStatusTopic}"`) }
+  }, { qos: 2 })
+})
+
+
+client.on('message', async (topic, message) => {
+  message = JSON.parse(message)
+  if (message.device != null) {
+    const takenDevice = message.device
+    const currentDevice = await DeviceModel.findByAddr(config.serial, takenDevice.address)
+
+    if (
+      currentDevice != null &&
+      currentDevice.data_.vendor !== takenDevice.vendor &&
+      currentDevice.data_.model_name === takenDevice.model_name &&
+      currentDevice.data_.vendor_name === takenDevice.vendor_name
+    ) {
+      currentDevice.data_.vendor = takenDevice.vendor
+      currentDevice.data_.sw_ver = takenDevice.sw_ver
+      currentDevice.data_.serial_num = takenDevice.serial_num
+      await currentDevice.update(currentDevice.json())
+    }
+  }
+})
+
 const log = intel.getLogger('REST.MODEL.DEVICE')
 const db = redis.createClient(config.redis_config)
 db.on('error', err => log.critical(`Redis error: ${err}`))
 
 // Sanely close redis connection
 process.on('SkdClose', () => {
+  client.end()
   db.quit()
 })
 
@@ -334,7 +367,7 @@ class DeviceModel {
       } else {
         this.subdevices_ = []
       }
-      this.data_.baudrate = data.baudrate ? parseInt(data.baudrate, 10) : 115200
+      this.data_.baudrate = data.baudrate ? Number.parseInt(data.baudrate, 10) : 115200
     } else {
       /**
        * Raw device data
@@ -448,7 +481,7 @@ class DeviceModel {
       return Promise.reject(new RequestError(400, `Can change only "name" parameter for subdevices`))
     }
 
-    this.data_.rev_id = parseInt(this.data_.rev_id, 10) + 1
+    this.data_.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     const oldBaudrate = this.data_.baudrate
     this.data_.baudrate = data.baudrate
 

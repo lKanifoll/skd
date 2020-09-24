@@ -8,6 +8,7 @@ function listener(RED) {
     const log = node.context().global.getLogger('EXECUTOR.HARDWARE_LISTENER')
     const config = node.context().global.skdConfig
     const hwTopic = '/'  + config.serial + config.hardware_events_topic
+    const apiTopic = config.api_access_topic
 
     const client = mqtt.connect(config.mqtt_server)
     node.status({ fill: 'yellow', shape: 'ring', text: 'disconnected' })
@@ -17,8 +18,8 @@ function listener(RED) {
     client.on('connect', () => {
       log.info(`Successfully connected to MQTT`)
 
-      client.subscribe(hwTopic, { qos: 2 }, err => {
-        if (err) { log.error(`Error subscribing to hardware events: ${err}`); return }
+      client.subscribe([hwTopic, apiTopic], { qos: 2 }, err => {
+        if (err) { log.error(`Error subscribing to hardware/api_access events: ${err}`); return }
 
         node.status({ fill: 'green', shape: 'dot', text: 'connected' })
       })

@@ -51,7 +51,10 @@ const EXT_PARAMS = [
   { name: 'duress_access_forbidden', type: 'boolean', default_value: false, description: 'Проход под принуждением запрещён' },
   { name: 'on_guard_set_by_code_timeout_sec', type: 'integer', default_value: 0, description: 'Задержка при постановке на охрану через код на считывателе, сек.' },
   { name: 'access_multiplicity', type: 'integer', default_value: 1, description: 'Кол-во человек необходимое для прохода' },
-  { name: 'access_multiplicity_timeout_sec', type:'integer', default_value: 3, description: 'Максимальное время ожидания множественного прохода, сек.' }
+  { name: 'access_multiplicity_timeout_sec', type:'integer', default_value: 3, description: 'Максимальное время ожидания множественного прохода, сек.' },
+  { name: 'external_access_confirmation', type: 'boolean', default_value: false, description: 'Подтверждение прохода внешней системой' },
+  { name: 'external_access_confirmation_timeout_sec', type: 'integer', default_value: 3, description: 'Максимальное время ожидания подтверждения прохода внешней системой, сек.' },
+  { name: 'confirm_access_after_external_timeout', type: 'boolean', default_value: false, description: 'Разрешать доступ после истечения времени ожидания внешнего подтверждения' }
 ]
 
 const STATE_DSC = {
@@ -125,11 +128,13 @@ class AccessPointModel {
    * @type {Object}
    * @property {string} uuid
    * @property {string} name
-   * @property {string} side_a_reader - side A reader UUID
-   * @property {string} side_b_reader - side B reader UUID
-   * @property {string} side_a_terra  - side A territory
-   * @property {string} side_b_terra  - side B territory
-   * @property {string[]} devices     - attached devices including readers
+   * @property {string} side_a_reader         - side A reader UUID
+   * @property {string} side_b_reader         - side B reader UUID
+   * @property {string} side_inner_reader     - side inner reader UUID
+   * @property {string} side_a_terra          - side A territory
+   * @property {string} side_b_terra          - side B territory
+   * @property {string} internal_state_sensor - internal state sensor
+   * @property {string[]} devices             - attached devices including readers
    */
 
    /**
@@ -208,14 +213,14 @@ class AccessPointModel {
     if ('side_b_apb' in this.data_) {
       this.data_.side_b_apb = !!this.data_.side_b_apb
     }
-    this.data_.privilege = parseInt(this.data_.privilege, 10)
+    this.data_.privilege = Number.parseInt(this.data_.privilege, 10)
 
     // Handle extended parameters
     EXT_PARAMS.forEach(param => {
       const value = this.data_[param.name]
       if (value !== undefined) {
         switch (param.type) {
-          case 'integer': this.data_[param.name] = parseInt(value, 10); break
+          case 'integer': this.data_[param.name] = Number.parseInt(value, 10); break
           case 'boolean': if (typeof value === 'string') { this.data_[param.name] = value === '1'} break
         }
       }
@@ -272,6 +277,11 @@ class AccessPointModel {
                      data.side_a_open_sensor, data.side_b_open_sensor, data.side_b_card_box_sensor,
                      data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button)
         break
+      case 'mantrap':
+        devices.push(data.side_a_reader, data.side_b_reader, data.side_inner_reader, data.internal_state_sensor , data.side_a_lock, data.side_b_lock,
+                     data.side_a_open_sensor, data.side_b_open_sensor, data.side_b_card_box_sensor,
+                     data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button)
+        break
       case 'barrier':
         devices.push(data.side_a_reader, data.side_b_reader, data.up_lock, data.down_lock, data.side_a_sensor,
                      data.side_b_sensor, data.remote_button)
@@ -325,7 +335,7 @@ class AccessPointModel {
    * @return {Promise}      empty promise or error
    */
   async update(data, source) {
-    data.rev_id = parseInt(this.data_.rev_id, 10) + 1
+    data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/update.lua')
       if (sha) {

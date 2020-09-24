@@ -74,16 +74,17 @@ LuaLoader.loadScripts()
 
     log.info(`Connecting to MQTT server ${config.mqtt_server}`)
     const client = mqtt.connect(config.mqtt_server)
+    const accessHandler = new AccessEventsHandler(client)
 
     const mTopicHandlers = new Map()
     mTopicHandlers.set('/' + config.serial + config.audit_events_topic, new AuditEventsHandler())
-    mTopicHandlers.set('/' + config.serial + config.access_events_topic, new AccessEventsHandler(client))
+    mTopicHandlers.set('/' + config.serial + config.access_events_topic, accessHandler)
     mTopicHandlers.set('/' + config.serial + config.notification_events_topic, new NotificationEventsHandler())
+    mTopicHandlers.set('/' + config.serial + config.ext_hook_res_topic, { handleEvent: event => accessHandler.handleExtHook(event) })
     const tzHandler = new TzHandler(client)
     TzHandler.TOPICS.forEach(topic => mTopicHandlers.set(topic, tzHandler))
 
     client.on('message', async (topic, message) => {
-      log.debug(`Got message: ${message} from ${topic}`)
       const handler = mTopicHandlers.get(topic)
       if (handler) {
         try {

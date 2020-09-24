@@ -60,7 +60,7 @@ class StaffList {
 
     // Get previos watched page
     const page = sessionStorage.getItem('staff_list_page')
-    if (page) { this.page_ = parseInt(page, 10) }
+    if (page) { this.page_ = Number.parseInt(page, 10) }
     else { this.page_ = 1 }
 
     if (Number.isNaN(this.page_) || this.page_ < 1) {

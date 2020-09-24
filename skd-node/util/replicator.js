@@ -276,11 +276,11 @@ class Replicator extends EventEmitter {
   }
 
   /**
-   * Replicate data adding/modifiction/deletion
+   * Replicate data adding/modification/deletion
    * @param  {string} script       - lua script relative path
    * @param  {string[]} keys       - lua script keys array
    * @param  {string[]} [args=[]]  - lua script arguments
-   * @return {Promise}           empty promise on successfull setting to replication queue
+   * @return {Promise}           empty promise on successful setting to replication queue
    */
   replicate(script, keys, args = []) {
     if (this.ignoreMode_) { return Promise.resolve() }

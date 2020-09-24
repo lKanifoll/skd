@@ -18,7 +18,7 @@ properties:
   role:
     description: login privileges
     type: string
-    enum: [admin, manager, user]
+    enum: [admin, manager, user, installer]
   exp:
     type: integer
     required: false
