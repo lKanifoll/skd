@@ -50,6 +50,24 @@ class AccessRequestCreator {
   getAccessDirection(event) {
     const point = event.access_point
     let from = '', to = '', fromSide = ''
+
+    if (event.type === 'API REQUEST') {
+      fromSide = event.from_side
+      if (event.from_side === 'a') {
+        switch (point.type) {
+          case 'single': from = to = point.terra; break
+          default: from = point.side_a_terra; to = point.side_b_terra; break;
+        }
+      } else {
+        switch (point.type) {
+          case 'single': from = to = point.terra; break
+          default: from = point.side_b_terra; to = point.side_a_terra; break;
+        }
+      }
+
+      return [from, to, fromSide]
+    }
+
     const active = `${event.device_uuid}:${event.subdev_addr}`
     let reader, button, remote_button
     switch (point.type) {
@@ -163,6 +181,9 @@ class AccessRequestCreator {
           if (card) {
             this.log_.debug(`Handling CARD READ event for card ${card} on ${event.device_addr}:${event.subdev_addr}`)
             user = await this.getCardUser(card)
+          } else if (event.type === 'API REQUEST') {
+            this.log_.debug(`Handling API REQUEST event for ${event.user_uuid}`)
+            user = { uuid: event.user_uuid, ...(await this.readUserData(event.user_uuid)) }
           } else {
             const users = await this.getPinUsers(event.pin)
             ambiguousPin = users.length > 1
@@ -229,7 +250,10 @@ class AccessRequestCreator {
           accessRequest.pin = duressPin ? 'DURESS' : ambiguousPin ? 'AMBIGUOUS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
         }
         break
-      default: throw new Error(`Error creating access request from event ${JSON.stringify(event)}: Unsupported identification method ${event.identification_method}`)
+      default:
+        if (event.type !== 'API REQUEST') {
+          throw new Error(`Error creating access request from event ${JSON.stringify(event)}: Unsupported identification method ${event.identification_method}`)
+        }
     }
 
     return accessRequest
