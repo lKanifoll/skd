@@ -1,11 +1,9 @@
 import m from 'mithril'
-import roleManage from '../models/role-manage'
 import Navigation from '../components/navigation'
 import SideMenu from '../components/side-menu'
 
 export default class SideMenuView {
-  constructor(vnode) {
-    this.subPath_ = roleManage(vnode.attrs.path)
+  constructor() {
     this.menus_ = []
     this.basePath_ = ''
   }

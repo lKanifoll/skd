@@ -83,7 +83,7 @@ export default class Navigation {
   constructor() {
     this.timer_ = null
     this.loginExpire_ = '0:00'
-    this.menus = {
+    this.menus_ = {
       mainMenu: [{ path: 'login', name: 'Авторизация' }],
       subMenu: []
     }
@@ -94,33 +94,10 @@ export default class Navigation {
     let i
     this.loginExpire_ = AuthService.time_to_expire
     if (AuthService.token) {
-      switch(AuthService.role) {
-        case 'admin':
-          this.menus.mainMenu = roleManage().getMenus(current_path).map(point => { 
-            return {path: point.path, name: point.name, realClass: point.path === current_path ? 'nav-item active' : 'nav-item'}
-          })
-          i = role.admin.findIndex(point => { return point.path === current_path })
-          if (i != -1) this.menus.subMenu = role.admin[i].submenu
-          // this.menus.mainMenu = role.admin
-          //   return {
-          //     mainMenu: {path: point.path, name: point.name, realClass: point.path === vnode.attrs.path ? 'nav-item active' : 'nav-item'},
-          //     subMenu: point.subMenu
-          //   }
-          // })
-          break
-        case 'manager': this.menus = role.manager.map(point => {
-            return {
-              mainMenu: {path: point.path, name: point.name},
-              subMenu: point.subMenu
-            }
-          })
-          break
-        case 'user': break
-        // case 'op': break
-      }
+      this.menus_.mainMenu = new roleManage().getMainMenu(AuthService.role).map(point => { 
+        return {path: point.path, name: point.name, hidden: point.hidden ? point.hidden : false, realClass: point.path === current_path ? 'nav-item active' : 'nav-item'}
+      })
     }
-
-    console.log(this.menus)
   }
 
   oncreate() {
@@ -140,65 +117,21 @@ export default class Navigation {
     clearInterval(this.timer_)
   }
 
-  view(vnode) {
-
-    let menus = [{ path: 'login', name: 'Авторизация' }]
-
-    // console.log(this.menus)
-
-    if (AuthService.token) {
-      switch (AuthService.role) {
-        case 'admin': menus = adminMenus; break
-        case 'manager': menus = managerMenus; break
-        case 'user': menus = userMenus; break
-      }
-    }
-
+  view() {
     return m('nav.navbar.navbar-expand-lg.navbar-dark.bg-dark', [
       m('a.navbar-brand', { href: '/', oncreate: m.route.link }, m('img', { src: '/brand-icon.svg', style: { width: 'auto', height: '40px' } })),
       m('button.navbar-toggler', { type: 'button', 'data-toggle': 'collapse', 'data-target':'#navbarContent' }, [
         m('span.navbar-toggler-icon')
       ]),
       m('div', { class: 'collapse navbar-collapse', id: 'navbarContent'},
-        m('ul.navbar-nav.mr-auto', this.menus.mainMenu.map(menu => {
+        m('ul.navbar-nav.mr-auto', this.menus_.mainMenu.map(menu => {
+          if (menu.hidden) { return }
           return m('li', {class: menu.realClass}, m('a.nav-link', {
             href: '/'+menu.path,
             oncreate: m.route.link,
             onclick: checkCanLeave()
           }, menu.name))
         })),
-
-        // m('ul', { class: 'navbar-nav mr-auto' }, menus.map((menu, idx) => {
-        //   let realClass = 'nav-item'
-        //   if (menu.path === vnode.attrs.path) {
-        //     realClass = 'nav-item active'
-        //   }
-        //   if (menu.submenus) {
-        //     return m('li', { class: `${realClass} dropdown`, key: idx }, [
-        //       m('a.nav-link.dropdown-toggle', {
-        //         href: `#`,
-        //         id: `${menu.path}Dropdown`,
-        //         role: 'button',
-        //         'data-toggle': 'dropdown',
-        //         'aria-haspopup': true,
-        //         'aria-expanded': false
-        //       }, menu.name),
-        //       m('.dropdown-menu', { 'aria-labelledby': `${menu.path}_dropdown` }, menu.submenus.map(sub => {
-        //         return m(`a.dropdown-item`, {
-        //           key: sub.name,
-        //           href: sub.href,
-        //           oncreate: m.route.link
-        //         }, sub.name)
-        //       }))
-        //     ])
-        //   } else {
-        //     return m('li', { class: realClass }, m(`a.nav-link`, {
-        //       href: '/' + menu.path,
-        //       oncreate: m.route.link,
-        //       onclick: () => checkCanLeave()
-        //     }, menu.name))
-        //   }
-        // })),
 
         // Logout
         AuthService.token ?

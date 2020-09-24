@@ -1,5 +1,6 @@
 'use strict'
 import m from 'mithril'
+import roleManage from '../models/role-manage'
 import SideMenuView from '../components/side-menu-view'
 
 export default class StaffView extends SideMenuView{
@@ -9,12 +10,10 @@ export default class StaffView extends SideMenuView{
   }
 
   oninit() {
-    this.menus_ = [
-      { path: 'search', name: 'Поиск', gen_vnode: () => m('.container-fluid', m(StaffList)) },
-      { path: 'export', name: 'Экспорт', gen_vnode: () => m('.container-fluid', m(StaffExport)) },
-      { path: 'import', name: 'Импорт', gen_vnode: () => m('.container-fluid', m(StaffImport)) },
-      { path: 'editor', name: 'Редактор', hidden: true, gen_vnode: () => m('.container-fluid', m(StaffMassEditor)) },
-      { path: 'editor__', name: 'Редактор', hidden: true, gen_vnode: () => m('.container-fluid', m(StaffMassEditor)) }
-    ]
+    this.menus_ = new roleManage().getSubMenu(this.basePath_).map(point => {
+      return {path: point.path, name: point.name, hidden: point.hidden ? point.hidden : false,  gen_vnode: () => {
+        return Array.isArray(point.component) ? point.component.map(block => m(block)) : m(point.component)
+      } }
+    })
   }
 }

@@ -1,9 +1,8 @@
 'use strict'
 import m from 'mithril'
+import roleManage from '../models/role-manage'
 import SideMenuView from '../components/side-menu-view'
-import ScheduleList from '../components/schedule/schedule-list'
 import ScheduleCreate from '../components/schedule/schedule-create'
-import AccessProfileList from '../components/access-profile/access-profile-list'
 
 export default class AdminView extends SideMenuView {
   constructor(vnode) {
@@ -14,10 +13,11 @@ export default class AdminView extends SideMenuView {
   }
 
   oninit() {
-    this.menus_ = [
-      { path: 'access_profiles', name: 'Профили доступа', gen_vnode: () => m(AccessProfileList) },
-      { path: 'schedules', name: 'Расписания', gen_vnode: () => m('.container', m(ScheduleList)) }
-    ]
+    this.menus_ = new roleManage().getSubMenu(this.basePath_).map(point => {
+      return {path: point.path, name: point.name, hidden: point.hidden ? point.hidden : false,  gen_vnode: () => {
+        return Array.isArray(point.component) ? point.component.map(block => m(block)) : m(point.component)
+      } }
+    })
   }
 
   selectMenu() {

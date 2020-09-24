@@ -1,5 +1,6 @@
 'use strict'
 import m from 'mithril'
+import roleManage from '../models/role-manage'
 import SideMenuView from '../components/side-menu-view'
 
 export default class CardsView extends SideMenuView {
@@ -9,14 +10,10 @@ export default class CardsView extends SideMenuView {
   }
 
   oninit() {
-    console.log(this.roleManage_.subMenu)
-
-    this.menus_ = [
-      { path: 'list', name: 'Поиск', gen_vnode: () => m('.container-fluid', m(CardList)) },
-      { path: 'add', name: 'Добавление', gen_vnode: () => m('.container-fluid', m(CardForm)) },
-      { path: 'export', name: 'Экспорт', gen_vnode: () => m('.container-fluid', m(CardExport)) },
-      { path: 'import', name: 'Импорт', gen_vnode: () => m('.container-fluid', m(CardImport)) },
-      { path: 'editor', name: 'Редактор', hidden: true, gen_vnode: () => m('.container-fluid', m(CardsMassEditor)) }
-    ]
+    this.menus_ = new roleManage().getSubMenu(this.basePath_).map(point => {
+      return {path: point.path, name: point.name, hidden: point.hidden ? point.hidden : false,  gen_vnode: () => {
+        return Array.isArray(point.component) ? point.component.map(block => m(block)) : m(point.component)
+      } }
+    })
   }
 }
