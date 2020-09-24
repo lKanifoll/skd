@@ -16,8 +16,8 @@ import BarrierAccessPoint from './barrier-access-point'
 const PAGE_SIZE = 11
 
 function sortNumber(a, b) {
-  a = parseInt(a, 10)
-  b = parseInt(b, 10)
+  a = Number.parseInt(a, 10)
+  b = Number.parseInt(b, 10)
   if (a < b) { return -1 }
   if (a > b) { return 1 }
   if (a === b) { return 0 }

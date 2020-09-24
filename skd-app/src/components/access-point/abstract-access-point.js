@@ -22,7 +22,7 @@ class AbstractAccessPoint {
         prop_name: 'Уровень привилегий',
         placeholder: 'Введите минимальный уровень привилегий',
         oninput: event => {
-          const priv = parseInt(event.target.value, 10)
+          const priv = Number.parseInt(event.target.value, 10)
           if (Number.isNaN(priv) || priv < 0) {
             this.point_.privilege = ''
             event.target.classList.add('is-invalid')
@@ -503,7 +503,7 @@ class AbstractAccessPoint {
                   let value = event.target.value
                   switch (dsc.type) {
                     case 'integer':
-                      value = parseInt(value, 10)
+                      value = Number.parseInt(value, 10)
                       if (Number.isNaN(value)) { value = '' }
                       break
                     case 'boolean': value = !!value; break

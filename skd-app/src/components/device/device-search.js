@@ -285,11 +285,11 @@ export default class DeviceSearch {
   createAddrSelect(iface, prop, label, disabled) {
     return m('select.custom-select', {
       disabled: disabled,
-      onchange: m.withAttr('value', value => { value ? iface[prop] = parseInt(value, 10) : iface[prop] = null }),
+      onchange: m.withAttr('value', value => { value ? iface[prop] = Number.parseInt(value, 10) : iface[prop] = null }),
       value: iface[prop] || iface[prop] == 0 ? iface[prop] : ''
     }, [
       m('option', { value: '', selected: iface[prop] === null }, label),
-      ADDRS.map(addr => m('option', { key: 'option_' + addr, value: addr, selected: parseInt(addr, 10) === iface[prop] }, addr))
+      ADDRS.map(addr => m('option', { key: 'option_' + addr, value: addr, selected: Number.parseInt(addr, 10) === iface[prop] }, addr))
     ])
   }
 
@@ -298,12 +298,12 @@ export default class DeviceSearch {
       // Start
       m('select.custom-select.mr-2', {
         value: this[`startBaud${id}_`],
-        oninput: m.withAttr('value', value => this[`startBaud${id}_`] = parseInt(value, 10))
+        oninput: m.withAttr('value', value => this[`startBaud${id}_`] = Number.parseInt(value, 10))
       }, bauds.map(baud => m('option', { value: baud, selected: this[`startBaud${id}_`] === baud }, 'С ' + baud))),
       // Stop
       m('select.custom-select', {
         value: this[`stopBaud${id}_`],
-        oninput: m.withAttr('value', value => this[`stopBaud${id}_`] = parseInt(value, 10))
+        oninput: m.withAttr('value', value => this[`stopBaud${id}_`] = Number.parseInt(value, 10))
       }, bauds.map(baud => m('option', { value: baud, selected: this[`stopBaud${id}_`] === baud }, 'По ' + baud)))
     ])
   }
@@ -382,7 +382,7 @@ export default class DeviceSearch {
           value: device.baudrate,
           onchange: m.withAttr('value', value => {
             const old = device.baudrate
-            device.baudrate = parseInt(value, 10)
+            device.baudrate = Number.parseInt(value, 10)
             if (added) {
               device.save()
                 .catch(err => { this.status_.error = `Не удалось изменить скорость устройства ${device.name}: ${err.message}`; device.baudrate = old })
