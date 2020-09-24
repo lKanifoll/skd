@@ -111,7 +111,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
         type: 'text',
         value: this[side + '_floor_'],
         oninput: event => {
-          const floor = parseInt(event.target.value, 10)
+          const floor = Number.parseInt(event.target.value, 10)
           if (isNaN(floor)) { this[side + '_floor_'] = '' } else { this[side + '_floor_'] = floor.toString() }
           this.point_[side + '_terra'] = `${this[side + '_zone_']}:${this[side + '_floor_']}:${this[side + '_building_']}`
           if (this.point_[side + '_terra'] === '::') { this.point_[side + '_terra'] = '' }

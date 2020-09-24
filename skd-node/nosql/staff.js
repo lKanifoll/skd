@@ -105,7 +105,7 @@ class StaffModel {
 
        cursor = res[0]
        if (cursor == 0) { return count }
-       count += parseInt(res[1], 10)
+       count += Number.parseInt(res[1], 10)
      }
    }
 

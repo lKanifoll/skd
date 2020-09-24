@@ -272,7 +272,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         else { resolve(res) }
       })
     })
-    let userTs = parseInt(tsStr, 10)
+    let userTs = Number.parseInt(tsStr, 10)
     if (Number.isNaN(userTs)) { userTs = 0 }
 
     if (personalAccessPoint && personalAccessPoint === event.access_point_uuid) {

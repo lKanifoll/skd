@@ -99,7 +99,7 @@ class UserNotificationModel {
    */
   constructor(data) {
     this.data_ = data
-    if (data.error_code) { this.data_.error_code = parseInt(data.error_code, 10) }
+    if (data.error_code) { this.data_.error_code = Number.parseInt(data.error_code, 10) }
   }
 
   /** @type {string} */
@@ -170,7 +170,7 @@ class UserNotificationModel {
    * @returns {Promise} empty promise or error
    */
   update(data) {
-    data.rev_id = parseInt(this.data_.rev_id, 10) + 1
+    data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     this.data_ = data
 
     return new Promise((resolve, reject) => {

@@ -213,7 +213,7 @@ class AccessProfileModel extends BasicModelImpl {
    * @return {Promise}         empty promise or error
    */
   update(profile) {
-    profile.rev_id = parseInt(this.data_.rev_id, 10) + 1
+    profile.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     const update = new AccessProfileModel(profile)
     this.data_ = update.data_
     this.access_points_ = update.access_points
