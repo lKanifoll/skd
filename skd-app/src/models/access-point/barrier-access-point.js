@@ -13,7 +13,7 @@ function parseFloor(terra) {
   if (!terra) { return '' }
 
   let floor = ''
-  let num = parseInt(terra.split(':', 3)[1], 10)
+  let num = Number.parseInt(terra.split(':', 3)[1], 10)
   if (!isNaN(num)) { floor = num.toString() }
 
   return floor

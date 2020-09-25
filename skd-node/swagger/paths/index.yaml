@@ -59,6 +59,10 @@
   $ref: './access_points/access_points-double.yaml'
 /access_points/double/{uuid}:
   $ref: './access_points/access_points-double-uuid.yaml'
+/access_points/mantrap:
+  $ref: './access_points/access_points-mantrap.yaml'
+/access_points/mantrap/{uuid}:
+  $ref: './access_points/access_points-mantrap-uuid.yaml'
 /access_points/turnstile:
   $ref: './access_points/access_points-turnstile.yaml'
 /access_points/turnstile/{uuid}:

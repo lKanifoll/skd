@@ -135,7 +135,7 @@ router.get('/timezones', (_req, res) => {
   const ret = Object.keys(tz).map(key => {
     return {
       name: tz[key].name,
-      offset: parseInt(tz[key].offset, 10),
+      offset: Number.parseInt(tz[key].offset, 10),
       offset_string: tz[key].offsetStr
     }
   })

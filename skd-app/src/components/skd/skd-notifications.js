@@ -102,7 +102,7 @@ export default class SkdNotifications {
     if (value && !validator.isNumeric(value)) { return }
 
     notification.error_code = value
-    const code = parseInt(value, 10)
+    const code = Number.parseInt(value, 10)
     if (Number.isNaN(code) || code < 4001 || code >= 5000) {
       event.target.classList.add('is-invalid')
     } else {

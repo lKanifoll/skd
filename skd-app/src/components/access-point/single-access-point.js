@@ -102,7 +102,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           type: 'text',
           value: this.floor_,
           oninput: event => {
-            const floor = parseInt(event.target.value, 10)
+            const floor = Number.parseInt(event.target.value, 10)
             if (isNaN(floor)) { this.floor_ = '' } else { this.floor_ = floor.toString() }
             this.point_.terra = `${this.zone_}:${this.floor_}:${this.building_}`
             if (this.point_.terra === '::') { this.point_.terra = '' }

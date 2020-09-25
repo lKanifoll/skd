@@ -295,9 +295,9 @@ class CardModel {
    */
   constructor(options) {
     this.data_ = options
-    this.data_.privilege = parseInt(this.data_.privilege, 10)
+    this.data_.privilege = Number.parseInt(this.data_.privilege, 10)
     this.data_.disposable = !!options.disposable
-    this.data_.expire = options.expire ? parseInt(options.expire, 10) : 0
+    this.data_.expire = options.expire ? Number.parseInt(options.expire, 10) : 0
     if (!this.data_.user_uuid) { this.data_.user_uuid = '' }
     if (!this.data_.comment) { this.data_.comment = '' }
     this.privilegeModified_ = false
@@ -366,7 +366,7 @@ class CardModel {
   update(data) {
     data.ext_privileges = Array.isArray(data.ext_privileges) ? data.ext_privileges.join(',') : (data.ext_privileges || '')
     this.privilegeModified_ = this.data_.privilege !== data.privilege
-    data.rev_id = parseInt(this.data_.rev_id, 10) + 1
+    data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     this.data_ = data
 
     return new Promise((resolve, reject) => {

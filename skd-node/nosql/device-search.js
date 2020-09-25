@@ -82,7 +82,7 @@ class DeviceSearchModel {
 
           if (res[0] === 'ok') {
             // Save device to main db
-            const oldBaudrate = parseInt(res[1], 10)
+            const oldBaudrate = Number.parseInt(res[1], 10)
             const dataStr = res[2]
             db.evalsha(createSha, 2, device.uuid, config.serial, dataStr, (err, res) => {
               if (err) { return reject(new Error(`Error adding device with address ${device.address}, as ${device.uuid} (data: ${dataStr}): ${err}`)) }
@@ -119,7 +119,7 @@ class DeviceSearchModel {
 
   constructor(params) {
     this.data_ = params
-    this.data_.baudrate = params.baudrate ? parseInt(params.baudrate, 10) : 115200
+    this.data_.baudrate = params.baudrate ? Number.parseInt(params.baudrate, 10) : 115200
     delete this.data_.timestamp
     this.subdevices_ = []
   }
