@@ -36,10 +36,9 @@ class AccessPointReader {
 
   /**
    * Get access point UUID by device address
-   * @param  {string}  controller - device controller serial
-   * @param  {string}  devAddr    - device address on controller
-   * @param  {string}  subdevAddr - subdevice address on device
-   * @return {Promise<[string, object]>}            promise with device UUID and access point data
+   * @param  {string}  devUuid            - device GUID
+   * @param  {string}  subdevAddr         - subdevice address on device
+   * @return {Promise<[string, object]>}  promise with device UUID and access point data
    */
   async getAccessPointByDevice(devUuid, subdevAddr) {
     return new Promise((resolve, reject) => {
@@ -107,6 +106,10 @@ class AccessPointReader {
                                        'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
                                        'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
                                        'side_b_remote_button']; break
+      case 'mantrap': subdevices = ['side_a_reader', 'side_b_reader', 'side_inner_reader', 'internal_state_sensor', 'side_a_lock', 'side_b_lock',
+                                    'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
+                                    'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
+                                    'side_b_remote_button']; break
       case 'barrier': subdevices = ['side_a_reader', 'side_b_reader', 'up_lock', 'down_lock', 'side_a_sensor',
                                     'side_b_sensor', 'remote_button']
         break
