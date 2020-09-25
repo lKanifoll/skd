@@ -130,9 +130,9 @@ class AccessPointModel {
    * @property {string} name
    * @property {string} side_a_reader         - side A reader UUID
    * @property {string} side_b_reader         - side B reader UUID
-   * @property {string} side_inner_reader     - side inner reader UUID
    * @property {string} side_a_terra          - side A territory
    * @property {string} side_b_terra          - side B territory
+   * @property {string} side_inner_reader     - side inner reader UUID
    * @property {string} internal_state_sensor - internal state sensor
    * @property {string[]} devices             - attached devices including readers
    */
@@ -332,7 +332,8 @@ class AccessPointModel {
   /**
    * Update access point data
    * @param  {AccessPointModel.AccessPointParameters} data - updated parameters
-   * @return {Promise}      empty promise or error
+   * @param  {string} [source]                             - update source
+   * @return {Promise}                                     empty promise or error
    */
   async update(data, source) {
     data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
