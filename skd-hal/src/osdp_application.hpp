@@ -186,7 +186,7 @@ public:
         Message(ml::debug, "cardCode: %s\n", cardCode.c_str());
 
         Json::Value newEvent;
-        newEvent["timestamp"] = Json::Value::UInt64((GetTimestampMs());
+        newEvent["timestamp"] = Json::Value::UInt64(GetTimestampMs());
         newEvent["type"] = "CARD READ";
         newEvent["data"] = cardCode;
         newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
@@ -279,7 +279,7 @@ public:
       if (!keyCode.empty())
       {
         Json::Value newEvent;
-        newEvent["timestamp"] = Json::Value::UInt64((GetTimestampMs());
+        newEvent["timestamp"] = Json::Value::UInt64(GetTimestampMs());
         newEvent["type"] = "KEY PRESSED";
         newEvent["data"] = keyCode;
         newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
@@ -302,7 +302,7 @@ public:
 
       Json::Value devDesc = OsdpIdParser.MakeDeviceDescription(&DATA[0]);
       Json::Value newEvent;
-      newEvent["timestamp"] = Json::Value::UInt64((GetTimestampMs());
+      newEvent["timestamp"] = Json::Value::UInt64(GetTimestampMs());
       newEvent["type"] = "FOUND";
       newEvent["device"]["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
       newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
@@ -341,7 +341,7 @@ public:
 
       Json::Value devDesc = OsdpIdParser.CompleteDeviceDescription(&ID_DATA[0], &CAP_DATA[0], CAP_SIZE);
       Json::Value newEvent;
-      newEvent["timestamp"] = Json::Value::UInt64((GetTimestampMs());
+      newEvent["timestamp"] = Json::Value::UInt64(GetTimestampMs());
       newEvent["type"] = "FOUND";
       newEvent["device"]["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
       newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
@@ -401,7 +401,7 @@ public:
 
       auto SendInputEvent = [&](const std::string& subdev, bool state, const std::string& error = "") {
         Json::Value newEvent;
-        newEvent["timestamp"] = Json::Value::UInt64((GetTimestampMs());
+        newEvent["timestamp"] = Json::Value::UInt64(GetTimestampMs());
         newEvent["type"] = "DISCRETE INPUT EVENT";
         newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
         newEvent["subdev_addr"] = subdev;
@@ -523,7 +523,7 @@ protected:
     newEvent["subdev_addr"] = subdev;
     newEvent["status"] = status;
     newEvent["description"] = description;
-    newEvent["timestamp"] = Json::Value::UInt64((GetTimestampMs());
+    newEvent["timestamp"] = Json::Value::UInt64(GetTimestampMs());
 
     const std::string NewMqttEvent = newEvent.toStyledString();
     if (NewMqttEvent.size())
