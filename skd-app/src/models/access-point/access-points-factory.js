@@ -18,6 +18,7 @@ import AbstractAccessPointModel from './abstract-access-point'
 import SingleAccessPointModel from './single-access-point'
 import DoubleAccessPointModel from './double-access-point'
 import TurnstileAccessPointModel from './turnstile-access-point'
+import MantrapAccessPointModel from './mantrap-access-point'
 import TurnstileWithCardBoxAccessPointModel from './turnstile-with-card-box-access-point'
 import BarrierAccessPointModel from './barrier-access-point'
 
@@ -31,6 +32,7 @@ function createNew(point) {
     case 'single': return new SingleAccessPointModel(point)
     case 'double': return new DoubleAccessPointModel(point)
     case 'turnstile': return new TurnstileAccessPointModel(point)
+    case 'mantrap': return new MantrapAccessPointModel(point)
     case 'turnstile_with_card_box': return new TurnstileWithCardBoxAccessPointModel(point)
     case 'barrier': return new BarrierAccessPointModel(point)
     default: return new AbstractAccessPointModel(point)

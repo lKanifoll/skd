@@ -1,0 +1,209 @@
+'use strict'
+import AuthService from '../services/auth'
+import CardList from '../components/card/card-list'
+import CardForm from '../components/card/card-add'
+import CardExport from '../components/card/card-export'
+import CardImport from '../components/card/card-import'
+import CardsMassEditor from '../components/card/cards-mass-editor'
+import StaffList from '../components/staff/staff-list'
+import StaffExport from '../components/staff/staff-export'
+import StaffImport from '../components/staff/staff-import'
+import StaffMassEditor from '../components/staff/staff-mass-editor'
+import AccessExport from '../components/reports/access-export'
+import TimeTrackingExport from '../components/reports/time-tracking-export'
+import DailyTtReport from '../components/reports/daily-tt-report'
+import PeriodTtReport from '../components/reports/period-tt-report'
+import TtReportConfigs from '../components/reports/tt-report-configs'
+import ScheduleList from '../components/schedule/schedule-list'
+import AccessProfileList from '../components/access-profile/access-profile-list'
+import SkdAuthUsers from '../components/skd/skd-auth-users'
+import DeviceList from '../components/device/device-list'
+import SkdControllerSearch from '../components/skd/skd-controller-search'
+import SkdVpn from '../components/skd/skd-vpn'
+import SkdDirectories from '../components/skd/skd-directories'
+import SkdStaffProps from '../components/skd/skd-staff-props'
+import AccessPointList from '../components/access-point/access-point-list'
+import SkdNotifications from '../components/skd/skd-notifications'
+import AccessPointsAutomation from '../components/skd/skd-ap-automations'
+import SkdR3 from '../components/skd/skd-r3'
+import ControllerInfo from '../components/controller/controller-info'
+import ControllerNetwork from '../components/controller/controller-network'
+import ControllerDateTime from '../components/controller/controller-date-time'
+import DeviceSearch from '../components/device/device-search'
+import ControllerFirmwareUpdate from '../components/controller/controller-firmware-update'
+import ControllerOsdpUpdate from '../components/controller/controller-osdp-update'
+import ControllerCertificate from '../components/controller/controller-certificate'
+import ControllerSystemLog from '../components/controller/controller-system-log'
+import ControllerOsdp from '../components/controller/controller-osdp'
+import ControllerOsdpStats from '../components/controller/controller-osdp-stats'
+import ControllerReboot from '../components/controller/controller-reboot'
+import ControllerOnvif from '../components/controller/controller-onvif'
+import ControllerLicence from '../components/controller/controller-licence'
+
+const roleMenu = {
+    admin: [
+        { path: 'home-page', name: '', hidden: true, submenu: [
+            { path: '/employee/add', name: 'Добавить сотрудника', icon: 'i.fas.fa-user.mr-2' },
+            { path: '/cards/add', name: 'Добавить карту', icon: 'i.far.fa-id-card.mr-2' },
+            { path: '/skd/access_points', name: 'Точки прохода', icon: 'i.fas.fa-door-open.mr-2' },
+            { path: '/skd/directories', name: 'Справочники', icon: 'i.fas.fa-book.mr-2' },
+            { path: '/skd/auth_users', name: 'Профили входа', icon: 'i.fas.fa-sign-in-alt.mr-2' },
+        ]},
+        { path: 'staff', name: 'Персонал', submenu: [
+            { path: 'search', name: 'Поиск', component: StaffList},
+            { path: 'export', name: 'Экспорт', component: StaffExport},
+            { path: 'import', name: 'Импорт', component: StaffImport},
+            { path: 'editor', name: 'Редактор', component: StaffMassEditor}
+        ]},
+        { path: 'cards', name: 'Карты', submenu: [
+          { path: 'list', name: 'Поиск', component: CardList},
+          { path: 'add', name: 'Добавление', component: CardForm},
+          { path: 'export', name: 'Экспорт', component: CardExport},
+          { path: 'import', name: 'Импорт', component: CardImport},
+          { path: 'editor', name: 'Редактор', hidden: true, component: CardsMassEditor}
+        ]},
+        { path: 'journal', name: 'Журнал событий'},
+        { path: 'reports', name: 'Отчёты', submenu: [
+            {path: 'tt_report_configs', name: 'Настройки отчётов УРВ', component: TtReportConfigs},
+            {path: 'period_tt_report', name: 'Отчёт УРВ за период', component: PeriodTtReport},
+            {path: 'daily_tt_report', name: 'Дневной отчёт УРВ', component: DailyTtReport},
+            {path: 'tt_export', name: 'Настройка экспорта данных УРВ', component: TimeTrackingExport},
+            {path: 'access_export', name: 'Экспорт событий доступа', component: AccessExport},
+        ] },
+        { path: 'admin', name: 'Администрирование доступа', submenu: [
+            { path: 'access_profiles', name: 'Профили доступа', component: AccessProfileList },
+            { path: 'schedules', name: 'Расписания', component: ScheduleList }
+        ] },
+        { path: 'skd', name: 'Настройки СКД', submenu: [
+            { path: 'cluster', name: 'Управление кластером', component: [SkdVpn, 'br', SkdControllerSearch] },
+            { path: 'device_list', name: 'Карта устройств', component: DeviceList },
+            { path: 'notifications', name: 'Оповещения и тревоги', component: SkdNotifications },
+            { path: 'access_points', name: 'Точки прохода', component: AccessPointList },
+            { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
+            { path: 'directories', name: 'Справочники', component: SkdDirectories },
+            { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
+            { path: 'auth_users', name: 'Профили входа', component: SkdAuthUsers },
+            { path: 'r3', name: 'Интеграция c R3', component: SkdR3 }
+        ] },
+        { path: 'controller', name: 'Настройки контроллера', submenu: [
+            { path: 'info', name: 'О системе', component: ControllerInfo },
+            { path: 'network', name: 'Сеть', component: ControllerNetwork },
+            { path: 'date_time', name: 'Дата/Время', component: ControllerDateTime },
+            { path: 'osdp', name: 'Настройки OSDP', component: ControllerOsdp },
+            { path: 'osdp_stats', name: 'Контроль связи OSDP', component: ControllerOsdpStats },
+            { path: 'device_search', name: 'Поиск устройств', component: DeviceSearch },
+            { path: 'firmware_update', name: 'Обновление', component: [ControllerFirmwareUpdate, 'br', ControllerOsdpUpdate] },
+            { path: 'onvif', name: 'ONVIF', component: ControllerOnvif },
+            { path: 'certificate', name: 'SSL сертификаты', component: ControllerCertificate },
+            { path: 'log', name: 'Системный журнал', component: ControllerSystemLog },
+            { path: 'reboot', name: 'Перезагрузка', component: ControllerReboot },
+            { path: 'licence', name: 'Лицензия', component: ControllerLicence }
+        ]},
+    ],
+    manager: [
+        { path: 'home-page', name: '', hidden: true, submenu: [
+            { path: '/employee/add', name: 'Добавить сотрудника', icon: 'i.fas.fa-user.mr-2' },
+            { path: '/cards/add', name: 'Добавить карту', icon: 'i.far.fa-id-card.mr-2' },
+            { path: '/skd/directories', name: 'Справочники', icon: 'i.fas.fa-book.mr-2' },
+            { path: '/skd/auth_users', name: 'Профили входа', icon: 'i.fas.fa-sign-in-alt.mr-2' },
+        ]},
+        { path: 'staff', name: 'Персонал', submenu: [
+            { path: 'search', name: 'Поиск', component: StaffList},
+            { path: 'export', name: 'Экспорт', component: StaffExport},
+            { path: 'import', name: 'Импорт', component: StaffImport},
+            { path: 'editor', name: 'Редактор', component: StaffMassEditor}
+        ]},
+        { path: 'cards', name: 'Карты', submenu: [
+          { path: 'list', name: 'Поиск', component: CardList},
+          { path: 'add', name: 'Добавление', component: CardForm},
+          { path: 'export', name: 'Экспорт', component: CardExport},
+          { path: 'import', name: 'Импорт', component: CardImport},
+          { path: 'editor', name: 'Редактор', hidden: true, component: CardsMassEditor}
+        ]},
+        { path: 'journal', name: 'Журнал событий'},
+        { path: 'reports', name: 'Отчёты', submenu: [
+            {path: 'tt_report_configs', name: 'Настройки отчётов УРВ', component: TtReportConfigs},
+            {path: 'period_tt_report', name: 'Отчёт УРВ за период', component: PeriodTtReport},
+            {path: 'daily_tt_report', name: 'Дневной отчёт УРВ', component: DailyTtReport},
+            {path: 'tt_export', name: 'Настройка экспорта данных УРВ', component: TimeTrackingExport},
+            {path: 'access_export', name: 'Экспорт событий доступа', component: AccessExport},
+        ] },
+        { path: 'admin', name: 'Администрирование доступа', submenu: [
+            { path: 'access_profiles', name: 'Профили доступа', component: AccessProfileList },
+            { path: 'schedules', name: 'Расписания', component: ScheduleList }
+        ] },
+        { path: 'skd', name: 'Настройки СКД', submenu: [
+                { path: 'directories', name: 'Справочники', component: SkdDirectories },
+                { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
+        ] },
+    ],
+    operator: [
+        { path: 'home-page', name: '', hidden: true, submenu: [
+            { path: '/journal', name: 'Журнал событий', icon: 'i.fas.fa-clipboard-list.mr-2' },
+        ]},
+        { path: 'journal', name: 'Журнал событий' },
+    ],
+    service: [
+        { path: 'home-page', name: '', hidden: true, submenu: [
+            { path: '/controller/info', name: 'О системе', icon: 'i.fas.fa-info-circle.mr-2' },
+            { path: '/skd/access_points', name: 'Точки прохода', icon: 'i.fas.fa-door-open.mr-2' },
+            { path: '/skd/directories', name: 'Справочники', icon: 'i.fas.fa-book.mr-2' },
+        ]},
+        { path: 'journal', name: 'Журнал событий' },
+        { path: 'skd', name: 'Настройки СКД', submenu: [
+            { path: 'cluster', name: 'Управление кластером', component: [SkdVpn, 'br', SkdControllerSearch] },
+            { path: 'device_list', name: 'Карта устройств', component: DeviceList },
+            { path: 'notifications', name: 'Оповещения и тревоги', component: SkdNotifications },
+            { path: 'access_points', name: 'Точки прохода', component: AccessPointList },
+            { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
+            { path: 'directories', name: 'Справочники', component: SkdDirectories },
+            { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
+            { path: 'r3', name: 'Интеграция c R3', component: SkdR3 }
+        ] },
+        { path: 'controller', name: 'Настройки контроллера', submenu: [
+            { path: 'info', name: 'О системе', component: ControllerInfo },
+            { path: 'network', name: 'Сеть', component: ControllerNetwork },
+            { path: 'date_time', name: 'Дата/Время', component: ControllerDateTime },
+            { path: 'osdp', name: 'Настройки OSDP', component: ControllerOsdp },
+            { path: 'osdp_stats', name: 'Контроль связи OSDP', component: ControllerOsdpStats },
+            { path: 'device_search', name: 'Поиск устройств', component: DeviceSearch },
+            { path: 'firmware_update', name: 'Обновление', component: [ControllerFirmwareUpdate, 'br', ControllerOsdpUpdate] },
+            { path: 'onvif', name: 'ONVIF', component: ControllerOnvif },
+            { path: 'certificate', name: 'SSL сертификаты', component: ControllerCertificate },
+            { path: 'log', name: 'Системный журнал', component: ControllerSystemLog },
+            { path: 'reboot', name: 'Перезагрузка', component: ControllerReboot },
+            { path: 'licence', name: 'Лицензия', component: ControllerLicence }
+        ]},
+    ]
+  }
+
+export default class RoleManage {
+
+    constructor() {
+        this.menus_ = {mainMenu: [], subMenu: [] }
+    }
+
+    getMenus(current_path) {
+        const role = AuthService.role
+        if (AuthService.token) {
+            const i = roleMenu[role].findIndex(point => { return point.path === current_path })
+            this.menus_.mainMenu = roleMenu[role].map(point => { return {path: point.path, name: point.name} })
+            this.menus_.subMenu = (i != -1) ? roleMenu[role][i].submenu : []
+        }
+        return this.menus_
+    }
+
+    getMainMenu(role) {
+        return roleMenu[role].map(point => { return {path: point.path, name: point.name, hidden: point.hidden ? point.hidden : false} })
+    }
+
+    getSubMenu(current_path) {
+        const role = AuthService.role
+        const i = roleMenu[role].findIndex(point => { return point.path === current_path })
+        let submenu = []
+        if (AuthService.token) {
+            submenu = (i != -1) ? roleMenu[role][i].submenu : []
+        }
+        return submenu
+    }
+}

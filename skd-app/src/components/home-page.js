@@ -337,22 +337,7 @@ export default class HomePage {
     return m('home_page', [
       m('#home_page_status'),
       m('.row', [
-        m('.col-md-2', [
-          m('.card.shadow.mb-4', [
-            m('.card-header', m('h5', 'Быстрый доступ')),
-            m('.list-group', [
-              m('a.list-group-item.list-group-item-action', { href: '/employee/add', oncreate: m.route.link }, m('i.fas.fa-user.mr-2'), m('span', 'Добавить сотрудника')),
-              m('a.list-group-item.list-group-item-action', { href: '/cards/add', oncreate: m.route.link }, m('i.far.fa-id-card.mr-2'), m('span', 'Добавить карту')),
-              m('a.list-group-item.list-group-item-action', { href: '/skd/access_points', oncreate: m.route.link }, m('i.fas.fa-door-open.mr-2'), 'Точки прохода'),
-              m('a.list-group-item.list-group-item-action', { href: '/skd/directories', oncreate: m.route.link }, m('i.fas.fa-book.mr-2'), 'Справочники'),
-              m('a.list-group-item.list-group-item-action', { href: '/skd/auth_users', oncreate: m.route.link }, m('i.fas.fa-sign-in-alt.mr-2'), 'Профили входа'),
-              m('a.list-group-item.list-group-item-action', { href: '/Manual.pdf', oncreate: m.route.link, onclick: event => { event.preventDefault(); this.onDownloadManual() } }, m('i.fas.fa-book-open.mr-2'), 'Руководство пользователя'),
-              m('a.list-group-item.list-group-item-action', { href: '/login', oncreate: m.route.link }, m('i.fas.fa-sign-out-alt.mr-2'), 'Выход'),
-            ])
-          ]),
-          m('canvas.shadow#qr_canvas.mb-2')
-        ]),
-        m('.col-md-10', [
+        m('.col-md-12', [
           m('.row', [
             m('', { class: this.activeNotifications_.length ? 'col-md-6' : 'col-md-12' }, m('#failure_card')),
             m('', { class: this.failureDevs_.length ? 'col-md-6' : 'col-md-12' }, m('#notifications_card')),

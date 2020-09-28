@@ -10,6 +10,7 @@ import AbstractAccessPoint from './abstract-access-point'
 import SingleAccessPoint from './single-access-point'
 import DoubleAccessPoint from './double-access-point'
 import TurnstileAccessPoint from './turnstile-access-point'
+import MantrapAccessPoint from './mantrap-access-point'
 import TurnstileWithCardBoxAccessPoint from './turnstile-with-card-box-access-point'
 import BarrierAccessPoint from './barrier-access-point'
 
@@ -28,6 +29,7 @@ function getViewClass(point) {
     case 'single': return SingleAccessPoint
     case 'double': return DoubleAccessPoint
     case 'turnstile': return TurnstileAccessPoint
+    case 'mantrap': return MantrapAccessPoint
     case 'turnstile_with_card_box': return TurnstileWithCardBoxAccessPoint
     case 'barrier': return BarrierAccessPoint
     default: return AbstractAccessPoint
@@ -239,6 +241,7 @@ export default class AccessPointList {
   }
 
   createPointsTable() {
+    console.log(this.filteredPoints_);
     return m('', [
       m('table.table.table-bordered.shadow', { access_points_table: true } ,[
         m('thead', [
