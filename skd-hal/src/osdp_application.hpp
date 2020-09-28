@@ -182,11 +182,11 @@ public:
       const uint16_t bitCount = DATA[2] | (DATA[3] << 8);
       const uint8_t* cardData = &DATA[4];
 
-      auto CardReadEvt = [&](std::string cardCode) {
-        Message(ml::debug, "cardCode: %s\n", cardCode);
+      auto CardReadEvt = [&](const std::string cardCode) {
+        Message(ml::debug, "cardCode: %s\n", cardCode.c_str());
 
         Json::Value newEvent;
-        newEvent["timestamp"] = std::to_string(GetTimestampMs());
+        newEvent["timestamp"] = Json::Value::UInt64((GetTimestampMs());
         newEvent["type"] = "CARD READ";
         newEvent["data"] = cardCode;
         newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
@@ -279,7 +279,7 @@ public:
       if (!keyCode.empty())
       {
         Json::Value newEvent;
-        newEvent["timestamp"] = std::to_string(GetTimestampMs());
+        newEvent["timestamp"] = Json::Value::UInt64((GetTimestampMs());
         newEvent["type"] = "KEY PRESSED";
         newEvent["data"] = keyCode;
         newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
@@ -302,7 +302,7 @@ public:
 
       Json::Value devDesc = OsdpIdParser.MakeDeviceDescription(&DATA[0]);
       Json::Value newEvent;
-      newEvent["timestamp"] = std::to_string(GetTimestampMs());
+      newEvent["timestamp"] = Json::Value::UInt64((GetTimestampMs());
       newEvent["type"] = "FOUND";
       newEvent["device"]["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
       newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
@@ -332,7 +332,8 @@ public:
 
       Packet osdpIdPacket = Cache.OsdpId[packet.Header().ADDR];
       if (!osdpIdPacket)
-        break;
+        osdpIdPacket += {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}; // nulled device description
+      Cache.OsdpId.erase(packet.Header().ADDR);
 
       auto CAP_DATA = DATA;
       auto CAP_SIZE = packet.SizeofDATA();
@@ -340,7 +341,7 @@ public:
 
       Json::Value devDesc = OsdpIdParser.CompleteDeviceDescription(&ID_DATA[0], &CAP_DATA[0], CAP_SIZE);
       Json::Value newEvent;
-      newEvent["timestamp"] = std::to_string(GetTimestampMs());
+      newEvent["timestamp"] = Json::Value::UInt64((GetTimestampMs());
       newEvent["type"] = "FOUND";
       newEvent["device"]["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
       newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
@@ -400,7 +401,7 @@ public:
 
       auto SendInputEvent = [&](const std::string& subdev, bool state, const std::string& error = "") {
         Json::Value newEvent;
-        newEvent["timestamp"] = std::to_string(GetTimestampMs());
+        newEvent["timestamp"] = Json::Value::UInt64((GetTimestampMs());
         newEvent["type"] = "DISCRETE INPUT EVENT";
         newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
         newEvent["subdev_addr"] = subdev;
@@ -492,6 +493,8 @@ public:
     }
     break;
     case RepType::MFGREP:
+    case RepType::COM:
+    case RepType::NAK:
     {
     }
     break;
@@ -520,7 +523,7 @@ protected:
     newEvent["subdev_addr"] = subdev;
     newEvent["status"] = status;
     newEvent["description"] = description;
-    newEvent["timestamp"] = std::to_string(GetTimestampMs());
+    newEvent["timestamp"] = Json::Value::UInt64((GetTimestampMs());
 
     const std::string NewMqttEvent = newEvent.toStyledString();
     if (NewMqttEvent.size())
@@ -762,6 +765,37 @@ protected:
             newPacket += {static_cast<unsigned char>(CmdType::BUZ)};
             newPacket += {readerNum, toneCode};
             newPacket += {onTime, offTime, count};
+            newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+            std::lock_guard<std::mutex> lk(Actions.Mutex);
+            Actions.List.push_back(newPacket);
+          }
+          else if (type == "TEXT CONTROL")
+          {
+            std::string textString = message["data"]["text"].asString();
+            if (textString.size() > 255)
+              textString = textString.substr(0, 255);
+            char textSize = textString.size();
+
+            char wrapMode = message["data"]["wrap"].asInt();
+            char tempMode = message["data"]["temp"].asInt();
+            char textTime = message["data"]["time"].asInt();
+            char textRow = message["data"]["row"].asInt() + 1;
+            char textColumn = message["data"]["column"].asInt() + 1;
+
+            char textCommand = 1;
+            if (wrapMode)
+              textCommand += 1;
+            if (tempMode)
+              textCommand += 2;
+
+            Packet newPacket;
+            newPacket.Header().ADDR = iAddr;
+            newPacket.Header().CTRL.CRC = 1;
+            newPacket += {static_cast<unsigned char>(CmdType::TEXT)};
+            newPacket += {readerNum};
+            newPacket += {textCommand, textTime, textRow, textColumn, textSize};
+            newPacket += textString;
             newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
             std::lock_guard<std::mutex> lk(Actions.Mutex);
