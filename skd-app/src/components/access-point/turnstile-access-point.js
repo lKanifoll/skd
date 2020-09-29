@@ -151,6 +151,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
   }
 
   onReaderInput(side, event) {
+    console.log('---trunstile---')
     const other = side === 'side_a' ? 'side_b' : 'side_a'
 
     const value = event.target.value

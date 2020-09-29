@@ -218,6 +218,7 @@ export default class AccessPointList {
     if (this.filterBuilding_ !== null) {
       this.filteredPoints_ = this.filteredPoints_.filter(point => point.building === this.filterBuilding_)
     }
+    console.log(this.filteredPoints_);
 
     this.drawPoints()
   }
@@ -241,7 +242,6 @@ export default class AccessPointList {
   }
 
   createPointsTable() {
-    console.log(this.filteredPoints_);
     return m('', [
       m('table.table.table-bordered.shadow', { access_points_table: true } ,[
         m('thead', [
