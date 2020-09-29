@@ -32,8 +32,8 @@ function createNew(point) {
     case 'single': return new SingleAccessPointModel(point)
     case 'double': return new DoubleAccessPointModel(point)
     case 'turnstile': return new TurnstileAccessPointModel(point)
-    case 'mantrap': return new MantrapAccessPointModel(point)
     case 'turnstile_with_card_box': return new TurnstileWithCardBoxAccessPointModel(point)
+    case 'mantrap': return new MantrapAccessPointModel(point)
     case 'barrier': return new BarrierAccessPointModel(point)
     default: return new AbstractAccessPointModel(point)
   }
@@ -92,6 +92,7 @@ class AccessPointsFactory {
       case 'double': return new DoubleAccessPointModel()
       case 'turnstile': return new TurnstileAccessPointModel()
       case 'turnstile_with_card_box': return new TurnstileWithCardBoxAccessPointModel()
+      case 'mantrap': return new MantrapAccessPointModel()
       case 'barrier': return new BarrierAccessPointModel()
       default: return new SingleAccessPointModel()
     }
