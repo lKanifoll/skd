@@ -241,7 +241,6 @@ export default class AccessPointList {
   }
 
   createPointsTable() {
-    console.log(this.filteredPoints_);
     return m('', [
       m('table.table.table-bordered.shadow', { access_points_table: true } ,[
         m('thead', [

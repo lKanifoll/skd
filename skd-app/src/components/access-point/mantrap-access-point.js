@@ -14,8 +14,21 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
   }
 
   onReaderInput(side, event) {
-    super.onReaderInput(side, event)
+    const other = ['side_a', 'side_inner', 'side_b']
+    const i = other.findIndex(elem => elem == side)
+    i !== -1 ? other.splice(i,1) : other.splice(0,3)
+
     const value = event.target.value
+    event.target.classList.remove('is-invalid')
+
+    this.point_[side + '_reader'] = value
+    this.setControllerFromDevice(value)
+    other.forEach(other_side => {
+        if (value && this.point_[other_side + '_reader'] === value) {
+        this.point_[other_side + '_reader'] = ''
+        }
+    })
+      
     if (value && this.point_.side_b_card_box_reader === value) { this.point_.side_b_card_box_reader = '' }
   }
 
@@ -99,6 +112,11 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
       this.createOpenSensor('side_a'),
       this.createRemoteButton('side_a'),
       this.createIdentificationMethod('side_a'),
+
+      m('.card-title.mt-2', m('span.text-muted', 'Внутри кабинки')),
+      this.createReader('side_inner'),
+      this.createOpenSensor('side_inner'),
+      this.createIdentificationMethod('side_inner'),
 
 
       m('h6.card-title.mt-3', 'Сторона B'),
