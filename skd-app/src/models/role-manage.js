@@ -199,9 +199,9 @@ export default class RoleManage {
 
     getSubMenu(current_path) {
         const role = AuthService.role
-        const i = roleMenu[role].findIndex(point => { return point.path === current_path })
         let submenu = []
         if (AuthService.token) {
+            const i = roleMenu[role].findIndex(point => { return point.path === current_path })
             submenu = (i != -1) ? roleMenu[role][i].submenu : []
         }
         return submenu
