@@ -19,7 +19,6 @@ required:
   - side_b_card_box_reader
   - side_b_card_box_lock
   - side_b_card_box_sensor
-  - internal_state_sensor
   - card_box_type
   - side_a_remote_button
   - side_b_remote_button
