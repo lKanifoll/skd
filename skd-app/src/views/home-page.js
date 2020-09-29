@@ -5,6 +5,10 @@ import HomePage from '../components/home-page'
 import roleManage from '../models/role-manage'
 
 export default class HomePageView {
+  constructor(vnode) {
+    super(vnode)
+    this.basePath_ = 'home-page'
+  }
   view() {
     return m('home_page_view', [
       m(Navigation),
