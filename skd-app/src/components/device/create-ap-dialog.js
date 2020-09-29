@@ -6,6 +6,7 @@ import SingleAccessPoint from '../access-point/single-access-point'
 import DoubleAccessPoint from '../access-point/double-access-point'
 import TurnstileAccessPoint from '../access-point/turnstile-access-point'
 import TurnstileWithCardBoxAccessPoint from '../access-point/turnstile-with-card-box-access-point'
+import MantrapAccessPoint from '../access-point/mantrap-access-point'
 import BarrierAccessPoint from '../access-point/barrier-access-point'
 
 function getViewClass(point) {
@@ -14,6 +15,7 @@ function getViewClass(point) {
     case 'double': return DoubleAccessPoint
     case 'turnstile': return TurnstileAccessPoint
     case 'turnstile_with_card_box': return TurnstileWithCardBoxAccessPoint
+    case 'mantrap': return MantrapAccessPoint
     case 'barrier': return BarrierAccessPoint
     default: return SingleAccessPoint
   }
@@ -92,6 +94,17 @@ export default class CreateApDialog {
     this.point_.side_b_open_sensor = this.findSubdevice(this.inputs_, '/input/5')
   }
 
+  setupMantrap() {
+    this.point_.side_a_reader = this.findSubdevice(this.readers_, '/reader/0')
+    this.point_.side_b_inner = this.findSubdevice(this.readers_, '/reader/2') //???????????????
+    this.point_.side_b_reader = this.findSubdevice(this.readers_, '/reader/1')
+    this.point_.side_a_lock = this.findSubdevice(this.locks_, '/output/0')
+    this.point_.side_b_lock = this.findSubdevice(this.locks_, '/output/1')
+    this.point_.side_a_open_sensor = this.findSubdevice(this.inputs_, '/input/2')
+    this.point_.side_inner_sensor = this.findSubdevice(this.inputs_, '/input/6') //???????????????
+    this.point_.side_b_open_sensor = this.findSubdevice(this.inputs_, '/input/5')
+  }
+
   setupBarrier() {
     this.point_.side_a_reader = this.findSubdevice(this.readers_, '/reader/0')
     this.point_.side_b_reader = this.findSubdevice(this.readers_, '/reader/1')
@@ -109,6 +122,7 @@ export default class CreateApDialog {
       case 'double': this.setupDouble(); break
       case 'turnstile':
       case 'turnstile_with_card_box': this.setupTurnstile(); break
+      case 'mantrap': this.setup ; break
       case 'barrier': this.setupBarrier(); break
     }
   }

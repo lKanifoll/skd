@@ -6,6 +6,7 @@
  * @see SingleAccessPointModel
  * @see DoubleAccessPointModel
  * @see TurnstileAccessPointModel
+ * @see MantrapAccessPointModel
  */
 
 'use strict'
