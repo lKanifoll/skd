@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE STAFF LUA REDIS EXTENSION                                           --
 --------------------------------------------------------------------------------
--- Checks employee for existance and if it does not exist - creates new
+-- Checks employee for existence and if it does not exist - creates new
 -- Expects all KEYS and ARGS as strings
 -- KEYS[1] - employee UUID
 -- ARGV[1] - employee data as JSON string
@@ -42,7 +42,7 @@ for i, v in ipairs(tokenParams.cards) do
 end
 tokenParams.cards = nil
 
--- Check cards for existance
+-- Check cards for existence
 if #cards ~= 0 and redis.call('exists', unpack(cards)) ~= #cards then
   return { 'error', 'One or few of supplied cards do not exist!' }
 end

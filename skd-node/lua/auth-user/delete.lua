@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- DELETE AUTHORIZATION USER LUA REDIS EXTENSION                              --
 --------------------------------------------------------------------------------
--- Checks authorization user for existance and if it exists - deletes it
+-- Checks authorization user for existence and if it exists - deletes it
 -- Expects all KEYS and ARGS as strings
 -- KEYS[1] - user login
 -- Returns nil if user already exists, 'ok' if operation succeeded

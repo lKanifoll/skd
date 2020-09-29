@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE STAFF PROPERTIES LUA REDIS EXTENSION                                --
 --------------------------------------------------------------------------------
--- Checks few staff properties for existance and if they does not exist - creates new
+-- Checks few staff properties for existence and if they does not exist - creates new
 -- KEYS[1] - array of properties names as JSON string
 -- ARGV[1] - array of properties data as JSON string
 -- ARGV[2] - replication flag ('r') to allow creation on update or nil

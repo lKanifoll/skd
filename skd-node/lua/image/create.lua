@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE IMAGE LUA REDIS EXTENSION                                           --
 --------------------------------------------------------------------------------
--- Checks image for existance and if it does not exist - creates new
+-- Checks image for existence and if it does not exist - creates new
 -- KEYS[1] - UUID
 -- ARGV[1] - image path
 -- ARGV[2] - image hash

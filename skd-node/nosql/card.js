@@ -264,18 +264,18 @@ class CardModel {
     const multi = db.multi()
     codes.forEach(code => {
       multi.exists(`card:${code}`, err => {
-        if (err) { log.error(`Error checking card ${code} for existance: ${err}`) }
+        if (err) { log.error(`Error checking card ${code} for existence: ${err}`) }
       })
     })
 
     return new Promise((resolve, reject) => {
       multi.exec((err, results) => {
-        if (err) { return reject(new Error(`Error checking cards for existance: ${err}`)) }
+        if (err) { return reject(new Error(`Error checking cards for existence: ${err}`)) }
 
         let exist = true
         for (let res of results) {
           if (res instanceof redis.RedisError) {
-            reject(new Error(`Error checking cards for existance: ${res}`))
+            reject(new Error(`Error checking cards for existence: ${res}`))
             return
           }
           if (res === 0) {
