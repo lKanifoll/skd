@@ -38,12 +38,6 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
     if (value && this.point_.side_b_card_box_lock === value) { this.point_.side_b_card_box_lock = '' }
   }
 
-//   onOpenSensorInput(side, event) {
-//       super.onOpenSensorInput(side, event)
-//       const value = event.target.value
-//       if (value && this.point_.side_b_card_box_sensor === value) { this.point_.side_b_card_box_sensor = '' }
-//   }
-
   onOpenSensorInput(side, event) {
     const other = ['side_a', 'side_inner', 'side_b']
     const i = other.findIndex(elem => elem == side)
