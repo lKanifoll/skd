@@ -55,7 +55,7 @@ properties:
     $ref: '#/subdevice'
   side_b_card_box_sensor:
     $ref: '#/subdevice'
-  internal_state_sensor:
+  side_inner_open_sensor:
     $ref: '#/subdevice'
   card_box_type:
     type: string

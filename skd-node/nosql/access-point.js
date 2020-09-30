@@ -133,7 +133,7 @@ class AccessPointModel {
    * @property {string} side_a_terra          - side A territory
    * @property {string} side_b_terra          - side B territory
    * @property {string} side_inner_reader     - side inner reader UUID
-   * @property {string} internal_state_sensor - internal state sensor
+   * @property {string} side_inner_open_sensor - internal state sensor
    * @property {string[]} devices             - attached devices including readers
    */
 
@@ -278,7 +278,7 @@ class AccessPointModel {
                      data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button)
         break
       case 'mantrap':
-        devices.push(data.side_a_reader, data.side_b_reader, data.side_inner_reader, data.internal_state_sensor , data.side_a_lock, data.side_b_lock,
+        devices.push(data.side_a_reader, data.side_b_reader, data.side_inner_reader, data.side_inner_open_sensor, data.side_a_lock, data.side_b_lock,
                      data.side_a_open_sensor, data.side_b_open_sensor, data.side_b_card_box_sensor,
                      data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button)
         break
