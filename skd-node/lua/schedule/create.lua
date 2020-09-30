@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE SCHEDULE LUA REDIS EXTENSION                                        --
 --------------------------------------------------------------------------------
--- Checks schedule for existance and if it does not exist - creates new
+-- Checks schedule for existence and if it does not exist - creates new
 -- KEYS[1] - schedule UUID
 -- ARGV[1] - schedule data as JSON string
 -- Returns nil if schedule already exists, 'ok' if operation succeeded

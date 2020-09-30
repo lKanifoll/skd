@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE DEVICE LUA REDIS EXTENSION                                          --
 --------------------------------------------------------------------------------
--- Checks device for existance and if it does not exist - creates new
+-- Checks device for existence and if it does not exist - creates new
 -- KEYS[1] - device UUID
 -- KEYS[2] - controller serial
 -- ARGV[1] - device data as JSON string

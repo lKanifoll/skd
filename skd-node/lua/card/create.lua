@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE CARD LUA REDIS EXTENSION                                            --
 --------------------------------------------------------------------------------
--- Checks card for existance and if it does not exist - creates new
+-- Checks card for existence and if it does not exist - creates new
 -- Expects card code as string in KEYS[1] and card data as JSON
 -- string in ARGV[1]
 -- Returns nil if card already exists, 'ok' on success

@@ -122,7 +122,7 @@ router.post('/', (req, res) => {
   if (!validator.isUUID(employee.uuid)) {
     const message = `"${employee.uuid}" is not valid UUID!`
     log.error(`Error adding new employee to staff: ${message}`)
-    res.status(400).json({ success: false, messge: message })
+    res.status(400).json({ success: false, message: message })
     return
   }
 
@@ -174,7 +174,7 @@ router.put('/:uuid', (req, res) => {
       if (err.status) {
         res.status(err.status).json({ success: false, message: err.message })
       } else {
-        res.status(500).json({ success: false, messge: err.message })
+        res.status(500).json({ success: false, message: err.message })
       }
     })
 })

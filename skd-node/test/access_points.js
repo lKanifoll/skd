@@ -229,7 +229,7 @@ const testMantrapPoint = {
   side_b_lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
   side_a_open_sensor: '',
   side_b_open_sensor: '',
-  internal_state_sensor: '',
+  side_inner_open_sensor: '',
   side_b_card_box_reader: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
   side_b_card_box_lock: `${testDevice2.uuid}:${testDevice2.subdevices[4].address}`,
   side_b_card_box_sensor: `${testDevice2.uuid}:${testDevice2.subdevices[3].address}`,
@@ -258,7 +258,7 @@ const updateMantrapPoint = {
   side_b_lock: `${testDevice1.uuid}:${testDevice1.subdevices[2].address}`,
   side_a_open_sensor: '',
   side_b_open_sensor: '',
-  internal_state_sensor: '',
+  side_inner_open_sensor: '',
   side_b_card_box_reader: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
   side_b_card_box_lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
   side_b_card_box_sensor: '',
@@ -752,7 +752,7 @@ describe('access_points', () => {
 
   // --------------------------- MANTRAP ACCESS POINT ---------------------------
 
-  it('sould add new turnstile with card box access point on /api/v1/access_points/mantrap POST', done => {
+  it('sould add new mantrap access point on /api/v1/access_points/mantrap POST', done => {
     chai.request(server).post('/api/v1/access_points/mantrap').send(testMantrapPoint).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -778,7 +778,7 @@ describe('access_points', () => {
     })
   })
 
-  it('should modify turnstile with card box access point on /api/v1/access_points/mantrap/<UUID> PUT', done => {
+  it('should modify mantrap access point on /api/v1/access_points/mantrap/<UUID> PUT', done => {
     chai.request(server).put(`/api/v1/access_points/mantrap/${testMantrapPoint.uuid}`).send(updateMantrapPoint).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -829,7 +829,7 @@ describe('access_points', () => {
     })
   })
 
-  it('should delete turnstile with card box access point on /api/v1/access_points/<UUID> DELETE', done => {
+  it('should delete mantrap access point on /api/v1/access_points/<UUID> DELETE', done => {
     chai.request(server).delete(`/api/v1/access_points/${testMantrapPoint.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
