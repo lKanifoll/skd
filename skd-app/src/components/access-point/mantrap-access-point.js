@@ -39,9 +39,23 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
   }
 
   onOpenSensorInput(side, event) {
-    super.onOpenSensorInput(side, event)
+    const other = ['side_a', 'side_inner', 'side_b']
+    const i = other.findIndex(elem => elem == side)
+    i !== -1 ? other.splice(i,1) : other.splice(0,3)
+
     const value = event.target.value
-    if (value && this.point_.side_b_card_box_sensor === value) { this.point_.side_b_card_box_sensor = '' }
+    event.target.classList.remove('is-invalid')
+
+    this.point_[side + '_open_sensor'] = value
+    this.setControllerFromDevice(value)
+    // Remove collisions with other sensor and remote button
+    if (value) {
+        other.forEach(other_side => {
+            if (value && this.point_[other_side + '_open_sensor'] === value) {
+            this.point_[other_side + '_open_sensor'] = ''
+            }
+        })
+    }    
   }
 
   onCardBoxReaderInput(event) {
@@ -78,6 +92,29 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
       if (this.point_.side_a_open_sensor === value) { this.point_.side_a_open_sensor = '' }
       else if (this.point_.side_b_open_sensor === value) { this.point_.side_b_open_sensor = '' }
     }
+  }
+
+  createInternalSensor(side) {
+    return m('.input-group.mb-1', [
+      m('.input-group-prepend', m('span.input-group-text', 'Датчик прохода')),
+      m('select.custom-select', {
+        id: this.point_.uuid + '_' + side + '_sensor_select',
+        class: this.point_[side + '_sensor'] && this.inputs_.find(input => input.id === this.point_[side + '_sensor']) === undefined ? 'is-invalid' : '',
+        value: this.point_[side + '_sensor'],
+        onchange: event => this.onOpenSensorInput(side, event)
+      }, [
+        m('option', { value: '', selected: this.point_[side + '_sensor'] === '' }, ''),
+        this.inputs_.map(input => {
+          if (this.controller_ && input.controller !== this.controller_) { return null }
+          return m('option', {
+            key: input.id,
+            value: input.id,
+            selected: this.point_[side + '_sensor'] === input.id
+          }, input.description)
+        })
+      ]),
+      m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+    ])
   }
 
   validate() {
