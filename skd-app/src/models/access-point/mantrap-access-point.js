@@ -8,7 +8,7 @@ class MantrapAccessPoint extends TurnstileAccessPointModel {
         this.data_.type = 'mantrap'
         this.human_type_ = 'Шлюз'
         this.data_.side_inner_reader = ''
-        this.data_.internal_state_sensor = ''
+        this.data_.side_inner_open_sensor = ''
         this.data_.side_inner_identification_method = this.data_.side_inner_identification_method || 'card'
         this.data_.side_b_card_box_reader = ''
         this.data_.side_b_card_box_lock = ''
@@ -20,7 +20,7 @@ class MantrapAccessPoint extends TurnstileAccessPointModel {
     /** @type {string} */
     get side_inner_reader() { return this.data_.side_inner_reader }
     /** @type {string} */
-    get internal_state_sensor() { return this.data_.internal_state_sensor }
+    get side_inner_open_sensor() { return this.data_.side_inner_open_sensor }
     /** @type {string} */
     get side_b_card_box_reader() { return this.data_.side_b_card_box_reader }
     /** @type {string} */
@@ -34,7 +34,7 @@ class MantrapAccessPoint extends TurnstileAccessPointModel {
     /** @type {string} */
     set side_inner_reader(value) { this.data_.side_inner_reader = value }
     /** @type {string} */
-    set internal_state_sensor(value) { this.data_.internal_state_sensor = value }
+    set side_inner_open_sensor(value) { this.data_.side_inner_open_sensor = value }
     /** @type {string} */
     set side_b_card_box_reader(value) { this.data_.side_b_card_box_reader = value }
     /** @type {string} */
