@@ -84,7 +84,7 @@ class AccessPointsFactory {
   /**
    * Create new access point model instance depending on it's type
    * @param  {string} type - access point type: one of single, double, turnstile
-   * @return {SingleAccessPointModel|DoubleAccessPointModel|TurnstileAccessPointModel|TurnstileWithCardBoxAccessPointModel}      new model instance
+   * @return {SingleAccessPointModel|DoubleAccessPointModel|TurnstileAccessPointModel|TurnstileWithCardBoxAccessPointModel|MantrapAccessPointModel}      new model instance
    */
   static createNew(type) {
     switch (type) {

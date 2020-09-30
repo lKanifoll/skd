@@ -192,6 +192,7 @@ class AbstractAccessPointModel {
    * @return {Promise} empty promise or error
    */
   create() {
+    console.log(this.data_)
     return new Promise((resolve, reject) => {
       m.request({
         method: 'POST',
