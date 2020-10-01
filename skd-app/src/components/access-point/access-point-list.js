@@ -272,7 +272,7 @@ export default class AccessPointList {
                   buildings_dir: this.buildingsDir_,
                   ext_params: this.apExtParams_,
                   controllers: this.controllers_,
-                  on_clone_callback: point => { this.newPoint_ = point; this.selectedPoint_ = point.uuid; m.redraw() },
+                  on_clone_callback: point => { this.newPoint_ = point; console.log(this.newPoint_); this.selectedPoint_ = point.uuid; console.log(this.selectedPoint_ == this.newPoint_.uuid); m.redraw() },
                   on_save_callback: () => { this.onAccessPointSaved() },
                   on_delete_callback: point => { this.onAccessPointDelete(point) },
                 }))
@@ -313,6 +313,7 @@ export default class AccessPointList {
             onclick: () => this.selectedPoint_ = this.newPoint_.uuid
           }, [
             this.selectedPoint_ === this.newPoint_.uuid ?
+              [console.log('--'),
               m('td#new_point_card', {
                 colspan: 9,
                 oncreate: () => { document.getElementById('new_point_card').scrollIntoView({ behavior: 'smooth', block: 'start' }) },
@@ -327,7 +328,7 @@ export default class AccessPointList {
                 buildings_dir: this.buildingsDir_,
                 ext_params: this.apExtParams_,
                 controllers: this.controllers_
-              })) :
+              }))] :
               m('th.text-center', { colspan: 9 }, 'Создать новую')
           ])
         ]) // tbody
