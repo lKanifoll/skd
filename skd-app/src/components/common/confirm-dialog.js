@@ -30,7 +30,7 @@ export default class ConfirmDialog {
   oncreate() {
     const dialog = jquery(`#${this.id_}`)
     dialog.on('shown.bs.modal', () => m.redraw())
-    dialog.on('hidden.bs.modal', () => jquery(`#${this.id_}`).modal('.dispose'))
+    dialog.on('hidden.bs.modal', () => jquery(`#${this.id_}`).modal('dispose'))
     dialog.modal('show')
   }
 
@@ -48,15 +48,16 @@ export default class ConfirmDialog {
     this.cancelCb_()
   }
 
-  view() {
+  view(vnode) {
     return m('.modal.fade', { id: this.id_, tabindex: '-1', role: 'dialog', 'aria-hidden': 'true', 'aria-labelledby': this.id_ + '_modTitle' },
       m('.modal-dialog.modal-dialog-centered', { role: 'document' },
         m('.modal-content', [
-          m('.modal-header', [
+          this.question_ ? m('.modal-header', [
             m('h5.modal-title', { id: this.id_ + '_modTitle' }, this.question_),
-          ]),
+          ]) : null,
+          vnode.children.length ? m('', vnode.children) : null,
           m('.modal-footer', [
-            m('button.btn.btn-outline-secondary', { type: 'button', 'data-dismiss': 'modal', 'data-target': this.id, onclick: this.cancel.bind(this) }, 'Отмена'),
+            m('button.btn.btn-outline-secondary', { type: 'button', 'data-dismiss': 'modal', 'data-target': this.id_, onclick: this.cancel.bind(this) }, 'Отмена'),
             m('button.btn.btn-outline-danger', { type: 'button', onclick: this.pass.bind(this) }, 'Да')
           ])
         ])
