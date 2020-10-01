@@ -10,7 +10,7 @@ class LogAccordion extends BasicView {
 
 	oninit(vnode) {
 		this.state = vnode.attrs.logState
-		this.name = vnode.attrs.name
+		this.name = vnode.attrs.name || 'Журнал'
 		this.headerMessage = null
 	}
 

@@ -5,16 +5,21 @@ import Status from '../status'
 import CardModel from '../../models/card'
 import Papa from 'papaparse'
 import { DateTime } from 'luxon'
+import Log from '../common/log/log'
+import LogAccordion from '../common/log/log-accordion/view'
+import CustomDialog from "../common/custom-dialog";
+import Exporter from '../common/exporter'
+import ProcessPanel from "../common/process-panel"
+import AuthService from "../../services/auth";
+import Util from "../../util";
+
 import TextInput from '../common/controls/text-input'
 import NumberInput from '../common/controls/number-input'
 import BooleanSelect from '../common/controls/boolean-select'
 import ExpireInput from '../common/controls/expire-input'
 import SelectInput from '../common/controls/select-input'
 import CheckListInput from '../common/controls/checklist-input'
-import Log from '../common/log/log'
-import LogAccordion from '../common/log/log-accordion/view'
-import Exporter from '../common/exporter'
-import ProcessPanel from "../common/process-panel"
+import LinkControl from "../common/controls/link-control"
 
 class CardImport extends BasicComponent{
   constructor() {
@@ -27,7 +32,7 @@ class CardImport extends BasicComponent{
     this.status_ = new Status()
     this.log_ = new Log({
       pauseFunc: () => this.onPause_(),
-      // isExceptionPaused: true
+      isExceptionPaused: true
     })
     this.exceptionRows_ = []
     this.progress_ = 0
@@ -46,6 +51,17 @@ class CardImport extends BasicComponent{
     }
     this.encoding_ = 'UTF-8'
     this.availableExtPrivileges_ = []
+    this.modifiedCard_ = null
+    this.isExist = false
+    this.oldState_ = {
+      code: null
+    }
+    this.logDialogState_ = {
+      body: null,
+      isExist: false,
+      isActive: false,
+      showLoader: false
+    }
     this.onLeave_ = event => {
       if (this.loading_) {
         const msg = 'Процесс импорта ещё не закончен, вы уверены, что хотите уйти?'
@@ -104,10 +120,63 @@ class CardImport extends BasicComponent{
 
   }
 
+  onupdate(vnode) {
+    const modifiedCard = this.modifiedCard_
+    const oldState = this.oldState_
+    // const modifiedCard = vnode.state.modifiedCard_
+    // const oldState = vnode.state.oldState_
+
+    if(modifiedCard) {
+      if ( modifiedCard.code && (oldState.code !== modifiedCard.code) ) {
+        // console.log('priv', oldState.code, '\nthis',modifiedCard.code)
+        this.checkCardExistence(modifiedCard.code).then(() => m.redraw())
+      }
+
+      oldState.code = modifiedCard.code
+    }
+  }
+
+  checkCardExistence(code) {
+    const logDialog = this.logDialogState_
+    logDialog.showLoader = true
+
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/cards/${code}`,
+        // data: this.data_,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then((res) => {
+          logDialog.isExist = true
+          this.isExist = true
+          console.log('res', res)
+          logDialog.showLoader = false
+          m.redraw()
+          resolve()
+        })
+        .catch(err => {
+          logDialog.isExist = false
+          if(err.status === 404) {
+            reject()
+          } else {
+            this.log_.addError(err.message || err,'Ошибка при проверки карты на существование')
+            m.redraw()
+            reject(err)
+          }
+          logDialog.showLoader = false
+          console.log('logDialogState', logDialog)
+          // console.log('err', err.status)
+        })
+    })
+  }
+
   onremove() {
     this.stop_ = true
     window.removeEventListener('beforeunload', this.onLeave_)
     m.mount(document.getElementById('card_import_status'), null)
+    // m.mount(document.getElementById('log-dialog-component'), null)
   }
 
   onStop_() {
@@ -170,10 +239,9 @@ class CardImport extends BasicComponent{
   }
 
   async onImport() {
-    // Validate default parameters
+    // Validate default parameters TODO может оформить в ошибку log или status
     if (Number.isNaN(parseInt(this.params_.privilege.default, 10))) { return }
     const state = this.importState_
-
     this.status_.clear()
     this.loading_ = true
     this.pause_ = false
@@ -194,47 +262,9 @@ class CardImport extends BasicComponent{
           if(this.pause_) break
 
           const data = this.importData_[state.iteration]
-          const card = new CardModel()
+          const card = this.modifiedCard_ ? this.modifiedCard_ : new CardModel()
 
-          //import columns (params)
-          for (const key in this.params_) {
-            const param = this.params_[key]
-
-            if(key === 'expire') continue
-
-            if (param.mapping > -1) {
-
-              // import extra privileges
-              if(key === 'ext_privileges') {
-                const extPrivilegesArr = data[param.mapping].split(',')
-                  extPrivilegesArr.forEach(extPrivilege => {
-                    this.availableExtPrivileges_.some(i => {
-                      if(i.name === extPrivilege) {
-                        card.ext_privileges.push(extPrivilege)
-                        return true
-                      }
-                    })
-                  })
-              } else {
-                card[key] = data[param.mapping]
-              }
-
-            }
-            else {
-              card[key] = param.default
-            }
-          }
-
-          //import expire date
-          const expireDate = DateTime.fromFormat(data[this.params_.expire.mapping], 'dd.MM.yyyy HH:mm:ss');
-          card.expire = expireDate.isValid ? expireDate.ts : this.params_.expire.default
-
-          //set exceptions
-          if (!card.code) {
-            this.exceptionRows_.push(card.formatData)
-            this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутсвует код')
-            continue
-          }
+          if(!this.modifiedCard_) { this.formCard(card) }
 
           //set default value if necessary
           const dispMapping = this.params_.disposable.mapping
@@ -242,6 +272,15 @@ class CardImport extends BasicComponent{
           if (card.privilege === null) { card.privilege = this.params_.privilege.default }
           if (!card.comment) { card.comment = this.params_.comment.default }
           if (!card.ext_privileges.length) { card.ext_privileges = this.params_.ext_privileges.default }
+
+          // console.log('this', this, '\ncard', card)
+          //set exceptions
+          if (!card.code) {
+            this.exceptionRows_.push(card.formatData)
+            this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутсвует код')
+            this.showLogDialog(card)
+            continue
+          }
 
           // if(state.iteration === 50) throw 'Йа ошибко!!!'
           if(!await this.updateImportState(card)) break
@@ -258,7 +297,44 @@ class CardImport extends BasicComponent{
       // this.status_.error = `Ошибка во время импорта: ${err.message}`
     }
 
-    if(!this.pause_) this.loading_ = false
+    if(!this.pause_) { this.loading_ = false }
+  }
+
+  formCard(card) {
+    const data = this.importData_[this.importState_.iteration]
+
+    //import columns (params)
+    for (const key in this.params_) {
+      const param = this.params_[key]
+
+      if(key === 'expire') { continue }
+
+      if (param.mapping > -1) {
+
+        // import extra privileges
+        if (key === 'ext_privileges') {
+          const extPrivilegesArr = data[param.mapping].split(',')
+          extPrivilegesArr.forEach(extPrivilege => {
+            this.availableExtPrivileges_.some(i => {
+              if (i.name === extPrivilege) {
+                card.ext_privileges.push(extPrivilege)
+                return true
+              }
+            })
+          })
+        } else {
+          card[key] = data[param.mapping]
+        }
+
+      }
+      else {
+        card[key] = param.default
+      }
+    }
+
+    //import expire date
+    const expireDate = DateTime.fromFormat(data[this.params_.expire.mapping], 'dd.MM.yyyy HH:mm:ss');
+    card.expire = expireDate.isValid ? expireDate.ts : this.params_.expire.default
   }
 
   async importCard(card) {
@@ -289,10 +365,59 @@ class CardImport extends BasicComponent{
     if (await this.importCard(card)) ++state.imported
     if (card.replaced) ++state.replaced
     if (this.stop_) return false
+    if (this.modifiedCard_) this.modifiedCard_ = null
 
     this.progress_ = Math.round(state.iteration * 100 / this.importData_.length) || 1
-    m.redraw()
+    // m.redraw()
     return true
+  }
+
+  showLogDialog(card) {
+    const state = this.importState_
+    const params = this.params_
+    const logDialog = this.logDialogState_
+
+    this.modifiedCard_ = card
+    const model = this.modifiedCard_
+
+    const controls = [
+      { class: TextInput, attrs: { model, model_prop: 'code', name: params.code.display_name } },
+      { class: NumberInput, attrs: { model, model_prop: 'privilege', name: params.privilege.display_name } },
+      { class: BooleanSelect, attrs: { model, model_prop: 'disposable', name: params.disposable.display_name, true_name: 'Разовая', false_name: 'Многоразовая' } },
+      { class: ExpireInput, attrs: { model, model_prop: 'expire', name: params.expire.display_name } },
+      { class: TextInput, attrs: { model, model_prop: 'comment', name: params.comment.display_name } },
+      { class: LinkControl, attrs: { model, model_prop: 'user_uuid', name: 'Пользователь', text: 'не привязана' } },
+      { class: CheckListInput, attrs: { model, model_prop: 'ext_privileges', name: params.ext_privileges.display_name, options: this.availableExtPrivileges_.map(priv => { return { value: priv.name, name: priv.description } }) } }
+    ]
+
+    console.log(logDialog.isExist)
+
+    const confirmCb = () => { --state.iteration; logDialog.body = null; this.onImport() }
+    const cancelCb = () => { logDialog.body = null; this.modifiedCard_ = null; this.onImport() }
+
+
+    logDialog.body = m(
+      CustomDialog,
+      {
+        header: `Йа строчко ${state.iteration}`,
+        showConfirmBtn_: false,
+        showCancelBtn_: false,
+        // confirmCb: () => { --state.iteration; logDialog.body = null; this.onImport() },
+        cancelCb,
+        children: controls.map(control => {
+          return m('.mb-1', [
+            m(control.class, control.attrs, [])
+          ])
+        }),
+        footer: [
+          m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb }, 'Отмена'),
+          m('button.btn.btn-outline-primary.ml-2', { type: 'button', onclick: () => confirmCb }, logDialog.isExist ? 'Заменить': 'Добавить' ),
+          logDialog.isExist
+            ? m('button.btn.btn-outline-primary.ml-2', { type: 'button', onclick: () => confirmCb }, 'Заменить' )
+            : m('button.btn.btn-outline-primary.ml-2', { type: 'button', onclick: () => confirmCb }, 'Добавить' ),
+        ]
+      },
+    )
   }
 
   getDefaultParamsCard() {
@@ -304,7 +429,7 @@ class CardImport extends BasicComponent{
             m('h5.card-title', 'Параметры по-умолчанию (если значение не указано либо неверно)'),
 
             // Privilege
-            m('.mb-1', {}, [
+            m('.mb-1', [
               m(NumberInput, {
                 name: this.params_.privilege.display_name,
                 model: this.params_.privilege,
@@ -314,7 +439,7 @@ class CardImport extends BasicComponent{
             ]),
 
             // Disposable
-            m('.mb-1', {}, [
+            m('.mb-1', [
               m(BooleanSelect, {
                 name: this.params_.disposable.display_name,
                 true_name: 'Многоразовая',
@@ -326,7 +451,7 @@ class CardImport extends BasicComponent{
             ]),
 
             // Expire
-            m('.mb-1', {}, [
+            m('.mb-1', [
               m(ExpireInput, {
                 name: this.params_.expire.display_name,
                 model: this.params_.expire,
@@ -336,7 +461,7 @@ class CardImport extends BasicComponent{
             ]),
 
             // Comment
-            m('.mb-1', {}, [
+            m('.mb-1', [
               m(TextInput, {
                 name: this.params_.comment.display_name,
                 model: this.params_.comment,
@@ -346,7 +471,7 @@ class CardImport extends BasicComponent{
             ]),
 
             // Extra privileges
-            m('.mb-4', {}, [
+            m('.mb-4', [
               m(CheckListInput, {
                 name: this.params_.ext_privileges.display_name,
                 options: CardModel.EXT_PRIVILEGES.map(priv => {
@@ -384,7 +509,7 @@ class CardImport extends BasicComponent{
               }
             })
 
-            return m('.mb-1', {}, [
+            return m('.mb-1', [
               m(SelectInput, {
                 name: param.display_name,
                 options: [...emptyOptionArr, ...options],
@@ -411,6 +536,9 @@ class CardImport extends BasicComponent{
         name: 'Импортировать',
         progress: this.progress_,
         disabled: !this.importData_.length,
+        isStarted: this.loading_,
+        isPaused: this.pause_,
+        isStopped: this.stop_,
         startCb: () => this.onImport(),
         pauseCb: () => this.onPause_(),
         stopCb: () => this.onStop_()
@@ -420,17 +548,17 @@ class CardImport extends BasicComponent{
           // checkbox skip header
           this.format_ === 'CSV'
             ? m('.custom-control.custom-checkbox.mr-2', [
-              m('input.custom-control-input', {
-                id: "checkSkipHeaderCard",
-                type: 'checkbox',
-                onclick: () => { if(!this.loading_) this.skipHeader_ = !this.skipHeader_ },
-                checked: this.skipHeader_,
-                disabled: this.loading_
-              }),
-              m('label.custom-control-label', {
-                for: 'checkSkipHeaderCard'
-              }, 'Пропустить заголовок')
-            ])
+                m('input.custom-control-input', {
+                  id: "checkSkipHeaderCard",
+                  type: 'checkbox',
+                  onclick: () => { if(!this.loading_) this.skipHeader_ = !this.skipHeader_ },
+                  checked: this.skipHeader_,
+                  disabled: this.loading_
+                }),
+                m('label.custom-control-label', {
+                  for: 'checkSkipHeaderCard'
+                }, 'Пропустить заголовок')
+              ])
             : null,
 
           // checkbox replace
@@ -449,84 +577,6 @@ class CardImport extends BasicComponent{
         ])
       ]
     )
-    // return m('.card.shadow', [
-    //   m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
-    //
-    //     m('.form-inline.align-items-baseline', [
-    //       // import button
-    //       m('button.btn.btn-outline-dark.my-2', {
-    //         type: 'submit',
-    //         disabled: !this.importData_.length || this.loading_ || this.pause_ || this.progress_ === 100
-    //       }, 'Импортировать'),
-    //
-    //       //TODO совместить кнопки import и pause/play
-    //
-    //       // pause/play button
-    //       m('button.btn.btn-outline-dark.ml-2', {
-    //         type: 'button',
-    //         onclick: () => this.pause_ ? this.onImport() : this.onPause_(),
-    //         disabled: !this.progress_ || this.progress_ === 100
-    //       }, this.pause_ ? m('i.fa.fa-play') : m('i.fa.fa-pause')),
-    //
-    //       // stop button
-    //       m('button.btn.btn-outline-danger.ml-2', {
-    //         type: 'button',
-    //         onclick: () => this.onStop_(),
-    //         disabled: !this.progress_ || this.stop_ || this.progress_ === 100,
-    //       }, m('i.fa.fa-stop')),
-    //
-    //       // progress bar
-    //       m('.ml-3', { style: { flex: '1 1 auto' } }, [
-    //         this.getProgressBar(),
-    //       ]),
-    //     ]),
-    //
-    //     // checkbox line
-    //     // m('.form-inline', [
-    //     //   // checkbox skip header
-    //     //   this.format_ === 'CSV'
-    //     //     ? m('.custom-control.custom-checkbox.mr-2', [
-    //     //         m('input.custom-control-input', {
-    //     //           id: "checkSkipHeaderCard",
-    //     //           type: 'checkbox',
-    //     //           onclick: () => { if(!this.loading_) this.skipHeader_ = !this.skipHeader_ },
-    //     //           checked: this.skipHeader_,
-    //     //           disabled: this.loading_
-    //     //         }),
-    //     //         m('label.custom-control-label', {
-    //     //           for: 'checkSkipHeaderCard'
-    //     //         }, 'Пропустить заголовок')
-    //     //       ])
-    //     //     : null,
-    //     //
-    //     //   // checkbox replace
-    //     //   m('.custom-control.custom-checkbox.mr-2', [
-    //     //     m('input.custom-control-input', {
-    //     //       id: "checkReplaceCard",
-    //     //       type: 'checkbox',
-    //     //       onclick: () => { if(!this.loading_) this.replacePresent_ = !this.replacePresent_ },
-    //     //       checked: this.replacePresent_,
-    //     //       disabled: this.loading_
-    //     //     }),
-    //     //     m('label.custom-control-label', {
-    //     //       for: 'checkReplaceCard'
-    //     //     }, 'Заменять существующие')
-    //     //   ]),
-    //     // ])
-    //
-    //   ])
-    //
-    // ])
-  }
-
-  getProgressBar() {
-    return m('.progress.mb-2', [
-      m('.progress-bar.progress-bar-striped', {
-        role: 'progressbar',
-        style: `width: ${this.progress_}%`,
-        class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
-      }, `${this.progress_}%`)
-    ])
   }
 
   view() {
@@ -614,6 +664,7 @@ class CardImport extends BasicComponent{
         )
       ]),
 
+
       //footer
       m('.sticky-bottom.sticky-with-border.mt-2', [
         m('.card.shadow', [
@@ -622,6 +673,12 @@ class CardImport extends BasicComponent{
           ])
         ])
       ]),
+
+      // m(LogDialog),
+
+      this.logDialogState_.body,
+
+      // m('#log-dialog-component'),
 
       //confirm leave dialog
       this.loading_ ? m('#confirm_leave', { style: 'display: none' }) : null
