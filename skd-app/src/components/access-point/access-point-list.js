@@ -207,7 +207,6 @@ export default class AccessPointList {
       this.filteredPoints_ = this.points_
       return
     }
-
     this.filteredPoints_ = this.points_
     if (this.filter_) {
       this.filteredPoints_ = this.filteredPoints_.filter(point => point.name.toLocaleLowerCase().includes(this.filter_.toLocaleLowerCase()))
@@ -230,7 +229,7 @@ export default class AccessPointList {
 
     this.getFloorsAndBuildings()
     this.updateZonesAndBuildingsDirs()
-
+    
     this.newPoint_ = AccessPointsFactory.createNew()
     if (this.tableView_) { this.selectedPoint_ = this.newPoint_.uuid }
     this.loadDevices()
@@ -272,7 +271,7 @@ export default class AccessPointList {
                   buildings_dir: this.buildingsDir_,
                   ext_params: this.apExtParams_,
                   controllers: this.controllers_,
-                  on_clone_callback: point => { this.newPoint_ = point; console.log(this.newPoint_); this.selectedPoint_ = point.uuid; console.log(this.selectedPoint_ == this.newPoint_.uuid); m.redraw() },
+                  on_clone_callback: point => { this.newPoint_ = point; this.selectedPoint_ = point.uuid; m.redraw() },
                   on_save_callback: () => { this.onAccessPointSaved() },
                   on_delete_callback: point => { this.onAccessPointDelete(point) },
                 }))
@@ -307,13 +306,12 @@ export default class AccessPointList {
                 ],
             ])
           }), // map
-
+          
           // New access point
           m('tr', {
-            onclick: () => this.selectedPoint_ = this.newPoint_.uuid
+            onclick: (event) => {this.selectedPoint_ = this.newPoint_.uuid; event.stopPropagation()}
           }, [
             this.selectedPoint_ === this.newPoint_.uuid ?
-              [console.log('--'),
               m('td#new_point_card', {
                 colspan: 9,
                 oncreate: () => { document.getElementById('new_point_card').scrollIntoView({ behavior: 'smooth', block: 'start' }) },
@@ -328,7 +326,7 @@ export default class AccessPointList {
                 buildings_dir: this.buildingsDir_,
                 ext_params: this.apExtParams_,
                 controllers: this.controllers_
-              }))] :
+              })) :
               m('th.text-center', { colspan: 9 }, 'Создать новую')
           ])
         ]) // tbody
