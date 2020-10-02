@@ -11,7 +11,6 @@ export default class Status {
 
   onremove() {
     const e = document.getElementById(this.id_)
-    // if (e) { m.mount(e, null) }
     if (e) {
       while(e.firstChild){
           e.removeChild(e.firstChild)
