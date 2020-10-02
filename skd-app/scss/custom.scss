@@ -503,11 +503,13 @@
 
   .custom-modal-content {
     background-color: #fefefe;
-    margin: 15% auto;
-    //padding: 20px;
-    //border: 1px solid #888;
-    max-height: 60%;
-    width: 60%;
+    max-height: 70%;
+    max-width: 60%;
+    min-width: 40%;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
   }
   .custom-close-cross {
     cursor: pointer;
@@ -523,6 +525,7 @@
         transform: scale(1.2);
       }
     }
+
     &:hover {
       transform: scale(1.2);
       transition: all .1s ease;

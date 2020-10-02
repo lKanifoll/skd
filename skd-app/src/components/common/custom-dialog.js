@@ -8,11 +8,11 @@ class CustomDialog {
 	}
 
 	oninit(vnode) {
-		this.header_ = vnode.attrs.header
+		// this.header_ = vnode.attrs.header
 		this.confirmCb_ = vnode.attrs.confirmCb || (() => {})
 		this.cancelCb_ = vnode.attrs.cancelCb || (() => {})
-		this.children_ = vnode.attrs.children
-		this.footer_ = vnode.attrs.footer
+		// this.children_ = vnode.attrs.children
+		// this.footer_ = vnode.attrs.footer
 		this.showConfirmBtn_ = typeof vnode.attrs.showConfirmBtn === 'boolean' ? vnode.attrs.showConfirmBtn : false
 		this.showCancelBtn_ = typeof vnode.attrs.showCancelBtn === 'boolean' ? vnode.attrs.showCancelBtn : false
 		this.showCancelCross_ = typeof vnode.attrs.showCancelCross === 'boolean' ? vnode.attrs.showCancelCross : true
@@ -28,19 +28,26 @@ class CustomDialog {
 		modal.style.display = "none";
 	}
 
+	handleWrapperClick(e) {
+		// console.log(e.target.querySelector('.custom-modal-content'));
+		// const content = e.target.querySelector('.custom-modal-content')
+		// content.style.animation = 'pulse .1s ease'
+		// content.style.animation = 'none'
+	}
+
 	view(vnode) {
-		return m(`#${this.id_}.custom-modal`, [
+		return m(`#${this.id_}.custom-modal`, { onclick: e => this.handleWrapperClick(e) }, [
 			m('.custom-modal-content.card', [
 
-				this.header_
-					? m('.card-header.d-flex.justify-content-between.align-items-center.p-3', [
-							// this.header_,
-							m('.font-weight-bold', this.header_ ),
-							this.showCancelCross_
-								? m('i.fas.fa-times.custom-close-cross', { onclick: () => (this.cancelCb_)() })
-								: null,
-						])
-					: null,
+			vnode.attrs.header
+				? m('.card-header.d-flex.justify-content-between.align-items-center.px-4', [
+						// this.header_,
+						m('.font-weight-bold', vnode.attrs.header ),
+						this.showCancelCross_
+							? m('i.fas.fa-times.custom-close-cross', { onclick: () => (this.cancelCb_)() })
+							: null,
+					])
+				: null,
 
 				vnode.attrs.children
 					? m('.card-body.overflow-auto', [ vnode.attrs.children ])
@@ -54,12 +61,10 @@ class CustomDialog {
 					this.showCancelBtn_
 						? m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => (this.cancelCb_)() }, 'Отмена')
 						: null,
-					// m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => { (this.cancelCb_)(); this.close() } }, 'Отмена'),
 
 					this.showConfirmBtn_
 						? m('button.btn.btn-outline-primary.ml-2', { type: 'button', onclick: () => (this.confirmCb_)() }, 'Принять')
 						: null,
-					// m('button.btn.btn-outline-primary.ml-2', { type: 'button', onclick: () => { (this.confirmCb_)(); this.close() } }, 'Принять')
 				]),
 
 			])
