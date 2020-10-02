@@ -59,6 +59,10 @@
   $ref: './access_points/access_points-double.yaml'
 /access_points/double/{uuid}:
   $ref: './access_points/access_points-double-uuid.yaml'
+/access_points/mantrap:
+  $ref: './access_points/access_points-mantrap.yaml'
+/access_points/mantrap/{uuid}:
+  $ref: './access_points/access_points-mantrap-uuid.yaml'
 /access_points/turnstile:
   $ref: './access_points/access_points-turnstile.yaml'
 /access_points/turnstile/{uuid}:
@@ -221,3 +225,9 @@
   $ref: './tmp_access/tmp_access-by_date.yaml'
 /tmp_access/by_user_and_date/{user_uuid}/{date}:
   $ref: './tmp_access/tmp_access-by_user_and_date.yaml'
+
+# Access confirmation
+/access_confirmation:
+  $ref: './access_confirmation.yaml'
+/request_access:
+  $ref: './request_access.yaml'

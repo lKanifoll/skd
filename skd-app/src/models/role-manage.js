@@ -137,7 +137,7 @@ const roleMenu = {
                 { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
         ] },
     ],
-    user: [
+    operator: [
         { path: 'home-page', name: '', hidden: true, submenu: [
             { path: '/journal', name: 'Журнал событий', icon: 'i.fas.fa-clipboard-list.mr-2' },
         ]},
@@ -145,9 +145,9 @@ const roleMenu = {
     ],
     service: [
         { path: 'home-page', name: '', hidden: true, submenu: [
+            { path: '/controller/info', name: 'О системе', icon: 'i.fas.fa-info-circle.mr-2' },
             { path: '/skd/access_points', name: 'Точки прохода', icon: 'i.fas.fa-door-open.mr-2' },
             { path: '/skd/directories', name: 'Справочники', icon: 'i.fas.fa-book.mr-2' },
-            { path: '/controller/info', name: 'О системе', icon: 'i.fas.fa-info-circle.mr-2' },
         ]},
         { path: 'journal', name: 'Журнал событий' },
         { path: 'skd', name: 'Настройки СКД', submenu: [
@@ -198,17 +198,12 @@ export default class RoleManage {
     }
 
     getSubMenu(current_path) {
+        const role = AuthService.role
         let submenu = []
         if (AuthService.token) {
-        const role = AuthService.role
-        const i = roleMenu[role].findIndex(point => { return point.path === current_path })
+            const i = roleMenu[role].findIndex(point => { return point.path === current_path })
             submenu = (i != -1) ? roleMenu[role][i].submenu : []
         }
         return submenu
-    }
-
-    errorRoute() {
-        const role = AuthService.role
-        return roleMenu[role][0].submenu[0].path
     }
 }

@@ -16,6 +16,7 @@
   "automation_topic": "/automation",
   "r3_events_topic": "/events/r3",
   "r3_commands_topic": "/commands/r3",
+  "api_access_topic": "/replica/api_access",
 
   "network_iface_name": "enp0s3",
   "ca_password": "test",

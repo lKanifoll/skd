@@ -4,9 +4,9 @@
  * @see AccessProfileModel
  * @see module:nosql/access-profile
  * @see module:nosql/access-point
- * @see modlue:nosql/basic-model-impl
+ * @see module:nosql/basic-model-impl
  */
-const config = require('config')
+const { redis_main } = require('config')
 const intel = require('intel')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
@@ -17,7 +17,7 @@ const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_PROFILE')
-const db = dbManager.createConnection(config.redis_main, log)
+const db = dbManager.createConnection(redis_main, log)
 
 /**
  * Class AccessProfileModel represents access profile redis model
@@ -170,19 +170,13 @@ class AccessProfileModel extends BasicModelImpl {
   }
 
   /** @type {string} */
-  get uuid() { return this.data_.uuid }
-  /** @type {string} */
   get name() { return this.data_.name }
   /** @type {object[]} */
   get access_points() { return this.access_points_ }
-  /** @type {number|string|undefined} */
-  get rev_id() { return this.data_.rev_id }
   /** @type {string} */
   get audit_name() { return 'Профиль доступа ' + (this.name || this.id) }
 
-  onRead() {
-    return this.readAccessPoints()
-  }
+  onRead() { return this.readAccessPoints() }
 
   /**
    * Create new access profile in data base. Returnes RequestError instance
@@ -219,7 +213,7 @@ class AccessProfileModel extends BasicModelImpl {
    * @return {Promise}         empty promise or error
    */
   update(profile) {
-    profile.rev_id = parseInt(this.data_.rev_id, 10) + 1
+    profile.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     const update = new AccessProfileModel(profile)
     this.data_ = update.data_
     this.access_points_ = update.access_points

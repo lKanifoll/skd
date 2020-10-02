@@ -16,8 +16,7 @@ required:
 properties:
   uuid:
     type: string
-    minLength: 36
-    maxLength: 36
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
   timestamp:
     type: integer
   type:
@@ -27,11 +26,10 @@ properties:
   reason:
     type: string
     minLength: 1
-    description: Acess event type reason
+    description: Access event type reason
   user_uuid:
     type: string
-    minLength: 36
-    maxLength: 36
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
     description: User UUID - who tried to pass some access point
   user_name:
     type: string
@@ -45,8 +43,7 @@ properties:
     description: "User card code"
   access_point_uuid:
     type: string
-    minLength: 36
-    maxLength: 36
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
   access_point_name:
     type: string
     minLength: 1

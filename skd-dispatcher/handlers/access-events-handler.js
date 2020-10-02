@@ -8,6 +8,7 @@ const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
 const commandsTopic = '/' + config.serial + config.access_commands_topic
 const eventsTopic = '/' + config.serial + config.access_events_topic
+const extHookReqTopic = '/' + config.serial + config.ext_hook_req_topic
 
 /**
  * @class AccessEventsHandler implements handler for access events
@@ -34,6 +35,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     this.mainDb_.on('error', err => { this.log_.error(`Main db error: ${err}`) })
     this.apCtx_ = {}
+
+    this.hookCtx_ = {}
   }
 
   /** @type {string} */
@@ -55,7 +58,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
   }
 
   /**
-   * Check that acess is in schedule
+   * Check that access is in schedule
    * @param  {string} uuid - schedule UUID
    * @return {Promise<boolean>}      yes or no
    */
@@ -203,7 +206,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         // Check if card exists
         const exists = await new Promise((resolve, reject) => {
           this.mainDb_.exists(`card:${event.card_code}`, (err, res) => {
-            if (err) { reject(new Error(`Error checking card ${event.card_code} for existance: ${err}`)) }
+            if (err) { reject(new Error(`Error checking card ${event.card_code} for existence: ${err}`)) }
             else { resolve(res === 1) }
           })
         })
@@ -218,6 +221,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
           case 'ACCEPTED': return { access: true, reason: 'PIN CODE' }
           case 'REJECTED': return { access: false, reason: 'WRONG PIN CODE' }
           case 'DURESS': return { access: accessPoint.duress_access_forbidden === '1' ? false : true, reason: 'DURESS PIN CODE' }
+          case 'AMBIGUOUS': return { access: false, reason: 'AMBIGUOUS IDENTIFIER' }
         }
       }
     }
@@ -244,6 +248,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     // Check pin code
+    if (event.pin === 'AMBIGUOUS') {
+      return { access: false, reason: 'AMBIGUOUS IDENTIFIER' }
+    }
+
     if (event.pin === 'REJECTED') {
       // Bad pin code
       return { access: false, reason: 'WRONG PIN CODE' }
@@ -264,7 +272,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         else { resolve(res) }
       })
     })
-    let userTs = parseInt(tsStr, 10)
+    let userTs = Number.parseInt(tsStr, 10)
     if (Number.isNaN(userTs)) { userTs = 0 }
 
     if (personalAccessPoint && personalAccessPoint === event.access_point_uuid) {
@@ -458,7 +466,24 @@ class AccessEventsHandler extends EventsHandlerImpl {
             }
             return
           }
-        }
+        } else { // access multiplicity
+          // Handle outer access validation hook
+          if (accessPoint.external_access_confirmation === '1' && reply.reason !== 'ACCESS POINT UNBLOCKED') {
+            let timeout = Number.parseInt(accessPoint.external_access_confirmation_timeout_sec, 10)
+            if (!timeout || Number.isNaN(timeout)) { timeout = 3000 } else { timeout *= 1000 }
+            this.hookCtx_[event.uuid] = {
+              request: event,
+              response: reply,
+              timestamp: Date.now(),
+              timer: setTimeout(() => this.handleExtHookTimeout(event.uuid), timeout),
+              allow_after_timeout: accessPoint.confirm_access_after_external_timeout == '1',
+            }
+            this.mqttClient_.publish(extHookReqTopic, JSON.stringify({ request: event, response: reply }), { qos: 2 }, err => {
+              if (err) { this.log_.error(`Error sending external hook request: ${err.message}`) }
+            })
+            return
+          }
+        }  // Handle outer access validation hook
 
       } else {
         reply.type = 'FORBIDDEN'
@@ -484,7 +509,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       const message = JSON.stringify(item)
       this.log_.info(`Sending ${item.type} for ${event.user_uuid} through ${event.access_point_uuid}`)
       this.mqttClient_.publish(commandsTopic, message, { qos: 2 }, err => {
-        if (err) { this.log_.error(`Error sending access command (${message}): ${err}`) }
+        if (err) { this.log_.error(`Error sending access command (${message}): ${err.message}`) }
       })
 
       delete item.detach_card
@@ -595,6 +620,45 @@ class AccessEventsHandler extends EventsHandlerImpl {
       case 'UNEXECUTED': await this.handleUnExecution(event); break
       default: this.log_.error(`Unexpected access event of type ${event.type}: ${JSON.stringify(event)}!`)
     }
+  }
+
+  handleExtHook(event) {
+    const ctx = this.hookCtx_[event.request_uuid]
+    if (!ctx) { return this.log_.warn(`Got access request external hook response ${event.request_uuid} too late, skipping`) }
+    delete this.hookCtx_[event.request_uuid]
+
+    ctx.response.type = event.resolution
+    ctx.response.reason = 'EXTERNAL RESOLUTION'
+
+    this.sendReply(ctx.response)
+
+    clearTimeout(ctx.timer)
+  }
+
+  handleExtHookTimeout(uuid) {
+    const ctx = this.hookCtx_[uuid]
+    if (!ctx) { return }
+    delete this.hookCtx_[uuid]
+
+    this.log_.warn(`External hook timeout expired for request ${uuid}`)
+
+    if (!ctx.allow_after_timeout) {
+      ctx.response.type = 'FORBIDDEN'
+      ctx.response.reason = 'EXTERNAL RESOLUTION TIMEOUT'
+    }
+
+    this.sendReply(ctx.response)
+  }
+
+  sendReply(reply) {
+    delete reply.detach_card
+    this.recordEvent(reply, true)
+
+    const message = JSON.stringify(reply)
+    this.log_.info(`Sending ${reply.type} for ${reply.user_uuid} through ${reply.access_point_uuid}`)
+    this.mqttClient_.publish(commandsTopic, message, { qos: 2 }, err => {
+      if (err) { this.log_.error(`Error sending access command (${message}): ${err.message}`) }
+    })
   }
 }
 

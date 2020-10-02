@@ -15,7 +15,6 @@ class ProcessPanel {
 	}
 
 	onupdate(vnode) {
-	// 	console.log('this', this, '\nvnode', vnode)
 	}
 
 	start_() {
@@ -55,8 +54,6 @@ class ProcessPanel {
 		const name = vnode.attrs.name
 		const progress = vnode.attrs.progress
 		const disabled = vnode.attrs.disabled
-		// console.log('attrs', attrs)
-		// console.log('this', this)
 		return m('', [
 				m(
 					'.process-panel.form-inline.align-items-baseline',

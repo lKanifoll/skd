@@ -171,7 +171,7 @@ export default class Employee {
       }
 
       if (prop.type === 'integer' && value) {
-        const int = parseInt(value)
+        const int = Number.parseInt(value, 10)
         if (Number.isNaN(int) || int === null) {
           ok = false
         } else {
