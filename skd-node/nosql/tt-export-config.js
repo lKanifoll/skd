@@ -216,7 +216,7 @@ class TtExportConfigModel extends BasicModelImpl {
    */
   update(data) {
     const update = new this.constructor(data)
-    update.data_.rev_id = parseInt(this.data_.rev_id, 10) + 1
+    update.data_.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     this.data_ = update.data_
 
     return new Promise((resolve, reject) => {

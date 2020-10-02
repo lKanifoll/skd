@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE TEMPORARY ACCESS LUA REDIS EXTENSION                                --
 --------------------------------------------------------------------------------
--- Checks temporary access for existance and if it does not exist - creates new
+-- Checks temporary access for existence and if it does not exist - creates new
 -- KEYS[1] - temporary access UUID
 -- ARGV[1] - temporary access data as JSON string
 -- Returns nil if temporary access already exists, 'ok' if operation succeeded,

@@ -1,0 +1,181 @@
+type: object
+required:
+  - uuid
+  - type
+  - name
+  - privilege
+  - state
+  - side_a_reader
+  - side_inner_reader
+  - side_b_reader
+  - side_a_terra
+  - side_b_terra
+  - side_a_apb
+  - side_b_apb
+  - side_a_lock
+  - side_b_lock
+  - side_a_open_sensor
+  - side_b_open_sensor
+  - side_b_card_box_reader
+  - side_b_card_box_lock
+  - side_b_card_box_sensor
+  - card_box_type
+  - side_a_remote_button
+  - side_b_remote_button
+  - side_a_identification_method
+  - side_inner_identification_method
+  - side_b_identification_method
+properties:
+  uuid:
+    type: string
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  type:
+    type: string
+    enum: [mantrap]
+  name:
+    type: string
+    minLength: 1
+  privilege:
+    type: integer
+    minimum: 0
+  state:
+    type: string
+    enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED, GUARDED]
+  remote_button:
+    $ref: '#/subdevice'
+  side_a_reader:
+    $ref: '#/subdevice'
+  side_inner_reader:
+    $ref: '#/subdevice'
+  side_b_reader:
+    $ref: '#/subdevice'
+  side_b_card_box_reader:
+    $ref: '#/subdevice'
+  side_b_card_box_lock:
+    $ref: '#/subdevice'
+  side_b_card_box_sensor:
+    $ref: '#/subdevice'
+  side_inner_open_sensor:
+    $ref: '#/subdevice'
+  card_box_type:
+    type: string
+    enum: [taking, returning]
+  side_a_terra:
+    type: string
+  side_b_terra:
+    type: string
+  side_a_apb:
+    type: boolean
+  side_b_apb:
+    type: boolean
+  side_a_lock:
+    $ref: '#/subdevice'
+  side_b_lock:
+    $ref: '#/subdevice'
+  side_a_open_sensor:
+    $ref: '#/subdevice'
+  side_b_open_sensor:
+    $ref: '#/subdevice'
+  side_a_remote_button:
+    $ref: '#/subdevice'
+  side_b_remote_button:
+    $ref: '#/subdevice'
+  side_a_identification_method:
+    type: string
+    enum: [card, card_and_pin, card_or_pin]
+  side_inner_identification_method:
+    type: string
+    enum: [card, card_and_pin, card_or_pin]
+  side_b_identification_method:
+    type: string
+    enum: [card, card_and_pin, card_or_pin]
+  close_timeout:
+    type: integer
+    minimum: 0
+    maximum: 30
+    description: Access point locks close timeout in seconds
+  remote_close_timeout:
+    type: integer
+    minimum: 0
+    maximum: 30
+    description: Access point locks close timeout after been opened programmatically in seconds
+  unclosed_sound_indication_timeout:
+    type: integer
+    minimum: 0
+    maximum: 1800
+    description: Timout for sound indication of unclosed door
+  pass_throug_min_time:
+    type: integer
+    minimum: 0
+    maximum: 30
+    description: Access point locks close timeout after been opened programmatically in seconds
+  extended_open_sensor:
+    type: boolean
+    description: Indicates if open sensor with state control is used
+  reader_activation_sound:
+    type: boolean
+    description: Reader activation sound on or off
+  reader_activation_light:
+    type: boolean
+    description: Reader activation light on or off
+  minimal_privilage_to_skip_apb:
+    type: integer
+    description: Minimum card prevelege level to cancel APB check
+  out_of_schedule_access_terra:
+    type: string
+    description: Territory to which out of schedule access allowed
+  host_mode:
+    type: boolean
+    description: Turn on/off host mode
+  pin_code:
+    type: string
+    description: Access point pin code
+  open_sensor_nc:
+    type: boolean
+    description: Open sensor normally closed
+  apb_cancel_timeout:
+    type: integer
+    min: 1
+    description: Timeout to ignore zone control rules
+  max_forbidden_attempts:
+    type: integer
+    min: 0
+    description: Maximum number of access forbidden events in a row before door block
+  bruteforce_block_timeout_min:
+    type: integer
+    min: 1
+    description: Timeout of bruteforce prevention block in minutes
+  disposable_forbidden_on_side_a:
+    type: boolean
+    description: Access with disposable card forbidden on side a
+  disposable_forbidden_on_side_b:
+    type: boolean
+    description: Access with disposable card forbidden on side b
+  offline_exit:
+    type: boolean
+    description: Allow offline exit
+  offline_exit_from_side_a:
+    type: boolean
+    description: Exit side in offline mode is a
+  duress_access_forbidden:
+    type: 'boolean'
+    description: Do not allow access through access point under duress
+  access_multiplicity:
+    type: 'integer'
+    description: How many people needed at one time to get access on this access point
+  access_multiplicity_timeout_sec:
+    type: integer
+    description: Maximum time to wait for next user to accomplish mulitplicity access
+  external_access_confirmation:
+    type: boolean
+    description: Access must be granted by external system
+  external_access_confirmation_timeout_sec:
+    type: integer
+    description: External system access confirmation timeout in seconds
+  confirm_access_after_external_timeout:
+    type: boolean
+    description: Auto confirm access after external system response timeout expired
+
+subdevice:
+  type: string
+  description: "Subdevice description in form: \\\x3cdevice UUID\\\x3e:\\\x3csubdevice address\\\x3e"

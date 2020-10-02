@@ -105,7 +105,7 @@ class StaffModel {
 
        cursor = res[0]
        if (cursor == 0) { return count }
-       count += parseInt(res[1], 10)
+       count += Number.parseInt(res[1], 10)
      }
    }
 
@@ -416,14 +416,14 @@ class StaffModel {
   }
 
   /**
-   * Check for existance id db
+   * Check for existence id db
    * @returns {Promise<boolean>} promise with yes/no or error
    */
   exists() {
     return Promise((resolve, reject) => {
       db.exists(`staff:${this.uuid}`, (err, result) => {
         if (err) {
-          reject(new Error(`Error checking employee for existance in db: ${err}`))
+          reject(new Error(`Error checking employee for existence in db: ${err}`))
         } else {
           resolve(result === 1)
         }

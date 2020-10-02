@@ -14,6 +14,9 @@ class ProcessPanel {
 		this.stopCb_ = vnode.attrs.stopCb
 	}
 
+	onupdate(vnode) {
+	}
+
 	start_() {
 		this.isStarted_ = true;
 		this.isPaused_ = false;
@@ -59,8 +62,6 @@ class ProcessPanel {
 		const isPaused = this.isBoolean(vnode.attrs.isPaused) ? vnode.attrs.isPaused : this.isPaused_
 		const isStopped = this.isBoolean(vnode.attrs.isStopped) ? vnode.attrs.isStopped : this.isStopped_
 
-		// console.log('attrs', attrs)
-		// console.log('this', this)
 		return m('', [
 				m(
 					'.process-panel.form-inline.align-items-baseline',

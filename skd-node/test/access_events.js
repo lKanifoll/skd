@@ -58,7 +58,7 @@ const writeEvent = event => {
     .hmset(`access_event:${event.uuid}`, event, err => {
       if (err) { log.error(`Error writing event data to db: ${err}`) }
     })
-    .zadd(`access`, parseInt(event.timestamp), event.uuid, err => {
+    .zadd(`access`, Number.parseInt(event.timestamp, 10), event.uuid, err => {
       if (err) { log.error(`Error adding event to db list: ${err}`) }
     })
     .exec((err, result) => {

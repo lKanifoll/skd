@@ -275,7 +275,7 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     }
   };
 
-  argvs.push_back(""); // Add the fictive argument for successfull access to an after-the-last value
+  argvs.push_back(""); // Add the fictive argument for successful access to an after-the-last value
 
   // Parse input data
   for (int i = 1; i < argc; ++i)

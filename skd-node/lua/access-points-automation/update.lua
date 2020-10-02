@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- UPDATE ACCESS POINTS AUTOMATION LUA REDIS EXTENSION                        --
 --------------------------------------------------------------------------------
--- Checks AP automation for existance and updates it
+-- Checks AP automation for existence and updates it
 -- Expects all KEYS and ARGS as strings
 -- KEYS[1] - automation UUID
 -- ARGV[1] - automation new data as JSON string

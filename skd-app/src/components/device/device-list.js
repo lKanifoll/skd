@@ -438,7 +438,7 @@ export default class DeviceList {
       })
     }
 
-    return m('device_list', [
+    return m('device_list#device_list_container', [
       // Navigation
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-4.shadow', [
         // Controllers select
