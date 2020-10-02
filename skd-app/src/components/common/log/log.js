@@ -19,6 +19,10 @@ class Log {
 		}
 	}
 
+	set isExceptionPaused(val) { this.isExceptionPaused_ = !!val }
+
+	get isExceptionPaused() { return this.isExceptionPaused_ }
+
 	// set isProcessActive(val) {
 	// 	this.isProcessActive_ = !!val
 	// }
@@ -97,9 +101,9 @@ class Log {
 		}
 	}
 
-	handleExceptionPause_() {
-		this.isExceptionPaused_ = !this.isExceptionPaused_
-	}
+	// handleExceptionPause_() {
+	// 	this.isExceptionPaused_ = !this.isExceptionPaused_
+	// }
 }
 
 export default Log
