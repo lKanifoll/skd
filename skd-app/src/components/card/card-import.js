@@ -52,7 +52,6 @@ class CardImport extends BasicComponent{
     this.encoding_ = 'UTF-8'
     this.availableExtPrivileges_ = []
     this.modifiedCard_ = null
-    this.isExist = false
     this.oldState_ = {
       code: null
     }
@@ -60,7 +59,7 @@ class CardImport extends BasicComponent{
       body: null,
       isExist: false,
       isActive: false,
-      showLoader: false
+      showSpinner: false
     }
     this.onLeave_ = event => {
       if (this.loading_) {
@@ -123,51 +122,49 @@ class CardImport extends BasicComponent{
   onupdate(vnode) {
     const modifiedCard = this.modifiedCard_
     const oldState = this.oldState_
-    // const modifiedCard = vnode.state.modifiedCard_
-    // const oldState = vnode.state.oldState_
 
     if(modifiedCard) {
       if ( modifiedCard.code && (oldState.code !== modifiedCard.code) ) {
-        // console.log('priv', oldState.code, '\nthis',modifiedCard.code)
-        this.checkCardExistence(modifiedCard.code).then(() => m.redraw())
+        this.checkCardExistence(modifiedCard.code)
       }
-
       oldState.code = modifiedCard.code
     }
   }
 
   checkCardExistence(code) {
     const logDialog = this.logDialogState_
-    logDialog.showLoader = true
+    logDialog.isActive = false
+    logDialog.showSpinner = true
+    this.showLogDialog(this.modifiedCard_)
+
 
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
         url: `/api/v1/cards/${code}`,
-        // data: this.data_,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then((res) => {
           logDialog.isExist = true
-          this.isExist = true
-          console.log('res', res)
-          logDialog.showLoader = false
-          m.redraw()
+          logDialog.showSpinner = false
+          logDialog.isActive = true
+          this.showLogDialog(this.modifiedCard_)
           resolve()
         })
         .catch(err => {
           logDialog.isExist = false
           if(err.status === 404) {
-            reject()
+            logDialog.showSpinner = false
+            logDialog.isActive = true
+            this.showLogDialog(this.modifiedCard_)
+            reject(err)
           } else {
-            this.log_.addError(err.message || err,'Ошибка при проверки карты на существование')
-            m.redraw()
+            this.log_.addError(err.message || err,`Ошибка ${err.status || null} при проверки карты на существование`)
+            logDialog.showSpinner = false
+            logDialog.isActive = true
             reject(err)
           }
-          logDialog.showLoader = false
-          console.log('logDialogState', logDialog)
-          // console.log('err', err.status)
         })
     })
   }
@@ -278,7 +275,7 @@ class CardImport extends BasicComponent{
           if (!card.code) {
             this.exceptionRows_.push(card.formatData)
             this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутсвует код')
-            this.showLogDialog(card)
+            if (this.log_.isExceptionPaused) { this.showLogDialog(card); --state.iteration }
             continue
           }
 
@@ -368,7 +365,6 @@ class CardImport extends BasicComponent{
     if (this.modifiedCard_) this.modifiedCard_ = null
 
     this.progress_ = Math.round(state.iteration * 100 / this.importData_.length) || 1
-    // m.redraw()
     return true
   }
 
@@ -390,19 +386,19 @@ class CardImport extends BasicComponent{
       { class: CheckListInput, attrs: { model, model_prop: 'ext_privileges', name: params.ext_privileges.display_name, options: this.availableExtPrivileges_.map(priv => { return { value: priv.name, name: priv.description } }) } }
     ]
 
-    console.log(logDialog.isExist)
+    const confirmCb = () => { /*--state.iteration;*/ logDialog.body = null; this.onImport() }
+    const cancelCb = () => { ++state.iteration; logDialog.body = null; this.modifiedCard_ = null; this.onImport() }
+    const skipAllCb = () => { this.log_.isExceptionPaused = false; cancelCb() }
 
-    const confirmCb = () => { --state.iteration; logDialog.body = null; this.onImport() }
-    const cancelCb = () => { logDialog.body = null; this.modifiedCard_ = null; this.onImport() }
-
+    if (!this.modifiedCard_.code) logDialog.isActive = false
 
     logDialog.body = m(
       CustomDialog,
       {
-        header: `Йа строчко ${state.iteration}`,
+        header: `Строка ${state.iteration}`,
         showConfirmBtn_: false,
         showCancelBtn_: false,
-        // confirmCb: () => { --state.iteration; logDialog.body = null; this.onImport() },
+        confirmCb,
         cancelCb,
         children: controls.map(control => {
           return m('.mb-1', [
@@ -410,11 +406,17 @@ class CardImport extends BasicComponent{
           ])
         }),
         footer: [
-          m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb }, 'Отмена'),
-          m('button.btn.btn-outline-primary.ml-2', { type: 'button', onclick: () => confirmCb }, logDialog.isExist ? 'Заменить': 'Добавить' ),
-          logDialog.isExist
-            ? m('button.btn.btn-outline-primary.ml-2', { type: 'button', onclick: () => confirmCb }, 'Заменить' )
-            : m('button.btn.btn-outline-primary.ml-2', { type: 'button', onclick: () => confirmCb }, 'Добавить' ),
+          m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => skipAllCb() }, 'Пропустить всё'),
+          m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
+          m(
+            'button.btn.btn-outline-primary.ml-2',
+            { type: 'button', disabled: !logDialog.isActive, onclick: () => confirmCb(), style: { width: '100px' } },
+            logDialog.showSpinner
+              ? m('.spinner-border.spinner-border-sm.mx-4')
+              : logDialog.isExist
+                ? 'Заменить'
+                : 'Добавить'
+          ),
         ]
       },
     )
@@ -664,7 +666,6 @@ class CardImport extends BasicComponent{
         )
       ]),
 
-
       //footer
       m('.sticky-bottom.sticky-with-border.mt-2', [
         m('.card.shadow', [
@@ -674,11 +675,7 @@ class CardImport extends BasicComponent{
         ])
       ]),
 
-      // m(LogDialog),
-
       this.logDialogState_.body,
-
-      // m('#log-dialog-component'),
 
       //confirm leave dialog
       this.loading_ ? m('#confirm_leave', { style: 'display: none' }) : null
