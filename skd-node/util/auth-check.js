@@ -54,35 +54,41 @@ const roles = {
   'installer' : installerRights,
 }
 
+function checkError(user, req, res) {
+  if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return true }
+
+  switch (user.role) {
+    case 'user':
+      if (req.method !== 'GET') {
+        res.status(403).json({success: false, message: 'Forbidden'})
+        return true
+      }
+      break
+    case 'manager':
+      if (req.method !== 'GET' && roles[user.role].indexOf(req.baseUrl) === -1) {
+        res.status(403).json({success: false, message: 'Forbidden'})
+        return true
+      }
+      break
+    case 'installer':
+      if (roles[user.role].indexOf(req.baseUrl) === -1) {
+        res.status(403).json({success: false, message: 'Forbidden'})
+        return true
+      }
+      break
+  }
+
+  return false
+}
+
 const functor = []
 functor[true] = (req, res, next) => {//test function
   passport.authenticate('jwt', { session: false }, (err, user) => {
     if (err) { res.status(err.status || 500).json({ success: false, message: err.message }); return }
     user = { login: 'test-user', role: process.env.USER_ROLE }
 
-    if (process.env.USER_ROLE) {
-      if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return }
-
-      switch (user.role) {
-        case 'user':
-          if (req.method !== 'GET') {
-            res.status(403).json({success: false, message: 'Forbidden'})
-            return
-          }
-          break
-        case 'manager':
-          if (req.method !== 'GET' && roles[user.role].indexOf(req.baseUrl) === -1) {
-            res.status(403).json({success: false, message: 'Forbidden'})
-            return
-          }
-          break
-        case 'installer':
-          if (roles[user.role].indexOf(req.baseUrl) === -1) {
-            res.status(403).json({success: false, message: 'Forbidden'})
-            return
-          }
-          break
-      }
+    if (process.env.USER_ROLE && checkError(user, req, res)) {
+      return
     }
 
     req.user = user
@@ -92,27 +98,9 @@ functor[true] = (req, res, next) => {//test function
 functor[false] = (req, res, next) => {//real function
   passport.authenticate('jwt', { session: false }, (err, user) => {
     if (err) { res.status(err.status || 500).json({ success: false, message: err.message }); return }
-    if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return }
 
-    switch (user.role) {
-      case 'user':
-        if (req.method !== 'GET') {
-          res.status(403).json({success: false, message: 'Forbidden'})
-          return
-        }
-        break
-      case 'manager':
-        if (req.method !== 'GET' && roles[user.role].indexOf(req.baseUrl) === -1) {
-          res.status(403).json({success: false, message: 'Forbidden'})
-          return
-        }
-        break
-      case 'installer':
-        if (roles[user.role].indexOf(req.baseUrl) === -1) {
-          res.status(403).json({success: false, message: 'Forbidden'})
-          return
-        }
-        break
+    if (checkError(user, req, res)) {
+      return
     }
 
     req.user = user

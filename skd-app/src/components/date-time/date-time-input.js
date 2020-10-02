@@ -1,9 +1,9 @@
 'use strict'
 import m from 'mithril'
 import { DateTime } from 'luxon'
-import DateTimePicker from '../date-time/date-time-picker'
-import DatePicker from '../date-time/date-picker'
-import TimePicker from '../date-time/time-picker'
+import DateTimePicker from './date-time-picker'
+import DatePicker from './date-picker'
+import TimePicker from './time-picker'
 import jquery from 'jquery'
 import genUuid from 'uuid/v1'
 

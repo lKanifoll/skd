@@ -53,7 +53,8 @@
   "data_sync_cmd": "/test/replica/sync/commands",
   "data_sync_res": "/test/replica/sync/responses",
   "events_replica": "/test/replica/DISPATCHER/commands",
-  "licence_replica": "/replica/licence",
+  "licence_replica": "/test/replica/licence",
+  "api_access_topic": "/test/replica/api_access",
   "log_all_topic": "/test/log/all",
   "log_error_topic": "/test/log/error",
   "events_topic": "/test/events/audit",
@@ -73,5 +74,7 @@
   "vpn_members_update": "/test/vpn/members/update",
   "access_point_state_topic": "/test/access_point_update",
   "automation_topic": "/test/automation",
-  "licence_topic": "/test/licence"
+  "licence_topic": "/test/licence",
+  "ext_hook_req_topic": "/access_ext_hook/req",
+  "ext_hook_res_topic": "/access_ext_hook/res"
 }

@@ -4,7 +4,6 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import AccessPointsAutomationModel from '../../models/access-points-automation'
 import DeviceModel from '../../models/device'
 import validator from 'validator'
-import jquery from 'jquery'
 import TextInput from '../common/controls/text-input'
 import SelectInput from '../common/controls/select-input'
 import BooleanSelect from '../common/controls/boolean-select'
@@ -209,7 +208,7 @@ export default class SkdApAutomation {
           m('.invalid-feedback', 'Введите целое число от 10 до 99 либо пустую строку')
         ]),
 
-        // Acess point state
+        // Access point state
         m('.mb-1', [
           m(SelectInput, {
             model: auto,

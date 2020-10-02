@@ -54,6 +54,7 @@ const readLicence = () => {
           const licence = JSON.parse(text)
           client.publish(licenceTopic, JSON.stringify({ type: 'CHECK LICENCE', licence }), { qos: 2 })
           basicLicence = licence.license !== 'enterprise' || licence.serial !== config.serial
+          log.warn(`Parsing licence: ${text}, basic: ${basicLicence}`)
         } catch (err) {
           basicLicence = true
           log.error(`Error parsing licence file: ${err.message}`)
@@ -79,11 +80,10 @@ process.on('SkdClose', () => {
 class Configurator {
   constructor() {
     this.handlers_ = {}
-    this.basicLicence = basicLicence;
   }
 
-  get is_basic_licence() { return this.basicLicence }
-  set is_basic_licence(value) { this.basicLicence = value }
+  get is_basic_licence() { return basicLicence }
+  set is_basic_licence(value) { basicLicence = value }
 
   sendRequest(request) {
     client.publish(setTopic, JSON.stringify(request), { qos: 2 })

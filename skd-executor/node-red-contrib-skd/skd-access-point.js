@@ -20,7 +20,8 @@ const EXT_PARAMS = [
   { name: 'offline_exit_from_side_a', default: false, type: 'boolean' },
   { name: 'duress_access_forbidden', default: false, type: 'boolean' },
   { name: 'on_guard_set_by_code_timeout_sec', default: 0, type: 'integer' },
-  { name: 'access_multiplicity', default: 1, type: 'integer' }
+  { name: 'access_multiplicity', default: 1, type: 'integer' },
+  { name: 'external_access_confirmation', default: false, type: 'boolean' }
 ]
 
 class AccessPointReader {
@@ -89,6 +90,11 @@ class AccessPointReader {
         resolve(res)
       })
     })
+
+    if (!point) {
+      this.log_.warn(`Access point ${uuid} does not exist`)
+      return null
+    }
 
     let subdevices = []
     switch(point.type) {
