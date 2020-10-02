@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE APB EXPORT CONFIG LUA REDIS EXTENSION                               --
 --------------------------------------------------------------------------------
--- Checks card for existance and if it does not exist - creates new
+-- Checks card for existence and if it does not exist - creates new
 -- KEYS[1] - config UUID
 -- KEYS[2] - config type (export or report)
 -- ARGV[1] - config parameters as JSON string

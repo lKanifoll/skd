@@ -44,7 +44,7 @@ class NotificationEventModel extends EventModel {
   }
 
   constructor(data) {
-    if (data.error_code) { data.error_code = parseInt(data.error_code, 10) }
+    if (data.error_code) { data.error_code = Number.parseInt(data.error_code, 10) }
     super(data)
   }
 }

@@ -93,14 +93,14 @@ export default class ControllerSystemLog {
           // Max lines
           m('select.custom-select.mr-1', {
             value: this.maxLines_,
-            oninput: m.withAttr('value', value => this.maxLines_ = parseInt(value, 10))
+            oninput: m.withAttr('value', value => this.maxLines_ = Number.parseInt(value, 10))
           }, [500, 1000, 2000, 5000, 10000].map(num => {
             return m('option', { value: num, selected: this.maxLines_ === num }, `Не более ${num} сообщений`)
           })),
           // Log level filter
           m('select.custom-select.mr-1', {
             value: this.level_,
-            oninput: m.withAttr('value', value => this.level_ = parseInt(value, 10))
+            oninput: m.withAttr('value', value => this.level_ = Number.parseInt(value, 10))
           }, [
             m('option', { value: 0, selected: this.level_ === 0 }, 'Все сообщения'),
             m('option', { value: 1, selected: this.level_ === 1 }, 'Важные сообщения и ошибки'),

@@ -206,7 +206,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         // Check if card exists
         const exists = await new Promise((resolve, reject) => {
           this.mainDb_.exists(`card:${event.card_code}`, (err, res) => {
-            if (err) { reject(new Error(`Error checking card ${event.card_code} for existance: ${err}`)) }
+            if (err) { reject(new Error(`Error checking card ${event.card_code} for existence: ${err}`)) }
             else { resolve(res === 1) }
           })
         })
@@ -272,7 +272,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         else { resolve(res) }
       })
     })
-    let userTs = parseInt(tsStr, 10)
+    let userTs = Number.parseInt(tsStr, 10)
     if (Number.isNaN(userTs)) { userTs = 0 }
 
     if (personalAccessPoint && personalAccessPoint === event.access_point_uuid) {

@@ -91,7 +91,7 @@ export default class DirectoryEdit {
 
     if (this.dir_.value_type === 'integer') {
       for (let value of this.dir_.values) {
-        const number = parseInt(value, 10)
+        const number = Number.parseInt(value, 10)
         if (Number.isNaN(number) || number === null) {
           document.getElementById(`${this.id_}_dir_values`).classList.add('is-invalid')
           ok = false

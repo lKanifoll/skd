@@ -13,10 +13,10 @@ client.on('connect', () => log.info(`Successfully connected to MQTT server`))
 process.on('SkdClose', () => client.end())
 
 router.post('/', (req, res) => {
-  // Check user and access point for existance
+  // Check user and access point for existence
 
   db.exists('access_point:' + req.body.access_point_uuid, 'staff:' + req.body.user_uuid, (err, result) => {
-    if (err) { return res.status(500).json({ success: false, messge: 'Error checking user and access point: ' + err.message }) }
+    if (err) { return res.status(500).json({ success: false, message: 'Error checking user and access point: ' + err.message }) }
 
     if (result < 2) { return res.status(404).json({ success: false, message: 'User or access point does not exist' }) }
 

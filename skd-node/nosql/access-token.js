@@ -79,7 +79,7 @@ class AccessTokenModel {
   /** @type {boolean} */
   get modified() { return this.modified_ }
   /** @type {number} */
-  get rev_id() { return parseInt(this.data_.rev_id, 10) }
+  get rev_id() { return Number.parseInt(this.data_.rev_id, 10) }
   /** @type {string} */
   get pin() { return this.data_.pin }
 

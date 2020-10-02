@@ -9,6 +9,7 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import TtReportConfigModel from '../../models/tt-report-config'
 import StaffModel from '../../models/staff'
 import Status from '../status'
+import ProgressBar from '../progress-bar'
 import TimeTracker from './util/time-tracker'
 import ReportBuilder from './util/report-builder'
 import TextInput from '../common/controls/text-input'
@@ -453,10 +454,10 @@ export default class PeriodTtReport {
       
 
       this.progress_ && this.progress_ < 100 ?
-        m('.progress.mb-4', {style: 'position: relative'}, [
-          m('.progress-bar.progress-bar-striped', { role: 'progressbar', style: `width: ${this.progress_}%` }),
-          m('.progress-bar-info', m('span', `${this.progress_}% - ${this.stage_}`))
-        ]) : null,
+        m('.mb-4', m(ProgressBar, {
+          progress: this.progress_,
+          stage: this.stage_
+        })) : null,
 
       // Report
       m('.mb-4', this.report_),
