@@ -1061,7 +1061,7 @@ export default class StaffImport {
           ]),
 
           this.format_ === 'CSV' ?
-            // Choose delitmeter
+            // Choose delimiter
             m('select.custom-select.mr-2.mb-2', {
               value: this.delimeter_,
               oninput: m.withAttr('value', value => this.delimeter_ = value)
