@@ -128,13 +128,13 @@ class AccessPointModel {
    * @type {Object}
    * @property {string} uuid
    * @property {string} name
-   * @property {string} side_a_reader         - side A reader UUID
-   * @property {string} side_b_reader         - side B reader UUID
-   * @property {string} side_a_terra          - side A territory
-   * @property {string} side_b_terra          - side B territory
-   * @property {string} side_inner_reader     - side inner reader UUID
+   * @property {string} side_a_reader          - side A reader UUID
+   * @property {string} side_b_reader          - side B reader UUID
+   * @property {string} side_a_terra           - side A territory
+   * @property {string} side_b_terra           - side B territory
+   * @property {string} side_inner_reader      - side inner reader UUID
    * @property {string} side_inner_open_sensor - internal state sensor
-   * @property {string[]} devices             - attached devices including readers
+   * @property {string[]} devices              - attached devices including readers
    */
 
    /**

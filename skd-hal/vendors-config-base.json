@@ -93,6 +93,112 @@
       ]
     },
     {
+      "oui": "41:43:58",
+      "name": "ACX",
+      "devices": [
+        {
+          "hw_uuid": "157da078-8e2f-4cdf-a8eb-cb7ad11c1e12",
+          "model": 88,
+          "version": 2,
+          "name": "X1/X2",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              },
+              {
+                "address": "/tamper",
+                "type": "tamper",
+                "name": "Tamper"
+              },
+              {
+                "address": "/link",
+                "type": "link",
+                "name": "Link"
+              }
+            ]
+          }
+        },
+        {
+          "hw_uuid": "3547bb36-8e7a-4b4f-aaa3-b2e3ad5e3365",
+          "model": 70,
+          "version": 1,
+          "name": "F1/F2",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              },
+              {
+                "address": "/tamper",
+                "type": "tamper",
+                "name": "Tamper"
+              },
+              {
+                "address": "/link",
+                "type": "link",
+                "name": "Link"
+              }
+            ]
+          }
+        },
+        {
+          "hw_uuid": "a05a3392-6275-4331-9e12-4ce806504474",
+          "model": 70,
+          "version": 7,
+          "name": "F7",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              },
+              {
+                "address": "/tamper",
+                "type": "tamper",
+                "name": "Tamper"
+              },
+              {
+                "address": "/link",
+                "type": "link",
+                "name": "Link"
+              }
+            ]
+          }
+        },
+        {
+          "hw_uuid": "5504ab59-bc91-4543-b50e-a2aa3e2db34b",
+          "model": 70,
+          "version": 8,
+          "name": "F8",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              },
+              {
+                "address": "/tamper",
+                "type": "tamper",
+                "name": "Tamper"
+              },
+              {
+                "address": "/link",
+                "type": "link",
+                "name": "Link"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "oui": "40:F4:13",
       "name": "RUBEZH",
       "devices": [
@@ -200,165 +306,7 @@
                 "name": "Link"
               }
             ]
-          },
-          "subconfig": [
-            {
-              "address": "/output/0",
-              "states": [
-                {
-                  "value": 0,
-                  "state": "INACTIVE",
-                  "command": "CLOSE"
-                },
-                {
-                  "value": 1,
-                  "state": "ACTIVE",
-                  "command": "OPEN"
-                }
-              ]
-            },
-            {
-              "address": "/output/1",
-              "states": [
-                {
-                  "value": 0,
-                  "state": "INACTIVE",
-                  "command": "CLOSE"
-                },
-                {
-                  "value": 1,
-                  "state": "ACTIVE",
-                  "command": "OPEN"
-                }
-              ]
-            },
-            {
-              "address": "/input/0",
-              "states": [
-                {
-                  "value": 0,
-                  "state": "INACTIVE"
-                },
-                {
-                  "value": 1,
-                  "state": "ACTIVE"
-                },
-                {
-                  "value": 2,
-                  "state": "SHORT CIRCUIT"
-                },
-                {
-                  "value": 3,
-                  "state": "LINE BREAK"
-                }
-              ]
-            },
-            {
-              "address": "/input/1",
-              "states": [
-                {
-                  "value": 0,
-                  "state": "INACTIVE"
-                },
-                {
-                  "value": 1,
-                  "state": "ACTIVE"
-                },
-                {
-                  "value": 2,
-                  "state": "SHORT CIRCUIT"
-                },
-                {
-                  "value": 3,
-                  "state": "LINE BREAK"
-                }
-              ]
-            },
-            {
-              "address": "/input/2",
-              "states": [
-                {
-                  "value": 0,
-                  "state": "INACTIVE"
-                },
-                {
-                  "value": 1,
-                  "state": "ACTIVE"
-                },
-                {
-                  "value": 2,
-                  "state": "SHORT CIRCUIT"
-                },
-                {
-                  "value": 3,
-                  "state": "LINE BREAK"
-                }
-              ]
-            },
-            {
-              "address": "/input/3",
-              "states": [
-                {
-                  "value": 0,
-                  "state": "INACTIVE"
-                },
-                {
-                  "value": 1,
-                  "state": "ACTIVE"
-                },
-                {
-                  "value": 2,
-                  "state": "SHORT CIRCUIT"
-                },
-                {
-                  "value": 3,
-                  "state": "LINE BREAK"
-                }
-              ]
-            },
-            {
-              "address": "/input/4",
-              "states": [
-                {
-                  "value": 0,
-                  "state": "INACTIVE"
-                },
-                {
-                  "value": 1,
-                  "state": "ACTIVE"
-                },
-                {
-                  "value": 2,
-                  "state": "SHORT CIRCUIT"
-                },
-                {
-                  "value": 3,
-                  "state": "LINE BREAK"
-                }
-              ]
-            },
-            {
-              "address": "/input/5",
-              "states": [
-                {
-                  "value": 0,
-                  "state": "INACTIVE"
-                },
-                {
-                  "value": 1,
-                  "state": "ACTIVE"
-                },
-                {
-                  "value": 2,
-                  "state": "SHORT CIRCUIT"
-                },
-                {
-                  "value": 3,
-                  "state": "LINE BREAK"
-                }
-              ]
-            }
-          ]
+          }
         },
         {
           "hw_uuid": "3c03a80e-8400-4fe8-a120-bafb03b39ee8",
