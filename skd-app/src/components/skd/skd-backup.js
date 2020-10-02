@@ -95,59 +95,58 @@ export default class SkdBackup {
               m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV')
             ]),
 
-            this.format_ === 'CSV' ?
-                [
-                  // Choose delitmeter
-                  m('select.custom-select', {
-                    value: this.delimeter_,
-                    oninput: m.withAttr('value', value => this.delimeter_ = value)
-                  }, [
-                    m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
-                    m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
-                    m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
-                  ]),
+            this.format_ === 'CSV' ? [
+              // Choose delimiter
+              m('select.custom-select', {
+                value: this.delimeter_,
+                oninput: m.withAttr('value', value => this.delimeter_ = value)
+              }, [
+                m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
+                m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
+                m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
+              ]),
 
-                  // Write header?
-                  m('.custom-control.custom-checkbox.d-inline-flex', [
-                    m('input.custom-control-input', {
-                      type: 'checkbox',
-                      checked: this.writeHeader_,
-                      disabled: this.waiting_
-                    }),
-                    m('label.custom-control-label', {
-                      onclick: () => { this.writeHeader_ = !this.writeHeader_ },
-                      disabled: this.waiting_
-                    }, 'Записывать заголовок')
-                  ])
-                ] : null,
+              // Write header?
+              m('.custom-control.custom-checkbox.d-inline-flex', [
+                m('input.custom-control-input', {
+                  type: 'checkbox',
+                  checked: this.writeHeader_,
+                  disabled: this.waiting_
+                }),
+                m('label.custom-control-label', {
+                  onclick: () => { this.writeHeader_ = !this.writeHeader_ },
+                  disabled: this.waiting_
+                }, 'Записывать заголовок')
+              ])
+            ] : null,
           ]),
 
           m('div.col', [
-              m('button.btn.btn-outline-dark.col', {
-                type: 'button',
-                onclick: this.onCreateBackup.bind(this),
-                disabled: this.waiting_
-              }, 'Создать'),
-              m('button.btn.btn-outline-dark.col', {
-                type: 'button',
-                onclick: this.onImport.bind(this),
-                disabled: this.waiting_
-              }, 'Импортировать'),
-              m('button.btn.btn-outline-dark.col', {
-                type: 'button',
-                onclick: this.onExport.bind(this),
-                disabled: this.waiting_
-              }, 'Экспортировать')
+            m('button.btn.btn-outline-dark.col', {
+              type: 'button',
+              onclick: this.onCreateBackup.bind(this),
+              disabled: this.waiting_
+            }, 'Создать'),
+            m('button.btn.btn-outline-dark.col', {
+              type: 'button',
+              onclick: this.onImport.bind(this),
+              disabled: this.waiting_
+            }, 'Импортировать'),
+            m('button.btn.btn-outline-dark.col', {
+              type: 'button',
+              onclick: this.onExport.bind(this),
+              disabled: this.waiting_
+            }, 'Экспортировать')
           ])
 
         ]) // form
       ]),
 
       this.progress_ && this.progress_ < 100 ?
-          m('.mb-4', m(ProgressBar, {
-            progress: this.progress_,
-            stage: this.stage_
-          })) : null
+        m('.mb-4', m(ProgressBar, {
+          progress: this.progress_,
+          stage: this.stage_
+        })) : null
     ])
   }
 }

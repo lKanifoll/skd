@@ -211,7 +211,7 @@ export default class StaffExport {
 
           this.format_ === 'CSV' ?
           [
-            // Choose delitmeter
+            // Choose delimiter
             m('select.custom-select.mx-2', {
               value: this.delimeter_,
               oninput: m.withAttr('value', value => this.delimeter_ = value)
