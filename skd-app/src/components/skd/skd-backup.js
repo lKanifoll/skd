@@ -1,5 +1,5 @@
 import m from 'mithril'
-import Command from '../../models/command'
+// import Command from '../../models/command'
 import Status from '../status'
 import ProgressBar from '../progress-bar'
 
@@ -9,7 +9,12 @@ export default class SkdBackup {
     this.waiting_ = false
     this.progress_ = 0
     this.timer_ = null
+    this.format_ = 'JSON'
     this.stage_ = ''
+    this.events_ = true
+    this.staff_ = true
+    this.devices_ = true
+    this.skd_config_ = true
   }
 
   oncreate() {
@@ -21,7 +26,7 @@ export default class SkdBackup {
     this.timer_ = null
   }
 
-  onTimer() {
+  /*onTimer() {
     this.progress_ += 2
     if (this.progress_ >= 100) {
       this.progress_ = 0
@@ -30,11 +35,7 @@ export default class SkdBackup {
       this.waiting_ = false
     }
     m.redraw()
-  }
-
-  onCreateBackup() {
-    this.stage_ = 'Создание бекапа'
-  }
+  }*/
 
   onImport() {
     this.stage_ = 'Импорт бекапа'
@@ -122,12 +123,7 @@ export default class SkdBackup {
           ]),
 
           m('div.col', [
-            m('button.btn.btn-outline-dark.col', {
-              type: 'button',
-              onclick: this.onCreateBackup.bind(this),
-              disabled: this.waiting_
-            }, 'Создать'),
-            m('button.btn.btn-outline-dark.col', {
+            m('button.btn.btn-outline-dark.col.mb-4', {
               type: 'button',
               onclick: this.onImport.bind(this),
               disabled: this.waiting_
@@ -136,7 +132,52 @@ export default class SkdBackup {
               type: 'button',
               onclick: this.onExport.bind(this),
               disabled: this.waiting_
-            }, 'Экспортировать')
+            }, 'Экспортировать'),
+            m('.custom-control.custom-checkbox.d-inline-flex', [
+              m('input.custom-control-input', {
+                type: 'checkbox',
+                checked: this.events_,
+                disabled: this.waiting_
+              }),
+              m('label.custom-control-label', {
+                onclick: () => { this.events_ = !this.events_ },
+                disabled: this.waiting_
+              }, 'События')
+            ]),
+            m('.custom-control.custom-checkbox.d-inline-flex.ml-3', [
+              m('input.custom-control-input', {
+                type: 'checkbox',
+                checked: this.staff_,
+                disabled: this.waiting_
+              }),
+              m('label.custom-control-label', {
+                onclick: () => { this.staff_ = !this.staff_ },
+                disabled: this.waiting_
+              }, 'Персонал')
+            ]),
+            m('.custom-control.custom-checkbox.d-inline-flex.ml-3', [
+              m('input.custom-control-input', {
+                type: 'checkbox',
+                checked: this.devices_,
+                disabled: this.waiting_
+              }),
+              m('label.custom-control-label', {
+                onclick: () => { this.devices_ = !this.devices_ },
+                disabled: this.waiting_
+              }, 'Оборудование')
+            ]),
+            m('.custom-control.custom-checkbox.d-inline-flex.ml-3', [
+              m('input.custom-control-input', {
+                type: 'checkbox',
+                checked: this.skd_config_,
+                disabled: this.waiting_
+              }),
+              m('label.custom-control-label', {
+                onclick: () => { this.skd_config_ = !this.skd_config_ },
+                disabled: this.waiting_
+              }, 'Настройки СКД')
+            ])
+
           ])
 
         ]) // form

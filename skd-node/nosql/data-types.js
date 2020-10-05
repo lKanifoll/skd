@@ -25,6 +25,12 @@ const models = [
   TtExportConfigModel, TtReportConfigModel, TmpAccessModel
 ]
 const events = [AuditEvent, AccessEvent, NotificationEvent]
+const staffModels = [DirectoryModel, CardModel, StaffPropertyModel, StaffModel, ImageModel]
+const devicesModels = [DeviceModel, AccessPointModel, AccessPointsAutomationModel, TmpAccessModel, UserNotificationModel]
+const skdConfigModels = [
+  AuthUserModel, ScheduleModel, AccessProfileModel,
+  TtExportConfigModel, TtReportConfigModel
+]
 
 const DATA_MODEL_KEYS = []
 const DATA_MODEL_MAP = {}
@@ -38,6 +44,27 @@ const EVENT_MODEL_MAP = {}
 events.forEach(model => {
   EVENT_MODEL_MAP[model.TYPE] = model
   EVENT_MODEL_KEYS.push(model.TYPE)
+})
+
+const STAFF_MODEL_KEYS = []
+const STAFF_MODEL_MAP = {}
+staffModels.forEach(model => {
+  STAFF_MODEL_MAP[model.TYPE] = model
+  STAFF_MODEL_KEYS.push(model.TYPE)
+})
+
+const DEVICE_MODEL_KEYS = []
+const DEVICE_MODEL_MAP = {}
+devicesModels.forEach(model => {
+  DEVICE_MODEL_MAP[model.TYPE] = model
+  DEVICE_MODEL_KEYS.push(model.TYPE)
+})
+
+const SKD_CONFIG_MODEL_KEYS = []
+const SKD_CONFIG_MODEL_KEYS_MODEL_MAP = {}
+skdConfigModels.forEach(model => {
+  SKD_CONFIG_MODEL_KEYS_MODEL_MAP[model.TYPE] = model
+  SKD_CONFIG_MODEL_KEYS.push(model.TYPE)
 })
 
 class DataTypes {
