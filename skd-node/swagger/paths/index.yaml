@@ -231,3 +231,7 @@
   $ref: './access_confirmation.yaml'
 /request_access:
   $ref: './request_access.yaml'
+
+#Config
+/backup:
+  $ref: './backup.yaml'
