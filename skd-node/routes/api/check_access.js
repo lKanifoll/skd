@@ -9,6 +9,8 @@ const db = dbManager.createConnection(config.redisMain, log)
 
 router.post('/', (req, res) => {
   // Check user and access point for existence
+//tmp_access points and schedulers, and zone control
+
 
   db.exists('access_point:' + req.body.access_point_uuid, 'staff:' + req.body.user_uuid, (err, result) => {
     if (err) { return res.status(500).json({ success: false, message: 'Error checking user and access point: ' + err.message }) }
