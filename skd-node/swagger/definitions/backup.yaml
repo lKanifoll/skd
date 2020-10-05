@@ -1,0 +1,27 @@
+type: object
+required:
+  - code
+  - privilege
+  - disposable
+  - expire
+properties:
+  code:
+    type: string
+    minLength: 1
+    pattern: '^[1-9]\d*$'
+  privilege:
+    type: integer
+  disposable:
+    type: boolean
+  expire:
+    type: integer
+    description: Card expiration timestamp in milliseconds
+  user_uuid:
+    type: string
+  comment:
+    type: string
+  ext_privileges:
+    type: array
+    items:
+      type: string
+      enum: [SET_AP_STATE, SET_ON_GUARD, UNSET_ON_GUARD, START_AUTOMATION, CONFIRM_ACCESS]

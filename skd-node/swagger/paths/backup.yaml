@@ -1,0 +1,18 @@
+get:
+  tags:
+    - 'backup'
+  description: backup of application
+  parameters: []
+  responses:
+    200:
+      description: Successfully get backup
+      schema:
+        type: string
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
