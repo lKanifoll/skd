@@ -1,5 +1,4 @@
 import m from 'mithril'
-// import Command from '../../models/command'
 import Status from '../status'
 import ProgressBar from '../progress-bar'
 import AuthService from "../../services/auth";
@@ -11,7 +10,6 @@ export default class SkdBackup {
     this.status_ = new Status()
     this.waiting_ = false
     this.progress_ = 0
-    this.timer_ = null
     this.format_ = 'JSON'
     this.stage_ = ''
     this.events_ = true
@@ -24,24 +22,60 @@ export default class SkdBackup {
     m.mount(document.getElementById('skd_backup_status'), this.status_)
   }
 
-  onremove() {
-    window.clearInterval(this.timer_)
-    this.timer_ = null
-  }
-
-  /*onTimer() {
-    this.progress_ += 2
-    if (this.progress_ >= 100) {
-      this.progress_ = 0
-      window.clearInterval(this.timer_)
-      this.timer_ = null
-      this.waiting_ = false
-    }
-    m.redraw()
-  }*/
+  onremove() {}
 
   onImport() {
     this.stage_ = 'Импорт бекапа'
+    this.status_.clear()
+    this.waiting_ = true
+    this.progress_ = 0
+    const that = this
+
+    const input = document.createElement('input');
+    input.type = 'file';
+
+    input.onchange = e => {
+      const reader = new FileReader();
+      reader.onload = readerEvent => {
+        const content = readerEvent.target.result;
+        try {
+          const jsonContent = JSON.parse(content)
+          console.log('content: ', jsonContent)
+
+          for (const key in jsonContent) {
+            const category = jsonContent[key]
+            for (const id in category) {
+              const obj = category[id]
+              const args = {}
+              for (const obj_key in obj) {
+                const param = obj[obj_key]
+
+                if (typeof param === 'object') {
+                  //write value of array to new index by obj_key of param (common_key:obj_key hmset)
+                  const arrayIndex = `${key}:${id}:${obj_key}`
+
+                } else {
+                  args[obj_key] = param
+                }
+              }
+
+              if (Object.keys(args).length !== 0) {
+                //write hmset args by lua-script and index
+                const index = `${key}:${id}`
+
+              }
+            }
+          }
+
+        } catch (err) {
+          that.status_.error = `Ошибка во время импорта: ${err.message}`
+        }
+      }
+
+      reader.readAsText(e.target.files[0],'UTF-8');
+    }
+
+    input.click();
   }
 
   saveFile(fileJsonData) {
@@ -137,42 +171,9 @@ export default class SkdBackup {
     this.waiting_ = false
   }
 
-  /*onReboot() {
-    this.waiting_ = true
-    Command.sendCommand('REBOOT')
-      .then(() => {
-        this.progress_ = 1
-        this.timer_ = window.setInterval(this.onTimer.bind(this), 2000)
-      })
-      .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/controller/reboot' }) }
-        this.status_.error = 'Не удалось перезагрузить контроллер: ' + err.message
-        this.waiting_ = false
-      })
-  }
-
-  onRestartRest() {
-    this.waiting_ = true
-    Command.sendCommand('RESTART_REST_API')
-        .then(() => {
-          this.progress_ = 1
-          this.timer_ = window.setInterval(this.onTimer.bind(this), 500)
-        })
-        .catch(err => {
-          if (err.status === 401) { return m.route.set('/login', { redirect: '/controller/reboot' }) }
-          this.status_.error = 'Не удалось перезапустить REST сервер: ' + err.message
-          this.waiting_ = false
-        })
-  }*/
-
   view() {
     return m('skd_backup', [
       m('#skd_backup_status'),
-
-    /*  this.waiting_ ?
-        m('.progress.mb-4', [
-          m('.progress-bar.bg-success', { role: 'progressbar', style: `width: ${this.progress_}%` })
-        ]) : null,*/
 
       m('div.bg-light.p-3', [
         m('form.form-inline.row', {
