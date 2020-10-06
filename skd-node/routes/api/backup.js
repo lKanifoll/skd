@@ -31,7 +31,10 @@ async function getBackupData(commonModels, commonMaps, res) {
             res.status(500).json({ success: false, message: err.message })
           }
 
-          commonData[key][modelIDs[j]] = models.map(model => { return model.json() })
+          const tempModels = models.map(model => { return model.json() })
+          if (tempModels.length > 0) {
+            commonData[key][modelIDs[j]] = tempModels.length === 1 ? tempModels[0] : tempModels
+          }
         }
       }
     }

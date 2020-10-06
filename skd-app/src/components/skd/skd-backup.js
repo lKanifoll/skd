@@ -45,6 +45,8 @@ export default class SkdBackup {
   }
 
   saveFile(fileJsonData) {
+    this.progress_ = 90
+    m.redraw()
     try {
       let file
       const ext = this.format_ === 'JSON' ? '.json' : '.csv'
@@ -65,12 +67,16 @@ export default class SkdBackup {
             window.URL.revokeObjectURL(url)
           })
         }
+        this.progress_ = 100
+        m.redraw()
       } else {
 
       }
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
       this.status_.error = `Ошибка во время экспорта: ${err.message}`
+      this.progress_ = 100
+      m.redraw()
     }
 
   }
@@ -89,15 +95,13 @@ export default class SkdBackup {
         extract: Util.extractor
       })
           .then(config => {
-            console.log('config: ', config)
-            this.progress_ = 90
             this.saveFile(JSON.stringify(config))
-            this.progress_ = 100
           })
           .catch(err => {
             if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
             this.status_.error = `Не удалось загрузить данные: ${err.message}`
-            this.loading_ = false
+            this.progress_ = 100
+            this.waiting_ = false
             m.redraw()
           })
 
@@ -116,21 +120,19 @@ export default class SkdBackup {
         extract: Util.extractor
       })
           .then(config => {
-            console.log('config: ', config)
-            this.progress_ = 90
             this.saveFile(JSON.stringify(config))
-            this.progress_ = 100
           })
           .catch(err => {
             if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
             this.status_.error = `Не удалось загрузить данные: ${err.message}`
-            this.loading_ = false
+            this.waiting_ = false
             m.redraw()
           })
 
     } else {
       this.status_.error = `Ничего не выбрано`
-      this.loading_ = false
+      this.progress_ = 100
+      this.waiting_ = false
     }
     this.waiting_ = false
   }
