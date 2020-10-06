@@ -61,9 +61,9 @@ devicesModels.forEach(model => {
 })
 
 const SKD_CONFIG_MODEL_KEYS = []
-const SKD_CONFIG_MODEL_KEYS_MODEL_MAP = {}
+const SKD_CONFIG_MODEL_MAP = {}
 skdConfigModels.forEach(model => {
-  SKD_CONFIG_MODEL_KEYS_MODEL_MAP[model.TYPE] = model
+  SKD_CONFIG_MODEL_MAP[model.TYPE] = model
   SKD_CONFIG_MODEL_KEYS.push(model.TYPE)
 })
 
@@ -72,20 +72,44 @@ class DataTypes {
     return DATA_MODEL_MAP
   }
 
-  static get DATA_MODEL_KEYS() {
-    return DATA_MODEL_KEYS
-  }
-
-  static get DATA_MODELS() {
-    return models
-  }
-
   static get EVENT_MODEL_MAP() {
     return EVENT_MODEL_MAP
   }
 
+  static get STAFF_MODEL_MAP() {
+    return STAFF_MODEL_MAP
+  }
+
+  static get DEVICE_MODEL_MAP() {
+    return DEVICE_MODEL_MAP
+  }
+
+  static get SKD_CONFIG_MODEL_MAP() {
+    return SKD_CONFIG_MODEL_MAP
+  }
+
+  static get DATA_MODEL_KEYS() {
+    return DATA_MODEL_KEYS
+  }
+
   static get EVENT_MODEL_KEYS() {
     return EVENT_MODEL_KEYS
+  }
+
+  static get STAFF_MODEL_KEYS() {
+    return STAFF_MODEL_KEYS
+  }
+
+  static get DEVICE_MODEL_KEYS() {
+    return DEVICE_MODEL_KEYS
+  }
+
+  static get SKD_CONFIG_MODEL_KEYS() {
+    return SKD_CONFIG_MODEL_KEYS
+  }
+
+  static get DATA_MODELS() {
+    return models
   }
 }
 

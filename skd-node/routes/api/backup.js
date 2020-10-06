@@ -1,27 +1,18 @@
 const router = require('express').Router()
-// const intel = require('intel')
 const path = require('path')
 const DataTypes = require(path.join(__dirname, '../../nosql/data-types'))
-// const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
-// const config = require('config')
-// const log = intel.getLogger('REST.DATA_BACKUP')
-// const db = dbManager.createConnection(config.redis_main, log)
 
-// const OBJECTS_IN_ONE_SEND = config.sync_objects_in_one_send || 200
-// const IMAGES_IN_ONE_SEND =  Math.round(OBJECTS_IN_ONE_SEND/10)
-
-router.get('/', async (req, res) => {
+async function getBackupData(commonModels, commonMaps, res) {
   const commonData = {}
-  const commonModels = [DataTypes.DATA_MODEL_KEYS, DataTypes.EVENT_MODEL_KEYS]
-  const commonMaps = [DataTypes.DATA_MODEL_MAP, DataTypes.EVENT_MODEL_MAP]
-  const ALL_BACKUP_TYPES = 2
 
+  const ALL_BACKUP_TYPES = commonModels.length
   for (let backupType = 0; backupType < ALL_BACKUP_TYPES; backupType++) {
     const commonLength = commonModels[backupType].length
 
     for (let i=0; i<commonLength; i++) {
       const key = commonModels[backupType][i]
       const currentModel = commonMaps[backupType][key]
+      commonData[key] = {}
 
       let modelIDs
       try {
@@ -40,15 +31,37 @@ router.get('/', async (req, res) => {
             res.status(500).json({ success: false, message: err.message })
           }
 
-          const IDsData = models.map(model => { return model.json() })
-          const structure = {}
-          structure[modelIDs[j]] = IDsData
-          modelIDs[j] = structure
+          commonData[key][modelIDs[j]] = models.map(model => { return model.json() })
         }
-        commonData[key] = modelIDs
       }
     }
   }
+
+  return commonData
+}
+
+router.get('/', async (req, res) => {
+  const commonModels = [DataTypes.DATA_MODEL_KEYS, DataTypes.EVENT_MODEL_KEYS]
+  const commonMaps = [DataTypes.DATA_MODEL_MAP, DataTypes.EVENT_MODEL_MAP]
+  const commonData = await getBackupData(commonModels, commonMaps, res)
+  res.status(200).json(commonData)
+})
+
+router.post('/', async (req, res) => {
+  const params = req.body
+  if (!params.events && !params.staff && !params.devices && !params.skd_config) {
+    res.status(400).json({ success: false, message: 'Not found all params' })
+  }
+
+  const commonModels = []
+  const commonMaps = []
+
+  if (params.staff) { commonModels.push(DataTypes.STAFF_MODEL_KEYS); commonMaps.push(DataTypes.STAFF_MODEL_MAP) }
+  if (params.devices) { commonModels.push(DataTypes.DEVICE_MODEL_KEYS); commonMaps.push(DataTypes.DEVICE_MODEL_MAP) }
+  if (params.skd_config) { commonModels.push(DataTypes.SKD_CONFIG_MODEL_KEYS); commonMaps.push(DataTypes.SKD_CONFIG_MODEL_MAP) }
+  if (params.events) { commonModels.push(DataTypes.EVENT_MODEL_KEYS); commonMaps.push(DataTypes.EVENT_MODEL_MAP) }
+
+  const commonData = await getBackupData(commonModels, commonMaps, res)
 
   res.status(200).json(commonData)
 })

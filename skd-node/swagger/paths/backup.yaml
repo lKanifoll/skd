@@ -1,8 +1,28 @@
 get:
   tags:
     - 'backup'
-  description: backup of application
+  description: get backup of application
   parameters: []
+  responses:
+    200:
+      description: Successfully get backup
+      schema:
+        type: string
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
+post:
+  tags:
+    - 'backup'
+  description: get backup of application for params
+  parameters:
+  - in: body
+    name: params
+    required: true
+    schema:
+      $ref: '../definitions/backup.yaml'
   responses:
     200:
       description: Successfully get backup
@@ -16,3 +36,4 @@ get:
       description: Something went wrong. It seems there is a bug on server
       schema:
         $ref: '../definitions/status.yaml'
+
