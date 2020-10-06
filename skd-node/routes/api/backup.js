@@ -37,6 +37,10 @@ async function getBackupData(commonModels, commonMaps, res) {
           }
         }
       }
+
+      if (Object.keys(commonData[key]).length === 0) {
+        delete commonData[key]
+      }
     }
   }
 
