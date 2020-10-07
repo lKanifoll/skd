@@ -1,6 +1,7 @@
 const router = require('express').Router()
 const path = require('path')
 const DataTypes = require(path.join(__dirname, '../../nosql/data-types'))
+const intel = require('intel')
 
 async function getBackupData(commonModels, commonMaps, res) {
   const commonData = {}
@@ -71,6 +72,40 @@ router.post('/', async (req, res) => {
   const commonData = await getBackupData(commonModels, commonMaps, res)
 
   res.status(200).json(commonData)
+})
+
+router.put('/', async (req, res) => {
+  const jsonContent = req.body
+  // console.log('content: ', jsonContent)
+  const log = intel.getLogger('REST.API.BACKUP')
+  // log.error('backup content')
+  // log.error(jsonContent)
+  for (const key in jsonContent) {
+    const category = jsonContent[key]
+    for (const id in category) {
+      // const obj = category[id]
+      // const args = {}
+     /* for (const obj_key in obj) {
+        const param = obj[obj_key]
+
+        if (typeof param === 'object') {
+          //write value of array to new index by obj_key of param (common_key:obj_key hmset)
+          const arrayIndex = `${key}:${id}:${obj_key}`
+
+        } else {
+          args[obj_key] = param
+        }
+      }*/
+
+      // if (Object.keys(args).length !== 0) {
+      //   //write hmset args by lua-script and index
+      //   const index = `${key}:${id}`
+      //
+      // }
+    }
+  }
+
+  res.status(200).json({ success: true, message: 'OK' })
 })
 
 module.exports = router

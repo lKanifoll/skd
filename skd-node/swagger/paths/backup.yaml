@@ -37,3 +37,23 @@ post:
       schema:
         $ref: '../definitions/status.yaml'
 
+put:
+  tags:
+    - 'backup'
+  description: put backup of application
+  parameters:
+  - in: body
+    name: params
+    required: true
+    schema:
+      $ref: '../definitions/backup.yaml'
+  responses:
+    200:
+      description: Successfully put backup
+      schema:
+        type: string
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
