@@ -127,9 +127,13 @@ router.put('/', async (req, res) => {
     const category = jsonContent[key]
     for (const id in category) {
       const currentClass = classesMap[key]
+      const params = category[id]
       if (currentClass) {
-        const classObj = new currentClass(category[id])
-        classObj.create()
+        if (key !== 'audit' && key !== 'access' && key !== 'notification') {
+          new currentClass(true)
+        } else {
+          currentClass.create(params)
+        }
       } else {
         res.status(500).json({ success: false, message: `Not found ${key} class in server` })
         return
