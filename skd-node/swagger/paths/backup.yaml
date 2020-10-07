@@ -46,7 +46,7 @@ put:
     name: params
     required: true
     schema:
-      $ref: '../definitions/backup.yaml'
+      type: object
   responses:
     200:
       description: Successfully put backup
