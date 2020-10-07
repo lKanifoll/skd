@@ -1,7 +1,28 @@
 const router = require('express').Router()
 const path = require('path')
 const DataTypes = require(path.join(__dirname, '../../nosql/data-types'))
-const intel = require('intel')
+// const intel = require('intel')
+
+//classes to map *****************************************
+const DirectoryModel = require(path.join(__dirname, '../../nosql/directory'))
+const CardModel = require(path.join(__dirname, '../../nosql/card'))
+const StaffPropertyModel = require(path.join(__dirname, '../../nosql/staff-property'))
+const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
+const ImageModel = require(path.join(__dirname, '../../nosql/image'))
+const DeviceModel = require(path.join(__dirname, '../../nosql/device'))
+const AccessPointModel = require(path.join(__dirname, '../../nosql/access-point'))
+const AccessPointsAutomationModel = require(path.join(__dirname, '../../nosql/access-points-automation'))
+const TmpAccessModel = require(path.join(__dirname, '../../nosql/tmp-access'))
+const UserNotificationModel = require(path.join(__dirname, '../../nosql/user-notification'))
+const AuthUserModel = require(path.join(__dirname, '../../nosql/auth-user'))
+const ScheduleModel = require(path.join(__dirname, '../../nosql/schedule'))
+const AccessProfileModel = require(path.join(__dirname, '../../nosql/access-profile'))
+const TtExportConfigModel = require(path.join(__dirname, '../../nosql/tt-export-config'))
+const TtReportConfigModel = require(path.join(__dirname, '../../nosql/tt-report-config'))
+const AuditEvent = require(path.join(__dirname, '../../nosql/audit-event'))
+const AccessEvent = require(path.join(__dirname, '../../nosql/access-event'))
+const NotificationEvent = require(path.join(__dirname, '../../nosql/notification-event'))
+//********************************************************
 
 async function getBackupData(commonModels, commonMaps, res) {
   const commonData = {}
@@ -74,34 +95,45 @@ router.post('/', async (req, res) => {
   res.status(200).json(commonData)
 })
 
+
+const classesMap = {
+  //staff:
+  directories : DirectoryModel,
+  cards : CardModel,
+  staff_properties : StaffPropertyModel,
+  staff : StaffModel,
+  images : ImageModel,
+  //devices:
+  devices : DeviceModel,
+  access_points : AccessPointModel,
+  access_points_automations : AccessPointsAutomationModel,
+  tmp_access : TmpAccessModel,
+  'notification_events/user_defined_notifications' : UserNotificationModel,
+  //skd_config:
+  auth_users : AuthUserModel,
+  schedules : ScheduleModel,
+  access_profiles : AccessProfileModel,
+  'tt_export/configs' : TtExportConfigModel,
+  'tt_report/configs' : TtReportConfigModel,
+  //events:
+  audit : AuditEvent,
+  access : AccessEvent,
+  notification : NotificationEvent
+}
+
 router.put('/', async (req, res) => {
   const jsonContent = req.body
-  // console.log('content: ', jsonContent)
-  const log = intel.getLogger('REST.API.BACKUP')
-  // log.error('backup content')
-  // log.error(jsonContent)
   for (const key in jsonContent) {
     const category = jsonContent[key]
     for (const id in category) {
-      // const obj = category[id]
-      // const args = {}
-     /* for (const obj_key in obj) {
-        const param = obj[obj_key]
-
-        if (typeof param === 'object') {
-          //write value of array to new index by obj_key of param (common_key:obj_key hmset)
-          const arrayIndex = `${key}:${id}:${obj_key}`
-
-        } else {
-          args[obj_key] = param
-        }
-      }*/
-
-      // if (Object.keys(args).length !== 0) {
-      //   //write hmset args by lua-script and index
-      //   const index = `${key}:${id}`
-      //
-      // }
+      const currentClass = classesMap[key]
+      if (currentClass) {
+        const classObj = new currentClass(category[id])
+        classObj.create()
+      } else {
+        res.status(500).json({ success: false, message: `Not found ${key} class in server` })
+        return
+      }
     }
   }
 
