@@ -39,33 +39,24 @@ export default class SkdBackup {
       reader.onload = readerEvent => {
         const content = readerEvent.target.result;
         try {
-          const jsonContent = JSON.parse(content)
-          console.log('content: ', jsonContent)
-
-          for (const key in jsonContent) {
-            const category = jsonContent[key]
-            for (const id in category) {
-              const obj = category[id]
-              const args = {}
-              for (const obj_key in obj) {
-                const param = obj[obj_key]
-
-                if (typeof param === 'object') {
-                  //write value of array to new index by obj_key of param (common_key:obj_key hmset)
-                  const arrayIndex = `${key}:${id}:${obj_key}`
-
-                } else {
-                  args[obj_key] = param
-                }
-              }
-
-              if (Object.keys(args).length !== 0) {
-                //write hmset args by lua-script and index
-                const index = `${key}:${id}`
-
-              }
+          m.request({
+            method: 'PUT',
+            url: '/api/v1/backup',
+            data: JSON.parse(content),
+            headers: { 'Authorization': `Bearer ${AuthService.token}` },
+            extract: Util.extractor
+          }).then(res => {
+            if (res.success) {
+              this.status_.success = 'Import complete'
             }
-          }
+          }).catch(err => {
+            if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
+            this.status_.error = `Не удалось загрузить данные: ${err.message}`
+            this.progress_ = 100
+            this.waiting_ = false
+            m.redraw()
+          })
+
 
         } catch (err) {
           that.status_.error = `Ошибка во время импорта: ${err.message}`
@@ -127,17 +118,15 @@ export default class SkdBackup {
         url: '/api/v1/backup',
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
+      }).then(config => {
+        this.saveFile(JSON.stringify(config))
+      }).catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
+        this.status_.error = `Не удалось загрузить данные: ${err.message}`
+        this.progress_ = 100
+        this.waiting_ = false
+        m.redraw()
       })
-          .then(config => {
-            this.saveFile(JSON.stringify(config))
-          })
-          .catch(err => {
-            if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
-            this.status_.error = `Не удалось загрузить данные: ${err.message}`
-            this.progress_ = 100
-            this.waiting_ = false
-            m.redraw()
-          })
 
     } else if (this.events_ || this.staff_ || this.devices_ || this.skd_config_) {
       const data = {}
