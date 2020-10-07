@@ -14,6 +14,10 @@ function sendTestFlashCommand() {
   })
 }
 
+function sendClearConfigCommand() {
+
+}
+
 function sendRebootCommand() {
   const client = mqtt.connect(config.mqtt_server)
   client.on('connect', () => {
@@ -46,6 +50,9 @@ router.post('/:command', (req, res) => {
       break
     case 'REBOOT':
       sendRebootCommand()
+      break
+    case 'CLEAR_CONFIG':
+      sendClearConfigCommand()
       break
     case 'RESTART_REST_API':
       res.status(200).json({ success: true, message: 'OK' })

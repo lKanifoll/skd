@@ -96,7 +96,7 @@ const roleMenu = {
             { path: 'onvif', name: 'ONVIF', component: ControllerOnvif },
             { path: 'certificate', name: 'SSL сертификаты', component: ControllerCertificate },
             { path: 'log', name: 'Системный журнал', component: ControllerSystemLog },
-            { path: 'reboot', name: 'Перезагрузка', component: ControllerReboot },
+            { path: 'reboot', name: 'Команды', component: ControllerReboot },
             { path: 'licence', name: 'Лицензия', component: ControllerLicence }
         ]},
     ],
@@ -171,7 +171,7 @@ const roleMenu = {
             { path: 'onvif', name: 'ONVIF', component: ControllerOnvif },
             { path: 'certificate', name: 'SSL сертификаты', component: ControllerCertificate },
             { path: 'log', name: 'Системный журнал', component: ControllerSystemLog },
-            { path: 'reboot', name: 'Перезагрузка', component: ControllerReboot },
+            { path: 'reboot', name: 'Команды', component: ControllerReboot },
             { path: 'licence', name: 'Лицензия', component: ControllerLicence }
         ]},
     ]

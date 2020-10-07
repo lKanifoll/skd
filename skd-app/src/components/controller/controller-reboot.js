@@ -30,9 +30,23 @@ export default class ControllerReboot {
     m.redraw()
   }
 
+  onClearConfig() {
+    this.waiting_ = true
+    Command.sendCommand(Command.CLEAR_CONFIG)
+      .then(() => {
+        this.progress_ = 1
+        this.timer_ = window.setInterval(this.onTimer.bind(this), 500)
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/controller/reboot' }) }
+        this.status_.error = 'Не удалось стереть конфигурацию: ' + err.message
+        this.waiting_ = false
+      })
+  }
+
   onRestartRest() {
     this.waiting_ = true
-    Command.sendCommand('RESTART_REST_API')
+    Command.sendCommand(Command.RESTART_REST_API)
       .then(() => {
         this.progress_ = 1
         this.timer_ = window.setInterval(this.onTimer.bind(this), 500)
@@ -46,7 +60,7 @@ export default class ControllerReboot {
 
   onReboot() {
     this.waiting_ = true
-    Command.sendCommand('REBOOT')
+    Command.sendCommand(Command.REBOOT)
       .then(() => {
         this.progress_ = 1
         this.timer_ = window.setInterval(this.onTimer.bind(this), 2000)
@@ -78,6 +92,12 @@ export default class ControllerReboot {
         onclick: this.onRestartRest.bind(this),
         disabled: this.waiting_
       }, 'Перезапустить REST сервер'),
+
+      m('button.btn.btn-outline-dark.btn-block', {
+        type: 'button',
+        onclick: this.onClearConfig.bind(this),
+        disabled: this.waiting_
+      }, 'Стереть конфигурацию'),
     ])
   }
 }
