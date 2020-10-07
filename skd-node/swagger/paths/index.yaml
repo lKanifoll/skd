@@ -232,6 +232,6 @@
 /request_access:
   $ref: './request_access.yaml'
 
-#Config
+# Config
 /backup:
   $ref: './backup.yaml'
