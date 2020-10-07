@@ -10,7 +10,6 @@ export default class SkdBackup {
     this.status_ = new Status()
     this.waiting_ = false
     this.progress_ = 0
-    this.format_ = 'JSON'
     this.stage_ = ''
     this.events_ = true
     this.staff_ = true
@@ -48,6 +47,7 @@ export default class SkdBackup {
           }).then(res => {
             if (res.success) {
               this.status_.success = 'Import complete'
+              this.waiting_ = false
             }
           }).catch(err => {
             if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
@@ -73,30 +73,25 @@ export default class SkdBackup {
     this.progress_ = 90
     m.redraw()
     try {
-      let file
-      const ext = this.format_ === 'JSON' ? '.json' : '.csv'
+      const ext = '.json'
       const filename = 'skd_backup_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + ext
-      if (this.format_ === 'JSON') {
-        file = new Blob([fileJsonData])
-        if (window.navigator.msSaveOrOpenBlob) {// IE10+
-          window.navigator.msSaveOrOpenBlob(file, filename);
-        } else {
-          const url = window.URL.createObjectURL(file)
-          const link = document.createElement('a')
-          link.href = url
-          link.download = filename
-          document.body.append(link)
-          link.click()
-          window.setImmediate(() => {
-            document.body.removeChild(link)
-            window.URL.revokeObjectURL(url)
-          })
-        }
-        this.progress_ = 100
-        m.redraw()
+      const file = new Blob([fileJsonData])
+      if (window.navigator.msSaveOrOpenBlob) {// IE10+
+        window.navigator.msSaveOrOpenBlob(file, filename);
       } else {
-
+        const url = window.URL.createObjectURL(file)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = filename
+        document.body.append(link)
+        link.click()
+        window.setImmediate(() => {
+          document.body.removeChild(link)
+          window.URL.revokeObjectURL(url)
+        })
       }
+      this.progress_ = 100
+      m.redraw()
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
       this.status_.error = `Ошибка во время экспорта: ${err.message}`
@@ -168,42 +163,6 @@ export default class SkdBackup {
         m('form.form-inline.row', {
           onsubmit: event => { event.preventDefault(); this.onExport() },
         }, [
-          m('div.col-3.align-self-baseline', [
-            m('select.custom-select', {
-              value: this.format_,
-              oninput: m.withAttr('value', value => this.format_ = value),
-              disabled: this.waiting_
-            }, [
-              m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON'),
-              m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV')
-            ]),
-
-            this.format_ === 'CSV' ? [
-              // Choose delimiter
-              m('select.custom-select', {
-                value: this.delimeter_,
-                oninput: m.withAttr('value', value => this.delimeter_ = value)
-              }, [
-                m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
-                m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
-                m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
-              ]),
-
-              // Write header?
-              m('.custom-control.custom-checkbox.d-inline-flex', [
-                m('input.custom-control-input', {
-                  type: 'checkbox',
-                  checked: this.writeHeader_,
-                  disabled: this.waiting_
-                }),
-                m('label.custom-control-label', {
-                  onclick: () => { this.writeHeader_ = !this.writeHeader_ },
-                  disabled: this.waiting_
-                }, 'Записывать заголовок')
-              ])
-            ] : null,
-          ]),
-
           m('div.col', [
             m('button.btn.btn-outline-dark.col.mb-4', {
               type: 'button',
