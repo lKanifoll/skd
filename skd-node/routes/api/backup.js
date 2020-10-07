@@ -130,7 +130,7 @@ router.put('/', async (req, res) => {
       const params = category[id]
       if (currentClass) {
         if (key !== 'audit' && key !== 'access' && key !== 'notification') {
-          new currentClass(true)
+          (new currentClass(params)).create(true)
         } else {
           currentClass.create(params)
         }
