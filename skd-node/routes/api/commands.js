@@ -4,10 +4,6 @@ const path = require('path')
 const mqtt = require('mqtt')
 const config = require('config')
 const SwaggerGenerator = require(path.join(__dirname, '../../util/swagger-generator'))
-const Util = require(path.join(__dirname, '../../nosql/util'))
-const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
-
-const log = intel.getLogger('REST.COMMANDS')
 
 function sendTestFlashCommand() {
   const client = mqtt.connect(config.mqtt_server)
@@ -19,42 +15,12 @@ function sendTestFlashCommand() {
 }
 
 function sendClearConfigCommand() {
-  const dbContainer = [
-    'redis_main',
-    // 'redis_config',
-    'redis_journal',
-    'redis_search',
-    'redis_replica_queue',
-    'redis_private'
-  ]
-
-  for (let i=0; i<dbContainer.length; i++) {
-    const db = dbManager.createConnection(config[dbContainer[i]], log)
-
-    const res = Util.scan(db, '0', `*:${config.serial}`, '*', err => {
-      if (err) {
-        log.error(`Scanning_${i}_0 error ${err}`)
-        // reject(new Error(`Error scanning db with '${match}': ${err}`))
-      } else {
-        log.error(`Scanning_${i}_0 completed!`)
-        log.error(res)
-        // resolve(found)
-      }
+  const client = mqtt.connect(config.mqtt_server)
+  client.on('connect', () => {
+    client.publish('/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'CLEAR CONFIG' }), { qos: 2 }, () => {
+      client.end()
     })
-
-    const res2 = Util.scan(db, '0', 'MATCH', '*${config.serial}*', err => {
-      if (err) {
-        log.error(`Scanning_${i}_1 error ${err}`)
-        // reject(new Error(`Error scanning db with '${match}': ${err}`))
-      } else {
-        log.error(`Scanning_${i}_1 completed!`)
-        log.error(res)
-        // resolve(found)
-      }
-    })
-  }
-
-
+  })
 }
 
 function sendRebootCommand() {
