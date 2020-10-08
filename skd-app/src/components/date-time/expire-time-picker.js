@@ -14,6 +14,7 @@ export default class TimeIntervalPicker {
   }
 
   oninit(vnode) {
+    console.log('time-picker', vnode.attrs.expire)
     const now = Date.now()
     const expire = vnode.attrs.expire || now
     this.expire_ = expire
