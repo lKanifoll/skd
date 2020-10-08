@@ -8,6 +8,7 @@ class CommandModel {
   static get TEST_FLASH() { return 'TEST_FLASH' }
   static get REBOOT() { return 'REBOOT' }
   static get RESTART_REST_API() { return 'RESTART_REST_API' }
+  static get CLEAR_CONFIG() { return 'CLEAR_CONFIG' }
 
   static sendCommand(command) {
     return new Promise((resolve, reject) => {
