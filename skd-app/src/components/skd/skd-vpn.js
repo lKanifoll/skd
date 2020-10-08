@@ -3,6 +3,7 @@ import AuthService from '../../services/auth'
 import Util from '../../util'
 import Status from '../status'
 import ConfirmDialog from '../common/confirm-dialog'
+import DeviceModel from '../../models/device'
 import { DateTime } from 'luxon'
 
 export default class SystemVpn {
@@ -11,6 +12,7 @@ export default class SystemVpn {
     this.members_ = []
     this.status_ = new Status()
     this.self_ = ''
+    this.clear_config_ = false
 
     // Master
     this.statusTimer_ = null
@@ -189,12 +191,17 @@ export default class SystemVpn {
       headers: { 'Authorization': `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
-    .then(() => {
+    .then(async () => {
       this.members_ = this.members_.filter(item => item.serial !== serial)
+      if (this.clear_config_) {
+        this.clear_config_ = false
+        const devices = await DeviceModel.loadByController(serial)
+        devices.map(device => device.delete())
+      }
       m.redraw()
     })
     .catch(err => {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' })  }
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
       this.status_.error = `Ошибка при удалении контроллера ${serial}: ${err.message}`
     })
   }
@@ -308,12 +315,25 @@ export default class SystemVpn {
                       m('td.align-middle', m('button.btn.btn-sm.btn-outline-danger', {
                         onclick: () => {
                           m.mount(document.getElementById('confirm_dialog'), { view: () => {
-                            return m(ConfirmDialog, {
-                              question: 'Контроллер ' + member.serial + ' будет удалён из кластера. Продолжить?',
-                              id: 'confirm_delete_' + member.serial,
-                              on_confirm_cb: () => { this.onDeleteFromVpn(member.serial) }
-                            })
-                          } })
+                              return m(ConfirmDialog, {
+                                    question: 'Контроллер ' + member.serial + ' будет удалён из кластера. Продолжить?',
+                                    id: 'confirm_delete_' + member.serial,
+                                    on_confirm_cb: () => { this.onDeleteFromVpn(member.serial) }
+                                  },
+                                  m('div.ml-4', [
+                                    m('input.custom-control-input', {
+                                      type: 'checkbox',
+                                      checked: this.clear_config_,
+                                      disabled: this.masterStage_ !== 'STOPPED' || this.slaveStage_ !== 'STOPPED'
+                                    }),
+                                    m('label.custom-control-label.ml-3', {
+                                      onclick: () => { this.clear_config_ = !this.clear_config_ },
+                                      disabled: this.masterStage_ !== 'STOPPED' || this.slaveStage_ !== 'STOPPED'
+                                    }, 'Удалить всю информацию об этом контроллере из кластера')
+                                  ])
+                              )
+                            }
+                          })
                         },
                         disabled: this.masterStage_ !== 'STOPPED' || this.slaveStage_ !== 'STOPPED'
                       }, 'Удалить из кластера'))
