@@ -1,7 +1,8 @@
 const router = require('express').Router()
 const path = require('path')
 const DataTypes = require(path.join(__dirname, '../../nosql/data-types'))
-// const intel = require('intel')
+const intel = require('intel')
+const log = intel.getLogger('REST.API.BACKUP')
 
 //classes to map *****************************************
 const DirectoryModel = require(path.join(__dirname, '../../nosql/directory'))
@@ -129,10 +130,14 @@ router.put('/', async (req, res) => {
       const currentClass = classesMap[key]
       const params = category[id]
       if (currentClass) {
-        if (key !== 'audit' && key !== 'access' && key !== 'notification') {
-          (new currentClass(params)).create(true)
-        } else {
-          currentClass.create(params)
+        try {
+          if (key !== 'audit' && key !== 'access' && key !== 'notification') {
+            await (new currentClass(params)).create(true)
+          } else {
+            await currentClass.create(params)
+          }
+        } catch (err) {
+          log.error(err)
         }
       } else {
         res.status(500).json({ success: false, message: `Not found ${key} class in server` })
