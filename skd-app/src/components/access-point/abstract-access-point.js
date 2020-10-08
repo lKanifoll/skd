@@ -233,10 +233,11 @@ class AbstractAccessPoint {
             ]), //body
             m('.modal-footer', [
               m('button.btn.btn-outline-secondary', { type: 'button', 'data-dismiss': 'modal' }, 'Отмена'),
-              m('button.btn.btn-outline-primary', { type: 'button', onclick: () => {
+              m('button.btn.btn-outline-primary', { type: 'button', onclick: (event) => {
                 jquery(`#${this.point_.uuid}_clone_dialog`).modal('hide')
                 m.mount(element, null)
                 this.cloneModel(name, controller)
+                event.stopPropagation()
               } }, 'Создать')
             ])
           ]) // content

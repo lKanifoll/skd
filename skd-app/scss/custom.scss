@@ -45,6 +45,11 @@
     margin-bottom: 0;
   }
 
+  &.with-prepend {
+    width: auto;
+    flex-wrap: nowrap;
+  }
+
   &-prepend {
     & + dropdown {
       & > .form-control {

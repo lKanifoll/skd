@@ -207,7 +207,6 @@ export default class AccessPointList {
       this.filteredPoints_ = this.points_
       return
     }
-
     this.filteredPoints_ = this.points_
     if (this.filter_) {
       this.filteredPoints_ = this.filteredPoints_.filter(point => point.name.toLocaleLowerCase().includes(this.filter_.toLocaleLowerCase()))
@@ -230,7 +229,7 @@ export default class AccessPointList {
 
     this.getFloorsAndBuildings()
     this.updateZonesAndBuildingsDirs()
-
+    
     this.newPoint_ = AccessPointsFactory.createNew()
     if (this.tableView_) { this.selectedPoint_ = this.newPoint_.uuid }
     this.loadDevices()
@@ -307,10 +306,10 @@ export default class AccessPointList {
                 ],
             ])
           }), // map
-
+          
           // New access point
           m('tr', {
-            onclick: () => this.selectedPoint_ = this.newPoint_.uuid
+            onclick: (event) => {this.selectedPoint_ = this.newPoint_.uuid; event.stopPropagation()}
           }, [
             this.selectedPoint_ === this.newPoint_.uuid ?
               m('td#new_point_card', {
