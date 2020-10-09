@@ -53,8 +53,12 @@ class CardImport extends BasicComponent{
     this.availableExtPrivileges_ = []
     this.modifiedCard_ = null
     this.oldState_ = {
-      code: null,
-      format: this.format_
+      format: this.format_,
+      modifiedCard: {
+        code: null,
+        expire: null,
+        ext_privileges: null,
+      }
     }
     this.logDialogState_ = {
       body: null,
@@ -124,13 +128,18 @@ class CardImport extends BasicComponent{
   onupdate(vnode) {
     const modifiedCard = this.modifiedCard_
     const oldState = this.oldState_
+    const oldModifiedCard = oldState.modifiedCard
 
     //update modal log dialog
     if(modifiedCard) {
-      if ( modifiedCard.code && (oldState.code !== modifiedCard.code) ) {
+      if ( modifiedCard.code && (oldModifiedCard.code !== modifiedCard.code) ) {
         this.checkCardExistence(modifiedCard.code)
       }
-      oldState.code = modifiedCard.code
+      if(oldModifiedCard.expire !== modifiedCard.expire) {
+        this.showLogDialog(modifiedCard)
+      }
+      oldModifiedCard.code = modifiedCard.code
+      oldModifiedCard.expire = modifiedCard.expire
     }
 
     //update header state after format changing
@@ -154,7 +163,6 @@ class CardImport extends BasicComponent{
     logDialog.isActive = false
     logDialog.showSpinner = true
     this.showLogDialog(this.modifiedCard_)
-
 
     return new Promise((resolve, reject) => {
       m.request({
@@ -269,18 +277,14 @@ class CardImport extends BasicComponent{
       if (this.format_ === 'JSON') {
         for(state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
           if(this.pause_) break
-          // const card = new CardModel(this.importData_[state.iteration])
           const data = this.importData_[state.iteration]
           const card = this.modifiedCard_ ? this.modifiedCard_ : new CardModel()
           // const card = this.modifiedCard_ ? this.modifiedCard_ : new CardModel(data)
 
-          // console.log('JSON row ', data)
-          // if (data.expire) card.expire = this.getValidParam('expire', data.expire)
-
-          // this.setDefaultParams(card)
-
-          for (const key in this.params_) {
-            card[key] = this.getValidParam(key, data[key])
+          if (!this.modifiedCard_) {
+            for (const key in this.params_) {
+              card[key] = this.getValidParam(key, data[key])
+            }
           }
 
           if(this.isException(card)) continue
@@ -302,25 +306,7 @@ class CardImport extends BasicComponent{
             }
           }
 
-          // this.setDefaultParams(card)
-
-          // //set default value if necessary
-          // const dispMapping = this.params_.disposable.mapping
-          // if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
-          // if (card.privilege === null) { card.privilege = this.params_.privilege.default }
-          // if (!card.comment) { card.comment = this.params_.comment.default }
-          // if (!card.ext_privileges.length) { card.ext_privileges = this.params_.ext_privileges.default }
-
-          // console.log('this', this, '\ncard', card)
-          //set exceptions
           if(this.isException(card)) continue
-
-          // if (!card.code) {
-          //   this.exceptionRows_.push(card.formatData)
-          //   this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутсвует код')
-          //   if (this.log_.isExceptionPaused) { this.showLogDialog(card); --state.iteration }
-          //   continue
-          // }
 
           // if(state.iteration === 50) throw 'Йа ошибко!!!'
           if(!await this.updateImportState(card)) break
@@ -380,7 +366,6 @@ class CardImport extends BasicComponent{
   getValidParam(paramKey, data) {
     switch(paramKey) {
       case 'expire':
-        console.log('expire', data, '\ndefault ', this.params_.expire.default)
         if (!data) return this.params_.expire.default
         switch (typeof data) {
           case 'number':
@@ -396,6 +381,7 @@ class CardImport extends BasicComponent{
         if (Array.isArray(data)) {
           return data
         } else if (typeof data === 'string') {
+          if(!data.length) return Object.assign([], this.params_.ext_privileges.default)
           const extPrivilegesArr = data.split(',')
           const resArr = []
           extPrivilegesArr.forEach(extPrivilege => {
@@ -408,7 +394,7 @@ class CardImport extends BasicComponent{
           })
           return resArr
         } else {
-          return this.params_.ext_privileges.default
+          return Object.assign([], this.params_.ext_privileges.default)
         }
 
       case 'disposable':
@@ -426,29 +412,12 @@ class CardImport extends BasicComponent{
         }
 
       default:
-        return data ? data : this.params_[paramKey].default
-
+        if((typeof data === 'string' && data.length === 0) || !data) {
+          return this.params_[paramKey].default
+        } else {
+          return data
+        }
     }
-
-    // if(card.expire) {
-    //   console.log(card)
-    //   const expireDate = DateTime.fromFormat(card.expire, 'dd.MM.yyyy HH:mm:ss');
-    //   card.expire = expireDate.isValid ? expireDate.ts : null
-    // }
-
-    // if(card.ext_privileges) {
-    //   // const extPrivilegesArr = data[param.mapping].split(',')
-    //   const extPrivilegesArr = card.ext_privileges.split(',')
-    //   card.ext_privileges = []
-    //   extPrivilegesArr.forEach(extPrivilege => {
-    //     this.availableExtPrivileges_.some(i => {
-    //       if (i.name === extPrivilege) {
-    //         card.ext_privileges.push(extPrivilege)
-    //         return true
-    //       }
-    //     })
-    //   })
-    // }
   }
 
   isException(card) {
@@ -514,10 +483,10 @@ class CardImport extends BasicComponent{
         ]
       },
     )
+    m.redraw()
   }
 
   getDefaultParamsCard_() {
-    console.log('expire.default', this.params_.expire.default)
     return m('.col-lg-6 ', [
       m('.card.shadow', [
         m('.form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
@@ -552,7 +521,7 @@ class CardImport extends BasicComponent{
               m(ExpireInput, {
                 name: this.params_.expire.display_name,
                 model: this.params_.expire,
-                model_props: 'default',
+                model_prop: 'default',
                 disabled: this.loading_
               })
             ]),
@@ -568,8 +537,9 @@ class CardImport extends BasicComponent{
             ]),
 
             // Extra privileges
-            m('.mb-4', [
+            CardModel.EXT_PRIVILEGES.length ? m('.mb-4', [
               m(CheckListInput, {
+
                 name: this.params_.ext_privileges.display_name,
                 options: CardModel.EXT_PRIVILEGES.map(priv => {
                   return { value: priv.name, name: priv.description }
@@ -578,7 +548,7 @@ class CardImport extends BasicComponent{
                 model_prop: 'default',
                 disabled: this.loading_
               })
-            ]),
+            ]) : null,
           ])
         ])
       ])

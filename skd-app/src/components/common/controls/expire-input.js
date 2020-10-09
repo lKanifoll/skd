@@ -22,23 +22,16 @@ class ExpireInput extends BasicControl {
     super()
   }
 
-  oncreate(vnode) {
-    super.oncreate(vnode)
-  }
-
   onInput(expire) {
     this.opt_.model[this.opt_.model_prop] = expire
   }
 
   view(vnode) {
-    // super.oninit(vnode)
+    super.oninit(vnode)
 
-    // console.log(vnode)
-    console.log('expire-input', vnode.attrs.model[vnode.attrs.model_prop])
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', this.opt_.name)),
-      m(ExpireTimePicker, { expire: vnode.attrs.model[vnode.attrs.model_prop], on_input_cb: this.onInput.bind(this), disabled: this.opt_.disabled })
-      // m(ExpireTimePicker, { expire: this.opt_.model[this.opt_.model_prop], on_input_cb: this.onInput.bind(this), disabled: this.opt_.disabled })
+      m(ExpireTimePicker, { expire: this.opt_.model[this.opt_.model_prop], on_input_cb: this.onInput.bind(this), disabled: this.opt_.disabled })
     ])
   }
 }

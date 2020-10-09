@@ -201,7 +201,8 @@ class CardModel extends BasicModel {
   set user_uuid(value) { this.data_.user_uuid = value }
   /** @type {number} */
   set code(value) {
-    if (!validator.isNumeric(value, { no_symbols: true })) { this.data_.code = null }
+    if (typeof value !== 'number' && typeof value !== 'string') { this.data_.code = null }
+    // if (!validator.isNumeric(value, { no_symbols: true })) { this.data_.code = null }
     else { this.data_.code = value }
   }
   /** @type {number} */
@@ -260,6 +261,7 @@ class CardModel extends BasicModel {
           break
         default:
           this.data_.ext_privileges = this.defaultValues_.ext_privileges
+          break
       }
     }
   }
