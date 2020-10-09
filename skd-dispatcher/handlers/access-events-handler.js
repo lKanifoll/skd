@@ -173,6 +173,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: false, reason: 'REQUEST TIMEOUT' }
     }
 
+    if (event.banned) {
+      return { access: false, reason: 'BANNED' }
+    }
+
     // Check access point state
     switch (accessPoint.state) {
       case 'BLOCKED': return { access: false, reason: 'ACCESS POINT BLOCKED' }

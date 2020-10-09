@@ -251,6 +251,8 @@ class AccessRequestCreator {
     else if (badApPin) { accessRequest.pin = 'REJECTED'; return accessRequest }
     if (buttonEvent) { return accessRequest }
 
+    accessRequest.banned = user.banned
+
     switch (event.identification_method) {
       case 'card_and_pin':
         accessRequest.card_code = event.card_code
@@ -417,9 +419,9 @@ class AccessRequestCreator {
 
     return new Promise((resolve, reject) => {
       const multi = this.mainDb_.multi()
-      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name', (err, res) => {
+      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name', 'banned', (err, res) => {
         if (err) { this.log_.error(`Error getting user ${uuid} full name: ${err}`) }
-        else { ret.name = `${res[0]} ${res[1]} ${res[2]}` }
+        else { ret.name = `${res[0]} ${res[1]} ${res[2]}`; ret.banned = !!res[3] }
       })
       multi.hget(`token:${uuid}:apb`, 'terra', (err, res) => {
         if (err) { this.log_.error(`Error getting user terra: ${err}`) }
