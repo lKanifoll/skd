@@ -72,9 +72,17 @@ for i, v in ipairs(cjson.decode(ARGV[1])) do
   redis.call('hdel', tokenKey, id)
 end
 
+
+
 -- Record staff data
+local params = cjson.decode(ARGV[2])
 local args = {}
-for k, v in pairs(cjson.decode(ARGV[2])) do
+if params.banned ~= nil then
+  table.insert(args, 'banned')
+  if params.banned == true then table.insert(args, 1) else table.insert(args, '') end
+  params.banned = nil
+end
+for k, v in pairs(params) do
   table.insert(args, k)
   table.insert(args, v)
 end

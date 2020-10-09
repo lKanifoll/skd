@@ -18,7 +18,7 @@ const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('TEST.STAFF')
 db.on('error', err => log.critical(`Redis error: ${err}`))
 
-testCards = [
+const testCards = [
   { code: '111111', privilege: 1, user_uuid: '', comment: 'test_card' },
   { code: '222222', privilege: 1, user_uuid: '', comment: 'test_card' },
   { code: '333333', privilege: 1, user_uuid: '', comment: 'test_card' },
@@ -30,6 +30,7 @@ const testEmployee = {
   name: 'Петр',
   second_name: 'Семенович',
   surname: 'Сидоров',
+  banned: false,
   position: 'Инженер',
   access_profile: '',
   access_point: '',
@@ -42,6 +43,7 @@ const testEmployee2 = {
   name: 'Семён',
   second_name: 'Семенович',
   surname: 'Сидоров',
+  banned: false,
   position: 'Бухгалтер',
   access_profile: genUuid().toUpperCase(),
   access_point: '',
@@ -54,6 +56,7 @@ const modifiedEmployee = {
   name: 'Петр_modified',
   second_name: 'Семенович_modified',
   surname: 'Сидоров_modified',
+  banned: false,
   position: 'Инженер',
   access_profile: genUuid(),
   access_point: testEmployee.access_point,

@@ -5,7 +5,6 @@
  * @see module:nosql/card
  */
 
-const redis = require('redis')
 const intel = require('intel')
 const path = require('path')
 const Util = require(path.join(__dirname, './util'))
@@ -16,16 +15,10 @@ const AccessTokenModel = require(path.join(__dirname, './access-token'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
+const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 
-const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('REST.MODEL.STAFF')
-
-db.on('error', err => log.critical(`Redis error: ${err}`))
-
-// Sanely close redis connection
-process.on('SkdClose', () => {
-  db.quit()
-})
+const db = dbManager.createConnection(config.redis_main, log)
 
 let props = {}
 try {
@@ -51,6 +44,7 @@ class StaffModel {
    * @property {String} name
    * @property {String} second_name
    * @property {String} surname
+   * @property {boolean} banned
    * @property {String} access_profile - employee access profile UUID
    * @property {Number[]} cards - array of attached cards codes ({@link module:nosql/card})
    */
@@ -306,6 +300,14 @@ class StaffModel {
 
     delete data.image_hash
     this.data_ = data
+    if (this.data_.banned == null) {
+      this.data_banned = false
+    }
+
+    if ('banned' in this.data_) {
+      this.data_.banned = !!this.data_.banned
+    }
+
     if (data.cards) {
       this.token_ = new AccessTokenModel({
         uuid: data.uuid,
