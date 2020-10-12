@@ -262,6 +262,57 @@ describe('staff', () => {
     })
   })
 
+  it('should modify employee on /api/v1/staff/ban/<uuid> PUT', done => {
+    chai.request(server).put(`/api/v1/staff/ban/${testEmployee.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should modify employee on /api/v1/staff/banned GET after ban', done => {
+    chai.request(server).get(`/api/v1/staff/banned`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body[0].should.have.property('banned')
+      res.body[0].banned.should.equal(true)
+      done()
+    })
+  })
+
+  it('should modify employee on /api/v1/staff/unban/<uuid> PUT', done => {
+    chai.request(server).put(`/api/v1/staff/unban/${testEmployee.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should modify employee on /api/v1/staff/banned GET after unban', done => {
+    chai.request(server).get(`/api/v1/staff/banned`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(0)
+      done()
+    })
+  })
+
   it('should get employee on /api/v1/staff GET', done => {
     chai.request(server).get('/api/v1/staff').query({ page: 1, page_size: 1 }).end((err, res) => {
       should.not.exist(err)
