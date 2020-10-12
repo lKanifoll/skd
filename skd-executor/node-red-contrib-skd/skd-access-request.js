@@ -419,13 +419,17 @@ class AccessRequestCreator {
 
     return new Promise((resolve, reject) => {
       const multi = this.mainDb_.multi()
-      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name', 'banned', (err, res) => {
+      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name',(err, res) => {
         if (err) { this.log_.error(`Error getting user ${uuid} full name: ${err}`) }
-        else { ret.name = `${res[0]} ${res[1]} ${res[2]}`; ret.banned = !!res[3] }
+        else { ret.name = `${res[0]} ${res[1]} ${res[2]}` }
       })
       multi.hget(`token:${uuid}:apb`, 'terra', (err, res) => {
         if (err) { this.log_.error(`Error getting user terra: ${err}`) }
         else { ret.terra = res || '' }
+      })
+      multi.hget(`token:${uuid}`, 'banned', (err, res) => {
+        if (err) { this.log_.error(`Error getting user banned status: ${err}`) }
+        else { ret.banned = res || '' }
       })
 
       multi.exec(err => {
