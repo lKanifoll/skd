@@ -54,7 +54,7 @@ const roleMenu = {
             { path: 'search', name: 'Поиск', component: StaffList},
             { path: 'export', name: 'Экспорт', component: StaffExport},
             { path: 'import', name: 'Импорт', component: StaffImport},
-            { path: 'editor', name: 'Редактор', component: StaffMassEditor}
+            { path: 'editor', name: 'Редактор', hidden: true, component: StaffMassEditor}
         ]},
         { path: 'cards', name: 'Карты', submenu: [
           { path: 'list', name: 'Поиск', component: CardList},

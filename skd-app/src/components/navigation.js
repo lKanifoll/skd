@@ -21,12 +21,11 @@ export default class Navigation {
     }
   }
 
-  oninit(vnode) { 
+  oninit(vnode) {
     const current_path = vnode.attrs.path
-    let i
     this.loginExpire_ = AuthService.time_to_expire
     if (AuthService.token) {
-      this.menus_.mainMenu = new roleManage().getMainMenu(AuthService.role).map(point => { 
+      this.menus_.mainMenu = new roleManage().getMainMenu(AuthService.role).map(point => {
         return {path: point.path, name: point.name, hidden: point.hidden ? point.hidden : false, realClass: point.path === current_path ? 'nav-item active' : 'nav-item'}
       })
     }
@@ -61,7 +60,7 @@ export default class Navigation {
           return m('li', {class: menu.realClass}, m('a.nav-link', {
             href: '/'+menu.path,
             oncreate: m.route.link,
-            onclick: checkCanLeave()
+            onclick: checkCanLeave
           }, menu.name))
         })),
 
