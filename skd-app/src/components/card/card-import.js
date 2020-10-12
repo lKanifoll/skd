@@ -57,7 +57,6 @@ class CardImport extends BasicComponent{
       modifiedCard: {
         code: null,
         expire: null,
-        ext_privileges: null,
       }
     }
     this.logDialogState_ = {
@@ -123,6 +122,13 @@ class CardImport extends BasicComponent{
       this.onError(err)
     }
 
+  }
+
+  onremove() {
+    this.stop_ = true
+    window.removeEventListener('beforeunload', this.onLeave_)
+    m.mount(document.getElementById('card_import_status'), null)
+    // m.mount(document.getElementById('log-dialog-component'), null)
   }
 
   onupdate(vnode) {
@@ -193,13 +199,6 @@ class CardImport extends BasicComponent{
           }
         })
     })
-  }
-
-  onremove() {
-    this.stop_ = true
-    window.removeEventListener('beforeunload', this.onLeave_)
-    m.mount(document.getElementById('card_import_status'), null)
-    // m.mount(document.getElementById('log-dialog-component'), null)
   }
 
   onStop_() {
@@ -459,11 +458,11 @@ class CardImport extends BasicComponent{
       CustomDialog,
       {
         header: `Строка ${state.iteration}`,
-        showConfirmBtn_: false,
-        showCancelBtn_: false,
+        showConfirmBtn: false,
+        showCancelBtn: false,
         confirmCb,
         cancelCb,
-        children: controls.map(control => {
+        body: controls.map(control => {
           return m('.mb-1', [
             m(control.class, control.attrs, [])
           ])
