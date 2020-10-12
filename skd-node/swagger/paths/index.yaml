@@ -1,6 +1,8 @@
 # Staff
 /staff:
   $ref: './staff/staff.yaml'
+/staff/banned:
+  $ref: './staff/staff_banned.yaml'
 /staff/count:
   $ref: './staff/staff-count.yaml'
 /staff/search:
