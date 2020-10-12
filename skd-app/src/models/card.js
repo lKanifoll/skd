@@ -125,6 +125,15 @@ class CardModel extends BasicModel {
     super(data)
     this.checked_ = false
     this.deleted_ = false
+    this.defaultValues_ = {
+      code: '',
+      privilege: 1,
+      disposable: false,
+      expire: DateTime.local().plus({ years: 5 }).endOf('day').toMillis(),
+      comment: '',
+      user_uuid: '',
+      ext_privileges: [],
+    }
     if (data) {
       this.data_.expire = data.expire || DateTime.local().minus({ years: 1, days: 1, months: 1 }).endOf('day').toMillis()
     } else {
@@ -179,8 +188,9 @@ class CardModel extends BasicModel {
   /** @type {object} */
   get data() { return this.data_ }
 
+  // TODO придумать другое название
   /** @type {object} */
-  get formatData() {
+  get formattedData() {
     const data =  JSON.parse(JSON.stringify(this.data_))
     data.expire = DateTime.fromMillis(data.expire).toFormat('dd.MM.yyyy HH:mm:ss')
     data.ext_privileges = data.ext_privileges.length ? data.ext_privileges.join(',') : '""'
@@ -191,7 +201,8 @@ class CardModel extends BasicModel {
   set user_uuid(value) { this.data_.user_uuid = value }
   /** @type {number} */
   set code(value) {
-    if (!validator.isNumeric(value, { no_symbols: true })) { this.data_.code = null }
+    if (typeof value !== 'number' && typeof value !== 'string') { this.data_.code = null }
+    // if (!validator.isNumeric(value, { no_symbols: true })) { this.data_.code = null }
     else { this.data_.code = value }
   }
   /** @type {number} */
@@ -201,7 +212,22 @@ class CardModel extends BasicModel {
     else { this.data_.privilege = privilege }
   }
   /** @type {boolean} */
-  set disposable(value) { this.data_.disposable = !!value }
+  set disposable(value) {
+    if (typeof value !== 'boolean') {
+      switch(value) {
+        case 'false':
+          this.data_.disposable = false
+          break
+        case 'true':
+          this.data_.disposable = true
+          break
+        default:
+          this.data_.disposable = this.defaultValues_.disposable
+      }
+    } else {
+      this.data_.disposable = value
+    }
+  }
   /** @type {number} */
   set expire(value) {
     const expire = Number.parseInt(value, 10)
@@ -215,7 +241,30 @@ class CardModel extends BasicModel {
   set checked(value) { this.checked_ = value }
 
   /** @type {string[]} */
-  set ext_privileges(value) { this.data_.ext_privileges = value }
+  set ext_privileges(value) {
+    if (Array.isArray(value)) {
+      this.data_.ext_privileges = value
+    } else {
+      switch (typeof value) {
+        case 'string':
+          const extPrivilegesArr = value.split(',')
+          const resArr = []
+          extPrivilegesArr.forEach(extPrivilege => {
+            EXT_PRIVILEGES.some(i => {
+              if (i.name === extPrivilege) {
+                resArr.push(extPrivilege)
+                return true
+              }
+            })
+          })
+          this.data_.ext_privileges = resArr
+          break
+        default:
+          this.data_.ext_privileges = this.defaultValues_.ext_privileges
+          break
+      }
+    }
+  }
 
   /**
    * Is card data valid
@@ -224,6 +273,28 @@ class CardModel extends BasicModel {
   isValid() {
      return (this.code && this.privilege !== null)
   }
+
+
+  // setDefault() {
+  //   for (const key in this.data_) {
+  //     this.data_[key] = this.defaultValues_[key]
+  //   }
+  // }
+  //
+  // changeDefaultVal(paramKey, value) {
+  //   this.defaultValues_[paramKey] = value
+  // }
+  //
+  // setDefaultIfNecessary() {
+  //   const data = this.data_
+  //   const def = this.defaultValues_
+  //
+  //   if(!data.privilege) { data.privilege = def.privilege }
+  //   if(typeof data.disposable !== 'boolean') { data.disposable = def.disposable }
+  //   if (typeof data.privilege !== 'number') { data.privilege = def.privilege }
+  //   if (data.comment === null || data.comment === undefined) { data.comment = def.comment }
+  //   if (!Array.isArray(data.ext_privileges)) { data.ext_privileges = def.ext_privileges }
+  // }
 
   /**
    * Add new card to system

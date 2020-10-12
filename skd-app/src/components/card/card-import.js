@@ -53,7 +53,11 @@ class CardImport extends BasicComponent{
     this.availableExtPrivileges_ = []
     this.modifiedCard_ = null
     this.oldState_ = {
-      code: null
+      format: this.format_,
+      modifiedCard: {
+        code: null,
+        expire: null,
+      }
     }
     this.logDialogState_ = {
       body: null,
@@ -113,22 +117,51 @@ class CardImport extends BasicComponent{
       m.mount(document.getElementById('card_import_status'), this.status_)
       this.availableExtPrivileges_ = await CardModel.getExtPrivileges()
     } catch (err) {
+      this.loginRedirect(err)
       throw err
       this.onError(err)
     }
 
   }
 
+  onremove() {
+    this.stop_ = true
+    window.removeEventListener('beforeunload', this.onLeave_)
+    m.mount(document.getElementById('card_import_status'), null)
+    // m.mount(document.getElementById('log-dialog-component'), null)
+  }
+
   onupdate(vnode) {
     const modifiedCard = this.modifiedCard_
     const oldState = this.oldState_
+    const oldModifiedCard = oldState.modifiedCard
 
+    //update modal log dialog
     if(modifiedCard) {
-      if ( modifiedCard.code && (oldState.code !== modifiedCard.code) ) {
+      if ( modifiedCard.code && (oldModifiedCard.code !== modifiedCard.code) ) {
         this.checkCardExistence(modifiedCard.code)
       }
-      oldState.code = modifiedCard.code
+      if(oldModifiedCard.expire !== modifiedCard.expire) {
+        this.showLogDialog(modifiedCard)
+      }
+      oldModifiedCard.code = modifiedCard.code
+      oldModifiedCard.expire = modifiedCard.expire
     }
+
+    //update header state after format changing
+    if(this.format_ !== oldState.format) {
+      this.file_ = null
+      this.importData_ = []
+      this.importCols_ = []
+      oldState.format = this.format_
+      m.redraw()
+    }
+  }
+
+  loginRedirect(err) {
+    // if (err.status === 401) { return m.route.set('/login') }
+    if (err.status === 401) { return m.route.set('/login', { redirect: this.componentPath_ }) }
+    // if (err.status === 401) { return m.route.set('/login', { redirect: '/cards' }) }
   }
 
   checkCardExistence(code) {
@@ -136,7 +169,6 @@ class CardImport extends BasicComponent{
     logDialog.isActive = false
     logDialog.showSpinner = true
     this.showLogDialog(this.modifiedCard_)
-
 
     return new Promise((resolve, reject) => {
       m.request({
@@ -167,13 +199,6 @@ class CardImport extends BasicComponent{
           }
         })
     })
-  }
-
-  onremove() {
-    this.stop_ = true
-    window.removeEventListener('beforeunload', this.onLeave_)
-    m.mount(document.getElementById('card_import_status'), null)
-    // m.mount(document.getElementById('log-dialog-component'), null)
   }
 
   onStop_() {
@@ -218,6 +243,7 @@ class CardImport extends BasicComponent{
     this.loading_ = true
     try {
       let data = await this.readImportFile()
+
       if (this.format_ === 'JSON') {
         this.importData_ = JSON.parse(data)
       } else {
@@ -229,6 +255,7 @@ class CardImport extends BasicComponent{
         }
       }
     } catch (err) {
+      this.loginRedirect(err)
       this.status_.error = `Ошибка при чтении файла импорта: ${err.message}`
     }
     this.loading_ = false
@@ -245,10 +272,21 @@ class CardImport extends BasicComponent{
     this.stop_ = false
 
     try {
+
       if (this.format_ === 'JSON') {
         for(state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
           if(this.pause_) break
-          const card = new CardModel(this.importData_[state.iteration])
+          const data = this.importData_[state.iteration]
+          const card = this.modifiedCard_ ? this.modifiedCard_ : new CardModel()
+          // const card = this.modifiedCard_ ? this.modifiedCard_ : new CardModel(data)
+
+          if (!this.modifiedCard_) {
+            for (const key in this.params_) {
+              card[key] = this.getValidParam(key, data[key])
+            }
+          }
+
+          if(this.isException(card)) continue
 
           if(!await this.updateImportState(card)) break
         }
@@ -257,84 +295,39 @@ class CardImport extends BasicComponent{
 
         for (state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
           if(this.pause_) break
-
           const data = this.importData_[state.iteration]
           const card = this.modifiedCard_ ? this.modifiedCard_ : new CardModel()
 
-          if(!this.modifiedCard_) { this.formCard(card) }
-
-          //set default value if necessary
-          const dispMapping = this.params_.disposable.mapping
-          if (dispMapping > -1) { card.disposable = !(data[dispMapping] === 'false' || data[dispMapping] === '') }
-          if (card.privilege === null) { card.privilege = this.params_.privilege.default }
-          if (!card.comment) { card.comment = this.params_.comment.default }
-          if (!card.ext_privileges.length) { card.ext_privileges = this.params_.ext_privileges.default }
-
-          // console.log('this', this, '\ncard', card)
-          //set exceptions
-          if (!card.code) {
-            this.exceptionRows_.push(card.formatData)
-            this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутсвует код')
-            if (this.log_.isExceptionPaused) { this.showLogDialog(card); --state.iteration }
-            continue
+          if (!this.modifiedCard_) {
+            for (const key in this.params_) {
+              const param = this.params_[key]
+              card[key] = this.getValidParam(key, data[param.mapping])
+            }
           }
+
+          if(this.isException(card)) continue
 
           // if(state.iteration === 50) throw 'Йа ошибко!!!'
           if(!await this.updateImportState(card)) break
-          this.log_.addMessage(`code ${card.code}`,'Импортировано')
         }
       }
+
       if(!this.stop_ && !this.pause_) {
         this.progress_ = 100
         this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них заменено: ${state.replaced}`)
       }
     } catch (err) {
       // this.onPause_()
+      this.loginRedirect(err)
       this.log_.addError(err.message || err,'Ошибка импорта')
       // this.status_.error = `Ошибка во время импорта: ${err.message}`
+      throw err
     }
 
     if(!this.pause_) { this.loading_ = false }
   }
 
-  formCard(card) {
-    const data = this.importData_[this.importState_.iteration]
-
-    //import columns (params)
-    for (const key in this.params_) {
-      const param = this.params_[key]
-
-      if(key === 'expire') { continue }
-
-      if (param.mapping > -1) {
-
-        // import extra privileges
-        if (key === 'ext_privileges') {
-          const extPrivilegesArr = data[param.mapping].split(',')
-          extPrivilegesArr.forEach(extPrivilege => {
-            this.availableExtPrivileges_.some(i => {
-              if (i.name === extPrivilege) {
-                card.ext_privileges.push(extPrivilege)
-                return true
-              }
-            })
-          })
-        } else {
-          card[key] = data[param.mapping]
-        }
-
-      }
-      else {
-        card[key] = param.default
-      }
-    }
-
-    //import expire date
-    const expireDate = DateTime.fromFormat(data[this.params_.expire.mapping], 'dd.MM.yyyy HH:mm:ss');
-    card.expire = expireDate.isValid ? expireDate.ts : this.params_.expire.default
-  }
-
-  async importCard(card) {
+  async isCardImported(card) {
     let isImported = false
     try {
       await card.create()
@@ -359,13 +352,82 @@ class CardImport extends BasicComponent{
   async updateImportState(card) {
     const state = this.importState_
 
-    if (await this.importCard(card)) ++state.imported
+    if (await this.isCardImported(card)) ++state.imported
     if (card.replaced) ++state.replaced
     if (this.stop_) return false
     if (this.modifiedCard_) this.modifiedCard_ = null
 
     this.progress_ = Math.round(state.iteration * 100 / this.importData_.length) || 1
+    this.log_.addMessage(`code ${card.code}`,'Импортировано')
     return true
+  }
+
+  getValidParam(paramKey, data) {
+    switch(paramKey) {
+      case 'expire':
+        if (!data) return this.params_.expire.default
+        switch (typeof data) {
+          case 'number':
+            return data
+          case 'string':
+            const expireDate = DateTime.fromFormat(data, 'dd.MM.yyyy HH:mm:ss');
+            return expireDate.isValid ? expireDate.ts : this.params_.expire.default
+          default:
+            return this.params_.expire.default
+        }
+
+      case 'ext_privileges':
+        if (Array.isArray(data)) {
+          return data
+        } else if (typeof data === 'string') {
+          if(!data.length) return Object.assign([], this.params_.ext_privileges.default)
+          const extPrivilegesArr = data.split(',')
+          const resArr = []
+          extPrivilegesArr.forEach(extPrivilege => {
+            this.availableExtPrivileges_.some(i => {
+              if (i.name === extPrivilege) {
+                resArr.push(extPrivilege)
+                return true
+              }
+            })
+          })
+          return resArr
+        } else {
+          return Object.assign([], this.params_.ext_privileges.default)
+        }
+
+      case 'disposable':
+        if (typeof data !== 'boolean') {
+          switch(data) {
+            case 'false':
+              return false
+            case 'true':
+              return true
+            default:
+              return this.params_.disposable.default
+          }
+        } else {
+          return this.params_.disposable.default
+        }
+
+      default:
+        if((typeof data === 'string' && data.length === 0) || !data) {
+          return this.params_[paramKey].default
+        } else {
+          return data
+        }
+    }
+  }
+
+  isException(card) {
+    const state = this.importState_
+    if (!card.code) {
+      this.exceptionRows_.push(card.formattedData)
+      this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутсвует код')
+      if (this.log_.isExceptionPaused) { this.showLogDialog(card); --state.iteration }
+      return true
+    }
+    return false
   }
 
   showLogDialog(card) {
@@ -396,11 +458,11 @@ class CardImport extends BasicComponent{
       CustomDialog,
       {
         header: `Строка ${state.iteration}`,
-        showConfirmBtn_: false,
-        showCancelBtn_: false,
+        showConfirmBtn: false,
+        showCancelBtn: false,
         confirmCb,
         cancelCb,
-        children: controls.map(control => {
+        body: controls.map(control => {
           return m('.mb-1', [
             m(control.class, control.attrs, [])
           ])
@@ -420,9 +482,10 @@ class CardImport extends BasicComponent{
         ]
       },
     )
+    m.redraw()
   }
 
-  getDefaultParamsCard() {
+  getDefaultParamsCard_() {
     return m('.col-lg-6 ', [
       m('.card.shadow', [
         m('.form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
@@ -444,8 +507,8 @@ class CardImport extends BasicComponent{
             m('.mb-1', [
               m(BooleanSelect, {
                 name: this.params_.disposable.display_name,
-                true_name: 'Многоразовая',
-                false_name: 'Разовая',
+                true_name: 'Разовая',
+                false_name: 'Многоразовая',
                 model: this.params_.disposable,
                 model_prop: 'default',
                 disabled: this.loading_
@@ -457,7 +520,7 @@ class CardImport extends BasicComponent{
               m(ExpireInput, {
                 name: this.params_.expire.display_name,
                 model: this.params_.expire,
-                model_props: 'default',
+                model_prop: 'default',
                 disabled: this.loading_
               })
             ]),
@@ -473,8 +536,9 @@ class CardImport extends BasicComponent{
             ]),
 
             // Extra privileges
-            m('.mb-4', [
+            CardModel.EXT_PRIVILEGES.length ? m('.mb-4', [
               m(CheckListInput, {
+
                 name: this.params_.ext_privileges.display_name,
                 options: CardModel.EXT_PRIVILEGES.map(priv => {
                   return { value: priv.name, name: priv.description }
@@ -483,14 +547,14 @@ class CardImport extends BasicComponent{
                 model_prop: 'default',
                 disabled: this.loading_
               })
-            ]),
+            ]) : null,
           ])
         ])
       ])
     ])
   }
 
-  getAccordanceParamsCard() {
+  getAccordanceParamsCard_() {
     return m('.col-lg-6', [
       m('.card.shadow', { style: 'max-width: 640px' }, [
         m('.form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
@@ -531,7 +595,7 @@ class CardImport extends BasicComponent{
     ])
   }
 
-  getProcessPanel() {
+  getProcessPanel_() {
     return m(
       ProcessPanel,
       {
@@ -584,6 +648,7 @@ class CardImport extends BasicComponent{
   view() {
     return m('card_import', [
       m('#card_import_status'),
+      //header
       m('nav.navbar.navbar-ligth.bg-light.mb-4.shadow', [
         m('form.form-inline.mt-2', { onsubmit: event => { event.preventDefault(); this.onUpload() } }, [
 
@@ -647,12 +712,14 @@ class CardImport extends BasicComponent{
 
           m('button.btn.btn-outline-dark.mb-2', { type: 'submit', disabled: !this.file_ || this.loading_ }, 'Проанализировать данные')
         ]) // form
-      ]), // nav
+      ]),
+      //end of header
 
       // body
       m('.row', [
-        this.format_ !== 'JSON' ? this.getDefaultParamsCard() : null,
-        this.format_ !== 'JSON' ? this.getAccordanceParamsCard() : null,
+        this.getDefaultParamsCard_(),
+        // this.format_ !== 'JSON' ? this.getDefaultParamsCard_() : null,
+        this.format_ !== 'JSON' ? this.getAccordanceParamsCard_() : null,
       ]),
       m(LogAccordion, { logState: this.log_, name: 'Журнал импорта' }, [
         // exporter
@@ -670,7 +737,7 @@ class CardImport extends BasicComponent{
       m('.sticky-bottom.sticky-with-border.mt-2', [
         m('.card.shadow', [
           m('form.card-body', [
-            this.getProcessPanel(),
+            this.getProcessPanel_(),
           ])
         ])
       ]),

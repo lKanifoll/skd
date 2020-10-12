@@ -11,6 +11,7 @@ import ExpireTimePicker from '../../date-time/expire-time-picker'
 class ExpireInput extends BasicControl {
   /**
    * @typedef ExpireInput.Options
+   *
    * @type {object}
    * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
    * @property {string} name       - Имя поля, необязательный параметр
