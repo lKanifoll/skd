@@ -25,6 +25,12 @@ const models = [
   TtExportConfigModel, TtReportConfigModel, TmpAccessModel
 ]
 const events = [AuditEvent, AccessEvent, NotificationEvent]
+const staffModels = [DirectoryModel, CardModel, StaffPropertyModel, StaffModel, ImageModel]
+const devicesModels = [DeviceModel, AccessPointModel, AccessPointsAutomationModel, TmpAccessModel, UserNotificationModel]
+const skdConfigModels = [
+  AuthUserModel, ScheduleModel, AccessProfileModel,
+  TtExportConfigModel, TtReportConfigModel
+]
 
 const DATA_MODEL_KEYS = []
 const DATA_MODEL_MAP = {}
@@ -40,25 +46,70 @@ events.forEach(model => {
   EVENT_MODEL_KEYS.push(model.TYPE)
 })
 
+const STAFF_MODEL_KEYS = []
+const STAFF_MODEL_MAP = {}
+staffModels.forEach(model => {
+  STAFF_MODEL_MAP[model.TYPE] = model
+  STAFF_MODEL_KEYS.push(model.TYPE)
+})
+
+const DEVICE_MODEL_KEYS = []
+const DEVICE_MODEL_MAP = {}
+devicesModels.forEach(model => {
+  DEVICE_MODEL_MAP[model.TYPE] = model
+  DEVICE_MODEL_KEYS.push(model.TYPE)
+})
+
+const SKD_CONFIG_MODEL_KEYS = []
+const SKD_CONFIG_MODEL_MAP = {}
+skdConfigModels.forEach(model => {
+  SKD_CONFIG_MODEL_MAP[model.TYPE] = model
+  SKD_CONFIG_MODEL_KEYS.push(model.TYPE)
+})
+
 class DataTypes {
   static get DATA_MODEL_MAP() {
     return DATA_MODEL_MAP
-  }
-
-  static get DATA_MODEL_KEYS() {
-    return DATA_MODEL_KEYS
-  }
-
-  static get DATA_MODELS() {
-    return models
   }
 
   static get EVENT_MODEL_MAP() {
     return EVENT_MODEL_MAP
   }
 
+  static get STAFF_MODEL_MAP() {
+    return STAFF_MODEL_MAP
+  }
+
+  static get DEVICE_MODEL_MAP() {
+    return DEVICE_MODEL_MAP
+  }
+
+  static get SKD_CONFIG_MODEL_MAP() {
+    return SKD_CONFIG_MODEL_MAP
+  }
+
+  static get DATA_MODEL_KEYS() {
+    return DATA_MODEL_KEYS
+  }
+
   static get EVENT_MODEL_KEYS() {
     return EVENT_MODEL_KEYS
+  }
+
+  static get STAFF_MODEL_KEYS() {
+    return STAFF_MODEL_KEYS
+  }
+
+  static get DEVICE_MODEL_KEYS() {
+    return DEVICE_MODEL_KEYS
+  }
+
+  static get SKD_CONFIG_MODEL_KEYS() {
+    return SKD_CONFIG_MODEL_KEYS
+  }
+
+  static get DATA_MODELS() {
+    return models
   }
 }
 

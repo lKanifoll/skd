@@ -26,6 +26,7 @@ import AccessPointList from '../components/access-point/access-point-list'
 import SkdNotifications from '../components/skd/skd-notifications'
 import AccessPointsAutomation from '../components/skd/skd-ap-automations'
 import SkdR3 from '../components/skd/skd-r3'
+import SkdBackup from '../components/skd/skd-backup'
 import ControllerInfo from '../components/controller/controller-info'
 import ControllerNetwork from '../components/controller/controller-network'
 import ControllerDateTime from '../components/controller/controller-date-time'
@@ -83,7 +84,8 @@ const roleMenu = {
             { path: 'directories', name: 'Справочники', component: SkdDirectories },
             { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
             { path: 'auth_users', name: 'Профили входа', component: SkdAuthUsers },
-            { path: 'r3', name: 'Интеграция c R3', component: SkdR3 }
+            { path: 'r3', name: 'Интеграция с R3', component: SkdR3 },
+            { path: 'skd_backup', name: 'Восстановительная информация', component: SkdBackup }
         ] },
         { path: 'controller', name: 'Настройки контроллера', submenu: [
             { path: 'info', name: 'О системе', component: ControllerInfo },
@@ -158,7 +160,7 @@ const roleMenu = {
             { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
             { path: 'directories', name: 'Справочники', component: SkdDirectories },
             { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
-            { path: 'r3', name: 'Интеграция c R3', component: SkdR3 }
+            { path: 'r3', name: 'Интеграция с R3', component: SkdR3 }
         ] },
         { path: 'controller', name: 'Настройки контроллера', submenu: [
             { path: 'info', name: 'О системе', component: ControllerInfo },
@@ -198,12 +200,17 @@ export default class RoleManage {
     }
 
     getSubMenu(current_path) {
-        const role = AuthService.role
         let submenu = []
         if (AuthService.token) {
-            const i = roleMenu[role].findIndex(point => { return point.path === current_path })
+        const role = AuthService.role
+        const i = roleMenu[role].findIndex(point => { return point.path === current_path })
             submenu = (i != -1) ? roleMenu[role][i].submenu : []
         }
         return submenu
+    }
+
+    errorRoute() {
+        const role = AuthService.role
+        return roleMenu[role][0].submenu[0].path
     }
 }
