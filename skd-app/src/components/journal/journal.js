@@ -15,6 +15,7 @@ import AuthService from '../../services/auth'
 import listener from '../../services/sse-listener'
 import { DateTime } from 'luxon'
 import DateTimeInput from '../date-time/date-time-input'
+import alertSound from '../alert-sound'
 
 const HEADERS = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
 const ROW = ['date_time_string', 'type', 'href', 'author_link']
@@ -76,6 +77,11 @@ export default class Journal {
     this.search_accessPoint_value_ = ''
     this.export_ = false
     this.autoEventsCount_ = 0
+
+    this.soundComp
+    this.sound = false
+    this.alertType_
+    this.alertId_
   }
 
   oninit() {
@@ -204,6 +210,14 @@ export default class Journal {
     ++this.autoEventsCount_
 
     m.redraw()
+  }
+
+  onAudioAlert() {
+  this.soundComp = m(alertSound, {
+    alertType: this.alertType_ ? this.alertType_ : '', 
+    process: this.sound ? 'play' : 'pause',
+    on_play_cb: (value) => {this.sound = value}})
+    return this.soundComp
   }
 
   mergeEvents() {
@@ -508,6 +522,12 @@ export default class Journal {
         this.export_ ? null :
         this.events_.map((event, idx) => {
           if (this.selectedRow_ === idx) {
+            if (this.autoUpdate_ && this.alertId_ !== event.uuid) {
+              this.alertId_ = event.uuid
+              this.alertType_ = event.data_.type
+              this.sound = true
+              m.redraw()
+            }
             return m('tr', {
               class: event.row_class,
               key: event.uuid
@@ -532,14 +552,14 @@ export default class Journal {
   view() {
     return m('journal', [
       m('#journal_status_container'),
-
+      this.autoUpdate_ ? this.onAudioAlert() : '',
       // Journal controls
       m('.navbar.bg-light.mb-4.align-middle', [
         m('form.w-100', { onsubmit: event => { event.preventDefault(); this.onStartSearch() } }, [
           m('.row', [
             m('.col-sm', [ // 1-st col
               m('.form-row.align-items-center', [ // 1-st row
-                m('.col-md-4.col-lg-3.col-xl-2.mb-2', [
+                m('.col-md-4.col-lg-3.col-xl-2.mb-2.mb-lg-0', [
                   // Auto update
                   m('.custom-control.custom-switch', [
                     m('input', {
@@ -556,7 +576,7 @@ export default class Journal {
                   this.createNewDropdownFilter({ label : 'Точка прохода', func_mode : 'searchInput, multiselect', optionsList : this.accessPointsList_, val_cell : 'uuid', title_cell : 'name', filterName : 'autoFilter', search_value : 'search_accessPoint_value_'}),
                 ),
 
-                m('.col-md-8.col-lg-9.col-xl-4', m('.switch-field.mb-2', { style: this.autoUpdate_ ? 'display: none' : '' }, [
+                m('.col-md-8.col-lg-9.col-xl-4.mb-2.mb-xl-0', m('.switch-field', { style: this.autoUpdate_ ? 'display: none' : '' }, [
                   Object.keys(this.eventsCtx_).map(key => {
                     return m('.switch', [
                       m('input', {
@@ -573,7 +593,7 @@ export default class Journal {
                   })
                 ])),
 
-                m('.col-md-6.col-xl-3.mb-2', [
+                m('.col-md-6.col-xl-3.mb-2.mb-md-0', [
                   // Date from
                   m('.input-group.with-prepend', { style: this.autoUpdate_ ? 'display: none' : '' }, [
                     m('.input-group-prepend', m('span.input-group-text', 'с')),
@@ -583,7 +603,7 @@ export default class Journal {
                     } })
                   ]),
                 ]),
-                m('.col-md-6.col-xl-3.mb-2', [
+                m('.col-md-6.col-xl-3', [
                   // Date to
                   m('.input-group.with-prepend', { style: this.autoUpdate_ ? 'display: none' : '' }, [
                     m('.input-group-prepend', m('span.input-group-text', 'по')),
@@ -599,25 +619,26 @@ export default class Journal {
 
               // 2-st row
               m('#subFilterRow.collapse',
-                m('.form-row', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-                  m('.col-xl-4.mb-2',
+                m('.form-row.mt-2', { style: this.autoUpdate_ ? 'display: none' : '' }, [
+                  m('.col-xl-4.mb-2.mb-xl-0',
                     this.createNewDropdownFilter({label : 'Событие', func_mode : 'multiselect', optionsList : this.eventTypeList_, filterName : 'eventFilter', val_cell: this.eventsType_ === NotificationEventModel.TYPE ? 'type' : 'reason', title_cell: 'description', search_value : 'search_accessPoint_value_'}),
                   ),
-                  m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
+                  m('.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createNewDropdownFilter({label : 'Точка прохода', func_mode : 'searchInput, multiselect', optionsList : this.accessPointsList_, val_cell : 'uuid', title_cell : 'name', filterName : 'accessPointFilter', search_value : 'search_accessPoint_value_'}),
                   ),
-                  m('.col-xl-4.mb-2', { style: this.eventsType_ != 'audit' ? 'display: none' : '' },
+                  m('.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ != 'audit' ? 'display: none' : '' },
                     this.createFilter({label : 'Кто совершил', filterName : 'actionUserFilter', defaultText : 'все пользователи', optionsList : this.usersList_, optValue : 'login', optTitle : 'fullname'})
                   ),
-                  m('.col-xl-4.mb-2', { style: this.eventsType_ != 'notification' ? 'display: none' : '' },
+                  m('.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ != 'notification' ? 'display: none' : '' },
                     this.createFilter({label : 'Объект', filterName : 'controllersFilter', defaultText : 'все объекты', optionsList : this.controllersList_, optValue : 'serial_', optTitle : 'serial_'})
                   ),
-                  m('.col-xl-4.mb-2', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
+                  m('.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ != 'access' ? 'display: none' : '' },
                     this.createNewDropdownFilter({label : 'Персонал', func_mode : 'searchInput, multiselect', optionsList : this.staff_, filterName : 'staffFilter', search_value : 'search_staff_value_', funcSearch : 'onStaffSearch'}),
                   ),
                 ])
-              )
+              ),
               // end 2-st row
+
             ]),
             // end 1-st col
 
