@@ -380,6 +380,9 @@ class StaffModel {
   /** @type {number|string|undefined} */
   get rev_id() { return this.token_.rev_id }
 
+  /** @type {boolean} */
+  set banned(value) { this.token_.data_.banned = value }
+
   /**
    * Access token
    * @type {AccessTokenModel}

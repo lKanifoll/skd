@@ -1,0 +1,53 @@
+put:
+  tags:
+    - staff
+  description: Edit employee data
+  parameters:
+  - name: uuid
+    in: path
+    required: true
+    type: string
+  responses:
+    200:
+      description: Successfully edited employee
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified employee does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+delete:
+  tags:
+    - staff
+  description: Delete specified employee
+  parameters:
+  - name: uuid
+    in: path
+    required: true
+    type: string
+  responses:
+    200:
+      description: Successfully deleted emplyee
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified employee does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

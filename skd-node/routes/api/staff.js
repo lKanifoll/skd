@@ -154,6 +154,74 @@ router.post('/', (req, res) => {
 })
 
 /**
+ * Put banned status employee
+ */
+router.put('/ban/:uuid', (req, res) => {
+  const log = intel.getLogger(`REST.API.STAFF.PUT.${req.params.uuid}`)
+
+  StaffModel.findById(req.params.uuid)
+    .then(employee => {
+      if (employee) {
+        employee.banned = true
+        return employee.update(employee.json()).then(() => { return employee })
+      } else {
+        const err = new RequestError(404, `Employee does not exists`)
+        return Promise.reject(err)
+      }
+    }).then(employee => {
+      if (employee.token_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, employee, req.user)
+      }
+      if (employee.data_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, employee, req.user)
+      }
+
+      res.status(200).json({ success: true })
+    }).catch(err => {
+      log.error(`Error editing employee: ${err.message}`)
+      if (err.status) {
+        res.status(err.status).json({ success: false, message: err.message })
+      } else {
+        res.status(500).json({ success: false, message: err.message })
+      }
+    })
+})
+
+/**
+ * Put banned status employee
+ */
+router.put('/unban/:uuid', (req, res) => {
+  const log = intel.getLogger(`REST.API.STAFF.PUT.${req.params.uuid}`)
+
+  StaffModel.findById(req.params.uuid)
+      .then(employee => {
+        if (employee) {
+          employee.banned = false
+          return employee.update(employee.json()).then(() => { return employee })
+        } else {
+          const err = new RequestError(404, `Employee does not exists`)
+          return Promise.reject(err)
+        }
+      }).then(employee => {
+    if (employee.token_modified) {
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, employee, req.user)
+    }
+    if (employee.data_modified) {
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, employee, req.user)
+    }
+
+    res.status(200).json({ success: true })
+  }).catch(err => {
+    log.error(`Error editing employee: ${err.message}`)
+    if (err.status) {
+      res.status(err.status).json({ success: false, message: err.message })
+    } else {
+      res.status(500).json({ success: false, message: err.message })
+    }
+  })
+})
+
+/**
  * Edit employee
  */
 router.put('/:uuid', (req, res) => {
