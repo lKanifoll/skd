@@ -72,17 +72,18 @@ for i, v in ipairs(cjson.decode(ARGV[1])) do
   redis.call('hdel', tokenKey, id)
 end
 
-
+local banned_all = redis.call('lrange', 'staff_banned_all', 0, -1)
+local currentBannedInDB = false
+for _, v in ipairs(banned_all) do
+  if v == uuid then
+    currentBannedInDB = true
+    break
+  end
+end
 
 -- Record staff data
-local params = cjson.decode(ARGV[2])
 local args = {}
-if params.banned ~= nil then
-  table.insert(args, 'banned')
-  if params.banned == true then table.insert(args, 1) else table.insert(args, '') end
-  params.banned = nil
-end
-for k, v in pairs(params) do
+for k, v in pairs(cjson.decode(ARGV[2])) do
   table.insert(args, k)
   table.insert(args, v)
 end
@@ -102,6 +103,17 @@ end
 -- Record token data
 tokenParams.cards = nil
 args = {}
+if tokenParams.banned ~= nil then
+  table.insert(args, 'banned')
+  if tokenParams.banned == true then
+    table.insert(args, 1)
+    if currentBannedInDB == false then redis.call('rpush', 'staff_banned_all', uuid) end
+  else
+    table.insert(args, '')
+    if currentBannedInDB == true then redis.call('lrem', 'staff_banned_all', 1, uuid) end
+  end
+  tokenParams.banned = nil
+end
 for k, v in pairs(tokenParams) do
   table.insert(args, k)
   table.insert(args, v)

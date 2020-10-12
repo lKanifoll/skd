@@ -19,15 +19,8 @@ redis.call('select', 0)
 local staffExists, tokenExists = redis.call('exists', staffKey, tokenKey)
 if staffExists ~= 0 then return nil end
 
-local params = cjson.decode(ARGV[1])
 local staffArgs = {}
-if params.banned ~= nil then
-  table.insert(staffArgs, 'banned')
-  if params.banned == true then table.insert(staffArgs, 1) else table.insert(staffArgs, '') end
-  params.banned = nil
-end
-
-for k, v in pairs(params) do
+for k, v in pairs(cjson.decode(ARGV[1])) do
   table.insert(staffArgs, k)
   table.insert(staffArgs, v)
 end
@@ -65,6 +58,16 @@ if tokenParams.pin ~= nil and tokenParams.pin ~= '' then
 end
 
 local tokenArgs = {}
+if tokenParams.banned ~= nil then
+  table.insert(tokenArgs, 'banned')
+  if tokenParams.banned == true then
+    table.insert(tokenArgs, 1)
+    redis.call('rpush', 'staff_banned_all', uuid)
+  else
+    table.insert(tokenArgs, '')
+  end
+  tokenParams.banned = nil
+end
 for k, v in pairs(tokenParams) do
   table.insert(tokenArgs, k)
   table.insert(tokenArgs, v)

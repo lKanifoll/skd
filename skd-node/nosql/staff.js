@@ -44,7 +44,6 @@ class StaffModel {
    * @property {String} name
    * @property {String} second_name
    * @property {String} surname
-   * @property {boolean} banned
    * @property {String} access_profile - employee access profile UUID
    * @property {Number[]} cards - array of attached cards codes ({@link module:nosql/card})
    */
@@ -56,60 +55,60 @@ class StaffModel {
    * @property {string} staff_property_value
    */
 
-   /**
-    * Audit events object type
-    * @type {String}
-    * @readonly
-    */
-   static get TYPE() { return 'staff' }
+  /**
+   * Audit events object type
+   * @type {String}
+   * @readonly
+   */
+  static get TYPE() { return 'staff' }
 
-   /**
-    * Models list key in db
-    * @type {string}
-    */
-   static get LIST_KEY() { return 'staff_all' }
+  /**
+   * Models list key in db
+   * @type {string}
+   */
+  static get LIST_KEY() { return 'staff_all' }
 
-   /**
-    * Search read buffer size
-    * @type {number}
-    */
-   static get SEARCH_CHUNK_SIZE() { return 100 }
+  /**
+   * Search read buffer size
+   * @type {number}
+   */
+  static get SEARCH_CHUNK_SIZE() { return 100 }
 
-   /**
-    * Get staff count
-    * @param  {StaffModel.StaffFilter} [filter] - count filtered staff
-    * @return {Promise<number>} promise with staff count
-    */
-   static async count(filter) {
-     if (!filter) { return Util.countModels(db, 'staff_all') }
+  /**
+   * Get staff count
+   * @param  {StaffModel.StaffFilter} [filter] - count filtered staff
+   * @return {Promise<number>} promise with staff count
+   */
+  static async count(filter) {
+    if (!filter) { return Util.countModels(db, 'staff_all') }
 
-     const sha = LuaLoader.getScriptSha('staff/filter-count.lua')
-     if (!sha) { throw new Error(`'staff/filter-count.lua' script is not present in db`) }
+    const sha = LuaLoader.getScriptSha('staff/filter-count.lua')
+    if (!sha) { throw new Error(`'staff/filter-count.lua' script is not present in db`) }
 
-     let count = 0
-     let cursor = 0
-     for (;;) {
-       const res = await new Promise((resolve, reject) => {
-         db.evalsha(sha, 5, filter.staff_property_name, filter.staff_property_value,
-                    cursor, StaffModel.SEARCH_CHUNK_SIZE, 0, (err, res) => {
-           if (err) { return reject(new Error(`Error executing filter-count script: ${err}`)) }
-           resolve(res)
-         })
-       })
+    let count = 0
+    let cursor = 0
+    for (;;) {
+      const res = await new Promise((resolve, reject) => {
+        db.evalsha(sha, 5, filter.staff_property_name, filter.staff_property_value,
+            cursor, StaffModel.SEARCH_CHUNK_SIZE, 0, (err, res) => {
+          if (err) { return reject(new Error(`Error executing filter-count script: ${err}`)) }
+          resolve(res)
+        })
+      })
 
-       cursor = res[0]
-       if (cursor == 0) { return count }
-       count += Number.parseInt(res[1], 10)
-     }
-   }
+      cursor = res[0]
+      if (cursor == 0) { return count }
+      count += Number.parseInt(res[1], 10)
+    }
+  }
 
-   /**
-    * Get all staff ids
-    * @return {Promise<string[]>} - UUIDs list
-    */
-   static readAllIds() {
-     return Util.readModelList(db, 'staff_all')
-   }
+  /**
+   * Get all staff ids
+   * @return {Promise<string[]>} - UUIDs list
+   */
+  static readAllIds() {
+    return Util.readModelList(db, 'staff_all')
+  }
 
   /**
    * Get all staff from database.
@@ -118,6 +117,17 @@ class StaffModel {
    */
   static async readAll() {
     const staff = await Util.listModels(db, 'staff_all', 'staff:', StaffModel, 'employee')
+    await Promise.all(staff.map(employee => employee.readAccessToken().then(() => employee.readImageHash())))
+    return staff
+  }
+
+  /**
+   * Get all staff from database.
+   * Scans for staff, then gets fields for every employee in found staff
+   * @returns {Promise<StaffModel[]>} promise with staff array
+   */
+  static async readAllBanned() {
+    const staff = await Util.listModels(db, 'staff_banned_all', 'staff:', StaffModel, 'employee')
     await Promise.all(staff.map(employee => employee.readAccessToken().then(() => employee.readImageHash())))
     return staff
   }
@@ -300,26 +310,20 @@ class StaffModel {
 
     delete data.image_hash
     this.data_ = data
-    if (this.data_.banned == null) {
-      this.data_banned = false
-    }
-
-    if ('banned' in this.data_) {
-      this.data_.banned = !!this.data_.banned
-    }
-
     if (data.cards) {
       this.token_ = new AccessTokenModel({
         uuid: data.uuid,
         access_point: data.access_point,
         access_profile: data.access_profile,
         cards: data.cards,
-        pin: data.pin
+        pin: data.pin,
+        banned: data.banned
       })
       delete this.data_.access_point
       delete this.data_.access_profile
       delete this.data_.cards
       delete this.data_.pin
+      delete this.data_.banned
     }
 
     Object.keys(this.data_).forEach(key => {

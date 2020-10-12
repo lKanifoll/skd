@@ -37,6 +37,22 @@ router.get('/', (req, res) => {
 })
 
 /**
+ * Get banned staff
+ */
+router.get('/banned/', (req, res) => {
+  const log = intel.getLogger('REST.API.STAFF.GET')
+
+  StaffModel.readAllBanned()
+    .then(staff => {
+      res.status(200).json(staff.map(employee => { const data = employee.json(); data.pin = data.pin ? '********' : ''; return data }))
+    })
+    .catch(err => {
+      log.error(err.message)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
  * Search for staff
  */
 router.get('/search', (req, res) => {
