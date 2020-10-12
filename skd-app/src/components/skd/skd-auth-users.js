@@ -271,7 +271,8 @@ export default class SkdAuthUsers {
         }, [
           m('option', { value: 'admin', selected: user.role === 'admin' }, 'Администратор'),
           m('option', { value: 'manager', selected: user.role === 'manager' }, 'Менеджер'),
-          m('option', { value: 'user', selected: user.role === 'user' }, 'Оператор')
+          m('option', { value: 'user', selected: user.role === 'user' }, 'Оператор'),
+          m('option', { value: 'installer', selected: user.role === 'installer' }, 'Установщик')
         ])
       ]),
 

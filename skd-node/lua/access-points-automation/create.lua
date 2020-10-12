@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE ACCESS POINTS AUTOMATION LUA REDIS EXTENSION                        --
 --------------------------------------------------------------------------------
--- Checks AP automation for existance and if it does not exist - creates new
+-- Checks AP automation for existence and if it does not exist - creates new
 -- Expects all KEYS and ARGS as strings
 -- KEYS[1] - automation UUID
 -- ARGV[1] - automation data as JSON string

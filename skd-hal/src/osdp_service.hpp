@@ -766,7 +766,27 @@ public:
     case RepType::OSTATR:
     case RepType::RSTATR:
     case RepType::MFGREP:
+    case RepType::PDCAP:
     {
+    }
+    break;
+    case RepType::NAK:
+    {
+      if (Message(ml::info, "[%hhu] Command failed with status NAK: ", packet.Header().ADDR))
+        packet.print();
+    }
+    break;
+    case RepType::COM:
+    {
+      if (Message(ml::info, "[%hhu] PD Communications Configuration Report: ", packet.Header().ADDR))
+        packet.print();
+
+      if (packet.Header().ADDR == Osdp::InternalProxyAddress)
+      {
+        auto* baudrate = reinterpret_cast<const size_t*>(&DATA[1]);
+        RootEntry::Instance()->UserData.CurrOsdpBusBaudrate = *baudrate;
+        Message(ml::info, "OSDP line baudrate is: %zu\n", RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
+      }
     }
     break;
     default:

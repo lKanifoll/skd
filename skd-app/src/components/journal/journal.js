@@ -575,7 +575,7 @@ export default class Journal {
 
                 m('.col-md-6.col-xl-3.mb-2', [
                   // Date from
-                  m('.input-group', { style: this.autoUpdate_ ? 'display: none' : 'width: auto' }, [
+                  m('.input-group.with-prepend', { style: this.autoUpdate_ ? 'display: none' : '' }, [
                     m('.input-group-prepend', m('span.input-group-text', 'с')),
                     m(DateTimeInput, { date_time: this.from_, on_change: dt => {
                       this.from_ = dt
@@ -585,7 +585,7 @@ export default class Journal {
                 ]),
                 m('.col-md-6.col-xl-3.mb-2', [
                   // Date to
-                  m('.input-group', { style: this.autoUpdate_ ? 'display: none' : 'width: auto' }, [
+                  m('.input-group.with-prepend', { style: this.autoUpdate_ ? 'display: none' : '' }, [
                     m('.input-group-prepend', m('span.input-group-text', 'по')),
                     m(DateTimeInput, { date_time: this.to_, on_change: dt => {
                       this.to_ = dt

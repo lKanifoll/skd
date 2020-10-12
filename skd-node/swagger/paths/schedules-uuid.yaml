@@ -7,7 +7,7 @@ get:
     in: path
     required: true
     type: string
-    minLength: 36
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
   responses:
     200:
       description: Returns schedule with specified UUID
@@ -35,7 +35,7 @@ put:
     in: path
     required: true
     type: string
-    minLength: 36
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
   - name: schedule
     in: body
     required: true
@@ -68,7 +68,7 @@ delete:
     in: path
     type: string
     required: true
-    minLength: 36
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
   responses:
     200:
       description: Delete succeeded

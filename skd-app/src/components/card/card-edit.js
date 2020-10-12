@@ -63,7 +63,7 @@ export default class CardEdit extends BasicComponent {
 
   componentView() {
     return m('.', { style: { width: '640px' } }, [
-      m(CardForm, { model: this.card_, name: '#' + this.card_.code, edit_form: true, controls: this.controls_ })
+      m(CardForm, { model: this.card_, name: '#' + this.card_.code, edit_form: true, controls: this.controls_, redirect: '/cards/list' })
     ])
   }
 }

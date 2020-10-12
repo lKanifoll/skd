@@ -130,6 +130,25 @@ class AccessRequestCreator {
           throw new Error(`Reader and terra mismatch for access point}`)
         }
         break;
+      case 'mantrap':
+        if (
+          `${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active ||
+          `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === active ||
+          `${point.side_inner_reader.device_uuid}:${point.side_inner_reader.subdev_addr}` === active
+        ) {
+          from = point.side_a_terra
+          to = point.side_b_terra
+          fromSide = 'a'
+        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||
+          `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ||
+          `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === active) {
+          from = point.side_b_terra
+          to = point.side_a_terra
+          fromSide = 'b'
+        } else {
+          throw new Error(`Reader and terra mismatch for access point}`)
+        }
+        break;
       default: throw new Error(`Unsupported access point ${point.uuid} type ${point.type}!`)
     }
 

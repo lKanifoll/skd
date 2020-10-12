@@ -71,7 +71,7 @@ class EventCleaner {
         const start = res.indexOf('used_memory:') + 12
         const end = res.indexOf('\r\n', start)
         const num = res.substr(start, end - start)
-        const size = parseInt(num, 10)
+        const size = Number.parseInt(num, 10)
 
         if (Number.isNaN(size)) {
           return reject(new Error(`Error parsing "${num}" as number`))
@@ -102,7 +102,7 @@ class EventCleaner {
           resolve(res)
         })
       })
-      let number = parseInt(count, 10)
+      let number = Number.parseInt(count, 10)
       deleted += number
 
       if (number < config.events_cleanup_count*2) { return deleted }
@@ -130,7 +130,7 @@ class EventCleaner {
         })
       })
 
-      let deleted = parseInt(count, 10)
+      let deleted = Number.parseInt(count, 10)
       deleted += await this.cleanupSlaveEvents(slave1, time)
       deleted += await this.cleanupSlaveEvents(slave2, time)
 

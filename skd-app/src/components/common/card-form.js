@@ -1,6 +1,7 @@
 'use strict'
 import m from 'mithril'
 import BasicComponent from './basic-component'
+import CustomDialog from "../common/custom-dialog"
 import { v1 as genUuid } from 'uuid'
 
 export default class CardForm extends BasicComponent {
@@ -9,6 +10,7 @@ export default class CardForm extends BasicComponent {
     this.componentName_ = 'card_form_' + genUuid()
     this.saving_ = false
     this.deleting_ = false
+    this.deleteDialog = null
   }
 
   oninit(vnode) {
@@ -22,6 +24,7 @@ export default class CardForm extends BasicComponent {
     this.edit_ = !!opt.edit_form
     this.onCreated_ = opt.on_created || (() => {})
     this.onDeleted_ = opt.on_deleted || (() => {})
+    this.redirect_ = opt.redirect || '/'
   }
 
   async onSubmit() {
@@ -56,6 +59,21 @@ export default class CardForm extends BasicComponent {
     this.deleting_ = false
   }
 
+  async showDeleteDialog() {
+    this.deleteDialog = m(
+      CustomDialog,
+      {
+        header: 'Удалить карту?',
+        confirmCb: async () => {
+          await this.onDelete();
+          this.deleteDialog = null
+        },
+        cancelCb: () => {this.deleteDialog = null; m.redraw()},
+        confirmRedirect: this.redirect_
+      }
+    )
+  }
+
   view(vnode) {
     this.oninit(vnode)
     return m(this.componentName_, [
@@ -65,7 +83,7 @@ export default class CardForm extends BasicComponent {
           m('', [
             this.edit_ ? [
               m('button.btn.btn-outline-dark.mr-1', { type: 'submit', disabled: !this.model_.valid }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save')),
-              m('button.btn.btn-outline-danger', { type: 'button', onclick: this.onDelete.bind(this) }, this.deleting_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-trash-alt'))
+              m('button.btn.btn-outline-danger', { type: 'button', onclick: () => this.showDeleteDialog() }, this.deleting_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-trash-alt'))
             ] : m('button.btn.btn-outline-success', { type: 'submit', disabled: !this.model_.valid }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus'))
           ])
         ]), // card-header
@@ -73,7 +91,9 @@ export default class CardForm extends BasicComponent {
           m('#' + this.componentName_ + '_status'),
           this.controls_.map(control => m('.mb-1', m(control.class, { ...control.attrs, model: this.model_ })))
         ])
-      ]) // card
+      ]), // card
+
+      this.deleteDialog
     ])
   }
 }

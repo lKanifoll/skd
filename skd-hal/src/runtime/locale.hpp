@@ -134,6 +134,14 @@ public:
     m.rus = "Ошибка запуска новой программы";
     AddMessage(m);
 
+    m.eng = "Undefined vendor";
+    m.rus = "Неизвестный производитель";
+    AddMessage(m);
+
+    m.eng = "Undefined device";
+    m.rus = "Неизвестное устройство";
+    AddMessage(m);
+
     m.eng = "__________";
     m.rus = "__________";
     AddMessage(m);
@@ -166,7 +174,7 @@ private:
 };
 
 //-------------------------------------------------------------------------------------------------
-inline const char* formatter(const char* str)
+static inline const char* formatter(const char* str)
 {
   return EntryPoint<locale::LangFormatter>::Instance()->Format(str);
 }
@@ -174,7 +182,7 @@ inline const char* formatter(const char* str)
 //-------------------------------------------------------------------------------------------------
 namespace literals
 {
-const char* operator"" _locale(const char* str, size_t size)
+static const char* operator"" _locale(const char* str, size_t size)
 {
   return formatter(str);
 }

@@ -4,7 +4,6 @@ import ScheduleModel from '../../models/schedule'
 import { DateTime } from 'luxon'
 import Status from '../status'
 import TimePicker from '../date-time/time-picker'
-import DatePicker from '../date-time/date-picker'
 import DateTimeInput from '../date-time/date-time-input'
 import jquery from 'jquery'
 
@@ -407,11 +406,9 @@ export default class ScheduleCreate {
       if(!!cloneCalendare['29.2']) { // 29.2 => 1.3
         shiftDay = -1
         forCalendare = cloneCalendare
-        console.log('shiftDay = '+ shiftDay)
       } else { //1.3 => 29.2
         shiftDay = 1
         forCalendare = this.calendar_
-        console.log('shiftDay = '+ shiftDay)
       }
     }
     xday = DateTime.fromFormat('29.2', 'd.M')
@@ -436,7 +433,6 @@ export default class ScheduleCreate {
         this.calendar_[day] = cloneCalendare[day]
       }
     }
-    console.log(this.calendar_['29.2'])
   }
 
   createSchedule() {
