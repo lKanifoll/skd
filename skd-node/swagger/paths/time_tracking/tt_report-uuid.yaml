@@ -1,6 +1,6 @@
 get:
   tags:
-    - "export"
+    - export
   description: Get time tracking report export with specified configuration
   parameters:
     - in: path

@@ -1,6 +1,6 @@
 get:
   tags:
-    - "events"
+    - events
   description: Returns notification events by specified query parameters
   parameters:
   - name: from
