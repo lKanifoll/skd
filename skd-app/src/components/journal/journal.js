@@ -214,7 +214,7 @@ export default class Journal {
 
   onAudioAlert() {
   this.soundComp = m(alertSound, {
-    alertType: this.alertType_ ? this.alertType_ : '', 
+    alertType: this.alertType_ ? this.alertType_ : '',
     process: this.sound ? 'play' : 'pause',
     on_play_cb: (value) => {this.sound = value}})
     return this.soundComp
@@ -385,7 +385,7 @@ export default class Journal {
     this.events_.forEach(event => {
       const ts = DateTime.fromMillis(event.timestamp).toFormat('dd.MM.yyyy HH:mm:ss;')
       event.humanType_ = event.humanType_.replace(/\n|\t/, " ")
-      rows.push(ts + fields.map(col => { 
+      rows.push(ts + fields.map(col => {
         if (col == 'reason') {return event[col].replace(/\n|\t/, " ")}
         else {return `${event[col]}`}
       }).join(';') + '\n')
@@ -539,7 +539,7 @@ export default class Journal {
               onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
             }, [
               m('td.text-center', m('strong', this.autoUpdate_ ? this.autoEventsCount_ - idx : this.searchCount_ - idx)),
-              ROW.map((col, idx) => m('td', event[col]))
+              ROW.map(col => m('td', event[col]))
             ])
           }
         }), // map
