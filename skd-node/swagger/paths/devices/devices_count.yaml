@@ -1,6 +1,6 @@
 get:
   tags:
-    - "devices"
+    - devices
   description: Get devices count
   responses:
     200:

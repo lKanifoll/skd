@@ -85,7 +85,7 @@ class StaffPropertyModel extends BasicModelImpl {
    * Models list key in db
    * @type {string}
    */
-  static get LIST_KEY() { return 'staff_propeties_all' }
+  static get LIST_KEY() { return 'staff_properties_all' }
 
   /**
    * Model creation redis script

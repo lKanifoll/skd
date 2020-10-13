@@ -417,7 +417,7 @@ class AccessRequestCreator {
 
     return new Promise((resolve, reject) => {
       const multi = this.mainDb_.multi()
-      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name', (err, res) => {
+      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name',(err, res) => {
         if (err) { this.log_.error(`Error getting user ${uuid} full name: ${err}`) }
         else { ret.name = `${res[0]} ${res[1]} ${res[2]}` }
       })

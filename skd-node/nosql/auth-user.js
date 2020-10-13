@@ -232,7 +232,6 @@ class AuthUserModel extends BasicModelImpl {
    */
   constructor(params) {
     super(params)
-    this.data_ = params
 
     if (!this.data_.exp) {
         this.data_.exp = AuthUserModel.DEFAULT_TOKEN_LIFETIME;

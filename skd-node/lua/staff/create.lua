@@ -58,6 +58,16 @@ if tokenParams.pin ~= nil and tokenParams.pin ~= '' then
 end
 
 local tokenArgs = {}
+if tokenParams.banned ~= nil then
+  table.insert(tokenArgs, 'banned')
+  if tokenParams.banned == true then
+    table.insert(tokenArgs, 1)
+    redis.call('rpush', 'staff_banned_all', uuid)
+  else
+    table.insert(tokenArgs, '')
+  end
+  tokenParams.banned = nil
+end
 for k, v in pairs(tokenParams) do
   table.insert(tokenArgs, k)
   table.insert(tokenArgs, v)
