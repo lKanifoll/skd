@@ -251,8 +251,6 @@ class AccessRequestCreator {
     else if (badApPin) { accessRequest.pin = 'REJECTED'; return accessRequest }
     if (buttonEvent) { return accessRequest }
 
-    accessRequest.banned = user.banned
-
     switch (event.identification_method) {
       case 'card_and_pin':
         accessRequest.card_code = event.card_code
@@ -426,10 +424,6 @@ class AccessRequestCreator {
       multi.hget(`token:${uuid}:apb`, 'terra', (err, res) => {
         if (err) { this.log_.error(`Error getting user terra: ${err}`) }
         else { ret.terra = res || '' }
-      })
-      multi.hget(`token:${uuid}`, 'banned', (err, res) => {
-        if (err) { this.log_.error(`Error getting user banned status: ${err}`) }
-        else { ret.banned = res || '' }
       })
 
       multi.exec(err => {

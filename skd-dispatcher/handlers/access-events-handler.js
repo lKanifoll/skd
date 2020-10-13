@@ -173,7 +173,14 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: false, reason: 'REQUEST TIMEOUT' }
     }
 
-    if (event.banned) {
+    const banned = !!await new Promise((resolve, reject) => {
+      this.mainDb_.hget(`token:${event.user_uuid}`, 'banned', (err, res) => {
+        if (err) { reject(new Error(`Error getting banned status: ${err}`)) }
+        else { resolve(res) }
+      })
+    })
+
+    if (banned) {
       return { access: false, reason: 'BANNED' }
     }
 
