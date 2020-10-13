@@ -1,7 +1,28 @@
+/**
+ * Common component ProcessPanel
+ * @module components/common/process-panel
+ * @see ProcessPanel
+ */
 'use strict'
 import m from 'mithril'
 
+/**
+ * Mithril компонент отображающий кнопки запуска, паузы, стопа процесса и прогресс бар.
+ * @class ProcessPanel
+ * @alias ProcessPanel
+ * */
 class ProcessPanel {
+	/**
+	 * @property {string} name - название компонента, отображается в интерфейсе панели.
+	 * @property {number} progress - текущий процент прогресс.
+	 * @property {boolean} disabled - задизейблить все кнопки.
+	 * @property {boolean} [isStarted] -	начался ли процесс. Если поставлен на паузу, то все равно true. Нужен в тех случаях, когда на состояние процесса можно повлиять извне.
+	 * @property {boolean} [isStopped] - остановлен ли процесс. Нужен в тех случаях, когда на состояние процесса можно повлиять извне.
+	 * @property {boolean} [isPaused] - поставлен ли процесс на паузу. Нужен в тех случаях, когда на состояние процесса можно повлиять извне.
+	 * @property {function} startCb - функция старта процесса.
+	 * @property {function} pauseCb - функция паузы процесса.
+	 * @property {function} stopCb - функция остановки процесса.
+	 */
 	constructor() {
 		this.isStarted_ = false
 		this.isPaused_ = false
@@ -47,7 +68,7 @@ class ProcessPanel {
 		return isPaused || !progress
 	}
 
-	isBoolean(x) {
+	isBoolean_(x) {
 		return typeof x === 'boolean'
 	}
 
@@ -55,9 +76,9 @@ class ProcessPanel {
 		const name = vnode.attrs.name
 		const progress = vnode.attrs.progress
 		const disabled = vnode.attrs.disabled
-		const isStarted = this.isBoolean(vnode.attrs.isStarted) ? vnode.attrs.isStarted : this.isStarted_
-		const isPaused = this.isBoolean(vnode.attrs.isPaused) ? vnode.attrs.isPaused : this.isPaused_
-		const isStopped = this.isBoolean(vnode.attrs.isStopped) ? vnode.attrs.isStopped : this.isStopped_
+		const isStarted = this.isBoolean_(vnode.attrs.isStarted) ? vnode.attrs.isStarted : this.isStarted_
+		const isPaused = this.isBoolean_(vnode.attrs.isPaused) ? vnode.attrs.isPaused : this.isPaused_
+		const isStopped = this.isBoolean_(vnode.attrs.isStopped) ? vnode.attrs.isStopped : this.isStopped_
 
 		// console.log('attrs', attrs)
 		// console.log('this', this)

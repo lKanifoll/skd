@@ -86,7 +86,7 @@ class CardModel extends BasicModel {
    * Search for cards by substring of card code
    * @param  {string} query  - search query
    * @param  {number} [cursor] - search cursor
-   * @return {Promise<CardModel.SearchResults}        search results
+   * @return {Promise<CardModel.SearchResults>}        search results
    */
   static search(query, cursor) {
     const req = { search_query: query, page_size: CardModel.PAGE_SIZE }
@@ -125,15 +125,6 @@ class CardModel extends BasicModel {
     super(data)
     this.checked_ = false
     this.deleted_ = false
-    this.defaultValues_ = {
-      code: '',
-      privilege: 1,
-      disposable: false,
-      expire: DateTime.local().plus({ years: 5 }).endOf('day').toMillis(),
-      comment: '',
-      user_uuid: '',
-      ext_privileges: [],
-    }
     if (data) {
       this.data_.expire = data.expire || DateTime.local().minus({ years: 1, days: 1, months: 1 }).endOf('day').toMillis()
     } else {
@@ -222,7 +213,7 @@ class CardModel extends BasicModel {
           this.data_.disposable = true
           break
         default:
-          this.data_.disposable = this.defaultValues_.disposable
+          this.data_.disposable = 1
       }
     } else {
       this.data_.disposable = value
@@ -242,28 +233,7 @@ class CardModel extends BasicModel {
 
   /** @type {string[]} */
   set ext_privileges(value) {
-    if (Array.isArray(value)) {
-      this.data_.ext_privileges = value
-    } else {
-      switch (typeof value) {
-        case 'string':
-          const extPrivilegesArr = value.split(',')
-          const resArr = []
-          extPrivilegesArr.forEach(extPrivilege => {
-            EXT_PRIVILEGES.some(i => {
-              if (i.name === extPrivilege) {
-                resArr.push(extPrivilege)
-                return true
-              }
-            })
-          })
-          this.data_.ext_privileges = resArr
-          break
-        default:
-          this.data_.ext_privileges = this.defaultValues_.ext_privileges
-          break
-      }
-    }
+    this.data_.ext_privileges = value || []
   }
 
   /**
@@ -273,28 +243,6 @@ class CardModel extends BasicModel {
   isValid() {
      return (this.code && this.privilege !== null)
   }
-
-
-  // setDefault() {
-  //   for (const key in this.data_) {
-  //     this.data_[key] = this.defaultValues_[key]
-  //   }
-  // }
-  //
-  // changeDefaultVal(paramKey, value) {
-  //   this.defaultValues_[paramKey] = value
-  // }
-  //
-  // setDefaultIfNecessary() {
-  //   const data = this.data_
-  //   const def = this.defaultValues_
-  //
-  //   if(!data.privilege) { data.privilege = def.privilege }
-  //   if(typeof data.disposable !== 'boolean') { data.disposable = def.disposable }
-  //   if (typeof data.privilege !== 'number') { data.privilege = def.privilege }
-  //   if (data.comment === null || data.comment === undefined) { data.comment = def.comment }
-  //   if (!Array.isArray(data.ext_privileges)) { data.ext_privileges = def.ext_privileges }
-  // }
 
   /**
    * Add new card to system

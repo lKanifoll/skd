@@ -1,7 +1,19 @@
+/**
+ * Common component BasicLogView
+ * @module components/common/log/basic-view
+ * @see BasicLogView
+ * @see LogView
+ * @see LogAccordion
+ */
 'use strict'
 import m from "mithril";
 
-class BasicView {
+/**
+ * Базовая компонента для компонент, отображающих состояние Log
+ * @class BasicLogView
+ * @alias BasicLogView
+ * */
+class BasicLogView {
 	constructor() {
 		this.icons = {
 			warning: 'i.fas.fa-exclamation-triangle',
@@ -37,4 +49,4 @@ class BasicView {
 	}
 }
 
-export default BasicView
+export default BasicLogView
