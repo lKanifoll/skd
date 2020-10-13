@@ -5,6 +5,9 @@ import AuthService from "../../services/auth";
 import Util from "../../util";
 import {DateTime} from "luxon";
 
+// const MAX_OBJECTS_IN_PACK = 5000*100//5000 ~ 3Mb
+const MAX_OBJECTS_IN_PACK = 5000//5000 ~ 3Mb
+
 export default class SkdBackup {
   constructor() {
     this.status_ = new Status()
@@ -39,7 +42,7 @@ export default class SkdBackup {
         const content = readerEvent.target.result;
         try {
           m.request({
-            method: 'PUT',
+            method: 'POST',
             url: '/api/v1/backup',
             data: JSON.parse(content),
             headers: { 'Authorization': `Bearer ${AuthService.token}` },
@@ -69,12 +72,12 @@ export default class SkdBackup {
     input.click();
   }
 
-  saveFile(fileJsonData) {
-    this.progress_ = 90
+  saveFile(fileJsonData, pack = '') {
+    if (fileJsonData === '{}') { return }
     m.redraw()
     try {
       const ext = '.json'
-      const filename = 'skd_backup_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + ext
+      const filename = pack + 'skd_backup_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + ext
       const file = new Blob([fileJsonData])
       if (window.navigator.msSaveOrOpenBlob) {// IE10+
         window.navigator.msSaveOrOpenBlob(file, filename);
@@ -90,8 +93,6 @@ export default class SkdBackup {
           window.URL.revokeObjectURL(url)
         })
       }
-      this.progress_ = 100
-      m.redraw()
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
       this.status_.error = `Ошибка во время экспорта: ${err.message}`
@@ -101,58 +102,91 @@ export default class SkdBackup {
 
   }
 
+  exportPack(packNumber, params = null) {
+    const requestBody = {
+      method: 'GET',
+      url: '/api/v1/backup/pack/' + packNumber,
+      headers: {'Authorization': `Bearer ${AuthService.token}`},
+      extract: Util.extractor
+    }
+
+    if (params != null) {
+      requestBody.data = params
+    }
+
+    m.request(requestBody).then(pack => {
+      this.saveFile(JSON.stringify(pack), 'pack_' + packNumber + '_')
+    }).catch(err => {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
+      this.status_.error = `Не удалось загрузить данные: ${err.message}`
+      this.progress_ = 100
+      m.redraw()
+      this.waiting_ = false
+    })
+  }
+
   onExport() {
     this.stage_ = 'Экспорт бекапа'
     this.status_.clear()
     this.waiting_ = true
     this.progress_ = 1
     m.redraw()
+
+    const requestBody = {
+      method: 'GET',
+      url: '/api/v1/backup',
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }
+
+    let data = null
+
     if (this.events_ && this.staff_ && this.devices_ && this.skd_config_) {
-      m.request({
-        method: 'GET',
-        url: '/api/v1/backup',
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      }).then(config => {
-        this.saveFile(JSON.stringify(config))
-      }).catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
-        this.status_.error = `Не удалось загрузить данные: ${err.message}`
-        this.progress_ = 100
-        this.waiting_ = false
-        m.redraw()
-      })
 
     } else if (this.events_ || this.staff_ || this.devices_ || this.skd_config_) {
-      const data = {}
+      data = {}
       if (this.events_) { data['events'] = true }
       if (this.staff_) { data['staff'] = true }
       if (this.devices_) { data['devices'] = true }
       if (this.skd_config_) { data['skd_config'] = true }
 
-      m.request({
-        method: 'POST',
-        data: data,
-        url: '/api/v1/backup',
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-          .then(config => {
-            this.saveFile(JSON.stringify(config))
-          })
-          .catch(err => {
-            if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
-            this.status_.error = `Не удалось загрузить данные: ${err.message}`
-            this.waiting_ = false
-            m.redraw()
-          })
-
+      requestBody.data = data
     } else {
       this.status_.error = `Ничего не выбрано`
       this.progress_ = 100
       this.waiting_ = false
+      return
     }
-    this.waiting_ = false
+
+    m.request(requestBody)
+      .then(answer => {
+        if (answer.success == null) {
+          this.progress_ = 90
+          m.redraw()
+          this.saveFile(JSON.stringify(answer))
+        } else {
+          const floatPacksCount = answer.count/MAX_OBJECTS_IN_PACK
+          const lowerEstimatePacksCount = Number.parseInt(floatPacksCount, 10)
+          const packsCount = lowerEstimatePacksCount + (floatPacksCount - lowerEstimatePacksCount > 0 ? 1 : 0)
+          const percentAdd = 100 / packsCount
+          this.progress_ = 0
+          for (let i=0; i<packsCount; i++) {
+            this.exportPack(i, data)
+            this.progress_ += percentAdd
+            m.redraw()
+          }
+        }
+
+        this.progress_ = 100
+        m.redraw()
+        this.waiting_ = false
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
+        this.status_.error = `Не удалось загрузить данные: ${err.message}`
+        this.waiting_ = false
+        m.redraw()
+      })
   }
 
   view() {
