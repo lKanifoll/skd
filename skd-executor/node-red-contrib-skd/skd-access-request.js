@@ -96,7 +96,7 @@ class AccessRequestCreator {
           from = ''
           to = ''
         } else {
-          throw new Error(`Reader and terra mismatch for access point}`)
+          throw new Error(`Reader and terra mismatch for access point`)
         }
         break
       case 'turnstile':
@@ -146,7 +146,7 @@ class AccessRequestCreator {
           to = point.side_a_terra
           fromSide = 'b'
         } else {
-          throw new Error(`Reader and terra mismatch for access point}`)
+          throw new Error(`Reader and terra mismatch for access point`)
         }
         break;
       default: throw new Error(`Unsupported access point ${point.uuid} type ${point.type}!`)
