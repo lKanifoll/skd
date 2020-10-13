@@ -1,6 +1,6 @@
 get:
   tags:
-    - 'R3'
+    - R3
   description: Get R3 native configuration
   responses:
     200:
@@ -13,7 +13,7 @@ get:
         $ref: '../definitions/status.yaml'
 put:
   tags:
-    - 'R3'
+    - R3
   description: Set R3 native configuration
   parameters:
     - in: body

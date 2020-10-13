@@ -45,6 +45,14 @@ if pin ~= false and pin ~= nil and pin ~= '' then
   redis.call('lrem', 'pin:'..pin, 0, uuid)
 end
 
+local banned_all = redis.call('lrange', 'staff_banned_all', 0, -1)
+for _, v in ipairs(banned_all) do
+  if v == uuid then
+    redis.call('lrem', 'staff_banned_all', 1, uuid)
+    break
+  end
+end
+
 redis.call('lrem', 'staff_all', 1, uuid)
 redis.call('del', staffKey, tokenKey, tokenKey..':apb')
 

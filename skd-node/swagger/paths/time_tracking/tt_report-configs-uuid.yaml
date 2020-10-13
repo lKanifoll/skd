@@ -1,6 +1,6 @@
 get:
   tags:
-    - "export"
+    - export
   description: Get time tracking reports configuration by UUID
   parameters:
     - in: path
@@ -28,7 +28,7 @@ get:
 
 put:
   tags:
-    - "export"
+    - export
   description: Update existing configuration
   parameters:
     - in: path
@@ -61,7 +61,7 @@ put:
 
 delete:
   tags:
-    - "export"
+    - export
   description: Delete specified configuration
   parameters:
     - in: path

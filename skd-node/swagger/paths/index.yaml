@@ -1,6 +1,12 @@
 # Staff
 /staff:
   $ref: './staff/staff.yaml'
+/staff/banned:
+  $ref: './staff/staff_banned.yaml'
+/staff/ban/{uuid}:
+  $ref: './staff/staff-ban-uuid.yaml'
+/staff/unban/{uuid}:
+  $ref: './staff/staff-unban-uuid.yaml'
 /staff/count:
   $ref: './staff/staff-count.yaml'
 /staff/search:
