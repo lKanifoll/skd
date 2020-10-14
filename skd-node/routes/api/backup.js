@@ -55,7 +55,9 @@ async function getBackupData(commonModels, commonMaps, res, currentPack = -1) {
 
           const tempModels = models.map(model => { return model.json() })
           for (let g=0; g<tempModels.length; g++) {
-            commonData[key].push(tempModels[i])
+            if (tempModels[i] != null) {
+              commonData[key].push(tempModels[i])
+            }
           }
         }
       }
@@ -76,24 +78,36 @@ async function getBackupData(commonModels, commonMaps, res, currentPack = -1) {
 function calculateBackupObjects(models, maps) {//TODO подумать
   return new Promise((resolve, reject) => {
     const multi = db.multi()
-    DataTypes.DATA_MODELS.forEach(Model => {
-      if (Model.TYPE === 'devices') {
-        multi.select(config.redis_config.db)
-        multi.llen(Model.LIST_KEY)
-        multi.select(config.redis_main.db)
-      } else {
-        multi.llen(Model.LIST_KEY)
+    const ALL_BACKUP_TYPES = models.length
+    for (let backupType = 0; backupType < ALL_BACKUP_TYPES; backupType++) {
+      const currentType = models[backupType]
+      const currentMap = maps[backupType]
+      const commonLength = currentType.length
+
+      for (let i = 0; i < commonLength; i++) {
+        const key = currentType[i]
+        const currentModel = currentMap[key]
+        const currentModelType = currentModel.TYPE
+
+        if (currentModelType === 'audit' || currentModelType === 'access' || currentModelType === 'notification') {
+          multi.select(config.redis_journal.db)
+          multi.zcount(key, '-inf', '+inf')
+        } else if (currentModelType === 'devices') {
+          multi.select(config.redis_config.db)
+          multi.llen(currentModel.LIST_KEY)
+        } else {
+          multi.select(config.redis_main.db)
+          multi.llen(currentModel.LIST_KEY)
+        }
       }
-    })
-    multi.select(config.redis_journal.db)
-    DataTypes.EVENT_MODEL_KEYS.forEach(type => {
-      multi.zcount(type, '-inf', '+inf')
-    })
+    }
+
     multi.select(config.redis_main.db)
     multi.exec((err, res) => {
       log.debug(`${JSON.stringify(res)}`)
       if (err) { return reject(new Error(`Error calculating sync objects count: ${err}`)) }
       resolve(res.reduce((acc, value) => {
+        acc = acc === 'OK' ? 0 : acc
         return typeof value === 'number' ? acc + value : acc
       }))
     })
