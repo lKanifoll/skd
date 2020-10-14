@@ -36,7 +36,7 @@ const testEmployee = {
   access_point: '',
   cards: ['111111', '222222', '333333'],
   image_hash: '',
-  car_number: '1234'
+  car_number: '123456'
 }
 
 const testEmployee2 = {
@@ -50,7 +50,7 @@ const testEmployee2 = {
   access_point: '',
   cards: [],
   image_hash: '',
-  car_number: '1234'
+  car_number: '123456'
 }
 
 const modifiedEmployee = {
@@ -64,7 +64,7 @@ const modifiedEmployee = {
   access_point: testEmployee.access_point,
   cards: ['111111', '999999'],
   image_hash: '',
-  car_number: '1234'
+  car_number: '123456'
 }
 
 // Get dynamic staff parameters

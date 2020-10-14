@@ -30,8 +30,8 @@ const charFormatterMap = {
 
 function charFormatterFunction(char) {
   const formattedChar = charFormatterMap[char]
-  if (formattedChar != null) { return formattedChar }
-  else { return char }
+  if (formattedChar == null) { return char }
+  else { return formattedChar }
 }
 
 /**
@@ -64,12 +64,13 @@ class AccessTokenModel {
     if (carNumber == null) { return null }
 
     carNumber = carNumber.toUpperCase()
-    String.prototype.replaceAt = function(index, replacement) {
-      return this.substr(0, index) + replacement + this.substr(index + replacement.length);
+
+    function replaceAt(str, index, replacement) {
+      return str.substr(0, index) + replacement + str.substr(index + 1);
     }
 
     for (let i=0; i<carNumber.length; i++) {
-      carNumber = carNumber.replaceAt(i, charFormatterFunction[carNumber.charAt(i)])
+      carNumber = replaceAt(carNumber, i, charFormatterFunction(carNumber[i]))
     }
 
     return carNumber

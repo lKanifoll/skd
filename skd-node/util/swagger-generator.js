@@ -35,6 +35,9 @@ const staffInternal = [
   }, {
     name: 'car_number',
     type: 'string',
+    display_name: 'Автомобиль',
+    value_directory: 'Автомобиль',
+    pattern: '/^[0-9A-Za-zАВЕКМНОРСТУХавекмнорстух]{6,9}$/i',
     required: false
   }, {
     name: 'pin',

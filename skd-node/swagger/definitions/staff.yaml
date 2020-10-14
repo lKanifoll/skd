@@ -79,6 +79,7 @@ staff:
     car_number:
       show_in_search: true
       type: string
+      pattern: '/^[0-9A-Za-zАВЕКМНОРСТУХавекмнорстух]{6,9}$/i'
       display_name: Автомобиль
       value_directory: Автомобиль
     test:
