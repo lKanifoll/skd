@@ -141,9 +141,7 @@ export default class SkdBackup {
 
     let data = null
 
-    if (this.events_ && this.staff_ && this.devices_ && this.skd_config_) {
-
-    } else if (this.events_ || this.staff_ || this.devices_ || this.skd_config_) {
+    if (this.events_ || this.staff_ || this.devices_ || this.skd_config_) {
       data = {}
       if (this.events_) { data['events'] = true }
       if (this.staff_) { data['staff'] = true }
@@ -151,7 +149,7 @@ export default class SkdBackup {
       if (this.skd_config_) { data['skd_config'] = true }
 
       requestBody.data = data
-    } else {
+    } else if (!(this.events_ && this.staff_ && this.devices_ && this.skd_config_)) {
       this.status_.error = `Ничего не выбрано`
       this.progress_ = 100
       this.waiting_ = false

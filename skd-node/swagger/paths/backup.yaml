@@ -7,9 +7,6 @@ get:
     name: params
     schema:
       $ref: '../definitions/backup.yaml'
-  - in: path
-    name: number
-    type: integer
   responses:
     200:
       description: Successfully get backup
@@ -20,41 +17,11 @@ get:
       schema:
         $ref: '../definitions/status.yaml'
 
-#post:
-#  tags:
-#    - backup
-#  description: get backup of application for params
-#  parameters:
-#  - in: body
-#    name: params
-#    required: true
-#    schema:
-#      $ref: '../definitions/backup.yaml'
-#  responses:
-#    200:
-#      description: Successfully get backup
-#      schema:
-#        type: string
-#    400:
-#      description: Bad request parameters
-#      schema:
-#        $ref: '../definitions/status.yaml'
-#    500:
-#      description: Something went wrong. It seems there is a bug on server
-#      schema:
-#        $ref: '../definitions/status.yaml'
-
-#put:
 post:
   tags:
     - backup
   description: post backup of application
   parameters: []
-#  - in: body
-#    name: params
-#    required: true
-#    schema:
-#      type: object
   responses:
     200:
       description: Successfully post backup
