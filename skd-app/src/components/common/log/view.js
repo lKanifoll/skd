@@ -1,20 +1,24 @@
+/**
+ * Common component LogView
+ * @module components/common/log/view
+ * @see LogView
+ * @see BasicLogView
+ */
 'use strict'
 import m from 'mithril'
-import BasicView from './basic-view'
+import BasicLogView from './basic-view'
 
 /**
- * окно log
+ * Лог событий. Mithril компонента, отображающая состояние экземпляра класса Log. Принимает состояние Log в качестве параметра.
  * @class LogView
- * @extends Log
+ * @extends BasicLogView
  * @alias LogView
  * */
-class LogView extends BasicView {
+class LogView extends BasicLogView {
 	/**
-	 * @typedef LogView.Options
-	 * @type {object}
-	 * //@property {string} name       - Имя поля, необязательный параметр
+	 * @property {Object} logState - состояние лога, экземпляр класса Log
+	 * @property {*} children - чайлды LogView, отображаются в нижней части лога, над строкой с чекбоксом. Являются чайлдами mithril компоненты
 	 * */
-
 	constructor() {
 		super();
 	}
@@ -78,7 +82,7 @@ class LogView extends BasicView {
 
 			//footer
 			m('', [
-				m('', vnode.children),
+				m('', vnode.attrs.children),
 				m('.form-inline.mt-2', [
 					//clear button
 					m('.btn.btn-light.mr-2', { type: 'button', onclick: e => state.clear() }, 'Очистить'),

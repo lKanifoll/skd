@@ -1,26 +1,47 @@
+/**
+ * Common component TableExporter
+ * @module components/common/table-exporter
+ * @see TableExporter
+ */
 'use strict'
 import m from 'mithril'
 import Status from '../status'
 import {DateTime} from "luxon";
 
-class Exporter {
+/**
+ * Mithril компонент для формирования и экспорта json и csv файлов. Метод triggerDownloadFile может использоваться отдельно.
+ * @class TableExporter
+ * @alias TableExporter
+ * */
+class TableExporter {
+	/**
+	 * @property {string} name - название компонента, отображается в интерфейсе экспорта.
+	 * @property {array} rows - массив строк.
+	 * @property {string[]} keys - массив названий колонок, которые нужно экспортировать.
+	 * @property {string} [format=JSON] - формат данных, установленный по умолчанию в селекте.
+	 * @property {string} [delimeter=;] - разделитель для CSV формата.
+	 * @property {string} [fileName=error_export] - имя файла.
+	 * */
 	constructor(){
 		this.writeHeader_ = true
 		this.exporting_ = false
 		this.status_ = new Status()
 	}
 
-	triggerDownloadFile(file, extension) {
+	/** Метод инициализирует загрузку файла. Может использоваться независимо от класса.
+	 * @param {Blob} file - Blob файл.
+	 * @param {string} fileName - имя файла.
+	 * @param {string} extension - расширение файла. Указывать без точки в начале.
+	 * */
+	triggerDownloadFile(file, fileName, extension) {
 		const url = window.URL.createObjectURL(file)
 		const link = document.createElement('a')
-		const ext = extension ? extension : this.format_ === 'JSON' ? '.json' : '.csv'
 
 		link.href = url
-		link.download = 'cards_export_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + ext
+		link.download = fileName + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + '.' + extension
 
 		document.body.append(link)
 		link.click()
-
 
 		//TODO setImmediate Non-standard
 		window.setImmediate(() => {
@@ -32,7 +53,8 @@ class Exporter {
 	oninit(vnode){
 		this.name_ = vnode.attrs.name
 		this.rows_ = vnode.attrs.rows
-		this.keys_=vnode.attrs.keys // ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges']
+		this.fileName_ = vnode.attrs.fileName || 'error_export'
+		this.keys_ = vnode.attrs.keys
 		this.format_ = vnode.attrs.format || 'JSON'
 		this.delimeter_	= vnode.attrs.delimeter || ';'
 	}
@@ -72,9 +94,9 @@ class Exporter {
 
 		this.areRowsArr_()
 			? rows.push(...this.rows_.map(row => {
-				return row.join(this.delimeter_) + '\n'
+					return row.join(this.delimeter_) + '\n'
 				}))
-			: rows.push(...this.rows_.map((row, i) => {
+			: rows.push(...this.rows_.map(row => {
 					const rowsArr = []
 					this.keys_.forEach(key => rowsArr.push(row[key]))
 					return rowsArr.join(this.delimeter_) + '\n'
@@ -88,14 +110,17 @@ class Exporter {
 
 		try {
 			let file
+			let extension
 			if (this.format_ === 'JSON') {
+				extension = 'json'
 				file = new Blob([await this.generateJSON_()])
 			} else {
+				extension = 'csv'
 				const rows = await this.generateCSV_()
 				file = new Blob(rows, { endings: 'native', type: 'binary' })
 			}
 
-			this.triggerDownloadFile(file)
+			this.triggerDownloadFile(file, this.fileName_, extension)
 		} catch (err) {
 			if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/export' }) }
 			this.status_.error = `Ошибка во время экспорта: ${err.message}`
@@ -121,7 +146,7 @@ class Exporter {
 
 					this.format_ === 'CSV' ?
 						[
-							// Choose delimiter
+							// Choose delitmeter
 							m('select.custom-select.mx-2', {
 								value: this.delimeter_,
 								oninput: m.withAttr('value', value => this.delimeter_ = value)
@@ -152,7 +177,6 @@ class Exporter {
 
 		])
 	}
-
 }
 
-export default Exporter
+export default TableExporter

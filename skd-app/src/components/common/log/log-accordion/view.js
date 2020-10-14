@@ -1,9 +1,27 @@
+/**
+ * Common component LogAccordion
+ * @module components/common/log/log-accordion/view
+ * @see Log
+ * @see LogView
+ * @see BasicLogView
+ */
 'use strict'
 import m from 'mithril'
-import BasicView from '../basic-view'
+import BasicLogView from '../basic-view'
 import LogView from '../view'
 
-class LogAccordion extends BasicView {
+/**
+ * Аккордеон лога событий. Mithril компонента, отображающая состояние экземпляра класса Log. Принимает состояние Log в качестве параметра. Изпользует Bootstrap collapse
+ * @class LogAccordion
+ * @extends BasicLogView
+ * @alias LogAccordion
+ * */
+class LogAccordion extends BasicLogView {
+	/**
+	 * @property {string} [name='Журнал'] - название аккордеона.
+	 * @property {Object} logState - состояние лога, экземпляр класса Log.
+	 * @property {*} children - чайлды LogAccordion, отображаются в нижней части лога, над строкой с чекбоксом. Являются чайлдами mithril компоненты.
+	 * */
 	constructor() {
 		super()
 	}
@@ -68,7 +86,7 @@ class LogAccordion extends BasicView {
 			m(
 				`#collapseLogAccordion${id}.collapse.card[aria-labelledby=headingOne][data-parent=#logAccordion${id}]`,
 				{ style: { padding: '20px', transition: 'all 0.1s linear' } },
-				m(LogView, { logState: state }, vnode.children)
+				m(LogView, { logState: state, children: vnode.attrs.children })
 			),
 		])
 	}

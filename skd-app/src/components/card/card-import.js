@@ -8,7 +8,7 @@ import { DateTime } from 'luxon'
 import Log from '../common/log/log'
 import LogAccordion from '../common/log/log-accordion/view'
 import CustomDialog from "../common/custom-dialog";
-import Exporter from '../common/exporter'
+import TableExporter from '../common/table-exporter'
 import ProcessPanel from "../common/process-panel"
 import AuthService from "../../services/auth";
 import Util from "../../util";
@@ -721,17 +721,26 @@ class CardImport extends BasicComponent{
         // this.format_ !== 'JSON' ? this.getDefaultParamsCard_() : null,
         this.format_ !== 'JSON' ? this.getAccordanceParamsCard_() : null,
       ]),
-      m(LogAccordion, { logState: this.log_, name: 'Журнал импорта' }, [
-        // exporter
-        this.exceptionRows_.length !== 0 && m('.card.mb-2',
-          m(Exporter, {
-            name: 'Экспорт ошибок',
-            rows: this.exceptionRows_,
-            keys: ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'],
-            format: this.format_,
-            delimeter: this.delimeter_ })
-        )
-      ]),
+      m(
+        LogAccordion,
+        {
+          logState: this.log_,
+          name: 'Журнал импорта',
+          children: [
+            // exporter
+            this.exceptionRows_.length !== 0 && m('.card.mb-2',
+              m(TableExporter, {
+                name: 'Экспорт ошибок',
+                rows: this.exceptionRows_,
+                keys: ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'],
+                format: this.format_,
+                delimeter: this.delimeter_,
+                fileName: 'cards_error_export_'
+              })
+            )
+          ]
+        }
+      ),
 
       //footer
       m('.sticky-bottom.sticky-with-border.mt-2', [
