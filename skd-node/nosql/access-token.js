@@ -14,18 +14,18 @@ const log = intel.getLogger('REST.MODEL.TOKEN')
 const db = dbManager.createConnection(config.redis_main, log)
 
 const charFormatterMap = {
-  'а':'a',
-  'в':'b',
-  'е':'e',
-  'к':'k',
-  'м':'m',
-  'н':'h',
-  'о':'o',
-  'р':'p',
-  'с':'c',
-  'т':'t',
-  'у':'y',
-  'х':'x'
+  'А':'A',
+  'В':'B',
+  'Е':'E',
+  'К':'K',
+  'М':'M',
+  'Н':'H',
+  'О':'O',
+  'Р':'P',
+  'С':'C',
+  'Т':'T',
+  'У':'Y',
+  'Х':'X'
 }
 
 function charFormatterFunction(char) {
@@ -63,7 +63,7 @@ class AccessTokenModel {
     if (carNumber === '') { return '' }
     if (carNumber == null) { return null }
 
-    carNumber = carNumber.toLowerCase()
+    carNumber = carNumber.toUpperCase()
     String.prototype.replaceAt = function(index, replacement) {
       return this.substr(0, index) + replacement + this.substr(index + replacement.length);
     }
