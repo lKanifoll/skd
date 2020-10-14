@@ -13,6 +13,27 @@ const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 const log = intel.getLogger('REST.MODEL.TOKEN')
 const db = dbManager.createConnection(config.redis_main, log)
 
+const charFormatterMap = {
+  'а':'a',
+  'в':'b',
+  'е':'e',
+  'к':'k',
+  'м':'m',
+  'н':'h',
+  'о':'o',
+  'р':'p',
+  'с':'c',
+  'т':'t',
+  'у':'y',
+  'х':'x'
+}
+
+function charFormatterFunction(char) {
+  const formattedChar = charFormatterMap[char]
+  if (formattedChar != null) { return formattedChar }
+  else { return char }
+}
+
 /**
  * @class AccessTokenModel represents access token redis model
  * @alias AccessTokenModel
@@ -38,6 +59,22 @@ class AccessTokenModel {
     return Util.readModel(db, `token:${uuid}`, AccessTokenModel, 'access token')
   }
 
+  static carNumberFormatter(carNumber) {
+    if (carNumber === '') { return '' }
+    if (carNumber == null) { return null }
+
+    carNumber = carNumber.toLowerCase()
+    String.prototype.replaceAt = function(index, replacement) {
+      return this.substr(0, index) + replacement + this.substr(index + replacement.length);
+    }
+
+    for (let i=0; i<carNumber.length; i++) {
+      carNumber = carNumber.replaceAt(i, charFormatterFunction[carNumber.charAt(i)])
+    }
+
+    return carNumber
+  }
+
   /**
    * Creates new access token model from db data or AccessTokenModel.AccessTokenParameters.
    * Db data containst card:<code> fields instead of cards array which then will be converted
@@ -61,6 +98,8 @@ class AccessTokenModel {
     if ('banned' in this.data_) {
       this.data_.banned = !!this.data_.banned
     }
+
+    this.data_.car_number = AccessTokenModel.carNumberFormatter(this.data_.car_number)
 
     if (!data.cards) {
       this.data_.cards = []

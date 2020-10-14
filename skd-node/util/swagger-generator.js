@@ -33,6 +33,10 @@ const staffInternal = [
     type: 'boolean',
     required: true
   }, {
+    name: 'car_number',
+    type: 'string',
+    required: false
+  }, {
     name: 'pin',
     type: 'string',
     maxLength: 8,
