@@ -7,12 +7,12 @@ const config = require('config')
 const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 const db = dbManager.createConnection(config.redis_main, log)
 
-// const MAX_OBJECTS_IN_PACK = 5000*100//5000 ~ 3Mb
-const MAX_OBJECTS_IN_PACK = 5000//5000 ~ 3Mb
+const MAX_OBJECTS_IN_PACK = 5000*100//5000 ~ 3Mb
 
 async function getBackupData(commonModels, commonMaps, res, currentPack = -1) {
   const commonData = {}
   let currentObject = 0
+  let pushedObjects = 0
   const startObject = currentPack * MAX_OBJECTS_IN_PACK
 
   const ALL_BACKUP_TYPES = commonModels.length
@@ -38,6 +38,9 @@ async function getBackupData(commonModels, commonMaps, res, currentPack = -1) {
 
         if (currentObject + curLength < startObject) {
           currentObject += curLength
+          if (commonData[key].length === 0) {
+            delete commonData[key]
+          }
           continue
         }
 
@@ -55,8 +58,11 @@ async function getBackupData(commonModels, commonMaps, res, currentPack = -1) {
 
           const tempModels = models.map(model => { return model.json() })
           for (let g=0; g<tempModels.length; g++) {
-            if (tempModels[i] != null) {
-              commonData[key].push(tempModels[i])
+            commonData[key].push(tempModels[g])
+            pushedObjects++
+
+            if (pushedObjects >= MAX_OBJECTS_IN_PACK) {
+              return commonData
             }
           }
         }
