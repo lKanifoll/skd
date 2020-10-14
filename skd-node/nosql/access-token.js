@@ -24,7 +24,8 @@ class AccessTokenModel {
    * @property {string}   uuid
    * @property {string}   access_point   - access point UUID
    * @property {string}   access_profile - access profile UUID
-   * @property {boolean}  banned
+   * @property {boolean}  banned         - banned profile in SKD
+   * @property {string}   car_number     - car number
    * @property {number[]} cards          - array of cards codes
    */
 

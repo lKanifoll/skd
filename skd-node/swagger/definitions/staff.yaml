@@ -76,6 +76,11 @@ staff:
       required: true
       display_name: Должность
       value_directory: Должности
+    car_number:
+      show_in_search: true
+      type: string
+      display_name: Автомобиль
+      value_directory: Автомобиль
     test:
       show_in_search: true
       type: string
