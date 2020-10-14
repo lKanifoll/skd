@@ -81,7 +81,7 @@ async function getBackupData(commonModels, commonMaps, res, currentPack = -1) {
  * Calculate object to be synced
  * @return {Promise<number>} promise with objects count
  */
-function calculateBackupObjects(models, maps) {//TODO подумать
+function calculateBackupObjects(models, maps) {
   return new Promise((resolve, reject) => {
     const multi = db.multi()
     const ALL_BACKUP_TYPES = models.length
@@ -121,7 +121,7 @@ function calculateBackupObjects(models, maps) {//TODO подумать
 }
 
 router.get('/pack/:number', async (req, res) => {
-  const params = req.body
+  const params = req.query
   const commonModels = []
   const commonMaps = []
 
@@ -145,7 +145,7 @@ router.get('/pack/:number', async (req, res) => {
 })
 
 router.get('/', async (req, res) => {
-  const params = req.body
+  const params = req.query
   const commonModels = []
   const commonMaps = []
 

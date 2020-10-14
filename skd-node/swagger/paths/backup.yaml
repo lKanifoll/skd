@@ -3,7 +3,7 @@ get:
     - backup
   description: get backup of application
   parameters:
-  - in: body
+  - in: query
     name: params
     schema:
       $ref: '../definitions/backup.yaml'
