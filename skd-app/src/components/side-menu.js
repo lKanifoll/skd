@@ -5,7 +5,7 @@ export default class SideMenu {
   view(vnode) {
     return [
       m('br'),
-      m('ul.nav.flex-column', [
+      m('ul.nav.flex-column.ping', [
         vnode.attrs.menus.map(menu => {
           if (menu.hidden) { return }
           return m('li.nav-item.border-right', m('a.nav-link', {

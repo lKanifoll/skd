@@ -1,6 +1,12 @@
 # Staff
 /staff:
   $ref: './staff/staff.yaml'
+/staff/banned:
+  $ref: './staff/staff_banned.yaml'
+/staff/ban/{uuid}:
+  $ref: './staff/staff-ban-uuid.yaml'
+/staff/unban/{uuid}:
+  $ref: './staff/staff-unban-uuid.yaml'
 /staff/count:
   $ref: './staff/staff-count.yaml'
 /staff/search:
@@ -59,6 +65,10 @@
   $ref: './access_points/access_points-double.yaml'
 /access_points/double/{uuid}:
   $ref: './access_points/access_points-double-uuid.yaml'
+/access_points/mantrap:
+  $ref: './access_points/access_points-mantrap.yaml'
+/access_points/mantrap/{uuid}:
+  $ref: './access_points/access_points-mantrap-uuid.yaml'
 /access_points/turnstile:
   $ref: './access_points/access_points-turnstile.yaml'
 /access_points/turnstile/{uuid}:
@@ -227,3 +237,7 @@
   $ref: './access_confirmation.yaml'
 /request_access:
   $ref: './request_access.yaml'
+
+# Config
+/backup:
+  $ref: './backup.yaml'

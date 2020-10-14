@@ -1,30 +1,8 @@
 'use strict'
 import m from 'mithril'
 import AuthService from '../services/auth'
+import roleManage from '../models/role-manage'
 import jquery from 'jquery'
-
-const adminMenus = [
-  { path: 'staff', name: 'Персонал' },
-  { path: 'cards', name: 'Карты' },
-  { path: 'journal', name: 'Журнал событий' },
-  { path: 'reports', name: 'Отчёты' },
-  { path: 'admin', name: 'Администрирование доступа' },
-  { path: 'skd', name: 'Настройки СКД' },
-  { path: 'controller', name: 'Настройки контроллера'},
-]
-
-const managerMenus = [
-  { path: 'staff', name: 'Персонал' },
-  { path: 'cards', name: 'Карты' },
-  { path: 'journal', name: 'Журнал событий' },
-  { path: 'reports', name: 'Отчёты' },
-  { path: 'admin', name: 'Администрирование доступа' },
-  { path: 'skd', name: 'Настройки СКД' },
-]
-
-const userMenus = [
-  { path: 'journal', name: 'Журнал событий' }
-]
 
 function checkCanLeave() {
   const cnf = document.getElementById('confirm_leave')
@@ -37,9 +15,21 @@ export default class Navigation {
   constructor() {
     this.timer_ = null
     this.loginExpire_ = '0:00'
+    this.menus_ = {
+      mainMenu: [{ path: 'login', name: 'Авторизация' }],
+      subMenu: []
+    }
   }
 
-  oninit() { this.loginExpire_ = AuthService.time_to_expire }
+  oninit(vnode) {
+    const current_path = vnode.attrs.path
+    this.loginExpire_ = AuthService.time_to_expire
+    if (AuthService.token) {
+      this.menus_.mainMenu = new roleManage().getMainMenu(AuthService.role).map(point => {
+        return {path: point.path, name: point.name, hidden: point.hidden ? point.hidden : false, realClass: point.path === current_path ? 'nav-item active' : 'nav-item'}
+      })
+    }
+  }
 
   oncreate() {
     this.timer_ = setInterval(() => { this.loginExpire_ = AuthService.time_to_expire; m.redraw() }, 10000)
@@ -58,54 +48,20 @@ export default class Navigation {
     clearInterval(this.timer_)
   }
 
-  view(vnode) {
-
-    let menus = [{ path: 'login', name: 'Авторизация' }]
-
-    if (AuthService.token) {
-      switch (AuthService.role) {
-        case 'admin': menus = adminMenus; break
-        case 'manager': menus = managerMenus; break
-        case 'user': menus = userMenus; break
-      }
-    }
-
+  view() {
     return m('nav.navbar.navbar-expand-lg.navbar-dark.bg-dark', [
       m('a.navbar-brand', { href: '/', oncreate: m.route.link }, m('img', { src: '/brand-icon.svg', style: { width: 'auto', height: '40px' } })),
       m('button.navbar-toggler', { type: 'button', 'data-toggle': 'collapse', 'data-target':'#navbarContent' }, [
         m('span.navbar-toggler-icon')
       ]),
       m('div', { class: 'collapse navbar-collapse', id: 'navbarContent'},
-        m('ul', { class: 'navbar-nav mr-auto' }, menus.map((menu, idx) => {
-          let realClass = 'nav-item'
-          if (menu.path === vnode.attrs.path) {
-            realClass = 'nav-item active'
-          }
-          if (menu.submenus) {
-            return m('li', { class: `${realClass} dropdown`, key: idx }, [
-              m('a.nav-link.dropdown-toggle', {
-                href: `#`,
-                id: `${menu.path}Dropdown`,
-                role: 'button',
-                'data-toggle': 'dropdown',
-                'aria-haspopup': true,
-                'aria-expanded': false
-              }, menu.name),
-              m('.dropdown-menu', { 'aria-labelledby': `${menu.path}_dropdown` }, menu.submenus.map(sub => {
-                return m(`a.dropdown-item`, {
-                  key: sub.name,
-                  href: sub.href,
-                  oncreate: m.route.link
-                }, sub.name)
-              }))
-            ])
-          } else {
-            return m('li', { class: realClass }, m(`a.nav-link`, {
-              href: '/' + menu.path,
-              oncreate: m.route.link,
-              onclick: () => checkCanLeave()
-            }, menu.name))
-          }
+        m('ul.navbar-nav.mr-auto', this.menus_.mainMenu.map(menu => {
+          if (menu.hidden) { return }
+          return m('li', {class: menu.realClass}, m('a.nav-link', {
+            href: '/'+menu.path,
+            oncreate: m.route.link,
+            onclick: checkCanLeave
+          }, menu.name))
         })),
 
         // Logout

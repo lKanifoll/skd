@@ -10,6 +10,7 @@ export default class SideMenuView {
 
   selectMenu() {
     const path = m.route.param('submenu')
+    if (this.menus_.length === 0) m.route.set('/login')
     let menu = path ? this.menus_.find(item => item.path === path) : null
     return menu ? menu : this.menus_[0]
   }

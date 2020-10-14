@@ -13,8 +13,7 @@ const staffInternal = [
     name: 'uuid',
     type: 'string',
     required: true,
-    minLength: 36,
-    maxLength: 36
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
   }, {
     name: 'access_point',
     type: 'string',
@@ -24,6 +23,20 @@ const staffInternal = [
     type: 'array',
     items: { type: 'string' },
     required: true,
+  }, {
+    name: 'access_profile',
+    type: 'string',
+    required: true,
+    pattern: '/^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i',
+  }, {
+    name: 'banned',
+    type: 'boolean',
+    required: true
+  }, {
+    name: 'pin',
+    type: 'string',
+    maxLength: 8,
+    required: true
   }
 ]
 

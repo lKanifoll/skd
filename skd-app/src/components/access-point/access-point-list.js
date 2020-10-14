@@ -10,14 +10,15 @@ import AbstractAccessPoint from './abstract-access-point'
 import SingleAccessPoint from './single-access-point'
 import DoubleAccessPoint from './double-access-point'
 import TurnstileAccessPoint from './turnstile-access-point'
+import MantrapAccessPoint from './mantrap-access-point'
 import TurnstileWithCardBoxAccessPoint from './turnstile-with-card-box-access-point'
 import BarrierAccessPoint from './barrier-access-point'
 
 const PAGE_SIZE = 11
 
 function sortNumber(a, b) {
-  a = parseInt(a, 10)
-  b = parseInt(b, 10)
+  a = Number.parseInt(a, 10)
+  b = Number.parseInt(b, 10)
   if (a < b) { return -1 }
   if (a > b) { return 1 }
   if (a === b) { return 0 }
@@ -28,6 +29,7 @@ function getViewClass(point) {
     case 'single': return SingleAccessPoint
     case 'double': return DoubleAccessPoint
     case 'turnstile': return TurnstileAccessPoint
+    case 'mantrap': return MantrapAccessPoint
     case 'turnstile_with_card_box': return TurnstileWithCardBoxAccessPoint
     case 'barrier': return BarrierAccessPoint
     default: return AbstractAccessPoint
@@ -205,7 +207,6 @@ export default class AccessPointList {
       this.filteredPoints_ = this.points_
       return
     }
-
     this.filteredPoints_ = this.points_
     if (this.filter_) {
       this.filteredPoints_ = this.filteredPoints_.filter(point => point.name.toLocaleLowerCase().includes(this.filter_.toLocaleLowerCase()))
@@ -228,7 +229,7 @@ export default class AccessPointList {
 
     this.getFloorsAndBuildings()
     this.updateZonesAndBuildingsDirs()
-
+    
     this.newPoint_ = AccessPointsFactory.createNew()
     if (this.tableView_) { this.selectedPoint_ = this.newPoint_.uuid }
     this.loadDevices()
@@ -305,10 +306,10 @@ export default class AccessPointList {
                 ],
             ])
           }), // map
-
+          
           // New access point
           m('tr', {
-            onclick: () => this.selectedPoint_ = this.newPoint_.uuid
+            onclick: (event) => {this.selectedPoint_ = this.newPoint_.uuid; event.stopPropagation()}
           }, [
             this.selectedPoint_ === this.newPoint_.uuid ?
               m('td#new_point_card', {

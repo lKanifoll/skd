@@ -37,6 +37,22 @@ router.get('/', (req, res) => {
 })
 
 /**
+ * Get banned staff
+ */
+router.get('/banned/', (req, res) => {
+  const log = intel.getLogger('REST.API.STAFF.GET')
+
+  StaffModel.readAllBanned()
+    .then(staff => {
+      res.status(200).json(staff.map(employee => { const data = employee.json(); data.pin = data.pin ? '********' : ''; return data }))
+    })
+    .catch(err => {
+      log.error(err.message)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
  * Search for staff
  */
 router.get('/search', (req, res) => {
@@ -122,7 +138,7 @@ router.post('/', (req, res) => {
   if (!validator.isUUID(employee.uuid)) {
     const message = `"${employee.uuid}" is not valid UUID!`
     log.error(`Error adding new employee to staff: ${message}`)
-    res.status(400).json({ success: false, messge: message })
+    res.status(400).json({ success: false, message: message })
     return
   }
 
@@ -134,6 +150,74 @@ router.post('/', (req, res) => {
     if (!err.status) { err.status = 500 }
     log.error(`Error adding new employee to staff: ${err.message}`)
     res.status(err.status).json({ success: false, message: err.message })
+  })
+})
+
+/**
+ * Put banned status employee
+ */
+router.put('/ban/:uuid', (req, res) => {
+  const log = intel.getLogger(`REST.API.STAFF.PUT.${req.params.uuid}`)
+
+  StaffModel.findById(req.params.uuid)
+    .then(employee => {
+      if (employee) {
+        employee.banned = true
+        return employee.update(employee.json()).then(() => { return employee })
+      } else {
+        const err = new RequestError(404, `Employee does not exists`)
+        return Promise.reject(err)
+      }
+    }).then(employee => {
+      if (employee.token_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, employee, req.user)
+      }
+      if (employee.data_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, employee, req.user)
+      }
+
+      res.status(200).json({ success: true })
+    }).catch(err => {
+      log.error(`Error editing employee: ${err.message}`)
+      if (err.status) {
+        res.status(err.status).json({ success: false, message: err.message })
+      } else {
+        res.status(500).json({ success: false, message: err.message })
+      }
+    })
+})
+
+/**
+ * Put banned status employee
+ */
+router.put('/unban/:uuid', (req, res) => {
+  const log = intel.getLogger(`REST.API.STAFF.PUT.${req.params.uuid}`)
+
+  StaffModel.findById(req.params.uuid)
+      .then(employee => {
+        if (employee) {
+          employee.banned = false
+          return employee.update(employee.json()).then(() => { return employee })
+        } else {
+          const err = new RequestError(404, `Employee does not exists`)
+          return Promise.reject(err)
+        }
+      }).then(employee => {
+    if (employee.token_modified) {
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, employee, req.user)
+    }
+    if (employee.data_modified) {
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, employee, req.user)
+    }
+
+    res.status(200).json({ success: true })
+  }).catch(err => {
+    log.error(`Error editing employee: ${err.message}`)
+    if (err.status) {
+      res.status(err.status).json({ success: false, message: err.message })
+    } else {
+      res.status(500).json({ success: false, message: err.message })
+    }
   })
 })
 
@@ -174,7 +258,7 @@ router.put('/:uuid', (req, res) => {
       if (err.status) {
         res.status(err.status).json({ success: false, message: err.message })
       } else {
-        res.status(500).json({ success: false, messge: err.message })
+        res.status(500).json({ success: false, message: err.message })
       }
     })
 })

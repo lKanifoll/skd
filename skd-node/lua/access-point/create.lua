@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE ACCESS POINT LUA REDIS EXTENSION                                    --
 --------------------------------------------------------------------------------
--- Checks access point for existance and if it does not exist - creates new
+-- Checks access point for existence and if it does not exist - creates new
 -- KEYS[1] - access point UUID
 -- ARGV[1] - access point data as JSON string
 -- ARGV[2] - access point devices list as JSON array

@@ -3,6 +3,7 @@ staff:
   required:
     - uuid
     - surname
+    - banned
     - name
     - second_name
     - department
@@ -16,6 +17,12 @@ staff:
       type: string
       required: true
       pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+    banned:
+      type: boolean
+      display_name: Заблокирован
+      required: true
+      default: false
+      show_in_search: true
     surname:
       type: string
       display_name: Фамилия

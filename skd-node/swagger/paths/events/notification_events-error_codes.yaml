@@ -1,6 +1,6 @@
 get:
   tags:
-    - "events"
+    - events
   description: Get notification events error codes descriptions
   parameters: []
   responses:

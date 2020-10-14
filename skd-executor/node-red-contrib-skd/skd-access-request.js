@@ -96,7 +96,7 @@ class AccessRequestCreator {
           from = ''
           to = ''
         } else {
-          throw new Error(`Reader and terra mismatch for access point}`)
+          throw new Error(`Reader and terra mismatch for access point`)
         }
         break
       case 'turnstile':
@@ -128,6 +128,25 @@ class AccessRequestCreator {
           fromSide = 'b'
         } else {
           throw new Error(`Reader and terra mismatch for access point}`)
+        }
+        break;
+      case 'mantrap':
+        if (
+          `${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active ||
+          `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === active ||
+          `${point.side_inner_reader.device_uuid}:${point.side_inner_reader.subdev_addr}` === active
+        ) {
+          from = point.side_a_terra
+          to = point.side_b_terra
+          fromSide = 'a'
+        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||
+          `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ||
+          `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === active) {
+          from = point.side_b_terra
+          to = point.side_a_terra
+          fromSide = 'b'
+        } else {
+          throw new Error(`Reader and terra mismatch for access point`)
         }
         break;
       default: throw new Error(`Unsupported access point ${point.uuid} type ${point.type}!`)
@@ -398,7 +417,7 @@ class AccessRequestCreator {
 
     return new Promise((resolve, reject) => {
       const multi = this.mainDb_.multi()
-      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name', (err, res) => {
+      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name',(err, res) => {
         if (err) { this.log_.error(`Error getting user ${uuid} full name: ${err}`) }
         else { ret.name = `${res[0]} ${res[1]} ${res[2]}` }
       })

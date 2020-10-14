@@ -14,6 +14,15 @@ function sendTestFlashCommand() {
   })
 }
 
+function sendClearConfigCommand() {
+  const client = mqtt.connect(config.mqtt_server)
+  client.on('connect', () => {
+    client.publish('/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'CLEAR CONFIG' }), { qos: 2 }, () => {
+      client.end()
+    })
+  })
+}
+
 function sendRebootCommand() {
   const client = mqtt.connect(config.mqtt_server)
   client.on('connect', () => {
@@ -46,6 +55,9 @@ router.post('/:command', (req, res) => {
       break
     case 'REBOOT':
       sendRebootCommand()
+      break
+    case 'CLEAR_CONFIG':
+      sendClearConfigCommand()
       break
     case 'RESTART_REST_API':
       res.status(200).json({ success: true, message: 'OK' })

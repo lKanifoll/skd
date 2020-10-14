@@ -198,7 +198,7 @@ class CardModel extends BasicModel {
   }
   /** @type {number} */
   set privilege(value) {
-    const privilege = parseInt(value, 10)
+    const privilege = Number.parseInt(value, 10)
     if (Number.isNaN(privilege)) { this.data_.privilege = null }
     else { this.data_.privilege = privilege }
   }
@@ -221,7 +221,7 @@ class CardModel extends BasicModel {
   }
   /** @type {number} */
   set expire(value) {
-    const expire = parseInt(value, 10)
+    const expire = Number.parseInt(value, 10)
     if (Number.isNaN(expire)) { this.data_.expire = null }
     else { this.data_.expire = expire }
   }

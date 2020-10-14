@@ -85,7 +85,7 @@ class StaffPropertyModel extends BasicModelImpl {
    * Models list key in db
    * @type {string}
    */
-  static get LIST_KEY() { return 'staff_propeties_all' }
+  static get LIST_KEY() { return 'staff_properties_all' }
 
   /**
    * Model creation redis script
@@ -286,7 +286,7 @@ class StaffPropertyModel extends BasicModelImpl {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha(this.constructor.UPDATE_SCRIPT)
       if (sha) {
-        data.rev_id = parseInt(this.data_.rev_id, 10) + 1
+        data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
 
         const dataStr = JSON.stringify(data)
         this.constructor.DB.evalsha(sha, 1, this.id, dataStr, (err, res) => {

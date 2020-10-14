@@ -1,0 +1,10 @@
+type: object
+properties:
+  events:
+    type: boolean
+  staff:
+    type: boolean
+  devices:
+    type: boolean
+  skd_config:
+    type: boolean

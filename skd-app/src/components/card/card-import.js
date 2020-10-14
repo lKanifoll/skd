@@ -666,7 +666,7 @@ class CardImport extends BasicComponent{
           ]),
 
           this.format_ === 'CSV' ?
-            // Choose delitmeter
+            // Choose delimiter
             m('.mr-2.mb-2', {}, [
               m(SelectInput, {
                 options: [

@@ -153,7 +153,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
           type: 'text',
           value: this.side_a_floor_,
           oninput: event => {
-            const floor = parseInt(event.target.value, 10)
+            const floor = Number.parseInt(event.target.value, 10)
             if (isNaN(floor)) { this.side_a_floor_ = '' } else { this.side_a_floor_ = floor.toString() }
             this.point_.side_a_terra = `${this.side_a_zone_}:${this.side_a_floor_}:${this.side_a_building_}`
             if (this.point_.side_a_terra === '::') { this.point_.side_a_terra = '' }
@@ -288,7 +288,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
           type: 'text',
           value: this.side_b_floor_,
           oninput: event => {
-            const floor = parseInt(event.target.value, 10)
+            const floor = Number.parseInt(event.target.value, 10)
             if (isNaN(floor)) { this.side_b_floor_ = '' } else { this.side_b_floor_ = floor.toString() }
             this.point_.side_b_terra = `${this.side_b_zone_}:${this.side_b_floor_}:${this.side_b_building_}`
             if (this.point_.side_b_terra === '::') { this.point_.side_b_terra = '' }

@@ -80,8 +80,6 @@ class ProcessPanel {
 		const isPaused = this.isBoolean_(vnode.attrs.isPaused) ? vnode.attrs.isPaused : this.isPaused_
 		const isStopped = this.isBoolean_(vnode.attrs.isStopped) ? vnode.attrs.isStopped : this.isStopped_
 
-		// console.log('attrs', attrs)
-		// console.log('this', this)
 		return m('', [
 				m(
 					'.process-panel.form-inline.align-items-baseline',

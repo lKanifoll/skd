@@ -24,6 +24,7 @@ class AccessTokenModel {
    * @property {string}   uuid
    * @property {string}   access_point   - access point UUID
    * @property {string}   access_profile - access profile UUID
+   * @property {boolean}  banned
    * @property {number[]} cards          - array of cards codes
    */
 
@@ -52,6 +53,14 @@ class AccessTokenModel {
     this.modified_ = false
 
     this.data_ = data
+    if (this.data_.banned == null) {
+      this.data_.banned = false
+    }
+
+    if ('banned' in this.data_) {
+      this.data_.banned = !!this.data_.banned
+    }
+
     if (!data.cards) {
       this.data_.cards = []
       // Convert attached cards to cards array
@@ -79,7 +88,7 @@ class AccessTokenModel {
   /** @type {boolean} */
   get modified() { return this.modified_ }
   /** @type {number} */
-  get rev_id() { return parseInt(this.data_.rev_id, 10) }
+  get rev_id() { return Number.parseInt(this.data_.rev_id, 10) }
   /** @type {string} */
   get pin() { return this.data_.pin }
 

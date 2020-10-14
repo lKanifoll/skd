@@ -197,7 +197,7 @@ class AuthUserModel extends BasicModelImpl {
           if (err) { return reject(new Error(`Error getting password data from db: ${err}`)) }
           update.password = res[0]
           update.salt = res[1]
-          update.data_.rev_id = parseInt(res[2], 10) + 1
+          update.data_.rev_id = Number.parseInt(res[2], 10) + 1
           resolve()
         })
       })
@@ -232,7 +232,6 @@ class AuthUserModel extends BasicModelImpl {
    */
   constructor(params) {
     super(params)
-    this.data_ = params
 
     if (!this.data_.exp) {
         this.data_.exp = AuthUserModel.DEFAULT_TOKEN_LIFETIME;

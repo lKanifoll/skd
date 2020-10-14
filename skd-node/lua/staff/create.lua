@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE STAFF LUA REDIS EXTENSION                                           --
 --------------------------------------------------------------------------------
--- Checks employee for existance and if it does not exist - creates new
+-- Checks employee for existence and if it does not exist - creates new
 -- Expects all KEYS and ARGS as strings
 -- KEYS[1] - employee UUID
 -- ARGV[1] - employee data as JSON string
@@ -42,7 +42,7 @@ for i, v in ipairs(tokenParams.cards) do
 end
 tokenParams.cards = nil
 
--- Check cards for existance
+-- Check cards for existence
 if #cards ~= 0 and redis.call('exists', unpack(cards)) ~= #cards then
   return { 'error', 'One or few of supplied cards do not exist!' }
 end
@@ -58,6 +58,16 @@ if tokenParams.pin ~= nil and tokenParams.pin ~= '' then
 end
 
 local tokenArgs = {}
+if tokenParams.banned ~= nil then
+  table.insert(tokenArgs, 'banned')
+  if tokenParams.banned == true then
+    table.insert(tokenArgs, 1)
+    redis.call('rpush', 'staff_banned_all', uuid)
+  else
+    table.insert(tokenArgs, '')
+  end
+  tokenParams.banned = nil
+end
 for k, v in pairs(tokenParams) do
   table.insert(tokenArgs, k)
   table.insert(tokenArgs, v)

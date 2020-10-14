@@ -1,6 +1,6 @@
 get:
   tags:
-    - "onvif"
+    - onvif
   description: Get current ONVIF configuration
   responses:
     200:
@@ -19,7 +19,7 @@ get:
             minLenght: 3
 put:
   tags:
-    - "onvif"
+    - onvif
   description: Set ONVIF configuration
   parameters:
     - in: body

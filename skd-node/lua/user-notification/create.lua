@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE USER DEFINED NOTIFICATION LUA REDIS EXTENSION                       --
 --------------------------------------------------------------------------------
--- Checks user notification for existance and if it does not exist - creates new
+-- Checks user notification for existence and if it does not exist - creates new
 -- KEYS[1] - user notification UUID
 -- ARGV[1] - user notification data as JSON string
 -- Returns nil if user notification already exists, 'ok' if operation succeeded,

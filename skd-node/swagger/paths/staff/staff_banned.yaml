@@ -1,0 +1,20 @@
+get:
+  tags:
+    - 'staff banned'
+  description: Returns staff page
+  parameters: []
+  responses:
+    200:
+      description: Successfully returned staff page
+      schema:
+        type: array
+        items:
+          $ref: '../../definitions/staff.yaml#/staff'
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

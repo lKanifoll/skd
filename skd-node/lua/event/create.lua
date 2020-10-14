@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE EVENT LUA REDIS EXTENSION                                           --
 --------------------------------------------------------------------------------
--- Checks event for existance and if it does not exist - creates new
+-- Checks event for existence and if it does not exist - creates new
 -- KEYS[1] - event UUID
 -- ARGV[1] - event type
 -- ARGV[2] - event data as JSON string

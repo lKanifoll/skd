@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE ACCESS PROFILE LUA REDIS EXTENSION                                  --
 --------------------------------------------------------------------------------
--- Checks access profile for existance and if it does not exist - creates new
+-- Checks access profile for existence and if it does not exist - creates new
 -- KEYS[1] - access profile UUID
 -- ARGV[1] - access profile data as JSON string
 -- ARGV[2] - access profile points data as JSON string

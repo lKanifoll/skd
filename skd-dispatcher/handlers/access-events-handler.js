@@ -173,6 +173,17 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: false, reason: 'REQUEST TIMEOUT' }
     }
 
+    const banned = !!await new Promise((resolve, reject) => {
+      this.mainDb_.hget(`token:${event.user_uuid}`, 'banned', (err, res) => {
+        if (err) { reject(new Error(`Error getting banned status: ${err}`)) }
+        else { resolve(res) }
+      })
+    })
+
+    if (banned) {
+      return { access: false, reason: 'BANNED' }
+    }
+
     // Check access point state
     switch (accessPoint.state) {
       case 'BLOCKED': return { access: false, reason: 'ACCESS POINT BLOCKED' }
@@ -206,7 +217,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         // Check if card exists
         const exists = await new Promise((resolve, reject) => {
           this.mainDb_.exists(`card:${event.card_code}`, (err, res) => {
-            if (err) { reject(new Error(`Error checking card ${event.card_code} for existance: ${err}`)) }
+            if (err) { reject(new Error(`Error checking card ${event.card_code} for existence: ${err}`)) }
             else { resolve(res === 1) }
           })
         })
@@ -272,7 +283,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         else { resolve(res) }
       })
     })
-    let userTs = parseInt(tsStr, 10)
+    let userTs = Number.parseInt(tsStr, 10)
     if (Number.isNaN(userTs)) { userTs = 0 }
 
     if (personalAccessPoint && personalAccessPoint === event.access_point_uuid) {

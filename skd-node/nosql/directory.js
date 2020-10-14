@@ -115,7 +115,7 @@ class DirectoryModel extends BasicModelImpl {
     this.data_ = data
 
     if (this.data_.values && this.data_.value_type === 'integer') {
-      this.data_.values = this.data_.values.map(value => parseInt(value, 10))
+      this.data_.values = this.data_.values.map(value => Number.parseInt(value, 10))
     }
   }
 
@@ -169,7 +169,7 @@ class DirectoryModel extends BasicModelImpl {
     }
 
     if (this.data_.value_type === 'integer') {
-      this.data_.values = this.data_.values.map(value => parseInt(value, 10))
+      this.data_.values = this.data_.values.map(value => Number.parseInt(value, 10))
     }
 
     const thisID = this.id

@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE DIRECTORY LUA REDIS EXTENSION                                       --
 --------------------------------------------------------------------------------
--- Checks directory for existance and if it does not exist - creates new
+-- Checks directory for existence and if it does not exist - creates new
 -- KEYS[1] - directory name
 -- ARGV[1] - directory data as JSON string
 -- Returns nil if directory already exists, 'ok' if operation succeeded

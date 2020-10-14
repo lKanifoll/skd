@@ -107,7 +107,7 @@ router.post('/', (req, res) => {
     busboy.on('field', (fieldname, value) => {
       if (fieldname === 'update_file_size') {
         log.debug(`Update file size: ${value}`)
-        fileSize = parseInt(value, 10)
+        fileSize = Number.parseInt(value, 10)
         if (isNaN(fileSize)) { fileSize = 0 }
       }
     })

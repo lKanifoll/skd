@@ -54,7 +54,7 @@ class TableExporter {
 		this.name_ = vnode.attrs.name
 		this.rows_ = vnode.attrs.rows
 		this.fileName_ = vnode.attrs.fileName || 'error_export'
-		this.keys_=vnode.attrs.keys
+		this.keys_ = vnode.attrs.keys
 		this.format_ = vnode.attrs.format || 'JSON'
 		this.delimeter_	= vnode.attrs.delimeter || ';'
 	}
