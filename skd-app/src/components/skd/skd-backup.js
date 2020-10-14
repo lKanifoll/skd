@@ -5,8 +5,7 @@ import AuthService from "../../services/auth";
 import Util from "../../util";
 import {DateTime} from "luxon";
 
-// const MAX_OBJECTS_IN_PACK = 5000*100//5000 ~ 3Mb
-const MAX_OBJECTS_IN_PACK = 5000//5000 ~ 3Mb
+const MAX_OBJECTS_IN_PACK = 5000*100//5000 ~ 3Mb
 
 export default class SkdBackup {
   constructor() {
