@@ -13,6 +13,27 @@ const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 const log = intel.getLogger('REST.MODEL.TOKEN')
 const db = dbManager.createConnection(config.redis_main, log)
 
+const charFormatterMap = {
+  'А':'A',
+  'В':'B',
+  'Е':'E',
+  'К':'K',
+  'М':'M',
+  'Н':'H',
+  'О':'O',
+  'Р':'P',
+  'С':'C',
+  'Т':'T',
+  'У':'Y',
+  'Х':'X'
+}
+
+function charFormatterFunction(char) {
+  const formattedChar = charFormatterMap[char]
+  if (formattedChar == null) { return char }
+  else { return formattedChar }
+}
+
 /**
  * @class AccessTokenModel represents access token redis model
  * @alias AccessTokenModel
@@ -24,7 +45,8 @@ class AccessTokenModel {
    * @property {string}   uuid
    * @property {string}   access_point   - access point UUID
    * @property {string}   access_profile - access profile UUID
-   * @property {boolean}  banned
+   * @property {boolean}  banned         - banned profile in SKD
+   * @property {string}   car_number     - car number
    * @property {number[]} cards          - array of cards codes
    */
 
@@ -35,6 +57,23 @@ class AccessTokenModel {
     */
   static findById(uuid) {
     return Util.readModel(db, `token:${uuid}`, AccessTokenModel, 'access token')
+  }
+
+  static carNumberFormatter(carNumber) {
+    if (carNumber === '') { return '' }
+    if (carNumber == null) { return null }
+
+    carNumber = carNumber.toUpperCase()
+
+    function replaceAt(str, index, replacement) {
+      return str.substr(0, index) + replacement + str.substr(index + 1);
+    }
+
+    for (let i=0; i<carNumber.length; i++) {
+      carNumber = replaceAt(carNumber, i, charFormatterFunction(carNumber[i]))
+    }
+
+    return carNumber
   }
 
   /**
@@ -60,6 +99,8 @@ class AccessTokenModel {
     if ('banned' in this.data_) {
       this.data_.banned = !!this.data_.banned
     }
+
+    this.data_.car_number = AccessTokenModel.carNumberFormatter(this.data_.car_number)
 
     if (!data.cards) {
       this.data_.cards = []
