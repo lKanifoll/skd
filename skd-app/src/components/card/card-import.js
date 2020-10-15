@@ -50,6 +50,7 @@ class CardImport extends BasicComponent{
       replaced: 0
     }
     this.encoding_ = 'UTF-8'
+    this.codeFormat_ = '10'
     this.availableExtPrivileges_ = []
     this.modifiedCard_ = null
     this.oldState_ = {
@@ -364,6 +365,21 @@ class CardImport extends BasicComponent{
 
   getValidParam(paramKey, data) {
     switch(paramKey) {
+      case 'code':
+        if (typeof data !== 'string') return null
+        switch(this.codeFormat_) {
+          case '10':
+            return String(BigInt(parseInt(data,10)))
+          case '16':
+            return String(BigInt(parseInt(data, 16)))
+          case 'perco':
+            const nums = data.split('/')
+            const res = BigInt(parseInt(nums[0], 10)) * BigInt(65536) + BigInt(parseInt(nums[1], 10))
+            return String(res)
+          default:
+            return null
+        }
+
       case 'expire':
         if (!data) return this.params_.expire.default
         switch (typeof data) {
@@ -690,6 +706,20 @@ class CardImport extends BasicComponent{
               disabled: this.loading_,
               model: this,
               model_prop: 'encoding_'
+            }),
+          ]),
+
+          // Choose code format
+          m('.mr-2.mb-2', {}, [
+            m(SelectInput, {
+              options: [
+                { value: '10', name: 'Код десятиричный' },
+                { value: '16', name: 'Код шестнадцатеричный' },
+                { value: 'perco', name: 'Код Perco' },
+              ],
+              disabled: this.loading_,
+              model: this,
+              model_prop: 'codeFormat_'
             }),
           ]),
 

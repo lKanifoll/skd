@@ -3,39 +3,28 @@ const path = require('path')
 const DataTypes = require(path.join(__dirname, '../../nosql/data-types'))
 const intel = require('intel')
 const log = intel.getLogger('REST.API.BACKUP')
+const config = require('config')
+const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
+const db = dbManager.createConnection(config.redis_main, log)
 
-//classes to map *****************************************
-const DirectoryModel = require(path.join(__dirname, '../../nosql/directory'))
-const CardModel = require(path.join(__dirname, '../../nosql/card'))
-const StaffPropertyModel = require(path.join(__dirname, '../../nosql/staff-property'))
-const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
-const ImageModel = require(path.join(__dirname, '../../nosql/image'))
-const DeviceModel = require(path.join(__dirname, '../../nosql/device'))
-const AccessPointModel = require(path.join(__dirname, '../../nosql/access-point'))
-const AccessPointsAutomationModel = require(path.join(__dirname, '../../nosql/access-points-automation'))
-const TmpAccessModel = require(path.join(__dirname, '../../nosql/tmp-access'))
-const UserNotificationModel = require(path.join(__dirname, '../../nosql/user-notification'))
-const AuthUserModel = require(path.join(__dirname, '../../nosql/auth-user'))
-const ScheduleModel = require(path.join(__dirname, '../../nosql/schedule'))
-const AccessProfileModel = require(path.join(__dirname, '../../nosql/access-profile'))
-const TtExportConfigModel = require(path.join(__dirname, '../../nosql/tt-export-config'))
-const TtReportConfigModel = require(path.join(__dirname, '../../nosql/tt-report-config'))
-const AuditEvent = require(path.join(__dirname, '../../nosql/audit-event'))
-const AccessEvent = require(path.join(__dirname, '../../nosql/access-event'))
-const NotificationEvent = require(path.join(__dirname, '../../nosql/notification-event'))
-//********************************************************
+const MAX_OBJECTS_IN_PACK = 300//can be 300-500 objects
 
-async function getBackupData(commonModels, commonMaps, res) {
+async function getBackupData(commonModels, commonMaps, res, currentPack = -1) {
   const commonData = {}
+  let currentObject = 0
+  let pushedObjects = 0
+  const startObject = currentPack * MAX_OBJECTS_IN_PACK
 
   const ALL_BACKUP_TYPES = commonModels.length
   for (let backupType = 0; backupType < ALL_BACKUP_TYPES; backupType++) {
-    const commonLength = commonModels[backupType].length
+    const currentType = commonModels[backupType]
+    const currentMap = commonMaps[backupType]
+    const commonLength = currentType.length
 
     for (let i=0; i<commonLength; i++) {
-      const key = commonModels[backupType][i]
-      const currentModel = commonMaps[backupType][key]
-      commonData[key] = {}
+      const key = currentType[i]
+      const currentModel = currentMap[key]
+      commonData[key] = []
 
       let modelIDs
       try {
@@ -46,7 +35,20 @@ async function getBackupData(commonModels, commonMaps, res) {
 
       if (modelIDs.length > 0) {
         const curLength = modelIDs.length
+
+        if (currentObject + curLength < startObject) {
+          currentObject += curLength
+          if (commonData[key].length === 0) {
+            delete commonData[key]
+          }
+          continue
+        }
+
         for (let j=0; j<curLength; j++) {
+          if (currentObject < startObject) {
+            currentObject++
+            continue
+          }
           let models
           try {
             models = await currentModel.readList([modelIDs[j]])
@@ -55,13 +57,18 @@ async function getBackupData(commonModels, commonMaps, res) {
           }
 
           const tempModels = models.map(model => { return model.json() })
-          if (tempModels.length > 0) {
-            commonData[key][modelIDs[j]] = tempModels.length === 1 ? tempModels[0] : tempModels
+          for (let g=0; g<tempModels.length; g++) {
+            commonData[key].push(tempModels[g])
+            pushedObjects++
+
+            if (pushedObjects >= MAX_OBJECTS_IN_PACK) {
+              return commonData
+            }
           }
         }
       }
 
-      if (Object.keys(commonData[key]).length === 0) {
+      if (commonData[key].length === 0) {
         delete commonData[key]
       }
     }
@@ -70,65 +77,113 @@ async function getBackupData(commonModels, commonMaps, res) {
   return commonData
 }
 
-router.get('/', async (req, res) => {
-  const commonModels = [DataTypes.DATA_MODEL_KEYS, DataTypes.EVENT_MODEL_KEYS]
-  const commonMaps = [DataTypes.DATA_MODEL_MAP, DataTypes.EVENT_MODEL_MAP]
-  const commonData = await getBackupData(commonModels, commonMaps, res)
-  res.status(200).json(commonData)
-})
+/**
+ * Calculate object to be synced
+ * @return {Promise<number>} promise with objects count
+ */
+function calculateBackupObjects(models, maps) {
+  return new Promise((resolve, reject) => {
+    const multi = db.multi()
+    const ALL_BACKUP_TYPES = models.length
+    for (let backupType = 0; backupType < ALL_BACKUP_TYPES; backupType++) {
+      const currentType = models[backupType]
+      const currentMap = maps[backupType]
+      const commonLength = currentType.length
 
-router.post('/', async (req, res) => {
-  const params = req.body
-  if (!params.events && !params.staff && !params.devices && !params.skd_config) {
-    res.status(400).json({ success: false, message: 'Not found all params' })
-  }
+      for (let i = 0; i < commonLength; i++) {
+        const key = currentType[i]
+        const currentModel = currentMap[key]
+        const currentModelType = currentModel.TYPE
 
+        if (currentModelType === 'audit' || currentModelType === 'access' || currentModelType === 'notification') {
+          multi.select(config.redis_journal.db)
+          multi.zcount(key, '-inf', '+inf')
+        } else if (currentModelType === 'devices') {
+          multi.select(config.redis_config.db)
+          multi.llen(currentModel.LIST_KEY)
+        } else {
+          multi.select(config.redis_main.db)
+          multi.llen(currentModel.LIST_KEY)
+        }
+      }
+    }
+
+    multi.select(config.redis_main.db)
+    multi.exec((err, res) => {
+      log.debug(`${JSON.stringify(res)}`)
+      if (err) { return reject(new Error(`Error calculating sync objects count: ${err}`)) }
+      resolve(res.reduce((acc, value) => {
+        acc = acc === 'OK' ? 0 : acc
+        return typeof value === 'number' ? acc + value : acc
+      }))
+    })
+  })
+}
+
+router.get('/pack/:number', async (req, res) => {
+  const params = req.query
   const commonModels = []
   const commonMaps = []
 
-  if (params.staff) { commonModels.push(DataTypes.STAFF_MODEL_KEYS); commonMaps.push(DataTypes.STAFF_MODEL_MAP) }
-  if (params.devices) { commonModels.push(DataTypes.DEVICE_MODEL_KEYS); commonMaps.push(DataTypes.DEVICE_MODEL_MAP) }
-  if (params.skd_config) { commonModels.push(DataTypes.SKD_CONFIG_MODEL_KEYS); commonMaps.push(DataTypes.SKD_CONFIG_MODEL_MAP) }
-  if (params.events) { commonModels.push(DataTypes.EVENT_MODEL_KEYS); commonMaps.push(DataTypes.EVENT_MODEL_MAP) }
+  if (params == null) {
+    commonModels.push(DataTypes.DATA_MODEL_KEYS)
+    commonModels.push(DataTypes.EVENT_MODEL_KEYS)
+    commonMaps.push(DataTypes.DATA_MODEL_MAP)
+    commonMaps.push(DataTypes.EVENT_MODEL_MAP)
+  } else {
+    if (!params.events && !params.staff && !params.devices && !params.skd_config) {
+      res.status(400).json({ success: false, message: 'Not found all params' })
+    }
 
-  const commonData = await getBackupData(commonModels, commonMaps, res)
-
+    if (params.staff) { commonModels.push(DataTypes.STAFF_MODEL_KEYS); commonMaps.push(DataTypes.STAFF_MODEL_MAP) }
+    if (params.devices) { commonModels.push(DataTypes.DEVICE_MODEL_KEYS); commonMaps.push(DataTypes.DEVICE_MODEL_MAP) }
+    if (params.skd_config) { commonModels.push(DataTypes.SKD_CONFIG_MODEL_KEYS); commonMaps.push(DataTypes.SKD_CONFIG_MODEL_MAP) }
+    if (params.events) { commonModels.push(DataTypes.EVENT_MODEL_KEYS); commonMaps.push(DataTypes.EVENT_MODEL_MAP) }
+  }
+  const commonData = await getBackupData(commonModels, commonMaps, res, req.params.number)
   res.status(200).json(commonData)
 })
 
+router.get('/', async (req, res) => {
+  const params = req.query
+  const commonModels = []
+  const commonMaps = []
 
-const classesMap = {
-  //staff:
-  directories : DirectoryModel,
-  cards : CardModel,
-  staff_properties : StaffPropertyModel,
-  staff : StaffModel,
-  images : ImageModel,
-  //devices:
-  devices : DeviceModel,
-  access_points : AccessPointModel,
-  access_points_automations : AccessPointsAutomationModel,
-  tmp_access : TmpAccessModel,
-  'notification_events/user_defined_notifications' : UserNotificationModel,
-  //skd_config:
-  auth_users : AuthUserModel,
-  schedules : ScheduleModel,
-  access_profiles : AccessProfileModel,
-  'tt_export/configs' : TtExportConfigModel,
-  'tt_report/configs' : TtReportConfigModel,
-  //events:
-  audit : AuditEvent,
-  access : AccessEvent,
-  notification : NotificationEvent
-}
+  if (params == null) {
+    commonModels.push(DataTypes.DATA_MODEL_KEYS)
+    commonModels.push(DataTypes.EVENT_MODEL_KEYS)
+    commonMaps.push(DataTypes.DATA_MODEL_MAP)
+    commonMaps.push(DataTypes.EVENT_MODEL_MAP)
+  } else {
+    if (!params.events && !params.staff && !params.devices && !params.skd_config) {
+      res.status(400).json({ success: false, message: 'Not found all params' })
+    }
 
-router.put('/', async (req, res) => {
+    if (params.staff) { commonModels.push(DataTypes.STAFF_MODEL_KEYS); commonMaps.push(DataTypes.STAFF_MODEL_MAP) }
+    if (params.devices) { commonModels.push(DataTypes.DEVICE_MODEL_KEYS); commonMaps.push(DataTypes.DEVICE_MODEL_MAP) }
+    if (params.skd_config) { commonModels.push(DataTypes.SKD_CONFIG_MODEL_KEYS); commonMaps.push(DataTypes.SKD_CONFIG_MODEL_MAP) }
+    if (params.events) { commonModels.push(DataTypes.EVENT_MODEL_KEYS); commonMaps.push(DataTypes.EVENT_MODEL_MAP) }
+  }
+
+  const countOfObjects = await calculateBackupObjects(commonModels, commonMaps)
+  if (countOfObjects / MAX_OBJECTS_IN_PACK <= 1) {
+    const commonData = await getBackupData(commonModels, commonMaps, res)
+    res.status(200).json(commonData)
+  } else {
+    res.status(200).json({ success : true, count: countOfObjects })
+  }
+})
+
+router.post('/', async (req, res) => {
   const jsonContent = req.body
+  const classesMap = DataTypes.classesMap
+
   for (const key in jsonContent) {
-    const category = jsonContent[key]
-    for (const id in category) {
-      const currentClass = classesMap[key]
-      const params = category[id]
+    const objects = jsonContent[key]
+    const currentClass = classesMap[key]
+    const objectsCount = objects.length
+    for (let i=0; i<objectsCount; i++) {
+      const params = objects[i]
       if (currentClass) {
         try {
           if (key !== 'audit' && key !== 'access' && key !== 'notification') {
