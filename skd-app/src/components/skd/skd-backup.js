@@ -36,8 +36,7 @@ export default class SkdBackup extends BasicComponent {
         this.progress_ = localPercents
       }
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
-      this.status_.error = `Ошибка во время импорта: ${err.message}`
+      this.onError(err, 'Ошибка во время импорта')
       this.progress_ = 100
       this.waiting_ = false
     }
@@ -121,9 +120,9 @@ export default class SkdBackup extends BasicComponent {
         })
       }
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
-      this.status_.error = `Ошибка во время экспорта: ${err.message}`
+      this.onError(err, 'Ошибка во время экспорта')
       this.progress_ = 100
+      this.waiting_ = false
     }
 
   }
@@ -144,8 +143,7 @@ export default class SkdBackup extends BasicComponent {
       const pack = await m.request(requestBody)
       return pack
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
-      this.status_.error = `Не удалось загрузить данные: ${err.message}`
+      this.onError(err, 'Не удалось загрузить данные')
       this.progress_ = 100
       this.waiting_ = false
       return ''
@@ -239,8 +237,8 @@ export default class SkdBackup extends BasicComponent {
         this.waiting_ = false
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
-        this.status_.error = `Не удалось загрузить данные: ${err.message}`
+        this.onError(err, 'Не удалось загрузить данные')
+        this.progress_ = 100
         this.waiting_ = false
       })
   }
