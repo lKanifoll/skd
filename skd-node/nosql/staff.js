@@ -317,13 +317,15 @@ class StaffModel {
         access_profile: data.access_profile,
         cards: data.cards,
         pin: data.pin,
-        banned: data.banned
+        banned: data.banned,
+        car_number: data.car_number
       })
       delete this.data_.access_point
       delete this.data_.access_profile
       delete this.data_.cards
       delete this.data_.pin
       delete this.data_.banned
+      delete this.data_.car_number
     }
 
     Object.keys(this.data_).forEach(key => {
