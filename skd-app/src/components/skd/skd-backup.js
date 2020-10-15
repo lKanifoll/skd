@@ -22,7 +22,7 @@ export default class SkdBackup extends BasicComponent {
     this.skd_config_ = true
   }
 
-  async sendImportPack(pack, addPercent) {
+  async sendImportPack(pack, reducedFullPercent) {
     try {
       const res = await m.request({
         method: 'POST',
@@ -32,8 +32,7 @@ export default class SkdBackup extends BasicComponent {
         extract: Util.extractor
       })
       if (res.success) {
-        const localPercents = Number.parseInt(this.progress_ + addPercent, 10)
-        this.progress_ = localPercents
+        this.progress_ = Math.floor(reducedFullPercent)
       }
     } catch (err) {
       this.onError(err, 'Ошибка во время импорта')
@@ -64,9 +63,10 @@ export default class SkdBackup extends BasicComponent {
         }
 
         const floatPacksCount = allObjects/MAX_OBJECTS_IN_PACK
-        const lowerEstimatePacksCount = Number.parseInt(floatPacksCount, 10)
+        const lowerEstimatePacksCount = Math.floor(floatPacksCount)
         const packsCount = lowerEstimatePacksCount + (floatPacksCount - lowerEstimatePacksCount > 0 ? 1 : 0)
         const addPercent = 100 / packsCount
+        let reducedFullPercent = 0
 
         for (const key in jsonData) {
           const objectsArray = jsonData[key]
@@ -75,7 +75,8 @@ export default class SkdBackup extends BasicComponent {
             postPack[key].push(objectsArray[i])
             postedObjects++
             if (postedObjects >= MAX_OBJECTS_IN_PACK) {
-              await this.sendImportPack(postPack, addPercent)
+              reducedFullPercent += addPercent
+              await this.sendImportPack(postPack, reducedFullPercent)
               postPack = {}
               postPack[key] = []
               postedObjects = 0
@@ -199,7 +200,7 @@ export default class SkdBackup extends BasicComponent {
           this.saveFile(JSON.stringify(answer))
         } else {
           const floatPacksCount = answer.count/MAX_OBJECTS_IN_PACK
-          const lowerEstimatePacksCount = Number.parseInt(floatPacksCount, 10)
+          const lowerEstimatePacksCount = Math.floor(floatPacksCount)
           const packsCount = lowerEstimatePacksCount + (floatPacksCount - lowerEstimatePacksCount > 0 ? 1 : 0)
           const percentAdd = 100 / packsCount
           let localProgress = 0
@@ -225,7 +226,7 @@ export default class SkdBackup extends BasicComponent {
             commonLength += currentPackLength
             gluePacks(commonPack, currentPack)
             localProgress += percentAdd
-            this.progress_ = Number.parseInt(localProgress, 10)
+            this.progress_ = Math.floor(localProgress)
           }
 
           if (frontPackNumber === 0) {
