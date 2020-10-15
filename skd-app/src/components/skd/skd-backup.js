@@ -62,9 +62,7 @@ export default class SkdBackup extends BasicComponent {
           allObjects += jsonData[key].length
         }
 
-        const floatPacksCount = allObjects/MAX_OBJECTS_IN_PACK
-        const lowerEstimatePacksCount = Math.floor(floatPacksCount)
-        const packsCount = lowerEstimatePacksCount + (floatPacksCount - lowerEstimatePacksCount > 0 ? 1 : 0)
+        const packsCount = Math.ceil(allObjects / MAX_OBJECTS_IN_PACK)
         const addPercent = 100 / packsCount
         let reducedFullPercent = 0
 
@@ -198,9 +196,7 @@ export default class SkdBackup extends BasicComponent {
           this.progress_ = 90
           this.saveFile(JSON.stringify(answer))
         } else {
-          const floatPacksCount = answer.count/MAX_OBJECTS_IN_PACK
-          const lowerEstimatePacksCount = Math.floor(floatPacksCount)
-          const packsCount = lowerEstimatePacksCount + (floatPacksCount - lowerEstimatePacksCount > 0 ? 1 : 0)
+          const packsCount = Math.ceil(answer.count / MAX_OBJECTS_IN_PACK)
           const percentAdd = 100 / packsCount
           let localProgress = 0
           this.progress_ = 0
