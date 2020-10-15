@@ -7,7 +7,7 @@ const config = require('config')
 const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 const db = dbManager.createConnection(config.redis_main, log)
 
-const MAX_OBJECTS_IN_PACK = 5000*100//5000 ~ 3Mb
+const MAX_OBJECTS_IN_PACK = 300//can be 300-500 objects
 
 async function getBackupData(commonModels, commonMaps, res, currentPack = -1) {
   const commonData = {}

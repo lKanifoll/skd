@@ -5,7 +5,8 @@ import AuthService from "../../services/auth";
 import Util from "../../util";
 import {DateTime} from "luxon";
 
-const MAX_OBJECTS_IN_PACK = 5000*100//5000 ~ 3Mb
+const MAX_OBJECTS_IN_PACK = 300
+const MAX_SIZE_PACK = 300*1024*1024//bytes
 
 export default class SkdBackup {
   constructor() {
@@ -101,7 +102,7 @@ export default class SkdBackup {
 
   }
 
-  exportPack(packNumber, params = null) {
+  async exportPack(packNumber, params = null) {
     const requestBody = {
       method: 'GET',
       url: '/api/v1/backup/pack/' + packNumber,
@@ -113,15 +114,17 @@ export default class SkdBackup {
       requestBody.data = params
     }
 
-    m.request(requestBody).then(pack => {
-      this.saveFile(JSON.stringify(pack), 'pack_' + packNumber + '_')
-    }).catch(err => {
+    try {
+      const pack = await m.request(requestBody)
+      return pack
+    } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
       this.status_.error = `Не удалось загрузить данные: ${err.message}`
       this.progress_ = 100
       m.redraw()
       this.waiting_ = false
-    })
+      return ''
+    }
   }
 
   onExport() {
@@ -155,8 +158,23 @@ export default class SkdBackup {
       return
     }
 
+    function createFrontPack(pack, packNumber) {
+      this.saveFile(JSON.stringify(pack), 'pack_' + packNumber + '_')
+    }
+
+    function gluePacks(commonPack, downloadedPack) {
+      for (const key in commonPack) {
+        const gluingArray = downloadedPack[key]
+        if (gluingArray != null) {
+          for (let i=0; i<gluingArray.length; i++) {
+            commonPack[key].push(gluingArray[i])
+          }
+        }
+      }
+    }
+
     m.request(requestBody)
-      .then(answer => {
+      .then(async answer => {
         if (answer.success == null) {
           this.progress_ = 90
           m.redraw()
@@ -167,8 +185,26 @@ export default class SkdBackup {
           const packsCount = lowerEstimatePacksCount + (floatPacksCount - lowerEstimatePacksCount > 0 ? 1 : 0)
           const percentAdd = 100 / packsCount
           this.progress_ = 0
+          let commonPack = {}
+          let commonLength = 0
+          let frontPackNumber = 0
           for (let i=0; i<packsCount; i++) {
-            this.exportPack(i, data)
+            const currentPack = await this.exportPack(i, data)
+            if (currentPack === '') {
+              break
+            }
+
+            const currentPackLength = JSON.stringify(currentPack).length
+
+            if (commonLength + currentPackLength > MAX_SIZE_PACK) {
+              createFrontPack(commonPack, frontPackNumber)
+              frontPackNumber++
+              commonPack = {}
+              commonLength = 0
+            }
+
+            commonLength += currentPackLength
+            gluePacks(commonPack, currentPack)
             this.progress_ += percentAdd
             m.redraw()
           }
