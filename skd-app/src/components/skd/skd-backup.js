@@ -57,7 +57,6 @@ export default class SkdBackup {
             this.status_.error = `Не удалось загрузить данные: ${err.message}`
             this.progress_ = 100
             this.waiting_ = false
-            m.redraw()
           })
 
 
@@ -74,7 +73,6 @@ export default class SkdBackup {
 
   saveFile(fileJsonData, pack = '') {
     if (fileJsonData === '{}') { return }
-    m.redraw()
     try {
       const ext = '.json'
       const filename = pack + 'skd_backup_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + ext
@@ -97,7 +95,6 @@ export default class SkdBackup {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
       this.status_.error = `Ошибка во время экспорта: ${err.message}`
       this.progress_ = 100
-      m.redraw()
     }
 
   }
@@ -121,7 +118,6 @@ export default class SkdBackup {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
       this.status_.error = `Не удалось загрузить данные: ${err.message}`
       this.progress_ = 100
-      m.redraw()
       this.waiting_ = false
       return ''
     }
@@ -131,8 +127,7 @@ export default class SkdBackup {
     this.stage_ = 'Экспорт бекапа'
     this.status_.clear()
     this.waiting_ = true
-    this.progress_ = 1
-    m.redraw()
+    this.progress_ = 0
 
     const requestBody = {
       method: 'GET',
@@ -159,9 +154,10 @@ export default class SkdBackup {
     }
 
     function gluePacks(commonPack, downloadedPack) {
-      for (const key in commonPack) {
+      for (const key in downloadedPack) {
         const gluingArray = downloadedPack[key]
         if (gluingArray != null) {
+          if (commonPack[key] == null) { commonPack[key] = [] }
           for (let i=0; i<gluingArray.length; i++) {
             commonPack[key].push(gluingArray[i])
           }
@@ -173,13 +169,13 @@ export default class SkdBackup {
       .then(async answer => {
         if (answer.success == null) {
           this.progress_ = 90
-          m.redraw()
           this.saveFile(JSON.stringify(answer))
         } else {
           const floatPacksCount = answer.count/MAX_OBJECTS_IN_PACK
           const lowerEstimatePacksCount = Number.parseInt(floatPacksCount, 10)
           const packsCount = lowerEstimatePacksCount + (floatPacksCount - lowerEstimatePacksCount > 0 ? 1 : 0)
           const percentAdd = 100 / packsCount
+          let localProgress = 0
           this.progress_ = 0
           let commonPack = {}
           let commonLength = 0
@@ -201,20 +197,22 @@ export default class SkdBackup {
 
             commonLength += currentPackLength
             gluePacks(commonPack, currentPack)
-            this.progress_ += percentAdd
-            m.redraw()
+            localProgress += percentAdd
+            this.progress_ = Number.parseInt(localProgress, 10)
+          }
+
+          if (frontPackNumber === 0) {
+            this.saveFile(JSON.stringify(commonPack))
           }
         }
 
         this.progress_ = 100
-        m.redraw()
         this.waiting_ = false
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
         this.status_.error = `Не удалось загрузить данные: ${err.message}`
         this.waiting_ = false
-        m.redraw()
       })
   }
 
