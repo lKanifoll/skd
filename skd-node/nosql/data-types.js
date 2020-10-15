@@ -18,6 +18,31 @@ const TtExportConfigModel = require(path.join(__dirname, './tt-export-config'))
 const TtReportConfigModel = require(path.join(__dirname, './tt-report-config'))
 const TmpAccessModel = require(path.join(__dirname, './tmp-access'))
 
+const classesMap = {
+  //staff:
+  directories : DirectoryModel,
+  cards : CardModel,
+  staff_properties : StaffPropertyModel,
+  staff : StaffModel,
+  images : ImageModel,
+  //devices:
+  devices : DeviceModel,
+  access_points : AccessPointModel,
+  access_points_automations : AccessPointsAutomationModel,
+  tmp_access : TmpAccessModel,
+  'notification_events/user_defined_notifications' : UserNotificationModel,
+  //skd_config:
+  auth_users : AuthUserModel,
+  schedules : ScheduleModel,
+  access_profiles : AccessProfileModel,
+  'tt_export/configs' : TtExportConfigModel,
+  'tt_report/configs' : TtReportConfigModel,
+  //events:
+  audit : AuditEvent,
+  access : AccessEvent,
+  notification : NotificationEvent
+}
+
 const models = [
   CardModel, DirectoryModel, AuthUserModel, DeviceModel,
   ScheduleModel, AccessPointModel, AccessProfileModel, StaffPropertyModel,
@@ -110,6 +135,10 @@ class DataTypes {
 
   static get DATA_MODELS() {
     return models
+  }
+
+  static get classesMap() {
+    return classesMap
   }
 }
 

@@ -214,7 +214,7 @@ export default class SkdNotifications {
           m('.invalid-feedback', 'Код ошибки должен быть числом в пределах от 4001 до 4999'),
         ]),
 
-        // Sensort type
+        // Sensor type
         m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Тип датчика')),
           m('select.custom-select', {
