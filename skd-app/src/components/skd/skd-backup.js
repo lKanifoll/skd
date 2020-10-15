@@ -141,8 +141,7 @@ export default class SkdBackup extends BasicComponent {
     }
 
     try {
-      const pack = await m.request(requestBody)
-      return pack
+      return await m.request(requestBody) //pack
     } catch (err) {
       this.onError(err, 'Не удалось загрузить данные')
       this.progress_ = 100
