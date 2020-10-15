@@ -1,8 +1,12 @@
 get:
   tags:
-    - 'backup'
+    - backup
   description: get backup of application
-  parameters: []
+  parameters:
+  - in: query
+    name: params
+    schema:
+      $ref: '../definitions/backup.yaml'
   responses:
     200:
       description: Successfully get backup
@@ -15,32 +19,8 @@ get:
 
 post:
   tags:
-    - 'backup'
-  description: get backup of application for params
-  parameters:
-  - in: body
-    name: params
-    required: true
-    schema:
-      $ref: '../definitions/backup.yaml'
-  responses:
-    200:
-      description: Successfully get backup
-      schema:
-        type: string
-    400:
-      description: Bad request parameters
-      schema:
-        $ref: '../definitions/status.yaml'
-    500:
-      description: Something went wrong. It seems there is a bug on server
-      schema:
-        $ref: '../definitions/status.yaml'
-
-put:
-  tags:
-    - 'backup'
-  description: put backup of application
+    - backup
+  description: post backup of application
   parameters:
   - in: body
     name: params
@@ -49,7 +29,7 @@ put:
       type: object
   responses:
     200:
-      description: Successfully put backup
+      description: Successfully post backup
       schema:
         type: string
     500:
