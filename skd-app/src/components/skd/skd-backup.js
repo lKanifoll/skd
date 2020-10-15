@@ -1,16 +1,18 @@
 import m from 'mithril'
-import Status from '../status'
 import ProgressBar from '../progress-bar'
 import AuthService from "../../services/auth";
 import Util from "../../util";
 import {DateTime} from "luxon";
+import BasicComponent from '../common/basic-component'
 
 const MAX_OBJECTS_IN_PACK = 300
 const MAX_SIZE_PACK = 300*1024*1024//bytes
 
-export default class SkdBackup {
+export default class SkdBackup extends BasicComponent {
   constructor() {
-    this.status_ = new Status()
+    super()
+    this.componentName_ = 'skd_backup'
+    this.componentPath_ = '/skd/skd_backup'
     this.waiting_ = false
     this.progress_ = 0
     this.stage_ = ''
@@ -20,49 +22,76 @@ export default class SkdBackup {
     this.skd_config_ = true
   }
 
-  oncreate() {
-    m.mount(document.getElementById('skd_backup_status'), this.status_)
+  async sendImportPack(pack, addPercent) {
+    try {
+      const res = await m.request({
+        method: 'POST',
+        url: '/api/v1/backup',
+        data: pack,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+      if (res.success) {
+        const localPercents = Number.parseInt(this.progress_ + addPercent, 10)
+        this.progress_ = localPercents
+      }
+    } catch (err) {
+      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
+      this.status_.error = `Ошибка во время импорта: ${err.message}`
+      this.progress_ = 100
+      this.waiting_ = false
+    }
   }
-
-  onremove() {}
 
   onImport() {
     this.stage_ = 'Импорт бекапа'
     this.status_.clear()
-    this.waiting_ = true
     this.progress_ = 0
-    const that = this
 
     const input = document.createElement('input');
     input.type = 'file';
 
     input.onchange = e => {
+      this.waiting_ = true
       const reader = new FileReader();
-      reader.onload = readerEvent => {
+      reader.onload = async readerEvent => {
         const content = readerEvent.target.result;
-        try {
-          m.request({
-            method: 'POST',
-            url: '/api/v1/backup',
-            data: JSON.parse(content),
-            headers: { 'Authorization': `Bearer ${AuthService.token}` },
-            extract: Util.extractor
-          }).then(res => {
-            if (res.success) {
-              this.status_.success = 'Import complete'
-              this.waiting_ = false
-            }
-          }).catch(err => {
-            if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/backup' }) }
-            this.status_.error = `Не удалось загрузить данные: ${err.message}`
-            this.progress_ = 100
-            this.waiting_ = false
-          })
-
-
-        } catch (err) {
-          that.status_.error = `Ошибка во время импорта: ${err.message}`
+        const jsonData = JSON.parse(content)
+        let postedObjects = 0
+        let postPack = {}
+        let allObjects = 0
+        for (const key in jsonData) {
+          allObjects += jsonData[key].length
         }
+
+        const floatPacksCount = allObjects/MAX_OBJECTS_IN_PACK
+        const lowerEstimatePacksCount = Number.parseInt(floatPacksCount, 10)
+        const packsCount = lowerEstimatePacksCount + (floatPacksCount - lowerEstimatePacksCount > 0 ? 1 : 0)
+        const addPercent = 100 / packsCount
+
+        for (const key in jsonData) {
+          const objectsArray = jsonData[key]
+          postPack[key] = []
+          for (let i=0; i<objectsArray.length; i++) {
+            postPack[key].push(objectsArray[i])
+            postedObjects++
+            if (postedObjects >= MAX_OBJECTS_IN_PACK) {
+              await this.sendImportPack(postPack, addPercent)
+              postPack = {}
+              postPack[key] = []
+              postedObjects = 0
+            }
+          }
+
+          if (postPack[key].length === 0) { delete postPack[key] }
+        }
+
+        if (Object.keys(postPack).length !== 0) {
+          await this.sendImportPack(postPack, 99)
+        }
+        this.status_.success = 'Import complete'
+        this.progress_ = 100
+        this.waiting_ = false
       }
 
       reader.readAsText(e.target.files[0],'UTF-8');
