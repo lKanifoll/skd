@@ -158,10 +158,6 @@ export default class SkdBackup {
       return
     }
 
-    function createFrontPack(pack, packNumber) {
-      this.saveFile(JSON.stringify(pack), 'pack_' + packNumber + '_')
-    }
-
     function gluePacks(commonPack, downloadedPack) {
       for (const key in commonPack) {
         const gluingArray = downloadedPack[key]
@@ -197,7 +193,7 @@ export default class SkdBackup {
             const currentPackLength = JSON.stringify(currentPack).length
 
             if (commonLength + currentPackLength > MAX_SIZE_PACK) {
-              createFrontPack(commonPack, frontPackNumber)
+              this.saveFile(JSON.stringify(commonPack), 'pack_' + frontPackNumber + '_') //create front-pack
               frontPackNumber++
               commonPack = {}
               commonLength = 0
