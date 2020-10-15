@@ -36,7 +36,7 @@ class AccessPointsAutomationModel extends BasicModelImpl {
    * @property {string} access_points_state       - state to set access points to on automation triggerred
    * @property {string} [sensor]                  - sensor to trigger automation in format: <device_UUID>:<subdevice_address>
    * @property {string} [code]                    - code to activate automation
-   * @property {string} [sensor_type]             - sensort type: NC or NO (if not specified - assumed NC)
+   * @property {string} [sensor_type]             - sensor type: NC or NO (if not specified - assumed NC)
    * @property {string} [state_return_timout_sec] - timeout to return access points to initial state
    */
 

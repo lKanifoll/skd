@@ -4,7 +4,7 @@
  * @see AuditEventModel
  */
 
-'use-stict'
+'use strict'
 import m from 'mithril'
 import EventModel from './event'
 
