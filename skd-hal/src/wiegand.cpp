@@ -280,6 +280,7 @@ std::string GetFullCode(const uint8_t* data, int count, const std::string& forma
       if (boost::multiprecision::bit_test(intRes, i))
         s[i] = '1';
     }
+    return s;
   }
   return "(invalid code)";
 }
@@ -325,6 +326,7 @@ std::string GetFullCodeWithoutBoundaryBits(const uint8_t* data, int count, const
       if (boost::multiprecision::bit_test(intRes, i))
         s[i] = '1';
     }
+    return s;
   }
   return "(invalid code)";
 }
