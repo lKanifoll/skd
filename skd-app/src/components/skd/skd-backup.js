@@ -4,8 +4,9 @@ import AuthService from "../../services/auth";
 import Util from "../../util";
 import {DateTime} from "luxon";
 import BasicComponent from '../common/basic-component'
+import StaffModel from "../../models/staff";
 
-const MAX_OBJECTS_IN_PACK = 300
+let maxObjectsInPack = 0//300
 const MAX_SIZE_PACK = 300*1024*1024//bytes
 
 export default class SkdBackup extends BasicComponent {
@@ -53,26 +54,36 @@ export default class SkdBackup extends BasicComponent {
       this.waiting_ = true
       const reader = new FileReader();
       reader.onload = async readerEvent => {
+        if (maxObjectsInPack === 0) {
+          maxObjectsInPack = await m.request({
+            method: 'GET',
+            url: '/api/v1/backup/pack_size',
+            headers: { 'Authorization': `Bearer ${AuthService.token}` },
+            extract: Util.extractor
+          })
+        }
+
         const content = readerEvent.target.result;
-        const jsonData = JSON.parse(content)
+        const jsonData = JSON.parse(content.toString())
         let postedObjects = 0
         let postPack = {}
         let allObjects = 0
-        for (const key in jsonData) {
-          allObjects += jsonData[key].length
-        }
+        Object.values(jsonData).map(array => allObjects += array.length)
 
-        const packsCount = Math.ceil(allObjects / MAX_OBJECTS_IN_PACK)
-        const addPercent = 100 / packsCount
+        const imagePacksCount = jsonData['images'] == null ? 0 : Math.ceil(jsonData['images'].length / maxObjectsInPack.images)
+        const packsCount = Math.ceil(allObjects / maxObjectsInPack.common)
+        const addPercent = 100 / (imagePacksCount + packsCount)
         let reducedFullPercent = 0
 
-        for (const key in jsonData) {
+        if (imagePacksCount > 0) {
+          const key = 'images'
+
           const objectsArray = jsonData[key]
           postPack[key] = []
           for (let i=0; i<objectsArray.length; i++) {
             postPack[key].push(objectsArray[i])
             postedObjects++
-            if (postedObjects >= MAX_OBJECTS_IN_PACK) {
+            if (postedObjects >= maxObjectsInPack.images) {
               reducedFullPercent += addPercent
               await this.sendImportPack(postPack, reducedFullPercent)
               postPack = {}
@@ -82,7 +93,32 @@ export default class SkdBackup extends BasicComponent {
           }
 
           if (postPack[key].length === 0) { delete postPack[key] }
+          else {
+            reducedFullPercent += addPercent
+            await this.sendImportPack(postPack, reducedFullPercent)
+            postPack = {}
+            postedObjects = 0
+          }
+
+          delete jsonData[key]
         }
+
+        Object.entries(jsonData).map(async (key, objectsArray) => {
+          postPack[key] = []
+          for (let i=0; i<objectsArray.length; i++) {
+            postPack[key].push(objectsArray[i])
+            postedObjects++
+            if (postedObjects >= maxObjectsInPack.common) {
+              reducedFullPercent += addPercent
+              await this.sendImportPack(postPack, reducedFullPercent)
+              postPack = {}
+              postPack[key] = []
+              postedObjects = 0
+            }
+          }
+
+          if (postPack[key].length === 0) { delete postPack[key] }
+        })
 
         if (Object.keys(postPack).length !== 0) {
           await this.sendImportPack(postPack, 99)
@@ -92,7 +128,9 @@ export default class SkdBackup extends BasicComponent {
         this.waiting_ = false
       }
 
-      reader.readAsText(e.target.files[0],'UTF-8');
+      if (e.target['files'] != null && e.target['files'][0] != null) {
+        reader.readAsText(e.target['files'][0], 'UTF-8');
+      }
     }
 
     input.click();
@@ -148,6 +186,24 @@ export default class SkdBackup extends BasicComponent {
     }
   }
 
+  async exportPackImage(packNumber) {
+    const requestBody = {
+      method: 'GET',
+      url: '/api/v1/backup/image_pack/' + packNumber,
+      headers: {'Authorization': `Bearer ${AuthService.token}`},
+      extract: Util.extractor
+    }
+
+    try {
+      return await m.request(requestBody) //pack
+    } catch (err) {
+      this.onError(err, 'Не удалось загрузить данные')
+      this.progress_ = 100
+      this.waiting_ = false
+      return ''
+    }
+  }
+
   onExport() {
     this.stage_ = 'Экспорт бекапа'
     this.status_.clear()
@@ -179,34 +235,67 @@ export default class SkdBackup extends BasicComponent {
     }
 
     function gluePacks(commonPack, downloadedPack) {
-      for (const key in downloadedPack) {
-        const gluingArray = downloadedPack[key]
+      Object.entries(downloadedPack).map(async (key, gluingArray) => {
         if (gluingArray != null) {
           if (commonPack[key] == null) { commonPack[key] = [] }
           for (let i=0; i<gluingArray.length; i++) {
             commonPack[key].push(gluingArray[i])
           }
         }
-      }
+      })
     }
 
     m.request(requestBody)
       .then(async answer => {
+        if (maxObjectsInPack === 0) {
+          maxObjectsInPack = await m.request({
+            method: 'GET',
+            url: '/api/v1/backup/pack_size',
+            headers: { 'Authorization': `Bearer ${AuthService.token}` },
+            extract: Util.extractor
+          })
+        }
+
         if (answer.success == null) {
           this.progress_ = 90
           this.saveFile(JSON.stringify(answer))
         } else {
-          const packsCount = Math.ceil(answer.count / MAX_OBJECTS_IN_PACK)
-          const percentAdd = 100 / packsCount
+          const imagePacksCount = requestBody.data == null || requestBody.data.staff ? Math.ceil(await StaffModel.count(false) / maxObjectsInPack.images) : 0
+          const packsCount = Math.ceil(answer.count / maxObjectsInPack.common)
+          const percentAdd = 100 / (imagePacksCount + packsCount)
           let localProgress = 0
           this.progress_ = 0
           let commonPack = {}
           let commonLength = 0
           let frontPackNumber = 0
+
+          if (imagePacksCount > 0) {
+            for (let i = 0; i < imagePacksCount; i++) {
+              const currentPack = await this.exportPackImage(i, data)
+              if (currentPack === '') {
+                continue
+              }
+
+              const currentPackLength = JSON.stringify(currentPack).length
+
+              if (commonLength + currentPackLength > MAX_SIZE_PACK) {
+                this.saveFile(JSON.stringify(commonPack), 'pack_' + frontPackNumber + '_') //create front-pack
+                frontPackNumber++
+                commonPack = {}
+                commonLength = 0
+              }
+
+              commonLength += currentPackLength
+              gluePacks(commonPack, currentPack)
+              localProgress += percentAdd
+              this.progress_ = Math.floor(localProgress)
+            }
+          }
+
           for (let i=0; i<packsCount; i++) {
             const currentPack = await this.exportPack(i, data)
             if (currentPack === '') {
-              break
+              continue
             }
 
             const currentPackLength = JSON.stringify(currentPack).length

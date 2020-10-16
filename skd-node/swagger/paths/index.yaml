@@ -241,5 +241,7 @@
 # Config
 /backup:
   $ref: './backup.yaml'
+/backup/pack_size:
+  $ref: './backup-pack_size.yaml'
 /backup/pack/{number}:
   $ref: './backup-pack-number.yaml'
