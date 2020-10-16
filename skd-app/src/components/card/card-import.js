@@ -369,12 +369,12 @@ class CardImport extends BasicComponent{
         if (typeof data !== 'string') return null
         switch(this.codeFormat_) {
           case '10':
-            return String(BigInt(parseInt(data,10)))
+            return String(BigInt(data))
           case '16':
-            return String(BigInt(parseInt(data, 16)))
+            return String(BigInt(`0x${data}`))
           case 'perco':
             const nums = data.split('/')
-            const res = BigInt(parseInt(nums[0], 10)) * BigInt(65536) + BigInt(parseInt(nums[1], 10))
+            const res = BigInt(nums[0]) * BigInt(65536) + BigInt(nums[1])
             return String(res)
           default:
             return null
