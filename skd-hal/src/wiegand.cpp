@@ -278,7 +278,7 @@ std::string GetFullCode(const uint8_t* data, int count, const std::string& forma
     for (int i = 0; i < count; i++)
     {
       if (boost::multiprecision::bit_test(intRes, i))
-        s[i] = '1';
+        s[(count - 1) - i] = '1';
     }
     return s;
   }
@@ -324,7 +324,7 @@ std::string GetFullCodeWithoutBoundaryBits(const uint8_t* data, int count, const
     for (int i = 0; i < count; i++)
     {
       if (boost::multiprecision::bit_test(intRes, i))
-        s[i] = '1';
+        s[(count - 1) - i] = '1';
     }
     return s;
   }
