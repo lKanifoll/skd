@@ -60,8 +60,7 @@ class AccessTokenModel {
   }
 
   static carNumberFormatter(carNumber) {
-    if (carNumber === '') { return '' }
-    if (carNumber == null) { return null }
+    if (!carNumber) { return undefined }
 
     carNumber = carNumber.toUpperCase()
 
