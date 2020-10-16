@@ -244,7 +244,7 @@ uint64_t GetFullCode(const uint8_t* data, int count)
 //-------------------------------------------------------------------------------------------------
 namespace _to_string
 {
-std::string GetFullCode(const uint8_t* data, int count, bool hex)
+std::string GetFullCode(const uint8_t* data, int count, const std::string& format)
 {
   boost::multiprecision::cpp_int intRes = 0;
   for (int i = 0, b = 0; i < count;)
@@ -260,14 +260,31 @@ std::string GetFullCode(const uint8_t* data, int count, bool hex)
     b++;
   }
 
-  std::stringstream ss;
-  if (hex)
-    ss << std::hex;
-  ss << intRes;
-  return ss.str();
+  if (format == "dec")
+  {
+    std::stringstream ss;
+    ss << intRes;
+    return ss.str();
+  }
+  if (format == "hex")
+  {
+    std::stringstream ss;
+    ss << std::hex << intRes;
+    return ss.str();
+  }
+  if (format == "bin")
+  {
+    std::string s(count, '0');
+    for (int i = 0; i < count; i++)
+    {
+      if (boost::multiprecision::bit_test(intRes, i))
+        s[i] = '1';
+    }
+  }
+  return "(invalid code)";
 }
 
-std::string GetFullCodeWithoutBoundaryBits(const uint8_t* data, int count, bool hex)
+std::string GetFullCodeWithoutBoundaryBits(const uint8_t* data, int count, const std::string& format)
 {
   boost::multiprecision::cpp_int intRes = 0;
   for (int i = 0, b = 0; i < count;)
@@ -288,11 +305,28 @@ std::string GetFullCodeWithoutBoundaryBits(const uint8_t* data, int count, bool 
     b++;
   }
 
-  std::stringstream ss;
-  if (hex)
-    ss << std::hex;
-  ss << intRes;
-  return ss.str();
+  if (format == "dec")
+  {
+    std::stringstream ss;
+    ss << intRes;
+    return ss.str();
+  }
+  if (format == "hex")
+  {
+    std::stringstream ss;
+    ss << std::hex << intRes;
+    return ss.str();
+  }
+  if (format == "bin")
+  {
+    std::string s(count, '0');
+    for (int i = 0; i < count; i++)
+    {
+      if (boost::multiprecision::bit_test(intRes, i))
+        s[i] = '1';
+    }
+  }
+  return "(invalid code)";
 }
 } // namespace _to_string
 
