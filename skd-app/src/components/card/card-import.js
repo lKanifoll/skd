@@ -371,7 +371,8 @@ class CardImport extends BasicComponent{
           case '10':
             return String(BigInt(data))
           case '16':
-            return String(BigInt(`0x${data}`))
+            const prefix = data.slice(0,2).toLowerCase()
+            return String(BigInt(`${prefix === '0x' ? '' : '0x'}${data}`))
           case 'perco':
             const nums = data.split('/')
             const res = BigInt(nums[0]) * BigInt(65536) + BigInt(nums[1])
