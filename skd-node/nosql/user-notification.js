@@ -141,7 +141,7 @@ class UserNotificationModel {
    * Create new user defined notification in db. If notification already exists, returns 409 error
    * @return {Promise} empty promise
    */
-  create() {
+  create(skipReplication = false) {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('user-notification/create.lua')
       if (sha) {
@@ -154,8 +154,10 @@ class UserNotificationModel {
             return reject(new RequestError(400, res[1]))
           }
 
-          replicator.replicate('user-notification/create.lua', [this.uuid], [dataStr])
-            .catch(err => log.error(`Error replicating 'user-notification/create.lua': ${err.message}`))
+          if (!skipReplication) {
+            replicator.replicate('user-notification/create.lua', [this.uuid], [dataStr])
+              .catch(err => log.error(`Error replicating 'user-notification/create.lua': ${err.message}`))
+          }
           resolve()
         })
       } else {

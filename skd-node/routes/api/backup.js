@@ -273,7 +273,7 @@ router.post('/', async (req, res) => {
       if (currentClass) {
         try {
           if (key !== 'audit' && key !== 'access' && key !== 'notification') {
-            await (new currentClass(params)).create(true)
+            await (new currentClass(params)).create(true, true)
           } else {
             await currentClass.create(params)
           }

@@ -295,7 +295,7 @@ class AccessPointModel {
    * Create access point in db. Rejects error if access point already exists
    * @return {Promise}  empty promise or error
    */
-  create() {
+  create(skipReplication = false) {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/create.lua')
       // Handle ext params
@@ -311,8 +311,10 @@ class AccessPointModel {
           if (err) { reject(new Error(`Error creating access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
-              replicator.replicate('access-point/create.lua', [this.uuid], [dataStr, devListStr])
-                .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/create.lua': ${err.message}`))
+              if (!skipReplication) {
+                replicator.replicate('access-point/create.lua', [this.uuid], [dataStr, devListStr])
+                  .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/create.lua': ${err.message}`))
+              }
               replicator.onAccessPointUpdate(this.uuid)
               configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
               resolve()

@@ -150,12 +150,12 @@ class DirectoryModel extends BasicModelImpl {
    * Create new directory. Throws error if directory with specified name already exists
    * @returns {Promise} empty promise if creation success
    */
-  create() {
+  create(skipReplication = false) {
     if (this.value_type !== 'string' && this.values.find(value => Number.isNaN(value) || value == null) !== undefined) {
       return Promise.reject(new RequestError(400, `One or fiew values from directory ${this.name} are not numbers`))
     }
 
-    return super.create();
+    return super.create(skipReplication);
   }
 
   /**
