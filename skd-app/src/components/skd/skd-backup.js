@@ -6,7 +6,7 @@ import {DateTime} from "luxon";
 import BasicComponent from '../common/basic-component'
 import StaffModel from "../../models/staff";
 
-let maxObjectsInPack = 0//300
+let maxObjectsInPack = 0
 const MAX_SIZE_PACK = 300*1024*1024//bytes
 
 export default class SkdBackup extends BasicComponent {
@@ -47,6 +47,14 @@ export default class SkdBackup extends BasicComponent {
     this.status_.clear()
     this.progress_ = 0
 
+    m.request({
+      method: 'POST',
+      url: '/api/v1/backup',
+      data: { type: 2 },
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
+
     const input = document.createElement('input');
     input.type = 'file';
 
@@ -68,7 +76,9 @@ export default class SkdBackup extends BasicComponent {
         let postedObjects = 0
         let postPack = {}
         let allObjects = 0
-        Object.values(jsonData).map(array => allObjects += array.length)
+        for (const key in jsonData) {
+          allObjects += jsonData[key].length
+        }
 
         const imagePacksCount = jsonData['images'] == null ? 0 : Math.ceil(jsonData['images'].length / maxObjectsInPack.images)
         const packsCount = Math.ceil(allObjects / maxObjectsInPack.common)
@@ -103,7 +113,8 @@ export default class SkdBackup extends BasicComponent {
           delete jsonData[key]
         }
 
-        Object.entries(jsonData).map(async (key, objectsArray) => {
+        for (const key in jsonData) {
+          const objectsArray = jsonData[key]
           postPack[key] = []
           for (let i=0; i<objectsArray.length; i++) {
             postPack[key].push(objectsArray[i])
@@ -118,11 +129,20 @@ export default class SkdBackup extends BasicComponent {
           }
 
           if (postPack[key].length === 0) { delete postPack[key] }
-        })
+        }
 
         if (Object.keys(postPack).length !== 0) {
           await this.sendImportPack(postPack, 99)
         }
+
+        m.request({
+          method: 'POST',
+          url: '/api/v1/backup',
+          data: { type: 3 },
+          headers: { 'Authorization': `Bearer ${AuthService.token}` },
+          extract: Util.extractor
+        }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
+
         this.status_.success = 'Import complete'
         this.progress_ = 100
         this.waiting_ = false
@@ -210,6 +230,14 @@ export default class SkdBackup extends BasicComponent {
     this.waiting_ = true
     this.progress_ = 0
 
+    m.request({
+      method: 'POST',
+      url: '/api/v1/backup',
+      data: { type: 0 },
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
+
     const requestBody = {
       method: 'GET',
       url: '/api/v1/backup',
@@ -235,14 +263,16 @@ export default class SkdBackup extends BasicComponent {
     }
 
     function gluePacks(commonPack, downloadedPack) {
-      Object.entries(downloadedPack).map(async (key, gluingArray) => {
+      for (const key in downloadedPack) {
+        const gluingArray = downloadedPack[key]
         if (gluingArray != null) {
           if (commonPack[key] == null) { commonPack[key] = [] }
-          for (let i=0; i<gluingArray.length; i++) {
+          const glueLength = gluingArray.length
+          for (let i=0; i<glueLength; i++) {
             commonPack[key].push(gluingArray[i])
           }
         }
-      })
+      }
     }
 
     m.request(requestBody)
@@ -272,7 +302,9 @@ export default class SkdBackup extends BasicComponent {
           if (imagePacksCount > 0) {
             for (let i = 0; i < imagePacksCount; i++) {
               const currentPack = await this.exportPackImage(i, data)
-              if (currentPack === '') {
+              if (currentPack === '' || Object.keys(currentPack).length === 0) {
+                localProgress += percentAdd
+                this.progress_ = Math.floor(localProgress)
                 continue
               }
 
@@ -289,12 +321,19 @@ export default class SkdBackup extends BasicComponent {
               gluePacks(commonPack, currentPack)
               localProgress += percentAdd
               this.progress_ = Math.floor(localProgress)
+              if (currentPack['finally']) {
+                delete commonPack['finally']
+                this.progress_ = Math.floor((localProgress = percentAdd * imagePacksCount))
+                break
+              }
             }
           }
 
           for (let i=0; i<packsCount; i++) {
             const currentPack = await this.exportPack(i, data)
-            if (currentPack === '') {
+            if (currentPack === '' || Object.keys(currentPack).length === 0) {
+              localProgress += percentAdd
+              this.progress_ = Math.floor(localProgress)
               continue
             }
 
@@ -318,6 +357,13 @@ export default class SkdBackup extends BasicComponent {
           }
         }
 
+        m.request({
+          method: 'POST',
+          url: '/api/v1/backup',
+          data: { type: 1 },
+          headers: { 'Authorization': `Bearer ${AuthService.token}` },
+          extract: Util.extractor
+        }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
         this.progress_ = 100
         this.waiting_ = false
       })

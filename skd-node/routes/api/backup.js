@@ -6,18 +6,16 @@ const log = intel.getLogger('REST.API.BACKUP')
 const config = require('config')
 const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 const db = dbManager.createConnection(config.redis_main, log)
-const replicator = require(path.join(__dirname, '../../util/replicator'))
+const Notifier = require(path.join(__dirname, '../../util/notifier'))
 
 const MAX_OBJECTS_IN_PACK = config.sync_objects_in_one_send || 200
-const IMAGES_IN_ONE_SEND =  Math.round(MAX_OBJECTS_IN_PACK/10)
-
-//TODO dobavit opovechenie o nachale/okonchanii backupa (notify)
+const MAX_IMAGES_IN_PACK =  Math.round(MAX_OBJECTS_IN_PACK/10)
 
 async function getImagesBackupData(res, currentPack = -1) {
   const commonData = { images : [] }
   let currentObject = 0
   let pushedObjects = 0
-  const startObject = currentPack * IMAGES_IN_ONE_SEND
+  const startObject = currentPack * MAX_IMAGES_IN_PACK
   const key = 'images'
   const currentModel = DataTypes.classesMap[key]
 
@@ -48,7 +46,7 @@ async function getImagesBackupData(res, currentPack = -1) {
         commonData[key].push(tempModels[g])
         pushedObjects++
 
-        if (pushedObjects >= MAX_OBJECTS_IN_PACK) {
+        if (pushedObjects >= MAX_IMAGES_IN_PACK) {
           return commonData
         }
       }
@@ -59,6 +57,7 @@ async function getImagesBackupData(res, currentPack = -1) {
     delete commonData[key]
   }
 
+  commonData['finally'] = true
   return commonData
 }
 
@@ -176,7 +175,7 @@ function calculateBackupObjects(models, maps) {
 }
 
 router.get('/pack_size', (req, res) => {
-  res.status(200).json({ common: MAX_OBJECTS_IN_PACK, images: IMAGES_IN_ONE_SEND })
+  res.status(200).json({ common: MAX_OBJECTS_IN_PACK, images: MAX_IMAGES_IN_PACK })
 })
 
 router.get('/pack/:number', async (req, res) => {
@@ -200,9 +199,6 @@ router.get('/pack/:number', async (req, res) => {
     if (params.events) { commonModels.push(DataTypes.EVENT_MODEL_KEYS); commonMaps.push(DataTypes.EVENT_MODEL_MAP) }
   }
   const commonData = await getBackupData(commonModels, commonMaps, res, req.params.number)
-  if ((params == null || params.devices) && req.params.number == 0) {
-    commonData['vpn_members'] = replicator.vpn_members
-  }
   res.status(200).json(commonData)
 })
 
@@ -233,26 +229,40 @@ router.get('/', async (req, res) => {
 
   const countOfObjects = await calculateBackupObjects(commonModels, commonMaps)
   if (countOfObjects / MAX_OBJECTS_IN_PACK <= 1) {
-    const commonData = await getBackupData(commonModels, commonMaps, res)
-    if (params == null || params.devices) {
-      commonData['vpn_members'] = replicator.vpn_members
-    }
-    res.status(200).json(commonData)
+    res.status(200).json(await getBackupData(commonModels, commonMaps, res))
   } else {
     res.status(200).json({ success : true, count: countOfObjects })
+  }
+})
+
+router.post('/notify', (req, res) => {
+  if(req.body != null && req.body.type != null) {
+    switch (req.body.type) {
+      case 0:
+        Notifier.notify(Notifier.INFO, 'Создание бекапа началось')
+        break
+      case 1:
+        Notifier.notify(Notifier.INFO, 'Создание бекапа завершено')
+        break
+      case 2:
+        Notifier.notify(Notifier.INFO, 'Восстановление из бекапа началось')
+        break
+      case 3:
+        Notifier.notify(Notifier.INFO, 'Восстановление из бекапа завершено')
+        break
+      default:
+        res.status(500).json({ success: false, message: 'Unknown notify type' })
+        break
+    }
+    res.status(200).json({ success: true, message: 'OK' })
+  } else {
+    res.status(500).json({ success: false, message: 'Not found notify type' })
   }
 })
 
 router.post('/', async (req, res) => {
   const jsonContent = req.body
   const classesMap = DataTypes.classesMap
-
-  if (jsonContent['vpn_members'] != null) {
-    // const multi = db.multi()
-    // const newMembers = jsonContent['vpn_members'].filter(serial => serial !== config.serial)
-    // multi.select(config.redis_replica_queue.db)
-    delete jsonContent['vpn_members']
-  }
 
   for (const key in jsonContent) {
     const objects = jsonContent[key]

@@ -21,13 +21,13 @@ class UserNotificationModel extends BasicModel {
 
   /**
    * One of INFO, WARN, ALERT
-   * @typedef UserNotifcationModel.NotifictionType
+   * @typedef UserNotificationModel.NotificationType
    * @type {string}
    */
 
   /**
    * One of NC, NO
-   * @typedef UserNotifcationModel.SensorType
+   * @typedef UserNotificationModel.SensorType
    * @type {string}
    */
 
@@ -36,11 +36,11 @@ class UserNotificationModel extends BasicModel {
    * @type {object}
    * @property {string} uuid                                              - UUID
    * @property {UserNotificationModel.SensortType}                        - sensor type
-   * @property {UserNotifcationModel.NotifictionType} notification_type   - type of notification generated on input signal up
+   * @property {UserNotificationModel.NotificationType} notification_type   - type of notification generated on input signal up
    * @property {string} state_description                                 - state description on sensor triggered
    * @property {string[]} signal_input_devices                            - array of connected input subdevices in format: <device_uuid>:<subdevice_address>
    * @property {number} [error_code]                                      - notification error code
-   * @property {string} [guarded_access_point]                            - guarded access point as notifcation condition
+   * @property {string} [guarded_access_point]                            - guarded access point as notification condition
    * @see DeviceModel
    * @see SubdeviceModel
    */
@@ -77,9 +77,9 @@ class UserNotificationModel extends BasicModel {
 
   /** @type {string} */
   get uuid() { return this.data_.uuid }
-  /** @type {UserNotifcationModel.NotifictionType} */
+  /** @type {UserNotificationModel.NotificationType} */
   get sensor_type() { return this.data_.sensor_type }
-  /** @type {UserNotifcationModel.NotifictionType} */
+  /** @type {UserNotificationModel.NotificationType} */
   get notification_type() { return this.data_.notification_type }
   /** @type {number} */
   get error_code() { return this.data_.error_code }

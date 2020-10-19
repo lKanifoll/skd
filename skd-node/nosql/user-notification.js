@@ -18,7 +18,7 @@ const log = intel.getLogger('REST.MODEL.USER_NOTIFICATION')
 const db = dbManager.createConnection(config.redis_main, log)
 
 /**
- * @class UserNotifcationModel represents user notification
+ * @class UserNotificationModel represents user notification
  * @alias UserNotificationModel
  */
 class UserNotificationModel {
@@ -29,7 +29,7 @@ class UserNotificationModel {
    */
 
   /**
-   * @typedef UserNotifcationModel.UserNotificationParams
+   * @typedef UserNotificationModel.UserNotificationParams
    * @type {object}
    * @property  {string} uuid                                                           - Notification uuid
    * @property  {UserNotificationModel.NotificationType} signal_up_notification_type    - type of notification generated on input subdevice signal up
@@ -73,7 +73,7 @@ class UserNotificationModel {
   /**
    * Read list of user notifications
    * @param  {string[]} uuids - user notifications uuids list
-   * @return {Promise<UserNotifcationModel[]>}       promise with read models array
+   * @return {Promise<UserNotificationModel[]>}       promise with read models array
    */
   static async readList(uuids) {
     const notifications = await Util.readModels(db, uuids.map(uuid => `user_notification:${uuid}`), UserNotificationModel, 'user notification')
@@ -166,7 +166,7 @@ class UserNotificationModel {
 
   /**
    * Update user notification parameters
-   * @param {UserNotifcationModel.UserNotificationParams} data - raw user notification parameters
+   * @param {UserNotificationModel.UserNotificationParams} data - raw user notification parameters
    * @returns {Promise} empty promise or error
    */
   update(data) {
