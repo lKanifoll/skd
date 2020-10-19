@@ -180,11 +180,10 @@ describe('tmp_access', () => {
     chai.request(server).get(`/api/v1/tmp_access/by_user/${testAccess.user_uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
-      res.should.have.status(404)
+      res.should.have.status(200)
       res.should.json
-      res.body.should.be.a('object')
-      res.body.should.have.property('success')
-      res.body.success.should.equal(false)
+      res.body.should.be.a('array')
+      res.body.length.should.equal(0)
       done()
     })
   })
@@ -193,11 +192,10 @@ describe('tmp_access', () => {
     chai.request(server).get(`/api/v1/tmp_access/by_date/${testAccess.date}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
-      res.should.have.status(404)
+      res.should.have.status(200)
       res.should.json
-      res.body.should.be.a('object')
-      res.body.should.have.property('success')
-      res.body.success.should.equal(false)
+      res.body.should.be.a('array')
+      res.body.length.should.equal(0)
       done()
     })
   })
@@ -206,11 +204,10 @@ describe('tmp_access', () => {
     chai.request(server).get(`/api/v1/tmp_access/by_user_and_date/${testAccess.user_uuid}/${testAccess.date}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
-      res.should.have.status(404)
+      res.should.have.status(200)
       res.should.json
-      res.body.should.be.a('object')
-      res.body.should.have.property('success')
-      res.body.success.should.equal(false)
+      res.body.should.be.a('array')
+      res.body.length.should.equal(0)
       done()
     })
   })
