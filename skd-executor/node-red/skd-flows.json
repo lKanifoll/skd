@@ -9062,7 +9062,7 @@
         "y": 220,
         "wires": [
             [
-                "fce7a3d4.410dc"
+                "c90176f5.896b28"
             ]
         ]
     },
@@ -9798,7 +9798,7 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Разрешено?",
-        "func": "const point = msg.payload.access_point\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst res = point.ctx.access_response_b\npoint.ctx.from = 'b'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nlet unex = null\nif (res) {\n    unex = {\n        payload: {\n            access_execution: {\n                type: 'UNEXECUTED',\n                timestamp: Date.now(),\n                access_point_uuid: point.uuid    \n            },\n            access_response: res\n        }\n        \n    }\n}\n\nreturn [unex, msg]",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst res = point.ctx.access_response_b\npoint.ctx.from = 'b'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nlet unex = null\nif (res) {\n  unex = {\n    payload: {\n      access_execution: {\n        type: 'UNEXECUTED',\n        timestamp: Date.now(),\n        access_point_uuid: point.uuid    \n      },\n      access_response: res\n    }\n  }\n} else {\n  if (point.side_inner_open_sensor) {\n    point.ctx.waiting_for_passage = true\n    flow.set('ap_ctx:' + point.uuid, point.ctx)\n  }\n}\n\nreturn [unex, msg]",
         "outputs": 2,
         "noerr": 0,
         "x": 1870,
@@ -10083,7 +10083,7 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "OPEN SENSOR ACTIVE INNER",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst sensor = point.side_inner_open_sensor\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (!sensor) { \n  return\n} else if (\n  sensor.device_addr == event.device_addr && \n  sensor.subdev_addr == event.subdev_addr &&\n  event.data === '1'\n) {\n  point.ctx.inner_sensor_value = '1'\n  if (point.ctx.hasOwnProperty('waiting_for_passage')) {\n      delete point.ctx.waiting_for_passage\n  }\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  return msg\n} else {\n  return null\n}",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst sensor = point.side_inner_open_sensor\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (!sensor) { \n  return\n} else if (\n  sensor.device_addr == event.device_addr && \n  sensor.subdev_addr == event.subdev_addr &&\n  event.data === '1'\n) {\n  point.ctx.inner_sensor_value = '1'\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  return msg\n} else {\n  return null\n}",
         "outputs": 1,
         "noerr": 0,
         "x": 1539,
@@ -10167,7 +10167,7 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Регистрация прохода",
-        "func": "const point = msg.payload.access_point\nconst sensor = point.side_inner_open_sensor\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (!sensor && point.ctx.access_response_a) {\n  msg.payload.access_response = point.ctx.access_response_a\n  msg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n  }\n  delete point.ctx.access_response_a\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  return msg\n} else {\n  point.ctx.waiting_for_passage = true\n}",
+        "func": "const point = msg.payload.access_point\nconst sensor = point.side_inner_open_sensor\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (!sensor && point.ctx.access_response_a) {\n  msg.payload.access_response = point.ctx.access_response_a\n  msg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n  }\n  delete point.ctx.access_response_a\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  return msg\n} else {\n  point.ctx.waiting_for_passage = true\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n}",
         "outputs": 1,
         "noerr": 0,
         "x": 2640,
@@ -10867,7 +10867,7 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Регистрация прохода",
-        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (point.ctx.access_response_a) {\n  msg.payload.access_response = point.ctx.access_response_a\n  msg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n  }\n  delete point.ctx.access_response_a\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  return msg\n} else if (point.ctx.access_response_b) {\n  msg.payload.access_response = point.ctx.access_response_b\n  msg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n  }\n  delete point.ctx.access_response_b\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  return msg\n}",
+        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (point.ctx.hasOwnProperty('waiting_for_passage')) {\n  delete point.ctx.waiting_for_passage\n  if (point.ctx.access_response_a) {\n    msg.payload.access_response = point.ctx.access_response_a\n    msg.payload.access_execution = {\n      type: 'EXECUTED',\n      access_point_uuid: point.uuid,\n      timestamp: Date.now(),\n    }\n    delete point.ctx.access_response_a\n    flow.set('ap_ctx:' + point.uuid, point.ctx)\n    return msg\n  } else if (point.ctx.access_response_b) {\n    msg.payload.access_response = point.ctx.access_response_b\n    msg.payload.access_execution = {\n      type: 'EXECUTED',\n      access_point_uuid: point.uuid,\n      timestamp: Date.now(),\n    }\n    delete point.ctx.access_response_b\n    flow.set('ap_ctx:' + point.uuid, point.ctx)\n    return msg\n  } else {\n    flow.set('ap_ctx:' + point.uuid, point.ctx)\n  }\n}",
         "outputs": 1,
         "noerr": 0,
         "x": 1900,
@@ -10899,5 +10899,21 @@
         "x": 2040,
         "y": 580,
         "wires": []
+    },
+    {
+        "id": "c90176f5.896b28",
+        "type": "function",
+        "z": "30fce729.311b58",
+        "name": "Проверить датчик",
+        "func": "const point = msg.payload.access_point\nconst sensor = point.side_inner_open_sensor\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (sensor) {\n    point.ctx.waiting_for_passage = true\n    flow.set('ap_ctx:' + point.uuid, point.ctx)\n}\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 1890,
+        "y": 220,
+        "wires": [
+            [
+                "fce7a3d4.410dc"
+            ]
+        ]
     }
 ]
