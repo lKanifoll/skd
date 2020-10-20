@@ -161,7 +161,7 @@ export default class PhotoPicker {
         else { this.tracks_ = stream.getTracks().slice(0)}
       })
       .catch(() => {
-        this.error = 'Ошибка просмотра веб камеры'
+        this.error = 'Ошибка просмотра веб-камеры'
 
         if (this.fallBackPhoto_ === null) {
           const photo = document.getElementById('photo')
