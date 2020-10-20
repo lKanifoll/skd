@@ -172,7 +172,7 @@ async function startServer() {
   })
 
   // Generate swagger staff api specification
-  if (opt.options.configure) {
+  if (opt.options.configure || process.env.NODE_ENV === 'test') {
     await SwaggerGenerator.generateStaff()
   }
 

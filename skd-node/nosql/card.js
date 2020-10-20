@@ -33,7 +33,7 @@ class CardModel {
    *                                  or visitor: {@link module:nosql/visitor~VisitorModel VisitorModel})
    *                                  UUID to whom card attached or empty string
    * @property {string} [comment]   - card optional description
-   * @proerty {string[]} [ext_privileges] - card extended privileges
+   * @property {string[]} [ext_privileges] - card extended privileges
    */
 
   /**
@@ -338,15 +338,17 @@ class CardModel {
    * Create new card. Throws error if card with specified code already exists
    * @returns {Promise} empty promise
    */
-  create() {
+  create(skipReplication = false) {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/create.lua')
       if (sha) {
         db.evalsha(sha, 1, this.code, JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error creating card ${this.code}: ${err}`)); return }
           if (res === 'ok') {
-            replicator.replicate('card/create.lua', [this.code.toString()], [JSON.stringify(this.data_)])
-              .catch(err => log.error(`Data replication error: ${err.message}`))
+            if (!skipReplication) {
+              replicator.replicate('card/create.lua', [this.code.toString()], [JSON.stringify(this.data_)])
+                .catch(err => log.error(`Data replication error: ${err.message}`))
+            }
             resolve()
           } else {
             reject(new RequestError(409, `Card ${this.code} already exists`))

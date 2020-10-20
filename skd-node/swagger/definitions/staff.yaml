@@ -1,28 +1,18 @@
 staff:
   type: object
   required:
-    - uuid
     - surname
-    - banned
     - name
     - second_name
     - department
     - city
     - position
+    - uuid
     - access_point
-    - access_profile
     - cards
+    - access_profile
+    - pin
   properties:
-    uuid:
-      type: string
-      required: true
-      pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
-    banned:
-      type: boolean
-      display_name: Заблокирован
-      required: true
-      default: false
-      show_in_search: true
     surname:
       type: string
       display_name: Фамилия
@@ -76,31 +66,40 @@ staff:
       required: true
       display_name: Должность
       value_directory: Должности
-    car_number:
+    novoe_pole:
       show_in_search: true
-      type: string
-      pattern: '/^[0-9A-Za-zАВЕКМНОРСТУХавекмнорстух]{6,9}$/i'
-      display_name: Автомобиль
-      value_directory: Автомобиль
-    test:
-      show_in_search: true
-      type: string
+      type: integer
       required: false
-      value_directory: what is that?
-      display_name: test
+      value_directory: new
+      display_name: маркер
+    uuid:
+      type: string
+      required: true
+      pattern: >-
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i
     access_point:
       type: string
       required: true
-      pattern: '/^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
-    access_profile:
-      type: string
-      required: true
-      pattern: '/^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
     cards:
       type: array
       items:
         type: string
       required: true
+    access_profile:
+      type: string
+      required: true
+      pattern: >-
+        /^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i
     pin:
       type: string
       maxLength: 8
+      required: true
+    banned:
+      type: boolean
+      required: false
+    car_number:
+      type: string
+      display_name: Автомобиль
+      value_directory: Автомобиль
+      pattern: '/^[0-9A-Za-zАВЕКМНОРСТУХавекмнорстух]{6,9}$/i'
+      required: false

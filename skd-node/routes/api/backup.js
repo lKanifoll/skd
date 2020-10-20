@@ -6,8 +6,60 @@ const log = intel.getLogger('REST.API.BACKUP')
 const config = require('config')
 const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 const db = dbManager.createConnection(config.redis_main, log)
+const Notifier = require(path.join(__dirname, '../../util/notifier'))
 
-const MAX_OBJECTS_IN_PACK = 300//can be 300-500 objects
+const MAX_OBJECTS_IN_PACK = config.sync_objects_in_one_send || 200
+const MAX_IMAGES_IN_PACK =  Math.round(MAX_OBJECTS_IN_PACK/10)
+
+async function getImagesBackupData(res, currentPack = -1) {
+  const commonData = { images : [] }
+  let currentObject = 0
+  let pushedObjects = 0
+  const startObject = currentPack * MAX_IMAGES_IN_PACK
+  const key = 'images'
+  const currentModel = DataTypes.classesMap[key]
+
+  let modelIDs
+  try {
+    modelIDs = await currentModel.readAllIds()
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message })
+  }
+
+  if (modelIDs.length > 0) {
+    const curLength = modelIDs.length
+
+    for (let j=0; j<curLength; j++) {
+      if (currentObject < startObject) {
+        currentObject++
+        continue
+      }
+      let models
+      try {
+        models = await currentModel.readList([modelIDs[j]])
+      } catch (err) {
+        res.status(500).json({ success: false, message: err.message })
+      }
+
+      const tempModels = models.map(model => { return model.json() })
+      for (let g=0; g<tempModels.length; g++) {
+        commonData[key].push(tempModels[g])
+        pushedObjects++
+
+        if (pushedObjects >= MAX_IMAGES_IN_PACK) {
+          return commonData
+        }
+      }
+    }
+  }
+
+  if (commonData[key].length === 0) {
+    delete commonData[key]
+  }
+
+  commonData['finally'] = true
+  return commonData
+}
 
 async function getBackupData(commonModels, commonMaps, res, currentPack = -1) {
   const commonData = {}
@@ -23,6 +75,8 @@ async function getBackupData(commonModels, commonMaps, res, currentPack = -1) {
 
     for (let i=0; i<commonLength; i++) {
       const key = currentType[i]
+      if (key === 'images') { continue }
+
       const currentModel = currentMap[key]
       commonData[key] = []
 
@@ -92,13 +146,13 @@ function calculateBackupObjects(models, maps) {
 
       for (let i = 0; i < commonLength; i++) {
         const key = currentType[i]
+        if (key === 'images') { continue }
         const currentModel = currentMap[key]
-        const currentModelType = currentModel.TYPE
 
-        if (currentModelType === 'audit' || currentModelType === 'access' || currentModelType === 'notification') {
+        if (key === 'audit' || key === 'access' || key === 'notification') {
           multi.select(config.redis_journal.db)
           multi.zcount(key, '-inf', '+inf')
-        } else if (currentModelType === 'devices') {
+        } else if (key === 'devices') {
           multi.select(config.redis_config.db)
           multi.llen(currentModel.LIST_KEY)
         } else {
@@ -119,6 +173,10 @@ function calculateBackupObjects(models, maps) {
     })
   })
 }
+
+router.get('/pack_size', (req, res) => {
+  res.status(200).json({ common: MAX_OBJECTS_IN_PACK, images: MAX_IMAGES_IN_PACK })
+})
 
 router.get('/pack/:number', async (req, res) => {
   const params = req.query
@@ -144,6 +202,10 @@ router.get('/pack/:number', async (req, res) => {
   res.status(200).json(commonData)
 })
 
+router.get('/image_pack/:number', async (req, res) => {
+  res.status(200).json(await getImagesBackupData(res, req.params.number))
+})
+
 router.get('/', async (req, res) => {
   const params = req.query
   const commonModels = []
@@ -167,10 +229,34 @@ router.get('/', async (req, res) => {
 
   const countOfObjects = await calculateBackupObjects(commonModels, commonMaps)
   if (countOfObjects / MAX_OBJECTS_IN_PACK <= 1) {
-    const commonData = await getBackupData(commonModels, commonMaps, res)
-    res.status(200).json(commonData)
+    res.status(200).json(await getBackupData(commonModels, commonMaps, res))
   } else {
     res.status(200).json({ success : true, count: countOfObjects })
+  }
+})
+
+router.post('/notify', (req, res) => {
+  if(req.body != null && req.body.type != null) {
+    switch (req.body.type) {
+      case 0:
+        Notifier.notify(Notifier.INFO, 'Создание бекапа началось')
+        break
+      case 1:
+        Notifier.notify(Notifier.INFO, 'Создание бекапа завершено')
+        break
+      case 2:
+        Notifier.notify(Notifier.INFO, 'Восстановление из бекапа началось')
+        break
+      case 3:
+        Notifier.notify(Notifier.INFO, 'Восстановление из бекапа завершено')
+        break
+      default:
+        res.status(500).json({ success: false, message: 'Unknown notify type' })
+        break
+    }
+    res.status(200).json({ success: true, message: 'OK' })
+  } else {
+    res.status(500).json({ success: false, message: 'Not found notify type' })
   }
 })
 
@@ -187,12 +273,12 @@ router.post('/', async (req, res) => {
       if (currentClass) {
         try {
           if (key !== 'audit' && key !== 'access' && key !== 'notification') {
-            await (new currentClass(params)).create(true)
+            await (new currentClass(params)).create(true, true)
           } else {
             await currentClass.create(params)
           }
         } catch (err) {
-          log.error(err)
+          log['error'](err)
         }
       } else {
         res.status(500).json({ success: false, message: `Not found ${key} class in server` })
