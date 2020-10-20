@@ -230,7 +230,7 @@ class BasicModelImpl {
    * Rejects if model with same id already exists
    * @return {Promise} empty promise
    */
-  create() {
+  create(skipReplication = false) {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha(this.constructor.CREATE_SCRIPT)
       if (sha) {
@@ -243,9 +243,10 @@ class BasicModelImpl {
             return reject(new RequestError(400, res))
           }
 
-          replicator.replicate(this.constructor.CREATE_SCRIPT, [this.id], [dataStr])
-            .catch(err => this.constructor.log.error(`Error replicating ${this.id} with '${this.constructor.CREATE_SCRIPT}': ${err.message}`))
-
+          if (!skipReplication) {
+            replicator.replicate(this.constructor.CREATE_SCRIPT, [this.id], [dataStr])
+              .catch(err => this.constructor.log.error(`Error replicating ${this.id} with '${this.constructor.CREATE_SCRIPT}': ${err.message}`))
+          }
           resolve()
         })
       } else {

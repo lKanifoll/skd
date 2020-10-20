@@ -189,15 +189,17 @@ class TtExportConfigModel extends BasicModelImpl {
    * Create tt export configuration in db
    * @return {Promise} empty promise
    */
-  create() {
+  create(skipReplication = false) {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha(this.constructor.CREATE_SCRIPT)
       if (sha) {
         db.evalsha(sha, 2, this.uuid, this.constructor.CONFIG_TYPE, JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error creating tt config ${this.uuid}: ${err}`)); return }
           if (res === 'ok') {
-            replicator.replicate(this.constructor.CREATE_SCRIPT, [this.uuid, this.constructor.CONFIG_TYPE], [JSON.stringify(this.data_)])
-              .catch(err => log.error(`Data replication error: ${err.message}`))
+            if (!skipReplication) {
+              replicator.replicate(this.constructor.CREATE_SCRIPT, [this.uuid, this.constructor.CONFIG_TYPE], [JSON.stringify(this.data_)])
+                .catch(err => log.error(`Data replication error: ${err.message}`))
+            }
             resolve()
           } else {
             reject(new RequestError(409, `Config ${this.uuid} already exists`))
