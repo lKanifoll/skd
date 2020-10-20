@@ -173,6 +173,14 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: false, reason: 'REQUEST TIMEOUT' }
     }
 
+    if (event.user_notify === 'mantrap busy') {
+      return { access: false, reason: 'MANTRAP BUSY' }
+    }
+
+    if (event.user_notify === 'mismatch') {
+      return { access: false, reason: 'USER MISMATCH' }
+    }
+
     const banned = !!await new Promise((resolve, reject) => {
       this.mainDb_.hget(`token:${event.user_uuid}`, 'banned', (err, res) => {
         if (err) { reject(new Error(`Error getting banned status: ${err}`)) }
