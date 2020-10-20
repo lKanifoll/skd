@@ -194,7 +194,7 @@ export default class PeriodTtReport {
         if (this.stop_) { return }
       } while (res.cursor)
 
-      this.stage_ = 'Рассчёт нарушений'
+      this.stage_ = 'Расчёт нарушений'
       await this.calculateViolations()
       this.onNewPageSize()
     } catch (err) {
@@ -250,14 +250,14 @@ export default class PeriodTtReport {
 
     this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_)
   }
-  
+
   subFilter() {
     let search_str = this.filterName_.toLowerCase().replace(/[^\s0-9A-Za-zА-Яа-яЁё-]/,'').replace(/\s+/g, ' ').trim()
     this.staffArrayFiltered_ = []
     this.staffArrayFiltered_ = this.staffArray_.filter((staff) => {
         let surname_name = staff.employee.surname+' '+staff.employee.name
         let name_surname = staff.employee.name+' '+staff.employee.surname
-        
+
           surname_name = surname_name.toLowerCase()
           name_surname = name_surname.toLowerCase()
 
@@ -430,7 +430,7 @@ export default class PeriodTtReport {
             m('.col-lg', [
               m('button.btn.btn-outline-dark.mr-2', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать' ),
               this.staffArray_.length ?
-                m('a.btn.btn-outline-dark', 
+                m('a.btn.btn-outline-dark',
                   {
                     role: 'button',
                     'data-toggle': 'collapse',
@@ -451,7 +451,7 @@ export default class PeriodTtReport {
           m('.col-lg-5', m('button.btn.btn-outline-primary', {onclick: event => { event.preventDefault(); this.subFilter()} }, 'Применить'))
         ]) : null
       ]),
-      
+
 
       this.progress_ && this.progress_ < 100 ?
         m('.mb-4', m(ProgressBar, {
