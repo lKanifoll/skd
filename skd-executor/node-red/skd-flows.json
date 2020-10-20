@@ -10921,7 +10921,7 @@
         "type": "function",
         "z": "42a6776b.1a15e8",
         "name": "Проверить внутреннее состояние устройства",
-        "func": "const point = msg.payload.access_point\n\nif (point && point.type === 'mantrap') {\n  const sensor = point.side_inner_open_sensor\n  if (\n      ( msg.payload.device_addr === point.side_a_reader.device_addr ||  msg.payload.device_addr === point.side_b_reader.device_addr) && \n      sensor && global.get('ap_inner:' + point.uuid)\n  ) {\n    msg.payload.access_request.user_notify = 'mantrap busy'\n    return msg\n  }\n    \n  const user_uuid = global.get('ap_user:' + point.uuid)\n  if (user_uuid && user_uuid !== msg.payload.access_request) {\n    msg.payload.access_request.user_notify = 'mismatch'\n  }\n} \n\nreturn msg",
+        "func": "const point = msg.payload.access_point\nconst device_addr = msg.payload.device_addr\n\nif (point && point.type === 'mantrap') {\n  const sensor = point.side_inner_open_sensor\n  if (\n      (device_addr === point.side_a_reader.device_addr || device_addr === point.side_b_reader.device_addr) && \n      sensor && global.get('ap_inner:' + point.uuid)\n  ) {\n    msg.payload.access_request.user_notify = 'mantrap busy'\n    return msg\n  }\n    \n  const user_uuid = global.get('ap_user:' + point.uuid)\n  if (user_uuid && user_uuid !== msg.payload.access_request) {\n    msg.payload.access_request.user_notify = 'mismatch'\n  }\n} \n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "x": 560,
