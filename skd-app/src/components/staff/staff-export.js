@@ -35,7 +35,7 @@ export default class StaffExport {
     } else {
       this.exportCount_ = this.exportList_.length
     }
-
+    
     StaffPropertiesModel.loadAll()
       .then(props => {
         this.props_ = props
@@ -71,7 +71,6 @@ export default class StaffExport {
 
     return this.exportCount_
   }
-
 
   async countStaffPages() {
     return Math.ceil(await this.countStaff()/StaffModel.PAGE_SIZE)
@@ -192,6 +191,11 @@ export default class StaffExport {
     this.exporting_ = false
   }
 
+  onPhotoExport() {
+
+    console.log('hi!')
+  }
+
   view() {
     return m('staff_export', [
       m('#staff_export_status'),
@@ -235,7 +239,9 @@ export default class StaffExport {
             ])
           ] : null,
 
-          m('button.btn.btn-outline-dark.ml-2', { type: 'submit', disabled: this.exporting_ }, m('i.fa.fa-download'))
+          m('button.btn.btn-outline-dark.ml-2', { type: 'submit', disabled: this.exporting_ }, m('i.fa.fa-download')),
+
+          m('button.btn.btn-outline-dark.ml-2', { type: 'button', disabled: this.exporting_, onclick: () => this.onPhotoExport() }, 'Экспорт фото')
         ]) // form
       ]),
 
