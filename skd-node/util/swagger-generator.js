@@ -29,9 +29,14 @@ const staffInternal = [
     required: true,
     pattern: '/^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i',
   }, {
+    name: 'pin',
+    type: 'string',
+    maxLength: 8,
+    required: true
+  }, {
     name: 'banned',
     type: 'boolean',
-    required: true
+    required: false
   }, {
     name: 'car_number',
     type: 'string',
@@ -39,11 +44,6 @@ const staffInternal = [
     value_directory: 'Автомобиль',
     pattern: '/^[0-9A-Za-zАВЕКМНОРСТУХавекмнорстух]{6,9}$/i',
     required: false
-  }, {
-    name: 'pin',
-    type: 'string',
-    maxLength: 8,
-    required: true
   }
 ]
 
@@ -87,7 +87,7 @@ class SwaggerGenerator {
       type: 'object',
       required: props.filter(prop => prop.required).map(prop => {
         if (prop.required) { return prop.name }
-      }).concat(this.STAFF_INTERNAL.map(prop => prop.name)),
+      }).concat(this.STAFF_INTERNAL.filter(prop => prop.required).map(prop => prop.name)),
       properties: properties
     }
 
