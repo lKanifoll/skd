@@ -104,8 +104,8 @@ class ApiUtil {
 
       findFunction(foreignNamespace, req.params)
         .then(models => {
-          if (!models || models.length === 0) { throw new RequestError(404, `${DataModel.MODEL_DESCRIPTION} ${params} does not exist`) }
-          res.status(200).json(models.map(model => model.json()))
+          if (!models || !models.length) { res.status(200).json([]) }
+          else { res.status(200).json(models.map(model => model.json())) }
         })
         .catch(err => {
           log.error(`Error getting ${DataModel.MODEL_DESCRIPTION} ${params}: ${err.message}`)
