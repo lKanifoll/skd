@@ -30,7 +30,7 @@ const charFormatterMap = {
 
 function charFormatterFunction(char) {
   const formattedChar = charFormatterMap[char]
-  if (formattedChar == null) { return char }
+  if (!formattedChar) { return char }
   else { return formattedChar }
 }
 
@@ -91,12 +91,11 @@ class AccessTokenModel {
     this.modified_ = false
 
     this.data_ = data
-    if (this.data_.banned == null) {
-      this.data_.banned = false
-    }
 
     if ('banned' in this.data_) {
       this.data_.banned = !!this.data_.banned
+    } else {
+      this.data_.banned = false
     }
 
     this.data_.car_number = AccessTokenModel.carNumberFormatter(this.data_.car_number)

@@ -284,9 +284,9 @@ class AuthUserModel extends BasicModelImpl {
     })
   }
 
-  async create(skipCreds = false) {
+  async create(skipCreds = false, skipReplication = false) {
     if (!skipCreds) { await this.makeCredentials() }
-    return super.create()
+    return super.create(skipReplication)
   }
 
   update(data) {
