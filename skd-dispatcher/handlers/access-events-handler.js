@@ -174,10 +174,12 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     if (event.user_notify === 'mantrap busy') {
+      delete event.user_notify
       return { access: false, reason: 'MANTRAP BUSY' }
     }
 
     if (event.user_notify === 'mismatch') {
+      delete event.user_notify
       return { access: false, reason: 'USER MISMATCH' }
     }
 
