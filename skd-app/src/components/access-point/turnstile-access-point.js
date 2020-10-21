@@ -307,7 +307,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
       m('select.custom-select', {
         value: this.point_[side + '_identification_method'],
-        onchange: m.withAttr('value', value => this.point_[side + '_identification_method'] = value)
+        onchange: event => this.point_[side + '_identification_method'] = event.target.value
       }, [
         m('option', { value: 'card', selected: this.point_[side + '_identification_method'] === 'card' }, 'по карте'),
         m('option', { value: 'card_and_pin', selected: this.point_[side + '_identification_method'] === 'card_and_pin' }, 'по карте и пин коду'),

@@ -28,7 +28,7 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
         this.point_[other_side + '_reader'] = ''
         }
     })
-      
+
     if (value && this.point_.side_b_card_box_reader === value) { this.point_.side_b_card_box_reader = '' }
   }
 
@@ -55,7 +55,7 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
             this.point_[other_side + '_open_sensor'] = ''
             }
         })
-    }    
+    }
   }
 
   onCardBoxReaderInput(event) {
