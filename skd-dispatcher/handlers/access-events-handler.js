@@ -174,12 +174,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     if (event.user_notify === 'mantrap busy') {
-      delete event.user_notify
       return { access: false, reason: 'MANTRAP BUSY' }
     }
 
     if (event.user_notify === 'mismatch') {
-      delete event.user_notify
       return { access: false, reason: 'USER MISMATCH' }
     }
 
@@ -426,9 +424,12 @@ class AccessEventsHandler extends EventsHandlerImpl {
    */
   async handleRequest(event) {
     const fromSide = event.from_side
+    const user_notify = event.user_notify
     delete event.from_side
+    delete event.user_notify
     this.recordEvent(event)
     event.from_side = fromSide
+    event.user_notify = user_notify
 
     const reply = {
       uuid: event.uuid,
