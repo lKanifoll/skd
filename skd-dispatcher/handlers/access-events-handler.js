@@ -18,7 +18,7 @@ const extHookReqTopic = '/' + config.serial + config.ext_hook_req_topic
 class AccessEventsHandler extends EventsHandlerImpl {
 
   /**
-   * @typedef AccessCheckResult
+   * @typedef AccessEventsHandler.AccessCheckResult
    * @type {object}
    * @property {boolean} access - access allowed or not
    * @property {string} reason - access check result reason
@@ -49,7 +49,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         else {
           res.privilege = Number.parseInt(res.privilege, 10)
           if (Number.isNaN(res.privilege)) { res.privilege = 0 }
-          res.access_multiplicity = res.access_multiplicity ? Number.parseInt(res.access_multiplicity) : 1
+          res.access_multiplicity = res.access_multiplicity ? Number.parseInt(res.access_multiplicity, 10) : 1
           if (Number.isNaN(res.access_multiplicity) || res.access_multiplicity < 1) { res.access_multiplicity = 1 }
           resolve(res)
         }
@@ -165,6 +165,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
   /**
    * Check if user access allowed, sets detach card flag
    * @param  {AccessEvent}  event - access event
+   * @param  {Object} accessPoint
    * @return {AccessEventsHandler.AccessCheckResult}       access check result
    */
   async checkHasAccess(event, accessPoint) {
@@ -239,7 +240,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         switch (event.pin) {
           case 'ACCEPTED': return { access: true, reason: 'PIN CODE' }
           case 'REJECTED': return { access: false, reason: 'WRONG PIN CODE' }
-          case 'DURESS': return { access: accessPoint.duress_access_forbidden === '1' ? false : true, reason: 'DURESS PIN CODE' }
+          case 'DURESS': return { access: accessPoint.duress_access_forbidden !== '1', reason: 'DURESS PIN CODE' }
           case 'AMBIGUOUS': return { access: false, reason: 'AMBIGUOUS IDENTIFIER' }
         }
       }
@@ -323,7 +324,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     const apbTimeout = accessPoint.apb_cancel_timeout ? Number.parseInt(accessPoint.apb_cancel_timeout, 10)*60000 : 1800000
     if (userTerra && (Date.now() - userTs < apbTimeout) && (accessPoint.side_a_apb || accessPoint.side_b_apb)) {
       // APB on side A
-      if (event.from == accessPoint.side_a_terra && accessPoint.side_a_apb) {
+      if (event.from === accessPoint.side_a_terra && accessPoint.side_a_apb) {
         if (userTerra !== event.from || (event.to && userTerra === event.to && event.from !== event.to)) {
           this.log_.warn(`Anti passback rule activated for user ${event.user_uuid} through ${event.access_point_uuid} to ${event.to}!`)
           return { access: false, reason: 'APB' }
@@ -360,13 +361,12 @@ class AccessEventsHandler extends EventsHandlerImpl {
       const inSchedule = await this.checkInSchedule(scheduleUuid)
       if (!inSchedule) {
         hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
-        tmpAccessCached = true
         if (!hasTmpAccess) { return { access: false, reason: 'NOT IN SCHEDULE' } }
       }
     }
 
     if (event.pin === 'DURESS') {
-      return { access: accessPoint.duress_access_forbidden === '1' ? false : true, reason: 'DURESS PIN CODE' }
+      return { access: accessPoint.duress_access_forbidden !== '1', reason: 'DURESS PIN CODE' }
     }
 
     return { access: true, reason: hasTmpAccess ? 'TEMPORARY ACCESS' : 'ACCESS PROFILE' }
@@ -389,7 +389,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
   /**
    * Handle event replication
-   * @param  {AccessEvent} event - access event
+   * @param  {Object} cmd - event data
+   * @param  {AccessEvent} cmd.event - access event
    */
   onReplica(cmd) {
     const event = cmd.event
@@ -415,6 +416,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
     }
     super.onReplica(cmd)
+
+    if (event.event_to_delete) {
+      this.deleteEvent(event.event_to_delete).catch(err => { this.log_.error(err) })
+    }
   }
 
   /**
@@ -427,6 +432,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
     const user_notify = event.user_notify
     delete event.from_side
     delete event.user_notify
+
+    if (event.event_to_delete) {
+      this.deleteEvent(event.event_to_delete).catch(err => { this.log_.error(err) })
+    }
+
     this.recordEvent(event)
     event.from_side = fromSide
     event.user_notify = user_notify
