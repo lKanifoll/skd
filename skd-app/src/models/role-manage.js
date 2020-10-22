@@ -85,7 +85,7 @@ const roleMenu = {
             { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
             { path: 'auth_users', name: 'Профили входа', component: SkdAuthUsers },
             { path: 'r3', name: 'Интеграция с R3', component: SkdR3 },
-            { path: 'skd_backup', name: 'Восстановительная информация', component: SkdBackup }
+            { path: 'skd_backup', name: 'Резервирование', component: SkdBackup }
         ] },
         { path: 'controller', name: 'Настройки контроллера', submenu: [
             { path: 'info', name: 'О системе', component: ControllerInfo },

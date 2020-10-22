@@ -18,7 +18,7 @@ const extHookReqTopic = '/' + config.serial + config.ext_hook_req_topic
 class AccessEventsHandler extends EventsHandlerImpl {
 
   /**
-   * @typedef AccessCheckResult
+   * @typedef AccessEventsHandler.AccessCheckResult
    * @type {object}
    * @property {boolean} access - access allowed or not
    * @property {string} reason - access check result reason
@@ -49,7 +49,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         else {
           res.privilege = Number.parseInt(res.privilege, 10)
           if (Number.isNaN(res.privilege)) { res.privilege = 0 }
-          res.access_multiplicity = res.access_multiplicity ? Number.parseInt(res.access_multiplicity) : 1
+          res.access_multiplicity = res.access_multiplicity ? Number.parseInt(res.access_multiplicity, 10) : 1
           if (Number.isNaN(res.access_multiplicity) || res.access_multiplicity < 1) { res.access_multiplicity = 1 }
           resolve(res)
         }
@@ -165,12 +165,21 @@ class AccessEventsHandler extends EventsHandlerImpl {
   /**
    * Check if user access allowed, sets detach card flag
    * @param  {AccessEvent}  event - access event
+   * @param  {Object} accessPoint
    * @return {AccessEventsHandler.AccessCheckResult}       access check result
    */
   async checkHasAccess(event, accessPoint) {
     // Deny access if event is too late
     if (Date.now() - event.timestamp > 3000) {
       return { access: false, reason: 'REQUEST TIMEOUT' }
+    }
+
+    if (event.user_notify === 'mantrap busy') {
+      return { access: false, reason: 'MANTRAP BUSY' }
+    }
+
+    if (event.user_notify === 'mismatch') {
+      return { access: false, reason: 'USER MISMATCH' }
     }
 
     const banned = !!await new Promise((resolve, reject) => {
@@ -231,7 +240,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         switch (event.pin) {
           case 'ACCEPTED': return { access: true, reason: 'PIN CODE' }
           case 'REJECTED': return { access: false, reason: 'WRONG PIN CODE' }
-          case 'DURESS': return { access: accessPoint.duress_access_forbidden === '1' ? false : true, reason: 'DURESS PIN CODE' }
+          case 'DURESS': return { access: accessPoint.duress_access_forbidden !== '1', reason: 'DURESS PIN CODE' }
           case 'AMBIGUOUS': return { access: false, reason: 'AMBIGUOUS IDENTIFIER' }
         }
       }
@@ -304,7 +313,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     if (checkCard) {
       event.card_privilege = Number.parseInt(event.card_privilege, 10)
       if (Number.isNaN(event.card_privilege)) { event.card_privilege = accessPoint.privilege - 1 }
-      if (event.card_privilege < accessPoint.privilege) {
+      if (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1') {
         this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
         return { access: false, reason: 'LOW CARD PRIVILEGE' }
       }
@@ -315,7 +324,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     const apbTimeout = accessPoint.apb_cancel_timeout ? Number.parseInt(accessPoint.apb_cancel_timeout, 10)*60000 : 1800000
     if (userTerra && (Date.now() - userTs < apbTimeout) && (accessPoint.side_a_apb || accessPoint.side_b_apb)) {
       // APB on side A
-      if (event.from == accessPoint.side_a_terra && accessPoint.side_a_apb) {
+      if (event.from === accessPoint.side_a_terra && accessPoint.side_a_apb) {
         if (userTerra !== event.from || (event.to && userTerra === event.to && event.from !== event.to)) {
           this.log_.warn(`Anti passback rule activated for user ${event.user_uuid} through ${event.access_point_uuid} to ${event.to}!`)
           return { access: false, reason: 'APB' }
@@ -352,13 +361,12 @@ class AccessEventsHandler extends EventsHandlerImpl {
       const inSchedule = await this.checkInSchedule(scheduleUuid)
       if (!inSchedule) {
         hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
-        tmpAccessCached = true
         if (!hasTmpAccess) { return { access: false, reason: 'NOT IN SCHEDULE' } }
       }
     }
 
     if (event.pin === 'DURESS') {
-      return { access: accessPoint.duress_access_forbidden === '1' ? false : true, reason: 'DURESS PIN CODE' }
+      return { access: accessPoint.duress_access_forbidden !== '1', reason: 'DURESS PIN CODE' }
     }
 
     return { access: true, reason: hasTmpAccess ? 'TEMPORARY ACCESS' : 'ACCESS PROFILE' }
@@ -381,7 +389,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
   /**
    * Handle event replication
-   * @param  {AccessEvent} event - access event
+   * @param  {Object} cmd - event data
+   * @param  {AccessEvent} cmd.event - access event
    */
   onReplica(cmd) {
     const event = cmd.event
@@ -407,6 +416,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
     }
     super.onReplica(cmd)
+
+    if (event.event_to_delete) {
+      this.deleteEvent(event.event_to_delete)
+        .catch(err => { this.log_.error(`Error deleting unnecessary access event ${event.event_to_delete}: ${err.message}`) })
+    }
   }
 
   /**
@@ -416,9 +430,17 @@ class AccessEventsHandler extends EventsHandlerImpl {
    */
   async handleRequest(event) {
     const fromSide = event.from_side
+    const user_notify = event.user_notify
     delete event.from_side
+    delete event.user_notify
+
+    if (event.event_to_delete) {
+      this.deleteEvent(event.event_to_delete).catch(err => { this.log_.error(err) })
+    }
+
     this.recordEvent(event)
     event.from_side = fromSide
+    event.user_notify = user_notify
 
     const reply = {
       uuid: event.uuid,
@@ -437,7 +459,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
       pin: event.pin,
       detach_card: event.detach_card,
       timestamp: Date.now(),
-      tz_offset: process.env.TZ_OFFSET
+      tz_offset: process.env.TZ_OFFSET,
+      api_request_from: event.api_request_from
     }
 
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
@@ -479,7 +502,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
           }
         } else { // access multiplicity
           // Handle outer access validation hook
-          if (accessPoint.external_access_confirmation === '1' && reply.reason !== 'ACCESS POINT UNBLOCKED') {
+          if (accessPoint.external_access_confirmation === '1' && reply.reason !== 'ACCESS POINT UNBLOCKED' && event.card_privilege < accessPoint.privilege) {
             let timeout = Number.parseInt(accessPoint.external_access_confirmation_timeout_sec, 10)
             if (!timeout || Number.isNaN(timeout)) { timeout = 3000 } else { timeout *= 1000 }
             this.hookCtx_[event.uuid] = {

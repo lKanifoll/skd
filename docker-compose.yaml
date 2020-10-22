@@ -35,7 +35,7 @@ services:
   executor:
     build:
       context: .
-      dockerfile: ./skd-dispatcher/Dockerfile-compose
+      dockerfile: ./skd-executor/Dockerfile-compose
     image: ra/skd-executor
     networks:
       - skd-net

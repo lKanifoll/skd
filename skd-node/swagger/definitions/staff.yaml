@@ -4,9 +4,6 @@ staff:
     - surname
     - name
     - second_name
-    - department
-    - city
-    - position
     - uuid
     - access_point
     - cards
@@ -31,47 +28,6 @@ staff:
       required: true
       default: true
       show_in_search: true
-    department:
-      show_in_search: true
-      type: string
-      required: true
-      value_directory: Подразделения
-      display_name: Подразделение
-    car:
-      show_in_search: true
-      type: string
-      display_name: Марка Авто
-      value_directory: Марки авто
-      required: false
-    city:
-      show_in_search: true
-      type: string
-      required: true
-      value_directory: Города
-      display_name: Город
-    birthday:
-      show_in_search: false
-      type: string
-      display_name: День рождения
-      required: false
-    age:
-      show_in_search: true
-      type: integer
-      required: false
-      value_directory: ''
-      display_name: Возраст
-    position:
-      show_in_search: true
-      type: string
-      required: true
-      display_name: Должность
-      value_directory: Должности
-    novoe_pole:
-      show_in_search: true
-      type: integer
-      required: false
-      value_directory: new
-      display_name: маркер
     uuid:
       type: string
       required: true
