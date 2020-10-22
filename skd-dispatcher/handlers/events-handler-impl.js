@@ -31,6 +31,9 @@ class EventsHandlerImpl extends EventsHandler {
     replicator.on(this.TYPE + 'Event', cmd => this.onReplica(cmd))
   }
 
+  /** @type {string} */
+  get TYPE() { return '' }
+
   /**
    * Handle event replication
    * @param  {object} cmd - event data
@@ -72,20 +75,19 @@ class EventsHandlerImpl extends EventsHandler {
   /**
    * Delete event in data base
    * @param  {string}  uuid - event uuid
-   * @param  {string}  type - event type
    * @return {Promise}        empty promise
    */
-  async deleteEvent(uuid, type) {
+  async deleteEvent(uuid) {
     return await new Promise(resolve => {
       const sha = LuaLoader.getScriptSha('event-delete.lua')
       if (sha) {
-        this.journalDb_.evalsha(sha, 1, uuid, type, (err, res) => {
+        this.journalDb_.evalsha(sha, 1, uuid, this.TYPE, (err, res) => {
           if (err) {
-            this.log_.error(`Error deleting ${type} event ${uuid}: ${err}`);
+            this.log_.error(`Error deleting ${this.TYPE} event ${uuid}: ${err}`);
             return resolve(false)
           }
           if (!res) {
-            this.log_.warn(`${type} event ${uuid} already deleted`)
+            this.log_.warn(`${this.TYPE} event ${uuid} already deleted`)
           }
           resolve(true)
         })

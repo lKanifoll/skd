@@ -422,10 +422,6 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
   }
 
-  async deleteEvent(uuid) {
-    await super.deleteEvent(uuid, 'access')
-  }
-
   /**
    * Handle access request event
    * @param  {object}  event - access request data
