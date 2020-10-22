@@ -72,19 +72,20 @@ class EventsHandlerImpl extends EventsHandler {
   /**
    * Delete event in data base
    * @param  {string}  uuid - event uuid
+   * @param  {string}  type - event type
    * @return {Promise}        empty promise
    */
-  async deleteEvent(uuid) {
+  async deleteEvent(uuid, type) {
     return await new Promise(resolve => {
       const sha = LuaLoader.getScriptSha('event-delete.lua')
       if (sha) {
-        this.journalDb_.evalsha(sha, 1, uuid, 'access', (err, res) => {
+        this.journalDb_.evalsha(sha, 1, uuid, type, (err, res) => {
           if (err) {
-            this.log_.error(`Error deleting access event ${uuid}: ${err}`);
+            this.log_.error(`Error deleting ${type} event ${uuid}: ${err}`);
             return resolve(false)
           }
           if (!res) {
-            this.log_.warn(`access event ${uuid} already deleted`)
+            this.log_.warn(`${type} event ${uuid} already deleted`)
           }
           resolve(true)
         })
