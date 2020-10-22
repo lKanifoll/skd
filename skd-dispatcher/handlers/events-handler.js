@@ -8,6 +8,10 @@
  * @alias EventsHandler
  */
 class EventsHandler {
+
+  /** @type {string} */
+  get TYPE() { return '' }
+
   /**
    * Record event to data base
    * @param  {object}  event               - event data

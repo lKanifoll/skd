@@ -313,7 +313,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     if (checkCard) {
       event.card_privilege = Number.parseInt(event.card_privilege, 10)
       if (Number.isNaN(event.card_privilege)) { event.card_privilege = accessPoint.privilege - 1 }
-      if (event.card_privilege < accessPoint.privilege) {
+      if (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1') {
         this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
         return { access: false, reason: 'LOW CARD PRIVILEGE' }
       }
@@ -418,7 +418,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
     super.onReplica(cmd)
 
     if (event.event_to_delete) {
-      this.deleteEvent(event.event_to_delete).catch(err => { this.log_.error(err) })
+      this.deleteEvent(event.event_to_delete)
+        .catch(err => { this.log_.error(`Error deleting unnecessary access event ${event.event_to_delete}: ${err.message}`) })
     }
   }
 
@@ -458,7 +459,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
       pin: event.pin,
       detach_card: event.detach_card,
       timestamp: Date.now(),
-      tz_offset: process.env.TZ_OFFSET
+      tz_offset: process.env.TZ_OFFSET,
+      api_request_from: event.api_request_from
     }
 
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
@@ -500,7 +502,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
           }
         } else { // access multiplicity
           // Handle outer access validation hook
-          if (accessPoint.external_access_confirmation === '1' && reply.reason !== 'ACCESS POINT UNBLOCKED') {
+          if (accessPoint.external_access_confirmation === '1' && reply.reason !== 'ACCESS POINT UNBLOCKED' && event.card_privilege < accessPoint.privilege) {
             let timeout = Number.parseInt(accessPoint.external_access_confirmation_timeout_sec, 10)
             if (!timeout || Number.isNaN(timeout)) { timeout = 3000 } else { timeout *= 1000 }
             this.hookCtx_[event.uuid] = {
