@@ -30,6 +30,17 @@ let updateObj = {
   type: 'standard ONVIF'
 }
 
+function standardAnswer(err, res, done) {
+  should.not.exist(err)
+  should.exist(res)
+  res.should.have.status(200)
+  res.should.json
+  res.body.should.be.a('object')
+  res.body.should.have.property('success')
+  res.body.success.should.equal(true)
+  done()
+}
+
 describe('license_plate_recognition', () => {
   before(done => {
     db.flushdb(err => {
@@ -75,16 +86,7 @@ describe('license_plate_recognition', () => {
   })
 
   it('should modify LPR on /api/v1/license_plate_recognition/<id> PUT', done => {
-    chai.request(server).put(`/api/v1/license_plate_recognition/${testObj.uuid}`).send(updateObj).end((err, res) => {
-      should.not.exist(err)
-      should.exist(res)
-      res.should.have.status(200)
-      res.should.json
-      res.body.should.be.a('object')
-      res.body.should.have.property('success')
-      res.body.success.should.equal(true)
-      done()
-    })
+    chai.request(server).put(`/api/v1/license_plate_recognition/${testObj.uuid}`).send(updateObj).end((err, res) => standardAnswer(err, res, done))
   })
 
   it('should list all LPR on /api/v1/license_plate_recognition GET', done => {
@@ -101,15 +103,6 @@ describe('license_plate_recognition', () => {
   })
 
   it('should delete LPR on /api/v1/license_plate_recognition/<id> DELETE', done => {
-    chai.request(server).delete(`/api/v1/license_plate_recognition/${testObj.uuid}`).end((err, res) => {
-      should.not.exist(err)
-      should.exist(res)
-      res.should.have.status(200)
-      res.should.json
-      res.body.should.be.a('object')
-      res.body.should.have.property('success')
-      res.body.success.should.equal(true)
-      done()
-    })
+    chai.request(server).delete(`/api/v1/license_plate_recognition/${testObj.uuid}`).end((err, res) => standardAnswer(err, res, done))
   })
 })
