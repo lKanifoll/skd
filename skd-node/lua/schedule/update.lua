@@ -6,7 +6,7 @@
 -- ARGV[1] - new parameters
 -- ARGV[2] - old start year
 -- ARGV[3] - replication flag ('r') to allow creation on update or nil
--- ARGV[4] - arbitration virctory flag ('false'-defeat, 'true'-victory)
+-- ARGV[4] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if schedule does not exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------

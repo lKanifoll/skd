@@ -5,7 +5,7 @@
 -- KEYS[1] - user notification UUID
 -- ARGV[1] - new parameters
 -- ARGV[2] - replication flag ('r') to allow creation on update or nil
--- ARGV[3] - arbitration virctory flag ('false'-defeat, 'true'-victory)
+-- ARGV[3] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if user notification does not exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------

@@ -6,7 +6,7 @@
 -- KEYS[2] - config type (export or report)
 -- ARGV[1] - config as JSON string
 -- ARGV[2] - replication flag ('r') to create on update or nil
--- ARGV[3] - arbitration virctory flag ('false'-defeat, 'true'-victory)
+-- ARGV[3] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns 'ok' on success, nil if configuration already exists
 --------------------------------------------------------------------------------
 
