@@ -801,15 +801,14 @@
         "type": "function",
         "z": "21f5c6d9.a912aa",
         "name": "Закрыть замок A",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.commands = commands\nmsg.delay = point.turnstile_block_timeout_ms\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "x": 1450,
         "y": 340,
         "wires": [
             [
-                "91575097.0a709",
-                "1be8dd82.8ae682"
+                "c547f509.89ffd8"
             ]
         ]
     },
@@ -818,15 +817,14 @@
         "type": "function",
         "z": "21f5c6d9.a912aa",
         "name": "Закрыть замок B",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_b_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_b_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.commands = commands\nmsg.delay = point.turnstile_block_timeout_ms\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "x": 1450,
         "y": 380,
         "wires": [
             [
-                "91575097.0a709",
-                "86b0164c.08cbb8"
+                "8d5394d0.9644c8"
             ]
         ]
     },
@@ -1116,15 +1114,14 @@
         "type": "function",
         "z": "2f801acb.8a52d6",
         "name": "Закрыть замок A",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.commands = commands\nmsg.delay = point.turnstile_block_timeout_ms\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "x": 1730,
         "y": 400,
         "wires": [
             [
-                "171d169e.fa4449",
-                "c1877d56.d01b3"
+                "96800b46.84dd98"
             ]
         ]
     },
@@ -1133,15 +1130,14 @@
         "type": "function",
         "z": "2f801acb.8a52d6",
         "name": "Закрыть замок B",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_b_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_b_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.commands = commands\nmsg.delay = point.turnstile_block_timeout_ms\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "x": 1730,
         "y": 440,
         "wires": [
             [
-                "5a74757c.202bac",
-                "c1877d56.d01b3"
+                "94ed934e.f563b"
             ]
         ]
     },
@@ -1747,8 +1743,8 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 1635,
-        "y": 420,
+        "x": 1875,
+        "y": 440,
         "wires": []
     },
     {
@@ -7585,7 +7581,7 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nif (point.ctx.access_response_a) {\n    msg.payload.access_response = point.ctx.access_response_a\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n    }\n    delete point.ctx.access_response_a\n    flow.set('ap_ctx:' + point.uuid, point.ctx)\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 1700,
+        "x": 1960,
         "y": 340,
         "wires": [
             [
@@ -7601,7 +7597,7 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 1835,
+        "x": 2115,
         "y": 340,
         "wires": []
     },
@@ -7613,7 +7609,7 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nif (point.ctx.access_response_b) {\n    msg.payload.access_response = point.ctx.access_response_b\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n    }\n    delete point.ctx.access_response_b\n    flow.set('ap_ctx:' + point.uuid, point.ctx)\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 1700,
+        "x": 1960,
         "y": 380,
         "wires": [
             [
@@ -7629,7 +7625,7 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 1835,
+        "x": 2115,
         "y": 380,
         "wires": []
     },
@@ -7677,7 +7673,7 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nif (point.ctx.access_response_a) {\n    msg.payload.access_response = point.ctx.access_response_a\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n    }\n    delete point.ctx.access_response_a\n    flow.set('ap_ctx:' + point.uuid, point.ctx)\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 2020,
+        "x": 2160,
         "y": 400,
         "wires": [
             [
@@ -7693,7 +7689,7 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 2175,
+        "x": 2315,
         "y": 400,
         "wires": []
     },
@@ -7705,7 +7701,7 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nif (point.ctx.access_response_b) {\n    msg.payload.access_response = point.ctx.access_response_b\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n        detach_card: point.ctx.detach_card\n    }\n    delete point.ctx.access_response_b\n    delete point.ctx.detach_card\n    flow.set('ap_ctx:' + point.uuid, point.ctx)\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 2020,
+        "x": 2160,
         "y": 440,
         "wires": [
             [
@@ -7721,7 +7717,7 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 2175,
+        "x": 2315,
         "y": 440,
         "wires": []
     },
@@ -8142,7 +8138,7 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 1935,
+        "x": 2075,
         "y": 480,
         "wires": []
     },
@@ -10945,6 +10941,102 @@
         "y": 100,
         "wires": [
             []
+        ]
+    },
+    {
+        "id": "c547f509.89ffd8",
+        "type": "delay",
+        "z": "21f5c6d9.a912aa",
+        "name": "",
+        "pauseType": "delayv",
+        "timeout": "500",
+        "timeoutUnits": "milliseconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "x": 1660,
+        "y": 340,
+        "wires": [
+            [
+                "1be8dd82.8ae682",
+                "91575097.0a709"
+            ]
+        ]
+    },
+    {
+        "id": "8d5394d0.9644c8",
+        "type": "delay",
+        "z": "21f5c6d9.a912aa",
+        "name": "",
+        "pauseType": "delayv",
+        "timeout": "500",
+        "timeoutUnits": "milliseconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "x": 1660,
+        "y": 380,
+        "wires": [
+            [
+                "86b0164c.08cbb8",
+                "91575097.0a709"
+            ]
+        ]
+    },
+    {
+        "id": "96800b46.84dd98",
+        "type": "delay",
+        "z": "2f801acb.8a52d6",
+        "name": "",
+        "pauseType": "delayv",
+        "timeout": "500",
+        "timeoutUnits": "milliseconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "x": 1920,
+        "y": 400,
+        "wires": [
+            [
+                "c1877d56.d01b3",
+                "171d169e.fa4449"
+            ]
+        ]
+    },
+    {
+        "id": "94ed934e.f563b",
+        "type": "delay",
+        "z": "2f801acb.8a52d6",
+        "name": "",
+        "pauseType": "delayv",
+        "timeout": "500",
+        "timeoutUnits": "milliseconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "x": 1920,
+        "y": 440,
+        "wires": [
+            [
+                "c1877d56.d01b3",
+                "5a74757c.202bac"
+            ]
         ]
     }
 ]
