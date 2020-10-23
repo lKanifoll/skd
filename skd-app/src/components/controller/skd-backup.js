@@ -13,7 +13,7 @@ export default class SkdBackup extends BasicComponent {
   constructor() {
     super()
     this.componentName_ = 'skd_backup'
-    this.componentPath_ = '/skd/skd_backup'
+    this.componentPath_ = '/controller/skd_backup'
     this.waiting_ = false
     this.progress_ = 0
     this.stage_ = ''
