@@ -1,23 +1,23 @@
 'use strict'
 import m from 'mithril'
-import modelAlertSound from '../models/alert-sound'
+import AlertSoundModel from '../../models/alert-sound'
 
-export default class soundAlert {
+export default class AlertSound {
     constructor() {
-        this.soundModel_ = new modelAlertSound()
+        this.soundModel_ = new AlertSoundModel()
         this.process_ = 'pause'
         this.process_bool = false
         this.soundComponent_
         this.onPlay_cb_ = () => {}
     }
-    
+
 	oninit(vnode) {
         this.soundModel_.soundSource = vnode.attrs.source || ''
         this.soundModel_.alertType = vnode.attrs.alertType || ''
         this.onPlay_cb_ = vnode.attrs.on_play_cb || (() => {})
         this.soundComponent_ = this.createAudio()
     }
-    
+
     oncreate(vnode) {
         this.soundModel_.soundSource = vnode.attrs.source || ''
         this.soundModel_.alertType = vnode.attrs.alertType || ''
@@ -25,9 +25,7 @@ export default class soundAlert {
 
     onupdate(vnode) {
         if (vnode.attrs.alertType && this.soundModel_.alertType !== vnode.attrs.alertType) {
-            let playPromise
             this.soundModel_.alertType = vnode.attrs.alertType
-            playPromise = document.getElementById('soundAlertID').src = this.soundModel_.soundSource
         }
         if (this.process_ !== vnode.attrs.process && vnode.attrs.process == 'pause') {
             let playPromise = document.getElementById('soundAlertID').pause()
@@ -59,10 +57,10 @@ export default class soundAlert {
             muted: this.soundModel_.mute
         })
     }
-    
+
     view() {
-        return m('div', {class: (this.process_bool || this.soundModel_.mute) ? this.process_bool ? 'alert alert-danger' : 'alert alert-warning' : ''}, 
-        [this.soundComponent_, m('.row.justify-content-center.align-items-center', 
+        return m('div', {class: (this.process_bool || this.soundModel_.mute) ? this.process_bool ? 'alert alert-danger' : 'alert alert-warning' : ''},
+        [this.soundComponent_, m('.row.justify-content-center.align-items-center',
             this.soundModel_.mute ? [
                 m('.col-auto', 'Звуковое оповещение отключено'),
                 m('.col-auto', m('button.btn.btn-warning', {

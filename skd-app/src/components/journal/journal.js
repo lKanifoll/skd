@@ -15,7 +15,7 @@ import AuthService from '../../services/auth'
 import listener from '../../services/sse-listener'
 import { DateTime } from 'luxon'
 import DateTimeInput from '../date-time/date-time-input'
-import alertSound from '../alert-sound'
+import AlertSound from './alert-sound'
 
 const HEADERS = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
 const ROW = ['date_time_string', 'type', 'href', 'author_link']
@@ -213,7 +213,7 @@ export default class Journal {
   }
 
   onAudioAlert() {
-  this.soundComp = m(alertSound, {
+  this.soundComp = m(AlertSound, {
     alertType: this.alertType_ ? this.alertType_ : '',
     process: this.sound ? 'play' : 'pause',
     on_play_cb: (value) => {this.sound = value}})
@@ -552,7 +552,6 @@ export default class Journal {
   view() {
     return m('journal', [
       m('#journal_status_container'),
-      this.autoUpdate_ ? this.onAudioAlert() : '',
       // Journal controls
       m('.navbar.bg-light.mb-4.align-middle', [
         m('form.w-100', { onsubmit: event => { event.preventDefault(); this.onStartSearch() } }, [
