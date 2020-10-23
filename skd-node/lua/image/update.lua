@@ -7,7 +7,7 @@
 -- ARGV[1] - new image path
 -- ARGV[2] - new image hash
 -- ARGV[3] - replication flag ('r') to allow creation on update or nil
--- ARGV[4] - arbitration virctory flag ('false'-defeat, 'true'-victory)
+-- ARGV[4] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if image with uuid does not exist, old image file path if operation succeeded
 --------------------------------------------------------------------------------
 local uuid = KEYS[1]

@@ -5,7 +5,7 @@
 -- KEYS[1] - staff property name
 -- ARGV[1] - new staff property parameters as JSON string
 -- ARGV[2] - replication flag ('r') to allow creation on update or nil
--- ARGV[3] - arbitration virctory flag ('false'-defeat, 'true'-victory)
+-- ARGV[3] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if staff property does not exist, 'error' if new property name
 -- already exists, 'ok' otherwise
 --------------------------------------------------------------------------------
