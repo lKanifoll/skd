@@ -5,7 +5,7 @@
 -- KEYS[1] - card code
 -- ARGV[1] - card parameters as JSON string
 -- ARGV[2] - replication flag ('r') to create on update or nil
--- ARGV[3] - arbitration virctory flag ('false'-defeat, 'true'-victory)
+-- ARGV[3] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns 'ok' on success, nil if card already exists
 --------------------------------------------------------------------------------
 
@@ -39,7 +39,7 @@ end
 params.user_uuid = redis.call('hget', cardKey, 'user_uuid')
 
 if replica and not exists then
-  redis.call('rpush', 'cards_all', code)
+  redis.call('rpush', 'cards_all', uuid)
 end
 
 redis.call('hmset', cardKey, unpack(args))

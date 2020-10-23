@@ -1,6 +1,6 @@
 /**
  * Directory model module
- * @module nosql/drectory
+ * @module nosql/directory
  * @see DirectoryModel
  */
 
