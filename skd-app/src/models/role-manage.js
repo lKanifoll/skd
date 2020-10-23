@@ -26,7 +26,6 @@ import AccessPointList from '../components/access-point/access-point-list'
 import SkdNotifications from '../components/skd/skd-notifications'
 import AccessPointsAutomation from '../components/skd/skd-ap-automations'
 import SkdR3 from '../components/skd/skd-r3'
-import SkdBackup from '../components/skd/skd-backup'
 import LicensePlateRecognition from '../components/skd/license-plate-recognition'
 import ControllerInfo from '../components/controller/controller-info'
 import ControllerNetwork from '../components/controller/controller-network'
@@ -41,6 +40,7 @@ import ControllerOsdpStats from '../components/controller/controller-osdp-stats'
 import ControllerReboot from '../components/controller/controller-reboot'
 import ControllerOnvif from '../components/controller/controller-onvif'
 import ControllerLicence from '../components/controller/controller-licence'
+import SkdBackup from '../components/controller/skd-backup'
 
 const controller_settings = {
   path: 'controller', name: 'Настройки контроллера', submenu: [
@@ -55,7 +55,8 @@ const controller_settings = {
     { path: 'certificate', name: 'SSL сертификаты', component: ControllerCertificate },
     { path: 'log', name: 'Системный журнал', component: ControllerSystemLog },
     { path: 'reboot', name: 'Команды', component: ControllerReboot },
-    { path: 'licence', name: 'Лицензия', component: ControllerLicence }
+    { path: 'licence', name: 'Лицензия', component: ControllerLicence },
+    { path: 'skd_backup', name: 'Резервирование', component: SkdBackup },
   ]
 }
 
@@ -103,7 +104,6 @@ const roleMenu = {
         { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
         { path: 'auth_users', name: 'Профили входа', component: SkdAuthUsers },
         { path: 'r3', name: 'Интеграция с R3', component: SkdR3 },
-        { path: 'skd_backup', name: 'Резервирование', component: SkdBackup },
         { path: 'license_plate_recognition', name: 'Распознавание номеров', component: LicensePlateRecognition }
       ] },
     controller_settings,
