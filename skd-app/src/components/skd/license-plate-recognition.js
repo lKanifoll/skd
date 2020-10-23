@@ -1,34 +1,28 @@
 import m from 'mithril'
-// import AuthService from "../../services/auth";
-// import Util from "../../util";
 import BasicComponent from '../common/basic-component'
-
+import CardForm from '../common/card-form'
+import BooleanSelect from "../common/controls/boolean-select";
+import TextInput from "../common/controls/text-input";
+import LinkControl from "../common/controls/link-control";
+import CardModel from '../../models/card'
 
 export default class LicensePlateRecognition extends BasicComponent {
   constructor() {
     super()
     this.componentName_ = 'license_plate_recognition'
     this.componentPath_ = '/skd/license_plate_recognition'
+    this.card_ = new CardModel()
+    this.controls_ = [
+      { class: TextInput, attrs: { model_prop: 'controller', name: 'Описание' } },
+      { class: LinkControl, attrs: { model_prop: 'onvif_url', name: 'ONVIF URL', text: 'Не привязан' } },
+      { class: BooleanSelect, attrs: { model_prop: 'type', name: 'Тип', true_name: 'RVI', false_name: 'Стандарт ONVIF' } },
+    ]
   }
 
   view() {
     return m('license_plate_recognition', [
       m('#license_plate_recognition_status'),
-
-      m('div.bg-light.p-3.row', [
-        m('div.col', [
-          m('button.btn.btn-outline-dark.col.mb-4', {
-            type: 'button',
-            // onclick: this.onImport.bind(this),
-            // disabled: this.waiting_
-          }, 'Импорт'),
-          m('button.btn.btn-outline-dark.col', {
-            type: 'button',
-            // onclick: this.onExport.bind(this),
-            // disabled: this.waiting_
-          }, 'Экспорт')
-        ])
-      ])
+      m(CardForm, { model: this.card_, name: '#' + this.card_.code, edit_form: true, controls: this.controls_, redirect: '/cards/list' })
     ])
   }
 }
