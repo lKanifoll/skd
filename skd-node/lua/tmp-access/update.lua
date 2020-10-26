@@ -5,7 +5,7 @@
 -- KEYS[1] - temporary access UUID
 -- ARGV[1] - new parameters
 -- ARGV[2] - replication flag ('r') to allow creation on update or nil
--- ARGV[3] - arbitration virctory flag ('false'-defeat, 'true'-victory)
+-- ARGV[3] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if temporary access does not exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------

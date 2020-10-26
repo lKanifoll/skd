@@ -7,7 +7,7 @@
 -- ARGV[2] - attached devices array from update as JSON string
 -- ARGV[3] - now attached devices array as JSON string
 -- ARGV[4] - replication flag ('r') to allow creation on update or nil
--- ARGV[5] - arbitration virctory flag ('false'-defeat, 'true'-victory)
+-- ARGV[5] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if access point does not exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
