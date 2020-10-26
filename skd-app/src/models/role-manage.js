@@ -151,21 +151,18 @@ const roleMenu = {
       ]},
     { path: 'journal', name: 'Журнал событий' },
   ],
-  service: [
+  installer: [
     { path: 'home-page', name: '', hidden: true, submenu: [
         { path: '/controller/info', name: 'О системе', icon: 'i.fas.fa-info-circle.mr-2' },
         { path: '/skd/access_points', name: 'Точки прохода', icon: 'i.fas.fa-door-open.mr-2' },
         { path: '/skd/directories', name: 'Справочники', icon: 'i.fas.fa-book.mr-2' },
       ]},
-    { path: 'journal', name: 'Журнал событий' },
     { path: 'skd', name: 'Настройки СКД', submenu: [
         { path: 'cluster', name: 'Управление кластером', component: [SkdVpn, 'br', SkdControllerSearch] },
         { path: 'device_list', name: 'Карта устройств', component: DeviceList },
         { path: 'notifications', name: 'Оповещения и тревоги', component: SkdNotifications },
         { path: 'access_points', name: 'Точки прохода', component: AccessPointList },
         { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
-        { path: 'directories', name: 'Справочники', component: SkdDirectories },
-        { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
         { path: 'r3', name: 'Интеграция с R3', component: SkdR3 }
       ] },
     controller_settings,
