@@ -6,7 +6,6 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import TtReportConfigModel from '../../models/tt-report-config'
 import TtReportConfigCard from './tt-report-config-card'
 import BasicComponent from '../common/basic-component'
-import Status from '../status'
 
 export default class TtReportTemplates extends BasicComponent {
   constructor() {
@@ -18,7 +17,6 @@ export default class TtReportTemplates extends BasicComponent {
     this.configs_ = []
     this.newConfig_ = new TtReportConfigModel()
     this.terras_ = []
-    this.status_ = new Status()
   }
 
   oninit() {

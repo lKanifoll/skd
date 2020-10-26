@@ -1,28 +1,65 @@
 import m from 'mithril'
 import BasicComponent from '../common/basic-component'
 import CardForm from '../common/card-form'
-import BooleanSelect from "../common/controls/boolean-select";
 import TextInput from "../common/controls/text-input";
-import LinkControl from "../common/controls/link-control";
-import CardModel from '../../models/card'
+import LicensePlateRecognitionModel from "../../models/license-plate-recognition";
+import SelectInput from "../common/controls/select-input";
 
 export default class LicensePlateRecognition extends BasicComponent {
   constructor() {
     super()
     this.componentName_ = 'license_plate_recognition'
     this.componentPath_ = '/skd/license_plate_recognition'
-    this.card_ = new CardModel()
+    this.card_ = new LicensePlateRecognitionModel()
     this.controls_ = [
-      { class: TextInput, attrs: { model_prop: 'controller', name: 'Описание' } },
-      { class: LinkControl, attrs: { model_prop: 'onvif_url', name: 'ONVIF URL', text: 'Не привязан' } },
-      { class: BooleanSelect, attrs: { model_prop: 'type', name: 'Тип', true_name: 'RVI', false_name: 'Стандарт ONVIF' } },
+      { class: TextInput, attrs: { model_prop: 'controller', name: 'Контроллер' } },
+      { class: TextInput, attrs: { model_prop: 'onvif_url', name: 'ONVIF URL', text: '' } },
+      {
+        class: SelectInput,attrs: {
+          model_prop: 'type', name: 'Тип', options: [
+            { value: 'RVI', name: 'RVI' },
+            { value: 'standard ONVIF', name: 'Стандарт ONVIF' }
+          ]
+        }
+      },
     ]
+
+    this.models_ = []
   }
 
-  view() {
-    return m('license_plate_recognition', [
-      m('#license_plate_recognition_status'),
-      m(CardForm, { model: this.card_, name: '#' + this.card_.code, edit_form: true, controls: this.controls_, redirect: '/cards/list' })
-    ])
+  oninit() {
+    LicensePlateRecognitionModel.loadAll()
+      .then(models => {
+        this.models_ = models
+      })
+      .catch(this.onError.bind(this))
+  }
+
+  onCreated(model) {
+    this.models_.push(model)
+    this.card_ = new LicensePlateRecognitionModel()
+  }
+
+  componentView() {
+    this.models_.map(config => { console.log('config', config) })
+
+    return m('.row', [
+      this.models_.map(config => m('.col-xl-6.mb-4', m(CardForm, {
+        model: config,
+        name: '#' + config.data_.uuid,
+        edit_form: true,
+        controls: this.controls_,
+        redirect: this.componentPath_,
+        on_deleted: () => this.configs_ = this.configs_.filter(item => item.uuid !== config.uuid)
+      }))),
+      m('.col-xl-6.mb-4', m(CardForm, {
+        model: this.card_,
+        name: '',
+        edit_form: false,
+        controls: this.controls_,
+        redirect: this.componentPath_,
+        on_created: this.onCreated.bind(this)
+      }))
+    ]) // row
   }
 }
