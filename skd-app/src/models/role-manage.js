@@ -145,7 +145,7 @@ const roleMenu = {
         ]},
         { path: 'journal', name: 'Журнал событий' },
     ],
-    service: [
+    installer: [
         { path: 'home-page', name: '', hidden: true, submenu: [
             { path: '/controller/info', name: 'О системе', icon: 'i.fas.fa-info-circle.mr-2' },
             { path: '/skd/access_points', name: 'Точки прохода', icon: 'i.fas.fa-door-open.mr-2' },
