@@ -63,6 +63,14 @@ class SwaggerGenerator {
 
   static set basePath(path) { basePath = path }
 
+  static checkStaffExists() {
+    return new Promise(resolve => {
+      fs.access(path.join(basePath, 'definitions/staff.yaml'), fs.constants.F_OK, err => {        
+        resolve(!err)
+      })
+    })
+  }
+
   static async generateStaff() {
     const props = await StaffPropertyModel.readAll()
     const dirs = await DirectoryModel.readAll()
