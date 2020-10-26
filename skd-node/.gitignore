@@ -10,3 +10,4 @@ cert/server.*
 cert/strazh.ext
 licence/*
 mocha_report/*
+swagger/definitions/staff.yaml
