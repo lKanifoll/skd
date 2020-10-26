@@ -40,6 +40,9 @@ export default class HomePage {
     if (AuthService.role === 'user') {
       m.route.set('/journal')
     }
+    if (AuthService.role === 'installer') {
+      m.route.set('/skd')
+    }
     listener.subscribe('notification', this.onNotificationEvent)
   }
 
