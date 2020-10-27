@@ -8,3 +8,5 @@ properties:
     type: boolean
   skd_config:
     type: boolean
+  replace:
+    type: boolean
