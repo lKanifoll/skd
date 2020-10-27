@@ -145,7 +145,7 @@ export default class StaffExport {
         let ret = employee.getProperty(header[0])
         for (let i = 1; i < header.length - 1; ++i) {
           let value = employee.getProperty(header[i])
-          if (value === undefined) { value = '' }
+          if (value == undefined) { value = '' }
           else {
             value = value.toString().replace('"', '""')
             if (value.indexOf(';') !== -1) { value = '"' + value + '"' }
