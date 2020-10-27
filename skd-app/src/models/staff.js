@@ -173,6 +173,7 @@ class StaffModel {
     this.data_.surname = capFirst(this.data_.surname)
     this.data_.name = capFirst(this.data_.name)
     this.data_.secondName = capFirst(this.data_.secondName)
+    this.data_.pin = this.data_.pin || ''
   }
 
   /** @type {string} */

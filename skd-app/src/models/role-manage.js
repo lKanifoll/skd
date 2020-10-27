@@ -104,7 +104,7 @@ const roleMenu = {
         { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
         { path: 'auth_users', name: 'Профили входа', component: SkdAuthUsers },
         { path: 'r3', name: 'Интеграция с R3', component: SkdR3 },
-        { path: 'license_plate_recognition', name: 'Распознавание номеров', component: LicensePlateRecognition }
+        // { path: 'license_plate_recognition', name: 'Распознавание номеров', component: LicensePlateRecognition }
       ] },
     controller_settings,
   ],
