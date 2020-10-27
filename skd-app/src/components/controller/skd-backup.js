@@ -29,7 +29,7 @@ export default class SkdBackup extends BasicComponent {
     if (Object.keys(query).length !== 0) {
       url += '?'
       for (const param in query) {
-        url += param + '&'
+        url += param + '=true&'
       }
     }
     try {
