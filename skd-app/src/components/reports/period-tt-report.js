@@ -47,10 +47,19 @@ export default class PeriodTtReport {
     this.report_ = null
     this.showSubFilter_ = false
 
-    this.documentSize_ = 0;
+    this.documentSize_ = 0
+    this.onResize_ = () => {      
+      if ((this.documentSize_ < 1200 && document.documentElement.clientWidth > 1200) ||
+          (this.documentSize_ > 1460 && document.documentElement.clientWidth < 1460) ||
+          (this.documentSize_ > 1200 && document.documentElement.clientWidth < 1200) ||
+          (this.documentSize_ < 1460 && document.documentElement.clientWidth > 1460)) {
+            this.documentSize_ = document.documentElement.clientWidth
+            m.redraw()
+      }
+    }
   }
 
-  oninit(vnode) {
+  oninit() {
     this.stop_ = false
 
     const selectedCfg = m.route.param('config')
@@ -76,30 +85,24 @@ export default class PeriodTtReport {
       })
       .catch(this.onError.bind(this))
 
-      this.documentSize_ = document.documentElement.clientWidth
-      document.addEventListener('resize', this.resizeDocument(), false)
       
-      console.log(vnode)
     }
     
     oncreate() {
+      this.documentSize_ = document.documentElement.clientWidth
+      window.addEventListener('resize', this.onResize_)
       m.mount(document.getElementById('period_tt_report_status'), this.status_)
     }
     
     onremove() {
       this.stop_ = true
-      document.removeEventListener('resize', this.resizeDocument(), false)
+      document.removeEventListener('resize', this.onResize_)
   }
 
   onError(err, dsc) {
     dsc = dsc || 'Ошибка при загрузке данных'
     if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/tt_export' }) }
     this.status_.error = `${dsc}: ${err.message}`
-  }
-
-  resizeDocument() {
-    this.documentSize_ = document.documentElement.clientWidth
-    console.log('11')
   }
 
   async preloadStaff() {
@@ -413,7 +416,7 @@ export default class PeriodTtReport {
                   disabled: this.loading_,
                   onchange: m.withAttr('value', value => this.onConfigSelected(value))
                 }, [
-                  m('option', { value: '', selected: this.config_ === null }, this.documentSize_ < 1200 && this.documentSize_ > 1460 ? 'Выберите конфигурацию отчёта' : 'Выберите отчёт'),
+                  m('option', { value: '', selected: this.config_ === null }, (this.documentSize_ < 1200 || this.documentSize_ > 1460) ? 'Выберите конфигурацию отчёта' : 'Выберите отчёт'),
                   this.configs_.map(config => m('option', { value: config.uuid, selected: this.config_ && this.config_.uuid === config.uuid }, config.name))
                 ])
               ])
