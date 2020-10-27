@@ -21,13 +21,21 @@ export default class SkdBackup extends BasicComponent {
     this.staff_ = true
     this.devices_ = true
     this.skd_config_ = true
+    this.replace_ = true
   }
 
-  async sendImportPack(pack, reducedFullPercent) {
+  async sendImportPack(pack, reducedFullPercent, query) {
+    let url = '/api/v1/backup'
+    if (Object.keys(query).length !== 0) {
+      url += '?'
+      for (const param in query) {
+        url += param + '&'
+      }
+    }
     try {
       const res = await m.request({
         method: 'POST',
-        url: '/api/v1/backup',
+        url: url,
         data: pack,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
@@ -49,7 +57,7 @@ export default class SkdBackup extends BasicComponent {
 
     m.request({
       method: 'POST',
-      url: '/api/v1/backup',
+      url: '/api/v1/backup/notify',
       data: { type: 2 },
       headers: { 'Authorization': `Bearer ${AuthService.token}` },
       extract: Util.extractor
@@ -69,6 +77,22 @@ export default class SkdBackup extends BasicComponent {
             headers: { 'Authorization': `Bearer ${AuthService.token}` },
             extract: Util.extractor
           })
+        }
+
+        const data = {
+          events : this.events_ ? true : undefined,
+          staff : this.staff_ ? true : undefined,
+          devices : this.devices_ ? true : undefined,
+          skd_config : this.skd_config_ ? true : undefined,
+          replace : this.replace_ ? true : undefined
+        }
+
+        const dataLength = Object.keys(data).length
+        if (dataLength === 0 || (dataLength === 1 && data.replace)) {
+          this.status_.error = `Ничего не выбрано`
+          this.progress_ = 100
+          this.waiting_ = false
+          return
         }
 
         const content = readerEvent.target.result;
@@ -95,7 +119,7 @@ export default class SkdBackup extends BasicComponent {
             postedObjects++
             if (postedObjects >= maxObjectsInPack.images) {
               reducedFullPercent += addPercent
-              await this.sendImportPack(postPack, reducedFullPercent)
+              await this.sendImportPack(postPack, reducedFullPercent, data)
               postPack = {}
               postPack[key] = []
               postedObjects = 0
@@ -105,7 +129,7 @@ export default class SkdBackup extends BasicComponent {
           if (postPack[key].length === 0) { delete postPack[key] }
           else {
             reducedFullPercent += addPercent
-            await this.sendImportPack(postPack, reducedFullPercent)
+            await this.sendImportPack(postPack, reducedFullPercent, data)
             postPack = {}
             postedObjects = 0
           }
@@ -121,7 +145,7 @@ export default class SkdBackup extends BasicComponent {
             postedObjects++
             if (postedObjects >= maxObjectsInPack.common) {
               reducedFullPercent += addPercent
-              await this.sendImportPack(postPack, reducedFullPercent)
+              await this.sendImportPack(postPack, reducedFullPercent, data)
               postPack = {}
               postPack[key] = []
               postedObjects = 0
@@ -132,12 +156,12 @@ export default class SkdBackup extends BasicComponent {
         }
 
         if (Object.keys(postPack).length !== 0) {
-          await this.sendImportPack(postPack, 99)
+          await this.sendImportPack(postPack, 99, data)
         }
 
         m.request({
           method: 'POST',
-          url: '/api/v1/backup',
+          url: '/api/v1/backup/notify',
           data: { type: 3 },
           headers: { 'Authorization': `Bearer ${AuthService.token}` },
           extract: Util.extractor
@@ -232,34 +256,33 @@ export default class SkdBackup extends BasicComponent {
 
     m.request({
       method: 'POST',
-      url: '/api/v1/backup',
+      url: '/api/v1/backup/notify',
       data: { type: 0 },
       headers: { 'Authorization': `Bearer ${AuthService.token}` },
       extract: Util.extractor
     }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
 
-    const requestBody = {
-      method: 'GET',
-      url: '/api/v1/backup',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
-      extract: Util.extractor
+    const data = {
+      events : this.events_ ? true : undefined,
+      staff : this.staff_ ? true : undefined,
+      devices : this.devices_ ? true : undefined,
+      skd_config : this.skd_config_ ? true : undefined
     }
 
-    let data = null
-
-    if (this.events_ || this.staff_ || this.devices_ || this.skd_config_) {
-      data = {}
-      if (this.events_) { data['events'] = true }
-      if (this.staff_) { data['staff'] = true }
-      if (this.devices_) { data['devices'] = true }
-      if (this.skd_config_) { data['skd_config'] = true }
-
-      requestBody.data = data
-    } else if (!(this.events_ && this.staff_ && this.devices_ && this.skd_config_)) {
+    const dataLength = Object.keys(data).length
+    if (dataLength === 0 || (dataLength === 1 && data.replace)) {
       this.status_.error = `Ничего не выбрано`
       this.progress_ = 100
       this.waiting_ = false
       return
+    }
+
+    const requestBody = {
+      method: 'GET',
+      url: '/api/v1/backup',
+      data: data,
+      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      extract: Util.extractor
     }
 
     function gluePacks(commonPack, downloadedPack) {
@@ -275,113 +298,112 @@ export default class SkdBackup extends BasicComponent {
       }
     }
 
-    m.request(requestBody)
-        .then(async answer => {
-          if (maxObjectsInPack === 0) {
-            maxObjectsInPack = await m.request({
-              method: 'GET',
-              url: '/api/v1/backup/pack_size',
-              headers: { 'Authorization': `Bearer ${AuthService.token}` },
-              extract: Util.extractor
-            })
-          }
+    m.request(requestBody).then(async answer => {
+      if (maxObjectsInPack === 0) {
+        maxObjectsInPack = await m.request({
+          method: 'GET',
+          url: '/api/v1/backup/pack_size',
+          headers: { 'Authorization': `Bearer ${AuthService.token}` },
+          extract: Util.extractor
+        })
+      }
 
-          if (answer.success == null) {
-            this.progress_ = 90
-            this.saveFile(JSON.stringify(answer))
-          } else {
-            const imagePacksCount = requestBody.data == null || requestBody.data.staff ? Math.ceil(await StaffModel.count(false) / maxObjectsInPack.images) : 0
-            const packsCount = Math.ceil(answer.count / maxObjectsInPack.common)
-            const percentAdd = 100 / (imagePacksCount + packsCount)
-            let localProgress = 0
-            this.progress_ = 0
-            let commonPack = {}
-            let commonLength = 0
-            let frontPackNumber = 0
+      if (answer.success == null) {
+        this.progress_ = 90
+        this.saveFile(JSON.stringify(answer))
+      } else {
+        const imagePacksCount = requestBody.data == null || requestBody.data.staff ? Math.ceil(await StaffModel.count(false) / maxObjectsInPack.images) : 0
+        const packsCount = Math.ceil(answer.count / maxObjectsInPack.common)
+        const percentAdd = 100 / (imagePacksCount + packsCount)
+        let localProgress = 0
+        this.progress_ = 0
+        let commonPack = {}
+        let commonLength = 0
+        let frontPackNumber = 0
 
-            if (imagePacksCount > 0) {
-              for (let i = 0; i < imagePacksCount; i++) {
-                const currentPack = await this.exportPackImage(i, data)
-                if (currentPack === '' || Object.keys(currentPack).length === 0) {
-                  localProgress += percentAdd
-                  this.progress_ = Math.floor(localProgress)
-                  continue
-                }
-
-                const currentPackLength = JSON.stringify(currentPack).length
-
-                if (commonLength + currentPackLength > MAX_SIZE_PACK) {
-                  this.saveFile(JSON.stringify(commonPack), 'pack_' + frontPackNumber + '_') //create front-pack
-                  frontPackNumber++
-                  commonPack = {}
-                  commonLength = 0
-                }
-
-                commonLength += currentPackLength
-                gluePacks(commonPack, currentPack)
-                localProgress += percentAdd
-                this.progress_ = Math.floor(localProgress)
-                if (currentPack['finally']) {
-                  delete commonPack['finally']
-                  this.progress_ = Math.floor((localProgress = percentAdd * imagePacksCount))
-                  break
-                }
-              }
-            }
-
-            for (let i=0; i<packsCount; i++) {
-              const currentPack = await this.exportPack(i, data)
-              if (currentPack === '' || Object.keys(currentPack).length === 0) {
-                localProgress += percentAdd
-                this.progress_ = Math.floor(localProgress)
-                continue
-              }
-
-              const currentPackLength = JSON.stringify(currentPack).length
-
-              if (commonLength + currentPackLength > MAX_SIZE_PACK) {
-                this.saveFile(JSON.stringify(commonPack), 'pack_' + frontPackNumber + '_') //create front-pack
-                frontPackNumber++
-                commonPack = {}
-                commonLength = 0
-              }
-
-              commonLength += currentPackLength
-              gluePacks(commonPack, currentPack)
+        if (imagePacksCount > 0) {
+          for (let i = 0; i < imagePacksCount; i++) {
+            const currentPack = await this.exportPackImage(i, data)
+            if (currentPack === '' || Object.keys(currentPack).length === 0) {
               localProgress += percentAdd
               this.progress_ = Math.floor(localProgress)
+              continue
             }
 
-            if (frontPackNumber === 0) {
-              this.saveFile(JSON.stringify(commonPack))
+            const currentPackLength = JSON.stringify(currentPack).length
+
+            if (commonLength + currentPackLength > MAX_SIZE_PACK) {
+              this.saveFile(JSON.stringify(commonPack), 'pack_' + frontPackNumber + '_') //create front-pack
+              frontPackNumber++
+              commonPack = {}
+              commonLength = 0
+            }
+
+            commonLength += currentPackLength
+            gluePacks(commonPack, currentPack)
+            localProgress += percentAdd
+            this.progress_ = Math.floor(localProgress)
+            if (currentPack['finally']) {
+              delete commonPack['finally']
+              this.progress_ = Math.floor((localProgress = percentAdd * imagePacksCount))
+              break
             }
           }
+        }
 
-          m.request({
-            method: 'POST',
-            url: '/api/v1/backup',
-            data: { type: 1 },
-            headers: { 'Authorization': `Bearer ${AuthService.token}` },
-            extract: Util.extractor
-          }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
-          this.progress_ = 100
-          this.waiting_ = false
-        })
-        .catch(err => {
-          this.onError(err, 'Не удалось загрузить данные')
-          this.progress_ = 100
-          this.waiting_ = false
-        })
+        for (let i=0; i<packsCount; i++) {
+          const currentPack = await this.exportPack(i, data)
+          if (currentPack === '' || Object.keys(currentPack).length === 0) {
+            localProgress += percentAdd
+            this.progress_ = Math.floor(localProgress)
+            continue
+          }
+
+          const currentPackLength = JSON.stringify(currentPack).length
+
+          if (commonLength + currentPackLength > MAX_SIZE_PACK) {
+            this.saveFile(JSON.stringify(commonPack), 'pack_' + frontPackNumber + '_') //create front-pack
+            frontPackNumber++
+            commonPack = {}
+            commonLength = 0
+          }
+
+          commonLength += currentPackLength
+          gluePacks(commonPack, currentPack)
+          localProgress += percentAdd
+          this.progress_ = Math.floor(localProgress)
+        }
+
+        if (frontPackNumber === 0) {
+          this.saveFile(JSON.stringify(commonPack))
+        }
+      }
+
+      m.request({
+        method: 'POST',
+        url: '/api/v1/backup/notify',
+        data: { type: 1 },
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
+      this.progress_ = 100
+      this.waiting_ = false
+    })
+    .catch(err => {
+      this.onError(err, 'Не удалось загрузить данные')
+      this.progress_ = 100
+      this.waiting_ = false
+    })
   }
 
   view() {
     return m('skd_backup', [
       m('#skd_backup_status'),
 
-      m('div', m('.row.justify-content-center', m('.col-xl-7', m('.card',
+      m('.row.justify-content-center', m('.col-xl-7', m('.card',
         m('.card-body', [
           this.progress_ && this.progress_ < 100 ?
-          m('.mb-4', m(ProgressBar, {
+          m('.mt-2.mb-4', m(ProgressBar, {
             progress: this.progress_,
             stage: this.stage_
           })) : null,
@@ -438,11 +460,11 @@ export default class SkdBackup extends BasicComponent {
               m('.custom-control.custom-checkbox.py-2.py-md-0', [
                 m('input.custom-control-input', {
                   type: 'checkbox',
-                  checked: this.devices_,
+                  checked: this.replace_,
                   disabled: this.waiting_
                 }),
                 m('label.custom-control-label', {
-                  onclick: () => { this.devices_ = !this.devices_ },
+                  onclick: () => { this.replace_ = !this.replace_ },
                   disabled: this.waiting_
                 }, 'Замещение при совпадении')
               ]),
@@ -465,9 +487,8 @@ export default class SkdBackup extends BasicComponent {
               }, [m('i.fas.fa-file-export.mr-3'), 'Экспорт'])
             )
           ])
-
         ])
-      )))),
+      ))),
     ])
   }
 }
