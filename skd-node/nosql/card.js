@@ -338,17 +338,15 @@ class CardModel {
    * Create new card. Throws error if card with specified code already exists
    * @returns {Promise} empty promise
    */
-  create(skipReplication = false) {
+  create() {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('card/create.lua')
       if (sha) {
         db.evalsha(sha, 1, this.code, JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error creating card ${this.code}: ${err}`)); return }
           if (res === 'ok') {
-            if (!skipReplication) {
-              replicator.replicate('card/create.lua', [this.code.toString()], [JSON.stringify(this.data_)])
-                .catch(err => log.error(`Data replication error: ${err.message}`))
-            }
+            replicator.replicate('card/create.lua', [this.code.toString()], [JSON.stringify(this.data_)])
+              .catch(err => log.error(`Data replication error: ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(409, `Card ${this.code} already exists`))
