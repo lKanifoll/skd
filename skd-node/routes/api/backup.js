@@ -267,7 +267,7 @@ router.post('/', async (req, res) => {
   for (const category in query) {
     if (category === 'replace') { continue }
 
-    reducedClasses = { ...reducedClasses, ...DataTypes.getClassFromCategory[category] }
+    reducedClasses = { ...reducedClasses, ...DataTypes.getClassFromCategory(category) }
   }
 
   const jsonContent = req.body
