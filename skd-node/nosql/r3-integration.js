@@ -50,7 +50,7 @@ class R3IntegrationModel {
   }
 
   /**
-   * Read current R3 integration configration
+   * Read current R3 integration configuration
    * @return {Promise<R3IntegrationModel>} - current configuration
    */
   static async read() {
@@ -177,7 +177,7 @@ class R3IntegrationModel {
       if (!sha) { throw new Error(`Error writing R3 config to db: r3/set-config.lua script not loaded to db`) }
 
       const controllers = [], configs = []
-      config.forEach(item => { controllers.push(item.controller), configs.push(JSON.stringify(item.configuration)) })
+      config.forEach(item => { controllers.push(item.controller); configs.push(JSON.stringify(item.configuration)) })
       db.evalsha(sha, 2, JSON.stringify(controllers), JSON.stringify(configs), err => {
         if (err) { reject(new Error(`Error writing R3 config to db: ${err}`)) }
         else {

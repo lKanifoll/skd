@@ -203,6 +203,8 @@ class StaffModel {
   get pin() { return this.data_.pin }
   /** @type {string} */
   get href() { return '/employee/' + this.uuid }
+  /** @type {boolean} */
+  get banned() { return this.data_.banned }
 
   /** @type {string} */
   set uuid(newValue) { this.data_.uuid = newValue }
@@ -222,6 +224,8 @@ class StaffModel {
   set checked(value) { this.checked_ = value }
   /** @type {string} */
   set pin(value) { this.data_.pin = value }
+  /** @type {boolean} */
+  set banned(value) { this.data_.banned = !!value }
 
   /**
    * Get staff property (one of properties defined by user)
