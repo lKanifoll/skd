@@ -444,7 +444,7 @@ export default class SkdBackup extends BasicComponent {
                 m('label.custom-control-label', {
                   onclick: () => { this.devices_ = !this.devices_ },
                   disabled: this.waiting_
-                }, 'Замещение при совпадение')
+                }, 'Замещение при совпадении')
               ]),
             ])
           ]),
