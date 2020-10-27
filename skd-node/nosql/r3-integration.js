@@ -25,7 +25,7 @@ class R3ConfigModel {
   }
 
   create() {
-    R3IntegrationModel.writeR3Config(this.data_)
+    return R3IntegrationModel.writeR3Config(this.data_)
   }
 
   json() { return this.data_ }
@@ -203,7 +203,7 @@ class R3IntegrationModel {
       return R3IntegrationModel.write(this.data_)
     } else {
       const model = new R3ConfigModel(this.data_)
-      model.create()
+      return model.create()
     }
   }
 
