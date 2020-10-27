@@ -19,11 +19,35 @@ process.on('SkdClose', () => db.quit())
 
 replicator.on('r3ConfigChanged', () => configurator.sendRequest({ type: 'RELOAD R3 CONFIG' }))
 
+class R3ConfigModel {
+  constructor(data) {
+    this.data_ = data
+  }
+
+  create() {
+    R3IntegrationModel.writeR3Config(this.data_)
+  }
+
+  json() { return this.data_ }
+}
+
 /**
  * @class R3IntegrationModel represents R3 integration configuration model
  * @alias R3IntegrationModel
  */
 class R3IntegrationModel {
+
+  static get TYPE() { return 'r3' }
+
+  static readAllIds() {
+    return new Promise(resolve => resolve([1]))
+  }
+
+  static async readList() {
+    const int = await R3IntegrationModel.read()
+    const config = new R3ConfigModel(await R3IntegrationModel.readR3Config())
+    return [int, config]
+  }
 
   /**
    * Read current R3 integration configration
@@ -172,6 +196,19 @@ class R3IntegrationModel {
    */
   constructor(data) {
     this.data_ = data
+  }
+
+  create() {
+    if ('state' in this.data_) {
+      return R3IntegrationModel.write(this.data_)
+    } else {
+      const model = new R3ConfigModel(this.data_)
+      model.create()
+    }
+  }
+
+  setRevision() {
+    return Promise.resolve()
   }
 
   /**
