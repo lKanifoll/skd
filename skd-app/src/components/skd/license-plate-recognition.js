@@ -41,8 +41,6 @@ export default class LicensePlateRecognition extends BasicComponent {
   }
 
   componentView() {
-    this.models_.map(config => { console.log('config', config) })
-
     return m('.row', [
       this.models_.map(config => m('.col-xl-6.mb-4', m(CardForm, {
         model: config,
@@ -50,7 +48,7 @@ export default class LicensePlateRecognition extends BasicComponent {
         edit_form: true,
         controls: this.controls_,
         redirect: this.componentPath_,
-        on_deleted: () => this.configs_ = this.configs_.filter(item => item.uuid !== config.uuid)
+        on_deleted: () => this.models_ = this.models_.filter(item => item.data_.uuid !== config.data_.uuid)
       }))),
       m('.col-xl-6.mb-4', m(CardForm, {
         model: this.card_,
