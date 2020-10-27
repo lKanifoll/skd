@@ -22,6 +22,10 @@ post:
     - backup
   description: post backup of application
   parameters:
+  - in: query
+    name: params
+    schema:
+      $ref: '../definitions/backup.yaml'
   - in: body
     name: params
     required: true

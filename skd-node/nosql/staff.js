@@ -396,7 +396,7 @@ class StaffModel {
    * Create new employee in database. Returns error if employee already exists
    * @returns {Promise<StaffModel>} promise with this or error
    */
-  create(skipReplication = false) {
+  create() {
     this.data_.surname = capFirst(this.data_.surname)
     this.data_.name = capFirst(this.data_.name)
     this.data_.second_name = capFirst(this.data_.second_name)
@@ -410,10 +410,8 @@ class StaffModel {
           if (err) { reject(new Error(`Error creating employee ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
-              if (!skipReplication) {
-                replicator.replicate('staff/create.lua', [this.uuid], [dataStr, tokenStr])
-                  .catch(err => log.error(`Error sending 'staff/create.lua' command for replication: ${err.message}`))
-              }
+              replicator.replicate('staff/create.lua', [this.uuid], [dataStr, tokenStr])
+                .catch(err => log.error(`Error sending 'staff/create.lua' command for replication: ${err.message}`))
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
