@@ -79,13 +79,12 @@ export default class SkdBackup extends BasicComponent {
           })
         }
 
-        const data = {
-          events : this.events_ ? true : undefined,
-          staff : this.staff_ ? true : undefined,
-          devices : this.devices_ ? true : undefined,
-          skd_config : this.skd_config_ ? true : undefined,
-          replace : this.replace_ ? true : undefined
-        }
+        const data = {}
+        if (this.events_) { data.events = true }
+        if (this.staff_) { data.staff = true }
+        if (this.devices_) { data.devices = true }
+        if (this.skd_config_) { data.skd_config = true }
+        if (this.replace_) { data.replace = true }
 
         const dataLength = Object.keys(data).length
         if (dataLength === 0 || (dataLength === 1 && data.replace)) {
@@ -262,12 +261,11 @@ export default class SkdBackup extends BasicComponent {
       extract: Util.extractor
     }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
 
-    const data = {
-      events : this.events_ ? true : undefined,
-      staff : this.staff_ ? true : undefined,
-      devices : this.devices_ ? true : undefined,
-      skd_config : this.skd_config_ ? true : undefined
-    }
+    const data = {}
+    if (this.events_) { data.events = true }
+    if (this.staff_) { data.staff = true }
+    if (this.devices_) { data.devices = true }
+    if (this.skd_config_) { data.skd_config = true }
 
     const dataLength = Object.keys(data).length
     if (dataLength === 0 || (dataLength === 1 && data.replace)) {
