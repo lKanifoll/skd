@@ -349,16 +349,22 @@ export default class Employee {
     return m('button.btn.btn-outline-success', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus#create_employee_btn'))
   }
 
+  onSubmit() {
+    this.editForm_ ? this.onSaveEmployee() : this.onCreateEmployee()
+  }
+
   createEmployeeView() {
     return m('form.card.shadow', {
       style: 'max-width: 720px',
-      onsubmit: event => { event.preventDefault(); this.editForm_ ? this.onSaveEmployee() : this.onCreateEmployee() }
+      onsubmit: event => { event.preventDefault(); this.onSubmit() }
     }, [
       m('.card-header.d-flex.align-items-center', [
         m('h4.flex-grow-1', 'Личные данные сотрудника'),
         this.createControlButtons()
       ]),
       m('.card-body', [
+        this.employee_.banned ? m('.text-danger.mb-2', 'Пользователь заблокирован') : null,
+
         this.props_.map(prop => this.createPropInput(prop)),
 
         // Access profiles select
@@ -418,7 +424,7 @@ export default class Employee {
             ]),
 
             // Pin code
-            m('.input-group', [
+            m('.input-group.mb-4', [
               m('.input-group-prepend', m('.input-group-text', 'Пин код')),
               m('input.form-control', {
                 type: 'password',
@@ -440,6 +446,11 @@ export default class Employee {
             ])
           ]
         : null,
+
+        // Ban button
+        this.employee_.banned ?
+          m('button.btn.btn-block.btn-outline-success', { type: 'button', onclick: () => { this.employee_.banned = false; this.onSubmit() } }, 'Разблокировать') :
+          m('button.btn.btn-block.btn-outline-danger', { type: 'button', onclick: () => { this.employee_.banned = true; this.onSubmit() } }, 'Заблокировать')
       ]) // card-body
     ])
   }
