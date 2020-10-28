@@ -99,12 +99,22 @@ function r3Integration(RED) {
 
     client.on('message', (topic, message) => {
       try {
-        const event = JSON.parse(message)
+        if (topic === configTopic) {
+          const event = JSON.parse(message)
+          if (event.type === 'RELOAD R3 CONFIG') {
+            readConfiguration(db, config.serial, r3Config, log)
+              .then(() => client.publish(r3Cmd, JSON.stringify({ type: 'STATUS' }), { qos: 2 }))
+              .catch(err => log.error(err.message))
+          }
+          return
+        }
 
+        if (!r3Config.active) { return }
+
+        const event = JSON.parse(message)
         if (topic === apStateTopic) {
           // Skip changes from ourselves
           if (event.source == 'R3') { return }
-          if (!r3Config.active) { return }
 
           const point = event.uuid
           readApState(mainDb, point)
@@ -121,16 +131,6 @@ function r3Integration(RED) {
           return
         }
 
-        if (topic === configTopic) {
-          if (event.type === 'RELOAD R3 CONFIG') {
-            readConfiguration(db, config.serial, r3Config, log)
-              .then(() => client.publish(r3Cmd, JSON.stringify({ type: 'STATUS' }), { qos: 2 }))
-              .catch(err => log.error(err.message))
-          }
-          return
-        }
-
-        if (!r3Config.active) { return }
 
         if (!event.type === 'STATUS') { return log.warn(`Unexpeced R3 event type ${event.type}`) }
         log.debug(`Got R3 status update for zones: ${JSON.stringify(event.zones)}`)
