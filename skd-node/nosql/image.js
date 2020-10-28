@@ -287,7 +287,7 @@ class ImageModel {
    * Create image record in data base
    * @return {Promise} empty promise
    */
-  async create(skipReplication = false) {
+  async create() {
     const sha = LuaLoader.getScriptSha('image/create.lua')
     if (!sha) { throw new Error(`'image/create.lua' sha1 was not found`) }
 
@@ -316,10 +316,8 @@ class ImageModel {
       await ImageModel.deleteById(this.uuid)
     }
 
-    if (!skipReplication) {
-      replicator.replicate('image/create.lua', [this.uuid], [this.path, hash, this.image_data])
-        .catch(err => log.error(`Error replicating 'image/create.lua': ${err.message}`))
-    }
+    replicator.replicate('image/create.lua', [this.uuid], [this.path, hash, this.image_data])
+      .catch(err => log.error(`Error replicating 'image/create.lua': ${err.message}`))
   }
 
   /**

@@ -29,8 +29,10 @@ const managerRights = [
 ]
 
 const installerRights = [
+  '/sse',
   '/api/v1/access_points',
   '/api/v1/access_points_automations',
+  '/api/v1/notification_events/user_defined_notifications',
   '/api/v1/certificate',
   '/api/v1/commands',
   '/api/v1/controller_search',
@@ -65,14 +67,14 @@ function checkError(user, req, res) {
       }
       break
     case 'manager':
-      if (req.method !== 'GET' && roles[user.role].indexOf(req.baseUrl) === -1) {
-        res.status(403).json({success: false, message: 'Forbidden'})
+      if (req.method !== 'GET' && roles[user.role].every(url => req.baseUrl.indexOf(url) === -1)) {
+        res.status(403).json({ success: false, message: 'Forbidden' })
         return true
       }
       break
     case 'installer':
-      if (roles[user.role].indexOf(req.baseUrl) === -1) {
-        res.status(403).json({success: false, message: 'Forbidden'})
+      if (roles[user.role].every(url => req.baseUrl.indexOf(url) === -1)) {
+        res.status(403).json({ success: false, message: 'Forbidden' })
         return true
       }
       break

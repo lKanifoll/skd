@@ -440,7 +440,7 @@ class CardImport extends BasicComponent{
     const state = this.importState_
     if (!card.code) {
       this.exceptionRows_.push(card.formattedData)
-      this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутсвует код')
+      this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутствует код')
       if (this.log_.isExceptionPaused) { this.showLogDialog(card); --state.iteration }
       return true
     }
@@ -714,7 +714,7 @@ class CardImport extends BasicComponent{
           m('.mr-2.mb-2', {}, [
             m(SelectInput, {
               options: [
-                { value: '10', name: 'Код десятиричный' },
+                { value: '10', name: 'Код десятеричный' },
                 { value: '16', name: 'Код шестнадцатеричный' },
                 { value: 'perco', name: 'Код Perco' },
               ],

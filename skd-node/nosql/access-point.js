@@ -54,7 +54,8 @@ const EXT_PARAMS = [
   { name: 'access_multiplicity_timeout_sec', type:'integer', default_value: 3, description: 'Максимальное время ожидания множественного прохода, сек.' },
   { name: 'external_access_confirmation', type: 'boolean', default_value: false, description: 'Подтверждение прохода внешней системой' },
   { name: 'external_access_confirmation_timeout_sec', type: 'integer', default_value: 3, description: 'Максимальное время ожидания подтверждения прохода внешней системой, сек.' },
-  { name: 'confirm_access_after_external_timeout', type: 'boolean', default_value: false, description: 'Разрешать доступ после истечения времени ожидания внешнего подтверждения' }
+  { name: 'confirm_access_after_external_timeout', type: 'boolean', default_value: false, description: 'Разрешать доступ после истечения времени ожидания внешнего подтверждения' },
+  { name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 500, description: 'Время ожидания перед блокировкой турникета, мс.' }
 ]
 
 const STATE_DSC = {
@@ -295,7 +296,7 @@ class AccessPointModel {
    * Create access point in db. Rejects error if access point already exists
    * @return {Promise}  empty promise or error
    */
-  create(skipReplication = false) {
+  create() {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/create.lua')
       // Handle ext params
@@ -311,10 +312,8 @@ class AccessPointModel {
           if (err) { reject(new Error(`Error creating access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
-              if (!skipReplication) {
-                replicator.replicate('access-point/create.lua', [this.uuid], [dataStr, devListStr])
-                  .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/create.lua': ${err.message}`))
-              }
+              replicator.replicate('access-point/create.lua', [this.uuid], [dataStr, devListStr])
+                .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/create.lua': ${err.message}`))
               replicator.onAccessPointUpdate(this.uuid)
               configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
               resolve()

@@ -19,14 +19,38 @@ process.on('SkdClose', () => db.quit())
 
 replicator.on('r3ConfigChanged', () => configurator.sendRequest({ type: 'RELOAD R3 CONFIG' }))
 
+class R3ConfigModel {
+  constructor(data) {
+    this.data_ = data
+  }
+
+  create() {
+    return R3IntegrationModel.writeR3Config(this.data_)
+  }
+
+  json() { return this.data_ }
+}
+
 /**
  * @class R3IntegrationModel represents R3 integration configuration model
  * @alias R3IntegrationModel
  */
 class R3IntegrationModel {
 
+  static get TYPE() { return 'r3' }
+
+  static readAllIds() {
+    return new Promise(resolve => resolve([1]))
+  }
+
+  static async readList() {
+    const int = await R3IntegrationModel.read()
+    const config = new R3ConfigModel(await R3IntegrationModel.readR3Config())
+    return [int, config]
+  }
+
   /**
-   * Read current R3 integration configration
+   * Read current R3 integration configuration
    * @return {Promise<R3IntegrationModel>} - current configuration
    */
   static async read() {
@@ -153,7 +177,7 @@ class R3IntegrationModel {
       if (!sha) { throw new Error(`Error writing R3 config to db: r3/set-config.lua script not loaded to db`) }
 
       const controllers = [], configs = []
-      config.forEach(item => { controllers.push(item.controller), configs.push(JSON.stringify(item.configuration)) })
+      config.forEach(item => { controllers.push(item.controller); configs.push(JSON.stringify(item.configuration)) })
       db.evalsha(sha, 2, JSON.stringify(controllers), JSON.stringify(configs), err => {
         if (err) { reject(new Error(`Error writing R3 config to db: ${err}`)) }
         else {
@@ -172,6 +196,19 @@ class R3IntegrationModel {
    */
   constructor(data) {
     this.data_ = data
+  }
+
+  create() {
+    if ('state' in this.data_) {
+      return R3IntegrationModel.write(this.data_)
+    } else {
+      const model = new R3ConfigModel(this.data_)
+      return model.create()
+    }
+  }
+
+  setRevision() {
+    return Promise.resolve()
   }
 
   /**

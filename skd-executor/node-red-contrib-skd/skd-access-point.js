@@ -21,7 +21,8 @@ const EXT_PARAMS = [
   { name: 'duress_access_forbidden', default: false, type: 'boolean' },
   { name: 'on_guard_set_by_code_timeout_sec', default: 0, type: 'integer' },
   { name: 'access_multiplicity', default: 1, type: 'integer' },
-  { name: 'external_access_confirmation', default: false, type: 'boolean' }
+  { name: 'external_access_confirmation', default: false, type: 'boolean' },
+  { name: 'turnstile_block_timeout_ms', default: 500 }
 ]
 
 class AccessPointReader {

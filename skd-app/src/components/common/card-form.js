@@ -42,7 +42,7 @@ export default class CardForm extends BasicComponent {
         await this.model_.create()
         this.onCreated_(this.model_)
       } catch (err) {
-        this.onError(err, 'Не уадлось создать')
+        this.onError(err, 'Не удалось создать')
       }
     }
     this.saving_ = false

@@ -62,7 +62,7 @@ export default class DailyTtReport {
       })
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/daily_tt_report' }) }
-      this.status_.error = `Ошибка во время состовления отчёта: ${err.message}`
+      this.status_.error = `Ошибка во время составления отчёта: ${err.message}`
     }
 
     this.onApplyFilter(this.nameFilter_)

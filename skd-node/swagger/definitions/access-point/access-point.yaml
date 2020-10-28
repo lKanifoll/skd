@@ -154,6 +154,10 @@ properties:
   confirm_access_after_external_timeout:
     type: boolean
     description: Auto confirm access after external system response timeout expired
+  turnstile_block_timeout_ms:
+    type: integer
+    min: 0
+    description: Timeout before turnstile blocks after open sensor signal in milliseconds
 
 subdevice:
   type: string

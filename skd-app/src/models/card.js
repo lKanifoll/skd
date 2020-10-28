@@ -9,7 +9,6 @@
 import m from 'mithril'
 import AuthService from '../services/auth'
 import Util from '../util'
-import validator from 'validator'
 import { DateTime } from 'luxon'
 import BasicModel from './basic-model'
 
@@ -119,9 +118,9 @@ class CardModel extends BasicModel {
 
   /**
    * Create new card model instance
-   * @param {CardModel.CardParameters} data - card parameters
+   * @param {CardModel.CardParameters} [data = undefined] - card parameters
    */
-  constructor(data) {
+  constructor(data = undefined) {
     super(data)
     this.checked_ = false
     this.deleted_ = false

@@ -569,7 +569,7 @@ class StaffList {
               }), m('label.custom-control-label', { for: employee.uuid + '_check' }) )
     obj.uuid = employee.uuid
     obj._idx = idx
-    obj.full_name = m('a#staff_cell_' + employee.uuid, {href: '/employee/'+employee.uuid, oncreate: m.route.link}, employee.full_name)
+    obj.full_name = m('a#staff_cell_' + employee.uuid, { href: '/employee/'+employee.uuid, oncreate: m.route.link, class: employee.banned ? 'text-danger' : '' }, employee.full_name)
     obj.access_profile = this.getProfileName(employee.access_profile)
 
     this._tableProps_.forEach(prop => {

@@ -1159,7 +1159,7 @@ export default class StaffImport {
                   switch (employee.error) {
                     case 'pin' :
                       string_btn = 'прочитано'
-                      string_error = 'Некорекнтый пинкод'
+                      string_error = 'Некорректный пин-код'
                       break;
                     case 'fullname' :
                       string_btn = 'запись верна'

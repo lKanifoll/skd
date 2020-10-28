@@ -71,7 +71,7 @@ export default class SkdR3 extends BasicComponent {
       await R3ConfigModel.save(configs)
       await this.integration_.save()
     } catch (err) {
-      if (err.status === 400) { this.status_.error = 'Неверный формат файла конфиграции' }
+      if (err.status === 400) { this.status_.error = 'Неверный формат файла конфигурации' }
       else { this.onError(err) }
     }
     this.saving_ = false
@@ -91,7 +91,7 @@ export default class SkdR3 extends BasicComponent {
         conn.config = new R3ConfigModel({ controller: conn.controller, configuration: JSON.parse(event.target.result) })
       } catch (err) {
         conn.config = null
-        this.onError(err, `Ошибка загрузки файла конфиграции: Неверный формат файла`)
+        this.onError(err, `Ошибка загрузки файла конфигурации: Неверный формат файла`)
       }
     }
 
@@ -138,7 +138,7 @@ export default class SkdR3 extends BasicComponent {
           disabled: !conn.controller,
           model_prop: 'config_file',
           css_class: 'mb-4',
-          name: 'Файл конфиграции МС-1',
+          name: 'Файл конфигурации МС-1',
           on_change: this.loadConfigFile.bind(this, conn)
         }),
 

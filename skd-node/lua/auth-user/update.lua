@@ -6,7 +6,7 @@
 -- KEYS[1] - user login
 -- ARGV[1] - user data udpate as JSON string
 -- ARGV[2] - replication flag ('r') to allow creation on update or nil
--- ARGV[3] - arbitration virctory flag ('false'-defeat, 'true'-victory)
+-- ARGV[3] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if user does not exist, 'ok' if operation succeeded,
 -- '<error_description>' if employee with specified UUID does not exist
 --------------------------------------------------------------------------------

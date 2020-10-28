@@ -7,7 +7,7 @@
 -- ARGV[2] - employee new parameters
 -- ARGV[3] - token new parameters
 -- ARGV[4] - replication flag ('r') to allow creation on update or nil
--- ARGV[5] - arbitration virctory flag ('false'-defeat, 'true'-victory)
+-- ARGV[5] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if staff with uuid does not exist, ok if operation succeeded,
 -- error and description otherwise
 --------------------------------------------------------------------------------
