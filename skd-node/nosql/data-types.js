@@ -65,7 +65,7 @@ const models = [
   CardModel, DirectoryModel, AuthUserModel, DeviceModel,
   ScheduleModel, AccessPointModel, AccessProfileModel, StaffPropertyModel,
   StaffModel, ImageModel, UserNotificationModel, AccessPointsAutomationModel,
-  TtExportConfigModel, TtReportConfigModel, TmpAccessModel
+  TtExportConfigModel, TtReportConfigModel, TmpAccessModel, R3IntegrationModel
 ]
 const events = [AuditEvent, AccessEvent, NotificationEvent]
 const staffModels = [DirectoryModel, CardModel, StaffPropertyModel, StaffModel, ImageModel]
