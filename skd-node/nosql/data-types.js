@@ -17,44 +17,63 @@ const AccessPointsAutomationModel = require(path.join(__dirname, './access-point
 const TtExportConfigModel = require(path.join(__dirname, './tt-export-config'))
 const TtReportConfigModel = require(path.join(__dirname, './tt-report-config'))
 const TmpAccessModel = require(path.join(__dirname, './tmp-access'))
+const LicensePlateRecognition = require(path.join(__dirname, './license_plate_recognition'))
+const R3IntegrationModel = require(path.join(__dirname, './r3-integration'))
 
-const classesMap = {
-  //staff:
+const staffMap = {
   directories : DirectoryModel,
   cards : CardModel,
   staff_properties : StaffPropertyModel,
   staff : StaffModel,
-  images : ImageModel,
-  //devices:
+  images : ImageModel
+}
+
+const devicesMap = {
   devices : DeviceModel,
   access_points : AccessPointModel,
   access_points_automations : AccessPointsAutomationModel,
   tmp_access : TmpAccessModel,
-  'notification_events/user_defined_notifications' : UserNotificationModel,
-  //skd_config:
+  'notification_events/user_defined_notifications' : UserNotificationModel
+}
+
+const skdConfigMap = {
   auth_users : AuthUserModel,
   schedules : ScheduleModel,
   access_profiles : AccessProfileModel,
   'tt_export/configs' : TtExportConfigModel,
   'tt_report/configs' : TtReportConfigModel,
-  //events:
+  r3: R3IntegrationModel
+}
+
+const eventsMap = {
   audit : AuditEvent,
   access : AccessEvent,
-  notification : NotificationEvent
+  notification : NotificationEvent,
+  license_plate_recognition : LicensePlateRecognition
+}
+
+const classesMap = { ...staffMap, ...devicesMap, ...skdConfigMap, ...eventsMap }
+
+const classesFromCategory = {
+  staff: staffMap,
+  devices: devicesMap,
+  skd_config: skdConfigMap,
+  events: eventsMap
 }
 
 const models = [
   CardModel, DirectoryModel, AuthUserModel, DeviceModel,
   ScheduleModel, AccessPointModel, AccessProfileModel, StaffPropertyModel,
   StaffModel, ImageModel, UserNotificationModel, AccessPointsAutomationModel,
-  TtExportConfigModel, TtReportConfigModel, TmpAccessModel
+  TtExportConfigModel, TtReportConfigModel, TmpAccessModel, R3IntegrationModel
 ]
 const events = [AuditEvent, AccessEvent, NotificationEvent]
 const staffModels = [DirectoryModel, CardModel, StaffPropertyModel, StaffModel, ImageModel]
 const devicesModels = [DeviceModel, AccessPointModel, AccessPointsAutomationModel, TmpAccessModel, UserNotificationModel]
 const skdConfigModels = [
   AuthUserModel, ScheduleModel, AccessProfileModel,
-  TtExportConfigModel, TtReportConfigModel
+  TtExportConfigModel, TtReportConfigModel, LicensePlateRecognition,
+  R3IntegrationModel
 ]
 
 const DATA_MODEL_KEYS = []
@@ -139,6 +158,26 @@ class DataTypes {
 
   static get classesMap() {
     return classesMap
+  }
+
+  static get staffMap() {
+    return staffMap
+  }
+
+  static get devicesMap() {
+    return devicesMap
+  }
+
+  static get skdConfigMap() {
+    return skdConfigMap
+  }
+
+  static get eventsMap() {
+    return eventsMap
+  }
+
+  static getClassFromCategory(category) {
+    return classesFromCategory[category]
   }
 }
 

@@ -98,11 +98,8 @@ router.get('/status', (_req, res) => {
 function checkInterface(interface) {
   if (!interface) { return true }
 
-  if ((interface.start_addr || interface.start_addr === 0) && interface.stop_addr && Number.parseInt(interface.stop_addr, 10) >= Number.parseInt(interface.start_addr, 10)) {
-    return true
-  }
-
-  return false
+  return ((interface.start_addr || interface.start_addr === 0) &&
+          Number.parseInt(interface.stop_addr, 10) >= Number.parseInt(interface.start_addr, 10))
 }
 
 /**

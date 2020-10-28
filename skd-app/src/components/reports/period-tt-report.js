@@ -46,6 +46,17 @@ export default class PeriodTtReport {
     this.reportBuilder_ = null
     this.report_ = null
     this.showSubFilter_ = false
+
+    this.documentSize_ = 0
+    this.onResize_ = () => {      
+      if ((this.documentSize_ < 1200 && document.documentElement.clientWidth > 1200) ||
+          (this.documentSize_ > 1460 && document.documentElement.clientWidth < 1460) ||
+          (this.documentSize_ > 1200 && document.documentElement.clientWidth < 1200) ||
+          (this.documentSize_ < 1460 && document.documentElement.clientWidth > 1460)) {
+            this.documentSize_ = document.documentElement.clientWidth
+            m.redraw()
+      }
+    }
   }
 
   oninit() {
@@ -73,14 +84,19 @@ export default class PeriodTtReport {
         this.onConfigSelected(selectedCfg)
       })
       .catch(this.onError.bind(this))
-  }
 
-  oncreate() {
-    m.mount(document.getElementById('period_tt_report_status'), this.status_)
-  }
-
-  onremove() {
-    this.stop_ = true
+      
+    }
+    
+    oncreate() {
+      this.documentSize_ = document.documentElement.clientWidth
+      window.addEventListener('resize', this.onResize_)
+      m.mount(document.getElementById('period_tt_report_status'), this.status_)
+    }
+    
+    onremove() {
+      this.stop_ = true
+      document.removeEventListener('resize', this.onResize_)
   }
 
   onError(err, dsc) {
@@ -384,6 +400,7 @@ export default class PeriodTtReport {
   }
 
   view() {
+
     return m('period_tt_report', [
       m('#period_tt_report_status'),
 
@@ -391,7 +408,7 @@ export default class PeriodTtReport {
         //Form
         m('form', { onsubmit: e => { e.preventDefault(); this.onMakeReport() } }, [
           m('.form-row', [
-            m('.col-xl-3.mb-2.mb-xl-0',[
+            m('.col-xl-auto.mb-2.mb-xl-0',[
               // Configs select
               m('.input-group',[
                 m('select.custom-select', {
@@ -399,27 +416,27 @@ export default class PeriodTtReport {
                   disabled: this.loading_,
                   onchange: m.withAttr('value', value => this.onConfigSelected(value))
                 }, [
-                  m('option', { value: '', selected: this.config_ === null }, 'Выберите конфигурацию отчёта'),
+                  m('option', { value: '', selected: this.config_ === null }, (this.documentSize_ < 1200 || this.documentSize_ > 1460) ? 'Выберите конфигурацию отчёта' : 'Выберите отчёт'),
                   this.configs_.map(config => m('option', { value: config.uuid, selected: this.config_ && this.config_.uuid === config.uuid }, config.name))
                 ])
               ])
             ]),
-            m('.col-lg-6.col-xl-2.mb-2.mb-xl-0', [
+            m('.col-lg-6.col-xl.mb-2.mb-xl-0', [
               // From
-              m('.input-group', [
+              m('.input-group.with-prepend', [
                 m('.input-group-prepend', m('.input-group-text', 'C')),
                 m(DateTimeInput, { date_time: this.from_, on_change: dt => this.from_ = dt, mode: 'date' })
               ]),
             ]),
-            m('.col-lg-6.col-xl-2.mb-2.mb-xl-0', [
+            m('.col-lg-6.col-xl.mb-2.mb-xl-0', [
               // To
-              m('.input-group.mr-2', [
+              m('.input-group.with-prepend', [
                 m('.input-group-prepend', m('.input-group-text', 'По')),
                 m(DateTimeInput, { date_time: this.to_, on_change: dt => this.to_ = dt, mode: 'date' })
               ]),
             ]),
-            m('.col-xl-3.mb-2.mb-xl-0', [
-              m('.input-group.mr-4', [
+            m('.col-xl-auto.mb-2.mb-xl-0', [
+              m('.input-group.with-prepend', [
                 m('.input-group-prepend', m('.input-group-text', 'Сотрудников на странице')),
                 m('select.custom-select', {
                   value: this.pageSize_,

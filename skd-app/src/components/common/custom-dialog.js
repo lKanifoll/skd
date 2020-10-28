@@ -55,7 +55,6 @@ class CustomDialog {
 	}
 
 	onremove() {
-		// console.log(vnode)
 		window.removeEventListener('keyup', this.handleKeys)
 	}
 
@@ -78,8 +77,6 @@ class CustomDialog {
 	}
 
 	handleWrapperClick(e) {
-		// console.log(e.target.querySelector('.custom-modal-content'));
-		// const content = e.target.querySelector('.custom-modal-content')
 		// content.style.animation = 'pulse .1s ease'
 		// content.style.animation = 'none'
 	}

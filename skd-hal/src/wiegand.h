@@ -134,8 +134,8 @@ uint64_t GetFullCode(const uint8_t* data, int count);
  */
 namespace _to_string
 {
-std::string GetFullCode(const uint8_t* data, int count, bool hex = false);
-std::string GetFullCodeWithoutBoundaryBits(const uint8_t* data, int count, bool hex = false);
+std::string GetFullCode(const uint8_t* data, int count, const std::string& format = "dec");
+std::string GetFullCodeWithoutBoundaryBits(const uint8_t* data, int count, const std::string& format = "dec");
 } // namespace _to_string
 
 } // namespace Wiegand

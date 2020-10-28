@@ -271,6 +271,8 @@ class DataSyncMaster {
           multi.select(config.redis_config.db)
           multi.llen(Model.LIST_KEY)
           multi.select(config.redis_main.db)
+        } else if (Model.TYPE === 'r3') {
+          multi.eval('return 2', 0)
         } else {
           multi.llen(Model.LIST_KEY)
         }

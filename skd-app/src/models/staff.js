@@ -167,7 +167,8 @@ class StaffModel {
       surname: null,
       access_profile: '',
       access_point: '',
-      cards: []
+      cards: [],
+      pin: ''
     }
 
     this.data_.surname = capFirst(this.data_.surname)
@@ -203,6 +204,8 @@ class StaffModel {
   get pin() { return this.data_.pin }
   /** @type {string} */
   get href() { return '/employee/' + this.uuid }
+  /** @type {boolean} */
+  get banned() { return this.data_.banned }
 
   /** @type {string} */
   set uuid(newValue) { this.data_.uuid = newValue }
@@ -222,6 +225,8 @@ class StaffModel {
   set checked(value) { this.checked_ = value }
   /** @type {string} */
   set pin(value) { this.data_.pin = value }
+  /** @type {boolean} */
+  set banned(value) { this.data_.banned = !!value }
 
   /**
    * Get staff property (one of properties defined by user)
@@ -298,7 +303,8 @@ class StaffModel {
         data: this.data_,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
-      }).then(() => {
+      }).then(() =>
+      {
         this.data_.surname = capFirst(this.data_.surname)
         this.data_.name = capFirst(this.data_.name)
         this.data_.second_name = capFirst(this.data_.second_name)

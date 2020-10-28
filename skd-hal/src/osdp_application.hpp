@@ -182,6 +182,8 @@ public:
       const uint16_t bitCount = DATA[2] | (DATA[3] << 8);
       const uint8_t* cardData = &DATA[4];
 
+      std::string binaryCardCode = Wiegand::_to_string::GetFullCode(cardData, bitCount, "bin");
+
       auto CardReadEvt = [&](const std::string cardCode) {
         Message(ml::debug, "cardCode: %s\n", cardCode.c_str());
 
@@ -189,6 +191,7 @@ public:
         newEvent["timestamp"] = Json::Value::UInt64(GetTimestampMs());
         newEvent["type"] = "CARD READ";
         newEvent["data"] = cardCode;
+        newEvent["binary_data"] = binaryCardCode;
         newEvent["device_addr"] = MakeDeviceAddressString(packet.Header().ADDR);
         newEvent["subdev_addr"] = "/reader/" + std::to_string(readerNumber);
         newEvent["subdev_type"] = "reader";
@@ -232,7 +235,7 @@ public:
           }
           else
           {
-            NewMqttEvent = CardReadEvt("[" + Wiegand::_to_string::GetFullCode(cardData, bitCount, true) + "]x" +
+            NewMqttEvent = CardReadEvt("[" + Wiegand::_to_string::GetFullCode(cardData, bitCount, "hex") + "]x" +
                                        std::to_string(bitCount));
           }
         }

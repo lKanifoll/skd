@@ -79,7 +79,7 @@ class SubdeviceModel {
   static async readAll(deviceUuid) {
     const models = await Util.listModels(db, `device_subdevs_all:${deviceUuid}`, `device_subdev:${deviceUuid}:`, SubdeviceModel, 'subdevice')
     models.forEach(model => { model.device = deviceUuid })
-    Promise.all(models.map(model => model.isInUse()))
+    await Promise.all(models.map(model => model.isInUse()))
     return models
   }
 
