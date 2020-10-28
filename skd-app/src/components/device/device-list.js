@@ -262,6 +262,8 @@ export default class DeviceList {
             m('.col-auto.mb-1', m('i.fas.fa-circle', { class: subdev.error_status ? 'text-danger' : 'text-success' })):
             m('.col-auto.mb-1', m('i.fas.fa-circle.text-secondary', { style: 'opacity: .3' }))
 
+          subdev.control = subdev.control === undefined || !!subdev.control
+
           return m('.form-row.align-items-center', [
             circle,
             m('.col-lg.mb-1', [
@@ -288,6 +290,18 @@ export default class DeviceList {
               readonly: true,
               value: subdev.type_name
             })),
+
+            // Line control notification
+            m('.col-auto.mb-1', m('select.custom-select', {
+              disabled: subdev.type !== 'input',
+              value: subdev.control,
+              onchange: () => {
+                subdev.control = !subdev.control
+              }
+            }, [
+              m('option', { value: true, selected: subdev.control }, 'Контроль линии включён'),
+              m('option', { value: false, selected: !subdev.control }, 'Контроль линии выключен'),
+            ])),
 
             // User notification attachment
             m('.col-auto.mb-1', { style: 'max-width: 250px' }, m('select.custom-select', {
