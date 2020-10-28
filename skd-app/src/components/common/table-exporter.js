@@ -30,15 +30,14 @@ class TableExporter {
 
 	/** Метод инициализирует загрузку файла. Может использоваться независимо от класса.
 	 * @param {Blob} file - Blob файл.
-	 * @param {string} fileName - имя файла.
-	 * @param {string} extension - расширение файла. Указывать без точки в начале.
+	 * @param {string} fileName - имя файла вместе с расширением.
 	 * */
-	triggerDownloadFile(file, fileName, extension) {
+	triggerDownloadFile(file, fileName) {
 		const url = window.URL.createObjectURL(file)
 		const link = document.createElement('a')
 
 		link.href = url
-		link.download = fileName + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + '.' + extension
+		link.download = fileName
 
 		document.body.append(link)
 		link.click()
@@ -119,8 +118,8 @@ class TableExporter {
 				const rows = await this.generateCSV_()
 				file = new Blob(rows, { endings: 'native', type: 'binary' })
 			}
-
-			this.triggerDownloadFile(file, this.fileName_, extension)
+			const fileName = this.fileName_ + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + '.' + extension
+			this.triggerDownloadFile(file, fileName)
 		} catch (err) {
 			if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/export' }) }
 			this.status_.error = `Ошибка во время экспорта: ${err.message}`

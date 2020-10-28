@@ -247,6 +247,8 @@
   $ref: './backup-notify.yaml'
 /backup/pack/{number}:
   $ref: './backup-pack-number.yaml'
+/backup/image_pack/{number}:
+  $ref: './backup-pack-number.yaml'
 /license_plate_recognition:
   $ref: './license_plate_recognition.yaml'
 /license_plate_recognition/{id}:

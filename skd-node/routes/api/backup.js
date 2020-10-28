@@ -7,6 +7,7 @@ const config = require('config')
 const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 const db = dbManager.createConnection(config.redis_main, log)
 const Notifier = require(path.join(__dirname, '../../util/notifier'))
+const replicator = require(path.join(__dirname, '../../util/replicator'))
 
 const MAX_OBJECTS_IN_PACK = config.sync_objects_in_one_send || 200
 const MAX_IMAGES_IN_PACK =  Math.round(MAX_OBJECTS_IN_PACK/10)
@@ -146,7 +147,7 @@ function calculateBackupObjects(models, maps) {
 
       for (let i = 0; i < commonLength; i++) {
         const key = currentType[i]
-        if (key === 'images') { continue }
+        if (key === 'images' || key === 'r3') { continue }
         const currentModel = currentMap[key]
 
         if (key === 'audit' || key === 'access' || key === 'notification') {
@@ -227,7 +228,7 @@ router.get('/', async (req, res) => {
     if (params.events) { commonModels.push(DataTypes.EVENT_MODEL_KEYS); commonMaps.push(DataTypes.EVENT_MODEL_MAP) }
   }
 
-  const countOfObjects = await calculateBackupObjects(commonModels, commonMaps)
+  const countOfObjects = (await calculateBackupObjects(commonModels, commonMaps)) + (params && params.skd_config ? 2 : 0) // plus r3 integration (2 objects)
   if (countOfObjects / MAX_OBJECTS_IN_PACK <= 1) {
     res.status(200).json(await getBackupData(commonModels, commonMaps, res))
   } else {
@@ -261,10 +262,21 @@ router.post('/notify', (req, res) => {
 })
 
 router.post('/', async (req, res) => {
+  const query = req.query
+  let reducedClasses = {}
+  for (const category in query) {
+    if (category === 'replace') { continue }
+
+    reducedClasses = { ...reducedClasses, ...DataTypes.getClassFromCategory(category) }
+  }
+
   const jsonContent = req.body
   const classesMap = DataTypes.classesMap
+  replicator.setIgnoreMode()
 
   for (const key in jsonContent) {
+    if (!reducedClasses[key]) { continue }
+    const eventType = key === 'audit' || key === 'access' || key === 'notification'
     const objects = jsonContent[key]
     const currentClass = classesMap[key]
     const objectsCount = objects.length
@@ -272,21 +284,31 @@ router.post('/', async (req, res) => {
       const params = objects[i]
       if (currentClass) {
         try {
-          if (key !== 'audit' && key !== 'access' && key !== 'notification') {
-            await (new currentClass(params)).create(true, true)
-          } else {
+          if (eventType) {
             await currentClass.create(params)
+          } else {
+            await (new currentClass(params)).create(true)
           }
-        } catch (err) {
-          log['error'](err)
+        } catch (warn) {
+          log['warn'](warn)
+
+          if (query.replace && !eventType) {
+            try {
+              await (new currentClass(params)).update(params)
+            } catch (err) {
+              log['error'](err)
+            }
+          }
         }
       } else {
         res.status(500).json({ success: false, message: `Not found ${key} class in server` })
+        replicator.unsetIgnoreMode()
         return
       }
     }
   }
 
+  replicator.unsetIgnoreMode()
   res.status(200).json({ success: true, message: 'OK' })
 })
 

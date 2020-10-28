@@ -182,7 +182,7 @@ class R3IntegrationModel {
         if (err) { reject(new Error(`Error writing R3 config to db: ${err}`)) }
         else {
           configurator.sendRequest({ type: 'RELOAD R3 CONFIG' })
-          replicator.replicate('r3/set-config.lua', [config], [])
+          replicator.replicate('r3/set-config.lua', [JSON.stringify(controllers), JSON.stringify(configs)], [])
             .catch(err => log.error(`Error replicating R3 config with 'r3/set-config.lua': ${err.message}`))
           resolve()
         }

@@ -167,7 +167,8 @@ class StaffModel {
       surname: null,
       access_profile: '',
       access_point: '',
-      cards: []
+      cards: [],
+      pin: ''
     }
 
     this.data_.surname = capFirst(this.data_.surname)
@@ -302,7 +303,8 @@ class StaffModel {
         data: this.data_,
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
-      }).then(() => {
+      }).then(() =>
+      {
         this.data_.surname = capFirst(this.data_.surname)
         this.data_.name = capFirst(this.data_.name)
         this.data_.second_name = capFirst(this.data_.second_name)

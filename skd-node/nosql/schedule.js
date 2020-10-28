@@ -234,7 +234,7 @@ class ScheduleModel {
    * Create new schedule in db. If schedule already exists, returns 409 error
    * @return {Promise} empty promise
    */
-  create(skipReplication = false) {
+  create() {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('schedule/create.lua')
       if (sha) {
@@ -243,10 +243,9 @@ class ScheduleModel {
           if (err) { reject(new Error(`Error creating schedule ${this.uuid}: ${err}`)); return }
           if (!res) { reject(new RequestError(409, `Schedule ${this.uuid} already exists`)); return }
 
-          if (!skipReplication) {
-            replicator.replicate('schedule/create.lua', [this.uuid], [dataStr])
-                .catch(err => log.error(`Error replicating 'schedule/create.lua': ${err.message}`))
-          }
+          replicator.replicate('schedule/create.lua', [this.uuid], [dataStr])
+            .catch(err => log.error(`Error replicating 'schedule/create.lua': ${err.message}`))
+
           resolve()
         })
       } else {

@@ -184,7 +184,7 @@ class AccessProfileModel extends BasicModelImpl {
    * @return {Promise} empty promise or RequestError
    * @see RequestError
    */
-  create(skipReplication = false) {
+  create() {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-profile/create.lua')
       if (sha) {
@@ -194,10 +194,8 @@ class AccessProfileModel extends BasicModelImpl {
           if (!res) { reject(new RequestError(409, `Access profile ${this.uuid} already exists`)); return }
 
           if (res === 'ok') {
-            if (!skipReplication) {
-              replicator.replicate('access-profile/create.lua', [this.uuid], [dataStr, pointsStr])
-                .catch(err => log.error(`Error replicating ${this.uuid} with 'access-profile/create.lua': ${err.message}`))
-            }
+            replicator.replicate('access-profile/create.lua', [this.uuid], [dataStr, pointsStr])
+              .catch(err => log.error(`Error replicating ${this.uuid} with 'access-profile/create.lua': ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(400, res[1]))
