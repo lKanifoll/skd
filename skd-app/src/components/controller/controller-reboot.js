@@ -1,5 +1,6 @@
 import m from 'mithril'
 import Command from '../../models/command'
+import ConfirmDialog from '../common/confirm-dialog'
 import Status from '../status'
 
 export default class ControllerReboot {
@@ -8,6 +9,7 @@ export default class ControllerReboot {
     this.waiting_ = false
     this.progress_ = 0
     this.timer_ = null
+    this.confirmDialog_ = null
   }
 
   oncreate() {
@@ -76,28 +78,55 @@ export default class ControllerReboot {
     return m('controller_reboot', [
       m('#controller_reboot_status'),
 
-      this.waiting_ ?
-        m('.progress.mb-4', [
-          m('.progress-bar.bg-success', { role: 'progressbar', style: `width: ${this.progress_}%` })
-        ]) : null,
-
-      m('button.btn.btn-outline-dark.btn-block', {
-        type: 'button',
-        onclick: this.onReboot.bind(this),
-        disabled: this.waiting_
-      }, 'Перезагрузить контроллер'),
-
-      m('button.btn.btn-outline-dark.btn-block', {
-        type: 'button',
-        onclick: this.onRestartRest.bind(this),
-        disabled: this.waiting_
-      }, 'Перезапустить REST сервер'),
-
-      m('button.btn.btn-outline-dark.btn-block', {
-        type: 'button',
-        onclick: this.onClearConfig.bind(this),
-        disabled: this.waiting_
-      }, 'Стереть конфигурацию'),
+      m('.card', m('.card-body', [
+        m('.row', m('.col-12', this.waiting_ ?
+          m('.progress.mb-4', [
+            m('.progress-bar.bg-success', { role: 'progressbar', style: `width: ${this.progress_}%` })
+          ]) : null,
+        )),
+        m('.row.justify-content-center', m('.col-md-7',
+          m('button.btn.btn-outline-dark.btn-block', {
+            type: 'button',
+            onclick: () => {
+                this.confirmDialog_ = m(ConfirmDialog, {
+                  question: 'Контроллер будет перезапущен. Вы уверены?',
+                  on_confirm_cb: () => { this.onReboot.bind(this) },
+                  on_cancel_cb: () => this.confirmDialog_ = null,
+                  id: 'reboteController'
+                })
+            },
+            disabled: this.waiting_
+          }, 'Перезагрузить контроллер'),
+    
+          m('button.btn.btn-outline-dark.btn-block', {
+            type: 'button',
+            onclick: () => {
+                this.confirmDialog_ = m(ConfirmDialog, {
+                  question: 'REST сервер будет перезапущен. Вы уверены?',
+                  on_confirm_cb: () => {  this.onRestartRest.bind(this) },
+                  on_cancel_cb: () => this.confirmDialog_ = null,
+                  id: 'reboteServer'
+                })
+            },
+            disabled: this.waiting_
+          }, 'Перезапустить REST сервер'),
+    
+          m('button.btn.btn-outline-dark.btn-block', {
+            type: 'button',
+            onclick: this.onClearConfig.bind(this),
+            onclick: () => {
+                this.confirmDialog_ = m(ConfirmDialog, {
+                  question: 'Конфигурация будет удалена, без возможности отемнить это действие. Вы уверены?',
+                  on_confirm_cb: () => {  this.onRestartRest.bind(this) },
+                  on_cancel_cb: () => this.confirmDialog_ = null,
+                  id: 'clearConfig'
+                })
+            },
+            disabled: this.waiting_
+          }, 'Стереть конфигурацию'),
+        ))
+      ])),
+      this.confirmDialog_
     ])
   }
 }
