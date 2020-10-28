@@ -35,6 +35,7 @@ class SelectInput extends BasicControl {
     let value = event.target.value
     if (this.opt_.value_type === 'integer') { value = Number.parseInt(value, 10) }
     this.opt_.model[this.opt_.model_prop] = value
+    if (this.opt_.onchange) { this.opt_.onchange(this.opt_.model, value) }
   }
 
   inputView() {
