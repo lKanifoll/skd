@@ -29,6 +29,7 @@ const testDevice = {
     address: '0x1',
     access_point: '',
     notification: '',
+    is_in_use: false
   }]
 }
 
@@ -59,7 +60,8 @@ const update = {
     type: 'reader',
     address: '0x1',
     access_point: '',
-    notification: ''
+    notification: '',
+    is_in_use: false
   }]
 }
 
