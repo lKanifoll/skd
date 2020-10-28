@@ -4,8 +4,12 @@ import StaffPropertiesModel from '../../models/staff-property'
 import AccessProfileModel from '../../models/access-profile'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import StaffModel from '../../models/staff'
+import ImageModel from '../../models/image'
 import Status from '../status'
 import { DateTime } from 'luxon'
+import JSZip from 'jszip'
+import TableExporter from "../common/table-exporter"
+import SelectInput from "../common/controls/select-input"
 
 export default class StaffExport {
   constructor() {
@@ -24,6 +28,15 @@ export default class StaffExport {
     this.exportList_ = null
     this.exportSearch_ = null
     this.exportCount_ = 0
+    this.exporter_ = new TableExporter()
+
+    this.areImagesOnExport_ = false
+    this.imageNameFormat_ = {
+      prefix: '',
+      name: 'surname,name,second_name'
+    }
+    this.imageNames = []
+    this.zip_ = new JSZip()
   }
 
   oncreate() {
@@ -35,7 +48,7 @@ export default class StaffExport {
     } else {
       this.exportCount_ = this.exportList_.length
     }
-
+    
     StaffPropertiesModel.loadAll()
       .then(props => {
         this.props_ = props
@@ -71,7 +84,6 @@ export default class StaffExport {
 
     return this.exportCount_
   }
-
 
   async countStaffPages() {
     return Math.ceil(await this.countStaff()/StaffModel.PAGE_SIZE)
@@ -112,7 +124,12 @@ export default class StaffExport {
     const pages = await this.countStaffPages()
     do {
       next = await this.loadPage(++page)
-      Array.prototype.push.apply(staff, next.map(item => item.json()))
+
+      staff.push(...await Promise.all(next.map(async employee => {
+        if (this.areImagesOnExport_) { await this.generateImage(employee) }
+        return employee.json()
+      })))
+
       this.progress_ = Math.ceil(page*100/pages) - 1 || 1
       m.redraw()
     } while(next.length)
@@ -141,8 +158,12 @@ export default class StaffExport {
     const pages = await this.countStaffPages()
     do {
       next = await this.loadPage(++page)
-      Array.prototype.push.apply(rows, next.map(employee => {
+
+      rows.push(...await Promise.all(next.map(async employee => {
         let ret = employee.getProperty(header[0])
+
+        if (this.areImagesOnExport_) { await this.generateImage(employee) }
+
         for (let i = 1; i < header.length - 1; ++i) {
           let value = employee.getProperty(header[i])
           if (value == undefined) { value = '' }
@@ -152,14 +173,47 @@ export default class StaffExport {
           }
           ret += `${this.delimeter_}${value}`
         }
+
         ret += this.delimeter_ + '"' + employee.cards.join(', ') + '"'
         return ret + '\n'
-      }))
+      })))
+
       this.progress_ = Math.ceil(page*100/pages) - 1 || 1
       m.redraw()
     } while(next.length)
-
     return rows
+  }
+
+  async generateImage(employee) {
+    return ImageModel.load(employee.getProperty('uuid'))
+      .then(img => {
+        if(img) {
+          const imgData = img.image_data.substr(23)
+          const nameFormat = this.imageNameFormat_
+          let count = 0
+
+          let fileName = nameFormat.name.split(',').map(key => employee.getProperty(key)).join('_')
+          if(nameFormat.prefix) fileName = employee.getProperty(nameFormat.prefix) + '_' + fileName
+
+          if (this.imageNames.some(item => {
+            if (fileName === item.name) {
+              count = ++item.count
+              return true
+            }
+            return false
+          })) {
+            fileName = `${fileName}(${count})`
+          }
+
+          this.imageNames.push({name: fileName, count: 0})
+          this.zip_.file(fileName + '.jpg', imgData, { base64: true });
+        }
+
+      })
+      .catch(err => {
+        if (err.status === 404) return
+        throw err
+      })
   }
 
   async onExport() {
@@ -173,23 +227,73 @@ export default class StaffExport {
         file = new Blob(rows, { endings: 'native', type: 'binary' })
       }
 
-      const url = window.URL.createObjectURL(file)
-      const link = document.createElement('a')
-      link.href = url
+      const fileName = 'staff_export_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm')
       const ext = this.format_ === 'JSON' ? '.json' : '.csv'
-      link.download = 'staff_export_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + ext
-      document.body.append(link)
-      link.click()
-      window.setImmediate(() => {
-        document.body.removeChild(link)
-        window.URL.revokeObjectURL(url)
-      })
+      this.exporter_.triggerDownloadFile(file, fileName + ext)
+
+      if(this.areImagesOnExport_) {
+        const zipImages = await this.zip_.generateAsync({type: 'blob'})
+        this.exporter_.triggerDownloadFile(zipImages, 'images.zip')
+        // clear jszip files
+        this.zip_ = new JSZip()
+        this.imageNames = []
+      }
+
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/export' }) }
       this.status_.error = `Ошибка во время экспорта: ${err.message}`
     }
 
     this.exporting_ = false
+  }
+
+  createImageSettings() {
+    return m('', [
+      // Select name format
+      m('.d-flex.flex-row.ml-2', {}, [
+        m('.custom-control.custom-checkbox.d-flex.align-items-center', [
+          m('input.custom-control-input', {
+            type: 'checkbox',
+            checked: this.areImagesOnExport_,
+            disabled: this.exporting_
+          }),
+          m('label.custom-control-label', {
+            onclick: () => { this.areImagesOnExport_ = !this.areImagesOnExport_ },
+            disabled: this.exporting_
+          }, 'Экспортировать фотографии')
+        ]),
+        this.areImagesOnExport_
+          ? [
+              m('.ml-2', m(SelectInput, {
+                options: [
+                  { value: 'surname,name,second_name', name: 'Имя фотографий: Ф_И_О' },
+                  { value: 'surname,name,second_name,uuid', name: 'Имя фотографий: Ф_И_О_uuid' }
+                ],
+                model: this.imageNameFormat_,
+                model_prop: 'name',
+                disabled: this.exporting_
+              })),
+            m('.ml-2', m(SelectInput, {
+              options: [
+                { value: '', name: 'Префикс к имени фото: (без префикса)' },
+                ...this.props_.map(prop => {
+                  if (prop.type === 'directory_entry') {
+                    return {
+                      value: prop.name,
+                      name: 'Префикс к имени фото: ' + prop.name
+                    }
+                  }
+                }).filter(opt => typeof opt === 'object')
+              ],
+              model: this.imageNameFormat_,
+              model_prop: 'prefix',
+              disabled: this.exporting_
+
+            })),
+            ]
+          : null,
+      ]),
+    ])
   }
 
   view() {
@@ -235,7 +339,11 @@ export default class StaffExport {
             ])
           ] : null,
 
-          m('button.btn.btn-outline-dark.ml-2', { type: 'submit', disabled: this.exporting_ }, m('i.fa.fa-download'))
+          this.createImageSettings(),
+
+          m('button.btn.btn-outline-dark.ml-2', { type: 'submit', disabled: this.exporting_ }, m('i.fa.fa-download')),
+
+          // m('button.btn.btn-outline-dark.ml-2', { type: 'button', disabled: this.exporting_, onclick: () => this.onPhotoExport() }, 'Экспорт фото'),
         ]) // form
       ]),
 
