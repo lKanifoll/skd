@@ -19,14 +19,14 @@ export default class DeviceList {
     this.mCtrlDevices_ = new Map()
     this.points_ = new Map()
     this.status_ = new Status()
-    this.selectedDevice_ = null
+    this.selectedDevice_ = undefined
     this.info_ = {}
     this.inModal_ = false
     this.deleteDialog_ = m('div')
 
     this.onMouseDown_ = event => {
-      if (!this.inModal_ && this.selectedDevice_ !== null && event.target.closest('[device_table]') === null) {
-        this.selectedDevice_ = null
+      if (!this.inModal_ && this.selectedDevice_ && event.target.closest('[device_table]') === null) {
+        this.selectedDevice_ = undefined
         m.redraw()
       }
     }
@@ -318,7 +318,7 @@ export default class DeviceList {
           ])
         }), // subdevices
         device.is_str20 ? m('button.btn.btn-link', { type: 'button', onclick: this.onCreateAccessPoint.bind(this, device) }, m('i.fas.fa-plus.mr-2.text-success'), m('span', 'создать точку прохода')) : null,
-        m('button.btn.btn-outline-dark.float-right.my-2.mx-1', { onclick: () => this.selectedDevice_ = null }, m('i.far.fa-window-minimize')),
+        m('button.btn.btn-outline-dark.float-right.my-2.mx-1', { onclick: () => this.selectedDevice_ = undefined }, m('i.far.fa-window-minimize')),
         m('button.btn.btn-outline-dark.float-right.my-2', {
           type: 'button',
           onclick: event => {
@@ -343,7 +343,7 @@ export default class DeviceList {
   createDevicesTable(devices) {
     return m('table.table.table-hover.text-center', { device_table: true }, [
       m('thead', [
-        m('tr', { onclick: () => this.selectedDevice_ = null }, [
+        m('tr', { onclick: () => this.selectedDevice_ = undefined }, [
           m('th', 'Адрес'),
           m('th', 'Описание'),
           m('th', 'Модель'),
@@ -388,8 +388,8 @@ export default class DeviceList {
                   onclick: () => {
                     this.deleteDialog_ = m(ConfirmDialog, {
                       question: `Вы действительно хотите удалить ${device.name}?`,
-                      on_confirm_cb: () => { this.onDeleteDevice(device); this.deleteDialog_ = null },
-                      on_cancel_cb: () => { this.deleteDialog_ = null; m.redraw() },
+                      on_confirm_cb: () => { this.onDeleteDevice(device); this.deleteDialog_ = undefined },
+                      on_cancel_cb: () => { this.deleteDialog_ = undefined; m.redraw() },
                       id: 'deleteDialog'
                     })
                   },
