@@ -167,7 +167,8 @@ class StaffModel {
       surname: null,
       access_profile: '',
       access_point: '',
-      cards: []
+      cards: [],
+      pin: ''
     }
 
     this.data_.surname = capFirst(this.data_.surname)
