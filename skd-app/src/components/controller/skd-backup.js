@@ -398,17 +398,10 @@ export default class SkdBackup extends BasicComponent {
     return m('skd_backup', [
       m('#skd_backup_status'),
 
-<<<<<<< HEAD
-      m('div', m('.row.justify-content-center', m('.col-xl-7', m('.card',
-        m('.card-body', [
-          this.progress_ && this.progress_ < 100 ?
-          m('.mb-4', m(ProgressBar, {
-=======
       m('.row.justify-content-center', m('.col-xl-7', m('.card',
         m('.card-body', [
           this.progress_ && this.progress_ < 100 ?
           m('.mt-2.mb-4', m(ProgressBar, {
->>>>>>> bvv-bugfix
             progress: this.progress_,
             stage: this.stage_
           })) : null,
@@ -465,19 +458,11 @@ export default class SkdBackup extends BasicComponent {
               m('.custom-control.custom-checkbox.py-2.py-md-0', [
                 m('input.custom-control-input', {
                   type: 'checkbox',
-<<<<<<< HEAD
-                  checked: this.devices_,
-                  disabled: this.waiting_
-                }),
-                m('label.custom-control-label', {
-                  onclick: () => { this.devices_ = !this.devices_ },
-=======
                   checked: this.replace_,
                   disabled: this.waiting_
                 }),
                 m('label.custom-control-label', {
                   onclick: () => { this.replace_ = !this.replace_ },
->>>>>>> bvv-bugfix
                   disabled: this.waiting_
                 }, 'Замещение при совпадении')
               ]),
@@ -500,14 +485,8 @@ export default class SkdBackup extends BasicComponent {
               }, [m('i.fas.fa-file-export.mr-3'), 'Экспорт'])
             )
           ])
-<<<<<<< HEAD
-
-        ])
-      )))),
-=======
         ])
       ))),
->>>>>>> bvv-bugfix
     ])
   }
 }
