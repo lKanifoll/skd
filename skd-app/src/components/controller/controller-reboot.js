@@ -90,7 +90,7 @@ export default class ControllerReboot {
             onclick: () => {
                 this.confirmDialog_ = m(ConfirmDialog, {
                   question: 'Контроллер будет перезапущен. Вы уверены?',
-                  on_confirm_cb: () => { this.onReboot.bind(this) },
+                  on_confirm_cb: () => { this.onReboot() },
                   on_cancel_cb: () => this.confirmDialog_ = null,
                   id: 'reboteController'
                 })
@@ -103,7 +103,7 @@ export default class ControllerReboot {
             onclick: () => {
                 this.confirmDialog_ = m(ConfirmDialog, {
                   question: 'REST сервер будет перезапущен. Вы уверены?',
-                  on_confirm_cb: () => {  this.onRestartRest.bind(this) },
+                  on_confirm_cb: () => {  this.onRestartRest() },
                   on_cancel_cb: () => this.confirmDialog_ = null,
                   id: 'reboteServer'
                 })
@@ -113,11 +113,10 @@ export default class ControllerReboot {
     
           m('button.btn.btn-outline-dark.btn-block', {
             type: 'button',
-            onclick: this.onClearConfig.bind(this),
             onclick: () => {
                 this.confirmDialog_ = m(ConfirmDialog, {
                   question: 'Конфигурация будет удалена, без возможности отемнить это действие. Вы уверены?',
-                  on_confirm_cb: () => {  this.onRestartRest.bind(this) },
+                  on_confirm_cb: () => {  this.onRestartRest() },
                   on_cancel_cb: () => this.confirmDialog_ = null,
                   id: 'clearConfig'
                 })
