@@ -13,8 +13,7 @@ const staffInternal = [
     name: 'uuid',
     type: 'string',
     required: true,
-    minLength: 36,
-    maxLength: 36
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
   }, {
     name: 'access_point',
     type: 'string',
@@ -24,6 +23,27 @@ const staffInternal = [
     type: 'array',
     items: { type: 'string' },
     required: true,
+  }, {
+    name: 'access_profile',
+    type: 'string',
+    required: true,
+    pattern: '/^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i',
+  }, {
+    name: 'pin',
+    type: 'string',
+    maxLength: 8,
+    required: true
+  }, {
+    name: 'banned',
+    type: 'boolean',
+    required: false
+  }, {
+    name: 'car_number',
+    type: 'string',
+    display_name: 'Автомобиль',
+    value_directory: 'Автомобиль',
+    pattern: '/^[0-9A-Za-zАВЕКМНОРСТУХавекмнорстух]{6,9}$/i',
+    required: false
   }
 ]
 
@@ -42,6 +62,14 @@ class SwaggerGenerator {
   static get STAFF_INTERNAL() { return staffInternal }
 
   static set basePath(path) { basePath = path }
+
+  static checkStaffExists() {
+    return new Promise(resolve => {
+      fs.access(path.join(basePath, 'definitions/staff.yaml'), fs.constants.F_OK, err => {        
+        resolve(!err)
+      })
+    })
+  }
 
   static async generateStaff() {
     const props = await StaffPropertyModel.readAll()
@@ -67,7 +95,7 @@ class SwaggerGenerator {
       type: 'object',
       required: props.filter(prop => prop.required).map(prop => {
         if (prop.required) { return prop.name }
-      }).concat(this.STAFF_INTERNAL.map(prop => prop.name)),
+      }).concat(this.STAFF_INTERNAL.filter(prop => prop.required).map(prop => prop.name)),
       properties: properties
     }
 

@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE AUTHORIZATION USER LUA REDIS EXTENSION                              --
 --------------------------------------------------------------------------------
--- Checks authorization user for existance and if it does not exist - creates new
+-- Checks authorization user for existence and if it does not exist - creates new
 -- Expects all KEYS and ARGS as strings
 -- KEYS[1] - user login
 -- ARGV[1] - user data as JSON string

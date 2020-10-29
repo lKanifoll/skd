@@ -1,21 +1,15 @@
 staff:
   type: object
   required:
-    - uuid
     - surname
     - name
     - second_name
-    - department
-    - city
-    - position
+    - uuid
     - access_point
-    - access_profile
     - cards
+    - access_profile
+    - pin
   properties:
-    uuid:
-      type: string
-      required: true
-      pattern: '[0-9a-fA-F]{8}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{12}'
     surname:
       type: string
       display_name: Фамилия
@@ -34,60 +28,34 @@ staff:
       required: true
       default: true
       show_in_search: true
-    department:
-      show_in_search: true
+    uuid:
       type: string
       required: true
-      value_directory: Подразделения
-      display_name: Подразделение
-    car:
-      show_in_search: true
-      type: string
-      display_name: Марка Авто
-      value_directory: Марки авто
-      required: false
-    city:
-      show_in_search: true
-      type: string
-      required: true
-      value_directory: Города
-      display_name: Город
-    birthday:
-      show_in_search: false
-      type: string
-      display_name: День рождения
-      required: false
-    age:
-      show_in_search: true
-      type: integer
-      required: false
-      value_directory: ''
-      display_name: Возраст
-    position:
-      show_in_search: true
-      type: string
-      required: true
-      display_name: Должность
-      value_directory: Должности
-    test:
-      show_in_search: true
-      type: string
-      required: false
-      value_directory: what is that?
-      display_name: test
+      pattern: >-
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i
     access_point:
       type: string
       required: true
-      pattern: '(^$|[0-9a-fA-F]{8}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{12})'
-    access_profile:
-      type: string
-      required: true
-      pattern: '(^$|[0-9a-fA-F]{8}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{12})'
     cards:
       type: array
       items:
         type: string
       required: true
+    access_profile:
+      type: string
+      required: true
+      pattern: >-
+        /^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i
     pin:
       type: string
       maxLength: 8
+      required: true
+    banned:
+      type: boolean
+      required: false
+    car_number:
+      type: string
+      display_name: Автомобиль
+      value_directory: Автомобиль
+      pattern: '/^[0-9A-Za-zАВЕКМНОРСТУХавекмнорстух]{6,9}$/i'
+      required: false

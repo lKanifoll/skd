@@ -16,6 +16,7 @@
   "automation_topic": "/automation",
   "r3_events_topic": "/events/r3",
   "r3_commands_topic": "/commands/r3",
+  "api_access_topic": "/replica/api_access",
 
   "network_iface_name": "enp0s3",
   "ca_password": "test",
@@ -23,13 +24,7 @@
   "log_level": "ALL",
   "_supported_log_levels": ["ALL", "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "CRITICAL", "NONE"],
 
-  "redis_main": {
-    "db": 0
-  },
-  "redis_config": {
-    "db": 1
-  },
-  "redis_private": {
-    "db": 6
-  }
+  "redis_main": { "db": 0, "host": "localhost" },
+  "redis_config": { "db": 1, "host": "localhost" },
+  "redis_private": { "db": 6, "host": "localhost" }
 }

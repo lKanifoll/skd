@@ -6,6 +6,8 @@ const config = require('config')
 const log = intel.getLogger('REST.SSE_EMITTER')
 
 const NOTIFICATION_EVENTS_TOPIC = '/' + config.serial + config.notification_events_topic
+const REPLICA_RETRY_TOPIC = config.events_replica + '/' + config.serial
+const EXT_HOOK_REQ_TOPIC = '/' + config.serial + config.ext_hook_req_topic
 
 class SseEmitter {
   constructor() {
@@ -22,11 +24,17 @@ class SseEmitter {
       this.mqttClient_.subscribe(NOTIFICATION_EVENTS_TOPIC, err => {
         if (err) { return log.error(`Error subscribing to notification events: ${err.message}`) }
       }, { qos: 2 })
+      this.mqttClient_.subscribe(REPLICA_RETRY_TOPIC, err => {
+        if (err) { return log.error(`Error subscribing to events retry: ${err.message}`) }
+      }, { qos: 2 })
+      this.mqttClient_.subscribe(EXT_HOOK_REQ_TOPIC, err => {
+        if (err) { return log.error(`Error subscribing to ext hook: ${err.message}`) }
+      }, { qos: 2 })
     })
 
     this.mqttClient_.on('error', err => log.error(`MQTT error: ${err.message}`))
     this.mqttClient_.on('message', (topic, message) => {
-      if (topic === config.events_replica) {
+      if (topic === config.events_replica || topic === REPLICA_RETRY_TOPIC) {
         try {
           if (this.clients_.length) {
             const replica = JSON.parse(message)
@@ -36,8 +44,10 @@ class SseEmitter {
       } else if (topic === NOTIFICATION_EVENTS_TOPIC) {
         try {
           const event = JSON.parse(message)
-          if (event.error_code === 2001) { this.clients_.forEach(client => client.write({ event: 'notification', message })) }
+          if (event.error_code === 2001) { this.clients_.forEach(client => client.write({ event: 'notification', data: message.toString() })) }
         } catch (err) { /* skip */ }
+      } else if (topic === EXT_HOOK_REQ_TOPIC) {
+        this.clients_.forEach(client => client.write({ event: 'access_confirmation', data: message.toString() }))
       } else {
         this.clients_.forEach(client => client.write({ event: 'log', data: message.toString() }))
       }

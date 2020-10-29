@@ -13,6 +13,27 @@ const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 const log = intel.getLogger('REST.MODEL.TOKEN')
 const db = dbManager.createConnection(config.redis_main, log)
 
+const charFormatterMap = {
+  'А':'A',
+  'В':'B',
+  'Е':'E',
+  'К':'K',
+  'М':'M',
+  'Н':'H',
+  'О':'O',
+  'Р':'P',
+  'С':'C',
+  'Т':'T',
+  'У':'Y',
+  'Х':'X'
+}
+
+function charFormatterFunction(char) {
+  const formattedChar = charFormatterMap[char]
+  if (!formattedChar) { return char }
+  else { return formattedChar }
+}
+
 /**
  * @class AccessTokenModel represents access token redis model
  * @alias AccessTokenModel
@@ -24,6 +45,8 @@ class AccessTokenModel {
    * @property {string}   uuid
    * @property {string}   access_point   - access point UUID
    * @property {string}   access_profile - access profile UUID
+   * @property {boolean}  banned         - banned profile in SKD
+   * @property {string}   car_number     - car number
    * @property {number[]} cards          - array of cards codes
    */
 
@@ -34,6 +57,22 @@ class AccessTokenModel {
     */
   static findById(uuid) {
     return Util.readModel(db, `token:${uuid}`, AccessTokenModel, 'access token')
+  }
+
+  static carNumberFormatter(carNumber) {
+    if (!carNumber) { return undefined }
+
+    carNumber = carNumber.toUpperCase()
+
+    function replaceAt(str, index, replacement) {
+      return str.substr(0, index) + replacement + str.substr(index + 1);
+    }
+
+    for (let i=0; i<carNumber.length; i++) {
+      carNumber = replaceAt(carNumber, i, charFormatterFunction(carNumber[i]))
+    }
+
+    return carNumber
   }
 
   /**
@@ -52,6 +91,15 @@ class AccessTokenModel {
     this.modified_ = false
 
     this.data_ = data
+
+    if ('banned' in this.data_) {
+      this.data_.banned = !!this.data_.banned
+    } else {
+      this.data_.banned = false
+    }
+
+    this.data_.car_number = AccessTokenModel.carNumberFormatter(this.data_.car_number)
+
     if (!data.cards) {
       this.data_.cards = []
       // Convert attached cards to cards array
@@ -79,7 +127,7 @@ class AccessTokenModel {
   /** @type {boolean} */
   get modified() { return this.modified_ }
   /** @type {number} */
-  get rev_id() { return parseInt(this.data_.rev_id, 10) }
+  get rev_id() { return Number.parseInt(this.data_.rev_id, 10) }
   /** @type {string} */
   get pin() { return this.data_.pin }
 
@@ -99,9 +147,8 @@ class AccessTokenModel {
       this.modified_ = true
     }
 
-    if (this.data_.access_point !== data.access_point || this.data_.access_profile !== data.access_profile) {
-      this.modified_ = true
-    }
+    const toCheck = ['access_point', 'access_profile', 'pin']
+    this.modified_ = toCheck.some(key => this.data_[key] !== data[key])
 
     this.data_ = data
   }

@@ -11,7 +11,7 @@ const redis = require('redis')
  * @property {string} req_id                 - request UUID
  * @property {number} timestamp              - request timestamp
  * @property {string} reason                 - access event reason
- * @property {stirng} type                   - access event type
+ * @property {string} type                   - access event type
  * @property {string} user_uuid              - request cause user UUID
  * @property {string} user_name              - request cause user full name
  * @property {string} user_terra             - request cause user current location
@@ -50,6 +50,24 @@ class AccessRequestCreator {
   getAccessDirection(event) {
     const point = event.access_point
     let from = '', to = '', fromSide = ''
+
+    if (event.type === 'API REQUEST') {
+      fromSide = event.from_side
+      if (event.from_side === 'a') {
+        switch (point.type) {
+          case 'single': from = to = point.terra; break
+          default: from = point.side_a_terra; to = point.side_b_terra; break;
+        }
+      } else {
+        switch (point.type) {
+          case 'single': from = to = point.terra; break
+          default: from = point.side_b_terra; to = point.side_a_terra; break;
+        }
+      }
+
+      return [from, to, fromSide]
+    }
+
     const active = `${event.device_uuid}:${event.subdev_addr}`
     let reader, button, remote_button
     switch (point.type) {
@@ -78,7 +96,7 @@ class AccessRequestCreator {
           from = ''
           to = ''
         } else {
-          throw new Error(`Reader and terra mismatch for access point}`)
+          throw new Error(`Reader and terra mismatch for access point`)
         }
         break
       case 'turnstile':
@@ -112,6 +130,25 @@ class AccessRequestCreator {
           throw new Error(`Reader and terra mismatch for access point}`)
         }
         break;
+      case 'mantrap':
+        if (
+          `${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active ||
+          `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === active ||
+          `${point.side_inner_reader.device_uuid}:${point.side_inner_reader.subdev_addr}` === active
+        ) {
+          from = point.side_a_terra
+          to = point.side_b_terra
+          fromSide = 'a'
+        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||
+          `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ||
+          `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === active) {
+          from = point.side_b_terra
+          to = point.side_a_terra
+          fromSide = 'b'
+        } else {
+          throw new Error(`Reader and terra mismatch for access point`)
+        }
+        break;
       default: throw new Error(`Unsupported access point ${point.uuid} type ${point.type}!`)
     }
 
@@ -138,6 +175,7 @@ class AccessRequestCreator {
     let apPinAccepted = false
     let duressPin = false
     let badApPin = false
+    let ambiguousPin = false
 
     if (!buttonEvent) {
       // Access point pin code automatically
@@ -153,18 +191,26 @@ class AccessRequestCreator {
           user = await this.getCardUser(card)
           const users = await this.getPinUsers(event.pin)
           pinAccepted = users.some(item => item.uuid === user.uuid)
-          duressPin = !pinAccepted && (user.uuid === ((await this.getUserUnderDuress(event.pin)) || {}).uuid)
+          if (!pinAccepted) {
+            const duressUsers = await this.getUsersUnderDuress(event.pin)
+            duressPin = duressUsers.some(item => item.uuid === user.uuid)
+          }
         } else {
           card = event.type === 'CARD READ' ? event.data : null
           if (card) {
             this.log_.debug(`Handling CARD READ event for card ${card} on ${event.device_addr}:${event.subdev_addr}`)
             user = await this.getCardUser(card)
+          } else if (event.type === 'API REQUEST') {
+            this.log_.debug(`Handling API REQUEST event for ${event.user_uuid}`)
+            user = { uuid: event.user_uuid, ...(await this.readUserData(event.user_uuid)) }
           } else {
+            const users = await this.getPinUsers(event.pin)
+            ambiguousPin = users.length > 1
             this.log_.debug(`Handling PIN CODE event on ${event.device_addr}:${event.subdev_addr}`)
-            user = (await this.getPinUsers(event.pin))[0] || { uuid: '', name: '', terra: '' }
+            user = users[0] || { uuid: '', name: '', terra: '' }
             pinAccepted = !!user.uuid
             if (!user.uuid) {
-              user = (await this.getUserUnderDuress(event.pin)) || { uuid: '', name: '', terra: '' }
+              user = (await this.getUsersUnderDuress(event.pin))[0] || { uuid: '', name: '', terra: '' }
               duressPin = !!user.uuid
             }
           }
@@ -209,7 +255,7 @@ class AccessRequestCreator {
       case 'card_and_pin':
         accessRequest.card_code = event.card_code
         accessRequest.card_privilege = user.privilege
-        accessRequest.pin = pinAccepted ? 'ACCEPTED' : (duressPin ? 'DURESS' : 'REJECTED')
+        accessRequest.pin = duressPin ? 'DURESS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
         break
       case 'card':
         accessRequest.card_code = event.data
@@ -220,10 +266,18 @@ class AccessRequestCreator {
           accessRequest.card_code = event.data
           accessRequest.card_privilege = user.privilege
         } else {
-          accessRequest.pin = pinAccepted ? 'ACCEPTED' : (duressPin ? 'DURESS' : 'REJECTED')
+          accessRequest.pin = duressPin ? 'DURESS' : ambiguousPin ? 'AMBIGUOUS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
         }
         break
-      default: throw new Error(`Error creating access request from event ${JSON.stringify(event)}: Unsupported identification method ${event.identification_method}`)
+      default:
+        if (event.type !== 'API REQUEST') {
+          throw new Error(`Error creating access request from event ${JSON.stringify(event)}: Unsupported identification method ${event.identification_method}`)
+        }
+    }
+
+    if (event.type === 'API REQUEST') {
+      accessRequest.card_privilege = event.privilege
+      accessRequest.api_request_from = event.from_ip
     }
 
     return accessRequest
@@ -332,11 +386,11 @@ class AccessRequestCreator {
     return ret
   }
 
-  async getUserUnderDuress(pin) {
-    if (!pin) { return null }
+  async getUsersUnderDuress(pin) {
+    if (!pin) { return [] }
 
     const last = Number.parseInt(pin.charAt(pin.length - 1), 10)
-    if (Number.isNaN(last)) { return null }
+    if (Number.isNaN(last)) { return [] }
     let duressPin = pin.slice(0, pin.length - 1)
     if (last === 9) { duressPin += '0' }
     else { duressPin += (last + 1).toString() }
@@ -348,9 +402,14 @@ class AccessRequestCreator {
       })
     })
 
-    if (!ids.length) { return null }
+    if (!ids.length) { return [] }
 
-    return { uuid: ids[0], ...(await this.readUserData(ids[0])) }
+    const ret = []
+    for (const id of ids) {
+      ret.push({ uuid: id, ...(await this.readUserData(id)) })
+    }
+
+    return ret
   }
 
   readUserData(uuid) {
@@ -363,7 +422,7 @@ class AccessRequestCreator {
 
     return new Promise((resolve, reject) => {
       const multi = this.mainDb_.multi()
-      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name', (err, res) => {
+      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name',(err, res) => {
         if (err) { this.log_.error(`Error getting user ${uuid} full name: ${err}`) }
         else { ret.name = `${res[0]} ${res[1]} ${res[2]}` }
       })

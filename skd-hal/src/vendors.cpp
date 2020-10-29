@@ -8,6 +8,7 @@
 //-------------------------------------------------------------------------------------------------
 #include "vendors.h"
 
+#include "runtime/locale.hpp"
 #include "runtime/task_config.h"
 
 #include <fstream>
@@ -145,25 +146,31 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
     }
   }
 
+  if (desc["hw_uuid"].empty())
+    desc["hw_uuid"] = "(null)";
+
   Json::Value vendor;
 
   vendor["name"] = [&]() -> std::string {
     if (vendorDesc.size())
       return vendorDesc;
 
-    const uint8_t* vendorCode = &osdp_PDID[0];
+    const uint8_t* code = &osdp_PDID[0];
     std::stringstream ss;
-    ss << "Undefined vendor";
-    ss << " (" << std::hex << std::uppercase;
-    ss << std::setw(2) << std::setfill('0') << +vendorCode[0] << ":";
-    ss << std::setw(2) << std::setfill('0') << +vendorCode[1] << ":";
-    ss << std::setw(2) << std::setfill('0') << +vendorCode[2] << ")";
+    ss << "Undefined vendor"_locale;
+    if (vendorCode != 0)
+    {
+      ss << " (" << std::hex << std::uppercase;
+      ss << std::setw(2) << std::setfill('0') << +code[0] << ":";
+      ss << std::setw(2) << std::setfill('0') << +code[1] << ":";
+      ss << std::setw(2) << std::setfill('0') << +code[2] << ")";
+    }
     return ss.str();
   }();
 
   vendor["model"] = [&]() -> std::string {
     std::stringstream ss;
-    ss << (deviceDesc.size() ? deviceDesc : "Undefined device");
+    ss << (deviceDesc.size() ? deviceDesc : "Undefined device"_locale);
     return ss.str();
   }();
 
@@ -175,7 +182,7 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
 
   vendor["sn"] = [&]() -> std::string {
     // If it is on-board OSDP controller return own serial number
-    if (modelNumber == 0)
+    if (modelNumber == 0 && vendorCode == 0x40F413)
     {
       return RootEntry::Instance()->Settings().MachineId;
     }
@@ -191,8 +198,22 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
     return std::to_string(fwMajor) + "." + std::to_string(fwMinor) + "." + std::to_string(fwBuild);
   }();
 
-  vendor["string"] = vendor["name"].asString() + ", " + vendor["model"].asString() + " (" + vendor["hw"].asString() +
-                     "), " + "s/n:" + vendor["sn"].asString() + ", ver:" + vendor["sw"].asString();
+  {
+    auto ds = vendor["name"].asString() + ", " + vendor["model"].asString();
+    if ("0.0" != vendor["hw"].asString())
+    {
+      ds += " (" + vendor["hw"].asString() + ")";
+    }
+    if ("0" != vendor["sn"].asString())
+    {
+      ds += ", s/n:" + vendor["sn"].asString();
+    }
+    if ("0.0.0" != vendor["sw"].asString())
+    {
+      ds += ", ver:" + vendor["sw"].asString();
+    }
+    vendor["string"] = ds;
+  }
 
   vendor["oui"] = vendorCode;
   desc["vendor"] = vendor;

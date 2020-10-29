@@ -6,7 +6,7 @@
 -- ARGV[1] - device parameters as JSON string
 -- ARGV[2] - subdevices parameters array as JSON string
 -- ARGV[3] - replication flag ('r') to allow creation on update or nil
--- ARGV[4] - arbitration virctory flag ('false'-defeat, 'true'-victory)
+-- ARGV[4] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if device does not exist, 'ok' otherwise
 --------------------------------------------------------------------------------
 

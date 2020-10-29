@@ -1,12 +1,12 @@
 --------------------------------------------------------------------------------
 -- UPDATE ACCESS POINTS AUTOMATION LUA REDIS EXTENSION                        --
 --------------------------------------------------------------------------------
--- Checks AP automation for existance and updates it
+-- Checks AP automation for existence and updates it
 -- Expects all KEYS and ARGS as strings
 -- KEYS[1] - automation UUID
 -- ARGV[1] - automation new data as JSON string
 -- ARGV[2] - replication flag ('r') to allow creation on update or nil
--- ARGV[3] - arbitration virctory flag ('false'-defeat, 'true'-victory)
+-- ARGV[3] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if automation already exists, 'ok' if operation succeeded,
 -- 'error' and '<error description>' in case of error
 --------------------------------------------------------------------------------

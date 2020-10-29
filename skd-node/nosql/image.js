@@ -117,7 +117,7 @@ class ImageModel {
       db.hget(`image:${uuid}`, 'rev_id', (err, res) => {
         if (err) { return reject(new Error(`Error loading image ${uuid} revision: ${err}`)) }
         if (res === null) { return resolve(0) }
-        const revision = parseInt(res, 10)
+        const revision = Number.parseInt(res, 10)
         if (isNaN(revision)) { return reject(new Error(`Bad image data revision id: ${res}`)) }
         resolve(revision)
       })
@@ -141,7 +141,7 @@ class ImageModel {
       })
     })
     const oldPath = meta[0]
-    const rev_id = parseInt(meta[1], 10) + 1
+    const rev_id = Number.parseInt(meta[1], 10) + 1
     const oldHash = meta[2]
     const newPath = ImageModel.generateImagePath(uuid)
     const newHash = crypto.createHash('sha256').update(image_data).digest('hex')

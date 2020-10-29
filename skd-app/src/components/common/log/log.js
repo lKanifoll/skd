@@ -1,0 +1,138 @@
+/**
+ * Common component Log
+ * @module components/common/log/log
+ * @see Log
+ */
+'use strict'
+import genUuid from 'uuid/v1'
+
+//TODO может сделать центрирование экрана на ошибку если isExceptionPaused = true
+
+/**
+ * Состояние компонента Log. Передается во view лога как параметр.
+ *
+ * @class Log
+ * @alias Log
+ * */
+class Log {
+	/**
+	 * @property {function} [pauseFunc=null] - функция паузы. Если не задана, недоступна пауза при исключениях (warning или error).
+	 * @property {boolean} [isExceptionPaused=false] - останавивать ли процесс на исключениях. Доступно если передана функция pauseFunc.
+	 * @property {string[]} [exceptionList=['warning', 'error']] - список типов сообщений, принимаемых за исключения.
+	 * */
+	constructor(vnode) {
+		this.id_ = genUuid()
+		this.log_ = []
+		this.pauseFunc_ = vnode.pauseFunc || null
+		this.isExceptionPaused_ = vnode.isExceptionPaused || false
+		// this.isProcessActive_ = vnode.isProcessActive || null
+		this.exceptionList_ = vnode.exceptionList || ['warning', 'error']
+		this.statistic = {
+			error: 0,
+			warning: 0,
+			info: 0,
+			success: 0
+		}
+	}
+
+	set isExceptionPaused(val) { this.isExceptionPaused_ = !!val }
+
+	get isExceptionPaused() { return this.isExceptionPaused_ }
+
+	// set isProcessActive(val) {
+	// 	this.isProcessActive_ = !!val
+	// }
+	//
+	// get isProcessActive() { return this.isProcessActive_ }
+
+	/**Добавить информационное сообщение.
+	 * @param {string} text	 - текст сообщения.
+	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
+	addMessage(text,group) {
+		const msg = this.newMessage_(text, '', 'info', group)
+		this.statistic.info++
+		this.addMessage_(msg)
+	}
+
+	/**Добавить сообщение об успехе.
+	 * @param {string} text	 - текст сообщения.
+	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
+	addSuccess(text,group) {
+		const msg = this.newMessage_(text, '.text-success', 'success', group)
+		this.statistic.success++
+		this.addMessage_(msg)
+	}
+
+	/**Добавить сообщение об ошибке.
+	 * @param {string} text	 - текст сообщения.
+	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
+	addError(text, group) {
+		const msg = this.newMessage_(text, '.text-danger', 'error', group)
+		this.statistic.error++
+		this.addMessage_(msg)
+	}
+
+	/**Добавить сообщение с предупреждением.
+	 * @param {string} text	 - текст сообщения.
+	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
+	addWarning(text, group) {
+		const msg = this.newMessage_(text, '.text-warning', 'warning', group)
+		this.statistic.warning++
+		this.addMessage_(msg)
+	}
+
+	/** Очистить лог. */
+	clear() {
+		this.log_ = []
+		Object.keys(this.statistic).forEach(key => {
+			this.statistic[key] = 0
+		})
+	}
+
+	pause() {
+		(this.pauseFunc_)()
+	}
+
+	addMessage_(msg) {
+		this.checkException_(msg)
+
+		const log = this.log_
+		const lastRow = log.length ? log[log.length - 1] : null
+
+		if(msg.group && lastRow?.group === msg.group) {
+			lastRow.messages.push(msg)
+		} else {
+			log.push(this.newRow_(msg))
+		}
+	}
+
+	newMessage_(text, styleClass, type, group) {
+		return {
+			group,
+			text,
+			type,
+			styleClass
+		}
+	}
+
+	newRow_(msg) {
+		return {
+			group: msg.group,
+			type: msg.type,
+			styleClass: msg.styleClass,
+			messages: [msg]
+		}
+	}
+
+	checkException_(msg) {
+		if(this.isExceptionPaused_ && this.exceptionList_.some(exc => exc === msg.type)) {
+			this.pause()
+		}
+	}
+
+	// handleExceptionPause_() {
+	// 	this.isExceptionPaused_ = !this.isExceptionPaused_
+	// }
+}
+
+export default Log

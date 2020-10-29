@@ -2,11 +2,11 @@
 import m from 'mithril'
 import Status from '../status'
 import AbstractAccessPointModel from '../../models/access-point/abstract-access-point'
-import ConfirmDialog from '../confirm-dialog'
+import ConfirmDialog from '../common/confirm-dialog'
 import jquery from 'jquery'
 
-const supportedDevices = ['button', 'remote_button', 'lock', 'reader', 'open_sensor', 'side_a_reader', 'side_b_reader',
-                          'side_a_lock', 'side_b_lock', 'side_a_open_sensor', 'side_b_open_sensor', 'side_a_remote_button',
+const supportedDevices = ['button', 'remote_button', 'lock', 'reader', 'open_sensor', 'side_a_reader', 'side_b_reader', 'side_inner_reader', 
+                          'side_inner_open_sensor', 'side_a_lock', 'side_b_lock', 'side_a_open_sensor', 'side_b_open_sensor', 'side_a_remote_button',
                           'side_b_remote_button', 'side_b_card_box_reader', 'side_b_card_box_lock', 'side_b_card_box_sensor',
                           'up_lock', 'down_lock', 'side_a_sensor', 'side_b_sensor']
 
@@ -22,7 +22,7 @@ class AbstractAccessPoint {
         prop_name: 'Уровень привилегий',
         placeholder: 'Введите минимальный уровень привилегий',
         oninput: event => {
-          const priv = parseInt(event.target.value, 10)
+          const priv = Number.parseInt(event.target.value, 10)
           if (Number.isNaN(priv) || priv < 0) {
             this.point_.privilege = ''
             event.target.classList.add('is-invalid')
@@ -233,10 +233,11 @@ class AbstractAccessPoint {
             ]), //body
             m('.modal-footer', [
               m('button.btn.btn-outline-secondary', { type: 'button', 'data-dismiss': 'modal' }, 'Отмена'),
-              m('button.btn.btn-outline-primary', { type: 'button', onclick: () => {
+              m('button.btn.btn-outline-primary', { type: 'button', onclick: (event) => {
                 jquery(`#${this.point_.uuid}_clone_dialog`).modal('hide')
                 m.mount(element, null)
                 this.cloneModel(name, controller)
+                event.stopPropagation()
               } }, 'Создать')
             ])
           ]) // content
@@ -503,7 +504,7 @@ class AbstractAccessPoint {
                   let value = event.target.value
                   switch (dsc.type) {
                     case 'integer':
-                      value = parseInt(value, 10)
+                      value = Number.parseInt(value, 10)
                       if (Number.isNaN(value)) { value = '' }
                       break
                     case 'boolean': value = !!value; break

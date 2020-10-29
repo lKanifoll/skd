@@ -87,20 +87,26 @@ const [
   firmware_update, licence, serial, commands, controller_search, share_vpn, vpn, staff,
   cards, devices, access_points, access_profiles, events, schedules, directories,
   staff_properties, images, device_search, osdp_update, osdp, tt_export, error_codes,
-  user_defined_notifications, access_points_automations, onvif, r3, tmp_access
+  user_defined_notifications, access_points_automations, onvif, r3, tmp_access,
+  access_confirmation, request_access, backup, license_plate_recognition
 ] = [
   'info', 'network', 'date_time', 'auth_users', 'login', 'certificate', 'extend_session',
   'captcha', 'firmware_update', 'licence', 'serial', 'commands', 'controller_search', 'share_vpn',
   'vpn', 'staff', 'cards', 'devices', 'access_points', 'access_profiles', 'events', 'schedules',
   'directories', 'staff_properties', 'images', 'device_search', 'osdp_update', 'osdp', 'tt_export',
-  'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access'
+  'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access',
+  'access_confirmation', 'request_access', 'backup', 'license_plate_recognition'
 ].map(apiPath => require(path.join(__dirname, './routes/api/' + apiPath)))
 
-const opt = getopt.create([
+const options = [
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
   ['c', 'configure', 'generate swagger staff definition before server start'],
   ['h', 'help', 'display this help']
-]).bindHelp().parseSystem()
+]
+if (process.env.NODE_ENV === 'test') {
+  options.push(['R', 'reporter'],['O', 'reporter-options'])
+}
+const opt = getopt.create(options).bindHelp().parseSystem()
 
 const log = intel.getLogger('REST')
 const app = express()
@@ -166,7 +172,7 @@ async function startServer() {
   })
 
   // Generate swagger staff api specification
-  if (opt.options.configure) {
+  if (opt.options.configure || !(await SwaggerGenerator.checkStaffExists()) || process.env.NODE_ENV === 'test') {
     await SwaggerGenerator.generateStaff()
   }
 
@@ -184,9 +190,9 @@ async function startServer() {
     log.info(`Current licence is ENTERPRISE`)
   }
 
-  app.use('/api/v1/firmware_update', AuthCheck.admin_check, firmware_update)
-  app.use('/api/v1/osdp_update', AuthCheck.admin_check, osdp_update)
-  app.use('/api/v1/licence', AuthCheck.admin_check, licence)
+  app.use('/api/v1/firmware_update', AuthCheck.checkFunc, firmware_update)
+  app.use('/api/v1/osdp_update', AuthCheck.checkFunc, osdp_update)
+  app.use('/api/v1/licence', AuthCheck.checkFunc, licence)
 
   // Init swagger
   log.info(`Starting swagger middleware initialization`)
@@ -209,43 +215,47 @@ async function startServer() {
 
     // Routings
     app.use('/api/v1/login', CaptchaChecker.check_middleware, login)
-    app.use('/api/v1/extend_session', AuthCheck.manager_check, extend_session)
-    app.use('/api/v1/cards', AuthCheck.manager_check, cards)
-    app.use('/api/v1/staff', AuthCheck.manager_check, staff)
-    app.use('/api/v1/devices', AuthCheck.admin_check, devices)
-    app.use('/api/v1/access_points', AuthCheck.manager_check, access_points)
-    app.use('/api/v1/access_profiles', AuthCheck.manager_check, access_profiles)
-    app.use('/api/v1/audit_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
-    app.use('/api/v1/access_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
-    app.use('/api/v1/notification_events/user_defined_notifications', AuthCheck.admin_check, user_defined_notifications)
-    app.use('/api/v1/notification_events/error_codes', AuthCheck.user_check, error_codes)
-    app.use('/api/v1/notification_events', AuthCheck.user_check, (req, _res, next) => { req.EventModel = NotificationEventModel; next() }, events)
-    app.use('/api/v1/schedules', AuthCheck.manager_check, schedules)
-    app.use('/api/v1/info', AuthCheck.user_check, info)
-    app.use('/api/v1/directories', AuthCheck.manager_check, directories)
-    app.use('/api/v1/staff_properties', AuthCheck.manager_check, staff_properties)
-    app.use('/api/v1/commands', AuthCheck.manager_check, commands)
-    app.use('/api/v1/images', AuthCheck.user_check, images)
-    app.use('/api/v1/network', AuthCheck.admin_check, network)
-    app.use('/api/v1/date_time', AuthCheck.admin_check, date_time)
-    app.use('/api/v1/device_search', AuthCheck.admin_check, device_search)
-    app.use('/api/v1/auth_users', AuthCheck.admin_check, auth_users)
-    app.use('/api/v1/certificate', AuthCheck.user_check, certificate_api)
-    app.use('/api/v1/controller_search', AuthCheck.admin_check, controller_search)
-    app.use('/api/v1/share_vpn', AuthCheck.admin_check, share_vpn)
-    app.use('/api/v1/vpn', AuthCheck.admin_check, vpn)
-    app.use('/api/v1/osdp', AuthCheck.admin_check, osdp)
+    app.use('/api/v1/extend_session', AuthCheck.checkFunc, extend_session)
+    app.use('/api/v1/cards', AuthCheck.checkFunc, cards)
+    app.use('/api/v1/staff', AuthCheck.checkFunc, staff)
+    app.use('/api/v1/devices', AuthCheck.checkFunc, devices)
+    app.use('/api/v1/access_points', AuthCheck.checkFunc, access_points)
+    app.use('/api/v1/access_profiles', AuthCheck.checkFunc, access_profiles)
+    app.use('/api/v1/audit_events', AuthCheck.checkFunc, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
+    app.use('/api/v1/access_events', AuthCheck.checkFunc, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
+    app.use('/api/v1/notification_events/user_defined_notifications', AuthCheck.checkFunc, user_defined_notifications)
+    app.use('/api/v1/notification_events/error_codes', AuthCheck.checkFunc, error_codes)
+    app.use('/api/v1/notification_events', AuthCheck.checkFunc, (req, _res, next) => { req.EventModel = NotificationEventModel; next() }, events)
+    app.use('/api/v1/schedules', AuthCheck.checkFunc, schedules)
+    app.use('/api/v1/info', AuthCheck.checkFunc, info)
+    app.use('/api/v1/directories', AuthCheck.checkFunc, directories)
+    app.use('/api/v1/staff_properties', AuthCheck.checkFunc, staff_properties)
+    app.use('/api/v1/commands', AuthCheck.checkFunc, commands)
+    app.use('/api/v1/images', AuthCheck.checkFunc, images)
+    app.use('/api/v1/network', AuthCheck.checkFunc, network)
+    app.use('/api/v1/date_time', AuthCheck.checkFunc, date_time)
+    app.use('/api/v1/device_search', AuthCheck.checkFunc, device_search)
+    app.use('/api/v1/auth_users', AuthCheck.checkFunc, auth_users)
+    app.use('/api/v1/certificate', AuthCheck.checkFunc, certificate_api)
+    app.use('/api/v1/controller_search', AuthCheck.checkFunc, controller_search)
+    app.use('/api/v1/share_vpn', AuthCheck.checkFunc, share_vpn)
+    app.use('/api/v1/vpn', AuthCheck.checkFunc, vpn)
+    app.use('/api/v1/osdp', AuthCheck.checkFunc, osdp)
     app.use('/api/v1/serial', serial)
     app.get('/api/v1/licence', (_req, res) => res.status(200).json({ licence: configurator.is_basic_licence ? 'BASIC' : 'ENTERPRISE' }))
-    app.use('/api/v1/tt_export', AuthCheck.manager_check, (req, _res, next) => { req.ConfigModel = TtExportConfigModel; next() }, tt_export)
-    app.use('/api/v1/tt_report', AuthCheck.manager_check, (req, _res, next) => { req.ConfigModel = TtReportConfigModel; next() }, tt_export)
-    app.use('/api/v1/access_points_automations', AuthCheck.admin_check, access_points_automations)
-    app.use('/api/v1/onvif', AuthCheck.admin_check, onvif)
-    app.use('/api/v1/r3', AuthCheck.admin_check, r3)
-    app.use('/api/v1/tmp_access', AuthCheck.admin_check, tmp_access)
+    app.use('/api/v1/tt_export', AuthCheck.checkFunc, (req, _res, next) => { req.ConfigModel = TtExportConfigModel; next() }, tt_export)
+    app.use('/api/v1/tt_report', AuthCheck.checkFunc, (req, _res, next) => { req.ConfigModel = TtReportConfigModel; next() }, tt_export)
+    app.use('/api/v1/access_points_automations', AuthCheck.checkFunc, access_points_automations)
+    app.use('/api/v1/onvif', AuthCheck.checkFunc, onvif)
+    app.use('/api/v1/r3', AuthCheck.checkFunc, r3)
+    app.use('/api/v1/tmp_access', AuthCheck.checkFunc, tmp_access),
+    app.use('/api/v1/access_confirmation', AuthCheck.checkFunc, access_confirmation)
+    app.use('/api/v1/request_access', AuthCheck.checkFunc, request_access)
+    app.use('/api/v1/backup', AuthCheck.checkFunc, backup)
+    app.use('/api/v1/license_plate_recognition', AuthCheck.checkFunc, license_plate_recognition)
 
     // SSE
-    app.use('/sse', AuthCheck.user_check, (req, res) => sseEmitter.onConnection(req, res))
+    app.use('/sse', AuthCheck.checkFunc, (req, res) => sseEmitter.onConnection(req, res))
 
     log.info(`Successfully initialized API routes`)
 
@@ -292,6 +302,7 @@ async function startServer() {
     if (config.https) {
       srv = https.createServer(certificate, app)
       redirHttp = express()
+      redirHttp.get('/api/v1/serial', (_req, res) => res.status(200).send(config.serial))
       redirHttp.get('*', (req, res) => { res.redirect('https://' + req.headers.host + req.url) })
       httpSrv = redirHttp.listen(8080)
     } else {

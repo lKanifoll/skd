@@ -110,7 +110,7 @@ class ScheduleModel {
       if (err) { log.error(`Error getting schedule ${uuid} name: ${err}`) }
       else {
         data.name = res[0]
-        data.start_year = parseInt(res[1])
+        data.start_year = Number.parseInt(res[1], 10)
         data.rev_id = res[2]
       }
     })
@@ -245,6 +245,7 @@ class ScheduleModel {
 
           replicator.replicate('schedule/create.lua', [this.uuid], [dataStr])
             .catch(err => log.error(`Error replicating 'schedule/create.lua': ${err.message}`))
+
           resolve()
         })
       } else {
@@ -288,7 +289,7 @@ class ScheduleModel {
     this.access_intervals = data.access_intervals
     this.start_year = data.calendars[0].year
     this.calendars = data.calendars
-    this.data_.rev_id = parseInt(this.data_.rev_id, 10) + 1
+    this.data_.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
 
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('schedule/update.lua')

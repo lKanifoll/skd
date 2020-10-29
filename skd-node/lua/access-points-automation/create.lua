@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- CREATE ACCESS POINTS AUTOMATION LUA REDIS EXTENSION                        --
 --------------------------------------------------------------------------------
--- Checks AP automation for existance and if it does not exist - creates new
+-- Checks AP automation for existence and if it does not exist - creates new
 -- Expects all KEYS and ARGS as strings
 -- KEYS[1] - automation UUID
 -- ARGV[1] - automation data as JSON string
@@ -46,7 +46,7 @@ end
 
 redis.call('rpush', 'access_points_automations_all', uuid)
 redis.call('hmset', key, unpack(args))
-if #points > 0 then
+if points ~= nil and #points > 0 then
   redis.call('rpush', 'access_points_automation_points:'..uuid, unpack(points))
 end
 if params.sensor ~= nil and params.sensor ~= '' then

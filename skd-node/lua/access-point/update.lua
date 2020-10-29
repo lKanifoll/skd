@@ -7,7 +7,7 @@
 -- ARGV[2] - attached devices array from update as JSON string
 -- ARGV[3] - now attached devices array as JSON string
 -- ARGV[4] - replication flag ('r') to allow creation on update or nil
--- ARGV[5] - arbitration virctory flag ('false'-defeat, 'true'-victory)
+-- ARGV[5] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if access point does not exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
@@ -68,6 +68,22 @@ local function getDevicesList()
       redis.call('hget', key, 'side_b_lock'),
       redis.call('hget', key, 'side_a_open_sensor'),
       redis.call('hget', key, 'side_b_open_sensor'),
+      redis.call('hget', key, 'side_b_card_box_reader'),
+      redis.call('hget', key, 'side_b_card_box_lock'),
+      redis.call('hget', key, 'side_b_card_box_sensor'),
+      redis.call('hget', key, 'side_a_remote_button'),
+      redis.call('hget', key, 'side_b_remote_button')
+    }
+  elseif type == 'mantrap' then
+    devices = {
+      redis.call('hget', key, 'side_a_reader'),
+      redis.call('hget', key, 'side_b_reader'),
+      redis.call('hget', key, 'side_inner_reader'),
+      redis.call('hget', key, 'side_a_lock'),
+      redis.call('hget', key, 'side_b_lock'),
+      redis.call('hget', key, 'side_a_open_sensor'),
+      redis.call('hget', key, 'side_b_open_sensor'),
+      redis.call('hget', key, 'side_inner_open_sensor'),
       redis.call('hget', key, 'side_b_card_box_reader'),
       redis.call('hget', key, 'side_b_card_box_lock'),
       redis.call('hget', key, 'side_b_card_box_sensor'),

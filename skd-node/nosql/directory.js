@@ -1,39 +1,41 @@
 /**
- * Direcotry model module
- * @module nosql/drectory
+ * Directory model module
+ * @module nosql/directory
  * @see DirectoryModel
  */
 
-const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
 const path = require('path')
-const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
-const Util = require(path.join(__dirname, './util'))
+const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
+const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
+const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 
 const log = intel.getLogger('REST.MODEL.DIRECTORY')
-const db = redis.createClient(config.redis_main)
-db.on('error', err => { log.error(`Redis main db error: ${err}`) })
-
-process.on('SkdClose', () => {
-  db.quit()
-})
+const db = dbManager.createConnection(config.redis_main, log)
 
 /**
  * @class DirectoryModel represents directory in database
  * @alias DirectoryModel
  */
-class DirectoryModel {
+class DirectoryModel extends BasicModelImpl {
 
   /**
    * @typedef DirectoryModel.DirParameters
    * @type {Object}
-   * @property {String} name - direcotory name
+   * @property {String} name - directory name = uuid
    * @property {String} values_type - directory values type
-   * @property {String[]} values - array of direcotry values
+   * @property {String[]} values - array of directory values
    */
+
+  /**
+   * Db connection
+   * @type {object}
+   * @readonly
+   */
+  static get DB() { return db }
 
   /**
    * Audit events object type
@@ -49,81 +51,77 @@ class DirectoryModel {
   static get LIST_KEY() { return 'directories_all' }
 
   /**
-   * Get all direcrories
-   * @return {Promise<string[]>} - directories list
+   * Models keys namespace in db
+   * @type {string}
+   * @readonly
    */
-  static readAllIds() {
-    return Util.readModelList(db, 'directories_all')
-  }
+  static get DB_NAMESPACE() { return 'directory:' }
 
   /**
-   * Read list of directories
-   * @param  {string[]} names - directories names list
-   * @return {Promise<DirecotryModel[]>}       promise with read models array
+   * Model description
+   * @type {string}
+   * @readonly
    */
-  static async readList(names) {
-    const dirs = await Util.readModels(db, names.map(name => `directory:${name}`), DirectoryModel, 'direcotry')
-    await Promise.all(dirs.map(dir => dir.readValues()))
-    return dirs
-  }
+  static get MODEL_DESCRIPTION() { return 'directory' }
 
   /**
-   * Read all directories from database
-   * @return {Promise<DirecotryModel[]>} promise with array of read directories
+   * Model logger
+   * @type {object}
+   * @readonly
    */
-  static async readAll() {
-    const dirs = await Util.listModels(db, 'directories_all', 'directory:', DirectoryModel, 'directory')
-    await Promise.all(dirs.map(dir => dir.readValues()))
-    return dirs
-  }
+  static get LOG() { return log }
 
   /**
-   * Find directory by it's name
-   * @param  {String}  name - directory name
-   * @return {Promise<DirecotryModel|null>}      promise with found directory or null
+   * Model creation redis script
+   * @type {string}
+   * @readonly
    */
-  static async findByName(name) {
-    const dir = await Util.readModel(db, `directory:${name}`, DirectoryModel, 'directory')
-    if (!dir) { return null }
-    await dir.readValues()
-    return dir
-  }
+  static get CREATE_SCRIPT() { return 'directory/create.lua' }
 
   /**
-   * Find and delete directory by it's name
-   * @param  {String} name - directory name
-   * @return {Promise}      empty promise
+   * Model update redis script
+   * @type {string}
+   * @readonly
    */
-  static deleteByName(name) {
-    return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('directory/delete.lua')
-      if (sha) {
-        db.evalsha(sha, 1, name, (err, res) => {
-          if (err) { reject(new Error(`Error deleting directory "${name}": ${err}`)); return }
-
-          if (res === 'ok') {
-            replicator.replicate('directory/delete.lua', [name], [])
-              .catch(err => log.error(`Error replicating 'directory/delete.lua': ${err.message}`))
-            resolve()
-          } else {
-            reject(new RequestError(404, `Directory "${name}" does not exists`))
-          }
-        })
-      } else {
-        reject(new Error(`'directory/delete.lua' sha1 was not found`))
-      }
-    })
-  }
+  static get UPDATE_SCRIPT() { return 'directory/update.lua' }
 
   /**
-   * Create new DirecotryModel instance from directory data
+   * Model deletion redis script
+   * @type {string}
+   * @readonly
+   */
+  static get DELETE_SCRIPT() { return 'directory/delete.lua' }
+
+  /**
+   * Model logger name
+   * @type {string}
+   * @readonly
+   */
+  static get LOGGER_NAME() { return 'DIRECTORY' }
+
+  /**
+   * Model audit name name property
+   * @type {string}
+   * @readonly
+   */
+  static get AUDIT_NAME_PROP() { return 'audit_name' }
+
+  /**
+   * Create new DirectoryModel instance from directory data
    * @param {DirectoryModel.DirParameters} data - directory data
    */
   constructor(data) {
+    super(data)
     this.data_ = data
+
     if (this.data_.values && this.data_.value_type === 'integer') {
-      this.data_.values = this.data_.values.map(value => parseInt(value, 10))
+      this.data_.values = this.data_.values.map(value => Number.parseInt(value, 10))
     }
+  }
+
+  /** @type {String} */
+  get audit_name() {
+    return `Справочник ${this.name}`;
   }
 
   /** @type {String} */
@@ -138,47 +136,26 @@ class DirectoryModel {
   /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
 
-  /**
-   * Set directory data replication revision
-   * @param {number|string} revision - directory revision
-   * @returns {Promise} empty promise on success
-   */
-  setRevision(revision) {
-    return new Promise((resolve, reject) => {
-      db.hset('directory:' + this.name, 'rev_id', revision, err => {
-        if (err) { return reject(new Error(`Error setting revision to directory ${this.name}: ${err.message}`)) }
-        resolve()
-      })
-    })
-  }
+  /** @type {string|number} */
+  get id() { return this.data_.name }
+  /** @type {string} */
+  get uuid() { return this.data_.name }
+
+  /** @type {string|number} */
+  set id(value) { this.data_.name = value }
+  /** @type {string} */
+  set uuid(value) { this.data_.name = value }
 
   /**
    * Create new directory. Throws error if directory with specified name already exists
-   * @returns {Promise} empty promise if creation succedes
+   * @returns {Promise} empty promise if creation success
    */
   create() {
-    return new Promise((resolve, reject) => {
-      if (this.value_type !== 'string' && this.values.find(value => Number.isNaN(value) || value == null) !== undefined) {
-        reject(new RequestError(400, `One or fiew values from directory ${this.name} are not numbers`))
-      }
+    if (this.value_type !== 'string' && this.values.find(value => Number.isNaN(value) || value == null) !== undefined) {
+      return Promise.reject(new RequestError(400, `One or fiew values from directory ${this.name} are not numbers`))
+    }
 
-      const sha = LuaLoader.getScriptSha('directory/create.lua')
-      if (sha) {
-        const dataStr = JSON.stringify(this.data_)
-        db.evalsha(sha, 1, this.name, JSON.stringify(this.data_), (err, res) => {
-          if (err) { reject(new Error(`Error creating directory "${this.name}": ${err}`)); return }
-          if (res) {
-            replicator.replicate('directory/create.lua', [this.name], [dataStr])
-              .catch(err => log.error(`Error replicating 'directory/create.lua': ${err.message}`))
-            resolve()
-          } else {
-            reject(new RequestError(409, `Directory "${this.name}" already exists`))
-          }
-        })
-      } else {
-        reject(new Error(`'directory/create.lua' sha1 was not found`))
-      }
-    })
+    return super.create()
   }
 
   /**
@@ -187,34 +164,32 @@ class DirectoryModel {
    * @return {Promise}      empty promise
    */
   update(data) {
-    const oldName = this.name
-    data.rev_id = parseInt(this.data_.rev_id, 10) + 1
-    this.data_ = data
-    if (this.data_.value_type === 'integer') {
-      this.data_.values = this.data_.values.map(value => parseInt(value, 10))
+    if (this.value_type !== 'string' && this.values.find(value => Number.isNaN(value) || value == null) !== undefined) {
+      return Promise.reject(new RequestError(400, `One or fiew values from directory "${this.name}" are not numbers`))
     }
 
-    return new Promise((resolve, reject) => {
-      if (this.value_type !== 'string' && this.values.find(value => Number.isNaN(value) || value == null) !== undefined) {
-        reject(new RequestError(400, `One or fiew values from directory "${this.name}" are not numbers`))
-        return
-      }
+    if (this.data_.value_type === 'integer') {
+      this.data_.values = this.data_.values.map(value => Number.parseInt(value, 10))
+    }
 
-      const sha = LuaLoader.getScriptSha('directory/update.lua')
+    const thisID = this.id
+    data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
+    this.data_ = data
+
+    return new Promise((resolve, reject) => {
+      this.constructor.LOG.debug('thisID ' + thisID + ' ' + data.rev_id)
+
+      const sha = LuaLoader.getScriptSha(this.constructor.UPDATE_SCRIPT)
       if (sha) {
         const dataStr = JSON.stringify(this.data_)
-        db.evalsha(sha, 1, oldName, dataStr, (err, res) => {
-          if (err) { reject(new Error(`Error updating directory "${oldName}": ${err}`)); return }
-          if (res === 'ok') {
-            replicator.replicate('directory/update.lua', [oldName], [dataStr])
-              .catch(err => log.error(`Error replicating 'directory/update.lua': ${err.message}`))
-            resolve()
-          } else {
-            reject(new RequestError(404, `Directory "${oldName}" does not exists`))
-          }
+        this.constructor.DB.evalsha(sha, 1, thisID, dataStr, err => {
+          if (err) { reject(new Error(`Error recording ${this.constructor.MODEL_DESCRIPTION} ${thisID}: ${err}`)); return }
+          replicator.replicate(this.constructor.UPDATE_SCRIPT, [thisID], [dataStr])
+              .catch(err => this.constructor.LOG.error(`Data replication error: ${err.message}`))
+          resolve()
         })
       } else {
-        reject(new Error(`'directory/update.lua' sha1 was not found`))
+        reject(new Error(`'${this.constructor.UPDATE_SCRIPT}' sha1 was not found`))
       }
     })
   }
@@ -223,7 +198,7 @@ class DirectoryModel {
    * Read directory values from db
    * @return {Promise} empty promise
    */
-  readValues() {
+  onRead() {
     return new Promise((resolve, reject) => {
       db.lrange(`directory_values:${this.name}`, 0, -1, (err, results) => {
         if (err) { reject(new Error(`Error reading directory ${this.name} values: ${err}`)); return }
@@ -233,16 +208,6 @@ class DirectoryModel {
       })
     })
   }
-
-  /**
-   * Get JSON representation of directory data
-   * @return {Object} directory as JSON object
-   */
-  json() {
-    delete this.data_.rev_id
-    return this.data_
-  }
-
 }
 
 module.exports = DirectoryModel

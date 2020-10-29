@@ -9,7 +9,6 @@
 import m from 'mithril'
 import AuthService from '../services/auth'
 import Util from '../util'
-import validator from 'validator'
 import { DateTime } from 'luxon'
 import BasicModel from './basic-model'
 
@@ -86,7 +85,7 @@ class CardModel extends BasicModel {
    * Search for cards by substring of card code
    * @param  {string} query  - search query
    * @param  {number} [cursor] - search cursor
-   * @return {Promise<CardModel.SearchResults}        search results
+   * @return {Promise<CardModel.SearchResults>}        search results
    */
   static search(query, cursor) {
     const req = { search_query: query, page_size: CardModel.PAGE_SIZE }
@@ -108,7 +107,7 @@ class CardModel extends BasicModel {
     })
   }
 
-    /**
+  /**
    * Get extended privileges
    * @return {Promise<object[]>} extended privileges
    */
@@ -119,9 +118,9 @@ class CardModel extends BasicModel {
 
   /**
    * Create new card model instance
-   * @param {CardModel.CardParameters} data - card parameters
+   * @param {CardModel.CardParameters} [data = undefined] - card parameters
    */
-  constructor(data) {
+  constructor(data = undefined) {
     super(data)
     this.checked_ = false
     this.deleted_ = false
@@ -129,10 +128,10 @@ class CardModel extends BasicModel {
       this.data_.expire = data.expire || DateTime.local().minus({ years: 1, days: 1, months: 1 }).endOf('day').toMillis()
     } else {
       this.data_ = {
-        code: null,
-        privilege: null,
+        code: '',
+        privilege: 1,
         disposable: false,
-        expir: DateTime.local().plus({ years: 5 }).endOf('day').toMillis(),
+        expire: DateTime.local().plus({ years: 5 }).endOf('day').toMillis(),
         comment: '',
         user_uuid: '',
         ext_privileges: []
@@ -174,27 +173,54 @@ class CardModel extends BasicModel {
   get ext_privileges() { return this.data_.ext_privileges }
 
   /** @type {boolean} */
-  get valid() { return (this.code && this.privilege !== null) }
+  get valid() { return (this.code && typeof this.privilege === 'number' ) }
 
+  /** @type {object} */
+  get data() { return this.data_ }
+
+  // TODO придумать другое название
+  /** @type {object} */
+  get formattedData() {
+    const data =  JSON.parse(JSON.stringify(this.data_))
+    data.expire = DateTime.fromMillis(data.expire).toFormat('dd.MM.yyyy HH:mm:ss')
+    data.ext_privileges = data.ext_privileges.length ? data.ext_privileges.join(',') : '""'
+    return data
+  }
 
   /** @type {string} */
-  set user_uuid(value) { this.user_uuid = value }
+  set user_uuid(value) { this.data_.user_uuid = value }
   /** @type {number} */
   set code(value) {
-    if (!validator.isNumeric(value, { no_symbols: true })) { this.data_.code = null }
+    if (typeof value !== 'number' && typeof value !== 'string') { this.data_.code = null }
+    // if (!validator.isNumeric(value, { no_symbols: true })) { this.data_.code = null }
     else { this.data_.code = value }
   }
   /** @type {number} */
   set privilege(value) {
-    const privilege = parseInt(value, 10)
+    const privilege = Number.parseInt(value, 10)
     if (Number.isNaN(privilege)) { this.data_.privilege = null }
     else { this.data_.privilege = privilege }
   }
   /** @type {boolean} */
-  set disposable(value) { this.data_.disposable = !!value }
+  set disposable(value) {
+    if (typeof value !== 'boolean') {
+      switch(value) {
+        case 'false':
+          this.data_.disposable = false
+          break
+        case 'true':
+          this.data_.disposable = true
+          break
+        default:
+          this.data_.disposable = 1
+      }
+    } else {
+      this.data_.disposable = value
+    }
+  }
   /** @type {number} */
   set expire(value) {
-    const expire = parseInt(value, 10)
+    const expire = Number.parseInt(value, 10)
     if (Number.isNaN(expire)) { this.data_.expire = null }
     else { this.data_.expire = expire }
   }
@@ -205,7 +231,9 @@ class CardModel extends BasicModel {
   set checked(value) { this.checked_ = value }
 
   /** @type {string[]} */
-  set ext_privileges(value) { this.data_.ext_privileges = value }
+  set ext_privileges(value) {
+    this.data_.ext_privileges = value || []
+  }
 
   /**
    * Is card data valid

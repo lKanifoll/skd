@@ -75,6 +75,7 @@ const settings = {
   httpNodeRoot: '/api',
   flowFile: 'skd-flows.json',
   userDir: opt.options.path,
+  flowFilePretty: true,
   functionGlobalContext: { getLogger: name => intel.getLogger(name), requestId: 0, skdConfig: config, LuaLoader },
   adminAuth: {
     sessionExpiryTime: 36000,

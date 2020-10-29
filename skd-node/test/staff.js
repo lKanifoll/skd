@@ -1,15 +1,15 @@
 process.env.NODE_ENV = 'test'
 
 const chai = require('chai')
-      chaiHttp = require('chai-http')
-      path = require('path')
-      server = require(path.join(__dirname, '../server'))
-      uuid = require('uuid/v1')
-      redis = require('redis')
-      config = require('config')
-      intel = require('intel')
-      fs = require('fs')
-      yaml = require('js-yaml')
+const chaiHttp = require('chai-http')
+const path = require('path')
+const server = require(path.join(__dirname, '../server'))
+const redis = require('redis')
+const config = require('config')
+const intel = require('intel')
+const fs = require('fs')
+const yaml = require('js-yaml')
+const { v1: genUuid } = require('uuid')
 
 chai.use(chaiHttp)
 const should = chai.should()
@@ -18,7 +18,7 @@ const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('TEST.STAFF')
 db.on('error', err => log.critical(`Redis error: ${err}`))
 
-testCards = [
+const testCards = [
   { code: '111111', privilege: 1, user_uuid: '', comment: 'test_card' },
   { code: '222222', privilege: 1, user_uuid: '', comment: 'test_card' },
   { code: '333333', privilege: 1, user_uuid: '', comment: 'test_card' },
@@ -26,27 +26,31 @@ testCards = [
 ]
 
 const testEmployee = {
-  uuid: uuid(),
+  uuid: genUuid(),
   name: 'Петр',
   second_name: 'Семенович',
   surname: 'Сидоров',
+  banned: false,
   position: 'Инженер',
-  access_profile: uuid(),
+  access_profile: '',
   access_point: '',
   cards: ['111111', '222222', '333333'],
-  image_hash: ''
+  image_hash: '',
+  car_number: '123456'
 }
 
 const testEmployee2 = {
-  uuid: uuid(),
+  uuid: genUuid(),
   name: 'Семён',
   second_name: 'Семенович',
   surname: 'Сидоров',
+  banned: false,
   position: 'Бухгалтер',
-  access_profile: uuid(),
+  access_profile: genUuid().toUpperCase(),
   access_point: '',
   cards: [],
   image_hash: '',
+  car_number: '123456'
 }
 
 const modifiedEmployee = {
@@ -54,11 +58,13 @@ const modifiedEmployee = {
   name: 'Петр_modified',
   second_name: 'Семенович_modified',
   surname: 'Сидоров_modified',
+  banned: false,
   position: 'Инженер',
-  access_profile: testEmployee.access_profile,
+  access_profile: genUuid(),
   access_point: testEmployee.access_point,
   cards: ['111111', '999999'],
-  image_hash: ''
+  image_hash: '',
+  car_number: '123456'
 }
 
 // Get dynamic staff parameters
@@ -255,6 +261,57 @@ describe('staff', () => {
       res.body.should.be.a('object')
       res.body.should.have.property('success')
       res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should modify employee on /api/v1/staff/ban/<uuid> PUT', done => {
+    chai.request(server).put(`/api/v1/staff/ban/${testEmployee.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should modify employee on /api/v1/staff/banned GET after ban', done => {
+    chai.request(server).get(`/api/v1/staff/banned`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body[0].should.have.property('banned')
+      res.body[0].banned.should.equal(true)
+      done()
+    })
+  })
+
+  it('should modify employee on /api/v1/staff/unban/<uuid> PUT', done => {
+    chai.request(server).put(`/api/v1/staff/unban/${testEmployee.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should modify employee on /api/v1/staff/banned GET after unban', done => {
+    chai.request(server).get(`/api/v1/staff/banned`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(0)
       done()
     })
   })

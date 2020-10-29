@@ -40,6 +40,9 @@ export default class HomePage {
     if (AuthService.role === 'user') {
       m.route.set('/journal')
     }
+    if (AuthService.role === 'installer') {
+      m.route.set('/skd')
+    }
     listener.subscribe('notification', this.onNotificationEvent)
   }
 
@@ -226,25 +229,27 @@ export default class HomePage {
     return m('.card.shadow.mb-3', [
       m('.card-header', m('h4', 'Недавние тревоги')),
       m('.card-body', [
-        m('table.table.table-sm.table-hover', { events_table: true }, [
-          m('thead', m('tr', ['Дата/Время', 'Событие', 'Источник', 'Контроллер'].map((item, idx) => m('td', { key: idx }, m('strong', item))))),
-          m('tbody', { events_table: true }, this.alerts_.map((event, idx) => {
-            if (event.uuid === this.selectedAlert_) {
-              return m('tr', { key: idx }, m('td', { colspan: 4 }, m(EventCard, { event, on_close_cb: () => this.selectedAlert_ = null })))
-            }
-            return m('tr', {
-              key: idx,
-              class: event.new ? event.row_class : '',
-              onclick: e => { this.selectedAlert_ = event.uuid; event.new = false; e.stopPropagation() },
-              style: 'cursor: pointer'
-            }, [
-              m('td', event.date_time_string),
-              m('td', { class: event.new ? '' : event.text_class, style: 'max-width: 640px' }, event.reason),
-              m('td', event.author_link),
-              m('td', event.controller)
-            ])
-          }))
-        ])
+        m('.overflow-auto-x', 
+          m('table.table.table-sm.table-hover', { events_table: true }, [
+            m('thead', m('tr', ['Дата/Время', 'Событие', 'Источник', 'Контроллер'].map((item, idx) => m('td', { key: idx }, m('strong', item))))),
+            m('tbody', { events_table: true }, this.alerts_.map((event, idx) => {
+              if (event.uuid === this.selectedAlert_) {
+                return m('tr', { key: idx }, m('td', { colspan: 4 }, m(EventCard, { event, on_close_cb: () => this.selectedAlert_ = null })))
+              }
+              return m('tr', {
+                key: idx,
+                class: event.new ? event.row_class : '',
+                onclick: e => { this.selectedAlert_ = event.uuid; event.new = false; e.stopPropagation() },
+                style: 'cursor: pointer'
+              }, [
+                m('td', event.date_time_string),
+                m('td', { class: event.new ? '' : event.text_class, style: 'max-width: 640px' }, event.reason),
+                m('td', event.author_link),
+                m('td', event.controller)
+              ])
+            }))
+          ])
+        )
       ])
     ])
   }
@@ -335,22 +340,7 @@ export default class HomePage {
     return m('home_page', [
       m('#home_page_status'),
       m('.row', [
-        m('.col-md-2', [
-          m('.card.shadow.mb-4', [
-            m('.card-header', m('h5', 'Быстрый доступ')),
-            m('.list-group', [
-              m('a.list-group-item.list-group-item-action', { href: '/employee/add', oncreate: m.route.link }, m('i.fas.fa-user.mr-2'), m('span', 'Добавить сотрудника')),
-              m('a.list-group-item.list-group-item-action', { href: '/cards/add', oncreate: m.route.link }, m('i.far.fa-id-card.mr-2'), m('span', 'Добавить карту')),
-              m('a.list-group-item.list-group-item-action', { href: '/skd/access_points', oncreate: m.route.link }, m('i.fas.fa-door-open.mr-2'), 'Точки прохода'),
-              m('a.list-group-item.list-group-item-action', { href: '/skd/directories', oncreate: m.route.link }, m('i.fas.fa-book.mr-2'), 'Справочники'),
-              m('a.list-group-item.list-group-item-action', { href: '/skd/auth_users', oncreate: m.route.link }, m('i.fas.fa-sign-in-alt.mr-2'), 'Профили входа'),
-              m('a.list-group-item.list-group-item-action', { href: '/Manual.pdf', oncreate: m.route.link, onclick: event => { event.preventDefault(); this.onDownloadManual() } }, m('i.fas.fa-book-open.mr-2'), 'Руководство пользователя'),
-              m('a.list-group-item.list-group-item-action', { href: '/login', oncreate: m.route.link }, m('i.fas.fa-sign-out-alt.mr-2'), 'Выход'),
-            ])
-          ]),
-          m('canvas.shadow#qr_canvas.mb-2')
-        ]),
-        m('.col-md-10', [
+        m('.col-md-12', [
           m('.row', [
             m('', { class: this.activeNotifications_.length ? 'col-md-6' : 'col-md-12' }, m('#failure_card')),
             m('', { class: this.failureDevs_.length ? 'col-md-6' : 'col-md-12' }, m('#notifications_card')),

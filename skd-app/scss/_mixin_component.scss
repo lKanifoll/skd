@@ -1,0 +1,92 @@
+@keyframes progress-bar-animation {
+    from {
+        background-image: linear-gradient(
+            45deg, transparent 25%,
+            rgba(255, 255, 255, 0.15) 25%,
+            rgba(255, 255, 255, 0.15) 50%,
+            transparent 50%,
+            transparent 75%,
+            rgba(255, 255, 255, 0.15) 75%,
+            rgba(255, 255, 255, 0.15) 100%,
+            transparent 100%,
+            transparent 100%,
+            rgba(255, 255, 255, 0.15) 100%
+        );
+    }
+    33% {
+        background-image: linear-gradient(
+            45deg, transparent 0%,
+            rgba(255, 255, 255, 0.15) 0%,
+            rgba(255, 255, 255, 0.15) 12.5%,
+            transparent 12.5%,
+            transparent 37.5%,
+            rgba(255, 255, 255, 0.15) 37.5%,
+            rgba(255, 255, 255, 0.15) 62.5%,
+            transparent 62.5%,
+            transparent 87.5%,
+            rgba(255, 255, 255, 0.15) 87.5%
+        );
+    }
+    66% {
+        background-image: linear-gradient(
+            45deg, transparent 0%,
+            rgba(255, 255, 255, 0.15) 0%,
+            rgba(255, 255, 255, 0.15) 25%,
+            transparent 25%,
+            transparent 50%,
+            rgba(255, 255, 255, 0.15) 50%,
+            rgba(255, 255, 255, 0.15) 75%,
+            transparent 75%,
+            transparent 100%,
+            rgba(255, 255, 255, 0.15) 100%
+        );
+    }
+    to {
+        background-image: linear-gradient(
+            45deg, transparent 11.5%,
+            rgba(255, 255, 255, 0.15) 11.5%,
+            rgba(255, 255, 255, 0.15) 36.5%,
+            transparent 36.5%,
+            transparent 61.5%,
+            rgba(255, 255, 255, 0.15) 61.5%,
+            rgba(255, 255, 255, 0.15) 86.5%,
+            transparent 86.5%,
+            transparent 100%,
+            rgba(255, 255, 255, 0.15) 100%
+        );
+    }
+}
+.progress {
+    &-bar {
+        background-image: linear-gradient(
+            45deg, transparent 11.5%,
+            rgba(255, 255, 255, 0.15) 11.5%, rgba(255, 255, 255, 0.15) 36.5%,
+            transparent 36.5%, transparent 61.5%,
+            rgba(255, 255, 255, 0.15) 61.5%, rgba(255, 255, 255, 0.15) 86.5%,
+            transparent 86.5%
+        );
+        background-size: 1rem;
+        transition: background-color, width .15s ease;
+        &.process {
+            animation: progress-bar-animation .15s linear infinite;
+        }
+        &-info {
+            position: absolute;
+            width: 100%;
+            line-height: 1rem;
+            text-align: center;
+            span {
+                padding: 0px 10px;
+                transition: background, color .25s ease;
+                &.black {
+                    background:linear-gradient(90deg,  transparent, rgba(255,255,255,0.5) 5%, rgba(255,255,255,.5) 95%, transparent);
+                    color: #000;
+                }
+                &.light {
+                    background:linear-gradient(90deg,  transparent, rgba(0,0,0,.25) 5%, rgba(0,0,0,.25) 95%, transparent);
+                    color: #fff;
+                }
+            }
+        }
+    }
+}

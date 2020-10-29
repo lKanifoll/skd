@@ -9,13 +9,12 @@ const mqtt = require('mqtt')
 const config = require('config')
 const intel = require('intel')
 const path = require('path')
-const redis = require('redis')
 const Notifier = require(path.join(__dirname, './notifier'))
 const configurator = require(path.join(__dirname, './configurator'))
+const dbManager = require(path.join(__dirname, './redis-manager'))
 
 const log = intel.getLogger('REST.PINGER')
-const db = redis.createClient(config.redis_replica_queue)
-db.on('error', err => log.critical(`Redis error: ${err.message}`))
+const db = dbManager.createConnection(config.redis_replica_queue, log)
 
 const client = mqtt.connect(config.mqtt_server)
 client.on('error', err => log.error(`Error connecting to MQTT: ${err}`))
@@ -48,10 +47,21 @@ class Pinger {
    */
   isAvailable(serial) { return serial in this.#members_ }
 
-  writeLicenceStatus(serial, licence) {
-    db.hset('vpn_members_licence', serial, licence ? licence : 'BASIC', err => {
-      if (err) { log.error(`Error recording vpn member licence: ${err}`)}
+  updateLicenceStatus(serial, licence) {
+    db.lrange('vpn_members', 0, -1, (err, res) => {
+      if (err) { return log.error(`Error reading vpn member list: ${err}`) }
+
+      // Not a vpn member -> remove licence information
+      if (!res.some(member => member === serial)) {
+        db.hdel('vpn_members_licence', serial)
+        return
+      }
+
+      db.hset('vpn_members_licence', serial, licence ? licence : 'BASIC', err => {
+        if (err) { log.error(`Error recording vpn member licence: ${err}`)}
+      })
     })
+
   }
 
   /**
@@ -65,7 +75,7 @@ class Pinger {
       if (ping.controller === config.serial) { return } // Skip ourselves
       if (!(ping.controller in this.#members_)) { Notifier.notify(Notifier.INFO, `Связь с контроллером ${ping.controller} установлена`, Notifier.SRC_NETWORK, 'Ping сервис', Notifier.ERR_CTL_CONNECTION_LOST) }
       this.#members_[ping.controller] = Date.now()
-      this.writeLicenceStatus(ping.controller, ping.licence)
+      this.updateLicenceStatus(ping.controller, ping.licence)
     } catch (err) {
       log.error(`Error handling ping command (${message}): ${err.message}`)
     }
@@ -113,7 +123,6 @@ class Pinger {
 
 const pinger = new Pinger()
 process.on('SkdClose', () => {
-  db.quit()
   client.end()
   pinger.release()
 })

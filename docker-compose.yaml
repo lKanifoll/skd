@@ -1,0 +1,72 @@
+version: "3.8"
+services:
+  redis:
+    image: redis:6
+    ports:
+      - "6379"
+    networks:
+      skd-net:
+        ipv4_address: 172.20.8.11
+    deploy:
+      restart_policy:
+        condition: on-failure
+  mqtt:
+    image: eclipse-mosquitto:latest
+    ports:
+      - "1883"
+    networks:
+      skd-net:
+        ipv4_address: 172.20.8.22
+
+  dispatcher:
+    build:
+      context: .
+      dockerfile: ./skd-dispatcher/Dockerfile-compose
+    image: ra/skd-dispatcher
+    networks:
+      - skd-net
+    depends_on:
+      - redis
+      - mqtt
+    deploy:
+      restart_policy:
+        condition: on-failure
+
+  executor:
+    build:
+      context: .
+      dockerfile: ./skd-executor/Dockerfile-compose
+    image: ra/skd-executor
+    networks:
+      - skd-net
+    depends_on:
+      - redis
+      - mqtt
+      - dispatcher
+    deploy:
+      restart_policy:
+        condition: on-failure
+
+  rest:
+    build:
+      context: .
+      dockerfile: ./skd-node/Dockerfile-compose
+    image: ra/skd-node
+    ports:
+      - "9000:5000"
+    networks:
+      - skd-net
+    depends_on:
+      - redis
+      - mqtt
+      - dispatcher
+      - executor
+    deploy:
+      restart_policy:
+        condition: on-failure
+
+networks:
+  skd-net:
+    ipam:
+      config:
+        - subnet: 172.20.8.0/24

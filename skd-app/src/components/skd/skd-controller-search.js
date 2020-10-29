@@ -178,10 +178,10 @@ export default class SkdControllerSearch {
   }
 
   view() {
-    return m('.container-fluid', [
-      m('.card.shadow', { style: 'min-width: 720px' }, [
+    return [
+      m('.card.shadow', [
         m('.card-header', m('h4', 'Добавление контроллеров')),
-        m('.card-body', [
+        m('.card-body.overflow-auto-x', m('div', { style: 'min-width: 720px' }, [
           m('#system_controller_search_status'),
 
           // Manual add
@@ -194,9 +194,7 @@ export default class SkdControllerSearch {
                 m('input.form-control', {
                   type: 'text',
                   value: this.manualIp_,
-                  oninput: m.withAttr('value', value => {
-                    this.manualIp_ = value
-                  })
+                  oninput: event => this.manualIp_ = event.target.value
                 }),
                 m('.input-group-append', m('button.btn.btn-outline-success', {
                   type: 'submit',
@@ -256,8 +254,8 @@ export default class SkdControllerSearch {
             disabled: this.searchStatus_ === 'STOPPED',
             onclick: () => { this.onStopSearch() }
           }, m('i.fa.fa-times.mr-2'), 'Остановить поиск')
-        ]) // card-body
+        ])) // card-body
       ]) // card
-    ]) // container-fluid
+    ]
   }
 }

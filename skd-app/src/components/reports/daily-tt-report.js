@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import { DateTime, Duration, FixedOffsetZone, LocalZone } from 'luxon'
-import DateTimeInput from '../journal/date-time-input'
+import DateTimeInput from '../date-time/date-time-input'
 import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
 import Status from '../status'
@@ -62,7 +62,7 @@ export default class DailyTtReport {
       })
     } catch (err) {
       if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/daily_tt_report' }) }
-      this.status_.error = `Ошибка во время состовления отчёта: ${err.message}`
+      this.status_.error = `Ошибка во время составления отчёта: ${err.message}`
     }
 
     this.onApplyFilter(this.nameFilter_)

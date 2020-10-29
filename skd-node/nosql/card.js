@@ -33,7 +33,7 @@ class CardModel {
    *                                  or visitor: {@link module:nosql/visitor~VisitorModel VisitorModel})
    *                                  UUID to whom card attached or empty string
    * @property {string} [comment]   - card optional description
-   * @proerty {string[]} [ext_privileges] - card extended privileges
+   * @property {string[]} [ext_privileges] - card extended privileges
    */
 
   /**
@@ -175,7 +175,7 @@ class CardModel {
         start = ret[0]
         if (start === 0) { break } // no cards left to count
 
-        count += parseInt(ret[1], 10)
+        count += Number.parseInt(ret[1], 10)
         if (ret[2] !== 0)  { cursor = ret[2] }
 
         for (let i = 3; i < ret.length; ++i) {
@@ -205,7 +205,7 @@ class CardModel {
         })
       })
 
-      cursor = parseInt(ret[0], 10)
+      cursor = Number.parseInt(ret[0], 10)
       for (let i = 1; i < ret.length; ++i) {
         found.push(ret[i])
       }
@@ -264,18 +264,18 @@ class CardModel {
     const multi = db.multi()
     codes.forEach(code => {
       multi.exists(`card:${code}`, err => {
-        if (err) { log.error(`Error checking card ${code} for existance: ${err}`) }
+        if (err) { log.error(`Error checking card ${code} for existence: ${err}`) }
       })
     })
 
     return new Promise((resolve, reject) => {
       multi.exec((err, results) => {
-        if (err) { return reject(new Error(`Error checking cards for existance: ${err}`)) }
+        if (err) { return reject(new Error(`Error checking cards for existence: ${err}`)) }
 
         let exist = true
         for (let res of results) {
           if (res instanceof redis.RedisError) {
-            reject(new Error(`Error checking cards for existance: ${res}`))
+            reject(new Error(`Error checking cards for existence: ${res}`))
             return
           }
           if (res === 0) {
@@ -295,9 +295,9 @@ class CardModel {
    */
   constructor(options) {
     this.data_ = options
-    this.data_.privilege = parseInt(this.data_.privilege, 10)
+    this.data_.privilege = Number.parseInt(this.data_.privilege, 10)
     this.data_.disposable = !!options.disposable
-    this.data_.expire = options.expire ? parseInt(options.expire, 10) : 0
+    this.data_.expire = options.expire ? Number.parseInt(options.expire, 10) : 0
     if (!this.data_.user_uuid) { this.data_.user_uuid = '' }
     if (!this.data_.comment) { this.data_.comment = '' }
     this.privilegeModified_ = false
@@ -366,7 +366,7 @@ class CardModel {
   update(data) {
     data.ext_privileges = Array.isArray(data.ext_privileges) ? data.ext_privileges.join(',') : (data.ext_privileges || '')
     this.privilegeModified_ = this.data_.privilege !== data.privilege
-    data.rev_id = parseInt(this.data_.rev_id, 10) + 1
+    data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     this.data_ = data
 
     return new Promise((resolve, reject) => {

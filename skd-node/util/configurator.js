@@ -10,7 +10,7 @@ const intel = require('intel')
 const fs = require('fs')
 const path = require('path')
 const Notifier = require(path.join(__dirname, './notifier'))
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 
 const log = intel.getLogger('REST.CONFIGURATOR')
 const setTopic = '/' + config.serial + config.config_set_topic
@@ -82,6 +82,7 @@ class Configurator {
   }
 
   get is_basic_licence() { return basicLicence }
+  set is_basic_licence(value) { basicLicence = value }
 
   sendRequest(request) {
     client.publish(setTopic, JSON.stringify(request), { qos: 2 })

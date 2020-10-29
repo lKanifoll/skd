@@ -6,6 +6,7 @@
  * @see SingleAccessPointModel
  * @see DoubleAccessPointModel
  * @see TurnstileAccessPointModel
+ * @see MantrapAccessPointModel
  */
 
 'use strict'
@@ -35,6 +36,7 @@ class AbstractAccessPointModel {
        { type: 'single', name: 'Односторонняя' },
        { type: 'turnstile', name: 'Турникет' },
        { type: 'turnstile_with_card_box', name: 'Турникет с картоприёмником' },
+       { type: 'mantrap', name: 'Шлюз' },
        { type: 'barrier', name: 'Шлагбаум' }
      ]
    }

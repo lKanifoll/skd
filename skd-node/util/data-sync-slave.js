@@ -1,19 +1,18 @@
 const mqtt = require('mqtt')
 const config = require('config')
 const intel = require('intel')
-const redis = require('redis')
 const path = require('path')
 const fs = require('fs')
 const DataTypes = require(path.join(__dirname, '../nosql/data-types'))
 const replicator = require(path.join(__dirname, './replicator'))
 const ImageModel = require(path.join(__dirname, '../nosql/image'))
 const Notifier = require(path.join(__dirname, './notifier'))
+const dbManager = require(path.join(__dirname, './redis-manager'))
 
 const log = intel.getLogger('REST.DATA_SYNC.SLAVE')
 const cmdTopic = config.data_sync_cmd + '/' + config.serial
 const resTopic = config.data_sync_res + '/' + config.serial
-const db = redis.createClient(config.redis_main)
-db.on('error', err => log.critical(`Redis error: ${err}`))
+const db = dbManager.createConnection(config.redis_main, log)
 
 const TIMEOUT = 180000
 
@@ -346,7 +345,6 @@ class DataSyncSlave {
 const slave = new DataSyncSlave()
 process.on('SkdClose', () => {
   slave.stop()
-  db.quit()
 })
 
 module.exports = slave

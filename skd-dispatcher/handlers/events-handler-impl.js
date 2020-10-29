@@ -31,9 +31,12 @@ class EventsHandlerImpl extends EventsHandler {
     replicator.on(this.TYPE + 'Event', cmd => this.onReplica(cmd))
   }
 
+  /** @type {string} */
+  get TYPE() { return '' }
+
   /**
    * Handle event replication
-   * @param  {object} event - event data
+   * @param  {object} cmd - event data
    */
   async onReplica(cmd) {
     const success = await this.recordEvent(cmd.event, cmd.event.type !== 'REQUEST', true)
@@ -54,7 +57,7 @@ class EventsHandlerImpl extends EventsHandler {
       replicator.replicate(type, event).catch(err => this.log_.error(`Error replicating ${type} event: ${err.message}`))
     }
 
-    const success = await new Promise(resolve => {
+    return await new Promise(resolve => {
       const sha = LuaLoader.getScriptSha('event-create.lua')
       if (sha) {
         this.journalDb_.evalsha(sha, 1, event.uuid, type, JSON.stringify(event), replaceExisting ? 'r': '', (err, res) => {
@@ -67,8 +70,32 @@ class EventsHandlerImpl extends EventsHandler {
         resolve(false)
       }
     })
+  }
 
-    return success
+  /**
+   * Delete event in data base
+   * @param  {string}  uuid - event uuid
+   * @return {Promise}        empty promise
+   */
+  async deleteEvent(uuid) {
+    return await new Promise(resolve => {
+      const sha = LuaLoader.getScriptSha('event-delete.lua')
+      if (sha) {
+        this.journalDb_.evalsha(sha, 1, uuid, this.TYPE, (err, res) => {
+          if (err) {
+            this.log_.error(`Error deleting ${this.TYPE} event ${uuid}: ${err}`);
+            return resolve(false)
+          }
+          if (!res) {
+            this.log_.warn(`${this.TYPE} event ${uuid} already deleted`)
+          }
+          resolve(true)
+        })
+      } else {
+        this.log_.error(`'event-delete.lua' sha1 was not found`)
+        resolve(false)
+      }
+    })
   }
 
   /**

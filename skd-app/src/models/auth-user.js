@@ -14,6 +14,8 @@ import AuthService from '../services/auth'
  * @alias AuthUserModel
  */
 class AuthUserModel {
+  static get DEFAULT_TOKEN_LIFETIME() { return 600 }
+
   static loadAll() {
     return new Promise((resolve, reject) => {
       m.request({
@@ -32,7 +34,12 @@ class AuthUserModel {
       login: '',
       password: '',
       user: '',
-      role: ''
+      role: 'admin',
+      exp: AuthUserModel.DEFAULT_TOKEN_LIFETIME
+    }
+
+    if (!this.data_.exp) {
+      this.data_.exp = AuthUserModel.DEFAULT_TOKEN_LIFETIME;
     }
   }
 
@@ -44,6 +51,8 @@ class AuthUserModel {
   get user() { return this.data_.user }
   /** type {string} */
   get role() { return this.data_.role }
+  /** type {integer} */
+  get exp() { return this.data_.exp }
 
   /** type {string} */
   set login(value) { this.data_.login = value }
@@ -56,6 +65,8 @@ class AuthUserModel {
   set user(value) { this.data_.user = value }
   /** type {string} */
   set role(value) { this.data_.role = value }
+  /** type {integer} */
+  set exp(value) { this.data_.exp = value }
 
   create() {
     return new Promise((resolve, reject) => {

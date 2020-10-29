@@ -6,18 +6,17 @@
 
 const mqtt = require('mqtt')
 const intel = require('intel')
-const redis = require('redis')
 const config = require('config')
 const path = require('path')
 const DataTypes = require(path.join(__dirname, '../nosql/data-types'))
 const replicator = require(path.join(__dirname, './replicator'))
 const Notifier = require(path.join(__dirname, './notifier'))
+const dbManager = require(path.join(__dirname, './redis-manager'))
 
 const log = intel.getLogger('REST.DATA_SYNC.MASTER')
 const cmdTopic = config.data_sync_cmd
 const resTopic = config.data_sync_res
-const db = redis.createClient(config.redis_main)
-db.on('error', err => log.critical(`Redis error: ${err}`))
+const db = dbManager.createConnection(config.redis_main, log)
 
 const TIMEOUT = 180000
 const OBJECTS_IN_ONE_SEND = config.sync_objects_in_one_send || 200
@@ -272,6 +271,8 @@ class DataSyncMaster {
           multi.select(config.redis_config.db)
           multi.llen(Model.LIST_KEY)
           multi.select(config.redis_main.db)
+        } else if (Model.TYPE === 'r3') {
+          multi.eval('return 2', 0)
         } else {
           multi.llen(Model.LIST_KEY)
         }
@@ -496,7 +497,6 @@ const syncer = new DataSyncMaster()
 
 process.on('SkdClose', () => {
   syncer.stop()
-  db.quit()
 })
 
 module.exports = syncer

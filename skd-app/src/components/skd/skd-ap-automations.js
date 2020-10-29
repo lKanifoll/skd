@@ -4,12 +4,16 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import AccessPointsAutomationModel from '../../models/access-points-automation'
 import DeviceModel from '../../models/device'
 import validator from 'validator'
-import jquery from 'jquery'
+import TextInput from '../common/controls/text-input'
+import SelectInput from '../common/controls/select-input'
+import BooleanSelect from '../common/controls/boolean-select'
+import MultiSelect from '../common/controls/multi-select'
 
 export default class SkdApAutomation {
   constructor() {
     this.status_ = new Status()
     this.mPoints_ = {}
+    this.listPoints = []
     this.loading_ = false
     this.autos_ = []
     this.newAuto_ = new AccessPointsAutomationModel()
@@ -24,6 +28,7 @@ export default class SkdApAutomation {
     AccessPointsFactory.loadAll()
       .then(points => {
         points.forEach(point => this.mPoints_[point.uuid] = point.name)
+        this.listPoints = points
         return AccessPointsAutomationModel.loadAll()
       })
       .then(autos => {
@@ -141,15 +146,7 @@ export default class SkdApAutomation {
       ]), // card-header
       m('.card-body', [
 
-        // Name
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Имя')),
-          m('input.form-control', {
-            type: 'text',
-            value: auto.name,
-            oninput: m.withAttr('value', value => auto.name = value)
-          })
-        ]),
+        m('.mb-1', m(TextInput, { model: auto, model_prop: 'name', name: 'Имя' })),
 
         // Sensor
         m('.input-group.mb-1', [
@@ -174,29 +171,21 @@ export default class SkdApAutomation {
         ]),
 
         // Sensor type
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип датчика')),
-          m('select.custom-select', {
-            value: auto.sensor_type,
-            onchange: m.withAttr('value', value => auto.sensor_type = value)
-          }, [
-            m('option', { value: 'NC', selected: auto.sensor_type === 'NC' || !auto.sensor_type }, 'Нормально замкнутый'),
-            m('option', { value: 'NO', selected: auto.sensor_type === 'NO' }, 'Нормально разомкнутый')
-          ])
-        ]),
+        m('.mb-1', m(SelectInput, {
+          model: auto,
+          model_prop: 'sensor_type',
+          name: 'Тип датчика',
+          options: [{ value: 'NC', name: 'Нормально замкнутый' }, { value: 'NO', name: 'Нормально разомкнутый' }]
+        })),
 
-        // Sensor line control
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Контроль линии')),
-          m('select.custom-select', {
-            value: auto.sensor_line_control,
-            onchange: m.withAttr('value', value => auto.sensor_line_control = (value === 'true'))
-          }, [
-            m('option', { value: 'true', selected: auto.sensor_line_control }, 'Включен'),
-            m('option', { value: 'false', selected: !auto.sensor_line_control }, 'Выключен')
-          ])
-        ]),
-
+        m('.mb-1', m(BooleanSelect, {
+          model: auto,
+          model_prop: 'sensor_line_control',
+          name: 'Контроль линии',
+          true_name: 'Включен',
+          false_name: 'Выключен',
+        })),
+        
         // Code
         m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Код активации')),
@@ -210,29 +199,30 @@ export default class SkdApAutomation {
               } else {
                 const code = Number.parseInt(value, 10)
                 auto.code = value === '' ? '' : code
-                if (value && code > 9 && code < 100) {
+                if (!value || (code > 9 && code < 100)) {
                   event.target.classList.remove('is-invalid')
                 } else { event.target.classList.add('is-invalid') }
               }
             }
           }),
-          m('.invalid-feedback', 'Введите целое число от 10 до 99')
+          m('.invalid-feedback', 'Введите целое число от 10 до 99 либо пустую строку')
         ]),
 
-        // Acess point state
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Сменить режим работы на')),
-          m('select.custom-select', {
-            value: auto.access_points_state,
-            onchange: m.withAttr('value', value => auto.access_points_state = value)
-          }, [
-            m('option', { value: 'NORMAL', selected: auto.access_points_state === 'NORMAL' }, 'Дежурный'),
-            m('option', { value: 'BLOCKED', selected: auto.access_points_state === 'BLOCKED' }, 'Заблокирована'),
-            m('option', { value: 'BLOCKED_SIDE_A', selected: auto.access_points_state === 'BLOCKED_SIDE_A' }, 'Заблокирована сторона А'),
-            m('option', { value: 'BLOCKED_SIDE_B', selected: auto.access_points_state === 'BLOCKED_SIDE_B' }, 'Заблокирована сторона В'),
-            m('option', { value: 'UNBLOCKED', selected: auto.access_points_state === 'UNBLOCKED' }, 'Разблокирована'),
-            m('option', { value: 'GUARDED', selected: auto.access_points_state === 'GUARDED' }, 'На охране'),
-          ])
+        // Access point state
+        m('.mb-1', [
+          m(SelectInput, {
+            model: auto,
+            model_prop: 'access_points_state',
+            name: 'Сменить режим работы на',
+            options: [
+              { value: 'NORMAL', name: 'Дежурный' },
+              { value: 'BLOCKED', name: 'Заблокирована' },
+              { value: 'BLOCKED_SIDE_A', name: 'Заблокирована сторона А' },
+              { value: 'BLOCKED_SIDE_B', name: 'Заблокирована сторона В' },
+              { value: 'UNBLOCKED', name: 'Разблокирована' },
+              { value: 'GUARDED', name: 'На охране' },
+            ]
+          }),
         ]),
 
         m('.input-group', [
@@ -288,71 +278,14 @@ export default class SkdApAutomation {
 
   createApList(auto) {
     return m('.mt-2.text-center', [
-      m('button.btn.btn-link.text-dark#' + auto.uuid + '_collapse_btn', {
-        type: 'button',
-        'data-toggle': 'collapse',
-        'data-target': auto.uuid,
-        'aria-controls': auto.uuid,
-        'aria-expanded': false,
-        onclick: () => { jquery('#' + auto.uuid).collapse('toggle'); auto.expanded = !auto.expanded }
-      }, [
-        auto.expanded ?
-          [m('i.fas.fa-angle-double-up'), m('strong.mx-1', `Точки прохода (${auto.access_points.length})`), m('i.fas.fa-angle-double-up')] :
-          [m('i.fas.fa-angle-double-down'), m('strong.mx-1', `Точки прохода (${auto.access_points.length})`), m('i.fas.fa-angle-double-down')],
-        ]),
-
-      m('.collapse#' + auto.uuid, [
-        // Added
-        m('ul.list-group.list-group-flush', {
-          class: auto.access_points.length > 0 ? 'min-h' : ''
-        }, [
-
-          // Added
-          auto.access_points.map(point => {
-            const name = this.mPoints_[point]
-            if (name === undefined) { return null }
-
-            return m('li.list-group-item.form-inline.text-left', [
-              m('button.btn.btn-outline-danger.mr-2', {
-                type: 'button',
-                onclick: () => {
-                  auto.access_points = auto.access_points.filter(item => item !== point)
-                  if (!auto.selected_point) { auto.selected_point = Object.keys(this.mPoints_)[0] }
-                }
-              }, m('i.fas.fa-trash-alt')),
-              m('span', { class: name === undefined ? 'text-danger' : '' }, name === undefined ? 'Ранее удалённая' : name)
-            ])
-          }), // li
-
-        ]), // ul
-
-          // New
-        m('.text-left', [
-          m('.input-group', [
-            m('.input-group-prepend', [
-              m('button.btn.btn-outline-success', {
-                type: 'button',
-                disabled: !auto.selected_point,
-                onclick: () => {
-                  if (!auto.selected_point) { return }
-                  auto.access_points.push(auto.selected_point)
-                  auto.selected_point = Object.keys(this.mPoints_).find(key => !auto.access_points.find(uuid => uuid === key))
-                }
-              }, m('i.fas.fa-plus')),
-            ]),
-            m('select.custom-select', {
-              value: auto.selected_point,
-              onchange: m.withAttr('value', value => auto.selected_point = value)
-            }, [
-              Object.keys(this.mPoints_).map(key => {
-                if (auto.access_points.find(point => point === key)) { return null }
-                return m('option', { key: key, value: key, selected: auto.selected_point === key }, this.mPoints_[key])
-              })
-            ])
-
-          ]) // input-group
-        ]) // li
-      ])
+      m(MultiSelect, {
+        model: auto,
+        model_prop: 'access_points',
+        name: 'Точки прохода',
+        options: this.listPoints.map(point => {
+          return {value: point.uuid, name: point.name}
+        })
+      })
     ])
   }
 

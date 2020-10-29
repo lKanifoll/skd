@@ -29,6 +29,7 @@ const testDevice = {
     address: '0x1',
     access_point: '',
     notification: '',
+    is_in_use: false
   }]
 }
 
@@ -59,7 +60,8 @@ const update = {
     type: 'reader',
     address: '0x1',
     access_point: '',
-    notification: ''
+    notification: '',
+    is_in_use: false
   }]
 }
 
@@ -73,7 +75,7 @@ function writeDevice(device) {
           db.multi()
             .rpush('devices_have_errors', device.uuid)
             .rpush('devices_have_notifications', device.uuid)
-            .exec(() => resolve)
+            .exec(resolve)
         } else {
           resolve()
         }
@@ -88,7 +90,7 @@ describe('devices', () => {
   before(done => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
-      writeDevice(testDevice).then(() => writeDevice(testDevice2)).then(done())
+      writeDevice(testDevice).then(() => writeDevice(testDevice2)).then(() => done())
     })
   })
 

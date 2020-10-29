@@ -15,23 +15,21 @@
   "log_error_topic": "/log/error",
   "config_set_topic": "/config/set",
   "config_reply_topic": "/config/reply",
+  "ext_hook_req_topic": "/access_ext_hook/req",
+  "ext_hook_res_topic": "/access_ext_hook/res",
 
   "log_level": "ALL",
   "_supported_log_levels": ["ALL", "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "CRITICAL", "NONE"],
 
-  "redis_main": {
-    "db": 0
-  },
-  "redis_journal": {
-    "db": 2
-  },
-  "redis_replica_queue": {
-    "db": 5
-  },
+  "redis_main": { "db": 0, "host": "localhost" },
+  "redis_journal": { "db": 2, "host": "localhost" },
+  "redis_replica_queue": { "db": 5, "host": "localhost" },
 
   "replication_retry_timeout_sec": 5,
   "max_replications_sends": 300,
-  "max_replication_sends_per_cluster_controller": 1000,
+  "max_replications_sends_per_cluster_controller": 1000,
 
-  "device_status_update_timeout_sec": 30
+  "device_status_update_timeout_sec": 30,
+
+  "replication_cleanup_max_events": 300
 }

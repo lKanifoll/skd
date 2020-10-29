@@ -8,6 +8,7 @@ const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
 const commandsTopic = '/' + config.serial + config.access_commands_topic
 const eventsTopic = '/' + config.serial + config.access_events_topic
+const extHookReqTopic = '/' + config.serial + config.ext_hook_req_topic
 
 /**
  * @class AccessEventsHandler implements handler for access events
@@ -17,7 +18,7 @@ const eventsTopic = '/' + config.serial + config.access_events_topic
 class AccessEventsHandler extends EventsHandlerImpl {
 
   /**
-   * @typedef AccessCheckResult
+   * @typedef AccessEventsHandler.AccessCheckResult
    * @type {object}
    * @property {boolean} access - access allowed or not
    * @property {string} reason - access check result reason
@@ -33,13 +34,31 @@ class AccessEventsHandler extends EventsHandlerImpl {
     this.mainDb_ = redis.createClient(config.redis_main)
 
     this.mainDb_.on('error', err => { this.log_.error(`Main db error: ${err}`) })
+    this.apCtx_ = {}
+
+    this.hookCtx_ = {}
   }
 
   /** @type {string} */
   get TYPE() { return 'access' }
 
+  readAccessPoint(uuid) {
+    return new Promise((resolve, reject) => {
+      this.mainDb_.hgetall(`access_point:${uuid}`, (err, res) => {
+        if (err) { reject(new Error(`Error getting access point data: ${err}`)) }
+        else {
+          res.privilege = Number.parseInt(res.privilege, 10)
+          if (Number.isNaN(res.privilege)) { res.privilege = 0 }
+          res.access_multiplicity = res.access_multiplicity ? Number.parseInt(res.access_multiplicity, 10) : 1
+          if (Number.isNaN(res.access_multiplicity) || res.access_multiplicity < 1) { res.access_multiplicity = 1 }
+          resolve(res)
+        }
+      })
+    })
+  }
+
   /**
-   * Check that acess is in schedule
+   * Check that access is in schedule
    * @param  {string} uuid - schedule UUID
    * @return {Promise<boolean>}      yes or no
    */
@@ -146,24 +165,33 @@ class AccessEventsHandler extends EventsHandlerImpl {
   /**
    * Check if user access allowed, sets detach card flag
    * @param  {AccessEvent}  event - access event
+   * @param  {Object} accessPoint
    * @return {AccessEventsHandler.AccessCheckResult}       access check result
    */
-  async checkHasAccess(event) {
+  async checkHasAccess(event, accessPoint) {
     // Deny access if event is too late
     if (Date.now() - event.timestamp > 3000) {
       return { access: false, reason: 'REQUEST TIMEOUT' }
     }
 
-    const accessPoint = await new Promise((resolve, reject) => {
-      this.mainDb_.hgetall(`access_point:${event.access_point_uuid}`, (err, res) => {
-        if (err) { reject(new Error(`Error getting access point data: ${err}`)) }
-        else {
-          res.privilege = Number.parseInt(res.privilege, 10)
-          if (Number.isNaN(res.privilege)) { res.privilege = 0 }
-          resolve(res)
-        }
+    if (event.user_notify === 'mantrap busy') {
+      return { access: false, reason: 'MANTRAP BUSY' }
+    }
+
+    if (event.user_notify === 'mismatch') {
+      return { access: false, reason: 'USER MISMATCH' }
+    }
+
+    const banned = !!await new Promise((resolve, reject) => {
+      this.mainDb_.hget(`token:${event.user_uuid}`, 'banned', (err, res) => {
+        if (err) { reject(new Error(`Error getting banned status: ${err}`)) }
+        else { resolve(res) }
       })
     })
+
+    if (banned) {
+      return { access: false, reason: 'BANNED' }
+    }
 
     // Check access point state
     switch (accessPoint.state) {
@@ -198,7 +226,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         // Check if card exists
         const exists = await new Promise((resolve, reject) => {
           this.mainDb_.exists(`card:${event.card_code}`, (err, res) => {
-            if (err) { reject(new Error(`Error checking card ${event.card_code} for existance: ${err}`)) }
+            if (err) { reject(new Error(`Error checking card ${event.card_code} for existence: ${err}`)) }
             else { resolve(res === 1) }
           })
         })
@@ -212,7 +240,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
         switch (event.pin) {
           case 'ACCEPTED': return { access: true, reason: 'PIN CODE' }
           case 'REJECTED': return { access: false, reason: 'WRONG PIN CODE' }
-          case 'DURESS': return { access: accessPoint.duress_access_forbidden === '1' ? false : true, reason: 'DURESS PIN CODE' }
+          case 'DURESS': return { access: accessPoint.duress_access_forbidden !== '1', reason: 'DURESS PIN CODE' }
+          case 'AMBIGUOUS': return { access: false, reason: 'AMBIGUOUS IDENTIFIER' }
         }
       }
     }
@@ -239,6 +268,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     // Check pin code
+    if (event.pin === 'AMBIGUOUS') {
+      return { access: false, reason: 'AMBIGUOUS IDENTIFIER' }
+    }
+
     if (event.pin === 'REJECTED') {
       // Bad pin code
       return { access: false, reason: 'WRONG PIN CODE' }
@@ -259,7 +292,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         else { resolve(res) }
       })
     })
-    let userTs = parseInt(tsStr, 10)
+    let userTs = Number.parseInt(tsStr, 10)
     if (Number.isNaN(userTs)) { userTs = 0 }
 
     if (personalAccessPoint && personalAccessPoint === event.access_point_uuid) {
@@ -280,7 +313,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     if (checkCard) {
       event.card_privilege = Number.parseInt(event.card_privilege, 10)
       if (Number.isNaN(event.card_privilege)) { event.card_privilege = accessPoint.privilege - 1 }
-      if (event.card_privilege < accessPoint.privilege) {
+      if (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1') {
         this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
         return { access: false, reason: 'LOW CARD PRIVILEGE' }
       }
@@ -291,7 +324,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     const apbTimeout = accessPoint.apb_cancel_timeout ? Number.parseInt(accessPoint.apb_cancel_timeout, 10)*60000 : 1800000
     if (userTerra && (Date.now() - userTs < apbTimeout) && (accessPoint.side_a_apb || accessPoint.side_b_apb)) {
       // APB on side A
-      if (event.from == accessPoint.side_a_terra && accessPoint.side_a_apb) {
+      if (event.from === accessPoint.side_a_terra && accessPoint.side_a_apb) {
         if (userTerra !== event.from || (event.to && userTerra === event.to && event.from !== event.to)) {
           this.log_.warn(`Anti passback rule activated for user ${event.user_uuid} through ${event.access_point_uuid} to ${event.to}!`)
           return { access: false, reason: 'APB' }
@@ -328,13 +361,12 @@ class AccessEventsHandler extends EventsHandlerImpl {
       const inSchedule = await this.checkInSchedule(scheduleUuid)
       if (!inSchedule) {
         hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
-        tmpAccessCached = true
         if (!hasTmpAccess) { return { access: false, reason: 'NOT IN SCHEDULE' } }
       }
     }
 
     if (event.pin === 'DURESS') {
-      return { access: accessPoint.duress_access_forbidden === '1' ? false : true, reason: 'DURESS PIN CODE' }
+      return { access: accessPoint.duress_access_forbidden !== '1', reason: 'DURESS PIN CODE' }
     }
 
     return { access: true, reason: hasTmpAccess ? 'TEMPORARY ACCESS' : 'ACCESS PROFILE' }
@@ -357,7 +389,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
   /**
    * Handle event replication
-   * @param  {AccessEvent} event - access event
+   * @param  {Object} cmd - event data
+   * @param  {AccessEvent} cmd.event - access event
    */
   onReplica(cmd) {
     const event = cmd.event
@@ -383,6 +416,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
     }
     super.onReplica(cmd)
+
+    if (event.event_to_delete) {
+      this.deleteEvent(event.event_to_delete)
+        .catch(err => { this.log_.error(`Error deleting unnecessary access event ${event.event_to_delete}: ${err.message}`) })
+    }
   }
 
   /**
@@ -392,9 +430,17 @@ class AccessEventsHandler extends EventsHandlerImpl {
    */
   async handleRequest(event) {
     const fromSide = event.from_side
+    const user_notify = event.user_notify
     delete event.from_side
+    delete event.user_notify
+
+    if (event.event_to_delete) {
+      this.deleteEvent(event.event_to_delete).catch(err => { this.log_.error(err) })
+    }
+
     this.recordEvent(event)
     event.from_side = fromSide
+    event.user_notify = user_notify
 
     const reply = {
       uuid: event.uuid,
@@ -411,52 +457,133 @@ class AccessEventsHandler extends EventsHandlerImpl {
       access_point_name: event.access_point_name,
       access_point_privilege: event.access_point_privilege,
       pin: event.pin,
-      detach_card: event.detach_card
+      detach_card: event.detach_card,
+      timestamp: Date.now(),
+      tz_offset: process.env.TZ_OFFSET,
+      api_request_from: event.api_request_from
     }
 
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
-    const eventTs = Date.now()
+    const replies = []
     try {
-      const ret = await this.checkHasAccess(event)
+      const accessPoint = await this.readAccessPoint(event.access_point_uuid)
+      const ret = await this.checkHasAccess(event, accessPoint)
       if (ret.access) {
         reply.type = 'ALLOWED'
         reply.reason = ret.reason
         reply.detach_card = event.detach_card
+
+        // Handle access multiplicity
+        if (accessPoint.access_multiplicity > 1) {
+          let timeout = Number.parseInt(accessPoint.access_multiplicity_timeout_sec || '3')
+          if (Number.isNaN(timeout) || timeout < 1) { timeout = 3 }
+          timeout *= 1000
+
+          const ctx = this.apCtx_[event.access_point_uuid]
+          if (ctx) {
+            if (ctx.replies.length + 1 >= accessPoint.access_multiplicity) {
+              ctx.replies.forEach(item => item.timestamp = Date.now())
+              replies.push(...ctx.replies)
+              clearTimeout(ctx.timer)
+              delete this.apCtx_[event.access_point_uuid]
+            } else {
+              clearTimeout(ctx.timer)
+              ctx.replies = ctx.replies.filter(item => item.user_uuid != event.user_uuid)
+              ctx.replies.push(reply)
+              ctx.timer = setTimeout(() => { this.handleCtxTimedoutReplies(event.access_point_uuid) }, timeout)
+              return
+            }
+          } else {
+            this.apCtx_[event.access_point_uuid] = {
+              replies: [reply],
+              timer: setTimeout(() => { this.handleCtxTimedoutReplies(event.access_point_uuid) }, timeout)
+            }
+            return
+          }
+        } else { // access multiplicity
+          // Handle outer access validation hook
+          if (accessPoint.external_access_confirmation === '1' && reply.reason !== 'ACCESS POINT UNBLOCKED' && event.card_privilege < accessPoint.privilege) {
+            let timeout = Number.parseInt(accessPoint.external_access_confirmation_timeout_sec, 10)
+            if (!timeout || Number.isNaN(timeout)) { timeout = 3000 } else { timeout *= 1000 }
+            this.hookCtx_[event.uuid] = {
+              request: event,
+              response: reply,
+              timestamp: Date.now(),
+              timer: setTimeout(() => this.handleExtHookTimeout(event.uuid), timeout),
+              allow_after_timeout: accessPoint.confirm_access_after_external_timeout == '1',
+            }
+            this.mqttClient_.publish(extHookReqTopic, JSON.stringify({ request: event, response: reply }), { qos: 2 }, err => {
+              if (err) { this.log_.error(`Error sending external hook request: ${err.message}`) }
+            })
+            return
+          }
+        }  // Handle outer access validation hook
+
       } else {
         reply.type = 'FORBIDDEN'
         reply.reason = ret.reason
+
+        // Clear multiplicity context if any
+        const ctx = this.apCtx_[event.access_point_uuid]
+        if (ctx) {
+          replies.push(...(ctx.replies.map(item => { item.type = 'FORBIDDEN'; item.reason = 'INSUFFICIENT MULTIPLICITY'; item.timestamp = Date.now(); return item })))
+          clearTimeout(ctx.timer)
+          delete this.apCtx_[event.access_point_uuid]
+        }
       }
     } catch (err) {
       this.log_.error(`Error checking user ${event.user_uuid} access through ${event.access_point_uuid}: ${err}`)
       reply.reason = 'ERROR'
       reply.type = 'FORBIDDEN'
     }
-    reply.timestamp = eventTs
-    reply.tz_offset = process.env.TZ_OFFSET
 
-    const message = JSON.stringify(reply)
-    this.log_.info(`Sending ${reply.type} for ${event.user_uuid} through ${event.access_point_uuid}`)
-    this.log_.verbose(`Sending access command: ${message}`)
-    this.mqttClient_.publish(commandsTopic, message, { qos: 2 }, err => {
-      if (err) { this.log_.error(`Error sending access command (${message}): ${err}`) }
+    replies.unshift(reply)
+
+    replies.forEach(item => {
+      const message = JSON.stringify(item)
+      this.log_.info(`Sending ${item.type} for ${event.user_uuid} through ${event.access_point_uuid}`)
+      this.mqttClient_.publish(commandsTopic, message, { qos: 2 }, err => {
+        if (err) { this.log_.error(`Error sending access command (${message}): ${err.message}`) }
+      })
+
+      delete item.detach_card
+      this.recordEvent(item, true)
+
+      // Generate executed event on unblocked door
+      if (item.reason === 'ACCESS POINT UNBLOCKED') {
+        const message = JSON.stringify({
+          type: 'EXECUTED',
+          access_response: item,
+          timestamp: Date.now(),
+          access_point_uuid: item.access_point_uuid
+        })
+
+        this.mqttClient_.publish(eventsTopic, message, { qos: 2 }, err => {
+          if (err) { this.log_.error(`Error sending access execution event (${message}): ${err}`) }
+        })
+      }
+    }) // forEach
+  }
+
+  handleCtxTimedoutReplies(apUuid) {
+    const ctx =  this.apCtx_[apUuid]
+    if (!ctx) { return }
+
+    clearTimeout(ctx.timer)
+    ctx.replies.forEach(item => {
+      item.type = 'FORBIDDEN'
+      item.reason = 'INSUFFICIENT MULTIPLICITY'
+      item.timestamp = Date.now()
+      const message = JSON.stringify(item)
+      this.log_.info(`Sending ${item.type} for ${item.user_uuid} through ${item.access_point_uuid}`)
+      this.mqttClient_.publish(commandsTopic, message, { qos: 2 }, err => {
+        if (err) { this.log_.error(`Error sending access command (${message}): ${err}`) }
+      })
+
+      delete item.detach_card
+      this.recordEvent(item, true)
     })
-
-    delete reply.detach_card
-    this.recordEvent(reply, true)
-
-    // Generate executed event on unblocked door
-    if (reply.reason === 'ACCESS POINT UNBLOCKED') {
-      const message = JSON.stringify({
-        type: 'EXECUTED',
-        access_response: reply,
-        timestamp: Date.now(),
-        access_point_uuid: reply.access_point_uuid
-      })
-
-      this.mqttClient_.publish(eventsTopic, message, { qos: 2 }, err => {
-        if (err) { this.log_.error(`Error sending access execution event (${message}): ${err}`) }
-      })
-    }
+    delete this.apCtx_[apUuid]
   }
 
   /**
@@ -527,6 +654,45 @@ class AccessEventsHandler extends EventsHandlerImpl {
       case 'UNEXECUTED': await this.handleUnExecution(event); break
       default: this.log_.error(`Unexpected access event of type ${event.type}: ${JSON.stringify(event)}!`)
     }
+  }
+
+  handleExtHook(event) {
+    const ctx = this.hookCtx_[event.request_uuid]
+    if (!ctx) { return this.log_.warn(`Got access request external hook response ${event.request_uuid} too late, skipping`) }
+    delete this.hookCtx_[event.request_uuid]
+
+    ctx.response.type = event.resolution
+    ctx.response.reason = 'EXTERNAL RESOLUTION'
+
+    this.sendReply(ctx.response)
+
+    clearTimeout(ctx.timer)
+  }
+
+  handleExtHookTimeout(uuid) {
+    const ctx = this.hookCtx_[uuid]
+    if (!ctx) { return }
+    delete this.hookCtx_[uuid]
+
+    this.log_.warn(`External hook timeout expired for request ${uuid}`)
+
+    if (!ctx.allow_after_timeout) {
+      ctx.response.type = 'FORBIDDEN'
+      ctx.response.reason = 'EXTERNAL RESOLUTION TIMEOUT'
+    }
+
+    this.sendReply(ctx.response)
+  }
+
+  sendReply(reply) {
+    delete reply.detach_card
+    this.recordEvent(reply, true)
+
+    const message = JSON.stringify(reply)
+    this.log_.info(`Sending ${reply.type} for ${reply.user_uuid} through ${reply.access_point_uuid}`)
+    this.mqttClient_.publish(commandsTopic, message, { qos: 2 }, err => {
+      if (err) { this.log_.error(`Error sending access command (${message}): ${err.message}`) }
+    })
   }
 }
 

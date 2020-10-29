@@ -6,7 +6,7 @@ import StaffPropertiesModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import Status from '../status'
 import TableList from '../table-list'
-import ConfirmDialog from '../confirm-dialog'
+import ConfirmDialog from '../common/confirm-dialog'
 import StaffFloatingImage from './staff-floating-image'
 
 const MAX_PAGES = 7
@@ -60,7 +60,7 @@ class StaffList {
 
     // Get previos watched page
     const page = sessionStorage.getItem('staff_list_page')
-    if (page) { this.page_ = parseInt(page, 10) }
+    if (page) { this.page_ = Number.parseInt(page, 10) }
     else { this.page_ = 1 }
 
     if (Number.isNaN(this.page_) || this.page_ < 1) {
@@ -569,7 +569,7 @@ class StaffList {
               }), m('label.custom-control-label', { for: employee.uuid + '_check' }) )
     obj.uuid = employee.uuid
     obj._idx = idx
-    obj.full_name = m('a#staff_cell_' + employee.uuid, {href: '/employee/'+employee.uuid, oncreate: m.route.link}, employee.full_name)
+    obj.full_name = m('a#staff_cell_' + employee.uuid, { href: '/employee/'+employee.uuid, oncreate: m.route.link, class: employee.banned ? 'text-danger' : '' }, employee.full_name)
     obj.access_profile = this.getProfileName(employee.access_profile)
 
     this._tableProps_.forEach(prop => {

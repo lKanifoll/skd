@@ -8,8 +8,7 @@ required:
 properties:
   uuid:
     type: string
-    minLength: 36
-    maxLength: 36
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
   type:
     type: string
     enum: [single, double, turnstile, turnstile_with_card_box, barrier]
@@ -74,22 +73,22 @@ properties:
     enum: [card, card_and_pin, card_or_pin]
   close_timeout:
     type: integer
-    minimum: 3
+    minimum: 0
     maximum: 30
     description: Access point locks close timeout in seconds
   remote_close_timeout:
     type: integer
-    minimum: 3
+    minimum: 0
     maximum: 30
     description: Access point locks close timeout after been opened programmatically in seconds
   unclosed_sound_indication_timeout:
     type: integer
-    minimum: 3
+    minimum: 0
     maximum: 1800
     description: Timout for sound indication of unclosed door
   pass_throug_min_time:
     type: integer
-    minimum: 3
+    minimum: 0
     maximum: 30
     description: Access point locks close timeout after been opened programmatically in seconds
   extended_open_sensor:
@@ -140,6 +139,25 @@ properties:
   duress_access_forbidden:
     type: 'boolean'
     description: Do not allow access through access point under duress
+  access_multiplicity:
+    type: 'integer'
+    description: How many people needed at one time to get access on this access point
+  access_multiplicity_timeout_sec:
+    type: integer
+    description: Maximum time to wait for next user to accomplish mulitplicity access
+  external_access_confirmation:
+    type: boolean
+    description: Access must be granted by external system
+  external_access_confirmation_timeout_sec:
+    type: integer
+    description: External system access confirmation timeout in seconds
+  confirm_access_after_external_timeout:
+    type: boolean
+    description: Auto confirm access after external system response timeout expired
+  turnstile_block_timeout_ms:
+    type: integer
+    min: 0
+    description: Timeout before turnstile blocks after open sensor signal in milliseconds
 
 subdevice:
   type: string

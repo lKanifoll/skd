@@ -1,7 +1,7 @@
 'use strict'
 import m from 'mithril'
 import { DateTime, Duration } from 'luxon'
-import DateTimeInput from '../journal/date-time-input'
+import DateTimeInput from '../date-time/date-time-input'
 import AccessEvent from '../../models/access-event'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
@@ -9,8 +9,10 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import TtReportConfigModel from '../../models/tt-report-config'
 import StaffModel from '../../models/staff'
 import Status from '../status'
+import ProgressBar from '../progress-bar'
 import TimeTracker from './util/time-tracker'
 import ReportBuilder from './util/report-builder'
+import TextInput from '../common/controls/text-input'
 
 const MAX_PAGES = 7
 
@@ -21,8 +23,10 @@ export default class PeriodTtReport {
     this.eventsCount_ = 0
     this.staff_ = {}
     this.staffArray_ = []
+    this.staffArrayFiltered_ = []
     this.progress_ = 0
     this.stage_ = ''
+    this.filterName_ = ''
 
     this.pageSize_ = 10
     this.pages_ = 1
@@ -41,6 +45,18 @@ export default class PeriodTtReport {
 
     this.reportBuilder_ = null
     this.report_ = null
+    this.showSubFilter_ = false
+
+    this.documentSize_ = 0
+    this.onResize_ = () => {      
+      if ((this.documentSize_ < 1200 && document.documentElement.clientWidth > 1200) ||
+          (this.documentSize_ > 1460 && document.documentElement.clientWidth < 1460) ||
+          (this.documentSize_ > 1200 && document.documentElement.clientWidth < 1200) ||
+          (this.documentSize_ < 1460 && document.documentElement.clientWidth > 1460)) {
+            this.documentSize_ = document.documentElement.clientWidth
+            m.redraw()
+      }
+    }
   }
 
   oninit() {
@@ -68,14 +84,19 @@ export default class PeriodTtReport {
         this.onConfigSelected(selectedCfg)
       })
       .catch(this.onError.bind(this))
-  }
 
-  oncreate() {
-    m.mount(document.getElementById('period_tt_report_status'), this.status_)
-  }
-
-  onremove() {
-    this.stop_ = true
+      
+    }
+    
+    oncreate() {
+      this.documentSize_ = document.documentElement.clientWidth
+      window.addEventListener('resize', this.onResize_)
+      m.mount(document.getElementById('period_tt_report_status'), this.status_)
+    }
+    
+    onremove() {
+      this.stop_ = true
+      document.removeEventListener('resize', this.onResize_)
   }
 
   onError(err, dsc) {
@@ -90,7 +111,6 @@ export default class PeriodTtReport {
     // Load all staff
     if (!this.config_.staff_filter.length) {
       const count = await StaffModel.count()
-      console.log(`Staff count: ${count}`)
       let loaded = 0
       for (let i = 1;; ++i) {
         const page = await StaffModel.loadPage(i)
@@ -159,6 +179,7 @@ export default class PeriodTtReport {
       this.status_.clear()
       this.loading_ = true
       this.staffArray_ = []
+      this.staffArrayFiltered_ = []
       this.stage_ = 'Загрузка персонала'
       this.staff_ = await this.preloadStaff()
 
@@ -189,7 +210,7 @@ export default class PeriodTtReport {
         if (this.stop_) { return }
       } while (res.cursor)
 
-      this.stage_ = 'Рассчёт нарушений'
+      this.stage_ = 'Расчёт нарушений'
       await this.calculateViolations()
       this.onNewPageSize()
     } catch (err) {
@@ -241,7 +262,25 @@ export default class PeriodTtReport {
       return 0
     })
 
-    this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArray_)
+    this.staffArrayFiltered_ = this.staffArray_
+
+    this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_)
+  }
+
+  subFilter() {
+    let search_str = this.filterName_.toLowerCase().replace(/[^\s0-9A-Za-zА-Яа-яЁё-]/,'').replace(/\s+/g, ' ').trim()
+    this.staffArrayFiltered_ = []
+    this.staffArrayFiltered_ = this.staffArray_.filter((staff) => {
+        let surname_name = staff.employee.surname+' '+staff.employee.name
+        let name_surname = staff.employee.name+' '+staff.employee.surname
+
+          surname_name = surname_name.toLowerCase()
+          name_surname = name_surname.toLowerCase()
+
+        return (surname_name.match(new RegExp(search_str)) || name_surname.match(new RegExp(search_str)))
+      })
+    this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_)
+    this.onNewPageSize()
   }
 
   createReport() {
@@ -251,18 +290,18 @@ export default class PeriodTtReport {
     if (!this.reportBuilder_) { return }
 
     let start = (this.page_ - 1)*this.pageSize_
-    if (start >= this.staffArray_.length) { return m.redraw() }
+    if (start >= this.staffArrayFiltered_.length) { return m.redraw() }
 
     let end = (this.page_)*this.pageSize_
-    if (end > this.staffArray_.length) { end = this.staffArray_.length }
+    if (end > this.staffArrayFiltered_.length) { end = this.staffArrayFiltered_.length }
 
     this.report_ = this.reportBuilder_.build(start, end)
     m.redraw()
   }
 
   onNewPageSize() {
-    this.pages_ = Math.floor(this.staffArray_.length/this.pageSize_)
-    if (this.staffArray_.length % this.pageSize_) { ++this.pages_ }
+    this.pages_ = Math.floor(this.staffArrayFiltered_.length/this.pageSize_)
+    if (this.staffArrayFiltered_.length % this.pageSize_) { ++this.pages_ }
     this.page_ = 1
     this.createReport()
   }
@@ -361,50 +400,81 @@ export default class PeriodTtReport {
   }
 
   view() {
+
     return m('period_tt_report', [
       m('#period_tt_report_status'),
-      m('nav.navbar.navbar-expand-lg.navbar-ligth.bg-light.px-3.pt-3.pb-2.mb-4', [
-        m('form.form-inline', { onsubmit: e => { e.preventDefault(); this.onMakeReport() } }, [
-          // Configs select
-          m('.input-group.mr-2.mb-1', [
-            m('select.custom-select', {
-              value: this.config_ ? this.config_.uuid : '',
-              disabled: this.loading_,
-              onchange: m.withAttr('value', value => this.onConfigSelected(value))
-            }, [
-              m('option', { value: '', selected: this.config_ === null }, 'Выберите конфигурацию отчёта'),
-              this.configs_.map(config => m('option', { value: config.uuid, selected: this.config_ && this.config_.uuid === config.uuid }, config.name))
+
+      m('.bg-light.px-2.py-2.mb-3', [
+        //Form
+        m('form', { onsubmit: e => { e.preventDefault(); this.onMakeReport() } }, [
+          m('.form-row', [
+            m('.col-xl-auto.mb-2.mb-xl-0',[
+              // Configs select
+              m('.input-group',[
+                m('select.custom-select', {
+                  value: this.config_ ? this.config_.uuid : '',
+                  disabled: this.loading_,
+                  onchange: m.withAttr('value', value => this.onConfigSelected(value))
+                }, [
+                  m('option', { value: '', selected: this.config_ === null }, (this.documentSize_ < 1200 || this.documentSize_ > 1460) ? 'Выберите конфигурацию отчёта' : 'Выберите отчёт'),
+                  this.configs_.map(config => m('option', { value: config.uuid, selected: this.config_ && this.config_.uuid === config.uuid }, config.name))
+                ])
+              ])
+            ]),
+            m('.col-lg-6.col-xl.mb-2.mb-xl-0', [
+              // From
+              m('.input-group.with-prepend', [
+                m('.input-group-prepend', m('.input-group-text', 'C')),
+                m(DateTimeInput, { date_time: this.from_, on_change: dt => this.from_ = dt, mode: 'date' })
+              ]),
+            ]),
+            m('.col-lg-6.col-xl.mb-2.mb-xl-0', [
+              // To
+              m('.input-group.with-prepend', [
+                m('.input-group-prepend', m('.input-group-text', 'По')),
+                m(DateTimeInput, { date_time: this.to_, on_change: dt => this.to_ = dt, mode: 'date' })
+              ]),
+            ]),
+            m('.col-xl-auto.mb-2.mb-xl-0', [
+              m('.input-group.with-prepend', [
+                m('.input-group-prepend', m('.input-group-text', 'Сотрудников на странице')),
+                m('select.custom-select', {
+                  value: this.pageSize_,
+                  onchange: m.withAttr('value', value => { this.pageSize_ = +value; this.onNewPageSize() })
+                }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num == this.pageSize_ }, num)))
+              ])
+            ]),
+            m('.col-lg', [
+              m('button.btn.btn-outline-dark.mr-2', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать' ),
+              this.staffArray_.length ?
+                m('a.btn.btn-outline-dark',
+                  {
+                    role: 'button',
+                    'data-toggle': 'collapse',
+                    href: '#subFilterRow',
+                    disabled: this.loading_ || !this.config_,
+                    'aria-expanded': false,
+                    'aria-controls' : 'subFilterRow',
+                    onclick: e => {e.preventDefault(); this.showSubFilter_ = !this.showSubFilter_}
+                  },
+                  this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down')
+                )
+              : null
             ])
-          ]),
+          ])
+        ]), //Form
+        this.staffArray_.length ? m('#subFilterRow.form-row.mt-2.collapse', [
+          m('.col-lg-7.mb-2.mb-lg-0', m(TextInput, { model: this, model_prop: 'filterName_', name: 'фильтр по фамилии и имени', type: 'search' })),
+          m('.col-lg-5', m('button.btn.btn-outline-primary', {onclick: event => { event.preventDefault(); this.subFilter()} }, 'Применить'))
+        ]) : null
+      ]),
 
-          // From
-          m('.input-group.mr-2.mb-1', [
-            m('.input-group-prepend', m('.input-group-text', 'C')),
-            m(DateTimeInput, { date_time: this.from_, on_change: dt => this.from_ = dt, mode: 'date' })
-          ]),
-
-          // To
-          m('.input-group.mr-2.mb-1', [
-            m('.input-group-prepend', m('.input-group-text', 'По')),
-            m(DateTimeInput, { date_time: this.to_, on_change: dt => this.to_ = dt, mode: 'date' })
-          ]),
-
-          m('.input-group.mr-4.mb-1', [
-            m('.input-group-prepend', m('.input-group-text', 'Сотрудников на странице')),
-            m('select.custom-select', {
-              value: this.pageSize_,
-              onchange: m.withAttr('value', value => { this.pageSize_ = +value; this.onNewPageSize() })
-            }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num == this.pageSize_ }, num)))
-          ]),
-
-          m('button.btn.btn-outline-dark.mb-1', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать' )
-        ]) // form
-      ]), // nav
 
       this.progress_ && this.progress_ < 100 ?
-        m('.progress.mb-4', [
-          m('.progress-bar.progress-bar-striped', { role: 'progressbar', style: `width: ${this.progress_}%` }, `${this.progress_}% - ${this.stage_}`)
-        ]) : null,
+        m('.mb-4', m(ProgressBar, {
+          progress: this.progress_,
+          stage: this.stage_
+        })) : null,
 
       // Report
       m('.mb-4', this.report_),

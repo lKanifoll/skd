@@ -1,6 +1,6 @@
 /**
  * Directory model implementation module
- * @module models/direcotry
+ * @module models/directory
  * @see DirectoryModel
  */
 
@@ -70,7 +70,7 @@ class DirectoryModel {
     if (data) {
       this.data_ = data
       if (this.value_type === 'integer') {
-        this.values = this.values.map(value => parseInt(value))
+        this.values = this.values.map(value => Number.parseInt(value, 10))
       }
     } else {
       this.data_ = {

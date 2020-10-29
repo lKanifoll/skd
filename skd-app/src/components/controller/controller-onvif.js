@@ -130,7 +130,7 @@ export default class ControllerOnvif {
                   }
                 }
               }),
-              m('.invalid-feedback', 'Пароль должен быть не менее 8-х символов в длину')
+              m('.invalid-feedback', 'Пароль должен быть не менее 8-и символов в длину')
             ])
           ]),
 

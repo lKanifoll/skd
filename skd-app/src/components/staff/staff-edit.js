@@ -3,7 +3,7 @@ import m from 'mithril'
 import StaffModel from '../../models/staff'
 import AccessProfileModel from '../../models/access-profile'
 import AbstractAccessPointModel from '../../models/access-point/abstract-access-point'
-import ConfirmDialog from '../confirm-dialog'
+import ConfirmDialog from '../common/confirm-dialog'
 import SelectByName from '../select-by-name'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
@@ -31,6 +31,8 @@ export default class Employee {
     this.clearAuthUser_ = null
     this.editForm_ = false
     this.confirmDialog_ = new ConfirmDialog()
+
+    this.saving_ = false
   }
 
   oncreate() {
@@ -169,7 +171,7 @@ export default class Employee {
       }
 
       if (prop.type === 'integer' && value) {
-        const int = parseInt(value)
+        const int = Number.parseInt(value, 10)
         if (Number.isNaN(int) || int === null) {
           ok = false
         } else {
@@ -195,7 +197,7 @@ export default class Employee {
     this.status_.clear()
     if (!this.validate()) { return }
 
-    m.render(document.getElementById('create_employee_btn'), m('.spinner-grow.spinner-grow-sm'))
+    this.saving_ = true
     this.employee_.create()
       .then(() => {
         if (this.photo_ !== null) {
@@ -210,14 +212,14 @@ export default class Employee {
         } else { return }
       })
       .then(() => {
-        m.render(document.getElementById('create_employee_btn'), null)
         this.editForm_ = true
+        this.saving_ = false
         m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
         this.status_.error = `Ошибка при создании пользователя: ${err.message}`
-        m.render(document.getElementById('create_employee_btn'), m('i.fa.fa-plus'))
+        this.saving_ = false
       })
   }
 
@@ -225,7 +227,7 @@ export default class Employee {
     this.status_.clear()
     if (!this.validate()) { return }
 
-    m.render(document.getElementById('save_employee_btn'), m('.spinner-grow.spinner-grow-sm'))
+    this.saving_ = true
     this.employee_.save()
       .then(() => {
         if (this.photo_ !== null) {
@@ -249,13 +251,13 @@ export default class Employee {
       })
       .then(() => {
         this.clearAuthUser_ = this.authUser_
-        m.render(document.getElementById('save_employee_btn'), m('i.far.fa-save'))
+        this.saving_ = false
         m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/employee/' + this.employee_.uuid }) }
         this.status_.error = `Ошибка при сохранении данных: ${err.message}`
-        m.render(document.getElementById('save_employee_btn'), m('i.far.fa-save'))
+        this.saving_ = false
       })
   }
 
@@ -329,7 +331,7 @@ export default class Employee {
   createControlButtons() {
     if (this.editForm_) {
       return [
-        m('button.btn.btn-outline-dark.mr-2#save_employee_btn', { type: 'submit' }, m('i.far.fa-save')),
+        m('button.btn.btn-outline-dark.mr-2#save_employee_btn', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save')),
         m('button.btn.btn-outline-danger#delete_employee_btn', {
           type: 'button',
           onclick: () => {
@@ -344,19 +346,25 @@ export default class Employee {
       ]
     }
 
-    return m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus#create_employee_btn'))
+    return m('button.btn.btn-outline-success', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus#create_employee_btn'))
+  }
+
+  onSubmit() {
+    this.editForm_ ? this.onSaveEmployee() : this.onCreateEmployee()
   }
 
   createEmployeeView() {
     return m('form.card.shadow', {
       style: 'max-width: 720px',
-      onsubmit: event => { event.preventDefault(); this.editForm_ ? this.onSaveEmployee() : this.onCreateEmployee() }
+      onsubmit: event => { event.preventDefault(); this.onSubmit() }
     }, [
       m('.card-header.d-flex.align-items-center', [
         m('h4.flex-grow-1', 'Личные данные сотрудника'),
         this.createControlButtons()
       ]),
       m('.card-body', [
+        this.employee_.banned ? m('.text-danger.mb-2', 'Пользователь заблокирован') : null,
+
         this.props_.map(prop => this.createPropInput(prop)),
 
         // Access profiles select
@@ -416,7 +424,7 @@ export default class Employee {
             ]),
 
             // Pin code
-            m('.input-group', [
+            m('.input-group.mb-4', [
               m('.input-group-prepend', m('.input-group-text', 'Пин код')),
               m('input.form-control', {
                 type: 'password',
@@ -438,6 +446,11 @@ export default class Employee {
             ])
           ]
         : null,
+
+        // Ban button
+        this.employee_.banned ?
+          m('button.btn.btn-block.btn-outline-success', { type: 'button', onclick: () => { this.employee_.banned = false; this.onSubmit() } }, 'Разблокировать') :
+          m('button.btn.btn-block.btn-outline-danger', { type: 'button', onclick: () => { this.employee_.banned = true; this.onSubmit() } }, 'Заблокировать')
       ]) // card-body
     ])
   }

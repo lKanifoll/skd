@@ -10,7 +10,7 @@
 import BasicModel from './basic-model'
 
 /**
- * @class AccessPointsAutomationModel implments access points automation model
+ * @class AccessPointsAutomationModel implements access points automation model
  * @extends BasicModel
  * @alias AccessPointsAutomationModel
  */
@@ -25,7 +25,7 @@ class AccessPointsAutomationModel extends BasicModel {
    * @property {string} access_points_state       - state to set access points to on automation triggerred
    * @property {string} [sensor]                  - sensor to trigger automation in format: <device_UUID>:<subdevice_address>
    * @property {number} [code]                    - code to trigger automation
-   * @property {string} [sensor_type]             - sensort type: NC or NO (if not specified - assumed NC)
+   * @property {string} [sensor_type]             - sensor type: NC or NO (if not specified - assumed NC)
    * @property {string} [state_return_timout_sec] - timeout to return access points to initial state
    */
 
@@ -97,7 +97,7 @@ class AccessPointsAutomationModel extends BasicModel {
   /** @type {boolean} */
   set sensor_line_control(value) { this.data_.sensor_line_control = !!value }
   /** @type {number} */
-  set code(value) { this.data_.code = value }
+  set code(value) { if (!value) { delete this.data_.code } else { this.data_.code = value } }
 }
 
 export default AccessPointsAutomationModel

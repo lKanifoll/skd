@@ -8,6 +8,7 @@ staff:
   - position
   - second_name
   - surname
+  - banned
   - uuid
   - access_point
   properties:
@@ -22,6 +23,8 @@ staff:
     surname:
       type: string
       minLength: 1
+    banned:
+      type: boolean
     position:
       type: string
       minLength: 1

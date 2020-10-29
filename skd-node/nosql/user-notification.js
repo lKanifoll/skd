@@ -5,7 +5,6 @@
  * @see NotificationEventModel
  */
 
-const redis = require('redis')
 const intel = require('intel')
 const config = require('config')
 const path = require('path')
@@ -13,15 +12,13 @@ const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 
 const log = intel.getLogger('REST.MODEL.USER_NOTIFICATION')
-const db = redis.createClient(config.redis_main)
-db.on('error', err => log.critical(`Redis error: ${err}`))
-
-process.on('SkdClose', () => db.quit())
+const db = dbManager.createConnection(config.redis_main, log)
 
 /**
- * @class UserNotifcationModel represents user notification
+ * @class UserNotificationModel represents user notification
  * @alias UserNotificationModel
  */
 class UserNotificationModel {
@@ -32,7 +29,7 @@ class UserNotificationModel {
    */
 
   /**
-   * @typedef UserNotifcationModel.UserNotificationParams
+   * @typedef UserNotificationModel.UserNotificationParams
    * @type {object}
    * @property  {string} uuid                                                           - Notification uuid
    * @property  {UserNotificationModel.NotificationType} signal_up_notification_type    - type of notification generated on input subdevice signal up
@@ -76,7 +73,7 @@ class UserNotificationModel {
   /**
    * Read list of user notifications
    * @param  {string[]} uuids - user notifications uuids list
-   * @return {Promise<UserNotifcationModel[]>}       promise with read models array
+   * @return {Promise<UserNotificationModel[]>}       promise with read models array
    */
   static async readList(uuids) {
     const notifications = await Util.readModels(db, uuids.map(uuid => `user_notification:${uuid}`), UserNotificationModel, 'user notification')
@@ -102,7 +99,7 @@ class UserNotificationModel {
    */
   constructor(data) {
     this.data_ = data
-    if (data.error_code) { this.data_.error_code = parseInt(data.error_code, 10) }
+    if (data.error_code) { this.data_.error_code = Number.parseInt(data.error_code, 10) }
   }
 
   /** @type {string} */
@@ -159,6 +156,7 @@ class UserNotificationModel {
 
           replicator.replicate('user-notification/create.lua', [this.uuid], [dataStr])
             .catch(err => log.error(`Error replicating 'user-notification/create.lua': ${err.message}`))
+
           resolve()
         })
       } else {
@@ -169,11 +167,11 @@ class UserNotificationModel {
 
   /**
    * Update user notification parameters
-   * @param {UserNotifcationModel.UserNotificationParams} data - raw user notification parameters
+   * @param {UserNotificationModel.UserNotificationParams} data - raw user notification parameters
    * @returns {Promise} empty promise or error
    */
   update(data) {
-    data.rev_id = parseInt(this.data_.rev_id, 10) + 1
+    data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     this.data_ = data
 
     return new Promise((resolve, reject) => {

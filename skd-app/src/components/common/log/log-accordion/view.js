@@ -1,0 +1,95 @@
+/**
+ * Common component LogAccordion
+ * @module components/common/log/log-accordion/view
+ * @see Log
+ * @see LogView
+ * @see BasicLogView
+ */
+'use strict'
+import m from 'mithril'
+import BasicLogView from '../basic-view'
+import LogView from '../view'
+
+/**
+ * Аккордеон лога событий. Mithril компонента, отображающая состояние экземпляра класса Log. Принимает состояние Log в качестве параметра. Изпользует Bootstrap collapse
+ * @class LogAccordion
+ * @extends BasicLogView
+ * @alias LogAccordion
+ * */
+class LogAccordion extends BasicLogView {
+	/**
+	 * @property {string} [name='Журнал'] - название аккордеона.
+	 * @property {Object} logState - состояние лога, экземпляр класса Log.
+	 * @property {*} children - чайлды LogAccordion, отображаются в нижней части лога, над строкой с чекбоксом. Являются чайлдами mithril компоненты.
+	 * */
+	constructor() {
+		super()
+	}
+
+	oninit(vnode) {
+		this.state = vnode.attrs.logState
+		this.name = vnode.attrs.name || 'Журнал'
+		this.headerMessage = null
+	}
+
+	onupdate(vnode) {
+		const state = vnode.attrs.logState
+
+		if(!state.log_.length) {
+			this.headerMessage = null
+			return
+		}
+
+		const lastRow = state.log_[state.log_.length - 1]
+		const lastMsg = lastRow.messages[lastRow.messages.length - 1]
+		const isException = state.exceptionList_.some(exc => exc === lastMsg.type)
+
+		if( isException || (lastMsg.type === 'success' && !this.headerMessage)) this.headerMessage = lastMsg
+	}
+
+	getHeaderStyle_() {
+		const statistic = this.state.statistic
+		if(statistic.error) return '.border-danger.text-danger'
+		if(statistic.warning) return '.border-warning.text-warning'
+		if(statistic.success) return '.border-success.text-success'
+		return ''
+	}
+
+	view(vnode) {
+		const state = this.state
+		const statistic = state.statistic
+		const id = state.id_
+		let isExpanded = false
+
+		return m(`#logAccordion${id}.shadow.mt-2`, { style: { borderRadius: '0.25rem' } }, [
+			//header
+			m(`.card${this.getHeaderStyle_()}`, [
+				m(
+					`#headingOne${id}.card-body.form-inline[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${isExpanded}][aria-controls=collapseLogAccordion${id}]`,
+					{ onclick: e => this.handleExpand_(e) },
+					[
+						this.getCaret_(isExpanded),
+						this.name,
+						statistic.info ? m('.text-dark.ml-2', [ this.getIcon_('info'), `(${statistic.info})` ]) : null,
+						statistic.warning ? m('.text-warning.ml-2', [ this.getIcon_('warning'), `(${statistic.warning})` ]) : null,
+						statistic.error ? m('.text-danger.ml-2', [ this.getIcon_('error'), `(${statistic.error})` ]) : null,
+						statistic.success ? m('.text-success.ml-2', [ this.getIcon_('success'), `(${statistic.success})` ]) : null,
+						this.headerMessage && m('.ml-2', [
+							this.headerMessage.group ? this.headerMessage.group + ': ' : null,
+							this.headerMessage.text
+						])
+					]
+				)
+			]),
+
+			//body
+			m(
+				`#collapseLogAccordion${id}.collapse.card[aria-labelledby=headingOne][data-parent=#logAccordion${id}]`,
+				{ style: { padding: '20px', transition: 'all 0.1s linear' } },
+				m(LogView, { logState: state, children: vnode.attrs.children })
+			),
+		])
+	}
+}
+
+export default LogAccordion

@@ -5,7 +5,7 @@ import CardModel from '../../models/card'
 import StaffModel from '../../models/staff'
 import Status from '../status'
 import TableList from '../table-list'
-import ConfirmDialog from '../confirm-dialog'
+import ConfirmDialog from '../common/confirm-dialog'
 
 const MAX_PAGES = 7
 
@@ -40,7 +40,7 @@ class CardList {
 
     // Get previos watched page
     const page = sessionStorage.getItem('cards_list_page')
-    if (page) { this.page_ = parseInt(page, 10) }
+    if (page) { this.page_ = Number.parseInt(page, 10) }
     else { this.page_ = 1 }
 
     if (Number.isNaN(this.page_) || this.page_ < 1) {

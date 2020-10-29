@@ -18,6 +18,7 @@ import AbstractAccessPointModel from './abstract-access-point'
 import SingleAccessPointModel from './single-access-point'
 import DoubleAccessPointModel from './double-access-point'
 import TurnstileAccessPointModel from './turnstile-access-point'
+import MantrapAccessPointModel from './mantrap-access-point'
 import TurnstileWithCardBoxAccessPointModel from './turnstile-with-card-box-access-point'
 import BarrierAccessPointModel from './barrier-access-point'
 
@@ -32,6 +33,7 @@ function createNew(point) {
     case 'double': return new DoubleAccessPointModel(point)
     case 'turnstile': return new TurnstileAccessPointModel(point)
     case 'turnstile_with_card_box': return new TurnstileWithCardBoxAccessPointModel(point)
+    case 'mantrap': return new MantrapAccessPointModel(point)
     case 'barrier': return new BarrierAccessPointModel(point)
     default: return new AbstractAccessPointModel(point)
   }
@@ -82,7 +84,7 @@ class AccessPointsFactory {
   /**
    * Create new access point model instance depending on it's type
    * @param  {string} type - access point type: one of single, double, turnstile
-   * @return {SingleAccessPointModel|DoubleAccessPointModel|TurnstileAccessPointModel|TurnstileWithCardBoxAccessPointModel}      new model instance
+   * @return {SingleAccessPointModel|DoubleAccessPointModel|TurnstileAccessPointModel|TurnstileWithCardBoxAccessPointModel|MantrapAccessPointModel}      new model instance
    */
   static createNew(type) {
     switch (type) {
@@ -90,6 +92,7 @@ class AccessPointsFactory {
       case 'double': return new DoubleAccessPointModel()
       case 'turnstile': return new TurnstileAccessPointModel()
       case 'turnstile_with_card_box': return new TurnstileWithCardBoxAccessPointModel()
+      case 'mantrap': return new MantrapAccessPointModel()
       case 'barrier': return new BarrierAccessPointModel()
       default: return new SingleAccessPointModel()
     }

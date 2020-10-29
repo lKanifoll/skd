@@ -7,6 +7,8 @@ import StaffModel from '../../models/staff'
 import ImageModel from '../../models/image'
 import AuthService from '../../services/auth'
 import NoPhotoImage from '../../../images/no-photo.jpg'
+import DurationInput from '../date-time/duration-input'
+import {Duration} from "luxon";
 
 export default class SkdAuthUsers {
   constructor() {
@@ -111,6 +113,10 @@ export default class SkdAuthUsers {
 
     if (user.password && user.confirm !== user.password) {
       document.getElementById(`${prefix}_password_confirm`).classList.add('is-invalid')
+      ok = false
+    }
+
+    if (user.exp < 5) {
       ok = false
     }
 
@@ -265,8 +271,27 @@ export default class SkdAuthUsers {
         }, [
           m('option', { value: 'admin', selected: user.role === 'admin' }, 'Администратор'),
           m('option', { value: 'manager', selected: user.role === 'manager' }, 'Менеджер'),
-          m('option', { value: 'user', selected: user.role === 'user' }, 'Оператор')
+          m('option', { value: 'user', selected: user.role === 'user' }, 'Оператор'),
+          m('option', { value: 'installer', selected: user.role === 'installer' }, 'Установщик')
         ])
+      ]),
+
+      // Token life time input
+      m('.form-group', [
+        m('label', { for: `${prefix}_exp_input` }, 'Время сессии'),
+        m('span', { id: `${prefix}_exp_input`, class: user.exp < 5 ? 'is-invalid' : ''},
+          m(DurationInput,
+            {
+              duration: Duration.fromObject({ minutes: user.exp }),
+              on_change: duration => {
+                user.exp = Number.parseInt(duration.hours * 60 + duration.minutes, 10)
+                user.modified = true
+                event.target.classList.remove('is-invalid')
+              }
+            }
+          )
+        ),
+        m('.invalid-feedback', 'допустимо не меньше 5 минут')
       ]),
 
       m('.form-group', button)

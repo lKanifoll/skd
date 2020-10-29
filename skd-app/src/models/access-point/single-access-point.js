@@ -5,7 +5,7 @@ function parseFloor(terra) {
   if (!terra) { return '' }
 
   let floor = ''
-  let num = parseInt(terra.split(':', 3)[1], 10)
+  let num = Number.parseInt(terra.split(':', 3)[1], 10)
   if (!isNaN(num)) { floor = num.toString() }
 
   return floor
@@ -16,7 +16,7 @@ class SingleAccessPointModel extends AbstractAccessPointModel {
     super(data)
     if (!data) {
       this.data_.type = 'single'
-      this.human_type_ = 'Одноcторонняя'
+      this.human_type_ = 'Односторонняя'
       this.data_.reader = ''
       this.data_.button = ''
       this.data_.lock = ''

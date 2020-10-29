@@ -26,26 +26,33 @@ function makeHash(password, salt) {
 }
 
 /**
- * @class AuthUser represents authorization user
- * @alias AuthUser
+ * @class AuthUserModel represents authorization user
+ * @alias AuthUserModel
  */
 class AuthUserModel extends BasicModelImpl {
-
   /**
-   * @typedef AuthModel.AuthParameters
+   * @typedef AuthUserModel.AuthParameters
    * @type {object}
-   * @property {string} login     - user login
-   * @property {string} password  - user password
-   * @property {string} user      - owners's UUID
-   * @property {string} role      - authorized user privileges role
+   * @property {string}  login         - user login
+   * @property {string}  password      - user password
+   * @property {string}  user          - owner's UUID
+   * @property {string}  role          - authorized user privileges role
+   * @property {integer} exp           - token life time (in minutes), by default 10 hours = DEFAULT_TOKEN_LIFETIME minutes
    */
 
-   /**
-    * Db connection
-    * @type {object}
-    * @readonly
-    */
-   static get DB() { return db }
+  /**
+   *
+   * @type {number}
+   * @readonly
+   */
+  static get DEFAULT_TOKEN_LIFETIME() { return 600 }
+
+  /**
+   * Db connection
+   * @type {object}
+   * @readonly
+   */
+  static get DB() { return db }
 
    /**
     * Model type
@@ -122,20 +129,20 @@ class AuthUserModel extends BasicModelImpl {
    * @type {string[]}
    * @readonly
    */
-  static get NUMBER_PROPS() { return [] }
+  static get NUMBER_PROPS() { return ['exp'] }
 
   /**
    * Creates default authorization user, if there are no users in db
    * @return {Promise} empty promise
    */
   static async createDefault() {
-    const user = new AuthUserModel({ login: 'admin', password: 'abc12345', user: '',  role: 'admin' })
+    const user = new AuthUserModel({ login: 'admin', password: 'abc12345', user: '',  role: 'admin'})
     await user.makeCredentials()
 
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('auth-user/create-default.lua')
       if (sha) {
-        db.evalsha(sha, 3, user.login, user.password, user.salt, err => {
+        db.evalsha(sha, 4, user.login, user.password, user.salt, user.exp, err => {
           if (err) { reject(new Error(`Error creating default authorization user ${user.login}: ${err}`)); return }
           resolve()
         })
@@ -143,6 +150,15 @@ class AuthUserModel extends BasicModelImpl {
         reject(new Error(`'auth-user/create-default.lua' sha1 was not found`))
       }
     })
+  }
+
+  /**
+   * Read list of authentication users
+   * @param  {number[]} logins - users logins list
+   * @return {Promise<AuthUserModel[]>}       promise with read models array
+   */
+  static readList(logins) {
+    return Util.readModels(db, logins.map(login => `auth_user:${login}`), AuthUserModel, 'device')
   }
 
   /**
@@ -171,6 +187,7 @@ class AuthUserModel extends BasicModelImpl {
    */
   static async updateById(data) {
     const update = new AuthUserModel(data)
+    log.warn(`Setting password to user ${data.login}: ${data.password}`)
     if (update.password) {
       const [, rev_id] = await Promise.all([update.makeCredentials(), AuthUserModel.readRevision(data.login)])
       update.data_.rev_id = rev_id
@@ -180,7 +197,7 @@ class AuthUserModel extends BasicModelImpl {
           if (err) { return reject(new Error(`Error getting password data from db: ${err}`)) }
           update.password = res[0]
           update.salt = res[1]
-          update.data_.rev_id = parseInt(res[2], 10) + 1
+          update.data_.rev_id = Number.parseInt(res[2], 10) + 1
           resolve()
         })
       })
@@ -215,7 +232,10 @@ class AuthUserModel extends BasicModelImpl {
    */
   constructor(params) {
     super(params)
-    this.data_ = params
+
+    if (!this.data_.exp) {
+        this.data_.exp = AuthUserModel.DEFAULT_TOKEN_LIFETIME;
+    }
   }
 
   /** @type {string} */
@@ -228,6 +248,8 @@ class AuthUserModel extends BasicModelImpl {
   get salt() { return this.data_.salt }
   /** @type {string} */
   get role() { return this.data_.role }
+  /** @type {integer} */
+  get exp() { return this.data_.exp }
   /** @type {string} */
   get user() { return this.data_.user }
   /** @type {number|string|undefined} */
@@ -260,6 +282,15 @@ class AuthUserModel extends BasicModelImpl {
         resolve()
       })
     })
+  }
+
+  async create(skipCreds = false) {
+    if (!skipCreds) { await this.makeCredentials() }
+    return super.create()
+  }
+
+  update(data) {
+    return this.constructor.updateById(data)
   }
 
   /**

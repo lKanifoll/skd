@@ -31,7 +31,7 @@ export default class CardExport {
 
     if (this.exportList_) { this.cardsCount_ = this.exportList_.length }
     else if (this.searchQuery_) {
-      CardModel.search(this.searchQuery_, this.searchCursor_) 
+      CardModel.search(this.searchQuery_, this.searchCursor_)
         .then(search => {
           this.cardsCount_ = search.count
         })
@@ -59,7 +59,7 @@ export default class CardExport {
       }
 
     } else if (this.searchQuery_) {
-      
+
       if (page > 1 && this.searchCursor_ === 0) { return [] }
       const search = await CardModel.search(this.searchQuery_, this.searchCursor_)
       this.searchCursor_ = search.cursor
@@ -67,7 +67,7 @@ export default class CardExport {
     } else {
       cards = await CardModel.loadPage(page)
     }
-    
+
     return cards
   }
 
@@ -80,7 +80,7 @@ export default class CardExport {
     this.progress_ = 1
     do {
       next = await this.loadCardPage(++page)
-      Array.prototype.push.apply(cards, next.map(card => {
+      cards.push(...next.map(card => {
         return { code: card.code, privilege: card.privilege, disposable: card.disposable, expire: card.expire, comment: card.comment }
       }))
       this.progress_ = Math.ceil(page*100/pages) - 1 || 1
@@ -97,15 +97,15 @@ export default class CardExport {
     const pages = this.cardsCount_/CardModel.PAGE_SIZE
 
     if (this.writeHeader_) {
-      rows.push(['code', 'privilege', 'disposable', 'expire', 'comment'].join(this.delimeter_) + '\n')
+      rows.push(['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'].join(this.delimeter_) + '\n')
     }
 
     this.progress_ = 1
     do {
       next = await this.loadCardPage(++page)
-      Array.prototype.push.apply(rows, next.map(card => `${card.code}${this.delimeter_}${card.privilege}${this.delimeter_}${card.disposable}${this.delimeter_}${DateTime.fromMillis(card.expire).toFormat('"dd.MM.yyyy HH:mm:ss"')}${this.delimeter_}${card.comment}\n` ))
+      rows.push(...next.map(card => `${card.code}${this.delimeter_}${card.privilege}${this.delimeter_}${card.disposable}${this.delimeter_}${DateTime.fromMillis(card.expire).toFormat('"dd.MM.yyyy HH:mm:ss"')}${this.delimeter_}${card.comment}${this.delimeter_}"${card.ext_privileges.join(',')}"\n`))
       this.progress_ = Math.ceil(page*100/pages) - 1 || 1
-      
+
       m.redraw()
     } while(next.length)
 
@@ -159,7 +159,7 @@ export default class CardExport {
 
           this.format_ === 'CSV' ?
           [
-            // Choose delitmeter
+            // Choose delimiter
             m('select.custom-select.mx-2', {
               value: this.delimeter_,
               oninput: m.withAttr('value', value => this.delimeter_ = value)

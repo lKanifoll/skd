@@ -1,0 +1,24 @@
+get:
+  tags:
+    - 'backup pack size'
+  description: get backup pack size of application
+  parameters: []
+  responses:
+    200:
+      description: Successfully get backup pack size
+      schema:
+        type: object
+        required:
+          - common
+          - images
+        properties:
+          common:
+            type: integer
+            minimum: 200
+          images:
+            type: integer
+            minimum: 20
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'

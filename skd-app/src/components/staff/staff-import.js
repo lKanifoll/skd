@@ -312,7 +312,7 @@ export default class StaffImport {
       }
 
       if (prop.type === 'integer' && value) {
-        const int = parseInt(value)
+        const int = Number.parseInt(value, 10)
         if (Number.isNaN(int) || int === null) {
           ok = false
         } else {
@@ -497,7 +497,7 @@ export default class StaffImport {
             switch (prop.type) {
               case 'directory_entry': value = await this.handleDictProp(prop, value); break
               case 'integer':
-                value = parseInt(value)
+                value = Number.parseInt(value, 10)
                 if (value === null || Number.isNaN(value)) { value = '' }
                 break
             }
@@ -590,7 +590,7 @@ export default class StaffImport {
     // Append value to dictionary
     if (this.appendDicts_) {
       if (dir.value_type === 'integer') {
-        value = parseInt(value, 10)
+        value = Number.parseInt(value, 10)
         if (value === null || Number.isNaN(value)) { return prop.import_default }
       }
       dir.values.push(value)
@@ -833,7 +833,7 @@ export default class StaffImport {
           value: this.uuidMapping_,
           disabled: this.generateUuid_ || this.loading_ || this.importing_,
           class: this.uuidMapping_ === -1 && !this.generateUuid_ ? 'is-invalid' : '',
-          oninput: event => this.uuidMapping_ = parseInt(event.target.value, 10)
+          oninput: event => this.uuidMapping_ = Number.parseInt(event.target.value, 10)
         }, [
           m('option', { value: -1, selected: this.uuidMapping_ === -1 }),
           this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.uuidMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
@@ -881,7 +881,7 @@ export default class StaffImport {
         ])),
         m('select.custom-select', {
           disabled: this.loading_ || this.importing_,
-          oninput: m.withAttr('value', value => this.fullNameMask = parseInt(value, 10))
+          oninput: m.withAttr('value', value => this.fullNameMask = Number.parseInt(value, 10))
         }, [
           m('option', {value: 1}, 'Фамилия Имя Отчество'),
           m('option', {value: 2}, 'Имя Отчество Фамилия')
@@ -894,7 +894,7 @@ export default class StaffImport {
         ])),
         m('select.custom-select', {
           disabled: this.loading_ || this.importing_,
-          oninput: m.withAttr('value', value => this.fullNameMapping_ = parseInt(value, 10))
+          oninput: m.withAttr('value', value => this.fullNameMapping_ = Number.parseInt(value, 10))
         }, [
           m('option', { value: -1, selected: this.fullNameMapping_ === -1 }, ''),
           this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.fullNameMapping_ === idx}, col + ' (поле ' + (idx+1) + ')'))
@@ -911,7 +911,7 @@ export default class StaffImport {
           m('select.custom-select', {
             value: prop.mapping,
             disabled: this.loading_ || this.importing_,
-            oninput: m.withAttr('value', value => prop.mapping = parseInt(value, 10))
+            oninput: m.withAttr('value', value => prop.mapping = Number.parseInt(value, 10))
           }, [
             m('option', { value: -1, selected: prop.mapping === -1 }),
             this.importCols_.map((col, idx) => m('option', { value: idx, selected: prop.mapping === idx }, col + ' (поле ' + (idx+1) + ')'))
@@ -925,7 +925,7 @@ export default class StaffImport {
         m('select.custom-select', {
           value: this.profileMapping_,
           disabled: this.loading_ || this.importing_,
-          oninput: event => this.profileMapping_ = parseInt(event.target.value, 10)
+          oninput: event => this.profileMapping_ = Number.parseInt(event.target.value, 10)
         }, [
           m('option', { value: -1, selected: this.profileMapping_ === -1 }),
           this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.profileMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
@@ -938,7 +938,7 @@ export default class StaffImport {
         m('select.custom-select', {
           value: this.pinMapping_,
           disabled: this.loading_ || this.importing_,
-          oninput: event => this.pinMapping_ = parseInt(event.target.value, 10)
+          oninput: event => this.pinMapping_ = Number.parseInt(event.target.value, 10)
         }, [
           m('option', { value: -1, selected: this.pinMapping_ === -1 }),
           this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.pinMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
@@ -951,7 +951,7 @@ export default class StaffImport {
         m('select.custom-select', {
           value: this.cardsMapping_,
           disabled: this.loading_ || this.importing_,
-          oninput: event => this.cardsMapping_ = parseInt(event.target.value, 10)
+          oninput: event => this.cardsMapping_ = Number.parseInt(event.target.value, 10)
         }, [
           m('option', { value: -1, selected: this.cardsMapping_ === -1 }),
           this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.cardsMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
@@ -964,7 +964,7 @@ export default class StaffImport {
         m('select.custom-select', {
           value: this.imageMapping_,
           disabled: this.loading_ || this.importing_,
-          oninput: event => this.imageMapping_ = parseInt(event.target.value, 10)
+          oninput: event => this.imageMapping_ = Number.parseInt(event.target.value, 10)
         }, [
           m('option', { value: -1, selected: this.imageMapping_ === -1 }),
           this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.imageMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
@@ -1061,7 +1061,7 @@ export default class StaffImport {
           ]),
 
           this.format_ === 'CSV' ?
-            // Choose delitmeter
+            // Choose delimiter
             m('select.custom-select.mr-2.mb-2', {
               value: this.delimeter_,
               oninput: m.withAttr('value', value => this.delimeter_ = value)
@@ -1159,7 +1159,7 @@ export default class StaffImport {
                   switch (employee.error) {
                     case 'pin' :
                       string_btn = 'прочитано'
-                      string_error = 'Некорекнтый пинкод'
+                      string_error = 'Некорректный пин-код'
                       break;
                     case 'fullname' :
                       string_btn = 'запись верна'

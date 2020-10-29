@@ -29,6 +29,11 @@ router.get('/members', (_req, res) => {
   multi.hgetall('p2p-config', (err, res) => {
     if (err) { return log.error(`Error reading p2p config from db: ${err}`) }
     p2p = res
+    if (!p2p) {
+      const dummy = {}
+      dummy[config.serial + '_'] = JSON.stringify({ Address: '0.0.0.0' })
+      p2p = dummy
+    }
   })
   multi.select(config.redis_replica_queue.db)
 

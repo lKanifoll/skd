@@ -81,7 +81,6 @@ class Replicator extends EventEmitter {
 
   /**
    * Initialize replicator instance
-   * @param  {ImageModel} imageModel - image model constructor
    */
   init() {
     this.add_ = LuaLoader.getScriptSha('replica-queue-add.lua')
