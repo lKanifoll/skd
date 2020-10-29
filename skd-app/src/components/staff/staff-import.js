@@ -340,6 +340,7 @@ export default class StaffImport {
         localStorage.setItem('importPersonalLog', JSON.stringify(ls))
     }
   }
+
   deleteLocalLogImport(uuid) {
     let ls = localStorage.getItem('importPersonalLog')
     if (ls) {
@@ -362,7 +363,7 @@ export default class StaffImport {
     }
   }
 
-  check_fulNameMode() {
+  check_fullNameMode() {
     if (this.fullNameMode === 2) {
       this.props_.forEach(prop => {
         if (prop.name == 'surname' || prop.name == 'name' || prop.name == 'second_name') {
@@ -478,7 +479,7 @@ export default class StaffImport {
       if (!this.generateUuid_ && this.uuidMapping_ === -1) { return }
 
       // CSV
-      this.check_fulNameMode()
+      this.check_fullNameMode()
 
       for (let i = this.skipHeader_ ? 1 : 0; i < this.importData_.length; ++i) {
         if (this.stop_) { return }
