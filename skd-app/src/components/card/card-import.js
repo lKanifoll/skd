@@ -366,7 +366,7 @@ class CardImport extends BasicComponent{
   getValidParam(paramKey, data) {
     switch(paramKey) {
       case 'code':
-        if (typeof data !== 'string') return null
+        if (typeof data !== 'string' || data === '') return null
         switch(this.codeFormat_) {
           case '10':
             return String(BigInt(data))
