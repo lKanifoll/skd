@@ -8,6 +8,12 @@ export default class HomePageView {
   constructor() {
     this.basePath_ = 'home-page'
   }
+
+  onDownloadManual() {
+    const url = window.location.protocol + '//' + window.location.host + '/Manual.pdf'
+    window.open(url)
+  }
+  
   view() {
     return m('home_page_view', [
       m(Navigation),
