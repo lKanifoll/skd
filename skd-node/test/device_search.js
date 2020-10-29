@@ -46,12 +46,14 @@ const savedDevice = {
     address: '1',
     type: 'reader',
     name: 'dev1',
-    access_point: ''
+    access_point: '',
+    is_in_use: false
   }, {
     address: '2',
     type: 'lock',
     name: 'lock 2',
-    access_point: ''
+    access_point: '',
+    is_in_use: false
   }]
 }
 
