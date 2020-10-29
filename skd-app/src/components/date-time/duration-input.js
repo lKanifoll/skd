@@ -5,11 +5,23 @@ import { Duration } from 'luxon'
 export default class DurationInput {
   constructor() {
     this.duration_ = Duration.fromObject({ hours: 1 })
+    this.minDuration_ = 5
     this.onChange_ = () => {}
   }
 
   oninit(vnode) {
-    this.duration_ = vnode.attrs.duration || Duration.fromObject({ hours: 1 })
+    let validTime = 0
+    this.minDuration_ = vnode.attrs.minDuration || 5
+    if (vnode.attrs.duration) {
+      validTime = vnode.attrs.duration.hours / 60 + vnode.attrs.duration.minutes
+    } 
+    if (validTime >= this.minDuration_) {
+      this.duration_ = vnode.attrs.duration
+    } else if (validTime > 0 && validTime < this.minDuration_) {
+      this.duration_ = Duration.fromObject({ minutes: this.minDuration_ })
+    } else {
+      this.duration_ = Duration.fromObject({ hours: 1 })
+    }
     this.onChange_ = vnode.attrs.on_change || (() => {})
   }
 
