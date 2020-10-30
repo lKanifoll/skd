@@ -34,7 +34,7 @@ class OnvifEventHandler {
   static CreatePullPointSubscription(args) {
     // Handle InitialTermimationTime argument to set pull point expiration date time
     let expire = null
-    let now = DateTime.utc()
+    const now = DateTime.utc()
     if (args && args.InitialTerminationTime) {
       const dt = DateTime.fromISO(args.InitialTerminationTime)
       if (dt.isValid) {
@@ -53,7 +53,7 @@ class OnvifEventHandler {
       try {
         const ts = args.Filter.TopicExpression
         filter = {
-          dialiect: ts.attributes.Dialect,
+          dialect: ts.attributes.Dialect,
           expression: ts['$value']
         }
       } catch(_err) {
