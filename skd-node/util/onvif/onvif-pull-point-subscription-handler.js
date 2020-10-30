@@ -124,7 +124,7 @@ class OnvifPullPointSubscriptionHandler {
     const id = typeof prop === 'object' ? prop['$value'] : prop
 
     let expire = null
-    let now = DateTime.utc()
+    const now = DateTime.utc()
     if (args && args.TerminationTime) {
       const dt = DateTime.fromISO(args.TerminationTime)
       if (dt.isValid) {
