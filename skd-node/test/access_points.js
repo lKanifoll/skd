@@ -431,7 +431,7 @@ function writeDevice(device) {
 function deleteDevice(device) {
   return new Promise((resolve, reject) => {
     const script = fs.readFileSync(path.join(__dirname, '../lua/device/delete.lua'), 'utf-8')
-    db.eval(script, 2, device.uuid, config.serial, (err, res) => {
+    db.eval(script, 2, device.uuid, config.serial, err => {
       if (err) { reject (new Error(`Error deleting device ${device.uuid}: ${err}`)); return }
       resolve()
     })
