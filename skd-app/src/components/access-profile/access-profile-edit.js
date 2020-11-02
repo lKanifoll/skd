@@ -151,6 +151,7 @@ export default class AccessProfileEdit {
           onclick: () => { this.profile_.editing = true }
         }, m('i.fa.fa-edit')),
       m('button.btn.btn-outline-danger', {
+        title: 'Удалить профиль доступа',
         type: 'button',
         'data-toggle': 'modal',
         'data-target': '#delete_profile_' + this.profile_.uuid,

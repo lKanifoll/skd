@@ -218,8 +218,8 @@ export default class AccessProfileList {
         m('.form-row', [
           m('.col-auto', [
             this.tableView_ ?
-              m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-table')):
-              m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-bars')),
+              m('button.btn.btn-outline-dark.mr-3', {title: 'Вид карточками', onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-table')):
+              m('button.btn.btn-outline-dark.mr-3', {title: 'Вид списком', onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fas.fa-th-list')),
             ]),
           m('.col-auto', [
             m('select.custom-select', {
