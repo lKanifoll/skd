@@ -6,37 +6,42 @@ export default class DurationInput {
   constructor() {
     this.duration_ = Duration.fromObject({ hours: 1 })
     this.minDuration_ = 5
+    this.invalid_ = false
     this.onChange_ = () => {}
   }
 
   oninit(vnode) {
-    let validTime = 0
     this.minDuration_ = vnode.attrs.minDuration || 5
-    if (vnode.attrs.duration) {
-      validTime = vnode.attrs.duration.hours / 60 + vnode.attrs.duration.minutes
-    } 
-    if (validTime >= this.minDuration_) {
-      this.duration_ = vnode.attrs.duration
-    } else if (validTime > 0 && validTime < this.minDuration_) {
-      this.duration_ = Duration.fromObject({ minutes: this.minDuration_ })
-    } else {
-      this.duration_ = Duration.fromObject({ hours: 1 })
-    }
+    this.duration_ = vnode.attrs.duration || Duration.fromObject({ hours: 1 })
     this.onChange_ = vnode.attrs.on_change || (() => {})
   }
 
   onInc(unit) {
     const param = {}
     param[unit] = 1
-    this.duration_ = this.duration_.plus(param)
+    this.duration_ = this.checkChange(this.duration_.plus(param))
     this.onChange_(this.duration_)
   }
 
   onDec(unit) {
     const param = {}
     param[unit] = 1
-    this.duration_ = this.duration_.minus(param)
+    this.duration_ = this.checkChange(this.duration_.minus(param))
     this.onChange_(this.duration_)
+  }
+
+  checkChange(changeDuration) {
+    let validTime = 0
+    if (changeDuration) {
+      validTime = changeDuration.hours * 60 + changeDuration.minutes
+    }
+    if (validTime >= this.minDuration_) {
+      this.invalid_ = false
+      return changeDuration
+    } else {
+      this.invalid_ = true
+      return this.duration_
+    }
   }
 
   view(vnode) {
@@ -51,11 +56,11 @@ export default class DurationInput {
         style: 'width: 100%'
       }),
       m('.dropdown-menu.p-2', { onclick: event => event.stopPropagation() }, [
-        m('table.table.table-sm.table-borderless', [
+        m('table.table.table-sm.table-borderless', {class: this.invalid_ ? 'is-invalid' : '', }, [
           m('tbody', [
 
             // Hours
-            m('tr', { onwheel: event => { event.preventDefault(); event.deltaY < 0 ? this.onInc('hours') : this.onDec('hours') } }, [
+            m('tr', {onwheel: event => { event.preventDefault(); event.deltaY < 0 ? this.onInc('hours') : this.onDec('hours') } }, [
               m('td.align-middle.text-left', 'Часов'),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {
@@ -73,7 +78,7 @@ export default class DurationInput {
             ]), // Hours
 
             // Minutes
-            m('tr', { onwheel: event => { event.preventDefault(); event.deltaY < 0 ? this.onInc('minutes') : this.onDec('minutes') } }, [
+            m('tr', {onwheel: event => { event.preventDefault(); event.deltaY < 0 ? this.onInc('minutes') : this.onDec('minutes') } }, [
               m('td.align-middle.text-left', 'Минут'),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {
@@ -89,9 +94,10 @@ export default class DurationInput {
                 }, m('i.fa.fa-caret-right')),
               ])
             ]), // Hours
-
+            
           ]) // tbody
-        ]) // table
+        ]), // table
+        m('.invalid-feedback.text-center', m.trust(`допустимо не меньше<br> <b>${this.minDuration_}</b> минут`))
       ]) // dropdown-menu
     ]) // dropdown
   }
