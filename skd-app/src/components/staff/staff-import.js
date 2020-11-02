@@ -12,6 +12,13 @@ import genUuid from 'uuid/v1'
 import Papa from 'papaparse'
 import { DateTime } from 'luxon'
 import validator from 'validator'
+import Log from '../common/log/log'
+import LogAccordion from '../common/log/log-accordion/view'
+import CustomDialog from "../common/custom-dialog";
+import ProcessPanel from "../common/process-panel"
+import TableExporter from "../common/table-exporter";
+import Util from "../../util";
+
 
 const WIDTH = 320
 const HEIGHT = 240
@@ -65,7 +72,7 @@ export default class StaffImport {
      * CSV fields delimeter
      * @type {String}
      */
-    this.delimeter_ = ';'
+    this.delimiter_ = ';'
 
     /**
      * Operations execution status
@@ -194,6 +201,13 @@ export default class StaffImport {
     this.stop_ = false
 
     /**
+     * On component removing pause flag
+     * @type {boolean}
+     */
+    this.pause_ = false
+
+
+    /**
      * Input file encoding
      * @type {String}
      */
@@ -208,6 +222,24 @@ export default class StaffImport {
     this.fullNameMapping_ = -1
     this.fullNameMask = 1
     this.fullNameParse_Warning = false
+
+    this.importState_ = {
+      iteration: 0,
+      imported: 0,
+      replaced: 0
+    }
+    this.oldState_ = {}
+    this.logDialogState_ = {
+      body: null,
+      isExist: false,
+      isActive: false,
+      showSpinner: false
+    }
+    this.log_ = new Log({
+      pauseFunc: () => this.onPause_(),
+      isExceptionPaused: true
+    })
+    this.exceptionRows_ = []
 
     this.showWarningLog = false
   }
@@ -247,6 +279,24 @@ export default class StaffImport {
     this.stop_ = true
   }
 
+  onStop_() {
+    this.progress_ = 0
+    this.importing_ = false
+    this.stop_ = true
+    this.pause_ = false
+    // this.exceptionRows_ = []
+    // this.log_.clear()
+    this.importState_ = {
+      iteration: 0,
+      imported: 0,
+      replaced: 0
+    }
+  }
+
+  onPause_() {
+    this.pause_ = true
+  }
+
   readImportFile() {
     return new Promise((resolve, reject) => {
       const reader = new FileReader()
@@ -265,7 +315,7 @@ export default class StaffImport {
       const data = await this.readImportFile()
       if (this.format_ === 'JSON') { this.importData_ = JSON.parse(data) }
       else {
-        this.importData_ = Papa.parse(data, { delimeter: this.delimeter_, skipEmptyLines: true }).data
+        this.importData_ = Papa.parse(data, { delimeter: this.delimiter_, skipEmptyLines: true }).data
         this.importCols_ = this.importData_[0]
         if (this.generateUuid_) {
           this.uuidMapping_ = -1
@@ -405,36 +455,42 @@ export default class StaffImport {
   async importEmployee(employee) {
     try {
       await employee.create()
+      this.log_.addMessage( `${employee.full_name} (${employee.uuid})`, 'Сотрудник импортирован с заменой')
       return true
     } catch (err) {
       if (err.status === 409) {
         if (this.replacePresent_) {
           await employee.save()
+          this.log_.addMessage( `${employee.full_name} (${employee.uuid})`, 'Сотрудник импортирован с заменой')
           return true
         }
+        this.log_.addMessage( `${employee.full_name} (${employee.uuid}) уже существует`, 'Сотрудник не импортирован')
         return false
       }
+      this.log_.addError( `${employee.full_name} (${employee.uuid}) уже существует. ${err.message || err}`, 'Сотрудник не импортирован')
       throw err
     }
   }
 
   async onImport() {
     if (!this.validateDefaultParams()) { return }
+    const state = this.importState_
+
     this.status_.clear()
 
-    this.progress_ = 1
-    let imported = 0
     this.importing_ = true
+    this.pause_ = false
     this.photoAccordance_ = {}
     const photoCanvas = document.getElementById('photo_canvas')
 
     let employee = null
+
     try {
       if (this.format_ === 'JSON') {
-        for (let i = 0; i < this.importData_.length; ++i) {
-          if (this.stop_) { return }
+        for (state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
+          if (this.stop_ || this.pause_) { return }
 
-          employee = new StaffModel(this.importData_[i])
+          employee = new StaffModel(this.importData_[state.iteration])
 
           // Handle dynamic props
           for (let prop of this.props_) {
@@ -459,33 +515,43 @@ export default class StaffImport {
           }
           // Access profile
           employee.access_profile = await this.handleAccessProfile(employee.access_profile)
-          // Personal access point not imported
+          // Personal access point not state.imported
           employee.access_point = ''
           // Cards
           const cards = await this.handleCards(employee.cards)
           cards.forEach(card => employee.addCard(card))
 
-          if (await this.importEmployee(employee)) { ++imported }
-          this.progress_ = Math.round(i*100/this.importData_.length) || 1
+          if (await this.importEmployee(employee)) { ++state.imported }
+          this.progress_ = Math.round(state.iteration*100/this.importData_.length) || 1
         }
 
         this.progress_ = 100
-        this.status_.success = `Успешно импортировано человек: ${imported}`
+        // this.status_.success = `Успешно импортировано человек: ${state.imported}`
+
+        if(!this.stop_ && !this.pause_) {
+          this.progress_ = 100
+          this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них заменено: ${state.replaced}`)
+        }
 
         return
       } // JSON
 
       // Invalid UUID configuration
-      if (!this.generateUuid_ && this.uuidMapping_ === -1) { return }
+      if (!this.generateUuid_ && this.uuidMapping_ === -1) {
+        //TODO добавь ошибку
+        return
+      }
 
       // CSV
       this.check_fullNameMode()
 
-      for (let i = this.skipHeader_ ? 1 : 0; i < this.importData_.length; ++i) {
-        if (this.stop_) { return }
+      if(!this.progress_) state.iteration = this.skipHeader_ ? 1 : 0
+
+      for (state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
+        if (this.stop_ || this.pause_) { return }
 
         const employee = new StaffModel()
-        const params = this.importData_[i]
+        const params = this.importData_[state.iteration]
         this.fullNameParse_Warning = false
 
         // UUID
@@ -546,7 +612,7 @@ export default class StaffImport {
           }
         }
 
-        if (await this.importEmployee(employee)) { ++imported }
+        if (await this.importEmployee(employee)) { ++state.imported }
         // ++imported
 
         // Photo
@@ -563,16 +629,22 @@ export default class StaffImport {
           this.saveLocalLogImport(employee.data_)
         }
 
-        this.progress_ = Math.round(i*100/this.importData_.length) || 1
+        this.progress_ = Math.round(state.iteration*100/this.importData_.length) || 1
       } // for staff
 
-      this.progress_ = 100
-      this.status_.success = `Успешно импортировано человек: ${imported}`
+      // this.progress_ = 100
+      // this.status_.success = `Успешно импортировано человек: ${state.imported}`
+      if(!this.stop_ && !this.pause_) {
+        this.progress_ = 100
+        this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них заменено: ${state.replaced}`)
+      }
     } catch (err) {
-      this.status_.error = `Ошибка во время импорта${employee ? (' персоны ' + employee.full_name) : ''}: ${err.message}`
+      // this.status_.error = `Ошибка во время импорта${employee ? (' персоны ' + employee.full_name) : ''}: ${err.message}`
+      this.log_.addError(`${employee ? (' персона ' + employee.full_name) : ''}: ${err.message}` || err,'Ошибка импорта')
     }
 
-    this.importing_ = false
+    // this.importing_ = false
+    if(!this.pause_) { this.importing_ = false }
 
     m.redraw()
   }
@@ -666,7 +738,10 @@ export default class StaffImport {
       dup = dup.filter(item => item.getProperty(this.dupProp_.name) === employee.getProperty(this.dupProp_.name))
     }
     if (!dup.length) { return '' }
-    if (dup.length > 1) { throw new Error(`Найдено больше одного дубликата для персоны "${employee.full_name}"`) }
+    if (dup.length > 1) {
+      // TODO добавь ошибку в лог
+      throw new Error(`Найдено больше одного дубликата для персоны "${employee.full_name}"`)
+    }
 
     return dup[0].uuid
   }
@@ -1046,6 +1121,57 @@ export default class StaffImport {
     ])
   }
 
+  createProcessPanel_() {
+    return m(
+      ProcessPanel,
+      {
+        name: 'Импортировать',
+        progress: this.progress_,
+        disabled: !this.importData_.length,
+        isStarted: this.importing_,
+        isPaused: this.pause_,
+        isStopped: this.stop_,
+        startCb: () => this.onImport(),
+        pauseCb: () => this.onPause_(),
+        stopCb: () => this.onStop_(),
+        children: [
+          m('.form-inline', [
+            // checkbox skip header
+            this.format_ === 'CSV'
+              ? m('.custom-control.custom-checkbox.mr-2', [
+                  m('input.custom-control-input', {
+                    id: "checkSkipHeaderCard",
+                    type: 'checkbox',
+                    onclick: () => { if(!this.importing_) this.skipHeader_ = !this.skipHeader_ },
+                    checked: this.skipHeader_,
+                    disabled: this.importing_
+                  }),
+                  m('label.custom-control-label', {
+                    for: 'checkSkipHeaderCard'
+                  }, 'Пропустить заголовок')
+                ])
+              : null,
+
+            // checkbox replace
+            m('.custom-control.custom-checkbox.mr-2', [
+              m('input.custom-control-input', {
+                id: "checkReplaceCard",
+                type: 'checkbox',
+                onclick: () => { if(!this.importing_) this.replacePresent_ = !this.replacePresent_ },
+                checked: this.replacePresent_,
+                disabled: this.importing_
+              }),
+              m('label.custom-control-label', {
+                for: 'checkReplaceCard'
+              }, 'Заменять существующие')
+            ]),
+          ])
+        ]
+      },
+
+    )
+  }
+
   view() {
     return m('staff_import', [
       m('#staff_import_status'),
@@ -1064,12 +1190,12 @@ export default class StaffImport {
           this.format_ === 'CSV' ?
             // Choose delimiter
             m('select.custom-select.mr-2.mb-2', {
-              value: this.delimeter_,
-              oninput: m.withAttr('value', value => this.delimeter_ = value)
+              value: this.delimiter_,
+              oninput: m.withAttr('value', value => this.delimiter_ = value)
             }, [
-              m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
-              m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
-              m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
+              m('option', { value: ';', selected: this.delimiter_ === ';' }, 'разделитель ";"'),
+              m('option', { value: ',', selected: this.delimiter_ === ',' }, 'разделитель ","'),
+              m('option', { value: '\t', selected: this.delimiter_ === '\t' }, 'разделитель табуляция')
             ]) : null,
 
           // Choose encoding
@@ -1114,7 +1240,7 @@ export default class StaffImport {
                 this.createDefaultValuesConfig(),
                 this.createNewValuesConfig(),
                 this.progress_ ? m('.mt-4', this.createProgressBar()) : null,
-                m('.mt-4', this.createImportButton())
+                // m('.mt-4', this.createImportButton())
               ])
           ])
         ]),
@@ -1125,11 +1251,32 @@ export default class StaffImport {
               m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
                 this.createAccordanceConfig(),
                 this.progress_ ? m('.mt-4', this.createProgressBar()) : null,
-                m('.mt-4', this.createImportButton())
+                // m('.mt-4', this.createImportButton())
               ]) // card-body
             ]) // card
           ]) : null // col
       ]), // row
+
+      m(
+        LogAccordion,
+        {
+          logState: this.log_,
+          name: 'Журнал импорта',
+          children: [
+            // exporter
+            this.exceptionRows_.length !== 0 && m('.card.mb-2',
+              m(TableExporter, {
+                name: 'Экспорт ошибок',
+                rows: this.exceptionRows_,
+                keys: ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'],
+                format: this.format_,
+                delimiter: this.delimiter_,
+                fileName: 'cards_error_export_'
+              })
+            )
+          ]
+        }
+      ),
 
       m('#forScrollToLog'),
       localStorage.getItem('importPersonalLog') ?
@@ -1196,6 +1343,16 @@ export default class StaffImport {
             )
           )
         ) : null,
+
+      //footer
+      m('.sticky-bottom.sticky-with-border.mt-2', [
+        m('.card.shadow', [
+          m('form.card-body', [
+            this.createProcessPanel_(),
+          ])
+        ])
+      ]),
+
       m('canvas#photo_canvas', { width: 320, height: 240, style: 'display: none;' })
     ]) // staff_import
   }

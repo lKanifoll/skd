@@ -39,7 +39,7 @@ class CardImport extends BasicComponent{
     this.importCols_ = []
     this.params_ = []
     this.importData_ = []
-    this.delimeter_ = ';'
+    this.delimiter_ = ';'
     this.skipHeader_ = true
     this.replacePresent_ = true
     this.stop_ = false
@@ -248,7 +248,7 @@ class CardImport extends BasicComponent{
       if (this.format_ === 'JSON') {
         this.importData_ = JSON.parse(data)
       } else {
-        this.importData_ = Papa.parse(data, { delimeter: this.delimeter_, skipEmptyLines: true }).data
+        this.importData_ = Papa.parse(data, { delimeter: this.delimiter_, skipEmptyLines: true }).data
         this.importCols_ = this.importData_[0]
         const paramsKeys = Object.keys(this.params_)
         for (let i = 0; i < this.importCols_.length && i < paramsKeys.length; ++i) {
@@ -624,41 +624,41 @@ class CardImport extends BasicComponent{
         isStopped: this.stop_,
         startCb: () => this.onImport(),
         pauseCb: () => this.onPause_(),
-        stopCb: () => this.onStop_()
-      },
-      [
-        m('.form-inline', [
-          // checkbox skip header
-          this.format_ === 'CSV'
-            ? m('.custom-control.custom-checkbox.mr-2', [
-                m('input.custom-control-input', {
-                  id: "checkSkipHeaderCard",
-                  type: 'checkbox',
-                  onclick: () => { if(!this.loading_) this.skipHeader_ = !this.skipHeader_ },
-                  checked: this.skipHeader_,
-                  disabled: this.loading_
-                }),
-                m('label.custom-control-label', {
-                  for: 'checkSkipHeaderCard'
-                }, 'Пропустить заголовок')
-              ])
-            : null,
+        stopCb: () => this.onStop_(),
+        children: [
+          m('.form-inline', [
+            // checkbox skip header
+            this.format_ === 'CSV'
+              ? m('.custom-control.custom-checkbox.mr-2', [
+                  m('input.custom-control-input', {
+                    id: "checkSkipHeaderCard",
+                    type: 'checkbox',
+                    onclick: () => { if(!this.loading_) this.skipHeader_ = !this.skipHeader_ },
+                    checked: this.skipHeader_,
+                    disabled: this.loading_
+                  }),
+                  m('label.custom-control-label', {
+                    for: 'checkSkipHeaderCard'
+                  }, 'Пропустить заголовок')
+                ])
+              : null,
 
-          // checkbox replace
-          m('.custom-control.custom-checkbox.mr-2', [
-            m('input.custom-control-input', {
-              id: "checkReplaceCard",
-              type: 'checkbox',
-              onclick: () => { if(!this.loading_) this.replacePresent_ = !this.replacePresent_ },
-              checked: this.replacePresent_,
-              disabled: this.loading_
-            }),
-            m('label.custom-control-label', {
-              for: 'checkReplaceCard'
-            }, 'Заменять существующие')
-          ]),
-        ])
-      ]
+            // checkbox replace
+            m('.custom-control.custom-checkbox.mr-2', [
+              m('input.custom-control-input', {
+                id: "checkReplaceCard",
+                type: 'checkbox',
+                onclick: () => { if(!this.loading_) this.replacePresent_ = !this.replacePresent_ },
+                checked: this.replacePresent_,
+                disabled: this.loading_
+              }),
+              m('label.custom-control-label', {
+                for: 'checkReplaceCard'
+              }, 'Заменять существующие')
+            ]),
+          ])
+        ]
+      }
     )
   }
 
@@ -693,7 +693,7 @@ class CardImport extends BasicComponent{
                 ],
                 disabled: this.loading_,
                 model: this,
-                model_prop: 'delimeter_'
+                model_prop: 'delimiter_'
               }),
             ]) : null,
 
@@ -765,7 +765,7 @@ class CardImport extends BasicComponent{
                 rows: this.exceptionRows_,
                 keys: ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'],
                 format: this.format_,
-                delimeter: this.delimeter_,
+                delimiter: this.delimiter_,
                 fileName: 'cards_error_export_'
               })
             )

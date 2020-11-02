@@ -55,7 +55,7 @@ class TableExporter {
 		this.fileName_ = vnode.attrs.fileName || 'error_export'
 		this.keys_ = vnode.attrs.keys
 		this.format_ = vnode.attrs.format || 'JSON'
-		this.delimeter_	= vnode.attrs.delimeter || ';'
+		this.delimiter_	= vnode.attrs.delimiter || ';'
 	}
 
 	oncreate() {
@@ -88,17 +88,17 @@ class TableExporter {
 		const rows = ['\uFEFF']
 
 		if (this.writeHeader_) {
-			rows.push(this.keys_.join(this.delimeter_) + '\n')
+			rows.push(this.keys_.join(this.delimiter_) + '\n')
 		}
 
 		this.areRowsArr_()
 			? rows.push(...this.rows_.map(row => {
-					return row.join(this.delimeter_) + '\n'
+					return row.join(this.delimiter_) + '\n'
 				}))
 			: rows.push(...this.rows_.map(row => {
 					const rowsArr = []
 					this.keys_.forEach(key => rowsArr.push(row[key]))
-					return rowsArr.join(this.delimeter_) + '\n'
+					return rowsArr.join(this.delimiter_) + '\n'
 				}))
 
 		return rows
@@ -147,12 +147,12 @@ class TableExporter {
 						[
 							// Choose delitmeter
 							m('select.custom-select.mx-2', {
-								value: this.delimeter_,
-								oninput: m.withAttr('value', value => this.delimeter_ = value)
+								value: this.delimiter_,
+								oninput: m.withAttr('value', value => this.delimiter_ = value)
 							}, [
-								m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
-								m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
-								m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
+								m('option', { value: ';', selected: this.delimiter_ === ';' }, 'разделитель ";"'),
+								m('option', { value: ',', selected: this.delimiter_ === ',' }, 'разделитель ","'),
+								m('option', { value: '\t', selected: this.delimiter_ === '\t' }, 'разделитель табуляция')
 							]),
 
 							// Write header?

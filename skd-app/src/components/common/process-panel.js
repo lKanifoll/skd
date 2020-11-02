@@ -123,7 +123,7 @@ class ProcessPanel {
 					]
 				),
 
-				vnode.children && m('.mt-2', vnode.children)
+				vnode.attrs.children && m('.mt-2', vnode.attrs.children)
 
 			])
 		// ])

@@ -24,6 +24,23 @@ class Util {
       return res
     }
   }
+
+  triggerDownloadFile(file, fileName) {
+    const url = window.URL.createObjectURL(file)
+    const link = document.createElement('a')
+
+    link.href = url
+    link.download = fileName
+
+    document.body.append(link)
+    link.click()
+
+    //TODO setImmediate Non-standard
+    window.setImmediate(() => {
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+    })
+  }
 }
 
 export default Util
