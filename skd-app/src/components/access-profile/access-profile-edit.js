@@ -174,7 +174,7 @@ export default class AccessProfileEdit {
   view() {
     return m('form.card.card-profile-point', {
       key: this.profile_.uuid,
-      // id: 'card_'+this.profile_.uuid,
+      id: 'card_'+this.profile_.uuid,
       onsubmit: () => { this.onCreatedCb_ ? this.createProfile() : this.saveProfile(); return false }
     }, [
       m('.card-header', [

@@ -84,7 +84,7 @@ export default class AccessProfileList {
               access_points: this.points_,
               schedules: this.schedules_,
               on_saved_cb: () => {},
-              on_deleted_cb: () => { this.profiles_ = this.profiles_.filter(item => item.uuid !== profile.uuid); m.redraw() }
+              on_deleted_cb: () => { this.profiles_ = this.profiles_.filter(item => item.uuid !== profile.uuid); this.filterProfiles(); m.redraw() }
             })
           ]) // col
         }),
