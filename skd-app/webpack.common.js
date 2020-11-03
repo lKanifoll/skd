@@ -7,6 +7,7 @@ module.exports = {
   ],
   output: {
     filename: 'app.js',
+    // eslint-disable-next-line no-undef
     path: path.resolve(__dirname, '../skd-node/public')
   },
   module: {
