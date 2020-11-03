@@ -125,9 +125,9 @@ class AuditEventModel extends EventModel {
   /** @type {object} */
   get description_map() {
     const ret = {
-      'Время': 'time_string',
-      'Дата': 'date_string',
-      'Кто изменил': 'author_link'
+      'time_string' : 'Время',
+      'date_string' : 'Дата',
+      'author_link' : 'Кто изменил'
     }
     this.data_.object_type === 'staff' ?
       ret['Кого изменил'] = 'href' :
@@ -139,9 +139,9 @@ class AuditEventModel extends EventModel {
   /** @type {object} */
   get export_map() {
     return {
-      'Событие': 'type',
-      'Что изменено': 'object_name',
-      'Имя изменившего': 'author_name'
+      'type' : 'Событие',
+      'object_name' : 'Что изменено',
+      'author_name' : 'Имя изменившего'
     }
   }
 }
