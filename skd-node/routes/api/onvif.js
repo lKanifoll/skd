@@ -18,7 +18,7 @@ router.get('/', (_req, res) => {
     })
     .catch(err => {
       log.error(`Error getting ONVIF config: ${err.message}`)
-      res.status(err.status || 500).json({ sucess: false, message: err.message })
+      res.status(err.status || 500).json({ success: false, message: err.message })
     })
 })
 
@@ -42,7 +42,7 @@ router.put('/', (req, res) => {
     .then(() => res.status(200).json({ success: true, message: 'OK' }))
     .catch(err => {
       log.error(`Error setting ONVIF config: ${err.message}`)
-      res.status(err.status || 500).json({ sucess: false, message: err.message })
+      res.status(err.status || 500).json({ success: false, message: err.message })
     })
 })
 
