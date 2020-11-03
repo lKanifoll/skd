@@ -1,32 +1,77 @@
 const parser = require('fast-xml-parser')
 const fetch = require('node-fetch');
-
-// TODO получить все урлы со всеми портами, на которых могут быть камеры
+const redis = require('redis')
 
 const SUBSCRIPTION_TIME_IN_MINUTES = 60
 const PULLING_TIMEOUT_IN_MILLISECONDS = 20000
 const XML_PULLING_TIMEOUT_IN_SECONDS = PULLING_TIMEOUT_IN_MILLISECONDS / 1000
 const MESSAGE_LIMIT = 100
+let node_devices = []
 
-function unsubscribeFromPullPointEvents(done) {
+async function unsubscribeFromPullPointEvents(log, onvif_url) {
+  const xmlToRenew = '\
+    <SOAP-ENV:Envelope>\
+      <SOAP-ENV:Body>\
+        <tet:Unsubscribe/>\
+      </SOAP-ENV:Body>\
+    </SOAP-ENV:Envelope>'
+
+  const promise = await fetch(onvif_url, {
+    method: 'POST',
+    body: xmlToRenew
+  })
+  const xml = await promise.text()
+
+  if (parser.validate(xml) !== true) {
+    log.warn(`Bad ONVIF Renew message: ${xml}, skipping...`)
+  }
+}
+
+function unsubscribeFromAllPullPointEvents(log, done) {
+  node_devices.map(async device => {
+    await unsubscribeFromPullPointEvents(log, device.onvif_url)
+  })
   done()
 }
 
-async function renewSubscriptionToPullPointEvents() {
-
+function renewSubscriptionToAllPullPointEvents(log, devices) {
+  devices.map(async device => {
+    await renewSubscriptionToPullPointEvents(log, device.onvif_url)
+  })
 }
 
-async function subscribeToPullPointEvents(log, node) {
-  const xmlToSubscribe = '\
-  <SOAP-ENV:Envelope>\
-    <SOAP-ENV:Body>\
-      <tet:CreatePullPointSubscription>\
-        <tet:InitialTerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 'M</tet:InitialTerminationTime>\
-      </tet:CreatePullPointSubscription>\
-    </SOAP-ENV:Body>\
-  </SOAP-ENV:Envelope>'
+async function renewSubscriptionToPullPointEvents(log, onvif_url) {
+  const xmlToRenew = '\
+    <SOAP-ENV:Envelope>\
+      <SOAP-ENV:Body>\
+        <tet:Renew>\
+          <tet:TerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 'M</tet:TerminationTime>\
+        </tet:Renew>\
+      </SOAP-ENV:Body>\
+    </SOAP-ENV:Envelope>'
 
-  const promise = await fetch('http://172.16.30.73:19006/onvif/device_service/', {
+  const promise = await fetch(onvif_url, {
+    method: 'POST',
+    body: xmlToRenew
+  })
+  const xml = await promise.text()
+
+  if (parser.validate(xml) !== true) {
+    log.warn(`Bad ONVIF Renew message: ${xml}, skipping...`)
+  }
+}
+
+async function subscribeToPullPointEvents(log, node, onvif_url) {
+  const xmlToSubscribe = '\
+    <SOAP-ENV:Envelope>\
+      <SOAP-ENV:Body>\
+        <tet:CreatePullPointSubscription>\
+          <tet:InitialTerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 'M</tet:InitialTerminationTime>\
+        </tet:CreatePullPointSubscription>\
+      </SOAP-ENV:Body>\
+    </SOAP-ENV:Envelope>'
+
+  const promise = await fetch(onvif_url, {
     method: 'POST',
     body: xmlToSubscribe
   })
@@ -118,28 +163,55 @@ async function getCarNumbers(address, log, node) {
   }
 }
 
+async function getAllDevicesByThisController(db, controller) {
+  const devicesUUIDs = await new Promise((resolve, reject) => {
+    db.lrange(`lpr_by_controller:${controller}`, 0, -1, (err, res) => {
+      if (err) {
+        return reject(new Error(`Error getting pin users list: ${err}`))
+      }
+      resolve(res || [])
+    })
+  })
+
+  const promises = devicesUUIDs.map(deviceUUID => {
+    return new Promise((resolve, reject) => {
+      db.hgetall(`lpr:${deviceUUID}`, (err, res) => {
+        if (err) { reject(new Error(`Error reading lpr ${deviceUUID} data: ${err}`)); return }
+        resolve(res)
+      })
+    })
+  })
+
+  return await Promise.all(promises) || []
+}
+
 function onvifListener(RED) {
   function startListener(nodeConfig) {
     RED.nodes.createNode(this, nodeConfig)
 
-
-
     const node = this
     const log = node.context().global.getLogger('EXECUTOR.ONVIF_LISTENER')
-    // const config = node.context().global.skdConfig
+    const config = node.context().global.skdConfig
+    const mainDb_ = redis.createClient(config.redis_main)
+    mainDb_.on('error', err => { log.error(`Redis main db error: ${err}`) })
+
+    getAllDevicesByThisController(mainDb_, config.serial).then(devices => {
+      node_devices = devices
+      devices.map(device => {
+        subscribeToPullPointEvents(log, node, device.onvif_url).then(()=>{}).catch(err => {
+          log.error(err)
+        })
+      })
+      setInterval(() => renewSubscriptionToAllPullPointEvents(log, devices), SUBSCRIPTION_TIME_IN_MINUTES * 1000)
+    })
     // const hwTopic = '/'  + config.serial + config.onvif_events_topic
     // const apiTopic = config.api_access_topic
-    //
-    //
-
-    subscribeToPullPointEvents(log, node).then(()=>{}).catch(err => {
-      log.error(err)
-    })
 
 
     // Cleanup on close
     node.on('close', done => {
-      unsubscribeFromPullPointEvents(done)
+      unsubscribeFromAllPullPointEvents(log, done)
+      mainDb_.quit()
     })
   }
 
