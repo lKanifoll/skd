@@ -14,21 +14,19 @@ class EventsHandler {
 
   /**
    * Record event to data base
-   * @param  {object}  event               - event data
-   * @param  {Boolean} [fromReplica=false] - event got from replication flag
-   * @return {Promise}                     empty promise
+   * @param  {object}  event                   - event data
+   * @param  {boolean} [replaceExisting=false] - replace event with the same UUID
+   * @param  {boolean} [skipReplication=false] - event got from replication flag
+   * @return {Promise}                         empty promise
    */
-  async recordEvent(_event, _fromReplica = false) {
-    ;;
-  }
+  async recordEvent(event, replaceExisting = false, skipReplication = false) {}
+
   /**
    * Handle new event
    * @param  {object}  event - event data
    * @return {Promise}       empty promise
    */
-  async handleEvent(_event) {
-    ;;
-  }
+  async handleEvent(event) {}
 }
 
 module.exports = EventsHandler

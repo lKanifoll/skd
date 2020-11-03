@@ -35,7 +35,7 @@ class UserNotificationModel extends BasicModel {
    * @typedef UserNotificationModel.UserNotificationParams
    * @type {object}
    * @property {string} uuid                                              - UUID
-   * @property {UserNotificationModel.SensortType}                        - sensor type
+   * @property {UserNotificationModel.SensorType}                         - sensor type
    * @property {UserNotificationModel.NotificationType} notification_type   - type of notification generated on input signal up
    * @property {string} state_description                                 - state description on sensor triggered
    * @property {string[]} signal_input_devices                            - array of connected input subdevices in format: <device_uuid>:<subdevice_address>
