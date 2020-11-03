@@ -51,6 +51,13 @@ for i, v in ipairs(subdevs) do
   redis.call('rpush', 'device_subdevs_all:'..uuid, v.address)
   v.error_status = nil
   v.is_in_use = nil
+  if v.control ~= nil then
+    if v.control == true then
+      v.control = 1
+    else
+      v.control = ''
+    end
+  end
   redis.call('hmset', 'device_subdev:'..uuid..':'..v.address, createArgs(v))
 end
 

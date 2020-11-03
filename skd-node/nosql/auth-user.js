@@ -6,7 +6,7 @@
  */
 
 const intel = require('intel')
-const config = require('config')
+const { redis_main } = require('config')
 const path = require('path')
 const crypto = require('crypto')
 const Util = require(path.join(__dirname, './util'))
@@ -17,7 +17,7 @@ const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
 
 const log = intel.getLogger('REST.MODEL.AUTH')
-const db = dbManager.createConnection(config.redis_main, log)
+const db = dbManager.createConnection(redis_main, log)
 
 function makeHash(password, salt) {
   const hash = crypto.createHmac('sha512', salt)
@@ -37,7 +37,7 @@ class AuthUserModel extends BasicModelImpl {
    * @property {string}  password      - user password
    * @property {string}  user          - owner's UUID
    * @property {string}  role          - authorized user privileges role
-   * @property {integer} exp           - token life time (in minutes), by default 10 hours = DEFAULT_TOKEN_LIFETIME minutes
+   * @property {number} exp           - token life time (in minutes), by default 10 hours = DEFAULT_TOKEN_LIFETIME minutes
    */
 
   /**
@@ -136,7 +136,7 @@ class AuthUserModel extends BasicModelImpl {
    * @return {Promise} empty promise
    */
   static async createDefault() {
-    const user = new AuthUserModel({ login: 'admin', password: 'abc12345', user: '',  role: 'admin'})
+    const user = new AuthUserModel({ login: 'admin', password: 'abc12345', user: '',  role: 'admin', exp: 0 })
     await user.makeCredentials()
 
     return new Promise((resolve, reject) => {
@@ -182,7 +182,7 @@ class AuthUserModel extends BasicModelImpl {
 
   /**
    * Update existing authorization user with new parameters
-   * @param  {AuthUser.AuthParameters} data - update
+   * @param  {AuthUserModel.AuthParameters} data - update
    * @return {Promise}      empty promise
    */
   static async updateById(data) {
@@ -228,7 +228,7 @@ class AuthUserModel extends BasicModelImpl {
 
   /**
    * Create new authorization user model instance
-   * @param {AuthUser.AuthParameters} params - auth user params
+   * @param {AuthUserModel.AuthParameters} params - auth user params
    */
   constructor(params) {
     super(params)
@@ -248,13 +248,14 @@ class AuthUserModel extends BasicModelImpl {
   get salt() { return this.data_.salt }
   /** @type {string} */
   get role() { return this.data_.role }
-  /** @type {integer} */
+  /** @type {number} */
   get exp() { return this.data_.exp }
   /** @type {string} */
   get user() { return this.data_.user }
   /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
 
+  /** @type {string} */
   set id(value) { this.data_.login = value }
   /** @type {string} */
   set password(value) { this.data_.password = value }
@@ -284,8 +285,12 @@ class AuthUserModel extends BasicModelImpl {
     })
   }
 
-  async create(skipCreds = false) {
-    if (!skipCreds) { await this.makeCredentials() }
+  /**
+   * @param [skipCredentials=false]
+   * @return {Promise}
+   */
+  async create(skipCredentials = false) {
+    if (!skipCredentials) { await this.makeCredentials() }
     return super.create()
   }
 

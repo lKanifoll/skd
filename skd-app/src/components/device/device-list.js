@@ -9,6 +9,8 @@ import AuthService from '../../services/auth'
 import Util from '../../util'
 import CreateApDialog from './create-ap-dialog'
 import ConfirmDialog from '../common/confirm-dialog'
+import BooleanSelect from "../common/controls/boolean-select";
+import SelectInput from "../common/controls/select-input";
 
 export default class DeviceList {
   constructor() {
@@ -262,6 +264,8 @@ export default class DeviceList {
             m('.col-auto.mb-1', m('i.fas.fa-circle', { class: subdev.error_status ? 'text-danger' : 'text-success' })):
             m('.col-auto.mb-1', m('i.fas.fa-circle.text-secondary', { style: 'opacity: .3' }))
 
+          subdev.control = subdev.control === undefined || !!subdev.control
+
           return m('.form-row.align-items-center', [
             circle,
             m('.col-lg.mb-1', [
@@ -289,17 +293,27 @@ export default class DeviceList {
               value: subdev.type_name
             })),
 
+            // Line control notification
+            m('.col-auto.mb-1', m(BooleanSelect, {
+              model: subdev,
+              model_prop: 'control',
+              true_name: 'Контроль линии включён',
+              false_name: 'Контроль линии выключен',
+              disabled: subdev.type !== 'input'
+            })),
+
             // User notification attachment
-            m('.col-auto.mb-1', { style: 'max-width: 250px' }, m('select.custom-select', {
+            m('.col-auto.mb-1', m(SelectInput, {
+              model: subdev,
+              model_prop: 'notification',
+              options: [{ value: '', name: 'Без оповещения' }].concat(
+                this.notifications_.map(notification => {
+                  return { key: notification.uuid, selected: subdev.notification === notification.uuid, value: notification.uuid, name: notification.description }
+                })
+              ),
               disabled: subdev.type !== 'input',
-              value: subdev.notification,
-              onchange: m.withAttr('value', this.onSetSubdevNotification.bind(this, subdev))
-            }, [
-              m('option', { value: '', selected: !subdev.notification }, 'Без оповещения'),
-              this.notifications_.map(notification => {
-                return m('option', { key: notification.uuid, selected: subdev.notification === notification.uuid, value: notification.uuid }, notification.description)
-              })
-            ])),
+              onchange: this.onSetSubdevNotification.bind(this)
+            })),
 
             // Access point attachment
             m('.col-lg.mb-1', m('input.form-control', {
@@ -388,8 +402,8 @@ export default class DeviceList {
                   onclick: () => {
                     this.deleteDialog_ = m(ConfirmDialog, {
                       question: `Вы действительно хотите удалить ${device.name}?`,
-                      on_confirm_cb: () => { this.onDeleteDevice(device); this.deleteDialog_ = null },
-                      on_cancel_cb: () => { this.deleteDialog_ = null; m.redraw() },
+                      on_confirm_cb: () => { this.onDeleteDevice(device); this.deleteDialog_ = undefined },
+                      on_cancel_cb: () => { this.deleteDialog_ = undefined; m.redraw() },
                       id: 'deleteDialog'
                     })
                   },
