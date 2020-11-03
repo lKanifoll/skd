@@ -63,6 +63,13 @@
         "info": ""
     },
     {
+        "id": "dd4013a0.26948",
+        "type": "tab",
+        "label": "Интеграция с УРН",
+        "disabled": false,
+        "info": ""
+    },
+    {
         "id": "9dc8cdd0.17dfa",
         "type": "subflow",
         "name": "Subflow 1",
@@ -1503,7 +1510,7 @@
         "type": "skd-access-point",
         "z": "29c6be2a.8703a2",
         "name": "Прочитать конфигурацию точки прохода",
-        "x": 700,
+        "x": 680,
         "y": 320,
         "wires": [
             [
@@ -2223,7 +2230,7 @@
         "type": "skd-device",
         "z": "29c6be2a.8703a2",
         "name": "Прочитать конфигурацию устройства",
-        "x": 850,
+        "x": 770,
         "y": 720,
         "wires": [
             [
@@ -8674,7 +8681,7 @@
         "type": "skd-access-point",
         "z": "29c6be2a.8703a2",
         "name": "Прочитать конфигурацию точки прохода",
-        "x": 700,
+        "x": 680,
         "y": 180,
         "wires": [
             [
@@ -11038,5 +11045,56 @@
                 "5a74757c.202bac"
             ]
         ]
+    },
+    {
+        "id": "f5f1b73c.0b72d8",
+        "type": "skd-onvif-listener",
+        "z": "29c6be2a.8703a2",
+        "name": "",
+        "x": 190,
+        "y": 1560,
+        "wires": [
+            [
+                "ba9e97c1.d8df18",
+                "909cae63.eb933"
+            ]
+        ]
+    },
+    {
+        "id": "ba9e97c1.d8df18",
+        "type": "switch",
+        "z": "29c6be2a.8703a2",
+        "name": "CAR NUMBER READ",
+        "property": "payload.type",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "CAR NUMBER READ",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 1,
+        "x": 440,
+        "y": 1460,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "909cae63.eb933",
+        "type": "debug",
+        "z": "29c6be2a.8703a2",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "x": 410,
+        "y": 1660,
+        "wires": []
     }
 ]
