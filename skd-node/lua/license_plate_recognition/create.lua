@@ -23,6 +23,7 @@ for k, v in pairs(params) do
   table.insert(args, v)
 end
 
+redis.call('rpush', 'lpr_by_controller:'..params.controller, uuid)
 redis.call('hmset', key, unpack(args))
 redis.call('rpush', 'lpr_all', uuid)
 
