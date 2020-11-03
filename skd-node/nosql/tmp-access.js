@@ -134,18 +134,6 @@ class TmpAccessModel extends BasicModelImpl {
    return super.update(data)
  }
 
- /**
-  * Find model by keys
-  * @param  {string} foreignNamespace
-  * @param  {array<string|number>} keys
-  * @return {Promise<BasicModelImpl|null>}       promise with found model instance or null
-  */
- static async findByForeignKeys(foreignNamespace, keys) {
-   let models = await Util.readModelsByForeignKeys(TmpAccessModel.DB, foreignNamespace, keys, TmpAccessModel, TmpAccessModel.MODEL_DESCRIPTION, TmpAccessModel.DB_NAMESPACE)
-   await Promise.all(models.map(model => model.onRead()))
-   return models;
- }
-
  onRead() {
    return new Promise((resolve, reject) => {
      db.lrange(`${this.constructor.DB_NAMESPACE}${this.uuid}:points`, 0, -1, (err, res) => {
