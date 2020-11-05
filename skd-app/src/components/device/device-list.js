@@ -119,9 +119,21 @@ export default class DeviceList {
     this.mCtrlDevices_.forEach((value, key) => {
       this.controllers_.push(key)
       value.sort((a, b) => {
-        if (a.address > b.address) { return 1 }
-        else if (a.address < b.address) { return -1 }
-        else { return 0 }
+        let addresA, addresB
+        addresA = a.address.split('/').filter(el => {return !!el})
+        addresB = b.address.split('/').filter(el => {return !!el})
+
+        if (addresA[0] > addresB[0]) {
+          if (addresA[1] > addresB[1]) {
+            return 1
+          } else {
+            return -1
+          }
+        } else if (addresA[0] < addresB[0]) {
+          return -1
+        } else {
+          return 0
+        }
       })
     })
 
