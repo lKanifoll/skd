@@ -1,12 +1,23 @@
 const parser = require('fast-xml-parser')
 const fetch = require('node-fetch');
 const redis = require('redis')
+const mqtt = require('mqtt')
 
 const SUBSCRIPTION_TIME_IN_MINUTES = 60
 const PULLING_TIMEOUT_IN_MILLISECONDS = 20000
 const XML_PULLING_TIMEOUT_IN_SECONDS = PULLING_TIMEOUT_IN_MILLISECONDS / 1000
 const MESSAGE_LIMIT = 100
-let node_devices = []
+
+let nodeDevices = []
+let pullingTimer
+let renewTimer
+
+/**
+ * @typedef FetchPromise
+ * @type {object}
+ * @property {function} text - return raw response text
+ * @property {function} json - return json-format response
+ */
 
 async function unsubscribeFromPullPointEvents(log, onvif_url) {
   const xmlToRenew = '\
@@ -16,6 +27,7 @@ async function unsubscribeFromPullPointEvents(log, onvif_url) {
       </SOAP-ENV:Body>\
     </SOAP-ENV:Envelope>'
 
+  /** @type {FetchPromise} */
   const promise = await fetch(onvif_url, {
     method: 'POST',
     body: xmlToRenew
@@ -27,11 +39,18 @@ async function unsubscribeFromPullPointEvents(log, onvif_url) {
   }
 }
 
-function unsubscribeFromAllPullPointEvents(log, done) {
-  node_devices.map(async device => {
+function unsubscribeFromAllPullPointEvents(log, done = undefined) {
+  if (renewTimer) { clearInterval(renewTimer) }
+  if (pullingTimer) { clearInterval(pullingTimer) }
+
+  const promises = nodeDevices.map(async device => {
     await unsubscribeFromPullPointEvents(log, device.onvif_url)
   })
-  done()
+
+  Promise.all(promises).then(() => {
+    if (done) { done() }
+  })
+
 }
 
 function renewSubscriptionToAllPullPointEvents(log, devices) {
@@ -50,6 +69,7 @@ async function renewSubscriptionToPullPointEvents(log, onvif_url) {
       </SOAP-ENV:Body>\
     </SOAP-ENV:Envelope>'
 
+  /** @type {FetchPromise} */
   const promise = await fetch(onvif_url, {
     method: 'POST',
     body: xmlToRenew
@@ -71,6 +91,7 @@ async function subscribeToPullPointEvents(log, node, onvif_url) {
       </SOAP-ENV:Body>\
     </SOAP-ENV:Envelope>'
 
+  /** @type {FetchPromise} */
   const promise = await fetch(onvif_url, {
     method: 'POST',
     body: xmlToSubscribe
@@ -98,7 +119,7 @@ async function subscribeToPullPointEvents(log, node, onvif_url) {
   }
 
   await getCarNumbers(address, log, node)
-  setInterval(() => getCarNumbers(address, log, node), PULLING_TIMEOUT_IN_MILLISECONDS)
+  pullingTimer = setInterval(() => getCarNumbers(address, log, node), PULLING_TIMEOUT_IN_MILLISECONDS)
 }
 
 async function getCarNumbers(address, log, node) {
@@ -112,6 +133,7 @@ async function getCarNumbers(address, log, node) {
       </SOAP-ENV:Body>\
     </SOAP-ENV:Envelope>'
 
+  /** @type {FetchPromise} */
   const promise = await fetch(address, {
     method: 'POST',
     body: xmlToPull
@@ -129,9 +151,6 @@ async function getCarNumbers(address, log, node) {
     attrNodeName: 'attributes',
     attributeNamePrefix: ''
   })
-
-  log.verbose('data PR')
-  log.verbose(data)
 
   const carNumbersContainer = []
   try {
@@ -185,33 +204,77 @@ async function getAllDevicesByThisController(db, controller) {
   return await Promise.all(promises) || []
 }
 
+function main(db, serial, log, node) {
+  getAllDevicesByThisController(db, serial).then(devices => {
+    nodeDevices = devices
+    devices.map(device => {
+      subscribeToPullPointEvents(log, node, device.onvif_url).then(()=>{}).catch(err => {
+        log.error(err)
+      })
+    })
+    renewTimer = setInterval(() => renewSubscriptionToAllPullPointEvents(log, devices), SUBSCRIPTION_TIME_IN_MINUTES * 1000)
+  })
+}
+
 function onvifListener(RED) {
   function startListener(nodeConfig) {
     RED.nodes.createNode(this, nodeConfig)
 
     const node = this
-    const log = node.context().global.getLogger('EXECUTOR.ONVIF_LISTENER')
-    const config = node.context().global.skdConfig
-    const mainDb_ = redis.createClient(config.redis_main)
-    mainDb_.on('error', err => { log.error(`Redis main db error: ${err}`) })
 
-    getAllDevicesByThisController(mainDb_, config.serial).then(devices => {
-      node_devices = devices
-      devices.map(device => {
-        subscribeToPullPointEvents(log, node, device.onvif_url).then(()=>{}).catch(err => {
-          log.error(err)
-        })
-      })
-      setInterval(() => renewSubscriptionToAllPullPointEvents(log, devices), SUBSCRIPTION_TIME_IN_MINUTES * 1000)
-    })
+    /** @type {CommonConfig} */
+    const config = node.context().global.skdConfig
+
+    const log = node.context().global.getLogger('EXECUTOR.ONVIF_LISTENER')
+    const mainDb_ = redis.createClient(config.redis_main)
     // const hwTopic = '/'  + config.serial + config.onvif_events_topic
     // const apiTopic = config.api_access_topic
+    const eventsTopic = '/' + config.serial + config.audit_events_topic
 
+    mainDb_.on('error', err => { log.error(`Redis main db error: ${err}`) })
+
+    const client = mqtt.connect(config.mqtt_server)
+    node.status({ fill: 'yellow', shape: 'ring', text: 'disconnected' })
+
+    client.on('error', err => { log.error(`Error connecting to mqtt client: ${err}`) })
+
+    client.on('connect', () => {
+      log.info(`Successfully connected to MQTT`)
+
+      client.subscribe(eventsTopic, { qos: 2 }, err => {
+        if (err) { log.error(`Error subscribing to events/audit: ${err}`); return }
+        node.status({ fill: 'green', shape: 'dot', text: 'connected' })
+      })
+    })
+
+    client.on('message', (_topic, message) => {
+      try {
+        const event = JSON.parse(message)
+        log.verbose('!!!!')
+        log.verbose(event)
+
+        if (event.object_type === 'lpr') {
+          switch (event.reason) {
+            case 'CREATE':
+            case 'MODIFY_DATA':
+            case 'DELETE':
+              unsubscribeFromAllPullPointEvents(log)
+              main(mainDb_, config.serial, log, node)
+              break
+          }
+        }
+      } catch (err) {
+        log.error(`Error parsing event (${message}): ${err.message}`)
+      }
+    })
+
+    main(mainDb_, config.serial, log, node)
 
     // Cleanup on close
     node.on('close', done => {
-      unsubscribeFromAllPullPointEvents(log, done)
       mainDb_.quit()
+      client.end()
+      unsubscribeFromAllPullPointEvents(log, done)
     })
   }
 
