@@ -460,7 +460,7 @@ describe('access_points', () => {
 
   // --------------------------- DOUBLE ACCESS POINT ---------------------------
 
-  it('sould add new double access point on /api/v1/access_points/double POST', done => {
+  it('should add new double access point on /api/v1/access_points/double POST', done => {
     chai.request(server).post('/api/v1/access_points/double').send(testDoublePoint).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -473,7 +473,7 @@ describe('access_points', () => {
     })
   })
 
-  it('sould get all access points on /api/v1/access_points GET', done => {
+  it('should get all access points on /api/v1/access_points GET', done => {
     chai.request(server).get('/api/v1/access_points').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -527,7 +527,7 @@ describe('access_points', () => {
 
   // --------------------------- SINGLE ACCESS POINT ---------------------------
 
-  it('sould add new single access point on /api/v1/access_points/single POST', done => {
+  it('should add new single access point on /api/v1/access_points/single POST', done => {
     chai.request(server).post('/api/v1/access_points/single').send(testSinglePoint).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -540,7 +540,7 @@ describe('access_points', () => {
     })
   })
 
-  it('sould get all access points on /api/v1/access_points GET', done => {
+  it('should get all access points on /api/v1/access_points GET', done => {
     chai.request(server).get('/api/v1/access_points').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -594,7 +594,7 @@ describe('access_points', () => {
 
   // --------------------------- TURNSTILE ACCESS POINT ---------------------------
 
-  it('sould add new turnstile access point on /api/v1/access_points/turnstile POST', done => {
+  it('should add new turnstile access point on /api/v1/access_points/turnstile POST', done => {
     chai.request(server).post('/api/v1/access_points/turnstile').send(testTurnstilePoint).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -607,7 +607,7 @@ describe('access_points', () => {
     })
   })
 
-  it('sould get all access points on /api/v1/access_points GET', done => {
+  it('should get all access points on /api/v1/access_points GET', done => {
     chai.request(server).get('/api/v1/access_points').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -660,7 +660,7 @@ describe('access_points', () => {
 
   // --------------------------- TURNSTILE WITH CARD BOX ACCESS POINT ---------------------------
 
-  it('sould add new turnstile with card box access point on /api/v1/access_points/turnstile_with_card_box POST', done => {
+  it('should add new turnstile with card box access point on /api/v1/access_points/turnstile_with_card_box POST', done => {
     chai.request(server).post('/api/v1/access_points/turnstile_with_card_box').send(testBoxPoint).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -673,7 +673,7 @@ describe('access_points', () => {
     })
   })
 
-  it('sould get all access points on /api/v1/access_points GET', done => {
+  it('should get all access points on /api/v1/access_points GET', done => {
     chai.request(server).get('/api/v1/access_points').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -752,7 +752,7 @@ describe('access_points', () => {
 
   // --------------------------- MANTRAP ACCESS POINT ---------------------------
 
-  it('sould add new mantrap access point on /api/v1/access_points/mantrap POST', done => {
+  it('should add new mantrap access point on /api/v1/access_points/mantrap POST', done => {
     chai.request(server).post('/api/v1/access_points/mantrap').send(testMantrapPoint).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -765,7 +765,7 @@ describe('access_points', () => {
     })
   })
 
-  it('sould get all access points on /api/v1/access_points GET', done => {
+  it('should get all access points on /api/v1/access_points GET', done => {
     chai.request(server).get('/api/v1/access_points').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -844,7 +844,7 @@ describe('access_points', () => {
 
   // --------------------------- BARRIER ACCESS POINT ---------------------------
 
-  it('sould add new turnstile with card box access point on /api/v1/access_points/barrier POST', done => {
+  it('should add new barrier access point on /api/v1/access_points/barrier POST', done => {
     chai.request(server).post('/api/v1/access_points/barrier').send(testBarrierPoint).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -857,7 +857,7 @@ describe('access_points', () => {
     })
   })
 
-  it('sould get all access points on /api/v1/access_points GET', done => {
+  it('should get all access points on /api/v1/access_points GET', done => {
     chai.request(server).get('/api/v1/access_points').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -870,7 +870,7 @@ describe('access_points', () => {
     })
   })
 
-  it('should modify turnstile with card box access point on /api/v1/access_points/barrier/<UUID> PUT', done => {
+  it('should modify barrier box access point on /api/v1/access_points/barrier/<UUID> PUT', done => {
     chai.request(server).put(`/api/v1/access_points/barrier/${testBarrierPoint.uuid}`).send(updateBarrierPoint).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -921,7 +921,7 @@ describe('access_points', () => {
     })
   })
 
-  it('should delete turnstile with card box access point on /api/v1/access_points/<UUID> DELETE', done => {
+  it('should delete barrier access point on /api/v1/access_points/<UUID> DELETE', done => {
     chai.request(server).delete(`/api/v1/access_points/${testBarrierPoint.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
