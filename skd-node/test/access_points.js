@@ -390,7 +390,9 @@ const testBarrierPoint = {
   side_b_sensor: `${testDevice3.uuid}:${testDevice3.subdevices[7].address}`,
   remote_button: `${testDevice3.uuid}:${testDevice3.subdevices[4].address}`,
   side_a_identification_method: 'card_or_pin',
-  side_b_identification_method: 'card'
+  side_b_identification_method: 'card',
+  side_a_lpr: genUuid(),
+  side_b_lpr: genUuid()
 }
 
 const updateBarrierPoint = {
@@ -411,7 +413,9 @@ const updateBarrierPoint = {
   side_b_sensor: `${testDevice3.uuid}:${testDevice3.subdevices[7].address}`,
   remote_button: '',
   side_a_identification_method: 'card',
-  side_b_identification_method: 'card'
+  side_b_identification_method: 'card',
+  side_a_lpr: genUuid(),
+  side_b_lpr: genUuid()
 }
 
 function writeDevice(device) {

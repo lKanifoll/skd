@@ -161,6 +161,22 @@ end
 
 redis.call('select', 0)
 
+if params.type == 'barrier' then
+  local old = redis.call('hmget', key, 'side_a_lpr', 'side_b_lpr')
+  if old[1] ~= nil then
+    redis.call('lrem', 'access_point_by_lpr:'..old[1], 1, uuid)
+    if params.side_a_lpr ~= nil and params.side_a_lpr ~= old[1] then
+      redis.call('rpush', 'access_point_by_lpr:'..params.side_a_lpr, uuid)
+    end
+  end
+  if old[2] ~= nil then
+    redis.call('lrem', 'access_point_by_lpr:'..old[2], 1, uuid)
+    if params.side_b_lpr ~= nil and params.side_b_lpr ~= old[2] then
+      redis.call('rpush', 'access_point_by_lpr:'..params.side_b_lpr, uuid)
+    end
+  end
+end
+
 local pin = redis.call('hget', key, 'pin_code')
 redis.call('del', key)
 
