@@ -29,7 +29,8 @@ const testDevice = {
     address: '0x1',
     access_point: '',
     notification: '',
-    is_in_use: false
+    is_in_use: false,
+    control: true
   }]
 }
 
@@ -46,6 +47,7 @@ const testDevice2 = {
     address: '0x1',
     access_point: '',
     notification: genUuid(),
+    control: true
   }]
 }
 
@@ -61,7 +63,8 @@ const update = {
     address: '0x1',
     access_point: '',
     notification: '',
-    is_in_use: false
+    is_in_use: false,
+    control: true
   }]
 }
 
