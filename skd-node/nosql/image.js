@@ -314,6 +314,7 @@ class ImageModel {
     } catch (err) {
       log.error(err.message)
       await ImageModel.deleteById(this.uuid)
+      throw err
     }
 
     replicator.replicate('image/create.lua', [this.uuid], [this.path, hash, this.image_data])
