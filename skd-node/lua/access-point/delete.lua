@@ -108,10 +108,10 @@ redis.call('select', 0)
 
 if redis.call('hget', key, 'type') == 'barrier' then
   local old = redis.call('hmget', key, 'side_a_lpr', 'side_b_lpr')
-  if old[1] ~= nil then
+  if old[1] then
       redis.call('lrem', 'access_point_by_lpr:'..old[1], 1, uuid)
     end
-    if old[2] ~= nil then
+    if old[2] then
       redis.call('lrem', 'access_point_by_lpr:'..old[2], 1, uuid)
     end
 end

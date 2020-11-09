@@ -34,7 +34,7 @@ class AccessRequestCreator {
 
   /**
    * Create new access request creator instance
-   * @param {object} config - executor configuration
+   * @param {ExecutorConfig}  config - executor configuration
    * @param {AccessRequest} log    - logger
    */
   constructor(config, log) {
@@ -84,11 +84,11 @@ class AccessRequestCreator {
         break
       case 'double':
       case 'barrier':
-        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {
+        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active || point.side_a_lpr === event.device_uuid) {
           from = point.side_a_terra
           to = point.side_b_terra
           fromSide = 'a'
-        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active) {
+        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active || point.side_b_lpr === event.device_uuid) {
           from = point.side_b_terra
           to = point.side_a_terra
           fromSide = 'b'
@@ -200,8 +200,8 @@ class AccessRequestCreator {
           if (card) {
             this.log_.debug(`Handling CARD READ event for card ${card} on ${event.device_addr}:${event.subdev_addr}`)
             user = await this.getCardUser(card)
-          } else if (event.type === 'API REQUEST') {
-            this.log_.debug(`Handling API REQUEST event for ${event.user_uuid}`)
+          } else if (event.type === 'API REQUEST' || event.type === 'CAR NUMBER READ') {
+            this.log_.debug(`Handling ${event.type} event for ${event.user_uuid}`)
             user = { uuid: event.user_uuid, ...(await this.readUserData(event.user_uuid)) }
           } else {
             const users = await this.getPinUsers(event.pin)
@@ -269,6 +269,8 @@ class AccessRequestCreator {
           accessRequest.pin = duressPin ? 'DURESS' : ambiguousPin ? 'AMBIGUOUS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
         }
         break
+      case 'lpr':
+        return accessRequest
       default:
         if (event.type !== 'API REQUEST') {
           throw new Error(`Error creating access request from event ${JSON.stringify(event)}: Unsupported identification method ${event.identification_method}`)
@@ -320,15 +322,13 @@ class AccessRequestCreator {
 
     if (!uuid) { return null }
 
-    const ap = await new Promise((resolve, reject) => {
+    return await new Promise((resolve, reject) => {
       this.mainDb_.hgetall(`access_point:${uuid}`, (err, res) => {
         if (err) { reject(new Error(`Error getting access point ${uuid} name: ${err}`)); return }
         if (res === null) { reject(new Error(`Access point ${uuid} does not exist`)); return }
         resolve(res)
       })
     })
-
-    return ap
   }
 
   /**

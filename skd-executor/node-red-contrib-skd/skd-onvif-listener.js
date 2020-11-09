@@ -5,13 +5,16 @@ const mqtt = require('mqtt')
 const genUuid = require('uuid/v1')
 
 const SUBSCRIPTION_TIME_IN_MINUTES = 60
-const PULLING_TIMEOUT_IN_MILLISECONDS = 5000
+const PULLING_TIMEOUT_IN_MILLISECONDS = 3000
 const XML_PULLING_TIMEOUT_IN_SECONDS = PULLING_TIMEOUT_IN_MILLISECONDS / 1000
 const MESSAGE_LIMIT = 10
 
 let nodeDevices = []
+let devicesRenewIntervals = {}
 let pullingTimer
-let renewTimer
+let lastCarNumber
+let lastCarNumberTimestamp
+const LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS = 60 * 1000
 
 /**
  *
@@ -73,7 +76,9 @@ async function unsubscribeFromPullPointEvents(log, onvif_url) {
 }
 
 function unsubscribeFromAllPullPointEvents(log, done = undefined) {
-  if (renewTimer) { clearInterval(renewTimer) }
+  for (const interval in devicesRenewIntervals) { clearInterval(interval) }
+  devicesRenewIntervals = {}
+
   if (pullingTimer) { clearInterval(pullingTimer) }
 
   const promises = nodeDevices.map(async device => {
@@ -82,12 +87,6 @@ function unsubscribeFromAllPullPointEvents(log, done = undefined) {
 
   Promise.all(promises).then(() => {
     if (done) { done() }
-  })
-}
-
-function renewSubscriptionToAllPullPointEvents(log, devices) {
-  devices.map(async device => {
-    await renewSubscriptionToPullPointEvents(log, device.onvif_url)
   })
 }
 
@@ -116,7 +115,7 @@ async function renewSubscriptionToPullPointEvents(log, onvif_url) {
   }
 }
 
-async function subscribeToPullPointEvents(log, node, onvif_url) {
+async function subscribeToPullPointEvents(log, node, device, db) {
   const xmlToSubscribe = '\
     <?xml version="1.0" encoding="UTF-8"?>\
     <SOAP-ENV:Envelope\
@@ -126,7 +125,7 @@ async function subscribeToPullPointEvents(log, node, onvif_url) {
       <SOAP-ENV:Header>\
         <wsa:Action>http://www.onvif.org/ver10/events/wsdl/EventPortType/CreatePullPointSubscriptionRequest</wsa:Action>\
         <wsa:MessageID>uuid:' + genUuid() +'</wsa:MessageID>\
-        <wsa:To>' + onvif_url + '</wsa:To>\
+        <wsa:To>' + device.onvif_url + '</wsa:To>\
       </SOAP-ENV:Header>\
       <SOAP-ENV:Body>\
         <tet:CreatePullPointSubscription>\
@@ -135,7 +134,7 @@ async function subscribeToPullPointEvents(log, node, onvif_url) {
       </SOAP-ENV:Body>\
     </SOAP-ENV:Envelope>'
 
-  const xml = await request(onvif_url, xmlToSubscribe)
+  const xml = await request(device.onvif_url, xmlToSubscribe)
   if (parser.validate(xml) !== true) {
     log.warn(`Bad ONVIF CreatePullPointSubscriptionRequest message: ${xml}, skipping...`)
     return
@@ -156,11 +155,41 @@ async function subscribeToPullPointEvents(log, node, onvif_url) {
     return
   }
 
-  await getCarNumbers(address, log, node)
-  pullingTimer = setInterval(() => getCarNumbers(address, log, node), PULLING_TIMEOUT_IN_MILLISECONDS)
+  await getCarNumbers(address, log, node, device, db)
+  pullingTimer = setInterval(() => getCarNumbers(address, log, node, device, db), PULLING_TIMEOUT_IN_MILLISECONDS)
 }
 
-async function getCarNumbers(address, log, node) {
+async function getPointByLPR(uuid, db) {
+  const pointUUID = await new Promise((resolve, reject) => {
+    db.lrange(`access_point_by_lpr:${uuid}`, 0, -1, (err, res) => {
+      if (err) { return reject(new Error(`Error reading access point by LPR from db: ${err}`)) }
+      resolve(res || [])
+    })
+  })
+
+  if (pointUUID.length > 0) {
+    return await new Promise((resolve, reject) => {
+      db.hgetall(`access_point:${pointUUID[0]}`, (err, res) => {
+        if (err) { return reject(new Error(`Error reading access point params from db: ${err}`)) }
+        resolve(res)
+      })
+    })
+  } else { return '' }
+}
+
+async function getUserUuidByCarNumber(carNumber, db) {
+  const userUUID = await new Promise((resolve, reject) => {
+    db.lrange(`staff_by_car_number:${carNumber}`, 0, -1, (err, res) => {
+      if (err) { return reject(new Error(`Error reading staff by car number from db: ${err}`)) }
+      resolve(res || [])
+    })
+  })
+
+  if (userUUID.length > 0) { return userUUID[0] }
+  else { return '' }
+}
+
+async function getCarNumbers(address, log, node, device, db) {
   const xmlToPull = '\
     <?xml version="1.0" encoding="UTF-8"?>\
     <SOAP-ENV:Envelope\
@@ -193,29 +222,53 @@ async function getCarNumbers(address, log, node) {
     attributeNamePrefix: ''
   })
 
-  log.verbose('data')
-  log.verbose(data)
-
-  const carNumbersContainer = []
   try {
     const error = !!data.Envelope.Body.Fault
     if (error) {
       log.error(error)
     } else {
+      let car_number
+      let currentStamp = 0
+
+      const sourceUrl = device.onvif_url
       const PullMessagesResponse = data.Envelope.Body.PullMessagesResponse
+      const currentTime = new Date(PullMessagesResponse.CurrentTime)
+      const terminationTime = new Date(PullMessagesResponse.TerminationTime)
+
+      if (currentTime && terminationTime && (terminationTime - currentTime > 0)) {
+        clearInterval(devicesRenewIntervals[sourceUrl])
+        devicesRenewIntervals[sourceUrl] = setInterval(() => renewSubscriptionToPullPointEvents(log, sourceUrl), terminationTime - currentTime)
+      }
+
       if (Object.prototype.hasOwnProperty.call(PullMessagesResponse, 'NotificationMessage')) {
         const notificationMessage = PullMessagesResponse.NotificationMessage
         if (Object.prototype.hasOwnProperty.call(notificationMessage, 'length')) {
           for (let i = 0; i < notificationMessage.length; i++) {
-            carNumbersContainer.push(notificationMessage[i].Message.Message.Data.SimpleItem[1].attributes.Value)
+            if (currentStamp < currentTime) {
+              currentStamp = currentTime
+              car_number = notificationMessage[i].Message.Message.Data.SimpleItem[1].attributes.Value
+            }
           }
         } else {
-          carNumbersContainer.push(notificationMessage.Message.Message.Data.SimpleItem[1].attributes.Value)
+          car_number = notificationMessage.Message.Message.Data.SimpleItem[1].attributes.Value
         }
 
-        const event = { type: 'CAR NUMBER READ', device_addr: address, carNumbersContainer: carNumbersContainer }
+        if (lastCarNumber === car_number && (new Date() - lastCarNumberTimestamp) < LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS) {
+          return
+        }
+
+        lastCarNumber = car_number
+        lastCarNumberTimestamp = new Date()
+        const event = {
+          type: 'CAR NUMBER READ',
+          identification_method: 'lpr',
+          device_uuid: device.uuid,
+          car_number: car_number,
+          access_point: await getPointByLPR(device.uuid, db),
+          user_uuid: await getUserUuidByCarNumber(car_number, db)
+        }
         const msg = { payload: event }
-        log.verbose(`Got new onvif event ${event.type} from ${event.device_addr}`)
+        log.verbose(`Got new onvif event ${event.type} from ${address}`)
         node.send(msg)
       } else {
         log.verbose('pull message response is empty')
@@ -260,11 +313,12 @@ function main(db, serial, log, node) {
     })
 
     devices.map(device => {
-      subscribeToPullPointEvents(log, node, device.onvif_url).then(()=>{}).catch(err => {
+      subscribeToPullPointEvents(log, node, device, db).then(()=>{}).catch(err => {
         log.error(err)
       })
+      const onvif_url = device.onvif_url
+      devicesRenewIntervals[onvif_url] = setInterval(() => renewSubscriptionToPullPointEvents(log, onvif_url), SUBSCRIPTION_TIME_IN_MINUTES * 1000)
     })
-    renewTimer = setInterval(() => renewSubscriptionToAllPullPointEvents(log, devices), SUBSCRIPTION_TIME_IN_MINUTES * 1000)
   })
 }
 

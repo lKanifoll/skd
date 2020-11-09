@@ -63,13 +63,6 @@
         "info": ""
     },
     {
-        "id": "dd4013a0.26948",
-        "type": "tab",
-        "label": "Интеграция с УРН",
-        "disabled": false,
-        "info": ""
-    },
-    {
         "id": "9dc8cdd0.17dfa",
         "type": "subflow",
         "name": "Subflow 1",
@@ -1601,7 +1594,9 @@
             "8f848cd8.6f23c",
             "82e9c206.bec43",
             "5d553479.a041ec",
-            "99877b5d.4633e8"
+            "99877b5d.4633e8",
+            "4a3710d6.93b6f",
+            "71013feb.24dd9"
         ],
         "x": 35,
         "y": 140,
@@ -1610,18 +1605,6 @@
                 "c3a0f920.9a09c8"
             ]
         ]
-    },
-    {
-        "id": "533ae5b9.a0de9c",
-        "type": "link out",
-        "z": "29c6be2a.8703a2",
-        "name": "Получение прав доступа",
-        "links": [
-            "d6d97ed1.75d6e"
-        ],
-        "x": 2395,
-        "y": 180,
-        "wires": []
     },
     {
         "id": "1cd91d36.f436f3",
@@ -11051,12 +11034,11 @@
         "type": "skd-onvif-listener",
         "z": "29c6be2a.8703a2",
         "name": "",
-        "x": 190,
-        "y": 1560,
+        "x": 90,
+        "y": 1460,
         "wires": [
             [
-                "ba9e97c1.d8df18",
-                "909cae63.eb933"
+                "ba9e97c1.d8df18"
             ]
         ]
     },
@@ -11077,24 +11059,36 @@
         "checkall": "false",
         "repair": false,
         "outputs": 1,
-        "x": 440,
+        "x": 400,
         "y": 1460,
         "wires": [
-            []
+            [
+                "71013feb.24dd9"
+            ]
         ]
     },
     {
-        "id": "909cae63.eb933",
-        "type": "debug",
+        "id": "533ae5b9.a0de9c",
+        "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "false",
-        "x": 410,
-        "y": 1660,
+        "name": "Получение прав доступа",
+        "links": [
+            "d6d97ed1.75d6e"
+        ],
+        "x": 2395,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "71013feb.24dd9",
+        "type": "link out",
+        "z": "29c6be2a.8703a2",
+        "name": "Получение прав доступа",
+        "links": [
+            "d6d97ed1.75d6e"
+        ],
+        "x": 675,
+        "y": 1460,
         "wires": []
     }
 ]
