@@ -53,6 +53,7 @@ for _, v in ipairs(banned_all) do
   end
 end
 
+redis.call('lrem', 'staff_by_car_number:'..redis.call('hget', tokenKey, 'car_number'), 1, uuid)
 redis.call('lrem', 'staff_all', 1, uuid)
 redis.call('del', staffKey, tokenKey, tokenKey..':apb')
 

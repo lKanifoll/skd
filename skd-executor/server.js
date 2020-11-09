@@ -78,7 +78,7 @@ log.info(`Using node-red path: ${opt.options.path}`)
  * */
 
 /**
- * @typedef CommonConfig
+ * @typedef ExecutorConfig
  * @type {object}
  * @property {boolean}  https
  * @property {string}   serial
@@ -125,7 +125,7 @@ log.info(`Using node-red path: ${opt.options.path}`)
 /**
  * @typedef FunctionGlobalContext
  * @type {object}
- * @property {CommonConfig} skdConfig
+ * @property {ExecutorConfig} skdConfig
  * @property {number}       requestId
  * @property {function}     getLogger
  * @property {LuaLoader}    LuaLoader
