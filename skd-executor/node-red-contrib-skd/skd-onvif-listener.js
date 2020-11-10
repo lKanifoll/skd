@@ -247,9 +247,9 @@ async function getCarNumbers(address, log, node, device, db) {
         }
       }
 
-      if (Object.prototype.hasOwnProperty.call(PullMessagesResponse, 'NotificationMessage')) {
+      if ('NotificationMessage' in PullMessagesResponse) {
         const notificationMessage = PullMessagesResponse.NotificationMessage
-        if (Object.prototype.hasOwnProperty.call(notificationMessage, 'length')) {
+        if (Array.isArray(notificationMessage)) {
           for (let i = 0; i < notificationMessage.length; i++) {
             if (currentStamp < currentTime) {
               currentStamp = currentTime
