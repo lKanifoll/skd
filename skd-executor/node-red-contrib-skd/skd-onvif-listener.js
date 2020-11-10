@@ -11,7 +11,7 @@ const MESSAGE_LIMIT = 10
 
 let nodeDevices = []
 let devicesRenewIntervals = {}
-let pullingTimer
+let pullingIntervalsArray = {}
 let lastCarNumber
 let lastCarNumberTimestamp
 const LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS = 60 * 1000
@@ -79,7 +79,8 @@ function unsubscribeFromAllPullPointEvents(log, done = undefined) {
   for (const interval in devicesRenewIntervals) { clearInterval(interval) }
   devicesRenewIntervals = {}
 
-  if (pullingTimer) { clearInterval(pullingTimer) }
+  for (const interval in pullingIntervalsArray) { clearInterval(interval) }
+  pullingIntervalsArray = {}
 
   const promises = nodeDevices.map(async device => {
     await unsubscribeFromPullPointEvents(log, device.onvif_url)
@@ -87,6 +88,8 @@ function unsubscribeFromAllPullPointEvents(log, done = undefined) {
 
   Promise.all(promises).then(() => {
     if (done) { done() }
+  }).catch(err => {
+    log.error(`Error unsubscribeFromAllPullPointEvents -> Promise.all -> ${err}`)
   })
 }
 
@@ -151,12 +154,14 @@ async function subscribeToPullPointEvents(log, node, device, db) {
   try {
     address = data.Envelope.Body.CreatePullPointSubscriptionResponse.SubscriptionReference.Address
   } catch (err) {
-    log.error(err)
+    log.error(`Error in subscribeToPullPointEvents -> try -> ${err}`)
     return
   }
 
   await getCarNumbers(address, log, node, device, db)
-  pullingTimer = setInterval(() => getCarNumbers(address, log, node, device, db), PULLING_TIMEOUT_IN_MILLISECONDS)
+  if (!pullingIntervalsArray[device.onvif_url]) {
+    pullingIntervalsArray[device.onvif_url] = setInterval(() => getCarNumbers(address, log, node, device, db), PULLING_TIMEOUT_IN_MILLISECONDS)
+  }
 }
 
 async function getPointByLPR(uuid, db) {
@@ -174,7 +179,7 @@ async function getPointByLPR(uuid, db) {
         resolve(res)
       })
     })
-  } else { return '' }
+  } else { return null }
 }
 
 async function getUserUuidByCarNumber(carNumber, db) {
@@ -225,7 +230,7 @@ async function getCarNumbers(address, log, node, device, db) {
   try {
     const error = !!data.Envelope.Body.Fault
     if (error) {
-      log.error(error)
+      log.error(`Error in getCarNumbers -> try -> if (error) -> ${error}`)
     } else {
       let car_number
       let currentStamp = 0
@@ -237,7 +242,9 @@ async function getCarNumbers(address, log, node, device, db) {
 
       if (currentTime && terminationTime && (terminationTime - currentTime > 0)) {
         clearInterval(devicesRenewIntervals[sourceUrl])
-        devicesRenewIntervals[sourceUrl] = setInterval(() => renewSubscriptionToPullPointEvents(log, sourceUrl), terminationTime - currentTime)
+        if (!devicesRenewIntervals[sourceUrl]) {
+          devicesRenewIntervals[sourceUrl] = setInterval(() => renewSubscriptionToPullPointEvents(log, sourceUrl), terminationTime - currentTime)
+        }
       }
 
       if (Object.prototype.hasOwnProperty.call(PullMessagesResponse, 'NotificationMessage')) {
@@ -259,12 +266,14 @@ async function getCarNumbers(address, log, node, device, db) {
 
         lastCarNumber = car_number
         lastCarNumberTimestamp = new Date()
+        const access_point = await getPointByLPR(device.uuid, db)
+
         const event = {
           type: 'CAR NUMBER READ',
-          identification_method: 'lpr',
+          identification_method: getIdentificationMethod(device.uuid, access_point),
           device_uuid: device.uuid,
           car_number: car_number,
-          access_point: await getPointByLPR(device.uuid, db),
+          access_point: access_point,
           user_uuid: await getUserUuidByCarNumber(car_number, db)
         }
         const msg = { payload: event }
@@ -275,8 +284,15 @@ async function getCarNumbers(address, log, node, device, db) {
       }
     }
   } catch (err) {
-    log.error(err)
+    log.error(`Error in getCarNumbers -> try -> catch -> ${err}`)
   }
+}
+
+function getIdentificationMethod(device_uuid, access_point) {
+  if (!access_point) { return 'lpr' }
+
+  if (access_point.side_a_lpr === device_uuid) { return access_point.side_a_identification_method }
+  else { return access_point.side_b_identification_method }
 }
 
 async function getAllDevicesByThisController(db, controller) {
@@ -305,16 +321,16 @@ function main(db, serial, log, node) {
   getAllDevicesByThisController(db, serial).then(devices => {
     const devicesUrls = {}
     nodeDevices = []
-    devices.map((device) => { // test for bad writes in DB
+    devices.forEach(device => { // test for bad writes in DB
       if (!devicesUrls[device.onvif_url]) {
         devicesUrls[device.onvif_url] = true
         nodeDevices.push(device)
       }
     })
 
-    devices.map(device => {
-      subscribeToPullPointEvents(log, node, device, db).then(()=>{}).catch(err => {
-        log.error(err)
+    devices.forEach(device => {
+      subscribeToPullPointEvents(log, node, device, db).catch(err => {
+        log.error(`Error in getAllDevicesByThisController -> subscribeToPullPointEvents -> ${err}`)
       })
       const onvif_url = device.onvif_url
       devicesRenewIntervals[onvif_url] = setInterval(() => renewSubscriptionToPullPointEvents(log, onvif_url), SUBSCRIPTION_TIME_IN_MINUTES * 1000)
