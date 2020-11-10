@@ -54,7 +54,7 @@ const controller_settings = {
     { path: 'onvif', name: 'ONVIF', component: ControllerOnvif },
     { path: 'certificate', name: 'SSL сертификаты', component: ControllerCertificate },
     { path: 'log', name: 'Системный журнал', component: ControllerSystemLog },
-    { path: 'reboot', name: 'Команды', component: ControllerReboot },
+    { path: 'reboot', name: 'Перезапуск/Сброс', component: ControllerReboot },
     { path: 'licence', name: 'Лицензия', component: ControllerLicence },
     { path: 'skd_backup', name: 'Резервирование', component: SkdBackup },
   ]
