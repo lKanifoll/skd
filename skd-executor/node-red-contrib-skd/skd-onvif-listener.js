@@ -172,7 +172,7 @@ async function getPointByLPR(uuid, db) {
     })
   })
 
-  if (pointUUID.length > 0) {
+  if (pointUUID && pointUUID.length) {
     return await new Promise((resolve, reject) => {
       db.hgetall(`access_point:${pointUUID[0]}`, (err, res) => {
         if (err) { return reject(new Error(`Error reading access point params from db: ${err}`)) }
@@ -190,7 +190,7 @@ async function getUserUuidByCarNumber(carNumber, db) {
     })
   })
 
-  if (userUUID.length > 0) { return userUUID[0] }
+  if (userUUID && userUUID.length) { return userUUID[0] }
   else { return '' }
 }
 
