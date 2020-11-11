@@ -182,7 +182,7 @@ class OnvifHandler {
           scopes = probe.Scopes.split(' ')
         }
 
-        for (let scope of scopes) {
+        for (const scope of scopes) {
           if (!ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).find(onvif => onvif.indexOf(scope) === 0)) { return }
         }
       }

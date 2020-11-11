@@ -15,13 +15,13 @@ const db = redis.createClient(config.redis_main)
 const log = intel.getLogger('TEST.DIRECTORIES')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
-testDir = {
+const testDir = {
   name: 'Test directory',
   value_type: 'string',
   values: [ 'value1', 'value2', 'value3']
 }
 
-testDir1 = {
+const testDir1 = {
   name: 'Тестовый справочник',
   value_type: 'integer',
   values: ["1", "2", "3", "4"]

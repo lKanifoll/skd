@@ -15,7 +15,7 @@ let srvCert = null
 describe('certificate', () => {
   before(done => {
     cert = fs.readFileSync(path.join(__dirname, '../cert/ca.crt')).toString()
-    srvSert = fs.readFileSync(path.join(__dirname, '../cert/server.crt')).toString()
+    srvCert = fs.readFileSync(path.join(__dirname, '../cert/server.crt')).toString()
     done()
   })
 
@@ -42,7 +42,7 @@ describe('certificate', () => {
       res.should.json
       res.body.should.be.a('object')
       res.body.should.have.property('certificate_file')
-      res.body.certificate_file.should.equal(srvSert)
+      res.body.certificate_file.should.equal(srvCert)
       res.body.should.have.property('type')
       res.body.type.should.equal('server')
       done()

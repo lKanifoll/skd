@@ -160,7 +160,7 @@ class StaffPropertyModel extends BasicModelImpl {
    * @return {Boolean}       true/false
    */
   static isDefault(props) {
-    for (let prop of props) {
+    for (const prop of props) {
       if (this.DEFAULT_PROPERTIES.find(def => def.name === prop.name) !== undefined) {
         return true
       }

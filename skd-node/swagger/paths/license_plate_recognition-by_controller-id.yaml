@@ -1,0 +1,19 @@
+get:
+  tags:
+    - 'license plate recognition'
+  description: get lpr of application by controller
+  parameters:
+    - in: path
+      name: id
+      required: true
+      type: string
+  responses:
+    200:
+      description: Successfully get lpr
+      schema:
+        type: string
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+

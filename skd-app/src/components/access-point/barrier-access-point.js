@@ -264,6 +264,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
           m('option', { value: 'card', selected: this.point_.side_a_identification_method === 'card' }, 'по карте'),
           m('option', { value: 'card_and_pin', selected: this.point_.side_a_identification_method === 'card_and_pin' }, 'по карте и пин коду'),
           m('option', { value: 'card_or_pin', selected: this.point_.side_a_identification_method === 'card_or_pin' }, 'по карте или пин коду'),
+          m('option', { value: 'lpr', selected: this.point_.side_a_identification_method === 'lpr' }, 'по УРН'),
         ])
       ]),
 
@@ -399,6 +400,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
           m('option', { value: 'card', selected: this.point_.side_b_identification_method === 'card' }, 'по карте'),
           m('option', { value: 'card_and_pin', selected: this.point_.side_b_identification_method === 'card_and_pin' }, 'по карте и пин коду'),
           m('option', { value: 'card_or_pin', selected: this.point_.side_b_identification_method === 'card_or_pin' }, 'по карте или пин коду'),
+          m('option', { value: 'lpr', selected: this.point_.side_b_identification_method === 'lpr' }, 'по УРН'),
         ])
       ])
     ]) // div

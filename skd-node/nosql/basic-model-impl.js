@@ -145,6 +145,18 @@ class BasicModelImpl {
   }
 
   /**
+   * Find model by keys
+   * @param  {string} foreignNamespace
+   * @param  {array<string|number>} keys
+   * @return {Promise<BasicModelImpl|null>}       promise with found model instance or null
+   */
+  static async findByForeignKeys(foreignNamespace, keys) {
+    const models = await Util.readModelsByForeignKeys(this.DB, foreignNamespace, keys, this, this.MODEL_DESCRIPTION, this.DB_NAMESPACE)
+    if (models && models.length && models[0].onRead) { await Promise.all(models.map(model => model.onRead())) }
+    return models;
+  }
+
+  /**
    * Read model revision id from db
    * @param  {string|number} id - model id
    * @return {Promise<number>}      promise with revision id
