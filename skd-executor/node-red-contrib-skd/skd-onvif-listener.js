@@ -14,7 +14,7 @@ let devicesRenewIntervals = {}
 let pullingIntervalsArray = {}
 let lastCarNumber
 let lastCarNumberTimestamp
-const LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS = 60 * 1000
+const LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS = 60 * 2000
 
 /**
  *
@@ -76,10 +76,10 @@ async function unsubscribeFromPullPointEvents(log, onvif_url) {
 }
 
 function unsubscribeFromAllPullPointEvents(log, done = undefined) {
-  for (const interval in devicesRenewIntervals) { clearInterval(interval) }
+  for (const interval in devicesRenewIntervals) { clearInterval(devicesRenewIntervals[interval]) }
   devicesRenewIntervals = {}
 
-  for (const interval in pullingIntervalsArray) { clearInterval(interval) }
+  for (const interval in pullingIntervalsArray) { clearInterval(pullingIntervalsArray[interval]) }
   pullingIntervalsArray = {}
 
   const promises = nodeDevices.map(async device => {
