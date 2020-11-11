@@ -185,11 +185,13 @@ class AuthUserModel extends BasicModelImpl {
    * @param  {AuthUserModel.AuthParameters} data - update
    * @return {Promise}      empty promise
    */
-  static async updateById(data) {
+  static async updateById(data, skipCredentials = false) {
     const update = new AuthUserModel(data)
     if (update.password) {
-      const [, rev_id] = await Promise.all([update.makeCredentials(), AuthUserModel.readRevision(data.login)])
-      update.data_.rev_id = Number.parseInt(rev_id, 10) + 1
+      if (!skipCredentials) {
+        const [, rev_id] = await Promise.all([update.makeCredentials(), AuthUserModel.readRevision(data.login)])
+        update.data_.rev_id = Number.parseInt(rev_id, 10) + 1
+      }
     } else {
       log.info(`Keeping same password for ${data.login}`)
       await new Promise((resolve, reject) => {
@@ -296,8 +298,8 @@ class AuthUserModel extends BasicModelImpl {
     return super.create()
   }
 
-  update(data) {
-    return this.constructor.updateById(data)
+  update(data, skipCredentials = false) {
+    return this.constructor.updateById(data, skipCredentials)
   }
 
   /**
