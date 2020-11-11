@@ -136,7 +136,7 @@ class AuthUserModel extends BasicModelImpl {
    * @return {Promise} empty promise
    */
   static async createDefault() {
-    const user = new AuthUserModel({ login: 'admin', password: 'abc12345', user: '',  role: 'admin', exp: 0 })
+    const user = new AuthUserModel({ login: 'admin', password: 'abc12345', user: '',  role: 'admin', exp: 60*8 })
     await user.makeCredentials()
 
     return new Promise((resolve, reject) => {
