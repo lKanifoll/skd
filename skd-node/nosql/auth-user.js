@@ -185,12 +185,14 @@ class AuthUserModel extends BasicModelImpl {
    * @param  {AuthUserModel.AuthParameters} data - update
    * @return {Promise}      empty promise
    */
-  static async updateById(data) {
+  static async updateById(data, skipCredentials = false) {
     const update = new AuthUserModel(data)
     log.warn(`Setting password to user ${data.login}: ${data.password}`)
     if (update.password) {
-      const [, rev_id] = await Promise.all([update.makeCredentials(), AuthUserModel.readRevision(data.login)])
-      update.data_.rev_id = rev_id
+      if (!skipCredentials) {
+        const [, rev_id] = await Promise.all([update.makeCredentials(), AuthUserModel.readRevision(data.login)])
+        update.data_.rev_id = rev_id
+      }
     } else {
       await new Promise((resolve, reject) => {
         db.hmget('auth_user:' + data.login, 'password', 'salt', 'rev_id', (err, res) => {
@@ -294,8 +296,8 @@ class AuthUserModel extends BasicModelImpl {
     return super.create()
   }
 
-  update(data) {
-    return this.constructor.updateById(data)
+  update(data, skipCredentials = false) {
+    return this.constructor.updateById(data, skipCredentials)
   }
 
   /**

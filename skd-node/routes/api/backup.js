@@ -294,7 +294,7 @@ router.post('/', async (req, res) => {
 
           if (query.replace && !eventType) {
             try {
-              await (new currentClass(params)).update(params)
+              await (new currentClass(params)).update(params, true)
             } catch (err) {
               log['error'](err)
             }
