@@ -39,6 +39,13 @@ end
 if replica and not exists then
   redis.call('rpush', 'lpr_all', uuid)
 end
+
+local oldController = redis.call('hget', key, 'controller')
+if params.controller ~= oldController then
+  redis.call('lrem', 'lpr_by_controller:'..oldController, 1, uuid)
+  redis.call('rpush', 'lpr_by_controller:'..params.controller, uuid)
+end
+
 redis.call('hmset', key, unpack(args))
 
 return 'ok'
