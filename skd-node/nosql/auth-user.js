@@ -136,7 +136,7 @@ class AuthUserModel extends BasicModelImpl {
    * @return {Promise} empty promise
    */
   static async createDefault() {
-    const user = new AuthUserModel({ login: 'admin', password: 'abc12345', user: '',  role: 'admin', exp: 60*8 })
+    const user = new AuthUserModel({ login: 'admin', password: 'abc12345', user: '',  role: 'admin' })
     await user.makeCredentials()
 
     return new Promise((resolve, reject) => {
@@ -187,17 +187,19 @@ class AuthUserModel extends BasicModelImpl {
    */
   static async updateById(data) {
     const update = new AuthUserModel(data)
-    log.warn(`Setting password to user ${data.login}: ${data.password}`)
     if (update.password) {
       const [, rev_id] = await Promise.all([update.makeCredentials(), AuthUserModel.readRevision(data.login)])
-      update.data_.rev_id = rev_id
+      update.data_.rev_id = Number.parseInt(rev_id, 10) + 1
     } else {
+      log.info(`Keeping same password for ${data.login}`)
       await new Promise((resolve, reject) => {
         db.hmget('auth_user:' + data.login, 'password', 'salt', 'rev_id', (err, res) => {
           if (err) { return reject(new Error(`Error getting password data from db: ${err}`)) }
           update.password = res[0]
           update.salt = res[1]
           update.data_.rev_id = Number.parseInt(res[2], 10) + 1
+
+          if (!update.salt) { return reject(new RequestError(500, 'No salt for password present in DB')) }
           resolve()
         })
       })
