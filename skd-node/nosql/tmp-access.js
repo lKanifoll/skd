@@ -117,7 +117,7 @@ class TmpAccessModel extends BasicModelImpl {
    this.data_.exp = this.data_.exp || DateTime.fromFormat(data.date, 'dd.MM.yyyy', { zone: 'UTC' }).endOf('day').toMillis()
  }
 
- /** @type{string} */
+ /** @type {string} */
  get audit_name() { return 'Временный пропуск на ' + this.data_.date }
  /** @type {string} */
  get user_uuid() { return this.data_.user_uuid }
