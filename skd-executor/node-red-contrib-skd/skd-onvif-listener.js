@@ -12,7 +12,7 @@ const MESSAGE_LIMIT = 10
 let nodeDevices = []
 let devicesRenewIntervals = {}
 let pullingIntervalsArray = {}
-let lastCarNumber
+let lastCarNumbers = {}
 let lastCarNumberTimestamp
 const LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS = 60 * 2000
 
@@ -260,11 +260,15 @@ async function getCarNumbers(address, log, node, device, db) {
           car_number = notificationMessage.Message.Message.Data.SimpleItem[1].attributes.Value
         }
 
-        if (lastCarNumber === car_number && (new Date() - lastCarNumberTimestamp) < LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS) {
+        if (
+            lastCarNumbers[device.onvif_url] &&
+            lastCarNumbers[device.onvif_url] === car_number &&
+            (new Date() - lastCarNumberTimestamp) < LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS
+        ) {
           return
         }
 
-        lastCarNumber = car_number
+        lastCarNumbers[device.onvif_url] = car_number
         lastCarNumberTimestamp = new Date()
         const access_point = await getPointByLPR(device.uuid, db)
 
