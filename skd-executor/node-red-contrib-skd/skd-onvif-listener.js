@@ -13,7 +13,7 @@ let nodeDevices = []
 let devicesRenewIntervals = {}
 let pullingIntervalsArray = {}
 let lastCarNumbers = {}
-let lastCarNumberTimestamp
+let lastCarNumbersTimestamp = {}
 const LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS = 60 * 2000
 
 /**
@@ -69,9 +69,13 @@ async function unsubscribeFromPullPointEvents(log, onvif_url) {
       </SOAP-ENV:Body>\
     </SOAP-ENV:Envelope>'
 
-  const xml = await request(onvif_url, xmlToUnsubscribe)
-  if (parser.validate(xml) !== true) {
-    log.warn(`Bad ONVIF Renew message: ${xml}, skipping...`)
+  try {
+    const xml = await request(onvif_url, xmlToUnsubscribe)
+    if (parser.validate(xml) !== true) {
+      log.warn(`Bad ONVIF unsubscribe message: ${xml}, skipping...`)
+    }
+  } catch (err) {
+    log.error(`Error in unsubscribeFromPullPointEvents -> ${err}`)
   }
 }
 
@@ -112,9 +116,13 @@ async function renewSubscriptionToPullPointEvents(log, onvif_url) {
       </SOAP-ENV:Body>\
     </SOAP-ENV:Envelope>'
 
-  const xml = await request(onvif_url, xmlToRenew)
-  if (parser.validate(xml) !== true) {
-    log.warn(`Bad ONVIF Renew message: ${xml}, skipping...`)
+  try {
+    const xml = await request(onvif_url, xmlToRenew)
+    if (parser.validate(xml) !== true) {
+      log.warn(`Bad ONVIF Renew message: ${xml}, skipping...`)
+    }
+  } catch (err) {
+    log.error(`Error in renewSubscriptionToPullPointEvents -> ${err}`)
   }
 }
 
@@ -137,9 +145,15 @@ async function subscribeToPullPointEvents(log, node, device, db) {
       </SOAP-ENV:Body>\
     </SOAP-ENV:Envelope>'
 
-  const xml = await request(device.onvif_url, xmlToSubscribe)
-  if (parser.validate(xml) !== true) {
-    log.warn(`Bad ONVIF CreatePullPointSubscriptionRequest message: ${xml}, skipping...`)
+  let xml
+  try {
+    xml = await request(device.onvif_url, xmlToSubscribe)
+    if (parser.validate(xml) !== true) {
+      log.warn(`Bad ONVIF CreatePullPointSubscriptionRequest message: ${xml}, skipping...`)
+      return
+    }
+  } catch (err) {
+    log.error(`Error in subscribeToPullPointEvents -> ${err}`)
     return
   }
 
@@ -214,9 +228,15 @@ async function getCarNumbers(address, log, node, device, db) {
       </SOAP-ENV:Body>\
     </SOAP-ENV:Envelope>'
 
-  const xml = await request(address, xmlToPull)
-  if (parser.validate(xml) !== true) {
-    log.warn(`Bad ONVIF PullMessagesRequest message: ${xml}, skipping...`)
+  let xml
+  try {
+    xml = await request(address, xmlToPull)
+    if (parser.validate(xml) !== true) {
+      log.warn(`Bad ONVIF PullMessagesRequest message: ${xml}, skipping...`)
+      return
+    }
+  } catch (err) {
+    log.error(`Error in getCarNumbers -> ${err}`)
     return
   }
 
@@ -263,13 +283,13 @@ async function getCarNumbers(address, log, node, device, db) {
         if (
             lastCarNumbers[device.onvif_url] &&
             lastCarNumbers[device.onvif_url] === car_number &&
-            (new Date() - lastCarNumberTimestamp) < LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS
+            (new Date() - lastCarNumbersTimestamp[device.onvif_url]) < LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS
         ) {
           return
         }
 
         lastCarNumbers[device.onvif_url] = car_number
-        lastCarNumberTimestamp = new Date()
+        lastCarNumbersTimestamp[device.onvif_url] = new Date()
         const access_point = await getPointByLPR(device.uuid, db)
 
         const event = {
