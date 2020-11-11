@@ -11065,8 +11065,7 @@
         "y": 1460,
         "wires": [
             [
-                "3e222bad.165c54",
-                "155e059b.38081a"
+                "3e222bad.165c54"
             ]
         ]
     },
@@ -11163,19 +11162,5 @@
                 "82e9c206.bec43"
             ]
         ]
-    },
-    {
-        "id": "155e059b.38081a",
-        "type": "debug",
-        "z": "29c6be2a.8703a2",
-        "name": "",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "false",
-        "x": 660,
-        "y": 1380,
-        "wires": []
     }
 ]
