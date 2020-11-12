@@ -1,7 +1,7 @@
 get:
   tags:
     - 'license plate recognition'
-  description: get lpr of application by controller
+  description: get license plate recognition of application by controller
   parameters:
     - in: path
       name: id
@@ -9,11 +9,11 @@ get:
       type: string
   responses:
     200:
-      description: Successfully get lpr
+      description: Successfully got license plate recognition
       schema:
-        type: string
+        $ref: '../../definitions/license_plate_recognition.yaml'
     500:
       description: Something went wrong. It seems there is a bug on server
       schema:
-        $ref: '../definitions/status.yaml'
+        $ref: '../../definitions/status.yaml'
 
