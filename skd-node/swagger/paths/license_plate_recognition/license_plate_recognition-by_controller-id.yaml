@@ -11,7 +11,9 @@ get:
     200:
       description: Successfully got license plate recognition
       schema:
-        $ref: '../../definitions/license_plate_recognition.yaml'
+        type: array
+        items:
+          $ref: '../../definitions/license_plate_recognition.yaml'
     500:
       description: Something went wrong. It seems there is a bug on server
       schema:
