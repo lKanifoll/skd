@@ -105,92 +105,13 @@ class LicensePlateRecognitionModel extends BasicModelImpl {
    */
   static get AUDIT_NAME_PROP() { return 'audit_name' }
 
-  /**
-   * Read all LPRs
-   * @return {Promise<LicensePlateRecognitionModel[]>} - models instances
-   */
-  static async readAll() {
-    const multi = db.multi()
-    const list = this.LIST_KEY
-    const namespace = this.DB_NAMESPACE
-    const Model = this
-    const name = this.MODEL_DESCRIPTION
-
-    const keys = await new Promise((resolve, reject) => {
-      db.lrange(list, 0, -1, (err, results) => {
-        if (err) { return reject(new Error(`Error getting ${name} list: ${err}`)) }
-        resolve(results)
-      })
-    })
-
-    const promises = keys.map(key => {
-      return new Promise((resolve, reject) => {
-        multi.hgetall(`${namespace}${key}`, err => {
-          if (err) {
-            reject(new Error(`Error getting ${name} ${key} from db: ${err}`))
-          }
-        })
-
-        multi.lrange(`access_point_by_lpr:${key}`, 0, -1, err => {
-          if (err) { return reject(new Error(`Error reading access point by LPR from db: ${err}`)) }
-        })
-
-        multi.exec((err, results) => {
-          if (err) { return reject(new Error(`Error getting automations access points list from db: ${err}`)) }
-          resolve(results)
-        })
-      })
-    })
-    const instances = (await Promise.all(promises)).filter(instance => instance !== null)
-
-    const modelData = 0
-    const link_to_access_point_uuid = 1
-
-    return instances.map(object => {
-      if (object[link_to_access_point_uuid] && object[link_to_access_point_uuid].length) {
-        object[modelData].link_to_access_point_uuid = object[link_to_access_point_uuid][0]
-      }
-
-      return new Model(object[modelData])
-    })
-  }
-
-  /**
-   * Find model by id
-   * @param  {string} key - LPR uuid
-   * @return {Promise<BasicModelImpl|null>}       promise with found model instance or null
-   */
-  static async findById(key) {
-    const multi = db.multi()
-    const namespace = this.DB_NAMESPACE
-    const name = this.MODEL_DESCRIPTION
-    const Model = this
-
-    const object = await new Promise((resolve, reject) => {
-      multi.hgetall(`${namespace}${key}`, err => {
-        if (err) {
-          reject(new Error(`Error getting ${name} ${key} from db: ${err}`))
-        }
-      })
-
-      multi.lrange(`access_point_by_lpr:${key}`, 0, -1, err => {
+  onRead() {
+    return new Promise((resolve, reject) => {
+      db.lrange(`access_point_by_lpr:${this.uuid}`, 0, -1, (err, res) => {
         if (err) { return reject(new Error(`Error reading access point by LPR from db: ${err}`)) }
-      })
-
-      multi.exec((err, results) => {
-        if (err) { return reject(new Error(`Error getting automations access points list from db: ${err}`)) }
-        resolve(results)
+        else { this.data_.link_to_access_point_uuid = res && res.length ? res[0] : undefined; resolve() }
       })
     })
-
-    const modelData = 0
-    const link_to_access_point_uuid = 1
-
-    if (object[link_to_access_point_uuid] && object[link_to_access_point_uuid].length) {
-      object[modelData].link_to_access_point_uuid = object[link_to_access_point_uuid][0]
-    }
-
-    return new Model(object[modelData])
   }
 
   /** @type {String} */
