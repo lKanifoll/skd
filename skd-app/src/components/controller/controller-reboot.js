@@ -97,26 +97,26 @@ export default class ControllerReboot {
             },
             disabled: this.waiting_
           }, 'Перезагрузить контроллер'),
-    
+
           m('button.btn.btn-outline-dark.btn-block', {
             type: 'button',
             onclick: () => {
                 this.confirmDialog_ = m(ConfirmDialog, {
                   question: 'REST сервер будет перезапущен. Вы уверены?',
-                  on_confirm_cb: () => {  this.onRestartRest() },
+                  on_confirm_cb: () => this.onRestartRest(),
                   on_cancel_cb: () => this.confirmDialog_ = null,
                   id: 'reboteServer'
                 })
             },
             disabled: this.waiting_
           }, 'Перезапустить REST сервер'),
-    
+
           m('button.btn.btn-outline-dark.btn-block', {
             type: 'button',
             onclick: () => {
                 this.confirmDialog_ = m(ConfirmDialog, {
-                  question: 'Конфигурация будет удалена, без возможности отемнить это действие. Вы уверены?',
-                  on_confirm_cb: () => {  this.onRestartRest() },
+                  question: 'Конфигурация будет удалена, без возможности отеменить это действие. Вы уверены?',
+                  on_confirm_cb: () => this.onClearConfig(),
                   on_cancel_cb: () => this.confirmDialog_ = null,
                   id: 'clearConfig'
                 })
