@@ -18,7 +18,7 @@ export default class LicensePlateRecognition extends BasicComponent {
         class: SelectInput,attrs: {
           model_prop: 'type', name: 'Тип', options: [
             { value: 'RVI', name: 'RVI' },
-            { value: 'standard ONVIF', name: 'Стандарт ONVIF' }
+            { value: 'ONVIF', name: 'ONVIF' }
           ]
         }
       },
