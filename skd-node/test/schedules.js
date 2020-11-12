@@ -1,13 +1,13 @@
 process.env.NODE_ENV = 'test'
 
-const chai = require('chai')
-      chaiHttp = require('chai-http')
-      path = require('path')
-      server = require(path.join(__dirname, '../server'))
-      genUuid = require('uuid/v1')
-      redis = require('redis')
-      config = require('config')
-      intel = require('intel')
+const chai = require('chai'),
+      chaiHttp = require('chai-http'),
+      path = require('path'),
+      server = require(path.join(__dirname, '../server')),
+      genUuid = require('uuid/v1'),
+      redis = require('redis'),
+      config = require('config'),
+      intel = require('intel'),
       luxon = require('luxon')
 
 chai.use(chaiHttp)

@@ -58,6 +58,13 @@ for i, v in ipairs(subdevs) do
 
   v.error_status = nil
   v.is_in_use = nil
+  if v.control ~= nil then
+      if v.control == true then
+        v.control = 1
+      else
+        v.control = ''
+      end
+    end
   redis.call('hmset', subKey..v.address, createArgs(v))
 end
 

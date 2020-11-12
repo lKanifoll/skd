@@ -401,7 +401,7 @@ export default class ScheduleCreate {
     let forCalendare = this.schedule_.getCalendar(year)
     let shiftDay = 0
     let tempDay, xday
-    
+
     if (!!cloneCalendare['29.2'] !== !!this.calendar_['29.2']) {
       if(!!cloneCalendare['29.2']) { // 29.2 => 1.3
         shiftDay = -1
@@ -414,10 +414,10 @@ export default class ScheduleCreate {
     xday = DateTime.fromFormat('29.2', 'd.M')
 
     for (let day in forCalendare) {
-      
+
       if (shiftDay !== 0) {
         tempDay = DateTime.fromFormat(day, 'd.M')
-        
+
         if (tempDay.diff(xday, 'days') >= 0) {
           if (shiftDay > 0) {
             tempDay = tempDay.minus({days: 1})
@@ -425,7 +425,7 @@ export default class ScheduleCreate {
           } else {
             tempDay = tempDay.plus({days: 1})
             this.calendar_[tempDay.day+'.'+tempDay.month] = cloneCalendare[day]
-          }   
+          }
         } else {
           this.calendar_[day] = cloneCalendare[day]
         }
@@ -574,15 +574,13 @@ export default class ScheduleCreate {
             ]) // ul
           ),
           m('.dropdown.w-100', [
-            m('button#doCopyYearButton.btn.btn-block.btn-outline-info.dropdown-toggle', 
-            {
-              type: 'button',
-              disabled: (this.start_.year >= this.dateNow_.year) ? false : true,
-              'data-toggle': 'dropdown',
-              'aria-haspopup': 'true',
-              'aria-axpanded': false
-            },
-            'Копировать другой год'),
+            // m('button#doCopyYearButton.btn.btn-block.btn-outline-info.dropdown-toggle', {
+            //   type: 'button',
+            //   disabled: (this.start_.year >= this.dateNow_.year) ? false : true,
+            //   'data-toggle': 'dropdown',
+            //   'aria-haspopup': 'true',
+            //   'aria-axpanded': false
+            // }, 'Копировать другой год'),
             m('.dropdown-menu', {'aria-labeledby': 'doCopyYearButton'},
               this.schedule_.years.map(year => {
                 let classItem, disableItem

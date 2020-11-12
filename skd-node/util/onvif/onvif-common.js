@@ -1,5 +1,5 @@
 let DISCOVERY_MODE = 'Discoverable'
-let ONVIF_SCOPES_CONFIGURABLE = []
+const ONVIF_SCOPES_CONFIGURABLE = []
 
 class OnvifCommon {
   static get WSDL_DISCOVERY_PORT() { return 3702 }

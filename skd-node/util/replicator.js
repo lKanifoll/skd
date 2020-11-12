@@ -459,7 +459,7 @@ class Replicator extends EventEmitter {
    * @param  {string[]} receivers - controllers serials to send to
    */
   async sendRetry(command, receivers) {
-    for (let receiver of receivers) {
+    for (const receiver of receivers) {
       log.debug(`Sending replication retry to ${receiver}`)
       await new Promise(resolve => {
         command.retry = true

@@ -65,10 +65,10 @@ class NotificationEventModel extends EventModel {
   /** @type {object} */
   get description_map() {
     const ret = {
-      'Время': 'time_string',
-      'Дата': 'date_string',
-      'Подсистема': 'author_link',
-      'Контроллер': 'controller_link',
+      'time_string' : 'Время',
+      'date_string' : 'Дата',
+      'author_link' : 'Подсистема',
+      'controller_link' : 'Контроллер'
     }
 
     if (this.data_.error_code) {
@@ -81,10 +81,10 @@ class NotificationEventModel extends EventModel {
   /** @type {object} */
   get export_map() {
     return {
-      'Тип оповещения': 'notification_type',
-      'Событие': 'reason',
-      'Контроллер': 'controller',
-      'Подсистема': 'subsystem_name',
+      'notification_type' : 'Тип оповещения',
+      'reason' : 'Событие',
+      'controller' : 'Контроллер',
+      'subsystem_name' : 'Подсистема'
     }
   }
 }
