@@ -43,29 +43,29 @@ class AuthUserModel {
     }
   }
 
-  /** type {string} */
+  /** @type {string} */
   get login() { return this.data_.login }
-  /** type {string} */
+  /** @type {string} */
   get password() { return this.data_.password || '' }
-  /** type {string} */
+  /** @type {string} */
   get user() { return this.data_.user }
-  /** type {string} */
+  /** @type {string} */
   get role() { return this.data_.role }
-  /** type {integer} */
+  /** @type {integer} */
   get exp() { return this.data_.exp }
 
-  /** type {string} */
+  /** @type {string} */
   set login(value) { this.data_.login = value }
-  /** type {string} */
+  /** @type {string} */
   set password(value) {
     if (!value) { delete this.data_.password }
     else { this.data_.password = value }
   }
-  /** type {string} */
+  /** @type {string} */
   set user(value) { this.data_.user = value }
-  /** type {string} */
+  /** @type {string} */
   set role(value) { this.data_.role = value }
-  /** type {integer} */
+  /** @type {integer} */
   set exp(value) { this.data_.exp = value }
 
   create() {

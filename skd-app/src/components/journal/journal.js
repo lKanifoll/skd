@@ -378,15 +378,15 @@ export default class Journal {
     let rows = ['\uFEFF']
     const exportMap = this.events_.length ? this.events_[0].export_map : {}
     // Header
-    const header =  ['Дата/время', ...Object.keys(exportMap)]
+    const header =  ['Дата/время', ...Object.values(exportMap)]
     rows.push(header.join(';') + '\n')
     // Events
-    const fields = [...Object.keys(exportMap).map(key => exportMap[key])]
+    const fields = [...Object.keys(exportMap)]
     this.events_.forEach(event => {
       const ts = DateTime.fromMillis(event.timestamp).toFormat('dd.MM.yyyy HH:mm:ss;')
-      event.humanType_ = event.humanType_.replace(/\n|\t/, " ")
+      event.humanType_ = event.humanType_.replace(/[\n\t]/, " ")
       rows.push(ts + fields.map(col => {
-        if (col == 'reason') {return event[col].replace(/\n|\t/, " ")}
+        if (col === 'reason') {return event[col].replace(/[\n\t]/, " ")}
         else {return `${event[col]}`}
       }).join(';') + '\n')
     })

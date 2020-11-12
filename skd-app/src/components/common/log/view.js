@@ -60,7 +60,6 @@ class LogView extends BasicLogView {
 				})
 			)
 
-
 		])
 	}
 

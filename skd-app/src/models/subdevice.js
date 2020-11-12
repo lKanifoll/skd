@@ -31,10 +31,15 @@ class SubdeviceModel {
   /**
    * @typedef SubdeviceModel.SubdeviceParameters
    * @type {object}
-   * @property {string} address      - subdevice address (with deivce address prefix)
-   * @property {string} type         - subdevice type
-   * @property {string} name         - subdevice name
-   * @property {string} access_point - access point UUID of which subdevice is a part of
+   * @property {string}  address      - subdevice address (with device address prefix)
+   * @property {string}  type         - subdevice type
+   * @property {boolean} control      - subdevice line notify control
+   * @property {string}  name         - subdevice name
+   * @property {string}  notification - subdevice notification
+   * @property {string}  is_in_use    - subdevice is_in_use
+   * @property {string}  state        - subdevice state
+   * @property {string}  error_status - subdevice error_status
+   * @property {string}  access_point - access point UUID of which subdevice is a part of
    */
 
   /**
@@ -54,6 +59,8 @@ class SubdeviceModel {
   get id() { return `${this.device_.uuid}:${this.data_.address}` }
   /** @type {string} */
   get type() { return this.data_.type }
+  /** @type {boolean} */
+  get control() { return this.data_.control }
   /** @type {string} */
   get type_name() { return typeToName(this.data_.type) }
   /** @type {string} */
@@ -79,6 +86,8 @@ class SubdeviceModel {
 
   /** @type {string} */
   set name(value) { this.data_.name = value }
+  /** @type {boolean} */
+  set control(value) { this.data_.control = value }
   /** @type {string} */
   set access_point(value) { this.data_.access_point = value }
   /** @type {string} */

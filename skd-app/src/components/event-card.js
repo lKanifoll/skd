@@ -85,10 +85,10 @@ export default class EventCard {
             m(`.col-lg-auto#${this.event_.uuid}_event_image_container`, this.imageNode_),
             m('.col-lg', [
               m('h5.card-title.font-weight-bold', { class: this.event_.textClass_ }, this.event_.type.toLocaleUpperCase()),
-              Object.keys(this.event_.description_map).map(key => {
-                return m('.row', {key: 'event_card_'+this.event_.uuid+'_'+key}, [
-                  m('.col-auto.col-xl-2', m('strong', key)),
-                  m('.col-auto', this.event_[this.event_.description_map[key]])
+              Object.entries(this.event_.description_map).map(([classField, description]) => {
+                return m('.row', {key: 'event_card_'+this.event_.uuid+'_' + description}, [
+                  m('.col-auto.col-xl-2', m('strong', description)),
+                  m('.col-auto', this.event_[classField])
                 ])
               })
             ])

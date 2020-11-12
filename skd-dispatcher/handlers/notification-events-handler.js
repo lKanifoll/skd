@@ -13,7 +13,7 @@ class NotificationEventsHandler extends EventsHandlerImpl {
    * Record event to data base
    * @param  {object}  event                    - event data
    * @param  {boolean} [replaceExisting=true]   - replace event with the same UUID
-   * @param  {Boolean} [skipReplication=false]  - event got from replication flag
+   * @param  {boolean} [skipReplication=false]  - event got from replication flag
    * @return {Promise}                     empty promise
    */
   async recordEvent(event, replaceExisting = false, skipReplication = false) {

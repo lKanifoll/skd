@@ -1503,7 +1503,7 @@
         "type": "skd-access-point",
         "z": "29c6be2a.8703a2",
         "name": "Прочитать конфигурацию точки прохода",
-        "x": 700,
+        "x": 680,
         "y": 320,
         "wires": [
             [
@@ -1594,7 +1594,9 @@
             "8f848cd8.6f23c",
             "82e9c206.bec43",
             "5d553479.a041ec",
-            "99877b5d.4633e8"
+            "99877b5d.4633e8",
+            "4a3710d6.93b6f",
+            "71013feb.24dd9"
         ],
         "x": 35,
         "y": 140,
@@ -1603,18 +1605,6 @@
                 "c3a0f920.9a09c8"
             ]
         ]
-    },
-    {
-        "id": "533ae5b9.a0de9c",
-        "type": "link out",
-        "z": "29c6be2a.8703a2",
-        "name": "Получение прав доступа",
-        "links": [
-            "d6d97ed1.75d6e"
-        ],
-        "x": 2395,
-        "y": 180,
-        "wires": []
     },
     {
         "id": "1cd91d36.f436f3",
@@ -2223,7 +2213,7 @@
         "type": "skd-device",
         "z": "29c6be2a.8703a2",
         "name": "Прочитать конфигурацию устройства",
-        "x": 850,
+        "x": 770,
         "y": 720,
         "wires": [
             [
@@ -8226,7 +8216,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Проверить на ввод спец. команды",
-        "func": "const event = msg.payload\nconst point = event.access_point\nconst ctx = flow.get('ap_ctx_' + point.uuid)\n\nif (ctx.spec_code_timeout <= Date.now()) {\n    ctx.spec_code = ''\n}\n\nlet gotCode = false\nconst chars = event.data.split('')\nfor (const char of chars) {\n    switch (char) {\n        case '*': if (ctx.spec_code.length) { ctx.spec_code.length = ctx.spec_code.length - 1 } break;\n        case '#': gotCode = true; break;\n        default: ctx.spec_code += char\n    }\n    \n    ctx.spec_code_timeout = Date.now() + 3000\n    \n    if (gotCode) { break }\n}\n\nif (gotCode) {\n    // Too long for spec code\n    if (ctx.spec_code.length > 3) {\n        ctx.spec_code = ''\n        flow.set('ap_ctx_' + point.uuid, ctx)\n        return\n    }\n    ctx.spec_code_timeout = Date.now() + 3000\n}\n\nflow.set('ap_ctx_' + point.uuid, ctx)",
+        "func": "const event = msg.payload\nconst point = event.access_point\nconst ctx = flow.get('ap_ctx_' + point.uuid)\n\nif (ctx.spec_code_timeout <= Date.now()) {\n    ctx.spec_code = ''\n    ctx.spec_code_ready = false\n}\n\nlet gotCode = false\nconst chars = event.data.split('')\nfor (const char of chars) {\n    switch (char) {\n        case '*': if (ctx.spec_code.length) { ctx.spec_code.length = ctx.spec_code.length - 1 } break;\n        case '#': gotCode = true; break;\n        default: ctx.spec_code += char\n    }\n    \n    ctx.spec_code_timeout = Date.now() + 3000\n    \n    if (gotCode) { break }\n}\n\nif (gotCode) {\n    // Too long for spec code\n    if (ctx.spec_code.length > 3) {\n        ctx.spec_code = ''\n        ctx.spec_code_ready = false\n        flow.set('ap_ctx_' + point.uuid, ctx)\n        return\n    }\n    ctx.spec_code_ready = true\n    ctx.spec_code_timeout = Date.now() + 3000\n}\n\nflow.set('ap_ctx_' + point.uuid, ctx)",
         "outputs": 1,
         "noerr": 0,
         "x": 1040,
@@ -8240,7 +8230,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Подтверждение спец. команды или проход",
-        "func": "const point = msg.payload.access_point\nconst ctx = flow.get('ap_ctx_' + point.uuid)\n\nif (ctx && ctx.spec_code_timeout > Date.now()) {\n    msg.payload.spec_code = ctx.spec_code\n    msg.payload.card_code = msg.payload.data\n    ctx.spec_code = ''\n    ctx.spec_code_timeout = 0\n    return [null, msg]\n}\n\nreturn [msg, null]",
+        "func": "const point = msg.payload.access_point\nconst ctx = flow.get('ap_ctx_' + point.uuid)\n\nif (ctx &&\n    ctx.spec_code_ready &&\n    ctx.spec_code_timeout > Date.now()) {\n    msg.payload.spec_code = ctx.spec_code\n    msg.payload.card_code = msg.payload.data\n    ctx.spec_code = ''\n    ctx.spec_code_ready = false\n    ctx.spec_code_timeout = 0\n    return [null, msg]\n}\n\nreturn [msg, null]",
         "outputs": 2,
         "noerr": 0,
         "x": 1050,
@@ -8674,7 +8664,7 @@
         "type": "skd-access-point",
         "z": "29c6be2a.8703a2",
         "name": "Прочитать конфигурацию точки прохода",
-        "x": 700,
+        "x": 680,
         "y": 180,
         "wires": [
             [
@@ -11038,5 +11028,67 @@
                 "5a74757c.202bac"
             ]
         ]
+    },
+    {
+        "id": "f5f1b73c.0b72d8",
+        "type": "skd-onvif-listener",
+        "z": "29c6be2a.8703a2",
+        "name": "",
+        "x": 90,
+        "y": 1460,
+        "wires": [
+            [
+                "ba9e97c1.d8df18"
+            ]
+        ]
+    },
+    {
+        "id": "ba9e97c1.d8df18",
+        "type": "switch",
+        "z": "29c6be2a.8703a2",
+        "name": "CAR NUMBER READ",
+        "property": "payload.type",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "CAR NUMBER READ",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 1,
+        "x": 400,
+        "y": 1460,
+        "wires": [
+            [
+                "71013feb.24dd9"
+            ]
+        ]
+    },
+    {
+        "id": "533ae5b9.a0de9c",
+        "type": "link out",
+        "z": "29c6be2a.8703a2",
+        "name": "Получение прав доступа",
+        "links": [
+            "d6d97ed1.75d6e"
+        ],
+        "x": 2395,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "71013feb.24dd9",
+        "type": "link out",
+        "z": "29c6be2a.8703a2",
+        "name": "Получение прав доступа",
+        "links": [
+            "d6d97ed1.75d6e"
+        ],
+        "x": 675,
+        "y": 1460,
+        "wires": []
     }
 ]

@@ -134,11 +134,6 @@ export default class HomePage {
     }
   }
 
-  onDownloadManual() {
-    const url = window.location.protocol + '//' + window.location.host + '/Manual.pdf'
-    window.open(url)
-  }
-
   onUpdateWeekAccess() {
     m.render(document.getElementById('week_access_btn'), m('.spinner-grow.spinner-grow-sm'))
     this.createWeekAccessChart()
@@ -229,7 +224,7 @@ export default class HomePage {
     return m('.card.shadow.mb-3', [
       m('.card-header', m('h4', 'Недавние тревоги')),
       m('.card-body', [
-        m('.overflow-auto-x', 
+        m('.overflow-auto-x',
           m('table.table.table-sm.table-hover', { events_table: true }, [
             m('thead', m('tr', ['Дата/Время', 'Событие', 'Источник', 'Контроллер'].map((item, idx) => m('td', { key: idx }, m('strong', item))))),
             m('tbody', { events_table: true }, this.alerts_.map((event, idx) => {
