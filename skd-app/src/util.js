@@ -24,6 +24,27 @@ class Util {
       return res
     }
   }
+
+  /** Метод инициализирует загрузку файла.
+   * @param {Blob} file - Blob файл.
+   * @param {string} fileName - имя файла вместе с расширением.
+   * */
+  triggerDownloadFile(file, fileName) {
+    const url = window.URL.createObjectURL(file)
+    const link = document.createElement('a')
+
+    link.href = url
+    link.download = fileName
+
+    document.body.append(link)
+    link.click()
+
+    //TODO setImmediate Non-standard
+    window.setImmediate(() => {
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+    })
+  }
 }
 
 export default Util
