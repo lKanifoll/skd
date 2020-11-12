@@ -25,6 +25,10 @@ class Util {
     }
   }
 
+  /** Метод инициализирует загрузку файла.
+   * @param {Blob} file - Blob файл.
+   * @param {string} fileName - имя файла вместе с расширением.
+   * */
   triggerDownloadFile(file, fileName) {
     const url = window.URL.createObjectURL(file)
     const link = document.createElement('a')

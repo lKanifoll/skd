@@ -36,7 +36,7 @@ class LogView extends BasicLogView {
 
 			m(
 				`#heading${id}[data-toggle=collapse][data-target=#collapse${id}][aria-expanded=${isExpanded}][aria-controls=collapse${id}]`,
-				{ style, onclick: e => { this.handleExpand_(e) } },
+				{ style, onclick: e => { this.handleExpand_(e) }, key: `logMessageRow${rowNum}` },
 				[
 					this.getCaret_(isExpanded),
 					this.getIcon_(row.type),
@@ -47,10 +47,19 @@ class LogView extends BasicLogView {
 
 			m(
 				`#collapse${id}.collapse[aria-labelledby=heading${id}][data-parent=#rowAccordion${id}]`,
-				row.messages.map(msg => {
-					return m(`${row.styleClass}`, { style: { paddingLeft: '24px' } }, `${msg.group}: ${msg.text}`)
+				row.messages.map((msg, msgNum) => {
+					return m(
+						`${row.styleClass}`,
+						{
+							style: { paddingLeft: '24px' },
+							onclick: e => { if(msg.options?.onclick) (msg.options.onclick)() },
+							key: `logMessageRow${rowNum}-${msgNum}`
+						},
+						`${msg.group}: ${msg.text}`
+					)
 				})
 			)
+
 
 		])
 	}
@@ -66,13 +75,18 @@ class LogView extends BasicLogView {
 						return this.getRowAccordion_(row, rowNum)
 					} else {
 						const style = { display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: '20px' }
+						const msg = row.messages[0]
 
 						return m(
 							`${row.styleClass}`,
-							{ style },
+							{ style, key: `logMessageRow${rowNum}` },
 							[
 								this.getIcon_(row.type),
-								m('', `${row.group ? row.group + ': ' : ''} ${row.messages[0].text}`)
+								m(
+									'',
+									{ onclick: e => { if (msg.options?.onclick) (msg.options.onclick)() } },
+									`${row.group ? row.group + ': ' : ''} ${msg.text}`
+								)
 							]
 						)
 					}

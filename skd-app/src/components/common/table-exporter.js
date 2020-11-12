@@ -6,10 +6,11 @@
 'use strict'
 import m from 'mithril'
 import Status from '../status'
-import {DateTime} from "luxon";
+import {DateTime} from 'luxon';
+import Util from '../../util'
 
 /**
- * Mithril компонент для формирования и экспорта json и csv файлов. Метод triggerDownloadFile может использоваться отдельно.
+ * Mithril компонент для формирования и экспорта json и csv файлов.
  * @class TableExporter
  * @alias TableExporter
  * */
@@ -26,27 +27,7 @@ class TableExporter {
 		this.writeHeader_ = true
 		this.exporting_ = false
 		this.status_ = new Status()
-	}
-
-	/** Метод инициализирует загрузку файла. Может использоваться независимо от класса.
-	 * @param {Blob} file - Blob файл.
-	 * @param {string} fileName - имя файла вместе с расширением.
-	 * */
-	triggerDownloadFile(file, fileName) {
-		const url = window.URL.createObjectURL(file)
-		const link = document.createElement('a')
-
-		link.href = url
-		link.download = fileName
-
-		document.body.append(link)
-		link.click()
-
-		//TODO setImmediate Non-standard
-		window.setImmediate(() => {
-			document.body.removeChild(link)
-			window.URL.revokeObjectURL(url)
-		})
+		this.util_ = new Util()
 	}
 
 	oninit(vnode){
@@ -119,7 +100,8 @@ class TableExporter {
 				file = new Blob(rows, { endings: 'native', type: 'binary' })
 			}
 			const fileName = this.fileName_ + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + '.' + extension
-			this.triggerDownloadFile(file, fileName)
+			// this.triggerDownloadFile(file, fileName)
+			this.util_.triggerDownloadFile(file, fileName)
 		} catch (err) {
 			if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/export' }) }
 			this.status_.error = `Ошибка во время экспорта: ${err.message}`

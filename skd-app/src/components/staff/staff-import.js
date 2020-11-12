@@ -14,10 +14,12 @@ import { DateTime } from 'luxon'
 import validator from 'validator'
 import Log from '../common/log/log'
 import LogAccordion from '../common/log/log-accordion/view'
-import CustomDialog from "../common/custom-dialog";
+import CustomDialog from "../common/custom-dialog"
 import ProcessPanel from "../common/process-panel"
-import TableExporter from "../common/table-exporter";
-import Util from "../../util";
+import TableExporter from "../common/table-exporter"
+import Util from "../../util"
+import TextInput from "../common/controls/text-input"
+import AuthService from "../../services/auth";
 
 
 const WIDTH = 320
@@ -206,7 +208,6 @@ export default class StaffImport {
      */
     this.pause_ = false
 
-
     /**
      * Input file encoding
      * @type {String}
@@ -228,23 +229,38 @@ export default class StaffImport {
       imported: 0,
       replaced: 0
     }
-    this.oldState_ = {}
+    this.oldState_ = {
+      modifiedEmployee: {}
+    }
     this.logDialogState_ = {
       body: null,
       isExist: false,
       isActive: false,
       showSpinner: false
     }
+    this.modifiedEmployee_ = {
+      instance: null,
+      model: null
+    }
     this.log_ = new Log({
       pauseFunc: () => this.onPause_(),
       isExceptionPaused: true
     })
     this.exceptionRows_ = []
-
     this.showWarningLog = false
+    this.onLeave_ = event => {
+      if (this.loading_ || this.importing_) {
+        const msg = 'Процесс импорта ещё не закончен, вы уверены, что хотите уйти?'
+        event.preventDefault()
+        event.returnValue = msg
+        return msg
+      }
+    }
   }
 
   oncreate() {
+    window.addEventListener('beforeunload', this.onLeave_)
+
     m.mount(document.getElementById('staff_import_status'), this.status_)
     this.stop_ = false
     this.importing_ = false
@@ -275,8 +291,30 @@ export default class StaffImport {
   }
 
   onremove() {
+    window.removeEventListener('beforeunload', this.onLeave_)
+
     m.mount(document.getElementById('staff_import_status'), null)
     this.stop_ = true
+  }
+
+  onupdate(vnode) {
+    const modifiedEmployee = this.modifiedEmployee_
+    const oldState = this.oldState_
+    const oldModifiedEmployee = oldState.modifiedEmployee
+
+    if (modifiedEmployee.model && modifiedEmployee.instance) {
+      Object.keys(modifiedEmployee.model).forEach(key => {
+        modifiedEmployee.instance.setProperty(key, modifiedEmployee.model[key])
+      })
+
+      if ( modifiedEmployee.model.uuid && (oldModifiedEmployee.model?.uuid !== modifiedEmployee.model.uuid) ) {
+        console.log('existence checked!')
+        this.checkEmployeeExistence(modifiedEmployee.model.uuid)
+      }
+
+      // update this.modifiedEmployee.instance
+      oldModifiedEmployee.model = Object.assign({}, modifiedEmployee.model)
+    }
   }
 
   onStop_() {
@@ -308,6 +346,12 @@ export default class StaffImport {
 
   async onUpload() {
     if (!this.file_) { return }
+
+    this.importState_ = {
+      iteration: 0,
+      imported: 0,
+      replaced: 0
+    }
 
     this.loading_ = true
     this.progress_ = 0
@@ -452,15 +496,55 @@ export default class StaffImport {
     return resObj
   }
 
+  checkEmployeeExistence(uuid) {
+    const logDialog = this.logDialogState_
+    logDialog.isActive = false
+    logDialog.showSpinner = true
+    this.createLogDialog(this.modifiedEmployee_.instance)
+
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/staff/${uuid}`,
+        // url: `/api/v1/staff/${this.modifiedEmployee_.model.uuid}`,
+        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then((res) => {
+          logDialog.isExist = true
+          logDialog.showSpinner = false
+          logDialog.isActive = true
+          this.createLogDialog(this.modifiedEmployee_.instance)
+          resolve()
+        })
+        .catch(err => {
+          logDialog.isExist = false
+          console.log('err.status', err.status)
+          if (err.status === 404 || err.status === 400) {
+            logDialog.showSpinner = false
+            logDialog.isActive = true
+            this.createLogDialog(this.modifiedEmployee_.instance)
+            reject(err)
+          } else {
+            this.log_.addError(err.message || err,`Ошибка ${err.status || null} при проверки сотрудника ${uuid} на существование`)
+            logDialog.showSpinner = false
+            logDialog.isActive = true
+            reject(err)
+          }
+        })
+    })
+  }
+
   async importEmployee(employee) {
     try {
       await employee.create()
-      this.log_.addMessage( `${employee.full_name} (${employee.uuid})`, 'Сотрудник импортирован с заменой')
+      this.log_.addMessage( `${employee.full_name} (${employee.uuid})`, 'Сотрудник импортирован')
       return true
     } catch (err) {
       if (err.status === 409) {
         if (this.replacePresent_) {
           await employee.save()
+          ++this.importState_.replaced
           this.log_.addMessage( `${employee.full_name} (${employee.uuid})`, 'Сотрудник импортирован с заменой')
           return true
         }
@@ -530,117 +614,142 @@ export default class StaffImport {
 
         if(!this.stop_ && !this.pause_) {
           this.progress_ = 100
-          this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них заменено: ${state.replaced}`)
+          this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них с заменой: ${state.replaced}`)
         }
 
         return
-      } // JSON
-
-      // Invalid UUID configuration
-      if (!this.generateUuid_ && this.uuidMapping_ === -1) {
-        //TODO добавь ошибку
-        return
-      }
-
-      // CSV
-      this.check_fullNameMode()
-
-      if(!this.progress_) state.iteration = this.skipHeader_ ? 1 : 0
-
-      for (state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
-        if (this.stop_ || this.pause_) { return }
-
-        const employee = new StaffModel()
-        const params = this.importData_[state.iteration]
-        this.fullNameParse_Warning = false
-
-        // UUID
-        employee.uuid = this.generateUuid_ ? genUuid() : params[this.uuidMapping_]
-        // Dynamic props
-        for (let prop of this.props_) {
-
-          if (prop.mapping > -1) {
-            let value = params[prop.mapping]
-            switch (prop.type) {
-              case 'directory_entry': value = await this.handleDictProp(prop, value); break
-              case 'integer':
-                value = Number.parseInt(value, 10)
-                if (value === null || Number.isNaN(value)) { value = '' }
-                break
-            }
-
-            if (value === '') { value = prop.import_default }
-
-            employee.setProperty(prop.name, value)
-
-          } else if ((prop.name == 'surname' || prop.name == 'name' || prop.name == 'second_name') && prop.mapping === -1 && this.fullNameMode === 2) {
-
-            let parseResult = this.parseFullName(params[this.fullNameMapping_] || '', prop.name)
-            let value = parseResult.val
-
-            if (!this.fullNameParse_Warning) this.fullNameParse_Warning = parseResult.warning
-
-            if (value === '') { value = prop.import_default }
-            employee.setProperty(prop.name, value)
-
-          } else { employee.setProperty(prop.name, prop.import_default) }
+        // JSON
+      } else {
+        // Invalid UUID configuration
+        if (!this.generateUuid_ && this.uuidMapping_ === -1) {
+          this.log_.addError( 'Нельзя импортировать сотрудников без генерации UUID и без указания колонки UUID', 'Ошибка конфигурации')
+          return
         }
 
-        // Access profile
-        employee.access_profile = await this.handleAccessProfile(this.profileMapping_ > -1 ? params[this.profileMapping_] : '')
+        // CSV
+        this.check_fullNameMode()
 
-        // Cards
-        const cards = await this.handleCards(this.cardsMapping_ > -1 ? params[this.cardsMapping_].split(',').map(code => code.trim()) : [])
-        cards.forEach(card => { employee.addCard(card) })
+        if(!this.progress_) state.iteration = this.skipHeader_ ? 1 : 0
 
-        // Check for duplicates
-        if (this.checkSn_ || this.dupProp_) {
-          const dupUuid = await this.findDuplicate(employee)
-          if (dupUuid) { employee.uuid = dupUuid }
-        }
+        for (state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
+          if (this.stop_ || this.pause_) { return }
 
-        // Pin
-        if (this.pinMapping_ > -1) {
-          const newPin = params[this.pinMapping_]
-          if (newPin) {
-            if (newPin.length >= 4 && newPin.length <= 8) {
-              employee.pin = newPin
-            } else {
-              employee.data_.error = 'pin'
-              this.saveLocalLogImport(employee.data_)
+          const employee = this.modifiedEmployee_.instance ? this.modifiedEmployee_.instance : new StaffModel()
+          const params = this.importData_[state.iteration]
+          this.fullNameParse_Warning = false
+
+          // UUID
+          employee.uuid = this.generateUuid_ ? genUuid() : params[this.uuidMapping_]
+
+          let parseNameResult
+          // Dynamic props
+          for (let prop of this.props_) {
+
+            if (prop.mapping > -1) {
+              let value = params[prop.mapping]
+              switch (prop.type) {
+                case 'directory_entry': value = await this.handleDictProp(prop, value); break
+                case 'integer':
+                  value = Number.parseInt(value, 10)
+                  if (value === null || Number.isNaN(value)) { value = '' }
+                  break
+              }
+
+              if (value === '') { value = prop.import_default }
+
+              employee.setProperty(prop.name, value)
+
+            } else if ((prop.name == 'surname' || prop.name == 'name' || prop.name == 'second_name') && prop.mapping === -1 && this.fullNameMode === 2) {
+
+              parseNameResult = this.parseFullName(params[this.fullNameMapping_] || '', prop.name)
+              let value = parseNameResult.val
+
+              if (!this.fullNameParse_Warning) this.fullNameParse_Warning = parseNameResult.warning
+
+              if (value === '') { value = prop.import_default }
+              employee.setProperty(prop.name, value)
+
+            } else { employee.setProperty(prop.name, prop.import_default) }
+          }
+
+          // console.log('iteration', state.iteration)
+
+          if (parseNameResult?.warning) {
+            this.log_.addWarning(
+              `Строка ${state.iteration} ${params[this.fullNameMapping_]}`,
+              'Имя не по формату',
+              { onclick: () => { console.log(employee); this.createLogDialog(employee) } }
+            )
+            if(this.log_.isExceptionPaused) {
+              this.logDialogState_.isActive = true
+              this.createLogDialog(employee)
+              --state.iteration
+              continue
             }
           }
-        }
 
-        if (await this.importEmployee(employee)) { ++state.imported }
-        // ++imported
+          // Access profile
+          employee.access_profile = await this.handleAccessProfile(this.profileMapping_ > -1 ? params[this.profileMapping_] : '')
 
-        // Photo
-        if (this.imageMapping_ > -1) {
-          const name = params[this.imageMapping_].replace(/^.*[\\/]/, '')
-          if (this.photoFiles_.length) {
-            const file = this.photoFiles_.find(item => item.name === name)
-            if (file) { await this.importImage(employee.uuid, file, photoCanvas) }
+          // Cards
+          const cards = await this.handleCards(this.cardsMapping_ > -1 ? params[this.cardsMapping_].split(',').map(code => code.trim()) : [])
+          cards.forEach(card => { employee.addCard(card) })
+
+          // Check for duplicates
+          if (this.checkSn_ || this.dupProp_) {
+            const dupUuid = await this.findDuplicate(employee)
+            if (dupUuid) { employee.uuid = dupUuid }
           }
-        }
 
-        if (this.fullNameParse_Warning) {
-          employee.data_.error = 'fullname'
-          this.saveLocalLogImport(employee.data_)
-        }
+          // Pin
+          if (this.pinMapping_ > -1) {
+            const newPin = params[this.pinMapping_]
+            if (newPin) {
+              if (newPin.length >= 4 && newPin.length <= 8) {
+                employee.pin = newPin
+              } else {
+                employee.data_.error = 'pin'
+                this.saveLocalLogImport(employee.data_)
+              }
+            }
+          }
 
-        this.progress_ = Math.round(state.iteration*100/this.importData_.length) || 1
-      } // for staff
+          if (await this.importEmployee(employee)) { ++state.imported }
+          // ++imported
 
-      // this.progress_ = 100
-      // this.status_.success = `Успешно импортировано человек: ${state.imported}`
-      if(!this.stop_ && !this.pause_) {
-        this.progress_ = 100
-        this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них заменено: ${state.replaced}`)
+          // Photo
+          if (this.imageMapping_ > -1) {
+            const name = params[this.imageMapping_].replace(/^.*[\\/]/, '')
+            if (this.photoFiles_.length) {
+              const file = this.photoFiles_.find(item => item.name === name)
+              if (file) { await this.importImage(employee.uuid, file, photoCanvas) }
+            }
+          }
+
+          if (this.fullNameParse_Warning) {
+            employee.data_.error = 'fullname'
+            this.saveLocalLogImport(employee.data_)
+          }
+
+          if (this.modifiedEmployee_.instance) {
+            this.modifiedEmployee_ = { instance: null, model: null }
+          }
+
+          this.progress_ = Math.round(state.iteration*100/this.importData_.length) || 1
+        } // for staff
+
       }
     } catch (err) {
       // this.status_.error = `Ошибка во время импорта${employee ? (' персоны ' + employee.full_name) : ''}: ${err.message}`
-      this.log_.addError(`${employee ? (' персона ' + employee.full_name) : ''}: ${err.message}` || err,'Ошибка импорта')
+      const count = state.iteration + 1
+      this.log_.addError(`Строка ${count} ${err.message || err}`,'Ошибка импорта')
+    }
+
+    // this.progress_ === 100
+    // this.status_.success = `Успешно импортировано человек: ${state.imported}`
+    if(!this.stop_ && !this.pause_) {
+      this.progress_ = 100
+      this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них заменено: ${state.replaced}`)
     }
 
     // this.importing_ = false
@@ -739,7 +848,6 @@ export default class StaffImport {
     }
     if (!dup.length) { return '' }
     if (dup.length > 1) {
-      // TODO добавь ошибку в лог
       throw new Error(`Найдено больше одного дубликата для персоны "${employee.full_name}"`)
     }
 
@@ -950,6 +1058,7 @@ export default class StaffImport {
         ])
       ),
 
+      // Name
       m('.input-group.mb-1', {style: this.fullNameMode !== 2 ? 'display: none' : ''}, [
         m('.input-group-prepend', m('span.input-group-text', [
           'Шаблон ФИО',
@@ -1168,8 +1277,67 @@ export default class StaffImport {
           ])
         ]
       },
-
     )
+  }
+
+  createLogDialog(employee, header) {
+    const state = this.importState_
+    const logDialog = this.logDialogState_
+    const modified = this.modifiedEmployee_
+    modified.instance = employee
+    modified.model = { uuid: this.modifiedEmployee_.instance?.uuid }
+    this.props_.forEach(prop => {
+      modified.model[prop.name] = modified.instance.getProperty(prop.name)
+    })
+
+    console.log(this.props_)
+    console.log(this.modifiedEmployee_)
+
+    const controls = [
+      { class: TextInput, attrs: { model: modified.model, model_prop: 'uuid', name: 'Uuid' } },
+      ...this.props_.map(prop => {
+        return { class: TextInput, attrs: { model: modified.model, model_prop: prop.name, name: prop.display_name } }
+      }),
+    ]
+
+    const confirmCb = async () => { await modified.instance.save(); logDialog.isExist = false; logDialog.body = null; }
+    const cancelCb = () => { ++state.iteration; logDialog.body = null; modified.instance = null; modified.model = null; this.onImport() }
+    const skipAllCb = () => { this.log_.isExceptionPaused = false; cancelCb() }
+
+    // дизейблит кнопки если uuid пустой
+    if (!this.modifiedEmployee_.model.uuid) logDialog.isActive = false
+
+    const count = state.iteration + 1
+
+    logDialog.body = m(
+      CustomDialog,
+      {
+        header: `Строка ${count}.${header ? ' ' + header : ''}`,
+        showConfirmBtn: false,
+        showCancelBtn: false,
+        confirmCb,
+        cancelCb,
+        body: controls.map(control => {
+          return m('.mb-1', [
+            m(control.class, control.attrs, [])
+          ])
+        }),
+        footer: [
+          m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => skipAllCb() }, 'Пропустить всё'),
+          m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
+          m(
+            'button.btn.btn-outline-primary.ml-2',
+            { type: 'button', disabled: !logDialog.isActive, onclick: () => confirmCb(), style: { width: '100px' } },
+            logDialog.showSpinner
+              ? m('.spinner-border.spinner-border-sm.mx-4')
+              : logDialog.isExist
+                ? 'Заменить'
+                : 'Добавить'
+          ),
+        ]
+      },
+    )
+    m.redraw()
   }
 
   view() {
@@ -1239,7 +1407,7 @@ export default class StaffImport {
               m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
                 this.createDefaultValuesConfig(),
                 this.createNewValuesConfig(),
-                this.progress_ ? m('.mt-4', this.createProgressBar()) : null,
+                // this.progress_ ? m('.mt-4', this.createProgressBar()) : null,
                 // m('.mt-4', this.createImportButton())
               ])
           ])
@@ -1250,7 +1418,7 @@ export default class StaffImport {
             m('.card.shadow', [
               m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
                 this.createAccordanceConfig(),
-                this.progress_ ? m('.mt-4', this.createProgressBar()) : null,
+                // this.progress_ ? m('.mt-4', this.createProgressBar()) : null,
                 // m('.mt-4', this.createImportButton())
               ]) // card-body
             ]) // card
@@ -1353,7 +1521,12 @@ export default class StaffImport {
         ])
       ]),
 
-      m('canvas#photo_canvas', { width: 320, height: 240, style: 'display: none;' })
+      this.logDialogState_.body,
+
+      m('canvas#photo_canvas', { width: 320, height: 240, style: 'display: none;' }),
+
+      (this.loading_ || this.importing_) ? m('#confirm_leave', { style: 'display: none' }) : null
+
     ]) // staff_import
   }
 }

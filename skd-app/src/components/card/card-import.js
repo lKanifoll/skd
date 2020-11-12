@@ -122,14 +122,12 @@ class CardImport extends BasicComponent{
       throw err
       this.onError(err)
     }
-
   }
 
   onremove() {
     this.stop_ = true
     window.removeEventListener('beforeunload', this.onLeave_)
     m.mount(document.getElementById('card_import_status'), null)
-    // m.mount(document.getElementById('log-dialog-component'), null)
   }
 
   onupdate(vnode) {
@@ -143,7 +141,7 @@ class CardImport extends BasicComponent{
         this.checkCardExistence(modifiedCard.code)
       }
       if(oldModifiedCard.expire !== modifiedCard.expire) {
-        this.showLogDialog(modifiedCard)
+        this.createLogDialog(modifiedCard)
       }
       oldModifiedCard.code = modifiedCard.code
       oldModifiedCard.expire = modifiedCard.expire
@@ -169,7 +167,7 @@ class CardImport extends BasicComponent{
     const logDialog = this.logDialogState_
     logDialog.isActive = false
     logDialog.showSpinner = true
-    this.showLogDialog(this.modifiedCard_)
+    this.createLogDialog(this.modifiedCard_)
 
     return new Promise((resolve, reject) => {
       m.request({
@@ -182,7 +180,7 @@ class CardImport extends BasicComponent{
           logDialog.isExist = true
           logDialog.showSpinner = false
           logDialog.isActive = true
-          this.showLogDialog(this.modifiedCard_)
+          this.createLogDialog(this.modifiedCard_)
           resolve()
         })
         .catch(err => {
@@ -190,7 +188,7 @@ class CardImport extends BasicComponent{
           if(err.status === 404) {
             logDialog.showSpinner = false
             logDialog.isActive = true
-            this.showLogDialog(this.modifiedCard_)
+            this.createLogDialog(this.modifiedCard_)
             reject(err)
           } else {
             this.log_.addError(err.message || err,`Ошибка ${err.status || null} при проверки карты на существование`)
@@ -315,7 +313,7 @@ class CardImport extends BasicComponent{
 
       if(!this.stop_ && !this.pause_) {
         this.progress_ = 100
-        this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них заменено: ${state.replaced}`)
+        this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них с заменой: ${state.replaced}`)
       }
     } catch (err) {
       // this.onPause_()
@@ -441,13 +439,13 @@ class CardImport extends BasicComponent{
     if (!card.code) {
       this.exceptionRows_.push(card.formattedData)
       this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутствует код')
-      if (this.log_.isExceptionPaused) { this.showLogDialog(card); --state.iteration }
+      if (this.log_.isExceptionPaused) { this.createLogDialog(card); --state.iteration }
       return true
     }
     return false
   }
 
-  showLogDialog(card) {
+  createLogDialog(card) {
     const state = this.importState_
     const params = this.params_
     const logDialog = this.logDialogState_
@@ -502,7 +500,7 @@ class CardImport extends BasicComponent{
     m.redraw()
   }
 
-  getDefaultParamsCard_() {
+  createDefaultParamsCard_() {
     return m('.col-lg-6 ', [
       m('.card.shadow', [
         m('.form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
@@ -571,7 +569,7 @@ class CardImport extends BasicComponent{
     ])
   }
 
-  getAccordanceParamsCard_() {
+  createAccordanceParamsCard_() {
     return m('.col-lg-6', [
       m('.card.shadow', { style: 'max-width: 640px' }, [
         m('.form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
@@ -612,7 +610,7 @@ class CardImport extends BasicComponent{
     ])
   }
 
-  getProcessPanel_() {
+  createProcessPanel_() {
     return m(
       ProcessPanel,
       {
@@ -748,9 +746,8 @@ class CardImport extends BasicComponent{
 
       // body
       m('.row', [
-        this.getDefaultParamsCard_(),
-        // this.format_ !== 'JSON' ? this.getDefaultParamsCard_() : null,
-        this.format_ !== 'JSON' ? this.getAccordanceParamsCard_() : null,
+        this.createDefaultParamsCard_(),
+        this.format_ !== 'JSON' ? this.createAccordanceParamsCard_() : null,
       ]),
       m(
         LogAccordion,
@@ -777,7 +774,7 @@ class CardImport extends BasicComponent{
       m('.sticky-bottom.sticky-with-border.mt-2', [
         m('.card.shadow', [
           m('form.card-body', [
-            this.getProcessPanel_(),
+            this.createProcessPanel_(),
           ])
         ])
       ]),
