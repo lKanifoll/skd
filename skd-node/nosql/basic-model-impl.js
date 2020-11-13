@@ -113,7 +113,7 @@ class BasicModelImpl {
   }
 
   /**
-   * Read all authorization user
+   * Read all models
    * @return {Promise<BasicModelImpl[]>} - models instances
    */
   static async readAll() {
@@ -123,7 +123,7 @@ class BasicModelImpl {
   }
 
   /**
-   * Read list of authentication users
+   * Read list of models
    * @param {number[]} ids - users logins list
    * @return {Promise<BasicModelImpl[]>}       promise with read models array
    */
@@ -225,7 +225,7 @@ class BasicModelImpl {
 
   /**
    * Set model replication revision
-   * @param {number|string} revision - authentication user revision
+   * @param {number|string} revision - model revision
    * @returns {Promise} empty promise on success
    */
   setRevision(revision) {

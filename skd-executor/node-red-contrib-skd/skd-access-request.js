@@ -8,7 +8,7 @@ const redis = require('redis')
  * @typedef AccessRequest
  * @alias AccessRequest
  * @type {object}
- * @property {string} req_id                 - request UUID
+ * @property {number} req_id                 - request UUID
  * @property {number} timestamp              - request timestamp
  * @property {string} reason                 - access event reason
  * @property {string} type                   - access event type
@@ -35,7 +35,7 @@ class AccessRequestCreator {
   /**
    * Create new access request creator instance
    * @param {ExecutorConfig}  config - executor configuration
-   * @param {AccessRequest} log    - logger
+   * @param {object} log    - logger
    */
   constructor(config, log) {
     this.config_ = config
@@ -158,7 +158,7 @@ class AccessRequestCreator {
   /**
    * Create new access request
    * @param  {object}  event     - card read event
-   * @param  {string}  requestId - request id as UUID
+   * @param  {number}  requestId - request id as UUID
    * @return {Promise<AccessRequest|null>}           new access request or null if it can't be generated
    */
   async createAccessRequest(event, requestId) {
@@ -179,7 +179,7 @@ class AccessRequestCreator {
 
     if (!buttonEvent) {
       // Access point pin code automatically
-      if (point && point.pin_code && point.pin_code == event.access_point_pin) {
+      if (point && point.pin_code && point.pin_code === event.access_point_pin) {
         this.log_.info(`Access point opened by it's pin code`)
         apPinAccepted = true
       }
@@ -219,7 +219,7 @@ class AccessRequestCreator {
 
       if (!user.uuid && !apPinAccepted) {
         badApPin = ('access_point_pin' in event)
-        this.log_.warn(`Access request for ${card ? `card ${card}` : `pin`} with no user`)
+        this.log_.warn(`Access request for ${card ? `card ${card}` : (event.identification_method === 'lpr' ? 'lpr' : 'pin')} with no user`)
       }
 
       this.log_.debug(`Got access creds: ${point.uuid} (${point.name}), ${user.uuid} (${user.name})`)
@@ -230,7 +230,7 @@ class AccessRequestCreator {
       req_id: requestId,
       timestamp: Date.now(),
       tz_offset: process.env.TZ_OFFSET,
-      reason: buttonEvent ? event.type : 'ACCESS REQUEST' ,
+      reason: buttonEvent ? event.type : 'ACCESS REQUEST',
       type: 'REQUEST',
       user_uuid: user.uuid,
       user_name: user.name,
@@ -247,6 +247,10 @@ class AccessRequestCreator {
       identification_method: event.identification_method
     }
 
+    if (event.type === 'CARD READ' && event.identification_method === 'lpr_and_card' && event.lpr_user_uuid !== user.uuid) {
+      accessRequest.user_notify = 'mismatch'
+    }
+
     if (apPinAccepted) { accessRequest.pin = 'ACCEPTED'; return accessRequest }
     else if (badApPin) { accessRequest.pin = 'REJECTED'; return accessRequest }
     if (buttonEvent) { return accessRequest }
@@ -258,6 +262,7 @@ class AccessRequestCreator {
         accessRequest.pin = duressPin ? 'DURESS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
         break
       case 'card':
+      case 'lpr_and_card':
         accessRequest.card_code = event.data
         accessRequest.card_privilege = user.privilege
         break
@@ -287,9 +292,9 @@ class AccessRequestCreator {
 
   /**
    * Find device by it's address
-   * @param  {string} controller - device controller serial
-   * @param  {string} devAddr    - device address on controller
-   * @return {Promise<object>}            device data
+   * @param  {string} controller    - device controller serial
+   * @param  {string} devAddr       - device address on controller
+   * @return {Promise<string|null>} device uuid
    */
   findDeviceByAddr(controller, devAddr) {
     return new Promise((resolve, reject) => {
@@ -458,6 +463,7 @@ module.exports = function(RED) {
     const creator = new AccessRequestCreator(config, log)
 
     node.on('input', msg => {
+      /** @type {FunctionGlobalContext} */
       const ctx = node.context().global
       creator.createAccessRequest(msg.payload, ++ctx.requestId)
         .then(request => {

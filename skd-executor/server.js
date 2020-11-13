@@ -108,7 +108,7 @@ log.info(`Using node-red path: ${opt.options.path}`)
 
 /**
  * @typedef UserAuth
- * type {object}
+ * @type {object}
  * @property {string} password
  * @property {string} permissions
  * @property {string} username
