@@ -303,6 +303,7 @@ export default class StaffImport {
     const oldModifiedEmployee = oldState.modifiedEmployee
 
     if (modifiedEmployee.model && modifiedEmployee.instance) {
+      // update this.modifiedEmployee.instance
       Object.keys(modifiedEmployee.model).forEach(key => {
         modifiedEmployee.instance.setProperty(key, modifiedEmployee.model[key])
       })
@@ -312,7 +313,6 @@ export default class StaffImport {
         this.checkEmployeeExistence(modifiedEmployee.model.uuid)
       }
 
-      // update this.modifiedEmployee.instance
       oldModifiedEmployee.model = Object.assign({}, modifiedEmployee.model)
     }
   }
@@ -323,7 +323,7 @@ export default class StaffImport {
     this.stop_ = true
     this.pause_ = false
     // this.exceptionRows_ = []
-    // this.log_.clear()
+    this.log_.clear()
     this.importState_ = {
       iteration: 0,
       imported: 0,
@@ -740,19 +740,15 @@ export default class StaffImport {
 
       }
     } catch (err) {
-      // this.status_.error = `Ошибка во время импорта${employee ? (' персоны ' + employee.full_name) : ''}: ${err.message}`
       const count = state.iteration + 1
       this.log_.addError(`Строка ${count} ${err.message || err}`,'Ошибка импорта')
     }
 
-    // this.progress_ === 100
-    // this.status_.success = `Успешно импортировано человек: ${state.imported}`
     if(!this.stop_ && !this.pause_) {
       this.progress_ = 100
       this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них заменено: ${state.replaced}`)
     }
 
-    // this.importing_ = false
     if(!this.pause_) { this.importing_ = false }
 
     m.redraw()
@@ -1201,32 +1197,6 @@ export default class StaffImport {
           return m('option', { key: prop.name, selected: this.dupProp_ === prop, value: prop.name }, `По параметру "${prop.display_name}"`)
         })
       ])
-    ])
-  }
-
-  createProgressBar() {
-    return m('.progress', [
-      m('.progress-bar.progress-bar-striped', {
-        role: 'progressbar',
-        style: `width: ${this.progress_}%`,
-        class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
-      }, `${this.progress_}%`)
-    ])
-  }
-
-  createImportButton() {
-    return m('.form-inline', [
-      this.format_ === 'CSV' ?
-      m('.custom-control.custom-checkbox.mr-2', [
-        m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
-        m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
-      ]) : null,
-      // Replace duplicates data
-      m('.custom-control.custom-checkbox.mr-2', [
-        m('input.custom-control-input', { type: 'checkbox', checked: this.replacePresent_ }),
-        m('label.custom-control-label', { onclick: () => { this.replacePresent_ = !this.replacePresent_ } }, 'Заменять существующие')
-      ]),
-      m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.importData_.length || this.importing_ }, 'Импортировать')
     ])
   }
 
