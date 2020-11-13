@@ -6,6 +6,7 @@
 
 'use strict'
 import BasicModel from "./basic-model";
+import genUuid from 'uuid/v1'
 
 /**
  * @class LicensePlateRecognitionModel represents tunable staff property
@@ -24,12 +25,22 @@ class LicensePlateRecognitionModel extends BasicModel {
   constructor(data) {
     super(data)
 
-    if (!data) { this.data_.type = 'RVI' }
+    this.data_ = data ? data : {
+      uuid: genUuid(),
+      name: 'New Device',
+      controller: '',
+      onvif_url: '',
+      type: 'RVI'
+    }
+
+    // if (!data) { this.data_.type = 'RVI' }
   }
 
   // Getters
   /** @type {string} */
-  get name () { return this.data_.uuid }
+  get uuid () { return this.data_.uuid }
+  /** @type {string} */
+  get name () { return this.data_.name }
   /** @type {string} */
   get controller () { return this.data_.controller }
   /** @type {string} */
@@ -39,11 +50,14 @@ class LicensePlateRecognitionModel extends BasicModel {
 
   // Setters
   /** @type {string} */
+  set name(value) { this.data_.name = value }
+  /** @type {string} */
   set controller(value) { this.data_.controller = value }
   /** @type {string} */
   set onvif_url(value) { this.data_.onvif_url = value }
   /** @type {string} */
   set type(value) { this.data_.type = value }
+
 }
 
 export default LicensePlateRecognitionModel

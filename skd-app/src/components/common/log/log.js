@@ -3,8 +3,10 @@
  * @module components/common/log/log
  * @see Log
  */
+
 'use strict'
 import genUuid from 'uuid/v1'
+import LogMessage from "./log-message"
 
 //TODO может сделать центрирование экрана на ошибку если isExceptionPaused = true
 
@@ -47,9 +49,10 @@ class Log {
 
 	/**Добавить информационное сообщение.
 	 * @param {string} text	 - текст сообщения.
-	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
-	addMessage(text,group) {
-		const msg = this.newMessage_(text, '', 'info', group)
+	 * @param {string} [group=undefined] - группа сообщения. Необязательный. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.
+	 * @param {object} [options=undefined] - необязательный объект опций. Сейчас есть только одна опция - onclick*/
+	addMessage(...args) {
+		const msg = new LogMessage(args, 'info', '')
 		this.statistic.info++
 		this.addMessage_(msg)
 	}
@@ -57,8 +60,8 @@ class Log {
 	/**Добавить сообщение об успехе.
 	 * @param {string} text	 - текст сообщения.
 	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
-	addSuccess(text,group) {
-		const msg = this.newMessage_(text, '.text-success', 'success', group)
+	addSuccess(...args) {
+		const msg = new LogMessage(args, 'success', '.text-success')
 		this.statistic.success++
 		this.addMessage_(msg)
 	}
@@ -66,8 +69,8 @@ class Log {
 	/**Добавить сообщение об ошибке.
 	 * @param {string} text	 - текст сообщения.
 	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
-	addError(text, group) {
-		const msg = this.newMessage_(text, '.text-danger', 'error', group)
+	addError(...args) {
+		const msg = new LogMessage(args, 'error', '.text-danger')
 		this.statistic.error++
 		this.addMessage_(msg)
 	}
@@ -75,8 +78,8 @@ class Log {
 	/**Добавить сообщение с предупреждением.
 	 * @param {string} text	 - текст сообщения.
 	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
-	addWarning(text, group) {
-		const msg = this.newMessage_(text, '.text-warning', 'warning', group)
+	addWarning(...args) {
+		const msg = new LogMessage(args, 'warning', '.text-warning')
 		this.statistic.warning++
 		this.addMessage_(msg)
 	}
