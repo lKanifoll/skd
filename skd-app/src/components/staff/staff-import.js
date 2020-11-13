@@ -303,16 +303,15 @@ export default class StaffImport {
     const oldModifiedEmployee = oldState.modifiedEmployee
 
     if (modifiedEmployee.model && modifiedEmployee.instance) {
+      // update this.modifiedEmployee.instance
       Object.keys(modifiedEmployee.model).forEach(key => {
         modifiedEmployee.instance.setProperty(key, modifiedEmployee.model[key])
       })
 
       if ( modifiedEmployee.model.uuid && (oldModifiedEmployee.model?.uuid !== modifiedEmployee.model.uuid) ) {
-        console.log('existence checked!')
         this.checkEmployeeExistence(modifiedEmployee.model.uuid)
       }
 
-      // update this.modifiedEmployee.instance
       oldModifiedEmployee.model = Object.assign({}, modifiedEmployee.model)
     }
   }
@@ -322,8 +321,7 @@ export default class StaffImport {
     this.importing_ = false
     this.stop_ = true
     this.pause_ = false
-    // this.exceptionRows_ = []
-    // this.log_.clear()
+    this.log_.clear()
     this.importState_ = {
       iteration: 0,
       imported: 0,
@@ -519,7 +517,6 @@ export default class StaffImport {
         })
         .catch(err => {
           logDialog.isExist = false
-          console.log('err.status', err.status)
           if (err.status === 404 || err.status === 400) {
             logDialog.showSpinner = false
             logDialog.isActive = true
@@ -610,7 +607,6 @@ export default class StaffImport {
         }
 
         this.progress_ = 100
-        // this.status_.success = `Успешно импортировано человек: ${state.imported}`
 
         if(!this.stop_ && !this.pause_) {
           this.progress_ = 100
@@ -672,13 +668,11 @@ export default class StaffImport {
             } else { employee.setProperty(prop.name, prop.import_default) }
           }
 
-          // console.log('iteration', state.iteration)
-
           if (parseNameResult?.warning) {
             this.log_.addWarning(
               `Строка ${state.iteration} ${params[this.fullNameMapping_]}`,
               'Имя не по формату',
-              { onclick: () => { console.log(employee); this.createLogDialog(employee) } }
+              { onclick: () => this.createLogDialog(employee) }
             )
             if(this.log_.isExceptionPaused) {
               this.logDialogState_.isActive = true
@@ -715,7 +709,6 @@ export default class StaffImport {
           }
 
           if (await this.importEmployee(employee)) { ++state.imported }
-          // ++imported
 
           // Photo
           if (this.imageMapping_ > -1) {
@@ -740,19 +733,15 @@ export default class StaffImport {
 
       }
     } catch (err) {
-      // this.status_.error = `Ошибка во время импорта${employee ? (' персоны ' + employee.full_name) : ''}: ${err.message}`
       const count = state.iteration + 1
       this.log_.addError(`Строка ${count} ${err.message || err}`,'Ошибка импорта')
     }
 
-    // this.progress_ === 100
-    // this.status_.success = `Успешно импортировано человек: ${state.imported}`
     if(!this.stop_ && !this.pause_) {
       this.progress_ = 100
       this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них заменено: ${state.replaced}`)
     }
 
-    // this.importing_ = false
     if(!this.pause_) { this.importing_ = false }
 
     m.redraw()
@@ -1204,32 +1193,6 @@ export default class StaffImport {
     ])
   }
 
-  createProgressBar() {
-    return m('.progress', [
-      m('.progress-bar.progress-bar-striped', {
-        role: 'progressbar',
-        style: `width: ${this.progress_}%`,
-        class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
-      }, `${this.progress_}%`)
-    ])
-  }
-
-  createImportButton() {
-    return m('.form-inline', [
-      this.format_ === 'CSV' ?
-      m('.custom-control.custom-checkbox.mr-2', [
-        m('input.custom-control-input', { type: 'checkbox', checked: this.skipHeader_ }),
-        m('label.custom-control-label', { onclick: () => { this.skipHeader_ = !this.skipHeader_ } }, 'Пропустить заголовок')
-      ]) : null,
-      // Replace duplicates data
-      m('.custom-control.custom-checkbox.mr-2', [
-        m('input.custom-control-input', { type: 'checkbox', checked: this.replacePresent_ }),
-        m('label.custom-control-label', { onclick: () => { this.replacePresent_ = !this.replacePresent_ } }, 'Заменять существующие')
-      ]),
-      m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.importData_.length || this.importing_ }, 'Импортировать')
-    ])
-  }
-
   createProcessPanel_() {
     return m(
       ProcessPanel,
@@ -1289,9 +1252,6 @@ export default class StaffImport {
     this.props_.forEach(prop => {
       modified.model[prop.name] = modified.instance.getProperty(prop.name)
     })
-
-    console.log(this.props_)
-    console.log(this.modifiedEmployee_)
 
     const controls = [
       { class: TextInput, attrs: { model: modified.model, model_prop: 'uuid', name: 'Uuid' } },
@@ -1418,8 +1378,6 @@ export default class StaffImport {
             m('.card.shadow', [
               m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
                 this.createAccordanceConfig(),
-                // this.progress_ ? m('.mt-4', this.createProgressBar()) : null,
-                // m('.mt-4', this.createImportButton())
               ]) // card-body
             ]) // card
           ]) : null // col

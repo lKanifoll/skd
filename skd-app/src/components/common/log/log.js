@@ -62,7 +62,6 @@ class Log {
 	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
 	addSuccess(...args) {
 		const msg = new LogMessage(args, 'success', '.text-success')
-		// const msg = this.newMessage_(text, '.text-success', 'success', group)
 		this.statistic.success++
 		this.addMessage_(msg)
 	}
@@ -72,7 +71,6 @@ class Log {
 	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
 	addError(...args) {
 		const msg = new LogMessage(args, 'error', '.text-danger')
-		// const msg = this.newMessage_(text, '.text-danger', 'error', group)
 		this.statistic.error++
 		this.addMessage_(msg)
 	}
@@ -82,7 +80,6 @@ class Log {
 	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
 	addWarning(...args) {
 		const msg = new LogMessage(args, 'warning', '.text-warning')
-		// const msg = this.newMessage_(text, '.text-warning', 'warning', group)
 		this.statistic.warning++
 		this.addMessage_(msg)
 	}
