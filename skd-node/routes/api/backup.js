@@ -87,7 +87,8 @@ async function getBackupData(models, res, currentPack = 0) {
         continue
       }
 
-      for (let j=startObject - currentObject; j<curLength; j++) {
+      const startIndex = startObject - currentObject > 0 ? currentObject = startObject - currentObject : 0
+      for (let j=startIndex; j<curLength; j++) {
         let models
         try {
           models = await currentModel.readList([modelIDs[j]])
