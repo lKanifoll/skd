@@ -182,7 +182,7 @@ class DataSyncSlave {
   }
 
   onDataSync(cmd) {
-    const Model = DataTypes.DATA_MODEL_MAP[cmd.data_type]
+    const Model = DataTypes.CLASSES_MAP[cmd.data_type]
     if (!Model) { return this.onError('DATA_SYNC', 'Unsupported data type ' + cmd.data_type) }
     log.debug(`Syncing ${cmd.data.length} "${Model.TYPE}" models`)
     const promises = cmd.data.map((params, idx) => {
@@ -210,7 +210,7 @@ class DataSyncSlave {
   }
 
   onEventsSync(cmd) {
-    const Model = DataTypes.EVENT_MODEL_MAP[cmd.data_type]
+    const Model = DataTypes.CLASSES_MAP[cmd.data_type]
     if (!Model) { return this.onError('EVENTS_SYNC', 'Unsupported events type ' + cmd.data_type) }
     log.debug(`Syncing ${cmd.data.length} ${Model.TYPE} events`)
     const promises = cmd.data.map(params => {
