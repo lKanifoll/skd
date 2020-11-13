@@ -315,6 +315,14 @@ class ImageModel {
   }
 
   /**
+   *
+   * @returns {Promise<void>}
+   */
+  async update(data) {
+    await ImageModel.updateData(this.uuid, data.image_data)
+  }
+
+  /**
    * Write image on disk
    * @return {Promise} empty promise
    */

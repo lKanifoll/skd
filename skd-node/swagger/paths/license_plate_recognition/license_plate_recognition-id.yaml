@@ -1,0 +1,85 @@
+get:
+  tags:
+    - 'license plate recognition'
+  description: Get license plate recognition by id
+  parameters:
+    - in: path
+      name: id
+      required: true
+      type: string
+  responses:
+    200:
+      description: Successfully got license plate recognition by name
+      schema:
+        $ref: '../../definitions/license_plate_recognition.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified license plate recognition does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+put:
+  tags:
+    - 'license plate recognition'
+  description: Update license plate recognition
+  parameters:
+    - in: path
+      name: id
+      required: true
+      type: string
+    - in: body
+      name: license_plate_recognition
+      required: true
+      schema:
+        $ref: '../../definitions/license_plate_recognition.yaml'
+  responses:
+    200:
+      description: Successfully updated license plate recognition with specified name
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified license plate recognition does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+delete:
+  tags:
+    - 'license plate recognition'
+  description: Delete license plate recognition
+  parameters:
+    - in: path
+      name: id
+      required: true
+      type: string
+  responses:
+    200:
+      description: Successfully deleted license plate recognition
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: License plate recognition does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
