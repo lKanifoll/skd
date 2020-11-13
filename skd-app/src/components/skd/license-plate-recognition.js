@@ -14,24 +14,25 @@ export default class LicensePlateRecognition extends BasicComponent {
     this.componentPath_ = '/skd/license_plate_recognition'
     this.card_ = new LicensePlateRecognitionModel()
     this.controls_ = [
-      { class: TextInput, attrs: { model: this.card_, model_prop: 'name', name: 'name' } },
+      { class: TextInput, attrs: { model: this.card_, model_prop: 'name', name: 'name', required: true } },
       {
         class: SelectInput, attrs: {
           model: this.card_,
           model_prop: 'controller',
           name: 'Контроллер',
-          options: [ { name: '', value: '' } ]
+          options: [ { name: '', value: '' } ],
+          required: true
         }
       },
-      // { class: TextInput, attrs: { model_prop: 'controller', name: 'Контроллер' } },
-      { class: TextInput, attrs: { model: this.card_, model_prop: 'onvif_url', name: 'ONVIF URL', text: '' } },
+      { class: TextInput, attrs: { model: this.card_, model_prop: 'onvif_url', name: 'ONVIF URL', text: '' , required: true} },
       {
         class: SelectInput, attrs: {
           model: this.card_,
           model_prop: 'type', name: 'Тип', options: [
             { value: 'RVI', name: 'RVI' },
             { value: 'ONVIF', name: 'ONVIF' }
-          ]
+          ],
+          required: true
         }
       },
     ]
@@ -56,7 +57,6 @@ export default class LicensePlateRecognition extends BasicComponent {
   }
 
   setVpnMembers() {
-    // this.loadingVpnMembers_ = true
     m.request({
       method: 'GET',
       url: '/api/v1/vpn/members',
@@ -69,16 +69,11 @@ export default class LicensePlateRecognition extends BasicComponent {
         this.controls_[1].attrs.options.push(...this.vpnMembers_.map(member => {
           return { name: member.serial, value: member.serial }
         }))
-        // this.self_ = res.self
-        // this.loadingVpnMembers_ = false
-        // this.setupSyncQueue()
         m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
         this.onError(err)
-        // this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
-        // this.loadingVpnMembers_ = false
         m.redraw()
       })
   }
@@ -87,9 +82,12 @@ export default class LicensePlateRecognition extends BasicComponent {
     return m('.row', [
       this.models_.map(config => m('.col-xl-6.mb-4', m(CardForm, {
         model: config,
-        name: '#' + config.name,
+        name: config.name,
         edit_form: true,
-        controls: this.controls_,
+        controls: [
+          ...this.controls_,
+          { class: TextInput, attrs: { model_prop: 'link_to_access_point_uuid', name: 'Точка прохода', text: config.link_to_access_point_uuid || '', disabled: true  } }
+        ],
         redirect: this.componentPath_,
         on_deleted: () => this.models_ = this.models_.filter(item => item.data_.uuid !== config.data_.uuid)
       }))),
