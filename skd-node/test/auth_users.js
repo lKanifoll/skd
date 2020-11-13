@@ -10,8 +10,6 @@ const redis = require('redis')
 const AuthUserModel = require(path.join(__dirname, '../nosql/auth-user'))
 const configurator = require(path.join(__dirname, '../util/configurator'))
 
-configurator.is_basic_licence = false
-
 const should = chai.should()
 chai.use(chaiHttp)
 
@@ -51,7 +49,10 @@ const updateUserRet = {
 
 describe('auth_users', () => {
   before(done => {
-    db.flushdb(() => AuthUserModel.createDefault().then(() => done()))
+    db.flushdb(() => AuthUserModel.createDefault().then(() => {
+      configurator.is_basic_licence = false
+      done()
+    }))
   })
 
   after(done => {
