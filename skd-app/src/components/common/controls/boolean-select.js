@@ -15,6 +15,7 @@ class BooleanSelect extends BasicControl {
    * @property {string} name       - Имя поля, необязательный параметр
    * @property {string} true_name  - Имя опции со значением true
    * @property {string} false_name - Имя опции со значением false
+   * @property {boolean} required  - обязательное ли поле
    * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
    * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и записывается вводимое значение
    * @property {string} model_prop - Имя свойства model
@@ -40,6 +41,7 @@ class BooleanSelect extends BasicControl {
       m('select.custom-select', {
         value: this.opt_.model[this.opt_.model_prop],
         disabled: this.opt_.disabled,
+        required: this.opt_.required,
         onchange: this.onChange.bind(this)
       }, [
         m('option', { value: 'true', selected: this.opt_.model[this.opt_.model_prop] }, this.opt_.true_name),

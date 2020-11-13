@@ -32,8 +32,6 @@ class LicensePlateRecognitionModel extends BasicModel {
       onvif_url: '',
       type: 'RVI'
     }
-
-    // if (!data) { this.data_.type = 'RVI' }
   }
 
   // Getters
@@ -57,7 +55,6 @@ class LicensePlateRecognitionModel extends BasicModel {
   set onvif_url(value) { this.data_.onvif_url = value }
   /** @type {string} */
   set type(value) { this.data_.type = value }
-
 }
 
 export default LicensePlateRecognitionModel
