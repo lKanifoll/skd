@@ -278,8 +278,8 @@ class DataSyncMaster {
         }
       })
       multi.select(config.redis_journal.db)
-      DataTypes.EVENT_MODEL_KEYS.forEach(type => {
-        multi.zcount(type, '-inf', '+inf')
+      DataTypes.events.forEach(model => {
+        multi.zcount(model.TYPE, '-inf', '+inf')
       })
       multi.select(config.redis_main.db)
       multi.exec((err, res) => {
@@ -308,9 +308,9 @@ class DataSyncMaster {
    */
   async startModelSync() {
     if (this.stage_ === 'DATA_SYNC') {
-      this.Model_ = DataTypes.DATA_MODEL_MAP[DataTypes.DATA_MODEL_KEYS[this.nextModel_]]
+      this.Model_ = DataTypes.DATA_MODELS[this.nextModel_]
     } else {
-      this.Model_ = DataTypes.EVENT_MODEL_MAP[DataTypes.EVENT_MODEL_KEYS[this.nextModel_]]
+      this.Model_ = DataTypes.events[this.nextModel_]
     }
     this.models_ = await this.Model_.readAllIds()
     log.info(`Starting syncing ${this.models_.length} "${this.Model_.TYPE}" objects`)
@@ -363,7 +363,7 @@ class DataSyncMaster {
     if (this.nextIdx_ < this.models_.length) {
       this.sendNextDataChunk()
     } else {
-      if (this.nextModel_ >= DataTypes.DATA_MODEL_KEYS.length - 1) {
+      if (this.nextModel_ >= DataTypes.DATA_MODELS.length - 1) {
         log.info(`All data synced, starting events sync`)
         this.stage_ = 'DATA_SYNC_END'
         this.sendSyncPacket()
@@ -401,7 +401,7 @@ class DataSyncMaster {
     if (this.nextIdx_ < this.models_.length) {
       this.sendNextEventsChunk()
     } else {
-      if (this.nextModel_ >= DataTypes.EVENT_MODEL_KEYS.length - 1) {
+      if (this.nextModel_ >= DataTypes.events.length - 1) {
         log.info(`All events synced`)
         this.stage_ = 'SYNC_END'
         this.sendSyncPacket()
