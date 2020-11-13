@@ -14,7 +14,7 @@ export default class LicensePlateRecognition extends BasicComponent {
     this.componentPath_ = '/skd/license_plate_recognition'
     this.card_ = new LicensePlateRecognitionModel()
     this.controls_ = [
-      { class: TextInput, attrs: { model: this.card_, model_prop: 'uuid', name: 'Uuid' } },
+      { class: TextInput, attrs: { model: this.card_, model_prop: 'name', name: 'name' } },
       {
         class: SelectInput, attrs: {
           model: this.card_,
@@ -87,7 +87,7 @@ export default class LicensePlateRecognition extends BasicComponent {
     return m('.row', [
       this.models_.map(config => m('.col-xl-6.mb-4', m(CardForm, {
         model: config,
-        name: '#' + config.data_.uuid,
+        name: '#' + config.name,
         edit_form: true,
         controls: this.controls_,
         redirect: this.componentPath_,

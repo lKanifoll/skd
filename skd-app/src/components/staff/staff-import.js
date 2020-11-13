@@ -309,7 +309,6 @@ export default class StaffImport {
       })
 
       if ( modifiedEmployee.model.uuid && (oldModifiedEmployee.model?.uuid !== modifiedEmployee.model.uuid) ) {
-        console.log('existence checked!')
         this.checkEmployeeExistence(modifiedEmployee.model.uuid)
       }
 
@@ -322,7 +321,6 @@ export default class StaffImport {
     this.importing_ = false
     this.stop_ = true
     this.pause_ = false
-    // this.exceptionRows_ = []
     this.log_.clear()
     this.importState_ = {
       iteration: 0,
@@ -519,7 +517,6 @@ export default class StaffImport {
         })
         .catch(err => {
           logDialog.isExist = false
-          console.log('err.status', err.status)
           if (err.status === 404 || err.status === 400) {
             logDialog.showSpinner = false
             logDialog.isActive = true
@@ -610,7 +607,6 @@ export default class StaffImport {
         }
 
         this.progress_ = 100
-        // this.status_.success = `Успешно импортировано человек: ${state.imported}`
 
         if(!this.stop_ && !this.pause_) {
           this.progress_ = 100
@@ -672,13 +668,11 @@ export default class StaffImport {
             } else { employee.setProperty(prop.name, prop.import_default) }
           }
 
-          // console.log('iteration', state.iteration)
-
           if (parseNameResult?.warning) {
             this.log_.addWarning(
               `Строка ${state.iteration} ${params[this.fullNameMapping_]}`,
               'Имя не по формату',
-              { onclick: () => { console.log(employee); this.createLogDialog(employee) } }
+              { onclick: () => this.createLogDialog(employee) }
             )
             if(this.log_.isExceptionPaused) {
               this.logDialogState_.isActive = true
@@ -715,7 +709,6 @@ export default class StaffImport {
           }
 
           if (await this.importEmployee(employee)) { ++state.imported }
-          // ++imported
 
           // Photo
           if (this.imageMapping_ > -1) {
@@ -1260,9 +1253,6 @@ export default class StaffImport {
       modified.model[prop.name] = modified.instance.getProperty(prop.name)
     })
 
-    console.log(this.props_)
-    console.log(this.modifiedEmployee_)
-
     const controls = [
       { class: TextInput, attrs: { model: modified.model, model_prop: 'uuid', name: 'Uuid' } },
       ...this.props_.map(prop => {
@@ -1388,8 +1378,6 @@ export default class StaffImport {
             m('.card.shadow', [
               m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
                 this.createAccordanceConfig(),
-                // this.progress_ ? m('.mt-4', this.createProgressBar()) : null,
-                // m('.mt-4', this.createImportButton())
               ]) // card-body
             ]) // card
           ]) : null // col
