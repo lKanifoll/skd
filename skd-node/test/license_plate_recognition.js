@@ -27,7 +27,7 @@ const updateObj = {
   uuid: testObj.uuid,
   controller: genUuid(),
   onvif_url: '',
-  type: 'standard ONVIF'
+  type: 'ONVIF'
 }
 
 function standardAnswer(err, res, done) {

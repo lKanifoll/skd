@@ -1,0 +1,36 @@
+get:
+  tags:
+    - 'license plate recognition'
+  description: got license plate recognition of application
+  responses:
+    200:
+      description: Successfully got license plate recognition
+      schema:
+        type: array
+        items:
+          $ref: '../../definitions/license_plate_recognition.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+post:
+  tags:
+    - 'license plate recognition'
+  description: post license plate recognition
+  parameters:
+  - in: body
+    name: params
+    required: true
+    schema:
+      $ref: '../../definitions/license_plate_recognition.yaml'
+  responses:
+    200:
+      description: Successfully post license plate recognition
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+

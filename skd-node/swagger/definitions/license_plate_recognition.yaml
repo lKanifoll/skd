@@ -8,10 +8,15 @@ properties:
   uuid:
     type: string
     pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  name:
+    type: string
   controller:
     type: string
   onvif_url:
     type: string
   type:
     type: string
-    enum: [RVI, standard ONVIF]
+    enum: [RVI, ONVIF]
+  link_to_access_point_uuid:
+    type: string
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'

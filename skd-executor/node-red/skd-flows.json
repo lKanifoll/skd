@@ -1763,7 +1763,8 @@
             [
                 "b229ecc9.8b144",
                 "dd90601c.503d5",
-                "7b13af0c.65992"
+                "7b13af0c.65992",
+                "24aa62dc.912d8e"
             ]
         ]
     },
@@ -1856,7 +1857,7 @@
         "func": "const event = msg.payload\nconst point = event.access_point\nconst ctxId = 'ap_ctx_' + point.uuid\nconst ctx = flow.get(ctxId)\n\n// Wait for pin\nif (event.type === 'CARD READ') {\n    ctx.pin_card = event.data\n    ctx.pin_card_timeout = Date.now() + 20000\n    ctx.pin = ''\n    ctx.pin_timeout = Date.now() + 20000\n    return\n}\n\n// Handle pin code\nif (!event.pin) { return }\nif (ctx.pin_card && ctx.pin_card_timeout > Date.now()) {\n    msg.payload.card_code = ctx.pin_card\n    ctx.pin_card = ''\n    ctx.pin_card_timeout = 0\n    return msg\n} else {\n    ctx.pin_card = ''\n    ctx.pin_card_timeout = 0\n    return\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 2220,
+        "x": 2180,
         "y": 180,
         "wires": [
             [
@@ -1901,7 +1902,7 @@
             "d6d97ed1.75d6e",
             "c131d77.9519428"
         ],
-        "x": 2035,
+        "x": 2335,
         "y": 120,
         "wires": []
     },
@@ -10793,11 +10794,11 @@
         "id": "a4550f18.91467",
         "type": "function",
         "z": "6d261c29.3b4144",
-        "name": "Режим ожидания пин-кода",
+        "name": "Режим ожидания пин-кода или карты",
         "func": "const reader  = msg.payload.reader\nif (!reader) { return }\nmsg.payload.commands = [\n    {\n        device_addr: reader.device_addr,\n        subdev_addr: reader.subdev_addr,\n        type: 'LED CONTROL',\n        data: {\n            temporary:{\n                on_time : 100,\n                off_time : 100,\n                on_color : \"green\",\n                off_color : \"off\",\n                time : 10000,\n            }\n        }\n    }\n]\n\nreturn msg\n",
         "outputs": 1,
         "noerr": 0,
-        "x": 660,
+        "x": 690,
         "y": 320,
         "wires": [
             [
@@ -10811,7 +10812,8 @@
         "z": "6d261c29.3b4144",
         "name": "Ожидание пин-кода",
         "links": [
-            "1a3d2ed8.ddb521"
+            "1a3d2ed8.ddb521",
+            "9e2b1521.2523f8"
         ],
         "x": 215,
         "y": 320,
@@ -11063,7 +11065,7 @@
         "y": 1460,
         "wires": [
             [
-                "71013feb.24dd9"
+                "3e222bad.165c54"
             ]
         ]
     },
@@ -11075,7 +11077,7 @@
         "links": [
             "d6d97ed1.75d6e"
         ],
-        "x": 2395,
+        "x": 2335,
         "y": 180,
         "wires": []
     },
@@ -11087,8 +11089,78 @@
         "links": [
             "d6d97ed1.75d6e"
         ],
-        "x": 675,
+        "x": 1055,
         "y": 1460,
         "wires": []
+    },
+    {
+        "id": "24aa62dc.912d8e",
+        "type": "switch",
+        "z": "29c6be2a.8703a2",
+        "name": "Идентификация по номеру и карте",
+        "property": "payload.identification_method",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "lpr_and_card",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1830,
+        "y": 60,
+        "wires": [
+            [
+                "9e2b1521.2523f8",
+                "be06a86d.f01bc8"
+            ]
+        ]
+    },
+    {
+        "id": "9e2b1521.2523f8",
+        "type": "link out",
+        "z": "29c6be2a.8703a2",
+        "name": "На индикацию ожидания пин-кода",
+        "links": [
+            "298319aa.6610e6"
+        ],
+        "x": 2335,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "3e222bad.165c54",
+        "type": "function",
+        "z": "29c6be2a.8703a2",
+        "name": "Определить метод идентификации",
+        "func": "const event = msg.payload\nconst point = event.access_point\nif (!point) { return msg }\n\nconst car_numbers_timeout = Date.now() + 2 * 60 * 1000\nconst ap_ctx_id = 'ap_ctx_' + point.uuid\nconst storage_id = ap_ctx_id + '_car_numbers_storage'\n\nlet car_numbers_storage = flow.get(storage_id)\nif (car_numbers_storage) {\n  if (event.car_number in car_numbers_storage &&\n    car_numbers_storage[event.car_number] > Date.now()\n  ) {\n    return\n  }\n} else {\n  car_numbers_storage = {}\n}\n\ncar_numbers_storage[event.car_number] = car_numbers_timeout\nflow.set(storage_id, car_numbers_storage)\n\nif (event.identification_method === 'lpr_and_card') {\n  flow.set(ap_ctx_id, {\n    lpr_card_timeout: car_numbers_timeout,\n    lpr_uuid: event.device_uuid,\n    lpr_car_number: event.car_number,\n    lpr_user_uuid: event.user_uuid\n  })\n  return\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 810,
+        "y": 1460,
+        "wires": [
+            [
+                "71013feb.24dd9"
+            ]
+        ]
+    },
+    {
+        "id": "be06a86d.f01bc8",
+        "type": "function",
+        "z": "29c6be2a.8703a2",
+        "name": "Добавить данные УРН",
+        "func": "const event = msg.payload\nconst point = event.access_point\nconst ctx = flow.get('ap_ctx_' + point.uuid)\n\n// Handle LPR\nif (ctx && ctx.lpr_card_timeout > Date.now()) {\n  flow.set('ap_ctx_' + point.uuid, undefined)\n  msg.payload.car_number = ctx.lpr_car_number\n  msg.payload.lpr_user_uuid = ctx.lpr_user_uuid\n  msg.payload.lpr_uuid = ctx.lpr_uuid\n  return msg\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 2130,
+        "y": 80,
+        "wires": [
+            [
+                "82e9c206.bec43"
+            ]
+        ]
     }
 ]

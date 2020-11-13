@@ -250,8 +250,8 @@
 /backup/image_pack/{number}:
   $ref: './backup-pack-number.yaml'
 /license_plate_recognition:
-  $ref: './license_plate_recognition.yaml'
+  $ref: './license_plate_recognition/license_plate_recognition.yaml'
 /license_plate_recognition/{id}:
-  $ref: './license_plate_recognition-id.yaml'
+  $ref: './license_plate_recognition/license_plate_recognition-id.yaml'
 /license_plate_recognition/by_controller/{id}:
-  $ref: './license_plate_recognition-by_controller-id.yaml'
+  $ref: './license_plate_recognition/license_plate_recognition-by_controller-id.yaml'
