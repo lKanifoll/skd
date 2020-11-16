@@ -176,7 +176,7 @@ class Replicator extends EventEmitter {
 
   /**
    * Send notification about access point creation/updation
-   * @param  {string} [uuid]     - access point uuid
+   * @param  {string} [uuid]   - access point uuid
    * @param  {string} [source] - update source
    */
   onAccessPointUpdate(uuid = undefined, source = undefined) {
