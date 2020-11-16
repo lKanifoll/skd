@@ -136,11 +136,12 @@ class CardImport extends BasicComponent{
     const oldModifiedCard = oldState.modifiedCard
 
     //update modal log dialog
-    if(modifiedCard) {
+    if (modifiedCard) {
       if ( modifiedCard.code && (oldModifiedCard.code !== modifiedCard.code) ) {
         this.checkCardExistence(modifiedCard.code)
       }
       if(oldModifiedCard.expire !== modifiedCard.expire) {
+        console.log('onupdate!')
         this.createLogDialog(modifiedCard)
       }
       oldModifiedCard.code = modifiedCard.code
@@ -438,8 +439,7 @@ class CardImport extends BasicComponent{
     const state = this.importState_
     if (!card.code) {
       this.exceptionRows_.push(card.formattedData)
-      // const i = state.iteration
-      this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутствует код', { onclick: () => { const i = state.iteration; this.createLogDialog(card, i) } })
+      this.log_.addWarning(`строка ${state.iteration + 1} пропущена`, 'Отсутствует код', { onclick: (e) => { console.log(e.currentTarget.id); this.createLogDialog(card) } })
       if (this.log_.isExceptionPaused) { this.createLogDialog(card); --state.iteration }
       return true
     }
@@ -450,6 +450,7 @@ class CardImport extends BasicComponent{
     const state = this.importState_
     const params = this.params_
     const logDialog = this.logDialogState_
+    const count = i || state.iteration
 
     this.modifiedCard_ = card
     const model = this.modifiedCard_
@@ -466,8 +467,7 @@ class CardImport extends BasicComponent{
 
     const confirmCb = () => {
       /*--state.iteration;*/
-      console.log('i', i)
-      if (i !== undefined) this.log_.changeMessage(i, `Строка ${i} добавлена`,'Отсутствует код', 'success', '.text-success')
+      if (i !== undefined) this.log_.changeMessage(count, `Строка ${count} добавлена`,'Отсутствует код', 'success', '.text-success')
       logDialog.body = null
       this.onImport()
     }
@@ -479,7 +479,7 @@ class CardImport extends BasicComponent{
     logDialog.body = m(
       CustomDialog,
       {
-        header: `Строка ${state.iteration}`,
+        header: `Строка ${count+1}`,
         showConfirmBtn: false,
         showCancelBtn: false,
         confirmCb,

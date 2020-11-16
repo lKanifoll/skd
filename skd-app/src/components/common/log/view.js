@@ -52,8 +52,9 @@ class LogView extends BasicLogView {
 						`${row.styleClass}`,
 						{
 							style: { paddingLeft: '24px' },
-							onclick: e => { if(msg.options?.onclick) (msg.options.onclick)() },
-							key: `logMessageRow${rowNum}-${msgNum}`
+							onclick: e => { if(msg.options?.onclick) (msg.options.onclick)(e) },
+							key: `logRow${rowNum}-logMessage${msgNum}`,
+							id: `logRow${rowNum}-logMessage${msgNum}`,
 						},
 						`${msg.group}: ${msg.text}`
 					)
@@ -83,7 +84,7 @@ class LogView extends BasicLogView {
 								this.getIcon_(row.type),
 								m(
 									'',
-									{ onclick: e => { if (msg.options?.onclick) (msg.options.onclick)() } },
+									{ onclick: e => { if (msg.options?.onclick) (msg.options.onclick)(e) }, id: `logRow${rowNum}-logMessage0` },
 									`${row.group ? row.group + ': ' : ''} ${msg.text}`
 								)
 							]
