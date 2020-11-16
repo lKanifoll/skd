@@ -39,7 +39,7 @@ class CardImport extends BasicComponent{
     this.importCols_ = []
     this.params_ = []
     this.importData_ = []
-    this.delimeter_ = ';'
+    this.delimiter_ = ';'
     this.skipHeader_ = true
     this.replacePresent_ = true
     this.stop_ = false
@@ -122,14 +122,12 @@ class CardImport extends BasicComponent{
       throw err
       this.onError(err)
     }
-
   }
 
   onremove() {
     this.stop_ = true
     window.removeEventListener('beforeunload', this.onLeave_)
     m.mount(document.getElementById('card_import_status'), null)
-    // m.mount(document.getElementById('log-dialog-component'), null)
   }
 
   onupdate(vnode) {
@@ -143,7 +141,7 @@ class CardImport extends BasicComponent{
         this.checkCardExistence(modifiedCard.code)
       }
       if(oldModifiedCard.expire !== modifiedCard.expire) {
-        this.showLogDialog(modifiedCard)
+        this.createLogDialog(modifiedCard)
       }
       oldModifiedCard.code = modifiedCard.code
       oldModifiedCard.expire = modifiedCard.expire
@@ -169,7 +167,7 @@ class CardImport extends BasicComponent{
     const logDialog = this.logDialogState_
     logDialog.isActive = false
     logDialog.showSpinner = true
-    this.showLogDialog(this.modifiedCard_)
+    this.createLogDialog(this.modifiedCard_)
 
     return new Promise((resolve, reject) => {
       m.request({
@@ -182,7 +180,7 @@ class CardImport extends BasicComponent{
           logDialog.isExist = true
           logDialog.showSpinner = false
           logDialog.isActive = true
-          this.showLogDialog(this.modifiedCard_)
+          this.createLogDialog(this.modifiedCard_)
           resolve()
         })
         .catch(err => {
@@ -190,7 +188,7 @@ class CardImport extends BasicComponent{
           if(err.status === 404) {
             logDialog.showSpinner = false
             logDialog.isActive = true
-            this.showLogDialog(this.modifiedCard_)
+            this.createLogDialog(this.modifiedCard_)
             reject(err)
           } else {
             this.log_.addError(err.message || err,`Ошибка ${err.status || null} при проверки карты на существование`)
@@ -248,7 +246,7 @@ class CardImport extends BasicComponent{
       if (this.format_ === 'JSON') {
         this.importData_ = JSON.parse(data)
       } else {
-        this.importData_ = Papa.parse(data, { delimeter: this.delimeter_, skipEmptyLines: true }).data
+        this.importData_ = Papa.parse(data, { delimeter: this.delimiter_, skipEmptyLines: true }).data
         this.importCols_ = this.importData_[0]
         const paramsKeys = Object.keys(this.params_)
         for (let i = 0; i < this.importCols_.length && i < paramsKeys.length; ++i) {
@@ -315,7 +313,7 @@ class CardImport extends BasicComponent{
 
       if(!this.stop_ && !this.pause_) {
         this.progress_ = 100
-        this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них заменено: ${state.replaced}`)
+        this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них с заменой: ${state.replaced}`)
       }
     } catch (err) {
       // this.onPause_()
@@ -441,13 +439,13 @@ class CardImport extends BasicComponent{
     if (!card.code) {
       this.exceptionRows_.push(card.formattedData)
       this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутствует код')
-      if (this.log_.isExceptionPaused) { this.showLogDialog(card); --state.iteration }
+      if (this.log_.isExceptionPaused) { this.createLogDialog(card); --state.iteration }
       return true
     }
     return false
   }
 
-  showLogDialog(card) {
+  createLogDialog(card) {
     const state = this.importState_
     const params = this.params_
     const logDialog = this.logDialogState_
@@ -502,7 +500,7 @@ class CardImport extends BasicComponent{
     m.redraw()
   }
 
-  getDefaultParamsCard_() {
+  createDefaultParamsCard_() {
     return m('.col-lg-6 ', [
       m('.card.shadow', [
         m('.form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
@@ -571,7 +569,7 @@ class CardImport extends BasicComponent{
     ])
   }
 
-  getAccordanceParamsCard_() {
+  createAccordanceParamsCard_() {
     return m('.col-lg-6', [
       m('.card.shadow', { style: 'max-width: 640px' }, [
         m('.form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
@@ -612,7 +610,7 @@ class CardImport extends BasicComponent{
     ])
   }
 
-  getProcessPanel_() {
+  createProcessPanel_() {
     return m(
       ProcessPanel,
       {
@@ -624,41 +622,41 @@ class CardImport extends BasicComponent{
         isStopped: this.stop_,
         startCb: () => this.onImport(),
         pauseCb: () => this.onPause_(),
-        stopCb: () => this.onStop_()
-      },
-      [
-        m('.form-inline', [
-          // checkbox skip header
-          this.format_ === 'CSV'
-            ? m('.custom-control.custom-checkbox.mr-2', [
-                m('input.custom-control-input', {
-                  id: "checkSkipHeaderCard",
-                  type: 'checkbox',
-                  onclick: () => { if(!this.loading_) this.skipHeader_ = !this.skipHeader_ },
-                  checked: this.skipHeader_,
-                  disabled: this.loading_
-                }),
-                m('label.custom-control-label', {
-                  for: 'checkSkipHeaderCard'
-                }, 'Пропустить заголовок')
-              ])
-            : null,
+        stopCb: () => this.onStop_(),
+        children: [
+          m('.form-inline', [
+            // checkbox skip header
+            this.format_ === 'CSV'
+              ? m('.custom-control.custom-checkbox.mr-2', [
+                  m('input.custom-control-input', {
+                    id: "checkSkipHeaderCard",
+                    type: 'checkbox',
+                    onclick: () => { if(!this.loading_) this.skipHeader_ = !this.skipHeader_ },
+                    checked: this.skipHeader_,
+                    disabled: this.loading_
+                  }),
+                  m('label.custom-control-label', {
+                    for: 'checkSkipHeaderCard'
+                  }, 'Пропустить заголовок')
+                ])
+              : null,
 
-          // checkbox replace
-          m('.custom-control.custom-checkbox.mr-2', [
-            m('input.custom-control-input', {
-              id: "checkReplaceCard",
-              type: 'checkbox',
-              onclick: () => { if(!this.loading_) this.replacePresent_ = !this.replacePresent_ },
-              checked: this.replacePresent_,
-              disabled: this.loading_
-            }),
-            m('label.custom-control-label', {
-              for: 'checkReplaceCard'
-            }, 'Заменять существующие')
-          ]),
-        ])
-      ]
+            // checkbox replace
+            m('.custom-control.custom-checkbox.mr-2', [
+              m('input.custom-control-input', {
+                id: "checkReplaceCard",
+                type: 'checkbox',
+                onclick: () => { if(!this.loading_) this.replacePresent_ = !this.replacePresent_ },
+                checked: this.replacePresent_,
+                disabled: this.loading_
+              }),
+              m('label.custom-control-label', {
+                for: 'checkReplaceCard'
+              }, 'Заменять существующие')
+            ]),
+          ])
+        ]
+      }
     )
   }
 
@@ -693,7 +691,7 @@ class CardImport extends BasicComponent{
                 ],
                 disabled: this.loading_,
                 model: this,
-                model_prop: 'delimeter_'
+                model_prop: 'delimiter_'
               }),
             ]) : null,
 
@@ -748,9 +746,8 @@ class CardImport extends BasicComponent{
 
       // body
       m('.row', [
-        this.getDefaultParamsCard_(),
-        // this.format_ !== 'JSON' ? this.getDefaultParamsCard_() : null,
-        this.format_ !== 'JSON' ? this.getAccordanceParamsCard_() : null,
+        this.createDefaultParamsCard_(),
+        this.format_ !== 'JSON' ? this.createAccordanceParamsCard_() : null,
       ]),
       m(
         LogAccordion,
@@ -765,7 +762,7 @@ class CardImport extends BasicComponent{
                 rows: this.exceptionRows_,
                 keys: ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'],
                 format: this.format_,
-                delimeter: this.delimeter_,
+                delimiter: this.delimiter_,
                 fileName: 'cards_error_export_'
               })
             )
@@ -777,7 +774,7 @@ class CardImport extends BasicComponent{
       m('.sticky-bottom.sticky-with-border.mt-2', [
         m('.card.shadow', [
           m('form.card-body', [
-            this.getProcessPanel_(),
+            this.createProcessPanel_(),
           ])
         ])
       ]),

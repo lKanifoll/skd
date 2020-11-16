@@ -93,16 +93,15 @@ class ApiUtil {
   /**
    * Create GET middleware to get model by id
    * @param  {function} DataModel         - model class
-   * @param  {function} findFunction      - find function
    * @param  {string} foreignNamespace    - namespace
    * @return {function}                   - router middleware function
    */
-  static getModelsByForeignKey(DataModel, findFunction, foreignNamespace) {
+  static getModelsByForeignKey(DataModel, foreignNamespace) {
     return (req, res) => {
       const params = JSON.stringify(req.params).split('"').join('').split('=').join(':')
       const log = intel.getLogger('REST.API.' + DataModel.LOGGER_NAME + '.GET.' + params)
 
-      findFunction(foreignNamespace, req.params)
+      DataModel.findByForeignKeys(foreignNamespace, req.params)
         .then(models => {
           if (!models || !models.length) { res.status(200).json([]) }
           else { res.status(200).json(models.map(model => model.json())) }

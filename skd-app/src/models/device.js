@@ -19,9 +19,9 @@ import BasicModel from './basic-model'
  */
 class DeviceModel extends BasicModel {
   /**
-   * @typedef DeviceModel.DeviceParameters
+   * @typedef DeviceModel.DeviceAppParameters
    * @type {object}
-   * @property {string} [uuid]                                      - device UUID
+   * @property {string} uuid                                        - device UUID
    * @property {string} address                                     - device bus address
    * @property {string} name                                        - device name
    * @property {string} controller                                  - device host
@@ -208,7 +208,7 @@ class DeviceModel extends BasicModel {
 
   /**
    * Create new device model from device parameters
-   * @param {DeviceModel.DeviceParameters} data - device parameters
+   * @param {DeviceModel.DeviceAppParameters} data - device parameters
    */
   constructor(data) {
     super(data)

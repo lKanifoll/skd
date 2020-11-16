@@ -1,0 +1,23 @@
+<script type='text/javascript'>
+  RED.nodes.registerType('skd-onvif-listener', {
+    category: 'input',
+    color: '#25cae8',
+    defaults: { name: {value: ""} },
+    inputs: 0,
+    outputs: 1,
+    icon: 'bridge.png',
+    paletteLabel: 'SKD onvif listener',
+    label: function() { return this.name || 'SKD onvif listener' }
+  })
+</script>
+
+<script type="text/x-red" data-template-name="skd-onvif-listener">
+  <div class="form-row">
+    <label for="node-input-name"><i class="icon-tag"></i> Name</label>
+    <input type="text" id="node-input-name" placeholder="Name">
+  </div>
+</script>
+
+<script type="text/x-red" data-help-name="skd-onvif-listener">
+  <p>SKD onvif events listener</p>
+</script>

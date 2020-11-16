@@ -15,6 +15,7 @@ class TextInput extends BasicControl {
    * @type {object}
    * @property {string} name       - Имя поля, необязательный параметр
    * @property {string} type       - Тип поля, необязательный параметр
+   * @property {boolean} required  - обязательное ли поле
    * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
    * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимое значение
    * @property {string} model_prop - Имя свойства model
@@ -61,7 +62,7 @@ class TextInput extends BasicControl {
         type: this.opt_.type ? this.opt_.type : 'text',
         value,
         disabled: this.opt_.disabled,
-        required: this.opt_.requied,
+        required: this.opt_.required,
         oninput: () => this.onInput(event)
       }), // input
     ]

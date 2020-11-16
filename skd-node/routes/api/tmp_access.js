@@ -41,9 +41,9 @@ function validateUuids(req, res, next) {
 }
 
 router.get('/', ApiUtil.defaultModelsGet(TmpAccessModel))
-router.get('/by_user/:id', ApiUtil.uuidValidator(TmpAccessModel), ApiUtil.getModelsByForeignKey(TmpAccessModel, TmpAccessModel.findByForeignKeys, 'tmp_access_by_user:'))
-router.get('/by_date/:date', ApiUtil.getModelsByForeignKey(TmpAccessModel, TmpAccessModel.findByForeignKeys, 'tmp_access_by_date:'))
-router.get('/by_user_and_date/:id/:date', ApiUtil.getModelsByForeignKey(TmpAccessModel, TmpAccessModel.findByForeignKeys, 'tmp_access_by_user_and_date:'))
+router.get('/by_user/:id', ApiUtil.uuidValidator(TmpAccessModel), ApiUtil.getModelsByForeignKey(TmpAccessModel, 'tmp_access_by_user:'))
+router.get('/by_date/:date', ApiUtil.getModelsByForeignKey(TmpAccessModel, 'tmp_access_by_date:'))
+router.get('/by_user_and_date/:id/:date', ApiUtil.getModelsByForeignKey(TmpAccessModel, 'tmp_access_by_user_and_date:'))
 router.get('/:id', ApiUtil.uuidValidator(TmpAccessModel), ApiUtil.defaultModelGet(TmpAccessModel))
 router.post('/', validateUuids, validateDate, ApiUtil.defaultModelPost(TmpAccessModel))
 router.put('/:id', validateDate, ApiUtil.uuidValidator(TmpAccessModel, true), ApiUtil.defaultModelPut(TmpAccessModel))

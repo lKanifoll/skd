@@ -144,7 +144,7 @@ class AbstractAccessPointModel {
   /** @type {string} */
   set name(value)  { this.data_.name = value }
 
-  /** @type {nubmer} */
+  /** @type {number} */
   set privilege(value) { this.data_.privilege = value }
 
   /** @type {string} */

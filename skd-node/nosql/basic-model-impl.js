@@ -113,7 +113,7 @@ class BasicModelImpl {
   }
 
   /**
-   * Read all authorization user
+   * Read all models
    * @return {Promise<BasicModelImpl[]>} - models instances
    */
   static async readAll() {
@@ -123,7 +123,7 @@ class BasicModelImpl {
   }
 
   /**
-   * Read list of authentication users
+   * Read list of models
    * @param {number[]} ids - users logins list
    * @return {Promise<BasicModelImpl[]>}       promise with read models array
    */
@@ -142,6 +142,18 @@ class BasicModelImpl {
     const model = await Util.readModel(this.DB, `${this.DB_NAMESPACE}${id}`, this, this.MODEL_DESCRIPTION)
     if (model && model.onRead) { await model.onRead() }
     return model
+  }
+
+  /**
+   * Find model by keys
+   * @param  {string} foreignNamespace
+   * @param  {array<string|number>} keys
+   * @return {Promise<BasicModelImpl|null>}       promise with found model instance or null
+   */
+  static async findByForeignKeys(foreignNamespace, keys) {
+    const models = await Util.readModelsByForeignKeys(this.DB, foreignNamespace, keys, this, this.MODEL_DESCRIPTION, this.DB_NAMESPACE)
+    if (models && models.length && models[0].onRead) { await Promise.all(models.map(model => model.onRead())) }
+    return models;
   }
 
   /**
@@ -213,7 +225,7 @@ class BasicModelImpl {
 
   /**
    * Set model replication revision
-   * @param {number|string} revision - authentication user revision
+   * @param {number|string} revision - model revision
    * @returns {Promise} empty promise on success
    */
   setRevision(revision) {

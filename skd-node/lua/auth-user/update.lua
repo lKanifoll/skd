@@ -38,7 +38,7 @@ end
 
 if params.password == nil then
   params.password = redis.call('hget', key, 'password')
-  params.salt = redis.call('hget', key, 'salt' )
+  params.salt = redis.call('hget', key, 'salt')
 end
 
 -- Delete default user on adding user with admin privileges

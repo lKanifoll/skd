@@ -15,6 +15,7 @@ class SelectInput extends BasicControl {
    * @type {object}
    * @property {string} name       - Имя поля, необязательный параметр
    * @property {array} options     - опции, доступные для выбора. Каждая опция представляет собой объект со свойствами value - значением, и name - отображаемым именем
+   * @property {boolean} required  - обязательное ли поле
    * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
    * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается выбранная опция
    * @property {string} model_prop - Имя свойства model, в которое будет записана выбранная опция
@@ -35,6 +36,7 @@ class SelectInput extends BasicControl {
     let value = event.target.value
     if (this.opt_.value_type === 'integer') { value = Number.parseInt(value, 10) }
     this.opt_.model[this.opt_.model_prop] = value
+    if (this.opt_.onchange) { this.opt_.onchange(this.opt_.model, value) }
   }
 
   inputView() {
@@ -45,8 +47,13 @@ class SelectInput extends BasicControl {
       m('select.custom-select', {
         value: modelValue,
         disabled: this.opt_.disabled,
+        required: this.opt_.required,
         onchange: this.onChange.bind(this)
-      }, this.opt_.options.map((option, idx) => m('option', { key: idx, value: option.value, selected: option.value === modelValue }, option.name)))
+      }, this.opt_.options.map((option, idx) => m('option', {
+        key: idx,
+        value: option.value,
+        selected: option.value === modelValue }, option.name))
+      )
     ]
   }
 }
