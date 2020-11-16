@@ -438,14 +438,15 @@ class CardImport extends BasicComponent{
     const state = this.importState_
     if (!card.code) {
       this.exceptionRows_.push(card.formattedData)
-      this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутствует код')
+      // const i = state.iteration
+      this.log_.addWarning(`строка ${state.iteration} пропущена`, 'Отсутствует код', { onclick: () => { const i = state.iteration; this.createLogDialog(card, i) } })
       if (this.log_.isExceptionPaused) { this.createLogDialog(card); --state.iteration }
       return true
     }
     return false
   }
 
-  createLogDialog(card) {
+  createLogDialog(card, i) {
     const state = this.importState_
     const params = this.params_
     const logDialog = this.logDialogState_
@@ -463,7 +464,13 @@ class CardImport extends BasicComponent{
       { class: CheckListInput, attrs: { model, model_prop: 'ext_privileges', name: params.ext_privileges.display_name, options: this.availableExtPrivileges_.map(priv => { return { value: priv.name, name: priv.description } }) } }
     ]
 
-    const confirmCb = () => { /*--state.iteration;*/ logDialog.body = null; this.onImport() }
+    const confirmCb = () => {
+      /*--state.iteration;*/
+      console.log('i', i)
+      if (i !== undefined) this.log_.changeMessage(i, `Строка ${i} добавлена`,'Отсутствует код', 'success', '.text-success')
+      logDialog.body = null
+      this.onImport()
+    }
     const cancelCb = () => { ++state.iteration; logDialog.body = null; this.modifiedCard_ = null; this.onImport() }
     const skipAllCb = () => { this.log_.isExceptionPaused = false; cancelCb() }
 

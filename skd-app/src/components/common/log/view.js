@@ -106,7 +106,7 @@ class LogView extends BasicLogView {
 						m('input.custom-control-input', {
 							id: "logExceptionPauseCheck",
 							type: 'checkbox',
-							onclick: e => state.isExceptionPaused = !state.isExceptionPaused,
+							onclick: e => { state.isExceptionPaused = !state.isExceptionPaused; m.redraw() },
 							// onclick: e => state.handleExceptionPause_(e),
 							checked: state.isExceptionPaused_,
 							// disabled: this.isProcessActive_

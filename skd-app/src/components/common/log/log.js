@@ -24,6 +24,7 @@ class Log {
 	 * */
 	constructor(vnode) {
 		this.id_ = genUuid()
+		// массив строк. каждая строка является объектом, имеющим свойство messages (список сообщений). Если сообщение одно, то messages тоже массив, но с длиной 1
 		this.log_ = []
 		this.pauseFunc_ = vnode.pauseFunc || null
 		this.isExceptionPaused_ = vnode.isExceptionPaused || false
@@ -59,7 +60,9 @@ class Log {
 
 	/**Добавить сообщение об успехе.
 	 * @param {string} text	 - текст сообщения.
-	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
+	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.
+	 * @param {object} [options=undefined] - необязательный объект опций. Сейчас есть только одна опция - onclick*/
+
 	addSuccess(...args) {
 		const msg = new LogMessage(args, 'success', '.text-success')
 		this.statistic.success++
@@ -68,7 +71,8 @@ class Log {
 
 	/**Добавить сообщение об ошибке.
 	 * @param {string} text	 - текст сообщения.
-	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
+	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.
+	 * @param {object} [options=undefined] - необязательный объект опций. Сейчас есть только одна опция - onclick*/
 	addError(...args) {
 		const msg = new LogMessage(args, 'error', '.text-danger')
 		this.statistic.error++
@@ -77,11 +81,37 @@ class Log {
 
 	/**Добавить сообщение с предупреждением.
 	 * @param {string} text	 - текст сообщения.
-	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
+	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.
+	 * @param {object} [options=undefined] - необязательный объект опций. Сейчас есть только одна опция - onclick*/
 	addWarning(...args) {
 		const msg = new LogMessage(args, 'warning', '.text-warning')
 		this.statistic.warning++
 		this.addMessage_(msg)
+	}
+
+	changeMessage(i, text, group, type, styleClass, options) {
+		const newMsg = new LogMessage([text, group, options], type, styleClass)
+		let rowNum = 0
+		let msgNum = 0
+		let iteration = 0
+		this.log_.some((row, r) => {
+			if(row.messages.some((msg, m) => {
+				if (i === iteration) {
+					return true
+				} else {
+					++iteration
+					++msgNum
+				}
+			})) {
+				return true
+			} else {
+				msgNum = 0
+				++rowNum
+				return false
+			}
+		})
+
+		this.log_[rowNum].messages[msgNum] = newMsg
 	}
 
 	/** Очистить лог. */
@@ -109,14 +139,14 @@ class Log {
 		}
 	}
 
-	newMessage_(text, styleClass, type, group) {
-		return {
-			group,
-			text,
-			type,
-			styleClass
-		}
-	}
+	// newMessage_(text, styleClass, type, group) {
+	// 	return {
+	// 		group,
+	// 		text,
+	// 		type,
+	// 		styleClass
+	// 	}
+	// }
 
 	newRow_(msg) {
 		return {
