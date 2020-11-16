@@ -179,9 +179,13 @@ class Replicator extends EventEmitter {
    * @param  {string} [uuid]   - access point uuid
    * @param  {string} [source] - update source
    */
-  onAccessPointUpdate(uuid = undefined, source = undefined) {
+  onAccessPointUpdate(uuid, source ) {
     if (uuid && this.client_) { this.client_.publish(apUpdateTopic, JSON.stringify({ uuid, source }), { qos: 2 }) }
     this.emit('accessPointsListChanged')
+  }
+
+  onR3ConfigUpdate() {
+    this.emit('r3ConfigChanged')
   }
 
   /**
@@ -240,8 +244,6 @@ class Replicator extends EventEmitter {
     })
 
     Notifier.notify(Notifier.INFO, `Контроллер ${serial} добавлен в кластер`, Notifier.SRC_NETWORK, 'REST API сервис')
-
-    return
   }
 
   /**
@@ -271,8 +273,6 @@ class Replicator extends EventEmitter {
     })
 
     Notifier.notify(Notifier.WARN, `Контроллер ${serial} удалён из кластера`, Notifier.SRC_NETWORK, 'REST API сервис')
-
-    return
   }
 
   /**
@@ -386,7 +386,7 @@ class Replicator extends EventEmitter {
     if (sha) {
       const args = [sha, cmd.keys.length]
       Array.prototype.push.apply(args, cmd.keys)
-      Array.prototype.push.apply(args, cmd.args),
+      Array.prototype.push.apply(args, cmd.args)
       args.push('r') // replication flag
       args.push(config.serial > cmd.controller) // revision conflict arbitration flag
       db.evalsha(args, (err, res) => {
@@ -488,7 +488,7 @@ class Replicator extends EventEmitter {
       })
 
       let sent = 0
-      for (let uuid of ids) {
+      for (const uuid of ids) {
         const multi = db.multi()
         let command = null
         let receivers = []
@@ -501,7 +501,7 @@ class Replicator extends EventEmitter {
             multi.exec((err, results) => {
               if (err) { return reject(new Error(`Error getting command ${uuid} data: ${err}`)) }
 
-              for (let res of results) {
+              for (const res of results) {
                 if (res instanceof redis.RedisError) {
                   return reject(new Error(`Error getting command ${uuid} data: ${res}`))
                 }

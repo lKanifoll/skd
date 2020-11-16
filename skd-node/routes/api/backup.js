@@ -10,6 +10,12 @@ const Notifier = require(path.join(__dirname, '../../util/notifier'))
 const replicator = require(path.join(__dirname, '../../util/replicator'))
 const mqtt = require('mqtt')
 
+const mqttClient = mqtt.connect(config.mqtt_server)
+mqttClient.on('error', err => log.error(`MQTT error: ${err.message}`))
+mqttClient.on('connect', () => {
+})
+process.on('SkdClose', () => mqttClient.end())
+
 const MAX_OBJECTS_IN_PACK = config.sync_objects_in_one_send || 200
 const MAX_IMAGES_IN_PACK =  Math.round(MAX_OBJECTS_IN_PACK/10)
 
@@ -153,11 +159,7 @@ function calculateBackupObjects(models) {
 }
 
 function requestDevicesStatus() {
-  const mqttClient = mqtt.connect(config.mqtt_server)
-  mqttClient.on('error', err => log.error(`MQTT error: ${err.message}`))
-  mqttClient.on('connect', () => {
-    mqttClient.publish('/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'STATUS' }), { qos: 2 })
-  })
+  mqttClient.publish('/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'STATUS' }), { qos: 2 })
 }
 
 router.get('/pack_size', (req, res) => {
@@ -220,10 +222,16 @@ router.post('/notify', (req, res) => {
         break
       case 3:
         Notifier.notify(Notifier.INFO, 'Восстановление из бекапа завершено')
-        if (req.body.params && 'devices' in req.body.params) {
-          replicator.onDevicesUpdate()
-          replicator.onAccessPointUpdate()
-          requestDevicesStatus()
+        if (req.body.params) {
+          if ('devices' in req.body.params) {
+            replicator.onDevicesUpdate()
+            replicator.onAccessPointUpdate()
+            requestDevicesStatus()
+          }
+
+          if ('skd_config' in req.body.params) {
+            replicator.onR3ConfigUpdate()
+          }
         }
         break
       default:
