@@ -148,7 +148,7 @@ class UserNotificationModel {
         const dataStr = JSON.stringify(this.data_)
         db.evalsha(sha, 1, this.uuid, dataStr, (err, res) => {
           if (err) { reject(new Error(`Error creating user defined notification ${this.uuid}: ${err}`)); return }
-          if (!res) { reject(new RequestError(409, `User notofication ${this.uuid} already exists`)); return }
+          if (!res) { reject(new RequestError(409, `User notification ${this.uuid} already exists`)); return }
 
           if (res !== 'ok') {
             return reject(new RequestError(400, res[1]))
