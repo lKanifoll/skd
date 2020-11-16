@@ -109,7 +109,6 @@ export default class DeviceSearch {
         headers: { 'Authorization': `Bearer ${AuthService.token}` },
         extract: Util.extractor
       }).then(config => {
-        // this.loading_ = false
         this.startBaud1_ = config['baudrate-line1']
         this.startBaud2_ = config['baudrate-line2']
       }).catch(err => {
