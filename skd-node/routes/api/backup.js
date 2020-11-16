@@ -10,12 +10,6 @@ const Notifier = require(path.join(__dirname, '../../util/notifier'))
 const replicator = require(path.join(__dirname, '../../util/replicator'))
 const mqtt = require('mqtt')
 
-const mqttClient = mqtt.connect(config.mqtt_server)
-mqttClient.on('error', err => log.error(`MQTT error: ${err.message}`))
-mqttClient.on('connect', () => {
-})
-process.on('SkdClose', () => mqttClient.end())
-
 const MAX_OBJECTS_IN_PACK = config.sync_objects_in_one_send || 200
 const MAX_IMAGES_IN_PACK =  Math.round(MAX_OBJECTS_IN_PACK/10)
 
@@ -159,7 +153,13 @@ function calculateBackupObjects(models) {
 }
 
 function requestDevicesStatus() {
-  mqttClient.publish('/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'STATUS' }), { qos: 2 })
+  const client = mqtt.connect(config.mqtt_server)
+  client.on('connect',
+    () => client.publish(
+      '/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'STATUS' }), { qos: 2 },
+      () => client.end()
+    )
+  )
 }
 
 router.get('/pack_size', (req, res) => {
