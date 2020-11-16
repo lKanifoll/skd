@@ -8,6 +8,7 @@ const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 const db = dbManager.createConnection(config.redis_main, log)
 const Notifier = require(path.join(__dirname, '../../util/notifier'))
 const replicator = require(path.join(__dirname, '../../util/replicator'))
+const mqtt = require('mqtt')
 
 const MAX_OBJECTS_IN_PACK = config.sync_objects_in_one_send || 200
 const MAX_IMAGES_IN_PACK =  Math.round(MAX_OBJECTS_IN_PACK/10)
@@ -151,6 +152,14 @@ function calculateBackupObjects(models) {
   })
 }
 
+function requestDevicesStatus() {
+  const mqttClient = mqtt.connect(config.mqtt_server)
+  mqttClient.on('error', err => log.error(`MQTT error: ${err.message}`))
+  mqttClient.on('connect', () => {
+    mqttClient.publish('/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'STATUS' }), { qos: 2 })
+  })
+}
+
 router.get('/pack_size', (req, res) => {
   res.status(200).json({ common: MAX_OBJECTS_IN_PACK, images: MAX_IMAGES_IN_PACK })
 })
@@ -211,6 +220,11 @@ router.post('/notify', (req, res) => {
         break
       case 3:
         Notifier.notify(Notifier.INFO, 'Восстановление из бекапа завершено')
+        if (req.body.params && 'devices' in req.body.params) {
+          replicator.onDevicesUpdate()
+          replicator.onAccessPointUpdate()
+          requestDevicesStatus()
+        }
         break
       default:
         res.status(500).json({ success: false, message: 'Unknown notify type' })
