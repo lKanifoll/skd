@@ -307,6 +307,7 @@ class DataSyncSlave {
         this.sendSyncPacketResponse()
         replicator.onDevicesUpdate()
         replicator.onAccessPointUpdate()
+        replicator.onR3ConfigUpdate()
         this.requestDevicesStatus()
         break
       case 'EVENTS_SYNC':
