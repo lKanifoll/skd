@@ -164,7 +164,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
   /**
    * Check if user access allowed, sets detach card flag
-   * @param  {AccessEvent}  event - access event
+   * @param  {AccessRequest} event - access event
    * @param  {Object} accessPoint
    * @return {AccessEventsHandler.AccessCheckResult}       access check result
    */
@@ -425,7 +425,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
   /**
    * Handle access request event
-   * @param  {object}  event - access request data
+   * @param  {AccessRequest} event - access request data
    * @return {Promise}       empty promise
    */
   async handleRequest(event) {
@@ -488,7 +488,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
               delete this.apCtx_[event.access_point_uuid]
             } else {
               clearTimeout(ctx.timer)
-              ctx.replies = ctx.replies.filter(item => item.user_uuid != event.user_uuid)
+              ctx.replies = ctx.replies.filter(item => item.user_uuid !== event.user_uuid)
               ctx.replies.push(reply)
               ctx.timer = setTimeout(() => { this.handleCtxTimedoutReplies(event.access_point_uuid) }, timeout)
               return
