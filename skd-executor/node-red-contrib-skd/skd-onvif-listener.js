@@ -315,8 +315,9 @@ async function getCarNumbers(address, log, node, device, db) {
         const notificationMessage = PullMessagesResponse.NotificationMessage
         if (Array.isArray(notificationMessage)) {
           for (let i = 0; i < notificationMessage.length; i++) {
-            if (currentStamp < currentTime) {
-              currentStamp = currentTime
+            const notificationTime = new Date(notificationMessage[i].Message.Message.attributes.UtcTime)
+            if (currentStamp < notificationTime) {
+              currentStamp = notificationTime
               const Item = device.type === RVI ? notificationMessage[i].Message.Message.Data.SimpleItem : notificationMessage[i].Message.Message.Data.ElementItem
               car_number = carNumberItemHandler(Item, device.type)
             }
