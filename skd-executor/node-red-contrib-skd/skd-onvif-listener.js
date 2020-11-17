@@ -138,8 +138,8 @@ async function subscribeToPullPointEvents(log, node, device, db) {
     '<wsnt:TopicExpression Dialect="http://docs.oasis-open.org/wsn/t-1/TopicExpression/Simple">tnsaxis:CameraApplicationPlatform/LPR</wsnt:TopicExpression>\
     <wsnt:MessageContent Dialect="http://www.onvif.org/ver10/tev/messageContentFilter/ItemFilter">boolean(//tt:SimpleItem[@Name="text"])</wsnt:MessageContent>'
     :
-    '<wsnt:TopicExpression Dialect="http://docs.oasis-open.org/wsn/t-1/TopicExpression/Simple">tns1:RuleEngine/Recognition/LicensePlate</wsnt:TopicExpression>\
-    <wsnt:MessageContent Dialect="http://www.onvif.org/ver10/tev/messageContentFilter/ItemFilter">boolean(//tt:SimpleItem[@Name="Label"])</wsnt:MessageContent>' // ONVIF TODO testing in ONVIF camera !!!
+    '<wsnt:TopicExpression Dialect="http://www.onvif.org/ver10/tev/topicExpression/ConcreteSet">tns1:RuleEngine/Recognition/LicensePlate</wsnt:TopicExpression>\
+    <wsnt:MessageContent Dialect="http://www.onvif.org/ver10/tev/messageContentFilter/ItemFilter">boolean(//tt:ElementItem[@Name="LicensePlateInfo"])</wsnt:MessageContent>' // ONVIF TODO testing in ONVIF camera !!!
 
   const onvif_url = device.onvif_url
 
