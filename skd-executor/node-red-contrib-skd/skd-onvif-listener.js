@@ -228,15 +228,25 @@ async function getUserUuidByCarNumber(carNumber, db) {
   else { return '' }
 }
 
-function simpleItemHandler(SimpleItems, topic, deviceType) {
-  if (Array.isArray(SimpleItems)) {
-    for (const simpleItem of SimpleItems) {
-      if (simpleItem.attributes.Name === topic) {
-        return simpleItem.attributes.Value
+function getCarNumberFromItemByDeviceType(item, deviceType) {
+  if (deviceType === RVI) {
+    return item.attributes.Value
+  } else {
+    return item.PlateNumber
+  }
+}
+
+function carNumberItemHandler(Item, deviceType) {
+  const topic = deviceType === RVI ? 'text' : 'LicensePlateInfo'
+
+  if (Array.isArray(Item)) {
+    for (const item of Item) {
+      if (item.attributes.Name === topic) {
+        return getCarNumberFromItemByDeviceType(item, deviceType)
       }
     }
-  } else if (SimpleItems.attributes.Name === topic) {
-    return SimpleItems.attributes.Value
+  } else if (Item.attributes.Name === topic) {
+    return getCarNumberFromItemByDeviceType(Item, deviceType)
   } else {
     throw new Error(`Got ${deviceType} pull response do not contained expected value of car number`)
   }
@@ -301,21 +311,19 @@ async function getCarNumbers(address, log, node, device, db) {
         devicesRenewIntervals[sourceUrl] = setInterval(() => renewSubscriptionToPullPointEvents(log, address), terminationTime - currentTime)
       }
 
-      const topic = device.type === RVI ? 'text' : 'Label'
-
       if ('NotificationMessage' in PullMessagesResponse) {
         const notificationMessage = PullMessagesResponse.NotificationMessage
         if (Array.isArray(notificationMessage)) {
           for (let i = 0; i < notificationMessage.length; i++) {
             if (currentStamp < currentTime) {
               currentStamp = currentTime
-              const SimpleItems = notificationMessage[i].Message.Message.Data.SimpleItem
-              car_number = simpleItemHandler(SimpleItems, topic, device.type)
+              const Item = device.type === RVI ? notificationMessage[i].Message.Message.Data.SimpleItem : notificationMessage[i].Message.Message.Data.ElementItem
+              car_number = carNumberItemHandler(Item, device.type)
             }
           }
         } else {
-          const SimpleItems = notificationMessage.Message.Message.Data.SimpleItem
-          car_number = simpleItemHandler(SimpleItems, topic, device.type)
+          const Item = device.type === RVI ? notificationMessage.Message.Message.Data.SimpleItem : notificationMessage.Message.Message.Data.ElementItem
+          car_number = carNumberItemHandler(Item, device.type)
         }
 
         const onvif_url = device.onvif_url
