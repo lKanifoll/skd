@@ -111,7 +111,7 @@ class LogView extends BasicLogView {
 					m('.btn.btn-light.mr-2', { type: 'button', onclick: e => state.clear() }, 'Очистить'),
 
 					//checkbox
-					state.pauseFunc_ &&
+					state.pauseFunc_ && state.showExceptionCheckbox_ &&
 					m('.custom-control.custom-checkbox.mr-2', [
 						m('input.custom-control-input', {
 							id: "logExceptionPauseCheck",

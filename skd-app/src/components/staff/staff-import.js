@@ -1243,6 +1243,19 @@ export default class StaffImport {
                 for: 'checkReplaceCard'
               }, 'Заменять существующие')
             ]),
+
+            // checkbox exception pause
+            m('.custom-control.custom-checkbox.mr-2', [
+              m('input.custom-control-input', {
+                id: "logExceptionPauseCheck",
+                type: 'checkbox',
+                onclick: e => { this.log_.isExceptionPaused = !this.log_.isExceptionPaused },
+                checked: this.log_.isExceptionPaused,
+              }),
+              m('label.custom-control-label', {
+                for: 'logExceptionPauseCheck'
+              }, 'Останавливаться на исключениях')
+            ]),
           ])
         ]
       },
