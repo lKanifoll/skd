@@ -94,7 +94,7 @@ class Log {
 		this.addMessage_(msg)
 	}
 
-	/** Изменить сообщение в логе. Для изменения нужно указать номер строки и номер сообщения в ней. Эти номера можно получить из onclick (второй и третий аргумент соответственно)
+	/** Заменить сообщение в логе. Для изменения нужно указать номер строки и номер сообщения в ней. Эти номера можно получить из onclick (второй и третий аргумент соответственно)
 	 * @param {number} rowNum	 - порядковый номер строки (начиная с нуля).
 	 * @param {number} msgNum - порядковый номер сообщения (начиная с нуля).
 	 * @param {string} text - новый текст сообщения.
@@ -102,7 +102,7 @@ class Log {
 	 * @param {string} type - новый тип сообщения ('info', 'success', 'error', 'warning').
 	 * @param {string} styleClass - новый класс стиля сообщения (вообще можно любой, но обычно используются '', '.text-success', '.text-danger', '.text-warning').
 	 * @param {object} [options=undefined] - необязательный объект опций. Сейчас есть только одна опция - onclick с параметрами event, rowNum(порядковый номер строки), msgNum(порядковый номер сообщения)*/
-	changeMessage(rowNum, msgNum, text, group, type, styleClass, options) {
+	replaceMessage(rowNum, msgNum, text, group, type, styleClass, options) {
 		const row = this.log_[rowNum]
 
 		row.messages[msgNum] = new LogMessage([text, group, options], type, styleClass)
