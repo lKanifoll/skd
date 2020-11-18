@@ -65,6 +65,7 @@ class CardImport extends BasicComponent{
       isExist: false,
       isActive: false,
       showSpinner: false,
+      isReplacing: false,
       nums: {
         order: undefined,
         rowNum: undefined,
@@ -283,7 +284,6 @@ class CardImport extends BasicComponent{
           if(this.pause_) break
           const data = this.importData_[state.iteration]
           const card = this.modifiedCard_ ? this.modifiedCard_ : new CardModel()
-          // const card = this.modifiedCard_ ? this.modifiedCard_ : new CardModel(data)
 
           if (!this.modifiedCard_) {
             for (const key in this.params_) {
@@ -335,6 +335,7 @@ class CardImport extends BasicComponent{
     try {
       await card.create()
       isImported = true
+      if (!this.logDialogState_.isReplacing) this.log_.addMessage(`новая карта ${card.code}`,'Импортировано')
     } catch (err) {
       if (err.status === 409) {
         if (this.replacePresent_) {
@@ -343,9 +344,11 @@ class CardImport extends BasicComponent{
           await card.save()
           card.replaced = true
           isImported = true
+          if (!this.logDialogState_.isReplacing) this.log_.addMessage(`карта ${card.code}`,'Импортировано с заменой')
         }
         return isImported
       }
+
       throw err
     }
 
@@ -361,7 +364,7 @@ class CardImport extends BasicComponent{
     if (this.modifiedCard_) this.modifiedCard_ = null
 
     this.progress_ = Math.round(state.iteration * 100 / this.importData_.length) || 1
-    this.log_.addMessage(`code ${card.code}`,'Импортировано')
+    // this.log_.addMessage(`code ${card.code}`,'Импортировано')
     return true
   }
 
@@ -445,7 +448,11 @@ class CardImport extends BasicComponent{
       const i = state.iteration
 
       this.exceptionRows_.push(card.formattedData)
-      this.log_.addWarning(`строка ${i + 1} пропущена`, 'Отсутствует код', { onclick: (e, rowNum, msgNum) => { this.createLogDialog(card, i, rowNum, msgNum) } })
+      this.log_.addWarning(
+        `строка ${i + 1} пропущена`,
+        'Отсутствует код',
+        { onclick: (e, rowNum, msgNum) => { this.logDialogState_.isReplacing = true; this.createLogDialog(card, i, rowNum, msgNum); } }
+      )
       if (this.log_.isExceptionPaused) { this.createLogDialog(card); --state.iteration }
 
       return true
@@ -475,26 +482,25 @@ class CardImport extends BasicComponent{
       { class: CheckListInput, attrs: { model, model_prop: 'ext_privileges', name: params.ext_privileges.display_name, options: this.availableExtPrivileges_.map(priv => { return { value: priv.name, name: priv.description } }) } }
     ]
 
-    const confirmCb = () => {
+    const confirmCb = async () => {
       /*--state.iteration;*/
       logDialog.body = null
 
-      if (rowNum !== undefined && msgNum !== undefined) {
-        this.log_.changeMessage(
-          rowNum,
-          msgNum,
-          `cтрока ${count}, ${logDialog.isExist ? `добавлена карта ${card.code} с заменой` : `создана новая карта ${card.code}`}`,
-          'Исправлено отсутствие кода',
-          'success',
-          '.text-success'
-        )
-        this.isCardImported(this.modifiedCard_).then(res => {
+      if (logDialog.isReplacing) {
+        if (await this.isCardImported(this.modifiedCard_)) {
+          this.log_.replaceMessage(
+            rowNum,
+            msgNum,
+            `cтрока ${count}, ${logDialog.isExist ? `добавлена карта ${card.code} с заменой` : `создана новая карта ${card.code}`}`,
+            'Исправлено отсутствие кода',
+            'success',
+            '.text-success'
+          )
           this.modifiedCard_ = null
-          // if(res) {
-          //   ++state.imported
-          //   if (logDialog.isExist) ++state.replaced
-          // }
-        })
+          ++state.imported
+          if (logDialog.isExist) ++state.replaced
+          logDialog.isReplacing = false
+        }
       } else {
         this.onImport()
       }
@@ -502,9 +508,11 @@ class CardImport extends BasicComponent{
     const cancelCb = () => {
       logDialog.body = null;
       this.modifiedCard_ = null;
-      if (rowNum === undefined || msgNum === undefined) {
+      if (!logDialog.isReplacing) {
         ++state.iteration;
         this.onImport()
+      } else {
+        logDialog.isReplacing = false
       }
     }
     const skipAllCb = () => { this.log_.isExceptionPaused = false; cancelCb() }
@@ -525,7 +533,7 @@ class CardImport extends BasicComponent{
           ])
         }),
         footer: [
-          (rowNum === undefined || msgNum === undefined) ? m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => skipAllCb() }, 'Пропустить всё') : null ,
+          (!logDialog.isReplacing) ? m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => skipAllCb() }, 'Пропустить всё') : null ,
           m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
           m(
             'button.btn.btn-outline-primary.ml-2',

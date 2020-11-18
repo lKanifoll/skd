@@ -1273,7 +1273,7 @@ export default class StaffImport {
 
     const confirmCb = async () => {
       if (rowNum !== undefined && msgNum !== undefined) {
-        this.log_.changeMessage(
+        this.log_.replaceMessage(
           rowNum,
           msgNum,
           `cтрока ${count}, ${logDialog.isExist
@@ -1305,8 +1305,8 @@ export default class StaffImport {
         ++state.iteration
         this.onImport()
       }
-      logDialog.isExist = false;
-      logDialog.body = null;
+      logDialog.isExist = false
+      logDialog.body = null
     }
     const skipAllCb = () => { this.log_.isExceptionPaused = false; cancelCb() }
 
