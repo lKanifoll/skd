@@ -20,16 +20,21 @@ router.post('/', (req, res) => {
           '/' + config.serial + '/check_access/request', JSON.stringify({
             access_point_uuid: req.body.access_point_uuid,
             user_uuid: req.body.user_uuid,
-            from_side: req.body.from_side
+            from_side: req.body.from_side,
+            privilege: req.body.privilege
           }), { qos: 2 }, err => {
             if (err) {
               log.error(`Check access connect error: ${err}`)
+              clearTimeout(timerID)
+              res.status(500).json({ success: false, message: 'Server not responding', access: false })
               client.end()
             }
           }
         )
       } else {
         log.error(`Check access connect error: ${err}`)
+        clearTimeout(timerID)
+        res.status(500).json({ success: false, message: 'Server not responding', access: false })
         client.end()
       }
     })
@@ -37,6 +42,7 @@ router.post('/', (req, res) => {
 
   client.on('message', (topic, message) => {
     const mes = JSON.parse(message.toString())
+    clearTimeout(timerID)
     res.status(200).json({ success: true, message: 'OK', access : mes.access })
     client.end()
   })

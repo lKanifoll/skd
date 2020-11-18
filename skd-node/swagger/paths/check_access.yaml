@@ -12,6 +12,7 @@ post:
           - user_uuid
           - access_point_uuid
           - from_side
+          - privilege
         properties:
           user_uuid:
             type: string
@@ -22,6 +23,9 @@ post:
           from_side:
             type: string
             enum: [a, b]
+          privilege:
+            type: integer
+            description: Access privilege level
   responses:
     200:
       description: Successfully created access request

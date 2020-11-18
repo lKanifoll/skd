@@ -310,7 +310,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     // Checking card has privilege to pass this access point
-    if (checkCard) {
+    if ('card_privilege' in event) {
       event.card_privilege = Number.parseInt(event.card_privilege, 10)
       if (Number.isNaN(event.card_privilege)) { event.card_privilege = accessPoint.privilege - 1 }
       if (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1') {

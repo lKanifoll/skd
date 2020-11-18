@@ -11,6 +11,7 @@ process.env.TZ_OFFSET = DateTime.local().offset
 
 const AuditEventsHandler = require(path.join(__dirname, './handlers/audit-events-handler'))
 const AccessEventsHandler = require(path.join(__dirname, './handlers/access-events-handler'))
+const CheckAccessHandler = require(path.join(__dirname, './handlers/check-access-handler'))
 const NotificationEventsHandler = require(path.join(__dirname, './handlers/notification-events-handler'))
 const TzHandler = require(path.join(__dirname, './handlers/tz-handler'))
 const devUpdater = require(path.join(__dirname, './util/device-status-updater'))
@@ -75,12 +76,11 @@ LuaLoader.loadScripts()
     log.info(`Connecting to MQTT server ${config.mqtt_server}`)
     const client = mqtt.connect(config.mqtt_server)
     const accessHandler = new AccessEventsHandler(client)
-    const onlyCheckAccessTopic = '/' + config.serial + '/check_access/request'
 
     const mTopicHandlers = new Map()
     mTopicHandlers.set('/' + config.serial + config.audit_events_topic, new AuditEventsHandler())
     mTopicHandlers.set('/' + config.serial + config.access_events_topic, accessHandler)
-    mTopicHandlers.set(onlyCheckAccessTopic, accessHandler)
+    mTopicHandlers.set('/' + config.serial + '/check_access/request', new CheckAccessHandler(client))
     mTopicHandlers.set('/' + config.serial + config.notification_events_topic, new NotificationEventsHandler())
     mTopicHandlers.set('/' + config.serial + config.ext_hook_res_topic, { handleEvent: event => accessHandler.handleExtHook(event) })
     const tzHandler = new TzHandler(client)
@@ -91,17 +91,7 @@ LuaLoader.loadScripts()
       if (handler) {
         try {
           const event = JSON.parse(message.toString())
-
-          if (topic === onlyCheckAccessTopic) {
-            const accessPoint = await accessHandler.readAccessPoint(event.access_point_uuid)
-            log.error(JSON.stringify(accessPoint))
-
-            const response = await accessHandler.checkHasAccess(event, accessPoint)
-
-            client.publish('/' + config.serial + '/check_access/response', JSON.stringify(response), { qos: 2 })
-          } else {
-            await handler.handleEvent(event)
-          }
+          await handler.handleEvent(event)
         } catch(err) {
           log.error(`Error processing message "${message}" from topic "${topic}": ${err.message}`)
         }
