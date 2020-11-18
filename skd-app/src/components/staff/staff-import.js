@@ -1276,8 +1276,8 @@ export default class StaffImport {
         this.log_.changeMessage(
           rowNum,
           msgNum,
-          `cтрока ${count}, ${logDialog.isExist 
-            ? `добавлен сотрудник ${employee.full_name} (${employee.uuid}) с заменой` 
+          `cтрока ${count}, ${logDialog.isExist
+            ? `добавлен сотрудник ${employee.full_name} (${employee.uuid}) с заменой`
             : `создан новый сотрудник ${employee.full_name} (${employee.uuid})`}`,
           'Исправлено имя не по формату',
           'success',
@@ -1286,13 +1286,14 @@ export default class StaffImport {
         await modified.instance.save();
         ++state.imported
         if (logDialog.isExist) ++state.replaced
-        this.modifiedEmployee_ = null
       } else if (this.importing_) {
         await modified.instance.save();
         this.onImport()
       }
 
-      this.modifiedEmployee_ = null
+      modified.instance = null
+      modified.model = null
+      // this.modifiedEmployee_ = null
       logDialog.isExist = false;
       logDialog.body = null;
     }
@@ -1304,6 +1305,8 @@ export default class StaffImport {
         ++state.iteration
         this.onImport()
       }
+      logDialog.isExist = false;
+      logDialog.body = null;
     }
     const skipAllCb = () => { this.log_.isExceptionPaused = false; cancelCb() }
 
