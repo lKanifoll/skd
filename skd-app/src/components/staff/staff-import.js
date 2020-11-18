@@ -236,7 +236,12 @@ export default class StaffImport {
       body: null,
       isExist: false,
       isActive: false,
-      showSpinner: false
+      showSpinner: false,
+      nums: {
+        order: undefined,
+        rowNum: undefined,
+        msgNum: undefined
+      }
     }
     this.modifiedEmployee_ = {
       instance: null,
@@ -244,7 +249,7 @@ export default class StaffImport {
     }
     this.log_ = new Log({
       pauseFunc: () => this.onPause_(),
-      isExceptionPaused: true
+      isExceptionPaused: false
     })
     this.exceptionRows_ = []
     this.showWarningLog = false
@@ -498,7 +503,7 @@ export default class StaffImport {
     const logDialog = this.logDialogState_
     logDialog.isActive = false
     logDialog.showSpinner = true
-    this.createLogDialog(this.modifiedEmployee_.instance)
+    this.createLogDialog(this.modifiedEmployee_.instance, logDialog.nums.order, logDialog.nums.rowNum, logDialog.nums.msgNum)
 
     return new Promise((resolve, reject) => {
       m.request({
@@ -512,7 +517,7 @@ export default class StaffImport {
           logDialog.isExist = true
           logDialog.showSpinner = false
           logDialog.isActive = true
-          this.createLogDialog(this.modifiedEmployee_.instance)
+          this.createLogDialog(this.modifiedEmployee_.instance, logDialog.nums.order, logDialog.nums.rowNum, logDialog.nums.msgNum)
           resolve()
         })
         .catch(err => {
@@ -520,7 +525,7 @@ export default class StaffImport {
           if (err.status === 404 || err.status === 400) {
             logDialog.showSpinner = false
             logDialog.isActive = true
-            this.createLogDialog(this.modifiedEmployee_.instance)
+            this.createLogDialog(this.modifiedEmployee_.instance, logDialog.nums.order, logDialog.nums.rowNum, logDialog.nums.msgNum)
             reject(err)
           } else {
             this.log_.addError(err.message || err,`Ошибка ${err.status || null} при проверки сотрудника ${uuid} на существование`)
@@ -535,7 +540,7 @@ export default class StaffImport {
   async importEmployee(employee) {
     try {
       await employee.create()
-      this.log_.addMessage( `${employee.full_name} (${employee.uuid})`, 'Сотрудник импортирован')
+      this.log_.addMessage(`${employee.full_name} (${employee.uuid})`, 'Новый сотрудник импортирован')
       return true
     } catch (err) {
       if (err.status === 409) {
@@ -669,10 +674,11 @@ export default class StaffImport {
           }
 
           if (parseNameResult?.warning) {
+            const i = state.iteration
             this.log_.addWarning(
-              `Строка ${state.iteration} ${params[this.fullNameMapping_]}`,
+              `Строка ${i + 1} ${params[this.fullNameMapping_]}`,
               'Имя не по формату',
-              { onclick: () => this.createLogDialog(employee) }
+              { onclick: (e, rowNum, msgNum) => this.createLogDialog(employee, i, rowNum, msgNum) }
             )
             if(this.log_.isExceptionPaused) {
               this.logDialogState_.isActive = true
@@ -1237,16 +1243,34 @@ export default class StaffImport {
                 for: 'checkReplaceCard'
               }, 'Заменять существующие')
             ]),
+
+            // checkbox exception pause
+            m('.custom-control.custom-checkbox.mr-2', [
+              m('input.custom-control-input', {
+                id: "logExceptionPauseCheck",
+                type: 'checkbox',
+                onclick: e => { this.log_.isExceptionPaused = !this.log_.isExceptionPaused },
+                checked: this.log_.isExceptionPaused,
+              }),
+              m('label.custom-control-label', {
+                for: 'logExceptionPauseCheck'
+              }, 'Останавливаться на исключениях')
+            ]),
           ])
         ]
       },
     )
   }
 
-  createLogDialog(employee, header) {
+  createLogDialog(employee, order, rowNum, msgNum) {
     const state = this.importState_
     const logDialog = this.logDialogState_
     const modified = this.modifiedEmployee_
+    let count = state.iteration + 1
+
+    if (order !== undefined) { count = order + 1 }
+    logDialog.nums = { order, rowNum, msgNum }
+
     modified.instance = employee
     modified.model = { uuid: this.modifiedEmployee_.instance?.uuid }
     this.props_.forEach(prop => {
@@ -1260,19 +1284,53 @@ export default class StaffImport {
       }),
     ]
 
-    const confirmCb = async () => { await modified.instance.save(); logDialog.isExist = false; logDialog.body = null; }
-    const cancelCb = () => { ++state.iteration; logDialog.body = null; modified.instance = null; modified.model = null; this.onImport() }
+    const confirmCb = async () => {
+      if (rowNum !== undefined && msgNum !== undefined) {
+        this.log_.replaceMessage(
+          rowNum,
+          msgNum,
+          `cтрока ${count}, ${logDialog.isExist
+            ? `добавлен сотрудник ${employee.full_name} (${employee.uuid}) с заменой`
+            : `создан новый сотрудник ${employee.full_name} (${employee.uuid})`}`,
+          'Исправлено имя не по формату',
+          'success',
+          '.text-success'
+        )
+        await modified.instance.save();
+        ++state.imported
+        if (logDialog.isExist) ++state.replaced
+      } else if (this.importing_) {
+        await modified.instance.save();
+        this.onImport()
+      }
+
+      modified.instance = null
+      modified.model = null
+      // this.modifiedEmployee_ = null
+      logDialog.isExist = false;
+      logDialog.body = null;
+    }
+    const cancelCb = () => {
+      logDialog.body = null
+      modified.instance = null
+      modified.model = null
+      if (rowNum === undefined || msgNum === undefined) {
+        ++state.iteration
+        this.onImport()
+      }
+      logDialog.isExist = false
+      logDialog.body = null
+    }
     const skipAllCb = () => { this.log_.isExceptionPaused = false; cancelCb() }
 
     // дизейблит кнопки если uuid пустой
     if (!this.modifiedEmployee_.model.uuid) logDialog.isActive = false
 
-    const count = state.iteration + 1
 
     logDialog.body = m(
       CustomDialog,
       {
-        header: `Строка ${count}.${header ? ' ' + header : ''}`,
+        header: `Строка ${count}. ${employee.full_name}`,
         showConfirmBtn: false,
         showCancelBtn: false,
         confirmCb,
@@ -1283,7 +1341,9 @@ export default class StaffImport {
           ])
         }),
         footer: [
-          m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => skipAllCb() }, 'Пропустить всё'),
+          (rowNum === undefined || msgNum === undefined)
+            ? m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => skipAllCb() }, 'Пропустить всё')
+            : null,
           m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
           m(
             'button.btn.btn-outline-primary.ml-2',
