@@ -30,6 +30,7 @@ class Log {
 		this.isExceptionPaused_ = vnode.isExceptionPaused || false
 		// this.isProcessActive_ = vnode.isProcessActive || null
 		this.exceptionList_ = vnode.exceptionList || ['warning', 'error']
+		this.showExceptionCheckbox_ = vnode.showExceptionCheckbox || false
 		this.statistic = {
 			error: 0,
 			warning: 0,
