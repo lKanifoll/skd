@@ -58,12 +58,7 @@ class LogView extends BasicLogView {
 
 					return m(
 						`${msg.styleClass}`,
-						{
-							style,
-							onclick,
-							// onclick: e => { if(msg.options?.onclick) (msg.options.onclick)(e, rowNum, msgNum) },
-							key: `logRow${rowNum}-logMessage${msgNum}`
-						},
+						{ style, onclick, key: `logRow${rowNum}-logMessage${msgNum}` },
 						`${msg.group}: ${msg.text}`
 					)
 				})
@@ -94,12 +89,7 @@ class LogView extends BasicLogView {
 
 						return m(
 							`${row.styleClass}`,
-							{
-								style,
-								key: `logMessageRow${rowNum}`,
-								onclick
-								// onclick: e => { if (msg.options?.onclick) (msg.options.onclick)(e, rowNum, msgNum) }
-							},
+							{	style, onclick, key: `logMessageRow${rowNum}` },
 							[
 								this.getIcon_(row.type),
 								m(
@@ -126,8 +116,7 @@ class LogView extends BasicLogView {
 						m('input.custom-control-input', {
 							id: "logExceptionPauseCheck",
 							type: 'checkbox',
-							onclick: e => { state.isExceptionPaused = !state.isExceptionPaused; m.redraw() },
-							// onclick: e => state.handleExceptionPause_(e),
+							onclick: e => { state.isExceptionPaused = !state.isExceptionPaused },
 							checked: state.isExceptionPaused_,
 							// disabled: this.isProcessActive_
 						}),
