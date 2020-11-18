@@ -48,13 +48,21 @@ class LogView extends BasicLogView {
 			m(
 				`#collapse${id}.collapse[aria-labelledby=heading${id}][data-parent=#rowAccordion${id}]`,
 				row.messages.map((msg, msgNum) => {
+					const style = { paddingLeft: '24px' }
+					let onclick = e => {}
+
+					if(msg.options?.onclick) {
+						style.cursor = 'pointer'
+						onclick = e => (msg.options.onclick)(e, rowNum, msgNum)
+					}
+
 					return m(
-						`${row.styleClass}`,
+						`${msg.styleClass}`,
 						{
-							style: { paddingLeft: '24px' },
-							onclick: e => { if(msg.options?.onclick) (msg.options.onclick)(e) },
-							key: `logRow${rowNum}-logMessage${msgNum}`,
-							id: `logRow${rowNum}-logMessage${msgNum}`,
+							style,
+							onclick,
+							// onclick: e => { if(msg.options?.onclick) (msg.options.onclick)(e, rowNum, msgNum) },
+							key: `logRow${rowNum}-logMessage${msgNum}`
 						},
 						`${msg.group}: ${msg.text}`
 					)
@@ -76,15 +84,26 @@ class LogView extends BasicLogView {
 					} else {
 						const style = { display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: '20px' }
 						const msg = row.messages[0]
+						const msgNum = 0
+						let onclick = e => {}
+
+						if (msg.options?.onclick) {
+							style.cursor = 'pointer'
+							onclick = e => (msg.options.onclick)(e, rowNum, msgNum)
+						}
 
 						return m(
 							`${row.styleClass}`,
-							{ style, key: `logMessageRow${rowNum}` },
+							{
+								style,
+								key: `logMessageRow${rowNum}`,
+								onclick
+								// onclick: e => { if (msg.options?.onclick) (msg.options.onclick)(e, rowNum, msgNum) }
+							},
 							[
 								this.getIcon_(row.type),
 								m(
 									'',
-									{ onclick: e => { if (msg.options?.onclick) (msg.options.onclick)(e) }, id: `logRow${rowNum}-logMessage0` },
 									`${row.group ? row.group + ': ' : ''} ${msg.text}`
 								)
 							]

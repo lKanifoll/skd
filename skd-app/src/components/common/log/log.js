@@ -40,7 +40,12 @@ class Log {
 
 	set isExceptionPaused(val) { this.isExceptionPaused_ = !!val }
 
+	set logList(val) { this.log_ = val }
+
+
 	get isExceptionPaused() { return this.isExceptionPaused_ }
+
+	get logList() { return this.log_ }
 
 	// set isProcessActive(val) {
 	// 	this.isProcessActive_ = !!val
@@ -89,29 +94,40 @@ class Log {
 		this.addMessage_(msg)
 	}
 
-	changeMessage(i, text, group, type, styleClass, options) {
-		const newMsg = new LogMessage([text, group, options], type, styleClass)
-		let rowNum = 0
-		let msgNum = 0
-		let iteration = 0
-		this.log_.some((row, r) => {
-			if(row.messages.some((msg, m) => {
-				if (i === iteration) {
-					return true
-				} else {
-					++iteration
-					++msgNum
-				}
-			})) {
-				return true
-			} else {
-				msgNum = 0
-				++rowNum
-				return false
-			}
-		})
+	// changeMessage(i, text, group, type, styleClass, options) {
+	// 	const newMsg = new LogMessage([text, group, options], type, styleClass)
+	// 	let rowNum = 0
+	// 	let msgNum = 0
+	// 	let iteration = 0
+	// 	this.log_.some((row, r) => {
+	// 		if(row.messages.some((msg, m) => {
+	// 			if (i === iteration) {
+	// 				return true
+	// 			} else {
+	// 				++iteration
+	// 				++msgNum
+	// 			}
+	// 		})) {
+	// 			return true
+	// 		} else {
+	// 			msgNum = 0
+	// 			++rowNum
+	// 			return false
+	// 		}
+	// 	})
+	//
+	// 	this.log_[rowNum].messages[msgNum] = newMsg
+	// }
+	changeMessage(rowNum, msgNum, text, group, type, styleClass, options) {
+		const row = this.log_[rowNum]
 
-		this.log_[rowNum].messages[msgNum] = newMsg
+		row.messages[msgNum] = new LogMessage([text, group, options], type, styleClass)
+
+		if (row.messages.every(msg => msg.type === type)) {
+			row.type = type
+			row.styleClass = styleClass
+			row.group = group
+		}
 	}
 
 	/** Очистить лог. */
