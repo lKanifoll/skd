@@ -161,7 +161,7 @@ export default class SkdBackup extends BasicComponent {
         m.request({
           method: 'POST',
           url: '/api/v1/backup/notify',
-          data: { type: 3 },
+          data: { type: 3, params: data },
           headers: { 'Authorization': `Bearer ${AuthService.token}` },
           extract: Util.extractor
         }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
