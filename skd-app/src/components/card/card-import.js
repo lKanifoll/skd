@@ -165,9 +165,7 @@ class CardImport extends BasicComponent{
   }
 
   loginRedirect(err) {
-    // if (err.status === 401) { return m.route.set('/login') }
     if (err.status === 401) { return m.route.set('/login', { redirect: this.componentPath_ }) }
-    // if (err.status === 401) { return m.route.set('/login', { redirect: '/cards' }) }
   }
 
   checkCardExistence(code) {
@@ -312,7 +310,6 @@ class CardImport extends BasicComponent{
 
           if(this.isException(card)) continue
 
-          // if(state.iteration === 50) throw 'Йа ошибко!!!'
           if(!await this.updateImportState(card)) break
         }
       }
@@ -364,7 +361,6 @@ class CardImport extends BasicComponent{
     if (this.modifiedCard_) this.modifiedCard_ = null
 
     this.progress_ = Math.round(state.iteration * 100 / this.importData_.length) || 1
-    // this.log_.addMessage(`code ${card.code}`,'Импортировано')
     return true
   }
 
@@ -650,11 +646,6 @@ class CardImport extends BasicComponent{
               })
             ])
           }),
-
-          // Progress bar
-          // this.progress_ ? this.getProgressBar() : null,
-
-          // this.getCardFooter()
         ])
       ])
     ])
