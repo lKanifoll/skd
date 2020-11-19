@@ -47,10 +47,16 @@ class AccessEventsHandler extends EventsHandlerImpl {
       this.mainDb_.hgetall(`access_point:${uuid}`, (err, res) => {
         if (err) { reject(new Error(`Error getting access point data: ${err}`)) }
         else {
-          res.privilege = Number.parseInt(res.privilege, 10)
-          if (Number.isNaN(res.privilege)) { res.privilege = 0 }
-          res.access_multiplicity = res.access_multiplicity ? Number.parseInt(res.access_multiplicity, 10) : 1
-          if (Number.isNaN(res.access_multiplicity) || res.access_multiplicity < 1) { res.access_multiplicity = 1 }
+          if (res) {
+            res.privilege = Number.parseInt(res.privilege, 10)
+            if (Number.isNaN(res.privilege)) {
+              res.privilege = 0
+            }
+            res.access_multiplicity = res.access_multiplicity ? Number.parseInt(res.access_multiplicity, 10) : 1
+            if (Number.isNaN(res.access_multiplicity) || res.access_multiplicity < 1) {
+              res.access_multiplicity = 1
+            }
+          }
           resolve(res)
         }
       })
@@ -169,6 +175,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {AccessEventsHandler.AccessCheckResult}       access check result
    */
   async checkHasAccess(event, accessPoint) {
+    if (!accessPoint) {
+      return { access: false, reason: 'NO ACCESS POINT' }
+    }
+
     // Deny access if event is too late
     if (Date.now() - event.timestamp > 3000) {
       return { access: false, reason: 'REQUEST TIMEOUT' }

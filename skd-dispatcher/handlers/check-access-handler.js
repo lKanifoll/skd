@@ -20,6 +20,7 @@ class CheckAccessHandler extends AccessEventsHandler {
     event.card_privilege = event.privilege
     const accessPoint = await super.readAccessPoint(event.access_point_uuid)
     const response = await super.checkHasAccess(event, accessPoint)
+    response.event_uuid = event.event_uuid
 
     const client = mqtt.connect(config.mqtt_server)
     client.on('connect',
