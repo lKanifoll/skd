@@ -3,7 +3,7 @@ const intel = require('intel')
 const mqtt = require('mqtt')
 const config = require('config')
 const log = intel.getLogger('REST.API.CHECK_ACCESS')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 const RESPONSE_TIMEOUT = 1.5 * 1000
 
 router.post('/', (req, res) => {
