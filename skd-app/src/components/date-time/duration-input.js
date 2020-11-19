@@ -5,13 +5,13 @@ import { Duration } from 'luxon'
 export default class DurationInput {
   constructor() {
     this.duration_ = Duration.fromObject({ hours: 1 })
-    this.minDuration_ = 5
+    this.minDuration_ = Duration.fromObject({ minutes: 10 })
     this.invalid_ = false
     this.onChange_ = () => {}
   }
 
   oninit(vnode) {
-    this.minDuration_ = vnode.attrs.minDuration || 5
+    this.minDuration_ = vnode.attrs.minDuration || Duration.fromObject({ minutes: 10 })
     this.duration_ = vnode.attrs.duration || Duration.fromObject({ hours: 1 })
     this.onChange_ = vnode.attrs.on_change || (() => {})
   }
@@ -19,31 +19,30 @@ export default class DurationInput {
   onInc(unit) {
     const param = {}
     param[unit] = 1
-    this.duration_ = this.checkChange(this.duration_.plus(param))
+    this.duration_ = this.checkChange(this.duration_.plus(param), true)
     this.onChange_(this.duration_)
   }
 
   onDec(unit) {
     const param = {}
     param[unit] = 1
-    this.duration_ = this.checkChange(this.duration_.minus(param))
+    this.duration_ = this.checkChange(this.duration_.minus(param), false)
     this.onChange_(this.duration_)
   }
 
-  checkChange(changeDuration) {
-    let validTime = 0
-    if (changeDuration) {
-      validTime = changeDuration.hours * 60 + changeDuration.minutes
-    }
+  checkChange(changeDuration, skipMark) {
+    let validTime = changeDuration || Duration.fromObject({ minutes: 0 })
+
+    console.log(skipMark)
     if (validTime >= this.minDuration_) {
       this.invalid_ = false
       return changeDuration
     } else {
       this.invalid_ = true
-      return this.duration_
+      return skipMark ? changeDuration : this.duration_
     }
   }
-
+  
   view(vnode) {
     this.oninit(vnode)
 
@@ -97,7 +96,7 @@ export default class DurationInput {
             
           ]) // tbody
         ]), // table
-        m('.invalid-feedback.text-center', m.trust(`допустимо не меньше<br> <b>${this.minDuration_}</b> минут`))
+        m('.invalid-feedback.text-center', m.trust(`допустимо не меньше<br> <b>${this.minDuration_.as('minutes')}</b> минут`))
       ]) // dropdown-menu
     ]) // dropdown
   }
