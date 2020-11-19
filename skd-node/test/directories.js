@@ -43,8 +43,8 @@ describe('directories', () => {
     })
   })
 
-  it('should add new directory on /api/v1/directories POST', done => {
-    chai.request(server).post('/api/v1/directories').send(testDir)
+  it('should add new directory on /api/v1/directories POST', () => {
+    return chai.request(server).post('/api/v1/directories').send(testDir)
       .then(res => {
         should.exist(res)
         res.should.have.status(201)
@@ -62,11 +62,6 @@ describe('directories', () => {
         res.body.should.be.a('object')
         res.body.should.have.property('success')
         res.body.success.should.equal(true)
-
-        done()
-      })
-      .catch(err => {
-        done(err)
       })
   })
 

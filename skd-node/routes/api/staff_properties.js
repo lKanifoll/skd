@@ -33,7 +33,7 @@ router.post('/', (req, res) => {
     return
   }
 
-  for (let prop of req.body) {
+  for (const prop of req.body) {
     if (prop.type === 'directory_entry' && !prop.value_directory) {
       const message = `"value_directory" property is not set for "${prop.name}"`
       log.error(`Error adding new staff properties: ${message}`)
