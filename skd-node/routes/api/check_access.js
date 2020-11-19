@@ -47,6 +47,7 @@ router.post('/', (req, res) => {
   client.on('message', (topic, message) => {
     const mes = JSON.parse(message.toString())
     if (mes.event_uuid === uuid) {
+      delete mes.event_uuid
       clearTimeout(timerID)
       res.status(200).json({success: true, message: 'OK', ...mes})
       client.end()

@@ -9,7 +9,6 @@ post:
       schema:
         type: object
         required:
-          - event_uuid
           - user_uuid
           - access_point_uuid
           - from_side
@@ -33,6 +32,21 @@ post:
   responses:
     200:
       description: Successfully created access request
+      schema:
+        type: object
+        required:
+          - success
+          - message
+          - access
+        properties:
+          success:
+            type: boolean
+          message:
+            type: string
+          access:
+            type: string
+          reason:
+            type: string
     400:
       description: Bad request parameters
       schema:
