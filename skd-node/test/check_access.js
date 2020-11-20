@@ -260,23 +260,22 @@ const sendData = []
 
 describe('check_access', async () => {
   before(done => {
-    db.flushdb(err => {
+    db.flushdb(async err => {
       if (err) {
         throw new Error(`Error flushing redis before testing: ${err}`)
       }
 
-      const promises = []
       for (const [pointName, pointParams] of Object.entries(pointsMap)) { // add points
-        promises.push(chai.request(server).post(`/api/v1/access_points/${pointName}`).send(pointParams))
+        await chai.request(server).post(`/api/v1/access_points/${pointName}`).send(pointParams)
       }
 
-      promises.push(chai.request(server).post('/api/v1/schedules').send(testSchedule)) // add schedules
-      promises.push(chai.request(server).post('/api/v1/access_profiles').send(testAccessProfile)) // add access profiles
+      await chai.request(server).post('/api/v1/schedules').send(testSchedule) // add schedules
+      await chai.request(server).post('/api/v1/access_profiles').send(testAccessProfile) // add access profiles
 
-      promises.push(chai.request(server).post('/api/v1/tmp_access').send(testTmpAccess)) // add tmp access profiles
+      await chai.request(server).post('/api/v1/tmp_access').send(testTmpAccess) // add tmp access profiles
 
       for (const employee of testEmployees) { // add staff
-        promises.push(chai.request(server).post('/api/v1/staff').send(employee))
+        await chai.request(server).post('/api/v1/staff').send(employee)
       }
 
       for (const employee of testEmployees) {
@@ -291,7 +290,7 @@ describe('check_access', async () => {
         }
       }
 
-      Promise.all(promises).then(() => done())
+      done()
     })
   })
 

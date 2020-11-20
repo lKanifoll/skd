@@ -1,5 +1,4 @@
 const path = require('path')
-const mqtt = require('mqtt')
 const config = require('config')
 const AccessEventsHandler = require(path.join(__dirname, './access-events-handler'))
 
@@ -22,13 +21,7 @@ class CheckAccessHandler extends AccessEventsHandler {
     const response = await super.checkHasAccess(event, accessPoint)
     response.event_uuid = event.event_uuid
 
-    const client = mqtt.connect(config.mqtt_server)
-    client.on('connect',
-      () => client.publish(
-        '/' + config.serial + '/check_access/response', JSON.stringify(response), { qos: 2 },
-        () => client.end()
-      )
-    )
+    this.mqttClient_.publish('/' + config.serial + '/check_access/response', JSON.stringify(response), { qos: 2 })
   }
 }
 
