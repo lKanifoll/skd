@@ -246,6 +246,12 @@ class AbstractAccessPoint {
     } })
   }
 
+  cloneExtParams(point) {
+    this.usedExtParams_.forEach(param => {
+      point.setExtParam(param.name, param.value)
+    })
+  }
+
   createTypeInput() {
     if (this.onTypeChanged_) {
       return m('.input-group.mb-1', [
