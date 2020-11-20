@@ -7,6 +7,10 @@ const { v1: genUuid } = require('uuid')
 const RESPONSE_TIMEOUT = 1.5 * 1000
 
 router.post('/', (req, res) => {
+  if ((!req.body.privilege && !req.body.card_code) || (req.body.privilege && req.body.card_code)) {
+    res.status(400).json({ success: false, message: 'Bad parameters', access: false })
+  }
+
   if (process.env.NODE_ENV !== 'test') {
     const client = mqtt.connect(config.mqtt_server)
     const uuid = genUuid()
@@ -25,7 +29,8 @@ router.post('/', (req, res) => {
               access_point_uuid: req.body.access_point_uuid,
               user_uuid: req.body.user_uuid,
               from_side: req.body.from_side,
-              privilege: req.body.privilege
+              privilege: req.body.privilege,
+              card_code: req.body.card_code
             }), {qos: 2}, err => {
               if (err) {
                 log.error(`Check access publish error: ${err}`)

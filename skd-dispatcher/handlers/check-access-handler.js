@@ -16,7 +16,16 @@ class CheckAccessHandler extends AccessEventsHandler {
   onReplica() {} // Not used anywhere. Needed to save the interface
 
   async handleEvent(event) {
-    event.card_privilege = event.privilege
+    if (event.privilege) {
+      event.card_privilege = event.privilege
+      delete event.card_code
+      delete event.privilege
+    }
+
+    if (event.card_code) {
+      delete event.privilege
+    }
+
     const accessPoint = await super.readAccessPoint(event.access_point_uuid)
     const response = await super.checkHasAccess(event, accessPoint)
     response.event_uuid = event.event_uuid

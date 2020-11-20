@@ -12,7 +12,6 @@ post:
           - user_uuid
           - access_point_uuid
           - from_side
-          - privilege
         properties:
           event_uuid:
             type: string
@@ -29,6 +28,8 @@ post:
           privilege:
             type: integer
             description: Access privilege level
+          card_code:
+            type: string
   responses:
     200:
       description: Successfully created access request
