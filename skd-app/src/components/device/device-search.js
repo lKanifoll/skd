@@ -97,6 +97,16 @@ export default class DeviceSearch {
       .then(devices => {
         this.devices_ = devices
         this.startPolling()
+        
+        return m.request({
+          method: 'GET',
+          url: '/api/v1/osdp/config',
+          headers: { 'Authorization': `Bearer ${AuthService.token}` },
+          extract: Util.extractor
+        })
+      }).then(config => {
+        this.startBaud1_ = config['baudrate-line1'] || bauds[bauds.length - 1]
+        this.startBaud2_ = config['baudrate-line2'] || bauds[bauds.length - 1]
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/controller/device_search' }); return }

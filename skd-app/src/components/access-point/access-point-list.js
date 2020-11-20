@@ -410,7 +410,7 @@ export default class AccessPointList {
       m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.shadow', [
         this.tableView_ ?
           m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) }, title: 'Перейти в режим просмотра карточек' }, m('i.fa.fa-table')):
-          m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) }, title: 'Перейти в табличный режим' }, m('i.fa.fa-bars')),
+          m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) }, title: 'Перейти в табличный режим' }, m('i.fas.fa-th-list')),
 
         // Filters
         m('.form-inline', [
