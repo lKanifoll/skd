@@ -26,8 +26,8 @@ class CheckAccessHandler extends AccessEventsHandler {
       delete event.privilege
     }
 
-    const accessPoint = await super.readAccessPoint(event.access_point_uuid)
-    const response = await super.checkHasAccess(event, accessPoint)
+    const accessPoint = await this.readAccessPoint(event.access_point_uuid)
+    const response = await this.checkHasAccess(event, accessPoint)
     response.event_uuid = event.event_uuid
 
     this.mqttClient_.publish('/' + config.serial + '/check_access/response', JSON.stringify(response), { qos: 2 })
