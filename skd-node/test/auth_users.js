@@ -48,11 +48,16 @@ const updateUserRet = {
 }
 
 describe('auth_users', () => {
-  before(done => {
-    db.flushdb(() => AuthUserModel.createDefault().then(() => {
-      configurator.is_basic_licence = false
-      done()
-    }))
+  before(async () => {
+    await new Promise((resolve, reject) => {
+      db.flushdb(err => {
+        if (err) { reject(new Error(`Error flushing db: ${err}`)) }
+        else { resolve() }
+      })
+    })
+
+    configurator.is_basic_licence = false
+    return AuthUserModel.createDefault()
   })
 
   after(done => {

@@ -73,17 +73,15 @@ const writeEvent = event => {
 }
 
 describe('audit_events', () => {
-  before(done => {
-    new Promise(resolve => {
+  before(async () => {
+    await new Promise((resolve, reject) => {
       db.flushdb(err => {
-        if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
-        resolve()
+        if (err) { reject(new Error(`Error flushing redis before testing: ${err}`)) }
+        else { resolve() }
       })
     })
-    .then(() => {
-      Promise.all(events.map(event => writeEvent(event)))
-    })
-    .then(() => { done() })
+
+    return Promise.all(events.map(event => writeEvent(event)))
   })
 
   it('should get audit events count in time interval on /api/v1/audit_events/count?from=<unix_time>&to=<unix_time> GET', done => {

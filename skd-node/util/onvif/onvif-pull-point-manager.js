@@ -1,5 +1,5 @@
 const intel = require('intel')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 const path = require('path')
 const config = require('config')
 const mqtt = require('mqtt')

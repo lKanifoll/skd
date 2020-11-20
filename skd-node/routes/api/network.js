@@ -1,6 +1,6 @@
 const router = require('express').Router()
 const intel = require('intel')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 const { exec } = require('child_process')
 const path = require('path')
 const config = require('config')

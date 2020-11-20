@@ -5,7 +5,11 @@ module.exports = {
     "node": true,
     "mocha": true
   },
-  "extends": "eslint:recommended",
+  "extends": [
+    "eslint:recommended",
+    "plugin:node/recommended",
+    "plugin:promise/recommended"
+  ],
   "globals": {
     "Atomics": "readonly",
     "SharedArrayBuffer": "readonly"
@@ -16,6 +20,9 @@ module.exports = {
   "rules": {
     "no-unused-vars": ["error", { "argsIgnorePattern": "next" }],
     "prefer-const": "error",
-    "no-var": "error"
+    "no-var": "error",
+    "promise/no-promise-in-callback": "off",
+    "promise/always-return": "off",
+    "no-process-exit": "off"
   }
 }

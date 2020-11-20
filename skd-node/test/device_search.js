@@ -8,7 +8,7 @@ const intel = require('intel')
 const mqtt = require('mqtt')
 const config = require('config')
 const redis = require('redis')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 
 const should = chai.should()
 chai.use(chaiHttp)
