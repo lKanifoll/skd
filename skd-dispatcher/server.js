@@ -11,6 +11,7 @@ process.env.TZ_OFFSET = DateTime.local().offset
 
 const AuditEventsHandler = require(path.join(__dirname, './handlers/audit-events-handler'))
 const AccessEventsHandler = require(path.join(__dirname, './handlers/access-events-handler'))
+const CheckAccessHandler = require(path.join(__dirname, './handlers/check-access-handler'))
 const NotificationEventsHandler = require(path.join(__dirname, './handlers/notification-events-handler'))
 const TzHandler = require(path.join(__dirname, './handlers/tz-handler'))
 const devUpdater = require(path.join(__dirname, './util/device-status-updater'))
@@ -79,6 +80,7 @@ LuaLoader.loadScripts()
     const mTopicHandlers = new Map()
     mTopicHandlers.set('/' + config.serial + config.audit_events_topic, new AuditEventsHandler())
     mTopicHandlers.set('/' + config.serial + config.access_events_topic, accessHandler)
+    mTopicHandlers.set('/' + config.serial + '/check_access/request', new CheckAccessHandler(client))
     mTopicHandlers.set('/' + config.serial + config.notification_events_topic, new NotificationEventsHandler())
     mTopicHandlers.set('/' + config.serial + config.ext_hook_res_topic, { handleEvent: event => accessHandler.handleExtHook(event) })
     const tzHandler = new TzHandler(client)
@@ -88,7 +90,7 @@ LuaLoader.loadScripts()
       const handler = mTopicHandlers.get(topic)
       if (handler) {
         try {
-          const event = JSON.parse(message)
+          const event = JSON.parse(message.toString())
           await handler.handleEvent(event)
         } catch(err) {
           log.error(`Error processing message "${message}" from topic "${topic}": ${err.message}`)
