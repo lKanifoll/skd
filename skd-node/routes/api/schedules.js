@@ -104,15 +104,17 @@ router.put('/:uuid', (req, res) => {
     return
   }
 
+  let schedule = undefined
   ScheduleModel.findById(req.params.uuid)
-    .then(schedule => {
+    .then(found => {
+      schedule = found
       if (schedule) {
-        return schedule.update(req.body).then(() => schedule)
+        return schedule.update(req.body)
       } else {
         throw new RequestError(404, `Schedule ${req.params.uuid} does not exist`)
       }
     })
-    .then(schedule => {
+    .then(() => {
       log.info(`Successfully updated schedule ${req.params.uuid}`)
       sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, schedule, req.user)
       res.status(200).json({ success: true, message: 'OK' })
@@ -138,15 +140,17 @@ router.delete('/:uuid', (req, res) => {
   }
 
   log.info(`Deleting schedule ${req.params.uuid}`)
+  let schedule = undefined
   ScheduleModel.findById(req.params.uuid)
-    .then(schedule => {
+    .then(found => {
+      schedule = found
       if (schedule) {
-        return schedule.delete().then(() => schedule)
+        return schedule.delete()
       } else {
         throw new RequestError(404, `Schedule with UUID ${req.params.uuid} does not exist`)
       }
     })
-    .then(schedule => {
+    .then(() => {
       log.info(`Successfully deleted schedule ${req.params.uuid}`)
       sendAuditEvent(EventSender.EVENT_TYPE_DELETE, schedule, req.user)
       res.status(200).json({ success: true, message: 'OK' })

@@ -44,6 +44,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
     point.privilege = this.point_.privilege
     point.state = this.point_.state
     point.identification_method = this.point_.identification_method
+    this.cloneExtParams(point)
 
     const devs = ['reader', 'button', 'lock', 'open_sensor', 'remote_button']
     let mainDev = ''

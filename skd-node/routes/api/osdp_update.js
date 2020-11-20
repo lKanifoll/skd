@@ -12,7 +12,7 @@ const cmdTopic = '/' + config.serial + config.osdp_update_cmd
 const eventsTopic = '/' + config.serial + config.osdp_update_events
 
 let status = 'STOPPED'
-let devicesStats = {}
+const devicesStats = {}
 
 // Configure multer
 const storage = multer.diskStorage({

@@ -49,11 +49,11 @@ const update = {
 
 describe('tmp_access', () => {
   before(done => {
-    db.flushdb(err => done())
+    db.flushdb(err => done(err))
   })
 
   after(done => {
-    db.flushdb(err => done())
+    db.flushdb(err => done(err))
   })
 
   it('should add new temporary access on /api/v1/tmp_access POST', done => {

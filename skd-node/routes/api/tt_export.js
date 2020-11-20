@@ -118,7 +118,7 @@ router.get('/:uuid', async (req, res) => {
       const search = await AccessEventModel.findByTimeInterval(start.toMillis(), end.toMillis(), 50, cursor)
       cursor = search.cursor
 
-      for(let event of search.events) {
+      for(const event of search.events) {
         const eventData = event.json()
         if (eventData.type !== 'EXECUTED') { continue }
 
@@ -130,7 +130,7 @@ router.get('/:uuid', async (req, res) => {
 
           const userData = user.json()
           let accepted = true
-          for (let filter of staffFilter) {
+          for (const filter of staffFilter) {
             const data = userData[filter.prop_name]
             if (!filter.prop_values.find(value => value == data)) { accepted = false; break }
           }
@@ -144,12 +144,12 @@ router.get('/:uuid', async (req, res) => {
 
         ++id
         if (isCsv) {
-          let out = [id.toString(), DateTime.fromMillis(eventData.timestamp).setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET)).toFormat('dd.MM.yyyy HH:mm:ss'), eventData.pin]
+          const out = [id.toString(), DateTime.fromMillis(eventData.timestamp).setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET)).toFormat('dd.MM.yyyy HH:mm:ss'), eventData.pin]
           out.push(...fields.map(field => eventData[field.id]))
           out.push(eventData.access_type)
           res.write(out.join(config.delimeter) + '\n')
         } else {
-          let out = {
+          const out = {
             'No': id.toString(),
             'Date_Time': DateTime.fromMillis(eventData.timestamp).setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET)).toFormat('dd.MM.yyyy HH:mm:ss'),
             'Pin_code': eventData.pin,
