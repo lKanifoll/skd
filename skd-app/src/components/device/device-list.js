@@ -131,7 +131,7 @@ export default class DeviceList {
           } else {
             return -1
           }
-        } else (parseInt(addresA[0]) < parseInt(addresB[0])) {
+        } else {
           return -1
         }
       })
