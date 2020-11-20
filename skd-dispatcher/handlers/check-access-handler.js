@@ -26,7 +26,7 @@ class CheckAccessHandler extends AccessEventsHandler {
       delete event.privilege
     }
 
-    event.identification_method = 'mobile point'
+    event.check_privelege = true
 
     const accessPoint = await this.readAccessPoint(event.access_point_uuid)
     const response = await this.checkHasAccess(event, accessPoint)
