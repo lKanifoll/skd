@@ -26,7 +26,7 @@ describe('all', () => {
     tests[process.env.EXEC_TEST]()
   } else {
     console.log(`Executing all tests`)
-    for (let test in tests) {
+    for (const test in tests) {
       tests[test]()
     }
   }

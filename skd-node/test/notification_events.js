@@ -8,7 +8,8 @@ const should = chai.should()
 const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
+const { rejects } = require('assert')
 chai.use(chaiHttp)
 
 const db = redis.createClient(config.redis_journal)
@@ -65,15 +66,15 @@ const writeEvent = event => {
 }
 
 describe('notification_events', () => {
-  before(done => {
-    new Promise(resolve => {
+  before(async () => {
+    await new Promise(resolve => {
       db.flushdb(err => {
-        if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
-        resolve()
+        if (err) { rejects(new Error(`Error flushing redis before testing: ${err}`)) }
+        else { resolve() }
       })
     })
-    .then(() => Promise.all(events.map(event => writeEvent(event))))
-    .then(() => { done() })
+
+    return Promise.all(events.map(event => writeEvent(event)))
   })
 
   it('should get notification events count in time interval on /api/v1/notification_events/count?from=<unix_time>&to=<unix_time> GET', done => {

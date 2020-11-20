@@ -7,7 +7,7 @@ const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 
 const log = intel.getLogger('REST.API.REQUEST_ACCESS')
 const client = mqtt.connect(config.mqtt_server)
-const db = dbManager.createConnection(config.redisMain, log)
+const db = dbManager.createConnection(config.redis_main, log)
 
 client.on('connect', () => log.info(`Successfully connected to MQTT server`))
 process.on('SkdClose', () => client.end())

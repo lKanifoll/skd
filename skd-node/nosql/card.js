@@ -273,7 +273,7 @@ class CardModel {
         if (err) { return reject(new Error(`Error checking cards for existence: ${err}`)) }
 
         let exist = true
-        for (let res of results) {
+        for (const res of results) {
           if (res instanceof redis.RedisError) {
             reject(new Error(`Error checking cards for existence: ${res}`))
             return

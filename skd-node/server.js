@@ -58,6 +58,10 @@ intel.config({
     'REST': {
       handlers: ['console', 'mqtt_all', 'mqtt_error'],
       level: intel.ALL
+    },
+    'TEST': {
+      handlers: ['console'],
+      level: intel.ALL
     }
   }
 })

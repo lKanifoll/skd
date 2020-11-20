@@ -237,7 +237,7 @@ class StaffPropertyModel extends BasicModelImpl {
   get value_directory() { return this.data_.value_directory }
 
   /** @type {String} */
-  set type(value) { return this.data_.type = value }
+  set type(value) { this.data_.type = value }
 
   /** @type {string|number} */
   get id() { return this.data_.name }

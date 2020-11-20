@@ -8,7 +8,7 @@ const should = chai.should()
 const redis = require('redis')
 const { redis_main } = require('config')
 const intel = require('intel')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 
 chai.use(chaiHttp)
 
@@ -57,8 +57,8 @@ describe('license_plate_recognition', () => {
     })
   })
 
-  it('should add new image on /api/v1/license_plate_recognition POST', done => {
-    chai.request(server).post(`/api/v1/license_plate_recognition`).send(testObj)
+  it('should add new image on /api/v1/license_plate_recognition POST', () => {
+    return chai.request(server).post(`/api/v1/license_plate_recognition`).send(testObj)
       .then(res => {
         should.exist(res)
         res.should.have.status(201)
@@ -66,10 +66,6 @@ describe('license_plate_recognition', () => {
         res.body.should.be.a('object')
         res.body.should.have.property('success')
         res.body.success.should.equal(true)
-        done()
-      })
-      .catch(err => {
-        done(err)
       })
   })
 

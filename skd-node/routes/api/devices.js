@@ -162,40 +162,44 @@ router.put('/:uuid', (req, res) => {
 
   req.body.subdevices.forEach(sub => delete sub.notification)
 
+  let device = undefined
   DeviceModel.findById(uuid)
-    .then(device => {
+    .then(found => {
+      device = found
       if (device) {
         const data = req.body
+
         if (data.baudrate != device.baudrate && device.controller !== config.serial) {
           throw new RequestError(404, `Device baudrate can be changed only through device's controller (${device.controller}) API`)
         }
+
         if (data.controller === device.controller && data.address === device.address) {
           return device.update(data)
-            .then(() => {
-              log.debug(`Successfully updated device ${device.uuid} data`)
-              // Send audit event
-              EventSender.sendEvent({
-                reason: EventSender.EVENT_TYPE_MODIFY_DATA,
-                object_type: DeviceModel.TYPE,
-                object_id: device.uuid,
-                object_name: `устройство #${config.serial}:${device.address}`,
-                author_id: req.user.login,
-                author_name: req.user.login
-              })
-              res.status(200).json({ success: true })
-            })
         } else {
           const message = `Device params 'controller' and 'address' can't be changed from this API`
           log.error(message)
-          res.status(400).json({ success: false, message: message })
+          throw new RequestError(400, message)
         }
       } else {
         res.status(404).json({ success: false, message: `Device with UUID ${req.params.uuid} was not found`})
       }
     })
+    .then(() => {
+      log.debug(`Successfully updated device ${device.uuid} data`)
+      // Send audit event
+      EventSender.sendEvent({
+        reason: EventSender.EVENT_TYPE_MODIFY_DATA,
+        object_type: DeviceModel.TYPE,
+        object_id: device.uuid,
+        object_name: `устройство #${config.serial}:${device.address}`,
+        author_id: req.user.login,
+        author_name: req.user.login
+      })
+      res.status(200).json({ success: true, message: 'OK' })
+    })
     .catch(err => {
       log.error(`Error modifying device ${req.params.uuid}: ${err.message}`)
-      res.status(500).json({ success: false, message: err.message})
+      res.status(500 || err.status).json({ success: false, message: err.message})
     })
 })
 
@@ -214,15 +218,17 @@ router.delete('/:uuid', (req, res) => {
   }
 
   log.debug(`Deleting device ${req.params.uuid}`)
+  let device = undefined
   DeviceModel.findById(uuid)
-    .then(device => {
+    .then(found => {
+      device = found
       if (device) {
-        return device.delete().then(() => device)
+        return device.delete()
       } else {
         throw new RequestError(404, `Device ${req.params.uuid} does not exist`)
       }
     })
-    .then(device => {
+    .then(() => {
       log.info(`Successfully deleted device ${req.params.uuid}`)
       // Send audit event
       EventSender.sendEvent({
