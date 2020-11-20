@@ -125,14 +125,24 @@ export default class DeviceList {
         addresA = a.address.split('/').filter(el => {return !!el})
         addresB = b.address.split('/').filter(el => {return !!el})
 
-        if (parseInt(addresA[0]) >= parseInt(addresB[0])) {
-          if (parseInt(addresA[1]) > parseInt(addresB[1])) {
-            return 1
-          } else {
-            return -1
-          }
-        } else {
+        if (addresA[0] < addresB[0]) {
           return -1
+        } else if (addresA[0] > addresB[0]) {
+          return 1
+        } else {
+          if (addresA[1].length > addresB[1].length) {
+            return 1
+          } else if (addresA[1].length < addresB[1].length) {
+              return -1
+          } else {  
+              if (addresA[1] > addresB[1]) {
+                return 1
+              } else if (addresA[1] < addresB[1]) {
+                  return -1
+              } else {  
+                return 0
+              }
+          }
         }
       })
     })
