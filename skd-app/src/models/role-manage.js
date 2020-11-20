@@ -49,8 +49,8 @@ const controller_settings = {
 if (process.env.PC_VERSION) {
   controller_settings.submenu = [
     { path: 'info', name: 'О системе', component: ControllerInfo },
+    { path: 'network', name: 'Сеть', component: ControllerNetwork },
     { path: 'date_time', name: 'Дата/Время', component: ControllerDateTime },
-    { path: 'device_search', name: 'Поиск устройств', component: DeviceSearch },
     { path: 'firmware_update', name: 'Обновление', component: [ControllerFirmwareUpdate, 'br', ControllerOsdpUpdate] },
     { path: 'onvif', name: 'ONVIF', component: ControllerOnvif },
     { path: 'certificate', name: 'SSL сертификаты', component: ControllerCertificate },
