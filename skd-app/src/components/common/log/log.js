@@ -24,11 +24,13 @@ class Log {
 	 * */
 	constructor(vnode) {
 		this.id_ = genUuid()
+		// массив строк. каждая строка является объектом, имеющим свойство messages (список сообщений). Если сообщение одно, то messages тоже массив, но с длиной 1
 		this.log_ = []
 		this.pauseFunc_ = vnode.pauseFunc || null
 		this.isExceptionPaused_ = vnode.isExceptionPaused || false
 		// this.isProcessActive_ = vnode.isProcessActive || null
 		this.exceptionList_ = vnode.exceptionList || ['warning', 'error']
+		this.showExceptionCheckbox_ = vnode.showExceptionCheckbox || false
 		this.statistic = {
 			error: 0,
 			warning: 0,
@@ -39,7 +41,12 @@ class Log {
 
 	set isExceptionPaused(val) { this.isExceptionPaused_ = !!val }
 
+	set logList(val) { this.log_ = val }
+
+
 	get isExceptionPaused() { return this.isExceptionPaused_ }
+
+	get logList() { return this.log_ }
 
 	// set isProcessActive(val) {
 	// 	this.isProcessActive_ = !!val
@@ -50,7 +57,7 @@ class Log {
 	/**Добавить информационное сообщение.
 	 * @param {string} text	 - текст сообщения.
 	 * @param {string} [group=undefined] - группа сообщения. Необязательный. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.
-	 * @param {object} [options=undefined] - необязательный объект опций. Сейчас есть только одна опция - onclick*/
+	 * @param {object} [options=undefined] - необязательный объект опций. Сейчас есть только одна опция - onclick с параметрами event, rowNum(порядковый номер строки), msgNum(порядковый номер сообщения)*/
 	addMessage(...args) {
 		const msg = new LogMessage(args, 'info', '')
 		this.statistic.info++
@@ -59,7 +66,9 @@ class Log {
 
 	/**Добавить сообщение об успехе.
 	 * @param {string} text	 - текст сообщения.
-	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
+	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.
+	 * @param {object} [options=undefined] - необязательный объект опций. Сейчас есть только одна опция - onclick с параметрами event, rowNum(порядковый номер строки), msgNum(порядковый номер сообщения)*/
+
 	addSuccess(...args) {
 		const msg = new LogMessage(args, 'success', '.text-success')
 		this.statistic.success++
@@ -68,7 +77,8 @@ class Log {
 
 	/**Добавить сообщение об ошибке.
 	 * @param {string} text	 - текст сообщения.
-	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
+	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.
+	 * @param {object} [options=undefined] - необязательный объект опций. Сейчас есть только одна опция - onclick с параметрами event, rowNum(порядковый номер строки), msgNum(порядковый номер сообщения)*/
 	addError(...args) {
 		const msg = new LogMessage(args, 'error', '.text-danger')
 		this.statistic.error++
@@ -77,11 +87,32 @@ class Log {
 
 	/**Добавить сообщение с предупреждением.
 	 * @param {string} text	 - текст сообщения.
-	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.*/
+	 * @param {string} group - группа сообщения. Если подряд идут сообщения одной группы, то они объединяются в одну строку с выпадающим списком.
+	 * @param {object} [options=undefined] - необязательный объект опций. Сейчас есть только одна опция - onclick с параметрами event, rowNum(порядковый номер строки), msgNum(порядковый номер сообщения)*/
 	addWarning(...args) {
 		const msg = new LogMessage(args, 'warning', '.text-warning')
 		this.statistic.warning++
 		this.addMessage_(msg)
+	}
+
+	/** Заменить сообщение в логе. Для изменения нужно указать номер строки и номер сообщения в ней. Эти номера можно получить из onclick (второй и третий аргумент соответственно)
+	 * @param {number} rowNum	 - порядковый номер строки (начиная с нуля).
+	 * @param {number} msgNum - порядковый номер сообщения (начиная с нуля).
+	 * @param {string} text - новый текст сообщения.
+	 * @param {string} group - новая группа сообщения.
+	 * @param {string} type - новый тип сообщения ('info', 'success', 'error', 'warning').
+	 * @param {string} styleClass - новый класс стиля сообщения (вообще можно любой, но обычно используются '', '.text-success', '.text-danger', '.text-warning').
+	 * @param {object} [options=undefined] - необязательный объект опций. Сейчас есть только одна опция - onclick с параметрами event, rowNum(порядковый номер строки), msgNum(порядковый номер сообщения)*/
+	replaceMessage(rowNum, msgNum, text, group, type, styleClass, options) {
+		const row = this.log_[rowNum]
+
+		row.messages[msgNum] = new LogMessage([text, group, options], type, styleClass)
+
+		if (row.messages.every(msg => msg.type === type)) {
+			row.type = type
+			row.styleClass = styleClass
+			row.group = group
+		}
 	}
 
 	/** Очистить лог. */
@@ -109,15 +140,6 @@ class Log {
 		}
 	}
 
-	newMessage_(text, styleClass, type, group) {
-		return {
-			group,
-			text,
-			type,
-			styleClass
-		}
-	}
-
 	newRow_(msg) {
 		return {
 			group: msg.group,
@@ -132,10 +154,6 @@ class Log {
 			this.pause()
 		}
 	}
-
-	// handleExceptionPause_() {
-	// 	this.isExceptionPaused_ = !this.isExceptionPaused_
-	// }
 }
 
 export default Log

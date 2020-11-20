@@ -48,13 +48,17 @@ class LogView extends BasicLogView {
 			m(
 				`#collapse${id}.collapse[aria-labelledby=heading${id}][data-parent=#rowAccordion${id}]`,
 				row.messages.map((msg, msgNum) => {
+					const style = { paddingLeft: '24px' }
+					let onclick = e => {}
+
+					if(msg.options?.onclick) {
+						style.cursor = 'pointer'
+						onclick = e => (msg.options.onclick)(e, rowNum, msgNum)
+					}
+
 					return m(
-						`${row.styleClass}`,
-						{
-							style: { paddingLeft: '24px' },
-							onclick: e => { if(msg.options?.onclick) (msg.options.onclick)() },
-							key: `logMessageRow${rowNum}-${msgNum}`
-						},
+						`${msg.styleClass}`,
+						{ style, onclick, key: `logRow${rowNum}-logMessage${msgNum}` },
 						`${msg.group}: ${msg.text}`
 					)
 				})
@@ -75,15 +79,21 @@ class LogView extends BasicLogView {
 					} else {
 						const style = { display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: '20px' }
 						const msg = row.messages[0]
+						const msgNum = 0
+						let onclick = e => {}
+
+						if (msg.options?.onclick) {
+							style.cursor = 'pointer'
+							onclick = e => (msg.options.onclick)(e, rowNum, msgNum)
+						}
 
 						return m(
 							`${row.styleClass}`,
-							{ style, key: `logMessageRow${rowNum}` },
+							{	style, onclick, key: `logMessageRow${rowNum}` },
 							[
 								this.getIcon_(row.type),
 								m(
 									'',
-									{ onclick: e => { if (msg.options?.onclick) (msg.options.onclick)() } },
 									`${row.group ? row.group + ': ' : ''} ${msg.text}`
 								)
 							]
@@ -101,13 +111,12 @@ class LogView extends BasicLogView {
 					m('.btn.btn-light.mr-2', { type: 'button', onclick: e => state.clear() }, 'Очистить'),
 
 					//checkbox
-					state.pauseFunc_ &&
+					state.pauseFunc_ && state.showExceptionCheckbox_ &&
 					m('.custom-control.custom-checkbox.mr-2', [
 						m('input.custom-control-input', {
 							id: "logExceptionPauseCheck",
 							type: 'checkbox',
-							onclick: e => state.isExceptionPaused = !state.isExceptionPaused,
-							// onclick: e => state.handleExceptionPause_(e),
+							onclick: e => { state.isExceptionPaused = !state.isExceptionPaused },
 							checked: state.isExceptionPaused_,
 							// disabled: this.isProcessActive_
 						}),

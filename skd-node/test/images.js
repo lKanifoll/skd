@@ -9,7 +9,7 @@ const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
 const fs = require('fs')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 const Base64 = require('js-base64').Base64
 
 chai.use(chaiHttp)
@@ -40,8 +40,8 @@ describe('images', () => {
     })
   })
 
-  it('should add new image on /api/v1/images POST', done => {
-    chai.request(server).post(`/api/v1/images`).send(testImage)
+  it('should add new image on /api/v1/images POST', () => {
+    return chai.request(server).post(`/api/v1/images`).send(testImage)
       .then(res => {
         should.exist(res)
         res.should.have.status(201)
@@ -49,25 +49,17 @@ describe('images', () => {
         res.body.should.be.a('object')
         res.body.should.have.property('success')
         res.body.success.should.equal(true)
-        done()
-      })
-      .catch(err => {
-        done(err)
       })
   })
 
-  it('should get image on /api/v1/images/<UUID> GET', done => {
-    chai.request(server).get(`/api/v1/images/${testImage.uuid}`)
+  it('should get image on /api/v1/images/<UUID> GET', () => {
+    return chai.request(server).get(`/api/v1/images/${testImage.uuid}`)
       .then(res => {
         should.exist(res)
         res.should.have.status(200)
         res.should.json
         res.body.should.be.a('object')
         res.body.should.deep.equal(testImage)
-        done()
-      })
-      .catch(err => {
-        done(err)
       })
   })
 
@@ -84,18 +76,14 @@ describe('images', () => {
     })
   })
 
-  it('should get updated image on /api/v1/images/<UUID> GET', done => {
-    chai.request(server).get(`/api/v1/images/${testImage.uuid}`)
+  it('should get updated image on /api/v1/images/<UUID> GET', () => {
+    return chai.request(server).get(`/api/v1/images/${testImage.uuid}`)
       .then(res => {
         should.exist(res)
         res.should.have.status(200)
         res.should.json
         res.body.should.be.a('object')
         res.body.should.deep.equal(updateImage)
-        done()
-      })
-      .catch(err => {
-        done(err)
       })
   })
 

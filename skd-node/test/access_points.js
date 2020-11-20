@@ -8,7 +8,7 @@ const should = chai.should()
 const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 const fs = require('fs')
 
 chai.use(chaiHttp)
@@ -443,23 +443,28 @@ function deleteDevice(device) {
 }
 
 describe('access_points', () => {
-  before(done => {
-    db.flushdb(err => {
-      if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
-      const promises = [writeDevice(testDevice1), writeDevice(testDevice2), writeDevice(testDevice3)]
-      Promise.all(promises).then(() => done())
+  before(async () => {
+    await new Promise((resolve, reject) => {
+      db.flushdb(err => {
+        if (err) { reject(new Error(`Error flushing redis before testing: ${err}`)) }
+        else { resolve() }
+      })
     })
+
+    const promises = [writeDevice(testDevice1), writeDevice(testDevice2), writeDevice(testDevice3)]
+    return Promise.all(promises)
   })
 
-  after(done => {
-    db.flushdb(err => {
-      if (err) { throw new Error(`Error flushing redis after testing: ${err}`) }
-      Promise.all([deleteDevice(testDevice1), deleteDevice(testDevice2)])
-        .then(() => {
-          db.quit()
-          done()
-        })
+  after(async () => {
+    await new Promise((resolve, reject) => {
+      db.flushdb(err => {
+        if (err) { reject(new Error(`Error flushing redis after testing: ${err}`)) }
+        else { resolve() }
+      })
     })
+
+    await Promise.all([deleteDevice(testDevice1), deleteDevice(testDevice2), deleteDevice(testDevice3)])
+    db.quit()
   })
 
   // --------------------------- DOUBLE ACCESS POINT ---------------------------

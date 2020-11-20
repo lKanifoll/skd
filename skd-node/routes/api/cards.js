@@ -93,7 +93,7 @@ router.get('/:code', (req, res) => {
       if (card) {
         res.status(200).json(card.json())
       } else {
-        return Promise.reject(new RequestError(404, `Card ${req.params.code} does not exist`))
+        throw new RequestError(404, `Card ${req.params.code} does not exist`)
       }
     })
     .catch(err => {
@@ -142,18 +142,20 @@ router.put('/:code', (req, res) => {
     return
   }
 
+  let card = undefined
   CardModel.findById(req.params.code)
-    .then(card => {
+    .then(found => {
+      card = found
       if (card) {
         if (card.user_uuid !== req.body.user_uuid) {
-          return Promise.reject(new RequestError(400, `Field user_uuid can't be modified from cards api`))
+          throw new RequestError(400, `Field user_uuid can't be modified from cards api`)
         }
-        return card.update(req.body).then(() => card)
+        return card.update(req.body)
       } else {
-        return Promise.reject(new RequestError(404, `Card ${req.params.code} does not exist`))
+        throw new RequestError(404, `Card ${req.params.code} does not exist`)
       }
     })
-    .then(card => {
+    .then(() => {
       log.info(`Successfully updated card with code ${req.params.code}`)
       if (card.privilege_modified) {
         sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, card, req.user)

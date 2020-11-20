@@ -9,9 +9,8 @@
 const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
-const uuid = require('uuid/v1')
 const path = require('path')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
@@ -28,7 +27,6 @@ client.on('connect', () => {
     else { log.info(`Successfully subscribed to config reply topic "${deviceStatusTopic}"`) }
   }, { qos: 2 })
 })
-
 
 client.on('message', async (topic, message) => {
   message = JSON.parse(message)
@@ -157,7 +155,7 @@ class SubdeviceModel {
    * @return {Boolean}       valid/not valid
    */
   isUpdateValid(other) {
-    for (let key of Object.keys(this.data_)) {
+    for (const key of Object.keys(this.data_)) {
       if (key === 'name' || key === 'notification' || key === 'access_point') { continue }
       if (this.data_[key] !== other.data_[key]) { log.warn(`Wrong subdev update: ${this.data_[key]} != ${other.data_[key]}`); return false }
     }
@@ -401,7 +399,7 @@ class DeviceModel {
        * @type {DeviceModel.DeviceParameters}
        */
       this.data_ = {
-        uuid: uuid(),
+        uuid: genUuid(),
         name: '',
         controller: null,
         address: null,
@@ -512,7 +510,7 @@ class DeviceModel {
     this.data_.baudrate = data.baudrate
 
     const subdevs = data.subdevices.map(subdev => new SubdeviceModel(subdev, data.uuid))
-    for (let sub of this.subdevices_) {
+    for (const sub of this.subdevices_) {
       delete sub.data_.state
       delete sub.data_.is_in_use
       delete sub.data_.error_status
@@ -589,7 +587,7 @@ class DeviceModel {
    */
   json() {
     const ret = {}
-    for (let key in this.data_) {
+    for (const key in this.data_) {
       ret[key] = this.data_[key]
     }
 

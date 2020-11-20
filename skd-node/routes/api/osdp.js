@@ -3,7 +3,7 @@ const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
 const path = require('path')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 const configurator = require(path.join(__dirname, '../../util/configurator'))
 const mqtt = require('mqtt')
 

@@ -108,12 +108,14 @@ router.put('/:uuid', (req, res) => {
     return
   }
 
+  let auto = undefined
   AccessPointsAutomationModel.findById(uuid)
-    .then(auto => {
+    .then(found => {
+      auto = found
       if (!auto) { throw new RequestError(404, `Automation ${req.params.uuid} does not exist`) }
-      return auto.update(req.body).then(() => auto)
+      return auto.update(req.body)
     })
-    .then(auto => {
+    .then(() => {
       sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, auto, req.user)
       res.status(200).json({ success: true, message: 'OK' })
     })
@@ -136,9 +138,13 @@ router.delete('/:uuid', (req, res) => {
     return
   }
 
+  let auto = undefined
   AccessPointsAutomationModel.findById(uuid)
-    .then(auto => AccessPointsAutomationModel.deleteById(uuid).then(() => auto))
-    .then(auto => {
+    .then(found => {
+      auto = found
+      return AccessPointsAutomationModel.deleteById(uuid)
+    })
+    .then(() => {
       sendAuditEvent(EventSender.EVENT_TYPE_DELETE, auto, req.user)
       res.status(200).json({ success: true, message: 'OK' })
     })

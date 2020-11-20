@@ -89,21 +89,22 @@ testEmployee2.pin = '4321'
 modifiedEmployee.pin = '********'
 
 describe('staff', () => {
-  before(done => {
-    db.flushdb(err => {
-      if (err) { log.error(`Error flushing redis before testing: ${err}`); return }
-      const promises = testCards.map(card => new Promise((resolve, reject) => {
-        db.hmset(`card:${card.code}`, card, err => {
-          if (err) { log.error(`Error adding card ${card.code} to db: ${err}`); reject() }
-          else { resolve() }
-        })
-      }))
-
-      Promise.all(promises).then(() => {
-        log.debug('Cards added')
-        done()
+  before(async () => {
+    await new Promise((resolve, reject) => {
+      db.flushdb(err => {
+        if (err) { reject(new Error(`Error flushing redis before testing: ${err}`)) }
+        else { resolve() }
       })
     })
+
+    const promises = testCards.map(card => new Promise((resolve, reject) => {
+      db.hmset(`card:${card.code}`, card, err => {
+        if (err) { reject(new Error(`Error adding card ${card.code} to db: ${err}`)) }
+        else { resolve() }
+      })
+    }))
+
+    return Promise.all(promises)
   })
 
   after(done => {
