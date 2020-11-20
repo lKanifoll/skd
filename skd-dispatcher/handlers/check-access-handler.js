@@ -5,7 +5,7 @@ const AccessEventsHandler = require(path.join(__dirname, './access-events-handle
 
 /**
  * @class CheckAccessHandler implements handler for access events
- * @extends EventsHandlerImpl
+ * @extends AccessEventsHandler
  * @alias CheckAccessHandler
  */
 class CheckAccessHandler extends AccessEventsHandler {
@@ -25,6 +25,8 @@ class CheckAccessHandler extends AccessEventsHandler {
     if (event.card_code) {
       delete event.privilege
     }
+
+    event.check_privelege = true
 
     const accessPoint = await this.readAccessPoint(event.access_point_uuid)
     const response = await this.checkHasAccess(event, accessPoint)
