@@ -70,6 +70,78 @@ const app = express()
 const log = intel.getLogger('EXECUTOR')
 log.info(`Using node-red path: ${opt.options.path}`)
 
+/**
+ * @typedef RedisDB
+ * @type {object}
+ * @property {number} db
+ * @property {string} host
+ * */
+
+/**
+ * @typedef ExecutorConfig
+ * @type {object}
+ * @property {boolean}  https
+ * @property {string}   serial
+ * @property {string}   mqtt_server
+ * @property {string}   hardware_events_topic
+ * @property {string}   access_events_topic
+ * @property {string}   access_commands_topic
+ * @property {string}   notification_events_topic
+ * @property {string}   audit_events_topic
+ * @property {string}   log_all_topic
+ * @property {string}   log_error_topic
+ * @property {string}   config_set_topic
+ * @property {string}   config_reply_topic
+ * @property {string}   access_point_state_topic
+ * @property {string}   automation_topic
+ * @property {string}   r3_events_topic
+ * @property {string}   r3_commands_topic
+ * @property {string}   api_access_topic
+ * @property {string}   network_iface_name
+ * @property {string}   ca_password
+ * @property {string}   log_level
+ * @property {RedisDB}  redis_main
+ * @property {RedisDB}  redis_config
+ * @property {RedisDB}  redis_private
+ * @property {string[]} _supported_log_levels
+ */
+
+/**
+ * @typedef UserAuth
+ * @type {object}
+ * @property {string} password
+ * @property {string} permissions
+ * @property {string} username
+ */
+
+/**
+ * @typedef AdminAuth
+ * @type {object}
+ * @property {number}     sessionExpiryTime
+ * @property {string}     type
+ * @property {UserAuth[]} users
+ */
+
+/**
+ * @typedef FunctionGlobalContext
+ * @type {object}
+ * @property {ExecutorConfig} skdConfig
+ * @property {number}       requestId
+ * @property {function}     getLogger
+ * @property {LuaLoader}    LuaLoader
+ */
+
+/**
+ * @typedef SKD_executor_settings
+ * @type {object}
+ * @property {string}                      httpNodeRoot
+ * @property {AdminAuth}                   adminAuth
+ * @property {string}                      httpAdminRoot
+ * @property {FunctionGlobalContext}       functionGlobalContext
+ * @property {string | string[] | boolean} userDir
+ * @property {string}                      flowFile
+ * @property {boolean}                     flowFilePretty:
+ */
 const settings = {
   httpAdminRoot: '/',
   httpNodeRoot: '/api',

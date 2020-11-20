@@ -8,7 +8,7 @@ const should = chai.should()
 const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 const fs = require('fs')
 
 chai.use(chaiHttp)
@@ -29,7 +29,8 @@ const testDevice = {
     address: '0x1',
     access_point: '',
     notification: '',
-    is_in_use: false
+    is_in_use: false,
+    control: true
   }]
 }
 
@@ -46,6 +47,7 @@ const testDevice2 = {
     address: '0x1',
     access_point: '',
     notification: genUuid(),
+    control: true
   }]
 }
 
@@ -61,7 +63,8 @@ const update = {
     address: '0x1',
     access_point: '',
     notification: '',
-    is_in_use: false
+    is_in_use: false,
+    control: true
   }]
 }
 
@@ -87,11 +90,16 @@ function writeDevice(device) {
 }
 
 describe('devices', () => {
-  before(done => {
-    db.flushdb(err => {
-      if (err) { throw new Error(`Error flushing redis before testing: ${err}`) }
-      writeDevice(testDevice).then(() => writeDevice(testDevice2)).then(() => done())
+  before(async () => {
+    await new Promise((resolve, reject) => {
+      db.flushdb(err => {
+        if (err) { reject(new Error(`Error flushing redis before testing: ${err}`)) }
+        else { resolve() }
+      })
     })
+
+    await writeDevice(testDevice)
+    return writeDevice(testDevice2)
   })
 
   after(done => {

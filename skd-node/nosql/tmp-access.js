@@ -117,7 +117,7 @@ class TmpAccessModel extends BasicModelImpl {
    this.data_.exp = this.data_.exp || DateTime.fromFormat(data.date, 'dd.MM.yyyy', { zone: 'UTC' }).endOf('day').toMillis()
  }
 
- /** @type{string} */
+ /** @type {string} */
  get audit_name() { return 'Временный пропуск на ' + this.data_.date }
  /** @type {string} */
  get user_uuid() { return this.data_.user_uuid }
@@ -132,18 +132,6 @@ class TmpAccessModel extends BasicModelImpl {
  update(data) {
    data.exp = DateTime.fromFormat(data.date, 'dd.MM.yyyy', { zone: 'UTC' }).endOf('day').toMillis()
    return super.update(data)
- }
-
- /**
-  * Find model by keys
-  * @param  {string} foreignNamespace
-  * @param  {array<string|number>} keys
-  * @return {Promise<BasicModelImpl|null>}       promise with found model instance or null
-  */
- static async findByForeignKeys(foreignNamespace, keys) {
-   let models = await Util.readModelsByForeignKeys(TmpAccessModel.DB, foreignNamespace, keys, TmpAccessModel, TmpAccessModel.MODEL_DESCRIPTION, TmpAccessModel.DB_NAMESPACE)
-   await Promise.all(models.map(model => model.onRead()))
-   return models;
  }
 
  onRead() {

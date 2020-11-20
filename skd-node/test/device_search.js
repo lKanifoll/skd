@@ -8,7 +8,7 @@ const intel = require('intel')
 const mqtt = require('mqtt')
 const config = require('config')
 const redis = require('redis')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 
 const should = chai.should()
 chai.use(chaiHttp)
@@ -47,13 +47,15 @@ const savedDevice = {
     type: 'reader',
     name: 'dev1',
     access_point: '',
-    is_in_use: false
+    is_in_use: false,
+    control: true
   }, {
     address: '2',
     type: 'lock',
     name: 'lock 2',
     access_point: '',
-    is_in_use: false
+    is_in_use: false,
+    control: true
   }]
 }
 

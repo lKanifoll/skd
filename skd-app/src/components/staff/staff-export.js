@@ -8,8 +8,8 @@ import ImageModel from '../../models/image'
 import Status from '../status'
 import { DateTime } from 'luxon'
 import JSZip from 'jszip'
-import TableExporter from "../common/table-exporter"
-import SelectInput from "../common/controls/select-input"
+import SelectInput from '../common/controls/select-input'
+import Util from '../../util'
 
 export default class StaffExport {
   constructor() {
@@ -28,7 +28,6 @@ export default class StaffExport {
     this.exportList_ = null
     this.exportSearch_ = null
     this.exportCount_ = 0
-    this.exporter_ = new TableExporter()
 
     this.areImagesOnExport_ = false
     this.imageNameFormat_ = {
@@ -37,6 +36,7 @@ export default class StaffExport {
     }
     this.imageNames = []
     this.zip_ = new JSZip()
+    this.util_ = new Util()
   }
 
   oncreate() {
@@ -229,11 +229,11 @@ export default class StaffExport {
 
       const fileName = 'staff_export_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm')
       const ext = this.format_ === 'JSON' ? '.json' : '.csv'
-      this.exporter_.triggerDownloadFile(file, fileName + ext)
+      this.util_.triggerDownloadFile(file, fileName + ext)
 
       if(this.areImagesOnExport_) {
         const zipImages = await this.zip_.generateAsync({type: 'blob'})
-        this.exporter_.triggerDownloadFile(zipImages, 'images.zip')
+        this.util_.triggerDownloadFile(zipImages, 'images.zip')
         // clear jszip files
         this.zip_ = new JSZip()
         this.imageNames = []

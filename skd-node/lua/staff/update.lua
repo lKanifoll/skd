@@ -60,6 +60,14 @@ if tokenParams.pin ~= nil and pin ~= '' and not savePin and pin ~= false and pin
   redis.call('lrem', 'pin:'..pin, 0, uuid)
 end
 
+local old_car_number = redis.call('hget', tokenKey, 'car_number')
+if old_car_number and old_car_number ~= tokenParams.car_number then
+  if old_car_number then
+    redis.call('lrem', 'staff_by_car_number:'..old_car_number, 1, uuid)
+  end
+  redis.call('rpush', 'staff_by_car_number:'..tokenParams.car_number, uuid)
+end
+
 -- Detach old cards from token
 for i, v in ipairs(cjson.decode(ARGV[1])) do
   local id = 'card:'..v

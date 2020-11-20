@@ -20,6 +20,12 @@ properties:
   uuid:
     type: string
     pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  side_a_lpr:
+    type: string
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  side_b_lpr:
+    type: string
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
   type:
     type: string
     enum: [barrier]
@@ -56,10 +62,10 @@ properties:
     $ref: '#/subdevice'
   side_a_identification_method:
     type: string
-    enum: [card, card_and_pin, card_or_pin]
+    enum: [card, card_and_pin, card_or_pin, lpr, lpr_and_card]
   side_b_identification_method:
     type: string
-    enum: [card, card_and_pin, card_or_pin]
+    enum: [card, card_and_pin, card_or_pin, lpr, lpr_and_card]
   close_timeout:
     type: integer
     minimum: 0

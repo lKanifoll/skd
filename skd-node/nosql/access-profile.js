@@ -9,7 +9,6 @@
 const { redis_main } = require('config')
 const intel = require('intel')
 const path = require('path')
-const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
@@ -117,37 +116,6 @@ class AccessProfileModel extends BasicModelImpl {
   * @readonly
   */
  static get NUMBER_PROPS() { return [] }
-
-
-   /**
-    * Removes access point from all access profiles by appending remove
-    * commands to specified multi request
-    * @param  {string} uuid  access point UUID
-    * @param  {object} multi redis db multi request to append remove commands to
-    * @return {Promise<object>}       promise with @multi or error
-    */
-   static async onAccessPointDelete(uuid, multi) {
-     const hashes = await new Promise((resolve, reject) => {
-       let sets = []
-       Util.scan(db, '0', `access_profile_points:*`, sets, (err, res) => {
-         if (err) {
-           reject(new Error(`Error scanning for access profile points: ${err}`))
-         } else {
-           resolve(res)
-         }
-       })
-     })
-
-     hashes.forEach(hash => {
-       multi.hdel(hash, uuid, err => {
-         if (err) {
-           log.error(`Error removing access point ${uuid} from access profile points hash ${hash}: ${err}`)
-         }
-       })
-     })
-
-     return multi
-   }
 
    /**
     * Creates new AccessProfileModel instance

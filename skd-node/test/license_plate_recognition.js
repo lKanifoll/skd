@@ -8,7 +8,7 @@ const should = chai.should()
 const redis = require('redis')
 const { redis_main } = require('config')
 const intel = require('intel')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 
 chai.use(chaiHttp)
 
@@ -16,18 +16,18 @@ const db = redis.createClient(redis_main)
 const log = intel.getLogger('TEST.LPR')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
-let testObj = {
+const testObj = {
   uuid: genUuid(),
   controller: genUuid(),
   onvif_url: '',
   type: 'RVI'
 }
 
-let updateObj = {
+const updateObj = {
   uuid: testObj.uuid,
   controller: genUuid(),
   onvif_url: '',
-  type: 'standard ONVIF'
+  type: 'ONVIF'
 }
 
 function standardAnswer(err, res, done) {
@@ -57,8 +57,8 @@ describe('license_plate_recognition', () => {
     })
   })
 
-  it('should add new image on /api/v1/license_plate_recognition POST', done => {
-    chai.request(server).post(`/api/v1/license_plate_recognition`).send(testObj)
+  it('should add new image on /api/v1/license_plate_recognition POST', () => {
+    return chai.request(server).post(`/api/v1/license_plate_recognition`).send(testObj)
       .then(res => {
         should.exist(res)
         res.should.have.status(201)
@@ -66,10 +66,6 @@ describe('license_plate_recognition', () => {
         res.body.should.be.a('object')
         res.body.should.have.property('success')
         res.body.success.should.equal(true)
-        done()
-      })
-      .catch(err => {
-        done(err)
       })
   })
 
@@ -81,6 +77,19 @@ describe('license_plate_recognition', () => {
       res.should.json
       res.body.should.be.a('object')
       res.body.should.deep.equal(testObj)
+      done()
+    })
+  })
+
+  it('should get LPR on /api/v1/license_plate_recognition/by_controller/<id> GET', done => {
+    chai.request(server).get(`/api/v1/license_plate_recognition/by_controller/${testObj.controller}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.length.should.equal(1)
+      res.body[0].should.deep.equal(testObj)
       done()
     })
   })

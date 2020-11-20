@@ -36,7 +36,7 @@ class LogView extends BasicLogView {
 
 			m(
 				`#heading${id}[data-toggle=collapse][data-target=#collapse${id}][aria-expanded=${isExpanded}][aria-controls=collapse${id}]`,
-				{ style, onclick: e => { this.handleExpand_(e) } },
+				{ style, onclick: e => { this.handleExpand_(e) }, key: `logMessageRow${rowNum}` },
 				[
 					this.getCaret_(isExpanded),
 					this.getIcon_(row.type),
@@ -47,8 +47,20 @@ class LogView extends BasicLogView {
 
 			m(
 				`#collapse${id}.collapse[aria-labelledby=heading${id}][data-parent=#rowAccordion${id}]`,
-				row.messages.map(msg => {
-					return m(`${row.styleClass}`, { style: { paddingLeft: '24px' } }, `${msg.group}: ${msg.text}`)
+				row.messages.map((msg, msgNum) => {
+					const style = { paddingLeft: '24px' }
+					let onclick = e => {}
+
+					if(msg.options?.onclick) {
+						style.cursor = 'pointer'
+						onclick = e => (msg.options.onclick)(e, rowNum, msgNum)
+					}
+
+					return m(
+						`${msg.styleClass}`,
+						{ style, onclick, key: `logRow${rowNum}-logMessage${msgNum}` },
+						`${msg.group}: ${msg.text}`
+					)
 				})
 			)
 
@@ -66,13 +78,24 @@ class LogView extends BasicLogView {
 						return this.getRowAccordion_(row, rowNum)
 					} else {
 						const style = { display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: '20px' }
+						const msg = row.messages[0]
+						const msgNum = 0
+						let onclick = e => {}
+
+						if (msg.options?.onclick) {
+							style.cursor = 'pointer'
+							onclick = e => (msg.options.onclick)(e, rowNum, msgNum)
+						}
 
 						return m(
 							`${row.styleClass}`,
-							{ style },
+							{	style, onclick, key: `logMessageRow${rowNum}` },
 							[
 								this.getIcon_(row.type),
-								m('', `${row.group ? row.group + ': ' : ''} ${row.messages[0].text}`)
+								m(
+									'',
+									`${row.group ? row.group + ': ' : ''} ${msg.text}`
+								)
 							]
 						)
 					}
@@ -88,13 +111,12 @@ class LogView extends BasicLogView {
 					m('.btn.btn-light.mr-2', { type: 'button', onclick: e => state.clear() }, 'Очистить'),
 
 					//checkbox
-					state.pauseFunc_ &&
+					state.pauseFunc_ && state.showExceptionCheckbox_ &&
 					m('.custom-control.custom-checkbox.mr-2', [
 						m('input.custom-control-input', {
 							id: "logExceptionPauseCheck",
 							type: 'checkbox',
-							onclick: e => state.isExceptionPaused = !state.isExceptionPaused,
-							// onclick: e => state.handleExceptionPause_(e),
+							onclick: e => { state.isExceptionPaused = !state.isExceptionPaused },
 							checked: state.isExceptionPaused_,
 							// disabled: this.isProcessActive_
 						}),

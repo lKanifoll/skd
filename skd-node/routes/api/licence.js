@@ -2,7 +2,7 @@ const router = require('express').Router()
 const path = require('path')
 const intel = require('intel')
 const upload = require('multer')()
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 const configurator = require(path.join(__dirname, '../../util/configurator'))
 
 router.post('/', upload.single('licence'), (req, res) => {

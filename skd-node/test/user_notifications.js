@@ -8,7 +8,7 @@ const should = chai.should()
 const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 const deepEqualInAnyOrder = require('deep-equal-in-any-order')
 
 chai.use(chaiHttp)

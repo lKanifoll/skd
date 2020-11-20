@@ -160,7 +160,7 @@ class StaffPropertyModel extends BasicModelImpl {
    * @return {Boolean}       true/false
    */
   static isDefault(props) {
-    for (let prop of props) {
+    for (const prop of props) {
       if (this.DEFAULT_PROPERTIES.find(def => def.name === prop.name) !== undefined) {
         return true
       }
@@ -237,7 +237,7 @@ class StaffPropertyModel extends BasicModelImpl {
   get value_directory() { return this.data_.value_directory }
 
   /** @type {String} */
-  set type(value) { return this.data_.type = value }
+  set type(value) { this.data_.type = value }
 
   /** @type {string|number} */
   get id() { return this.data_.name }

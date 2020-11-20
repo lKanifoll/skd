@@ -9,9 +9,8 @@
 const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
-const uuid = require('uuid/v1')
 const path = require('path')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
@@ -28,7 +27,6 @@ client.on('connect', () => {
     else { log.info(`Successfully subscribed to config reply topic "${deviceStatusTopic}"`) }
   }, { qos: 2 })
 })
-
 
 client.on('message', async (topic, message) => {
   message = JSON.parse(message)
@@ -72,7 +70,21 @@ replicator.on('devicesListChanged', () => {
 class SubdeviceModel {
 
   /**
-   * Read all subdevices of specifed device
+   * @typedef SubdeviceModel.SubdeviceParams
+   * @type {object}
+   * @property {string}  address      - subdevice address (with device address prefix)
+   * @property {string}  type         - subdevice type
+   * @property {boolean} control      - subdevice line notify control
+   * @property {string}  name         - subdevice name
+   * @property {string}  notification - subdevice notification
+   * @property {boolean} is_in_use    - subdevice is_in_use
+   * @property {string}  state        - subdevice state
+   * @property {string}  error_status - subdevice error_status
+   * @property {string}  access_point - access point UUID of which subdevice is a part of
+   */
+
+  /**
+   * Read all subdevices of specified device
    * @param  {string}  deviceUuid - device UUID
    * @return {Promise<SubdeviceModel[]>} - promise with all subdevices
    */
@@ -97,12 +109,19 @@ class SubdeviceModel {
 
   /**
    * Create new subdevice model instance
-   * @param {object} data   - subdevice data
+   * @param {SubdeviceModel.SubdeviceParams} data - subdevice data
    * @param {string} device - subdevice host UUID
    */
   constructor(data, device) {
     this.data_ = data
     this.deviceUuid_ = device ?  device : ''
+
+    if ('control' in data) {
+      this.data_.control = !!data.control
+    } else {
+      this.data_.control = true
+    }
+
     delete this.data_.is_in_use
   }
 
@@ -119,6 +138,9 @@ class SubdeviceModel {
   get id() { return `${this.deviceUuid_}:${this.data_.address}` }
 
   /** @type string */
+  get device() { return this.deviceUuid_ }
+
+  /** @type string */
   get error_status() { return this.data_.error_status }
 
   /** @type string */
@@ -133,7 +155,7 @@ class SubdeviceModel {
    * @return {Boolean}       valid/not valid
    */
   isUpdateValid(other) {
-    for (let key of Object.keys(this.data_)) {
+    for (const key of Object.keys(this.data_)) {
       if (key === 'name' || key === 'notification' || key === 'access_point') { continue }
       if (this.data_[key] !== other.data_[key]) { log.warn(`Wrong subdev update: ${this.data_[key]} != ${other.data_[key]}`); return false }
     }
@@ -158,7 +180,7 @@ class SubdeviceModel {
       multi.select(config.redis_config.db)
 
       multi.exec(err => {
-        if (err) { reject(new Error(`Error checking device for automatio use: ${err}`)) }
+        if (err) { reject(new Error(`Error checking device for automatic use: ${err}`)) }
       })
     })
   }
@@ -180,9 +202,11 @@ class DeviceModel {
   /**
    * @typedef DeviceModel.DeviceParameters
    * @type {Object}
+   * @property {string} uuid
    * @property {string} controller   - device host controller serial number
    * @property {string} address      - device address on host controller bus
    * @property {string} type
+   * @property {SubdeviceModel.SubdeviceParams} subdevices
    * @property {string} access_point - access point UUID to which device attached or empty string
    */
 
@@ -331,7 +355,7 @@ class DeviceModel {
 
   /**
    * Create default (on-board) device with address /0
-   * @return {Promise} empty pormise
+   * @return {Promise} empty promise
    */
   static createDefault() {
     return new Promise((resolve, reject) => {
@@ -375,7 +399,7 @@ class DeviceModel {
        * @type {DeviceModel.DeviceParameters}
        */
       this.data_ = {
-        uuid: uuid(),
+        uuid: genUuid(),
         name: '',
         controller: null,
         address: null,
@@ -422,7 +446,7 @@ class DeviceModel {
 
   /**
    * Create device in db
-   * @details Not replicated. Method caled only on controllers data synchronization
+   * @details Not replicated. Method called only on controllers data synchronization
    * @return {Promise} empty promise on success
    */
   create() {
@@ -486,7 +510,7 @@ class DeviceModel {
     this.data_.baudrate = data.baudrate
 
     const subdevs = data.subdevices.map(subdev => new SubdeviceModel(subdev, data.uuid))
-    for (let sub of this.subdevices_) {
+    for (const sub of this.subdevices_) {
       delete sub.data_.state
       delete sub.data_.is_in_use
       delete sub.data_.error_status
@@ -508,7 +532,7 @@ class DeviceModel {
 
           if (res) {
             // Configure OSDP speed
-            if (oldBaudrate != this.data_.baudrate) {
+            if (oldBaudrate !== this.data_.baudrate) {
               configurator.sendRequest({
                 req_id: genUuid(),
                 type: 'OSDP-device',
@@ -563,7 +587,7 @@ class DeviceModel {
    */
   json() {
     const ret = {}
-    for (let key in this.data_) {
+    for (const key in this.data_) {
       ret[key] = this.data_[key]
     }
 

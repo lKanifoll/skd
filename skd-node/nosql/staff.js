@@ -469,7 +469,6 @@ class StaffModel {
               this.token_.update(update.token_)
               // Check data was modified
               this.dataModified_ = Object.keys(update.data_).some(key => update.data_[key] !== this.data_[key])
-              log.warn(`data modified: ${this.token_.modified}`)
               // Replicate
               replicator.replicate('staff/update.lua', [this.uuid], [tokenCardsStr, updateStr, tokenStr])
                 .catch(err => log.error(`Error sending 'staff/update.lua' for replication: ${err.message}`))
