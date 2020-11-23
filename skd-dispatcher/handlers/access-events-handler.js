@@ -184,12 +184,14 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: false, reason: 'REQUEST TIMEOUT' }
     }
 
-    if (event.user_notify === 'mantrap busy') {
-      return { access: false, reason: 'MANTRAP BUSY' }
-    }
+    if ('user_notify' in event) {
+      if (event.user_notify === 'MANTRAP BUSY' || event.user_notify === 'USER MISMATCH') {
+        return {access: false, reason: event.user_notify}
+      }
 
-    if (event.user_notify === 'mismatch') {
-      return { access: false, reason: 'USER MISMATCH' }
+      if (event.user_notify === 'ALLOWED BY SECURITY') {
+        return {access: true, reason: event.user_notify}
+      }
     }
 
     const banned = !!await new Promise((resolve, reject) => {
@@ -198,10 +200,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         else { resolve(res) }
       })
     })
-
-    if (banned) {
-      return { access: false, reason: 'BANNED' }
-    }
+    if (banned) { return { access: false, reason: 'BANNED' } }
 
     // Check access point state
     switch (accessPoint.state) {

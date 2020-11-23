@@ -30,6 +30,7 @@ class AccessEventModel extends EventModel
       { reason: 'DURESS PIN CODE', type: 'ALLOWED', description: 'Разрешён проход по пин коду под принуждением' },
       { reason: 'TEMPORARY ACCESS', type: 'ALLOWED', description: 'Разрешён проход по временному пропуску'},
       { reason: 'EXTERNAL RESOLUTION', type: 'ALLOWED', description: 'Проход разрешён внешней системой' },
+      { reason: 'ALLOWED BY SECURITY', type: 'ALLOWED', description: 'Проход разрешён охранником' },
 
       { reason: 'ACCESS POINT', type: 'EXECUTED', description: 'Совершён проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'EXECUTED', description: 'Совершён проход по профилю доступа' },

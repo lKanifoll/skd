@@ -248,7 +248,7 @@ class AccessRequestCreator {
     }
 
     if (event.type === 'CARD READ' && event.identification_method === 'lpr_and_card' && event.lpr_user_uuid !== user.uuid) {
-      accessRequest.user_notify = 'mismatch'
+      accessRequest.user_notify = 'USER MISMATCH'
     }
 
     if (apPinAccepted) { accessRequest.pin = 'ACCEPTED'; return accessRequest }
