@@ -9678,7 +9678,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 2640,
-        "y": 560,
+        "y": 500,
         "wires": [
             [
                 "a0d015f3.528478"
@@ -9693,8 +9693,8 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 2975,
-        "y": 560,
+        "x": 2795,
+        "y": 500,
         "wires": []
     },
     {
@@ -9706,7 +9706,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 2640,
-        "y": 600,
+        "y": 540,
         "wires": [
             [
                 "f78a8be5.799658"
@@ -9721,8 +9721,8 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 2975,
-        "y": 600,
+        "x": 2795,
+        "y": 540,
         "wires": []
     },
     {
@@ -9763,7 +9763,7 @@
             "29f7d7f3.65b8b8"
         ],
         "x": 2195,
-        "y": 500,
+        "y": 580,
         "wires": []
     },
     {
@@ -9924,7 +9924,7 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (point.ctx.state_a === 'CLOSED') {\n  return\n}\n\nconst response = point.ctx.access_response_a\ndelete point.ctx.access_response_a\npoint.ctx.state_a = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n  global.set('ap_ctx_lock:' + point.uuid, undefined)\n  return {\n    payload: {\n      access_execution: {\n        type: 'UNEXECUTED',\n        timestamp: Date.now(),\n        access_point_uuid: point.uuid\n      },\n      access_response: response\n    }\n  }\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 2950,
+        "x": 3090,
         "y": 60,
         "wires": [
             [
@@ -9940,7 +9940,7 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 3155,
+        "x": 3235,
         "y": 60,
         "wires": []
     },
@@ -9953,7 +9953,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 2290,
-        "y": 420,
+        "y": 500,
         "wires": [
             [
                 "6ced20fb.0e841"
@@ -9969,7 +9969,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 2290,
-        "y": 460,
+        "y": 540,
         "wires": [
             [
                 "a5e20cd4.18ddc"
@@ -9984,7 +9984,7 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (point.ctx.state_b === 'CLOSED') {\n  return\n}\n\nconst response = point.ctx.access_response_b\ndelete point.ctx.access_response_b\npoint.ctx.state_b = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n  return {\n    payload: {\n      access_execution: {\n        type: 'UNEXECUTED',\n        timestamp: Date.now(),\n        access_point_uuid: point.uuid\n      },\n      access_response: response\n    }\n  }\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 2950,
+        "x": 3090,
         "y": 220,
         "wires": [
             [
@@ -10000,7 +10000,7 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 3155,
+        "x": 3235,
         "y": 220,
         "wires": []
     },
@@ -10713,7 +10713,7 @@
             "1a5ffd18.0e5323"
         ],
         "x": 2195,
-        "y": 540,
+        "y": 620,
         "wires": []
     },
     {
@@ -10722,7 +10722,7 @@
         "z": "30fce729.311b58",
         "name": "А -> B или B -> A",
         "info": "",
-        "x": 2020,
+        "x": 1960,
         "y": 580,
         "wires": []
     },
@@ -11008,7 +11008,7 @@
         "links": [
             "be2c431c.a557"
         ],
-        "x": 3155,
+        "x": 3235,
         "y": 140,
         "wires": []
     },
@@ -11055,7 +11055,7 @@
                 "c7d0bd95.c5fe4"
             ],
             [
-                "4dda8a62.d20e84"
+                "c010cec9.53f5d"
             ]
         ]
     },
@@ -11067,7 +11067,7 @@
         "func": "msg.payload.commands = []\nconst reader = msg.payload.access_point.side_inner_reader\n\nmsg.payload.commands.push({\n    device_addr: reader.device_addr,\n    subdev_addr: reader.subdev_addr,\n    type: 'LED CONTROL',\n    data: {\n        permanent:{\n            on_color : \"red\",\n            off_color : \"red\",\n            on_time : 100,\n            off_time : 100,\n        },\n        temporary: {\n            time: 0\n        }\n    }\n}, {\n    device_addr: reader.device_addr,\n    subdev_addr: reader.subdev_addr,\n    type: 'BUZZER CONTROL',\n    data: {\n        on_time: 100,\n        off_time: 100,\n        count: 2,\n    }\n})\n\nconst point = msg.payload.access_point\nglobal.set('ap_ctx_lock:' + point.uuid, 1)\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 2730,
+        "x": 3010,
         "y": 300,
         "wires": [
             [
@@ -11099,7 +11099,7 @@
         "links": [
             "a7261e9d.c6ba7"
         ],
-        "x": 3155,
+        "x": 3235,
         "y": 340,
         "wires": []
     },
@@ -11111,7 +11111,7 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 2975,
+        "x": 3235,
         "y": 300,
         "wires": []
     },
@@ -11139,7 +11139,7 @@
         "y": 320,
         "wires": [
             [
-                "77959bab.36a154"
+                "2e475706.dd6ae8"
             ],
             [
                 "c7d0bd95.c5fe4"
@@ -11154,8 +11154,8 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.access_response_a = msg.payload.access_response\nflow.set('ap_ctx:' + point.uuid, point.ctx)\npoint.ctx.state_a = 'OPEN'\ndelete point.ctx.from\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nconst commands = []\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    },\n})\n\nmsg.delay = point.close_timeout*1000 + 1000\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "x": 2630,
-        "y": 380,
+        "x": 2270,
+        "y": 460,
         "wires": [
             [
                 "81cb8cec.6803e",
@@ -11172,7 +11172,7 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 3175,
+        "x": 3235,
         "y": 380,
         "wires": []
     },
@@ -11184,7 +11184,7 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\nif (point.side_inner_reader) {\n    msg.payload.readers.push(point.side_inner_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 2990,
+        "x": 3090,
         "y": 340,
         "wires": [
             [
@@ -11200,7 +11200,7 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\nif (point.side_inner_reader) {\n    msg.payload.readers.push(point.side_inner_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 2950,
+        "x": 3090,
         "y": 140,
         "wires": [
             [
@@ -11216,8 +11216,8 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 2755,
-        "y": 480,
+        "x": 2555,
+        "y": 420,
         "wires": []
     },
     {
@@ -11235,7 +11235,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "x": 2820,
+        "x": 2620,
         "y": 380,
         "wires": [
             [
@@ -11251,7 +11251,7 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (point.ctx.state_a === 'CLOSED') {\n  return\n}\n\nconst response = point.ctx.access_response_a\ndelete point.ctx.access_response_a\npoint.ctx.state_a = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)",
         "outputs": 1,
         "noerr": 0,
-        "x": 3030,
+        "x": 3090,
         "y": 380,
         "wires": [
             [
@@ -11267,8 +11267,8 @@
         "func": "const point = msg.payload.access_point\nglobal.set('ap_ctx_lock:' + point.uuid, 2)\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 2880,
-        "y": 420,
+        "x": 2680,
+        "y": 460,
         "wires": [
             [
                 "30e3e047.1037e"
@@ -11283,8 +11283,8 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\nif (point.side_inner_reader) {\n    msg.payload.readers.push(point.side_inner_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 3150,
-        "y": 420,
+        "x": 3090,
+        "y": 460,
         "wires": [
             [
                 "72e8d003.8e165"
@@ -11299,8 +11299,8 @@
         "links": [
             "be2c431c.a557"
         ],
-        "x": 3295,
-        "y": 420,
+        "x": 3235,
+        "y": 460,
         "wires": []
     },
     {
@@ -11416,6 +11416,38 @@
             ],
             [
                 "9d3261c3.6b218"
+            ]
+        ]
+    },
+    {
+        "id": "c010cec9.53f5d",
+        "type": "function",
+        "z": "30fce729.311b58",
+        "name": "Допуск постоянный?",
+        "func": "const event = msg.payload\nconst point = event.access_point\nconst response = event.access_response\n\nif (!('detach_card' in response) || \n  (\n    ('detach_card' in response) && \n    (\n      (point.card_box_type === 'taking' && !response.detach_card) || \n      (point.card_box_type === 'returning' && response.detach_card))\n    )\n  ) {\n  return msg\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 2280,
+        "y": 412,
+        "wires": [
+            [
+                "4dda8a62.d20e84"
+            ]
+        ]
+    },
+    {
+        "id": "2e475706.dd6ae8",
+        "type": "function",
+        "z": "30fce729.311b58",
+        "name": "Допуск постоянный?",
+        "func": "const event = msg.payload\nconst point = event.access_point\nconst response = event.access_response\n\nif (!('detach_card' in response) || \n  (\n    ('detach_card' in response) && \n    (\n      (point.card_box_type === 'taking' && !response.detach_card) || \n      (point.card_box_type === 'returning' && response.detach_card))\n    )\n  ) {\n  return msg\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 2640,
+        "y": 300,
+        "wires": [
+            [
+                "77959bab.36a154"
             ]
         ]
     }
