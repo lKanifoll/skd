@@ -274,7 +274,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
 
       // Take from user on card box
-      event.detach_card = disposableCard && event.from_side === 'b' && accessPoint.type === 'turnstile_with_card_box'
+      event.detach_card = disposableCard && event.from_side === 'b' && (accessPoint.type === 'turnstile_with_card_box' || accessPoint.type === 'mantrap')
     }
 
     // Check pin code
@@ -466,6 +466,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       access_point_uuid: event.access_point_uuid,
       access_point_name: event.access_point_name,
       access_point_privilege: event.access_point_privilege,
+      card_box_type : event.card_box_type,
       pin: event.pin,
       detach_card: event.detach_card,
       timestamp: Date.now(),
@@ -649,7 +650,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
   /**
    * Handle new access event
-   * @param  {AccessEvent}  event - event to handle
+   * @param  {AccessRequest} event - event to handle
    * @return {Promise}       empty promise on success
    */
   async handleEvent(event) {
