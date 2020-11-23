@@ -5,13 +5,13 @@ import { Duration } from 'luxon'
 export default class DurationInput {
   constructor() {
     this.duration_ = Duration.fromObject({ hours: 1 })
-    this.minDuration_ = Duration.fromObject({ minutes: 10 })
+    this.minDuration_ = Duration.fromObject({ minutes: 0 })
     this.invalid_ = false
     this.onChange_ = () => {}
   }
 
   oninit(vnode) {
-    this.minDuration_ = vnode.attrs.minDuration || Duration.fromObject({ minutes: 10 })
+    this.minDuration_ = vnode.attrs.minDuration || Duration.fromObject({ minutes: 0 })
     this.duration_ = vnode.attrs.duration || Duration.fromObject({ hours: 1 })
     this.onChange_ = vnode.attrs.on_change || (() => {})
   }
@@ -19,27 +19,26 @@ export default class DurationInput {
   onInc(unit) {
     const param = {}
     param[unit] = 1
-    this.duration_ = this.checkChange(this.duration_.plus(param), true)
+    this.duration_ = this.duration_.plus(param)
     this.onChange_(this.duration_)
   }
 
   onDec(unit) {
     const param = {}
     param[unit] = 1
-    this.duration_ = this.checkChange(this.duration_.minus(param), false)
+    this.duration_ = this.checkChange(this.duration_.minus(param))
     this.onChange_(this.duration_)
   }
 
-  checkChange(changeDuration, skipMark) {
+  checkChange(changeDuration) {
     let validTime = changeDuration || Duration.fromObject({ minutes: 0 })
 
-    console.log(skipMark)
     if (validTime >= this.minDuration_) {
       this.invalid_ = false
       return changeDuration
     } else {
       this.invalid_ = true
-      return skipMark ? changeDuration : this.duration_
+      return this.duration_
     }
   }
   

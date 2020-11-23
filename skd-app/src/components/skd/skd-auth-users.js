@@ -283,6 +283,7 @@ export default class SkdAuthUsers {
           m(DurationInput,
             {
               duration: Duration.fromObject({ minutes: user.exp }),
+              minDuration: Duration.fromObject({ minutes: 5 }),
               on_change: duration => {
                 user.exp = Number.parseInt(duration.hours * 60 + duration.minutes, 10)
                 user.modified = true
