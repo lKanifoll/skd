@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import StaffModel from '../../models/staff'
 import AccessProfileModel from '../../models/access-profile'
@@ -562,11 +561,11 @@ class StaffList {
   setRow4Table(employee, idx) {
     let obj = {}
     obj.checkbox = m('.custom-control.custom-checkbox', m('input.custom-control-input', {
-                type: 'checkbox',
-                id: employee.uuid + '_check',
-                checked: employee.checked || this.allChecked_,
-                onclick: () => { employee.checked = !employee.checked }
-              }), m('label.custom-control-label', { for: employee.uuid + '_check' }) )
+      type: 'checkbox',
+      id: employee.uuid + '_check',
+      checked: employee.checked || this.allChecked_,
+      onclick: () => { employee.checked = !employee.checked }
+    }), m('label.custom-control-label', { for: employee.uuid + '_check' }) )
     obj.uuid = employee.uuid
     obj._idx = idx
     obj.full_name = m('a#staff_cell_' + employee.uuid, { href: '/employee/'+employee.uuid, oncreate: m.route.link, class: employee.banned ? 'text-danger' : '' }, employee.full_name)
@@ -695,7 +694,7 @@ class StaffList {
               if (page === this.page_ ||
                 (this.pageOffset_ < 0 && page === this.page_ - 1 && !this.loading_) ||
                 (this.pageOffset_ > 0 && page === this.page_ + 1 && !this.loading_)) {
-                  cls = 'active'
+                cls = 'active'
               }
               if (this.searchMode_ && !this.pages_[page]) { cls += ' disabled' }
               return m('li.page-item', { class: cls, key: idx }, m('a.page-link', {

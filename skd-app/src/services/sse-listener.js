@@ -1,11 +1,17 @@
-'use strict'
-import AuthService from './auth'
 import { EventSourcePolyfill } from 'event-source-polyfill'
+import AuthService from './auth'
 
 class SseListener {
   constructor() {
     this.subsCount_ = 0
-    this.subscribers_ = { log: [], access: [], audit: [], notification: [], connect: [], error: [] }
+    this.subscribers_ = {
+      log: [],
+      access: [],
+      audit: [],
+      notification: [],
+      connect: [],
+      error: []
+    }
     this.source_ = null
   }
 
@@ -27,7 +33,7 @@ class SseListener {
 
   subscribe(path, cb) {
     if (this.source_ === null) {
-      this.source_ = new EventSourcePolyfill('/sse', { headers: { Authorization: 'Bearer ' +  AuthService.token } })
+      this.source_ = new EventSourcePolyfill('/sse', { headers: { Authorization: `Bearer ${AuthService.token}` } })
       this.source_.addEventListener('log', event => this.handleLog(event))
       this.source_.addEventListener('access', event => this.handleAccess(event))
       this.source_.addEventListener('audit', event => this.handleAudit(event))
@@ -44,18 +50,18 @@ class SseListener {
     if (subs.some(item => item === cb)) { return }
 
     subs.push(cb)
-    this.subsCount_++
+    ++this.subsCount_
   }
 
   unsubscribe(path, cb) {
     let subs = this.subscribers_[path]
-    const length = subs.length
+    const { length } = subs
     subs = subs.filter(item => item !== cb)
 
     if (subs.length === length) { return }
     this.subscribers_[path] = subs
 
-    this.subsCount_--
+    --this.subsCount_
     if (this.subsCount_ === 0) {
       this.source_.close()
       this.source_ = null

@@ -5,11 +5,10 @@
  * @see StaffModel
  */
 
-'use strict'
 import m from 'mithril'
+import { DateTime } from 'luxon'
 import AuthService from '../services/auth'
 import Util from '../util'
-import { DateTime } from 'luxon'
 import BasicModel from './basic-model'
 
 let EXT_PRIVILEGES = []
@@ -20,7 +19,6 @@ let EXT_PRIVILEGES = []
  * @alias CardModel
  */
 class CardModel extends BasicModel {
-
   /**
    * @typedef CardModel.CardParameters
    * @type {object}
@@ -33,7 +31,7 @@ class CardModel extends BasicModel {
    * @property {string[]} ext_privileges - extended privileges
    */
 
-   /**
+  /**
     * @typedef CardModel.SearchResults
     * @type {object}
     * @property {number} cursor      - next card id in cards list to continue search
@@ -71,7 +69,7 @@ class CardModel extends BasicModel {
         method: 'GET',
         url: '/api/v1/cards',
         data: { page: id, page_size: CardModel.PAGE_SIZE },
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(res => {
@@ -94,16 +92,16 @@ class CardModel extends BasicModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: `/api/v1/cards/search`,
+        url: '/api/v1/cards/search',
         data: req,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(data => {
-        if (data.cards.length) { data.cards = data.cards.map(card => new CardModel(card)) }
-        resolve(data)
-      })
-      .catch(err => reject(err))
+        .then(data => {
+          if (data.cards.length) { data.cards = data.cards.map(card => new CardModel(card)) }
+          resolve(data)
+        })
+        .catch(err => reject(err))
     })
   }
 
@@ -142,38 +140,49 @@ class CardModel extends BasicModel {
   }
 
   get id() { return this.data_.code }
+
   /** @type {number} */
   get code() { return this.data_.code }
+
   /** @type {number} */
   get privilege() { return this.data_.privilege }
+
   /** @type {boolean} */
   get disposable() { return this.data_.disposable }
+
   /** @type {number} */
   get expire() { return this.data_.expire }
+
   /** @type {string} */
   get comment() { return this.data_.comment }
+
   /** @type {string} */
   get user_uuid() { return this.data_.user_uuid }
+
   /** @type {string} */
   get description() {
     const desc = `${this.data_.code} уровень ${this.data_.privilege}`
-    if (this.data_.comment && this.data_.comment != '') {
+    if (this.data_.comment && this.data_.comment !== '') {
       return `${desc}: ${this.data_.comment}`
-    } else {
-      return desc
     }
+
+    return desc
   }
+
   /** @type {boolean} */
   get deleted() { return this.deleted_ }
+
   /** @type {boolean} */
   get checked() { return this.checked_ && !this.deleted_ }
+
   /** @type {string} */
   get expire_string() { return DateTime.fromMillis(this.expire).toFormat('до dd.MM.yyyy') }
+
   /** @type {string[]} */
   get ext_privileges() { return this.data_.ext_privileges }
 
   /** @type {boolean} */
-  get valid() { return (this.code && typeof this.privilege === 'number' ) }
+  get valid() { return (this.code && typeof this.privilege === 'number') }
 
   /** @type {object} */
   get data() { return this.data_ }
@@ -181,30 +190,34 @@ class CardModel extends BasicModel {
   // TODO придумать другое название
   /** @type {object} */
   get formattedData() {
-    const data =  JSON.parse(JSON.stringify(this.data_))
+    const data = JSON.parse(JSON.stringify(this.data_))
     data.expire = DateTime.fromMillis(data.expire).toFormat('dd.MM.yyyy HH:mm:ss')
     data.ext_privileges = data.ext_privileges.length ? data.ext_privileges.join(',') : '""'
     return data
   }
 
+  // Setters
+
   /** @type {string} */
   set user_uuid(value) { this.data_.user_uuid = value }
+
   /** @type {number} */
   set code(value) {
     if (typeof value !== 'number' && typeof value !== 'string') { this.data_.code = null }
     // if (!validator.isNumeric(value, { no_symbols: true })) { this.data_.code = null }
     else { this.data_.code = value }
   }
+
   /** @type {number} */
   set privilege(value) {
     const privilege = Number.parseInt(value, 10)
-    if (Number.isNaN(privilege)) { this.data_.privilege = null }
-    else { this.data_.privilege = privilege }
+    if (Number.isNaN(privilege)) { this.data_.privilege = null } else { this.data_.privilege = privilege }
   }
+
   /** @type {boolean} */
   set disposable(value) {
     if (typeof value !== 'boolean') {
-      switch(value) {
+      switch (value) {
         case 'false':
           this.data_.disposable = false
           break
@@ -218,12 +231,14 @@ class CardModel extends BasicModel {
       this.data_.disposable = value
     }
   }
+
   /** @type {number} */
   set expire(value) {
     const expire = Number.parseInt(value, 10)
     if (Number.isNaN(expire)) { this.data_.expire = null }
     else { this.data_.expire = expire }
   }
+
   /** @type {string} */
   set comment(value) { this.data_.comment = value }
 
@@ -240,7 +255,7 @@ class CardModel extends BasicModel {
    * @return {Boolean} is card data valid
    */
   isValid() {
-     return (this.code && this.privilege !== null)
+    return (this.code && this.privilege !== null)
   }
 
   /**

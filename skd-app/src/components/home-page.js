@@ -1,14 +1,13 @@
-'use strict'
 import m from 'mithril'
 import Chart from 'chart.js'
 import { DateTime } from 'luxon'
+import QRCode from 'qrcode'
 import Status from './status'
 import AccessEventModel from '../models/access-event'
 import NotificationEventModel from '../models/notification-event'
 import DeviceModel from '../models/device'
 import AuthService from '../services/auth'
 import UserNotificationModel from '../models/user-notification'
-import QRCode from 'qrcode'
 import EventCard from './event-card'
 import listener from '../services/sse-listener'
 
@@ -23,7 +22,7 @@ export default class HomePage {
     this.failureDevs_ = []
     this.activeNotifications_ = []
 
-    this.alerts_ =[]
+    this.alerts_ = []
     this.selectedAlert_ = null
 
     this.onClick_ = event => {

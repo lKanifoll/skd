@@ -4,7 +4,6 @@
  * @see AuthUserModel
  */
 
-'use strict'
 import m from 'mithril'
 import Util from '../util'
 import AuthService from '../services/auth'
@@ -21,7 +20,7 @@ class AuthUserModel {
       m.request({
         method: 'GET',
         url: '/api/v1/auth_users',
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(users => resolve(users.map(user => new AuthUserModel(user))))
@@ -45,26 +44,36 @@ class AuthUserModel {
 
   /** @type {string} */
   get login() { return this.data_.login }
+
   /** @type {string} */
   get password() { return this.data_.password || '' }
+
   /** @type {string} */
   get user() { return this.data_.user }
+
   /** @type {string} */
   get role() { return this.data_.role }
+
   /** @type {integer} */
   get exp() { return this.data_.exp }
 
+  // Setters
+
   /** @type {string} */
   set login(value) { this.data_.login = value }
+
   /** @type {string} */
   set password(value) {
     if (!value) { delete this.data_.password }
     else { this.data_.password = value }
   }
+
   /** @type {string} */
   set user(value) { this.data_.user = value }
+
   /** @type {string} */
   set role(value) { this.data_.role = value }
+
   /** @type {integer} */
   set exp(value) { this.data_.exp = value }
 
@@ -74,7 +83,7 @@ class AuthUserModel {
         method: 'POST',
         url: '/api/v1/auth_users',
         data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(() => resolve())
@@ -88,7 +97,7 @@ class AuthUserModel {
         method: 'PUT',
         url: `/api/v1/auth_users/${this.login}`,
         data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(() => resolve())
@@ -101,7 +110,7 @@ class AuthUserModel {
       m.request({
         method: 'DELETE',
         url: `/api/v1/auth_users/${this.login}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(() => resolve())
