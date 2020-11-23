@@ -1396,7 +1396,7 @@
         "y": 200,
         "wires": [
             [
-                "268e0738.49b798"
+                "e64ab31f.534c"
             ]
         ]
     },
@@ -1409,7 +1409,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1980,
-        "y": 240,
+        "y": 220,
         "wires": [
             [
                 "cab31f17.7d783",
@@ -7794,7 +7794,7 @@
         "checkall": "true",
         "repair": false,
         "outputs": 2,
-        "x": 1700,
+        "x": 1780,
         "y": 200,
         "wires": [
             [
@@ -8984,7 +8984,8 @@
         "y": 260,
         "wires": [
             [
-                "9fb59370.71b36"
+                "86a74d66.8064a",
+                "9f9212ee.0b087"
             ]
         ]
     },
@@ -11301,6 +11302,136 @@
         ],
         "x": 3295,
         "y": 420,
+        "wires": []
+    },
+    {
+        "id": "e64ab31f.534c",
+        "type": "switch",
+        "z": "2f801acb.8a52d6",
+        "name": "Тип с возвратом",
+        "property": "payload.access_point.card_box_type = 'returning'",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "false"
+            },
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 2,
+        "x": 1590,
+        "y": 220,
+        "wires": [
+            [
+                "268e0738.49b798"
+            ],
+            [
+                "7ec3801.c52d28"
+            ]
+        ]
+    },
+    {
+        "id": "7ec3801.c52d28",
+        "type": "switch",
+        "z": "2f801acb.8a52d6",
+        "name": "Вернуть карту?",
+        "property": "payload.access_response.detach_card",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "true"
+            },
+            {
+                "t": "false"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 2,
+        "x": 1780,
+        "y": 240,
+        "wires": [
+            [
+                "85eb1688.9516d8"
+            ],
+            [
+                "5e04cc72.bddbd4"
+            ]
+        ]
+    },
+    {
+        "id": "86a74d66.8064a",
+        "type": "switch",
+        "z": "30fce729.311b58",
+        "name": "Тип с возвратом",
+        "property": "payload.access_point.card_box_type = 'returning'",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "false"
+            },
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 2,
+        "x": 1690,
+        "y": 300,
+        "wires": [
+            [
+                "9fb59370.71b36"
+            ],
+            [
+                "a2454744.e513d8"
+            ]
+        ]
+    },
+    {
+        "id": "a2454744.e513d8",
+        "type": "switch",
+        "z": "30fce729.311b58",
+        "name": "Вернуть карту?",
+        "property": "payload.access_response.detach_card",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "true"
+            },
+            {
+                "t": "false"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 2,
+        "x": 1880,
+        "y": 300,
+        "wires": [
+            [
+                "fce7a3d4.410dc"
+            ],
+            [
+                "9d3261c3.6b218"
+            ]
+        ]
+    },
+    {
+        "id": "9f9212ee.0b087",
+        "type": "debug",
+        "z": "30fce729.311b58",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "x": 1800,
+        "y": 380,
         "wires": []
     }
 ]
