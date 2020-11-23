@@ -1,14 +1,17 @@
-'use strict'
+/* eslint-disable no-alert */
 import m from 'mithril'
-import AuthService from '../services/auth'
-import roleManage from '../models/role-manage'
 import jquery from 'jquery'
+import AuthService from '../services/auth'
+import RoleManage from '../models/role-manage'
 
 function checkCanLeave() {
   const cnf = document.getElementById('confirm_leave')
+  // eslint-disable-next-line no-restricted-globals
   if (cnf && !confirm('Данные могут быть утеряны, вы уверены, что хотите покинуть страницу?')) {
     return false
   }
+
+  return true
 }
 
 export default class Navigation {
@@ -25,9 +28,12 @@ export default class Navigation {
     const current_path = vnode.attrs.path
     this.loginExpire_ = AuthService.time_to_expire
     if (AuthService.token) {
-      this.menus_.mainMenu = new roleManage().getMainMenu(AuthService.role).map(point => {
-        return {path: point.path, name: point.name, hidden: point.hidden ? point.hidden : false, realClass: point.path === current_path ? 'nav-item active' : 'nav-item'}
-      })
+      this.menus_.mainMenu = new RoleManage().getMainMenu(AuthService.role).map(point => ({
+        path: point.path,
+        name: point.name,
+        hidden: !!point.hidden,
+        realClass: point.path === current_path ? 'nav-item active' : 'nav-item'
+      }))
     }
   }
 
@@ -51,22 +57,23 @@ export default class Navigation {
   view() {
     return m('nav.navbar.navbar-expand-lg.navbar-dark.bg-dark', [
       m('a.navbar-brand', { href: '/', oncreate: m.route.link }, m('img', { src: '/brand-icon.svg', style: { width: 'auto', height: '40px' } })),
-      m('button.navbar-toggler', { type: 'button', 'data-toggle': 'collapse', 'data-target':'#navbarContent' }, [
+      m('button.navbar-toggler', { type: 'button', 'data-toggle': 'collapse', 'data-target': '#navbarContent' }, [
         m('span.navbar-toggler-icon')
       ]),
-      m('div', { class: 'collapse navbar-collapse', id: 'navbarContent'},
+      m('div', { class: 'collapse navbar-collapse', id: 'navbarContent' },
         m('ul.navbar-nav.mr-auto', this.menus_.mainMenu.map(menu => {
-          if (menu.hidden) { return }
-          return m('li', {class: menu.realClass}, m('a.nav-link', {
-            href: '/'+menu.path,
+          if (menu.hidden) { return null }
+
+          return m('li', { class: menu.realClass }, m('a.nav-link', {
+            href: `/${menu.path}`,
             oncreate: m.route.link,
             onclick: checkCanLeave
           }, menu.name))
         })),
 
         // Logout
-        AuthService.token ?
-          m('.dropdown.dropleft#user_dropdown', [
+        AuthService.token
+          ? m('.dropdown.dropleft#user_dropdown', [
             m('button.btn.btn-link.btn-sm.text-white.dropdown-toggle', {
               type: 'button',
               id: 'userMenu',
@@ -77,9 +84,9 @@ export default class Navigation {
                 m('a.dropdown-item', {
                   onclick: () => {
                     AuthService.extendSession().then(() => { this.loginExpire_ = AuthService.time_to_expire; m.redraw() })
-                    .catch(err => {
-                      if (err.status === 401) { m.route.set('/login') }
-                    })
+                      .catch(err => {
+                        if (err.status === 401) { m.route.set('/login') }
+                      })
                   },
                   style: 'cursor: pointer'
                 }, 'Продлить сессию'),
@@ -91,8 +98,7 @@ export default class Navigation {
               ]) // li
             ]) // dropdown-menu
           ])
-        : m('')
-      )
+          : null)
     ]) // navbar
   }
 }

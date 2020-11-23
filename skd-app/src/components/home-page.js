@@ -99,7 +99,7 @@ export default class HomePage {
           if (sub.notification) {
             const notification = notifications.find(item => item.uuid === sub.notification)
             if (!notification) { return }
-            if ((notification.sensor_type === 'NC' && sub.state != 1) || (notification.sensor_type === 'NO' && sub.state == '1')) {
+            if ((notification.sensor_type === 'NC' && sub.state !== 1) || (notification.sensor_type === 'NO' && sub.state === '1')) {
               const dsc = `${device.name} -> ${sub.address}`
               if (notification.active_devs) {
                 notification.active_devs.push(dsc)
@@ -114,7 +114,7 @@ export default class HomePage {
         if (this.activeNotifications_.length) { this.createNotificationsCard() }
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
   }
@@ -141,7 +141,7 @@ export default class HomePage {
         m.render(element, m('i.fas.fa-sync-alt'))
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка при загрузке проходов за неделю ${err.message}`
         const element = document.getElementById('week_access_btn')
         m.render(element, m('i.fas.fa-sync-alt'))
@@ -156,7 +156,7 @@ export default class HomePage {
         m.render(element, m('i.fas.fa-sync-alt'))
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка при загрузке проходов за неделю ${err.message}`
         const element = document.getElementById('day_access_btn')
         if (element) { m.render(element, m('i.fas.fa-sync-alt')) }
@@ -177,17 +177,15 @@ export default class HomePage {
             m('th', 'Статус')
           ])),
           m('tbody', [
-            this.failureDevs_.map((device, idx) => {
-              return m('tr', [
-                m('th', { scope: 'row' }, idx + 1),
-                m('td', m('a', { href: '/skd/device_list', oncreate: m.route.link }, device.name)),
-                m('td', [
-                  device.has_error ? m('i.fas.fa-circle.text-danger.mx-2') : null,
-                  !device.has_link ? m('i.fas.fa-network-wired.text-danger.mx-2') : null,
-                  device.body_opened ? m('i.fas.fa-lock-open.text-danger.mx-2') : null
-                ])
+            this.failureDevs_.map((device, idx) => m('tr', [
+              m('th', { scope: 'row' }, idx + 1),
+              m('td', m('a', { href: '/skd/device_list', oncreate: m.route.link }, device.name)),
+              m('td', [
+                device.has_error ? m('i.fas.fa-circle.text-danger.mx-2') : null,
+                !device.has_link ? m('i.fas.fa-network-wired.text-danger.mx-2') : null,
+                device.body_opened ? m('i.fas.fa-lock-open.text-danger.mx-2') : null
               ])
-            })
+            ]))
           ]) // tbody
         ]) // table
       ]) // card-body
@@ -207,13 +205,11 @@ export default class HomePage {
             m('th', 'Оповещение'),
             m('th', 'Устройства')
           ])),
-          m('tbody', this.activeNotifications_.map((notification, idx) => {
-            return m('tr', [
-              m('td.strong', idx + 1),
-              m('td.' + notification.text_class, m('a', { href: '/skd/notifications', oncreate: m.route.link }, notification.state_description)),
-              m('td', notification.active_devs.map((dev, idx) => m('p', { key: idx }, dev)))
-            ])
-          }))
+          m('tbody', this.activeNotifications_.map((notification, idx) => m('tr', [
+            m('td.strong', idx + 1),
+            m(`td.${notification.text_class}`, m('a', { href: '/skd/notifications', oncreate: m.route.link }, notification.state_description)),
+            m('td', notification.active_devs.map((dev, idx2) => m('p', { key: idx2 }, dev)))
+          ])))
         ])
       ])
     ]))
@@ -223,27 +219,25 @@ export default class HomePage {
     return m('.card.shadow.mb-3', [
       m('.card-header', m('h4', 'Недавние тревоги')),
       m('.card-body', [
-        m('.overflow-auto-x',
-          m('table.table.table-sm.table-hover', { events_table: true }, [
-            m('thead', m('tr', ['Дата/Время', 'Событие', 'Источник', 'Контроллер'].map((item, idx) => m('td', { key: idx }, m('strong', item))))),
-            m('tbody', { events_table: true }, this.alerts_.map((event, idx) => {
-              if (event.uuid === this.selectedAlert_) {
-                return m('tr', { key: idx }, m('td', { colspan: 4 }, m(EventCard, { event, on_close_cb: () => this.selectedAlert_ = null })))
-              }
-              return m('tr', {
-                key: idx,
-                class: event.new ? event.row_class : '',
-                onclick: e => { this.selectedAlert_ = event.uuid; event.new = false; e.stopPropagation() },
-                style: 'cursor: pointer'
-              }, [
-                m('td', event.date_time_string),
-                m('td', { class: event.new ? '' : event.text_class, style: 'max-width: 640px' }, event.reason),
-                m('td', event.author_link),
-                m('td', event.controller)
-              ])
-            }))
-          ])
-        )
+        m('.overflow-auto-x', m('table.table.table-sm.table-hover', { events_table: true }, [
+          m('thead', m('tr', ['Дата/Время', 'Событие', 'Источник', 'Контроллер'].map((item, idx) => m('td', { key: idx }, m('strong', item))))),
+          m('tbody', { events_table: true }, this.alerts_.map((event, idx) => {
+            if (event.uuid === this.selectedAlert_) {
+              return m('tr', { key: idx }, m('td', { colspan: 4 }, m(EventCard, { event, on_close_cb: () => { this.selectedAlert_ = null } })))
+            }
+            return m('tr', {
+              key: idx,
+              class: event.new ? event.row_class : '',
+              onclick: e => { this.selectedAlert_ = event.uuid; event.new = false; e.stopPropagation() },
+              style: 'cursor: pointer'
+            }, [
+              m('td', event.date_time_string),
+              m('td', { class: event.new ? '' : event.text_class, style: 'max-width: 640px' }, event.reason),
+              m('td', event.author_link),
+              m('td', event.controller)
+            ])
+          }))
+        ]))
       ])
     ])
   }
@@ -296,7 +290,7 @@ export default class HomePage {
       const count = await AccessEventModel.count(new Date(cursor.toMillis()), new Date(dayEnd.toMillis()))
       labels.push(cursor.weekdayLong)
       data.push(count)
-      now.hasSame(cursor, 'week') ? colors.push('rgba(15, 150, 200, 0.4)') : colors.push('rgba(150, 150, 150, 0.4)')
+      if (now.hasSame(cursor, 'week')) { colors.push('rgba(15, 150, 200, 0.4)') } else { colors.push('rgba(150, 150, 150, 0.4)') }
       cursor = cursor.plus({ days: 1 })
       allCount += count
     }
@@ -320,7 +314,7 @@ export default class HomePage {
       const count = await AccessEventModel.count(new Date(cursor.toMillis()), new Date(hourEnd.toMillis()))
       labels.push(cursor.toFormat('HH:mm'))
       data.push(count)
-      now.hasSame(cursor, 'day') ? colors.push('rgba(15, 150, 200, 0.4)') : colors.push('rgba(150, 150, 150, 0.4)')
+      if (now.hasSame(cursor, 'day')) { colors.push('rgba(15, 150, 200, 0.4)') } else { colors.push('rgba(150, 150, 150, 0.4)') }
       cursor = cursor.plus({ hours: 1 })
       allCount += count
     }

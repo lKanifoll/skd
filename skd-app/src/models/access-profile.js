@@ -77,7 +77,7 @@ class AccessProfileModel extends BasicModel {
    * @param {string} scheduleUuid - schedule UUID
    */
   setAccessPointSchedule(pointUuid, scheduleUuid) {
-    const found = this.data_.access_points.find(point => point.uuid === pointUuid )
+    const found = this.data_.access_points.find(point => point.uuid === pointUuid)
     if (found) {
       found.schedule_uuid = scheduleUuid
     }
@@ -88,8 +88,9 @@ class AccessProfileModel extends BasicModel {
    * @param {string} uuid    - access point UUID
    */
   getAccessPointSchedule(uuid) {
-    const found = this.data_.access_points.find(point => point.uuid === uuid )
-    if (found) { return found.schedule_uuid } else { return null }
+    const found = this.data_.access_points.find(point => point.uuid === uuid)
+    if (found) { return found.schedule_uuid }
+    return null
   }
 
   /**

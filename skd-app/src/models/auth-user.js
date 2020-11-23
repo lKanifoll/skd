@@ -38,7 +38,7 @@ class AuthUserModel {
     }
 
     if (!this.data_.exp) {
-      this.data_.exp = AuthUserModel.DEFAULT_TOKEN_LIFETIME;
+      this.data_.exp = AuthUserModel.DEFAULT_TOKEN_LIFETIME
     }
   }
 
@@ -64,8 +64,7 @@ class AuthUserModel {
 
   /** @type {string} */
   set password(value) {
-    if (!value) { delete this.data_.password }
-    else { this.data_.password = value }
+    if (!value) { delete this.data_.password } else { this.data_.password = value }
   }
 
   /** @type {string} */

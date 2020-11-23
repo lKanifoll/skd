@@ -60,8 +60,7 @@ export default class TableList {
       m('.overflow-auto-x', m('table.table.table-hover.table-sm', [
         this.createTitleRow(this.dataTitle_),
         this.dataRows_.map((item, idx) => this.createRow(item, idx)),
-        this.loading_ ?
-          m('tr', m('td.text-center', { colspan: 9 }, m('.spinner-border.spinner-border-sm'))) : null
+        this.loading_ ? m('tr', m('td.text-center', { colspan: 9 }, m('.spinner-border.spinner-border-sm'))) : null
       ]))
     ])
   }

@@ -203,9 +203,7 @@ class CardModel extends BasicModel {
 
   /** @type {number} */
   set code(value) {
-    if (typeof value !== 'number' && typeof value !== 'string') { this.data_.code = null }
-    // if (!validator.isNumeric(value, { no_symbols: true })) { this.data_.code = null }
-    else { this.data_.code = value }
+    if (typeof value !== 'number' && typeof value !== 'string') { this.data_.code = null } else { this.data_.code = value }
   }
 
   /** @type {number} */
@@ -235,8 +233,7 @@ class CardModel extends BasicModel {
   /** @type {number} */
   set expire(value) {
     const expire = Number.parseInt(value, 10)
-    if (Number.isNaN(expire)) { this.data_.expire = null }
-    else { this.data_.expire = expire }
+    if (Number.isNaN(expire)) { this.data_.expire = null } else { this.data_.expire = expire }
   }
 
   /** @type {string} */

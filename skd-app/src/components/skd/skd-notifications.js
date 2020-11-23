@@ -1,11 +1,10 @@
-'use strict'
 import m from 'mithril'
+import validator from 'validator'
+import jquery from 'jquery'
 import Status from '../status'
 import UserNotificationModel from '../../models/user-notification'
 import DeviceModel from '../../models/device'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
-import validator from 'validator'
-import jquery from 'jquery'
 
 export default class SkdNotifications {
   constructor() {
@@ -55,7 +54,7 @@ export default class SkdNotifications {
   }
 
   onError(err, message) {
-    if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/notifications' }) }
+    if (err.status === 401) { m.route.set('/login', { redirect: '/skd/notifications' }); return }
     this.status_.error = `${message}: ${err.message}`
   }
 
@@ -76,7 +75,7 @@ export default class SkdNotifications {
 
     notification.saving = true
     notification.save()
-      .then(() => notification.saving = false)
+      .then(() => { notification.saving = false })
       .catch(err => { this.onError(err, 'Ошибка при сохранении оповещения'); notification.saving = false })
   }
 
@@ -137,7 +136,7 @@ export default class SkdNotifications {
 
   createDevicesList(notification) {
     return m('.mt-2.text-center', [
-      m('button.btn.btn-block.btn-link.text-dark#' + notification.uuid + '_collapse_btn', {
+      m(`button.btn.btn-block.btn-link.text-dark#${notification.uuid}_collapse_btn`, {
         type: 'button',
         'data-toggle': 'collapse',
         'data-target': `${notification.uuid}`,
@@ -146,8 +145,8 @@ export default class SkdNotifications {
         onclick: () => jquery(`#${notification.uuid}`).collapse('toggle')
       }, [m('i.fas.fa-angle-double-down'), m('strong', ' Список датчиков '), m('i.fas.fa-angle-double-down')]),
 
-      m('ul.list-group.collapse#' + notification.uuid, [
-        // Added
+      m(`ul.list-group.collapse#${notification.uuid}`, [
+      // Added
         notification.subdevices.map(sub => m('li.list-group-item.text-left.form-inline', [
           m('button.btn.btn-outline-danger.mr-2', { type: 'button', onclick: () => notification.removeSubdevice(sub) }, m('i.fas.fa-trash-alt')),
           sub.name ? `${sub.device.name} -> ${sub.name}` : sub
@@ -162,24 +161,27 @@ export default class SkdNotifications {
           }, m('i.fas.fa-plus')),
           m('select.custom-select.mr-1', {
             value: notification.controller,
-            onchange: m.withAttr('value', value => notification.controller = value)
+            onchange: m.withAttr('value', value => { notification.controller = value })
           }, [
             notification.controller ? null : m('option', { value: '', selected: !notification.controller }, 'Выберите контроллер'),
             this.controllers_.map(ctl => m('option', { value: ctl, key: ctl, selected: notification.controller === ctl }, ctl))
           ]),
 
-          notification.controller ?
-            m('select.custom-select', {
+          notification.controller
+            ? m('select.custom-select', {
               value: notification.subdevice ? notification.subdevice.id : '',
               onchange: m.withAttr('value', value => {
                 notification.subdevice = this.mCtlDevices_.get(notification.controller).find(sub => sub.id === value)
               })
             }, [
               notification.subdevice ? null : m('option', { value: '', selected: !notification.subdevice }, 'Выберите датчик'),
-              this.mCtlDevices_.get(notification.controller).filter(sub => !sub.notification).map(sub => {
-                return m('option', { value: sub.id, key: sub.id, selected: sub.id === notification.subdevice },`${sub.device.name} -> ${sub.name}`)
-              })
-            ]) : null
+              this.mCtlDevices_.get(notification.controller).filter(sub => !sub.notification).map(sub => m('option', {
+                value: sub.id,
+                key: sub.id,
+                selected: sub.id === notification.subdevice
+              }, `${sub.device.name} -> ${sub.name}`))
+            ])
+            : null
         ]) // .form-inline
       ]) // collapse
 
@@ -188,16 +190,21 @@ export default class SkdNotifications {
 
   createNotificationForm(notification) {
     const isNew = notification.uuid === this.newNotification_.uuid
-    return m('form.card.mb-4.card-profile-point', { onsubmit: event => { event.preventDefault(); isNew ? this.onCreateNotification(notification) : this.onSaveNotification(notification) } }, [
+    return m('form.card.mb-4.card-profile-point', {
+      onsubmit: event => {
+        event.preventDefault()
+        if (isNew) { this.onCreateNotification(notification) } else { this.onSaveNotification(notification) }
+      }
+    }, [
       m('.card-header.d-flex.justify-content-end', [
-        isNew ?
-          m('button.btn.btn-outline-success', { type: 'submit', disabled: !this.validate(notification) }, notification.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-plus')):
-          m('', [
+        isNew
+          ? m('button.btn.btn-outline-success', { type: 'submit', disabled: !this.validate(notification) }, notification.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-plus'))
+          : m('', [
             m('button.btn.btn-outline-dark.mr-1', { type: 'submit', disabled: !this.validate(notification) }, m('i.far.fa-save')),
             m('button.btn.btn-outline-danger', {
               type: 'button',
               onclick: this.onDeleteNotification.bind(this, notification)
-            }, notification.deleting  ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-trash-alt'))
+            }, notification.deleting ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-trash-alt'))
           ])
       ]),
       m('.card-body', [
@@ -219,7 +226,7 @@ export default class SkdNotifications {
           m('.input-group-prepend', m('span.input-group-text', 'Тип датчика')),
           m('select.custom-select', {
             value: notification.sensor_type,
-            onchange: m.withAttr('value', value => notification.sensor_type = value)
+            onchange: m.withAttr('value', value => { notification.sensor_type = value })
           }, [
             m('option', { value: 'NC', selected: notification.sensor_type === 'NC' }, 'Нормально замкнутый'),
             m('option', { value: 'NO', selected: notification.sensor_type === 'NO' }, 'Нормально разомкнутый')
@@ -231,24 +238,25 @@ export default class SkdNotifications {
           m('.input-group-prepend', m('span.input-group-text', 'Дополнительное условие сработки')),
           m('select.custom-select', {
             value: notification.conditional,
-            onchange: m.withAttr('value', value => notification.conditional = value === 'true')
+            onchange: m.withAttr('value', value => { notification.conditional = value === 'true' })
           }, [
             m('option', { value: 'false', selected: !notification.conditional }, 'Нет'),
             m('option', { value: 'true', selected: notification.conditional }, 'Точка прохода на охране')
           ])
         ]),
 
-        notification.conditional ?
-          m('.input-group.mb-1', [
+        notification.conditional
+          ? m('.input-group.mb-1', [
             m('.input-group-prepend', m('span.input-group-text', 'Точка прохода на охране')),
             m('select.custom-select', {
               value: notification.access_point,
-              onchange: m.withAttr('value', value => notification.access_point = value)
+              onchange: m.withAttr('value', value => { notification.access_point = value })
             }, [
               m('option', { value: '', selected: notification.access_point }, ''),
               this.points_.map(point => m('option', { key: point.uuid, value: point.uuid, selected: notification.access_point === point.uuid }, point.name))
             ])
-          ]) : null,
+          ])
+          : null,
 
         // Notification type
         m('.input-group.mb-1', [
@@ -256,9 +264,9 @@ export default class SkdNotifications {
           m('select.custom-select', {
             value: notification.notification_type,
             class: notification.text_class,
-            onchange: m.withAttr('value', value => notification.notification_type = value)
+            onchange: m.withAttr('value', value => { notification.notification_type = value })
           }, [
-            m('option.text-primary', { value: 'INFO', selected: notification.notification_type === 'INFO'}, 'Информационное сообщение'),
+            m('option.text-primary', { value: 'INFO', selected: notification.notification_type === 'INFO' }, 'Информационное сообщение'),
             m('option.text-warning', { value: 'WARN', selected: notification.notification_type === 'WARN' }, 'Предупреждение'),
             m('option.text-danger', { value: 'ALERT', selected: notification.notification_type === 'ALERT' }, 'Тревога')
           ]),
@@ -271,7 +279,7 @@ export default class SkdNotifications {
             placeholder: 'Описание состояния',
             required: true,
             value: notification.state_description,
-            oninput: m.withAttr('value', value => notification.state_description = value)
+            oninput: m.withAttr('value', value => { notification.state_description = value })
           }),
           m('.invalid-feedback', 'Необходимо указать описание события')
         ]),
