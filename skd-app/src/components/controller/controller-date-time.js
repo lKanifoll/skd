@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import { DateTime } from 'luxon'
 import Util from '../../util'
@@ -42,7 +41,7 @@ export default class ControllerDateTime {
     m.request({
       method: 'GET',
       url: '/api/v1/date_time',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(config => {
@@ -68,7 +67,7 @@ export default class ControllerDateTime {
         return m.request({
           method: 'GET',
           url: '/api/v1/date_time/timezones',
-          headers: { 'Authorization': `Bearer ${AuthService.token}` },
+          headers: { Authorization: `Bearer ${AuthService.token}` },
           extract: Util.extractor
         })
       })
@@ -128,7 +127,7 @@ export default class ControllerDateTime {
       method: 'POST',
       url: '/api/v1/date_time',
       data: this.config_,
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(() => {
@@ -260,13 +259,11 @@ export default class ControllerDateTime {
                   this.config_.timezone = value
                 })
               }, [
-                this.zones_.map(zone => {
-                  return m('option', {
-                    key: zone.name,
-                    selected: this.config_.timezone === zone.name,
-                    value: zone.name
-                  }, `${zone.name} (${zone.offset_string})`)
-                })
+                this.zones_.map(zone => m('option', {
+                  key: zone.name,
+                  selected: this.config_.timezone === zone.name,
+                  value: zone.name
+                }, `${zone.name} (${zone.offset_string})`))
               ])
             ])
           ]),

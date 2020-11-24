@@ -28,6 +28,10 @@ module.exports = {
     'no-param-reassign': 'off',
     'prefer-destructuring': 'off',
     'no-await-in-loop': 'off',
-    'no-restricted-syntax': 'off'
+    'no-restricted-syntax': 'off',
+    'no-continue': 'off',
+    'one-var': 'off',
+    'one-var-declaration-per-line': 'off',
+    'guard-for-in': 'off'
   }
 }

@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import { Duration } from 'luxon'
 
@@ -31,17 +30,17 @@ export default class DurationInput {
   }
 
   checkChange(changeDuration) {
-    let validTime = changeDuration || Duration.fromObject({ minutes: 0 })
+    const validTime = changeDuration || Duration.fromObject({ minutes: 0 })
 
     if (validTime >= this.minDuration_) {
       this.invalid_ = false
       return changeDuration
-    } else {
-      this.invalid_ = true
-      return this.duration_
     }
+
+    this.invalid_ = true
+    return this.duration_
   }
-  
+
   view(vnode) {
     this.oninit(vnode)
 
@@ -54,11 +53,11 @@ export default class DurationInput {
         style: 'width: 100%'
       }),
       m('.dropdown-menu.p-2', { onclick: event => event.stopPropagation() }, [
-        m('table.table.table-sm.table-borderless', {class: this.invalid_ ? 'is-invalid' : '', }, [
+        m('table.table.table-sm.table-borderless', { class: this.invalid_ ? 'is-invalid' : '' }, [
           m('tbody', [
 
             // Hours
-            m('tr', {onwheel: event => { event.preventDefault(); event.deltaY < 0 ? this.onInc('hours') : this.onDec('hours') } }, [
+            m('tr', { onwheel: event => { event.preventDefault(); if (event.deltaY < 0) { this.onInc('hours') } else { this.onDec('hours') } } }, [
               m('td.align-middle.text-left', 'Часов'),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {
@@ -76,7 +75,7 @@ export default class DurationInput {
             ]), // Hours
 
             // Minutes
-            m('tr', {onwheel: event => { event.preventDefault(); event.deltaY < 0 ? this.onInc('minutes') : this.onDec('minutes') } }, [
+            m('tr', { onwheel: event => { event.preventDefault(); if (event.deltaY < 0) { this.onInc('minutes') } else { this.onDec('minutes') } } }, [
               m('td.align-middle.text-left', 'Минут'),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {
@@ -92,7 +91,7 @@ export default class DurationInput {
                 }, m('i.fa.fa-caret-right')),
               ])
             ]), // Hours
-            
+
           ]) // tbody
         ]), // table
         m('.invalid-feedback.text-center', m.trust(`допустимо не меньше<br> <b>${this.minDuration_.as('minutes')}</b> минут`))

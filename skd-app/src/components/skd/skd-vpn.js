@@ -297,7 +297,9 @@ export default class SystemVpn {
               m('tbody', [
                 this.members_.map((member, idx) => {
                   const isSelf = member.serial === this.self_
-                  return m('tr', { class: isSelf ? 'table-success' : (!member.online ? 'table-danger' : '') }, [
+                  let cls = 'table-success'
+                  if (!isSelf) { cls = !member.online ? 'table-danger' : '' }
+                  return m('tr', { class: cls }, [
                     m('th.align-middle', idx + 1),
                     isSelf
                       ? [

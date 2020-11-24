@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import Status from '../status'
 import Util from '../../util'
@@ -21,7 +20,7 @@ export default class ControllerNetwork {
     m.request({
       method: 'GET',
       url: '/api/v1/network',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(config => {
@@ -92,10 +91,10 @@ export default class ControllerNetwork {
         method: 'POST',
         url: '/api/v1/network',
         data: { dhcp: true },
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-        .then(() => { this.status_.success = `Настройки успешно установлены`; this.clearSpinner() })
+        .then(() => { this.status_.success = 'Настройки успешно установлены'; this.clearSpinner() })
         .catch(err => {
           if (err.status == 401) { m.route.set('/login'); return }
           this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner()
@@ -110,11 +109,11 @@ export default class ControllerNetwork {
         method: 'POST',
         url: '/api/v1/network',
         data: this.config_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(() => {
-          this.status_.success = `Настройки успешно установлены`; this.clearSpinner()
+          this.status_.success = 'Настройки успешно установлены'; this.clearSpinner()
         })
         .catch(err => {
           if (err.status == 401) { m.route.set('/login'); return }
@@ -130,10 +129,10 @@ export default class ControllerNetwork {
         style: 'max-width: 720px',
         onsubmit: () => { this.setConfig(); return false }
       }, [
-        m('.card-header', [ m('span.h5', 'Сетевые настройки'), m('button.btn.btn-outline-dark.btn-sm.float-right', {
+        m('.card-header', [m('span.h5', 'Сетевые настройки'), m('button.btn.btn-outline-dark.btn-sm.float-right', {
           type: 'button',
           onclick: () => this.loadConfig()
-        }, m('i.fa.fa-sync-alt')) ]),
+        }, m('i.fa.fa-sync-alt'))]),
         m('.card-body', [
           // Link local warning
           this.config_.dhcp && this.config_.address.indexOf('169.254') === 0 ?

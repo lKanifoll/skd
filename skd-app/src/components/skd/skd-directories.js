@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import DirectoryModel from '../../models/directory'
 import DirectoryEdit from '../directory-edit'
@@ -95,29 +94,27 @@ export default class SkdDirectories {
     const e = document.getElementById(`id_dir_${idx}`)
     m.mount(e, null)
     m.mount(e, {
-      view: () => {
-        return m(DirectoryEdit, {
-          dir: dir,
-          edit_form: true,
-          on_cancel_cb: () => { this.setDirView(idx) },
-          on_save_cb: () => {
-            this.status_.clear
-            dir.values = dir.values.filter(value => value.length)
-            dir.save()
-              .then(() => { this.setDirView(idx) })
-              .catch(err => {
-                if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/directories' }) }
-                this.status_.error = `Не удалось сохранить справочник "${dir.name}": ${err.message}`
-              })
-          }
-        })
-      }
+      view: () => m(DirectoryEdit, {
+        dir,
+        edit_form: true,
+        on_cancel_cb: () => { this.setDirView(idx) },
+        on_save_cb: () => {
+          this.status_.clear()
+          dir.values = dir.values.filter(value => value.length)
+          dir.save()
+            .then(() => { this.setDirView(idx) })
+            .catch(err => {
+              if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/directories' }) }
+              this.status_.error = `Не удалось сохранить справочник "${dir.name}": ${err.message}`
+            })
+        }
+      })
     })
   }
 
   createDirView(idx) {
     const dir = this.dirs_[idx]
-    if (!dir) { return }
+    if (!dir) { return null }
     return m('.card.mb-4.shadow', [
       m('.card-header.d-flex.align-items-center', [
         m('span.h5.mr-4.flex-grow-1', dir.name),
