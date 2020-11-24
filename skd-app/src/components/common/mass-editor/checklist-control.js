@@ -9,14 +9,13 @@ export default class ChecklistControl extends FormControl {
         this.obj[this.field.name].push(elem.value)
       }
     } else {
-      let index = this.obj[this.field.name].indexOf(elem.value)
+      const index = this.obj[this.field.name].indexOf(elem.value)
       if (index > -1) {
         this.obj[this.field.name].splice(index, 1)
       }
     }
 
-    if (onchange)
-      onchange()
+    if (onchange) { onchange() }
   }
 
   view(vnode) {
@@ -25,22 +24,22 @@ export default class ChecklistControl extends FormControl {
     this.obj = vnode.attrs.fieldObject
     this.onchange = vnode.attrs.onchange
 
-    let allDisabled = vnode.attrs.disabled
-    let enabled = this.field && this.field.title
+    const allDisabled = vnode.attrs.disabled
+    const enabled = this.field && this.field.title
 
-    if (enabled)
-      this.field.options.values.forEach(val => val.uid = genUuid())
+    if (enabled) { this.field.options.values.forEach(val => { val.uid = genUuid() }) }
 
-    return (enabled)?
-      m('.checklist.mb-2', [
+    return (enabled)
+      ? m('.checklist.mb-2', [
         m('.card', [
           m('.card-header', [
-            (this.isSelectable)?
-              m('input.mr-2', {
+            (this.isSelectable)
+              ? m('input.mr-2', {
                 type: 'checkbox',
                 checked: this.field.checked,
-                onchange: e => this.field.checked = e.target.checked
-              }):null,
+                onchange: e => { this.field.checked = e.target.checked }
+              })
+              : null,
             m('span', this.field.title)
           ]),
           m('.card-body', [
@@ -53,10 +52,10 @@ export default class ChecklistControl extends FormControl {
                 checked: this.obj[this.field.name].includes(val.name),
                 onchange: e => { if (!allDisabled) this.processCheckbox(e.target, this.onchange) }
               })),
-              //TODO а нельзя сделать проще через label.custom-control-label и аттрибут for?
+              // TODO а нельзя сделать проще через label.custom-control-label и аттрибут for?
               m('.text-wrapper', {
                 onclick: () => {
-                  let cb = document.getElementById(val.uid)
+                  const cb = document.getElementById(val.uid)
                   if (!allDisabled) {
                     cb.checked = !cb.checked
                     this.processCheckbox(cb, this.onchange)
@@ -66,6 +65,7 @@ export default class ChecklistControl extends FormControl {
             ]))
           ])
         ])
-      ]):null
+      ])
+      : null
   }
 }

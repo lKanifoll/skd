@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import genUuid from 'uuid/v1'
 import AccessProfileModel from '../../models/access-profile'
@@ -69,7 +68,7 @@ export default class AccessProfileEdit {
         this.onSavedCb_()
         m.render(document.getElementById(`${this.profile_.uuid}_save_btn`), m('i.far.fa-save'))
       }).catch(err => {
-        if (err.status_ === 401) { return m.route.set('/login') }
+        if (err.status_ === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось сохранить изменения: ${err.message}`
         m.render(document.getElementById(`${this.profile_.uuid}_save_btn`), m('i.far.fa-save'))
       })
@@ -83,7 +82,7 @@ export default class AccessProfileEdit {
         // this.profile_.editing = false
         this.onCreatedCb_()
       }).catch(err => {
-        if (err.status_ === 401) { return m.route.set('/login') }
+        if (err.status_ === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось создать профиль: ${err.message}`
       })
   }
@@ -94,7 +93,7 @@ export default class AccessProfileEdit {
         this.onDeletedCb_()
       })
       .catch(err => {
-        if (err.status_ === 401) { return m.route.set('/login') }
+        if (err.status_ === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось удалить профиль: ${err.message}`
       })
   }
@@ -114,19 +113,19 @@ export default class AccessProfileEdit {
         m(`.collapse#collapse_${id}`, { 'aria-labelledby': `heading_${id}` }, [
           m('ul.list-group', [
             points.map(point => {
-              const schedule = this.schedules_.find(schedule => schedule.uuid === point.schedule_uuid)
+              const schedule = this.schedules_.find(item => item.uuid === point.schedule_uuid)
               return m('li.list-group-item', { key: point.point.uuid }, [
                 m('p.font-weight-bold', `${point.point.name}:`),
                 m('p', point.point.migration_path),
                 m('p', [
-                   schedule ?
-                    [
+                  schedule
+                    ? [
                       m('span.text', 'по расписанию '),
                       m('a.badge.badge-success', {
                         href: `/admin/schedules/${schedule.uuid}`, oncreate: m.route.link
                       }, `${schedule.name}`)
-                    ] :
-                    m('span.text.text-danger', 'расписание не назначено')
+                    ]
+                    : m('span.text.text-danger', 'расписание не назначено')
                 ])
               ])
             })
@@ -144,9 +143,9 @@ export default class AccessProfileEdit {
     }
 
     return m('div', [
-      this.profile_.editing ?
-        m(`button.btn.btn-outline-dark.mr-1#${this.profile_.uuid}_save_btn`, { type: 'submit', onmousedown: event => event.stopPropagation() }, m('i.far.fa-save')) :
-        m('button.btn.btn-outline-dark.mr-1', {
+      this.profile_.editing
+        ? m(`button.btn.btn-outline-dark.mr-1#${this.profile_.uuid}_save_btn`, { type: 'submit', onmousedown: event => event.stopPropagation() }, m('i.far.fa-save'))
+        : m('button.btn.btn-outline-dark.mr-1', {
           type: 'button',
           onclick: () => { this.profile_.editing = true }
         }, m('i.fa.fa-edit')),
@@ -154,16 +153,14 @@ export default class AccessProfileEdit {
         title: 'Удалить профиль доступа',
         type: 'button',
         'data-toggle': 'modal',
-        'data-target': '#delete_profile_' + this.profile_.uuid,
+        'data-target': `#delete_profile_${this.profile_.uuid}`,
         onclick: () => {
           m.mount(document.getElementById(`${this.profile_.uuid}_delete_dialog`), {
-            view: () => {
-              return m(ConfirmDialog, {
-                question: `Вы действительно хотите удалить ${this.profile_.name}?`,
-                on_confirm_cb: () => { this.deleteProfile() },
-                id: 'delete_profile_' + this.profile_.uuid
-              })
-            }
+            view: () => m(ConfirmDialog, {
+              question: `Вы действительно хотите удалить ${this.profile_.name}?`,
+              on_confirm_cb: () => { this.deleteProfile() },
+              id: `delete_profile_${this.profile_.uuid}`
+            })
           })
         },
         onmousedown: event => event.stopPropagation()
@@ -174,49 +171,49 @@ export default class AccessProfileEdit {
   view() {
     return m('form.card.card-profile-point', {
       key: this.profile_.uuid,
-      id: 'card_'+this.profile_.uuid,
-      onsubmit: () => { this.onCreatedCb_ ? this.createProfile() : this.saveProfile(); return false }
+      id: `card_${this.profile_.uuid}`,
+      onsubmit: () => { if (this.onCreatedCb_) { this.createProfile() } else { this.saveProfile() } return false }
     }, [
       m('.card-header', [
         m('.row.align-items-center', [
-          this.onCreatedCb_ ?
-            m('.col', m('h5', `Новый профиль "${this.profile_.name}"`)) :
-            m('.col', m('h5', this.profile_.name)),
+          this.onCreatedCb_
+            ? m('.col', m('h5', `Новый профиль "${this.profile_.name}"`))
+            : m('.col', m('h5', this.profile_.name)),
           // Control buttons
           m('.col.text-right', this.createControlButtons()),
         ])
       ]), // card-header
-        m(`.card-body`, m(`#${this.profile_.uuid}_card_body`, [
-          m(`#${this.profile_.uuid}_profile_status`),
+      m('.card-body', m(`#${this.profile_.uuid}_card_body`, [
+        m(`#${this.profile_.uuid}_profile_status`),
 
-          // this.profile_.editing ?
-            m('div', [
-              m('.input-group.mb-3', [
-                m('.input-group-prepend', m('span.input-group-text', 'Имя')),
-                m('input.form-control', {
-                  id: `${this.profile_.uuid}_name_input`,
-                  type: 'text',
-                  placeholder: 'Введите имя',
-                  value: this.profile_.name,
-                  oninput: event => {
-                    this.profile_.name = event.target.value
-                    if (event.target.value) {
-                      event.target.classList.remove('is-invalid')
-                    }
-                  }
-                })
-              ]),
-              m('h6', { style: this.points_.length ? '' : 'display: none' }, 'Расписание точек прохода'),
-              m(AccessProfilePointsEdit, {
-                schedules: this.schedules_,
-                access_points: this.points_,
-                added_points_schedules: this.profile_.access_points,
-                on_error_callback: err => { this.status_.error = err },
-                on_added_points_change_callback: addedPoints => { this.onAddedPointsChange(addedPoints) }
-              }),
-            ]),
-          m(`#${this.profile_.uuid}_delete_dialog`)
-        ]))
+        // this.profile_.editing ?
+        m('div', [
+          m('.input-group.mb-3', [
+            m('.input-group-prepend', m('span.input-group-text', 'Имя')),
+            m('input.form-control', {
+              id: `${this.profile_.uuid}_name_input`,
+              type: 'text',
+              placeholder: 'Введите имя',
+              value: this.profile_.name,
+              oninput: event => {
+                this.profile_.name = event.target.value
+                if (event.target.value) {
+                  event.target.classList.remove('is-invalid')
+                }
+              }
+            })
+          ]),
+          m('h6', { style: this.points_.length ? '' : 'display: none' }, 'Расписание точек прохода'),
+          m(AccessProfilePointsEdit, {
+            schedules: this.schedules_,
+            access_points: this.points_,
+            added_points_schedules: this.profile_.access_points,
+            on_error_callback: err => { this.status_.error = err },
+            on_added_points_change_callback: addedPoints => { this.onAddedPointsChange(addedPoints) }
+          }),
+        ]),
+        m(`#${this.profile_.uuid}_delete_dialog`)
+      ]))
     ])
   }
 }
