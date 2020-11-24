@@ -1,8 +1,7 @@
-'use strict'
+import { v1 as genUuid } from 'uuid'
 import m from 'mithril'
 import NoPhotoImage from '../../../images/no-photo.jpg'
 import ImageModel from '../../models/image'
-import genUuid from 'uuid/v1'
 
 export default class StaffFloatingImage {
   constructor() {
@@ -49,10 +48,11 @@ export default class StaffFloatingImage {
   }
 
   view() {
-    if (this.src_) { window.setImmediate(() => this.skipAnimation_ = true)  }
+    if (this.src_) { window.setImmediate(() => { this.skipAnimation_ = true }) }
     return [
-      this.loading_ ? m('.spinner-border.spinner-border-lg.text-dark') :
-      m('img', { src: this.src_, style: this.skipAnimation_ ? '' : 'animation: image-float .25s ease-in-out 1;' })
+      this.loading_
+        ? m('.spinner-border.spinner-border-lg.text-dark')
+        : m('img', { src: this.src_, style: this.skipAnimation_ ? '' : 'animation: image-float .25s ease-in-out 1;' })
     ]
   }
 }

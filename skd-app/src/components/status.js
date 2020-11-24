@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import genUuid from 'uuid/v1'
 
@@ -12,9 +11,9 @@ export default class Status {
   onremove() {
     const e = document.getElementById(this.id_)
     if (e) {
-      while(e.firstChild){
-          e.removeChild(e.firstChild)
-        }
+      while (e.firstChild) {
+        e.removeChild(e.firstChild)
+      }
     }
   }
 
@@ -23,12 +22,10 @@ export default class Status {
     if (!e) { return }
 
     m.mount(e, {
-      view: () => {
-        return m(`.alert.alert-dismissable.fade.show`, { role: 'alert', class: `alert-${this.type_}` }, [
-          m('button.close', { type: 'button', 'data-dismiss': 'alert' }, m('i.fa.fa-times')),
-          this.message_,
-        ])
-      }
+      view: () => m('.alert.alert-dismissable.fade.show', { role: 'alert', class: `alert-${this.type_}` }, [
+        m('button.close', { type: 'button', 'data-dismiss': 'alert' }, m('i.fa.fa-times')),
+        this.message_,
+      ])
     })
   }
 

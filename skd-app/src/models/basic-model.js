@@ -4,11 +4,10 @@
  * @see BasicModel
  */
 
-'use strict'
 import m from 'mithril'
+import { v1 as genUuid } from 'uuid'
 import Util from '../util'
 import AuthService from '../services/auth'
-import { v1 as genUuid } from 'uuid'
 
 /**
  * @class BasicModel represents basic server data model
@@ -16,7 +15,6 @@ import { v1 as genUuid } from 'uuid'
  * @alias BasicModel
  */
 class BasicModel {
-
   /**
    * Model API base path
    * @readonly
@@ -34,7 +32,7 @@ class BasicModel {
       m.request({
         method: 'GET',
         url: this.API_PATH + subpath,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       }).then(resolve).catch(reject)
     })
@@ -53,11 +51,11 @@ class BasicModel {
       m.request({
         method: 'GET',
         url: `${this.API_PATH}/count`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(data => resolve(data.count))
-      .catch(err => reject(err))
+        .then(data => resolve(data.count))
+        .catch(err => reject(err))
     })
   }
 
@@ -70,7 +68,7 @@ class BasicModel {
       m.request({
         method: 'GET',
         url: this.API_PATH,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       }).then(models => resolve(models.map(model => new this(model))))
         .catch(err => reject(err))
@@ -87,11 +85,11 @@ class BasicModel {
       m.request({
         method: 'GET',
         url: `${this.API_PATH}/${id}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(data => resolve(new this(data)))
-      .catch(err => reject(err))
+        .then(data => resolve(new this(data)))
+        .catch(err => reject(err))
     })
   }
 
@@ -105,8 +103,10 @@ class BasicModel {
 
   /** @type {string} */
   get id() { return this.data_.uuid }
+
   /** @type {string} */
   get name() { return this.data_.uuid }
+
   /** @type {boolean} */
   get valid() { return true }
 
@@ -120,7 +120,7 @@ class BasicModel {
         method: 'POST',
         url: this.constructor.API_PATH,
         data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(() => resolve())
@@ -138,7 +138,7 @@ class BasicModel {
         method: 'PUT',
         url: `${this.constructor.API_PATH}/${this.id}`,
         data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(() => resolve())
@@ -155,7 +155,7 @@ class BasicModel {
       m.request({
         method: 'DELETE',
         url: `${this.constructor.API_PATH}/${this.id}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(() => resolve())

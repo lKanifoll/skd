@@ -1,8 +1,7 @@
-'use strict'
 import m from 'mithril'
+import { DateTime } from 'luxon'
 import listener from '../../services/sse-listener'
 import Status from '../status'
-import { DateTime } from 'luxon'
 
 export default class ControllerSystemLog {
   constructor() {
@@ -112,7 +111,7 @@ export default class ControllerSystemLog {
             m('button.btn.btn-outline-danger.mr-3', { onclick: () => { listener.unsubscribe('log', this.cb_); this.listening_ = false } }, m('i.fa.fa-power-off')) :
             m('button.btn.btn-outline-success.mr-3', { onclick: () => { listener.subscribe('log', this.cb_); this.listening_ = true } }, m('i.fa.fa-power-off')),
           m('button.btn.btn-outline-dark.mr-1', { onclick: () => { this.onSaveLog() } }, m('i.fa.fa-download')),
-          m('button.btn.btn-outline-danger', { onclick: () => this.logs_ = [] }, m('i.fas.fa-trash-alt'))
+          m('button.btn.btn-outline-danger', { onclick: () => { this.logs_ = [] } }, m('i.fas.fa-trash-alt'))
         ])
       ]),
       m('table.table.table-sm.table-hover.table-striped', [

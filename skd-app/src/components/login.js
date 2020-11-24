@@ -1,8 +1,7 @@
-'use strict'
 import m from 'mithril'
+import { v1 as genUuid } from 'uuid'
 import AuthService from '../services/auth'
 import Status from './status'
-import genUuid from 'uuid/v1'
 
 export default class Login {
   constructor() {
@@ -39,7 +38,7 @@ export default class Login {
       })
       .catch(err => {
         if (err.status === 404) { this.captcha_ = ''; return }
-        this.status_.error_ = 'Ошибка при загрузке капчи: ' + err.message
+        this.status_.error_ = `Ошибка при загрузке капчи: ${err.message}`
       })
   }
 
@@ -66,9 +65,9 @@ export default class Login {
     btn.setAttribute('disabled', true)
     m.render(btn, m('.spinner-grow'))
 
-    const promise = this.captcha_ ?
-      AuthService.authenticate(this.login_, this.password_, this.solve_, this.token_):
-      AuthService.authenticate(this.login_, this.password_)
+    const promise = this.captcha_
+      ? AuthService.authenticate(this.login_, this.password_, this.solve_, this.token_)
+      : AuthService.authenticate(this.login_, this.password_)
 
     promise
       .then(() => {
@@ -76,7 +75,7 @@ export default class Login {
       })
       .catch(err => {
         if (err.status === 401) {
-          this.status_.error = `Неверное имя пользователя или пароль`
+          this.status_.error = 'Неверное имя пользователя или пароль'
         } else if (err.status === 406) {
           this.loadCaptcha()
           this.solve_ = ''
@@ -127,8 +126,8 @@ export default class Login {
               })
             ]),
 
-            this.captcha_ ?
-              m('.mb-3', [
+            this.captcha_
+              ? m('.mb-3', [
                 m('.d-flex.justify-content-center.mb-3', [
                   m.trust(this.captcha_),
                 ]),
@@ -138,9 +137,10 @@ export default class Login {
                   type: 'text',
                   name: genUuid(),
                   autocomlete: 'disabled',
-                  oninput: m.withAttr('value', value => this.solve_ = value)
+                  oninput: m.withAttr('value', value => { this.solve_ = value })
                 })
-              ]) : null,
+              ])
+              : null,
 
             m('button.btn.btn-outline-dark.btn-block#login_btn', { type: 'submit' }, 'Войти')
           ])

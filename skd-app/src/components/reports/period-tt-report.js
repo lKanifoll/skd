@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import { DateTime, Duration } from 'luxon'
 import DateTimeInput from '../date-time/date-time-input'
@@ -48,13 +47,13 @@ export default class PeriodTtReport {
     this.showSubFilter_ = false
 
     this.documentSize_ = 0
-    this.onResize_ = () => {      
-      if ((this.documentSize_ < 1200 && document.documentElement.clientWidth > 1200) ||
-          (this.documentSize_ > 1460 && document.documentElement.clientWidth < 1460) ||
-          (this.documentSize_ > 1200 && document.documentElement.clientWidth < 1200) ||
-          (this.documentSize_ < 1460 && document.documentElement.clientWidth > 1460)) {
-            this.documentSize_ = document.documentElement.clientWidth
-            m.redraw()
+    this.onResize_ = () => {
+      if ((this.documentSize_ < 1200 && document.documentElement.clientWidth > 1200)
+          || (this.documentSize_ > 1460 && document.documentElement.clientWidth < 1460)
+          || (this.documentSize_ > 1200 && document.documentElement.clientWidth < 1200)
+          || (this.documentSize_ < 1460 && document.documentElement.clientWidth > 1460)) {
+        this.documentSize_ = document.documentElement.clientWidth
+        m.redraw()
       }
     }
   }
@@ -84,24 +83,22 @@ export default class PeriodTtReport {
         this.onConfigSelected(selectedCfg)
       })
       .catch(this.onError.bind(this))
+  }
 
-      
-    }
-    
-    oncreate() {
-      this.documentSize_ = document.documentElement.clientWidth
-      window.addEventListener('resize', this.onResize_)
-      m.mount(document.getElementById('period_tt_report_status'), this.status_)
-    }
-    
-    onremove() {
-      this.stop_ = true
-      document.removeEventListener('resize', this.onResize_)
+  oncreate() {
+    this.documentSize_ = document.documentElement.clientWidth
+    window.addEventListener('resize', this.onResize_)
+    m.mount(document.getElementById('period_tt_report_status'), this.status_)
+  }
+
+  onremove() {
+    this.stop_ = true
+    document.removeEventListener('resize', this.onResize_)
   }
 
   onError(err, dsc) {
     dsc = dsc || 'Ошибка при загрузке данных'
-    if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/tt_export' }) }
+    if (err.status === 401) { m.route.set('/login', { redirect: '/reports/tt_export' }); return }
     this.status_.error = `${dsc}: ${err.message}`
   }
 
@@ -112,12 +109,12 @@ export default class PeriodTtReport {
     if (!this.config_.staff_filter.length) {
       const count = await StaffModel.count()
       let loaded = 0
-      for (let i = 1;; ++i) {
+      for (let i = 1; ; ++i) {
         const page = await StaffModel.loadPage(i)
         if (!page.length) { break }
         page.forEach(employee => { staff[employee.uuid] = { employee, track: {} } })
         loaded += page.length
-        this.progress_ = Math.ceil(loaded*100/count)
+        this.progress_ = Math.ceil((loaded * 100) / count)
       }
 
       return staff
@@ -167,8 +164,8 @@ export default class PeriodTtReport {
       ret = await StaffModel.search({ filter, cursor: ret.cursor })
       ret.staff.forEach(employee => { staff[employee.uuid] = { employee, track: {} } })
       loaded += ret.staff.length
-      this.progress_ = Math.ceil(loaded*100/count)
-    } while(ret.cursor)
+      this.progress_ = Math.ceil((loaded * 100) / count)
+    } while (ret.cursor)
 
     return loaded
   }
@@ -205,7 +202,7 @@ export default class PeriodTtReport {
         }
 
         processed += res.events.length
-        this.progress_ = Math.round(processed * 100 / this.eventsCount_)
+        this.progress_ = Math.round((processed * 100) / this.eventsCount_)
 
         if (this.stop_) { return }
       } while (res.cursor)
@@ -226,7 +223,7 @@ export default class PeriodTtReport {
 
     let workStart = DateTime.fromFormat(this.config_.work_start_time, 'HH:mm')
     let workEnd = DateTime.fromFormat(this.config_.work_end_time, 'HH:mm')
-    let dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
+    const dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
 
     for (let i = 0; i < ids.length; ++i) {
       await new Promise(resolve => window.setTimeout(() => {
@@ -268,17 +265,17 @@ export default class PeriodTtReport {
   }
 
   subFilter() {
-    let search_str = this.filterName_.toLowerCase().replace(/[^\s0-9A-Za-zА-Яа-яЁё-]/,'').replace(/\s+/g, ' ').trim()
+    const search_str = this.filterName_.toLowerCase().replace(/[^\s0-9A-Za-zА-Яа-яЁё-]/, '').replace(/\s+/g, ' ').trim()
     this.staffArrayFiltered_ = []
     this.staffArrayFiltered_ = this.staffArray_.filter((staff) => {
-        let surname_name = staff.employee.surname+' '+staff.employee.name
-        let name_surname = staff.employee.name+' '+staff.employee.surname
+      let surname_name = `${staff.employee.surname} ${staff.employee.name}`
+      let name_surname = `${staff.employee.name} ${staff.employee.surname}`
 
-          surname_name = surname_name.toLowerCase()
-          name_surname = name_surname.toLowerCase()
+      surname_name = surname_name.toLowerCase()
+      name_surname = name_surname.toLowerCase()
 
-        return (surname_name.match(new RegExp(search_str)) || name_surname.match(new RegExp(search_str)))
-      })
+      return (surname_name.match(new RegExp(search_str)) || name_surname.match(new RegExp(search_str)))
+    })
     this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_)
     this.onNewPageSize()
   }
@@ -289,10 +286,10 @@ export default class PeriodTtReport {
 
     if (!this.reportBuilder_) { return }
 
-    let start = (this.page_ - 1)*this.pageSize_
-    if (start >= this.staffArrayFiltered_.length) { return m.redraw() }
+    const start = (this.page_ - 1) * this.pageSize_
+    if (start >= this.staffArrayFiltered_.length) { m.redraw(); return }
 
-    let end = (this.page_)*this.pageSize_
+    let end = (this.page_) * this.pageSize_
     if (end > this.staffArrayFiltered_.length) { end = this.staffArrayFiltered_.length }
 
     this.report_ = this.reportBuilder_.build(start, end)
@@ -339,6 +336,7 @@ export default class PeriodTtReport {
         this.from_ = now.minus({ months: 1 }).startOf('month')
         this.to_ = now.minus({ months: 1}).endOf('month')
         break
+      default: break
     }
   }
 
@@ -390,10 +388,10 @@ export default class PeriodTtReport {
             href: '#',
             onclick: event => { event.preventDefault(); ++this.page_; this.createReport() }
           }, m('i.fa.fa-angle-right'))),
-            m('li.page-item', { class: this.page_ === this.pages_ ? 'disabled' : '' }, m('a.page-link', {
-              href: '#',
-              onclick: event => { event.preventDefault(); this.page_ = this.pages_;  this.createReport() }
-            }, m('i.fa.fa-angle-double-right')))
+          m('li.page-item', { class: this.page_ === this.pages_ ? 'disabled' : '' }, m('a.page-link', {
+            href: '#',
+            onclick: event => { event.preventDefault(); this.page_ = this.pages_;  this.createReport() }
+          }, m('i.fa.fa-angle-double-right')))
         ]), //ul
       ])
     ]) // nav
@@ -405,7 +403,7 @@ export default class PeriodTtReport {
       m('#period_tt_report_status'),
 
       m('.bg-light.px-2.py-2.mb-3', [
-        //Form
+        // Form
         m('form', { onsubmit: e => { e.preventDefault(); this.onMakeReport() } }, [
           m('.form-row', [
             m('.col-xl-auto.mb-2.mb-xl-0',[
@@ -446,8 +444,8 @@ export default class PeriodTtReport {
             ]),
             m('.col-lg', [
               m('button.btn.btn-outline-dark.mr-2', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать' ),
-              this.staffArray_.length ?
-                m('a.btn.btn-outline-dark',
+              this.staffArray_.length
+                ? m('a.btn.btn-outline-dark',
                   {
                     role: 'button',
                     'data-toggle': 'collapse',
@@ -456,25 +454,23 @@ export default class PeriodTtReport {
                     'aria-expanded': false,
                     'aria-controls' : 'subFilterRow',
                     onclick: e => {e.preventDefault(); this.showSubFilter_ = !this.showSubFilter_}
-                  },
-                  this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down')
-                )
-              : null
+                  }, this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down'))
+                : null
             ])
           ])
-        ]), //Form
+        ]), // Form
         this.staffArray_.length ? m('#subFilterRow.form-row.mt-2.collapse', [
           m('.col-lg-7.mb-2.mb-lg-0', m(TextInput, { model: this, model_prop: 'filterName_', name: 'фильтр по фамилии и имени', type: 'search' })),
           m('.col-lg-5', m('button.btn.btn-outline-primary', {onclick: event => { event.preventDefault(); this.subFilter()} }, 'Применить'))
         ]) : null
       ]),
 
-
-      this.progress_ && this.progress_ < 100 ?
-        m('.mb-4', m(ProgressBar, {
+      this.progress_ && this.progress_ < 100
+        ? m('.mb-4', m(ProgressBar, {
           progress: this.progress_,
           stage: this.stage_
-        })) : null,
+        }))
+        : null,
 
       // Report
       m('.mb-4', this.report_),

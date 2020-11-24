@@ -1,11 +1,11 @@
 import m from 'mithril'
 import BasicComponent from '../common/basic-component'
 import CardForm from '../common/card-form'
-import TextInput from "../common/controls/text-input";
-import LicensePlateRecognitionModel from "../../models/license-plate-recognition";
-import SelectInput from "../common/controls/select-input";
-import AuthService from "../../services/auth";
-import Util from "../../util";
+import TextInput from '../common/controls/text-input'
+import LicensePlateRecognitionModel from '../../models/license-plate-recognition'
+import SelectInput from '../common/controls/select-input'
+import AuthService from '../../services/auth'
+import Util from '../../util'
 
 export default class LicensePlateRecognition extends BasicComponent {
   constructor() {
@@ -16,11 +16,12 @@ export default class LicensePlateRecognition extends BasicComponent {
     this.controls_ = [
       { class: TextInput, attrs: { model: this.card_, model_prop: 'name', name: 'name', required: true } },
       {
-        class: SelectInput, attrs: {
+        class: SelectInput,
+        attrs: {
           model: this.card_,
           model_prop: 'controller',
           name: 'Контроллер',
-          options: [ { name: '', value: '' } ],
+          options: [{ name: '', value: '' }],
           required: true
         }
       },
@@ -60,15 +61,13 @@ export default class LicensePlateRecognition extends BasicComponent {
     m.request({
       method: 'GET',
       url: '/api/v1/vpn/members',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(res => {
         this.vpnMembers_ = res.vpn_members
-        this.vpnMembers_.sort((a, b) => a.serial < b.serial ? -1 : 1)
-        this.controls_[1].attrs.options.push(...this.vpnMembers_.map(member => {
-          return { name: member.serial, value: member.serial }
-        }))
+        this.vpnMembers_.sort((a, b) => (a.serial < b.serial ? -1 : 1))
+        this.controls_[1].attrs.options.push(...this.vpnMembers_.map(member => ({ name: member.serial, value: member.serial })))
         m.redraw()
       })
       .catch(err => {

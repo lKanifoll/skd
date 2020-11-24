@@ -1,11 +1,10 @@
-'use strict'
 import m from 'mithril'
+import jquery from 'jquery'
+import validator from 'validator'
 import CardModel from '../../models/card'
 import AccessEventModel from '../../models/access-event'
 import AccessPointFactory from '../../models/access-point/access-points-factory'
-import jquery from 'jquery'
 import listener from '../../services/sse-listener'
-import validator from 'validator'
 
 const MAX_CARDS_IN_LIST = 8
 
@@ -42,9 +41,7 @@ export default class StaffCardsSelect {
     dd.on('hidden.bs.dropdown', () => m.redraw())
 
     this.loadCards()
-      .then(() => {
-        return AccessPointFactory.loadAll()
-      })
+      .then(() => AccessPointFactory.loadAll())
       .then(points => {
         this.points_ = points.filter(point => point.identification_method !== 'card_and_pin' && point.side_a_identification_method !== 'card_and_pin' && point.side_b_identification_method !== 'card_and_pin')
         m.redraw()
@@ -67,7 +64,7 @@ export default class StaffCardsSelect {
     this.searching_ = true
     try {
       const count = await CardModel.count()
-      const pages = Math.ceil(count/CardModel.PAGE_SIZE)
+      const pages = Math.ceil(count / CardModel.PAGE_SIZE)
       if (!pages) { return }
       if (pages < 2) { this.cards_ = await CardModel.loadPage(1) } else {
         this.cards_ = await CardModel.loadPage(pages - 1)
@@ -93,8 +90,8 @@ export default class StaffCardsSelect {
       this.cardCode_ = ''
       m.redraw()
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
-      if (err.status === 404) { return this.onError_(`Карты с кодом ${this.cardCode_} не существует`) }
+      if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
+      if (err.status === 404) { this.onError_(`Карты с кодом ${this.cardCode_} не существует`); return }
       this.onError_(`Ошибка при добавлении карты ${this.cardCode_}: ${err.message}`)
     }
   }
@@ -113,7 +110,7 @@ export default class StaffCardsSelect {
       document.getElementById('cards_select_input').setAttribute('aria-expanded', true)
       m.redraw()
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
+      if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
       this.onError_(`Ошибка при поиске карт: ${err.message}`)
     }
     this.searching_ = false
@@ -132,20 +129,22 @@ export default class StaffCardsSelect {
     return m('', [
       // Access ponint listener controls
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
-        this.listen_ ?
-          m('button.btn.btn-outline-danger.mr-2', { type: 'button', onclick: () => this.onToggleListen() }, m('i.fa.fa-power-off')):
-          m('button.btn.btn-outline-success.mr-2', { type: 'button', onclick: () => this.onToggleListen() }, m('i.fa.fa-power-off')),
+        this.listen_
+          ? m('button.btn.btn-outline-danger.mr-2', { type: 'button', onclick: () => this.onToggleListen() }, m('i.fa.fa-power-off'))
+          : m('button.btn.btn-outline-success.mr-2', { type: 'button', onclick: () => this.onToggleListen() }, m('i.fa.fa-power-off')),
         m('select.custom-select', {
           value: this.point_ ? this.point_.uuid : '',
           oninput: m.withAttr('value', value => {
-            if (!value) { return this.point_ = null }
+            if (!value) { this.point_ = null; return }
             this.point_ = this.points_.find(point => point.uuid === value)
           })
         }, [
           m('option', { value: '', selected: this.point_ === null }, 'Ожидать все точки прохода'),
-          this.points_.map(point => {
-            return m('option', { value: point.uuid, selected: this.point_ && this.point_.uuid === point.uuid, key: point.uuid }, point.name)
-          })
+          this.points_.map(point => m('option', {
+            value: point.uuid,
+            selected: this.point_ && this.point_.uuid === point.uuid,
+            key: point.uuid
+          }, point.name))
         ])
       ]),
 
@@ -176,24 +175,24 @@ export default class StaffCardsSelect {
                 }
               }),
               m('.dropdown-menu.shadow#cards_select_dropdown_menu', { type: 'button' }, [
-                this.cards_.map(card => {
-                  return m('a.dropdown-item[href=#]', {
-                    class: card.user_uuid ? 'disabled' : '',
-                    onclick: event => {
-                      event.preventDefault()
-                      this.cardCode_ = card.code
-                      document.getElementById('cards_select_input').focus()
-                    }
-                  }, card.description)
-                }),
-                this.cardsCount_ > MAX_CARDS_IN_LIST ?
-                m('a.dropdown-item.disabled[href=#].text-center', {
-                  onclick: event => { event.preventDefault(); }
-                }, '...') : null,
-                this.searching_ ?
-                m('a.dropdown-item.[href=#].text-center', {
-                  onclick: event => event.preventDefault()
-                }, m('.spinner-border.spinner-border-sm.text-danger')) : null
+                this.cards_.map(card => m('a.dropdown-item[href=#]', {
+                  class: card.user_uuid ? 'disabled' : '',
+                  onclick: event => {
+                    event.preventDefault()
+                    this.cardCode_ = card.code
+                    document.getElementById('cards_select_input').focus()
+                  }
+                }, card.description)),
+                this.cardsCount_ > MAX_CARDS_IN_LIST
+                  ? m('a.dropdown-item.disabled[href=#].text-center', {
+                    onclick: event => { event.preventDefault() }
+                  }, '...')
+                  : null,
+                this.searching_
+                  ? m('a.dropdown-item.[href=#].text-center', {
+                    onclick: event => event.preventDefault()
+                  }, m('.spinner-border.spinner-border-sm.text-danger'))
+                  : null
               ])
             ]) // dropdown
           ]), // input-group

@@ -14,6 +14,7 @@ export default class DropdownInput {
     this.id_ = genUuid()
     this.disabled_ = false
     this.inputId_ = genUuid()
+    this.placeholder_ = ''
 
     this.filterDropdown_ = true
   }
@@ -27,6 +28,7 @@ export default class DropdownInput {
     this.acceptNewValues_ = !!vnode.attrs.accept_new_values
     this.disabled_ = vnode.attrs.disabled || false
     this.filterDropdown_ = vnode.attrs.filter_dropdown == undefined ? true : !!vnode.attrs.filter_dropdown
+    this.placeholder_ = vnode.attrs.placeholder || ''
     if (this.value_ && this.filterDropdown_) {
       this.filtered_ = this.values_.filter(item => item.toString().indexOf(this.value_) !== -1)
     } else {
@@ -91,6 +93,7 @@ export default class DropdownInput {
         disabled: this.disabled_,
         value: this.value_,
         required: this.required_,
+        placeholder: this.placeholder_,
         oninput: event => this.onInput(event),
       }),
       m('.dropdown-menu.p-2', {

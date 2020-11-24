@@ -1,9 +1,9 @@
 import m from 'mithril'
+import validator from 'validator'
 import Status from '../status'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import AccessPointsAutomationModel from '../../models/access-points-automation'
 import DeviceModel from '../../models/device'
-import validator from 'validator'
 import TextInput from '../common/controls/text-input'
 import SelectInput from '../common/controls/select-input'
 import BooleanSelect from '../common/controls/boolean-select'
@@ -138,11 +138,11 @@ export default class SkdApAutomation {
       m('.card-header.form-inline.align-middle', [
         m('h5.flex-grow-1', auto.name),
         auto === this.newAuto_ ?
-        m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fas.fa-plus')) :
-        [
-          m('button.btn.btn-outline-dark.mr-1', { type: 'submit' }, auto.saving ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save')),
-          m('button.btn.btn-outline-danger', { type: 'button', onclick: this.onDelete.bind(this, auto) }, m('i.fas.fa-trash-alt'))
-        ]
+          m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fas.fa-plus')) :
+          [
+            m('button.btn.btn-outline-dark.mr-1', { type: 'submit' }, auto.saving ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save')),
+            m('button.btn.btn-outline-danger', { type: 'button', onclick: this.onDelete.bind(this, auto) }, m('i.fas.fa-trash-alt'))
+          ]
       ]), // card-header
       m('.card-body', [
 
@@ -185,7 +185,7 @@ export default class SkdApAutomation {
           true_name: 'Включен',
           false_name: 'Выключен',
         })),
-        
+
         // Code
         m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Код активации')),

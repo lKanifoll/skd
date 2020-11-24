@@ -6,8 +6,6 @@
  * @see AccessPointModel
  */
 
-'use strict'
-
 /**
  * Get type name
  * @param  {string} type - subdevice type
@@ -27,7 +25,6 @@ function typeToName(type) {
  * @alias SubdeviceModel
  */
 class SubdeviceModel {
-
   /**
    * @typedef SubdeviceModel.SubdeviceParameters
    * @type {object}
@@ -57,39 +54,57 @@ class SubdeviceModel {
 
   /** @type {string} */
   get id() { return `${this.device_.uuid}:${this.data_.address}` }
+
   /** @type {string} */
   get type() { return this.data_.type }
+
   /** @type {boolean} */
   get control() { return this.data_.control }
+
   /** @type {string} */
   get type_name() { return typeToName(this.data_.type) }
+
   /** @type {string} */
   get name() { return this.data_.name }
+
   /** @type {string} */
   get address() { return this.data_.address }
+
   /** @type {string} */
   get access_point() { return this.data_.access_point }
+
   /** @type {string} */
   get description() { return `${this.device_.name} -> ${this.data_.name} (адрес ${this.data_.address})` }
+
   /** @type {string|undefined} */
   get error_status() { return this.data_.error_status }
+
   /** @type {DeviceModel} */
   get device() { return this.device_ }
+
   /** @type {string} */
   get controller() { return this.device_.controller }
+
   /** @type {string} */
   get notification() { return this.data_.notification }
+
   /** @type {string} */
   get state() { return this.data_.state }
+
   /** @type {string} */
   get is_in_use() { return this.data_.is_in_use }
 
+  // Setters
+
   /** @type {string} */
   set name(value) { this.data_.name = value }
+
   /** @type {boolean} */
   set control(value) { this.data_.control = value }
+
   /** @type {string} */
   set access_point(value) { this.data_.access_point = value }
+
   /** @type {string} */
   set notification(value) { this.data_.notification = value }
 

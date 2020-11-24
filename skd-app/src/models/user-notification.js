@@ -7,7 +7,6 @@
  * @see BasicModel
  */
 
-'use strict'
 import BasicModel from './basic-model'
 
 /**
@@ -18,7 +17,6 @@ import BasicModel from './basic-model'
  * @see BasicModel
  */
 class UserNotificationModel extends BasicModel {
-
   /**
    * One of INFO, WARN, ALERT
    * @typedef UserNotificationModel.NotificationType
@@ -77,37 +75,49 @@ class UserNotificationModel extends BasicModel {
 
   /** @type {string} */
   get uuid() { return this.data_.uuid }
+
   /** @type {UserNotificationModel.NotificationType} */
   get sensor_type() { return this.data_.sensor_type }
+
   /** @type {UserNotificationModel.NotificationType} */
   get notification_type() { return this.data_.notification_type }
+
   /** @type {number} */
   get error_code() { return this.data_.error_code }
+
   /** @type {string} */
   get state_description() { return this.data_.state_description }
+
   /** @type {string[]} */
   get subdevices() { return this.subdevices_ }
+
   /** @type {string} */
   get text_class() { return this.textClass_ }
+
   /** @type {string} */
   get description() { return `Норма <-> ${this.state_description} (код ${this.error_code})` }
+
   /** @type {string} */
   get access_point() { return this.data_.guarded_access_point }
+
   /** @type {boolean} */
   get conditional() { return this.conditional_ }
 
-
   /** @type {string} */
   set sensor_type(value) { this.data_.sensor_type = value }
+
   /** @type {string} */
   set notification_type(value) {
     this.data_.notification_type = value
     this.generateTextClass()
   }
+
   /** @type {string} */
   set state_description(value) { this.data_.state_description = value }
+
   /** @type {number} */
   set error_code(value) { this.data_.error_code = value; if (!value) { delete this.data_.error_code } }
+
   /** @type {string} */
   set access_point(value) {
     if (!value) {
@@ -118,6 +128,7 @@ class UserNotificationModel extends BasicModel {
       this.conditional_ = true
     }
   }
+
   /** @type {boolean} */
   set conditional(value) {
     if (!value) {
@@ -191,6 +202,7 @@ class UserNotificationModel extends BasicModel {
       case 'INFO': this.textClass_ = 'text-primary'; break
       case 'WARN': this.textClass_ = 'text-warning'; break
       case 'ALERT': this.textClass_ = 'text-danger'; break
+      default: break
     }
   }
 }

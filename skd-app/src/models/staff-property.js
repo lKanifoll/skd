@@ -4,7 +4,6 @@
  * @see StaffPropertyModel
  */
 
-'use strict'
 import m from 'mithril'
 import genUuid from 'uuid/v1'
 import AuthService from '../services/auth'
@@ -17,7 +16,6 @@ const valueTypes = ['string', 'integer', 'directory_entry']
  * @alias StaffPropertyModel
  */
 class StaffPropertyModel {
-
   /**
    * Supported value types
    * @type {string[]}
@@ -47,7 +45,7 @@ class StaffPropertyModel {
       m.request({
         method: 'GET',
         url: '/api/v1/staff_properties',
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(data => {
@@ -74,7 +72,7 @@ class StaffPropertyModel {
         method: 'POST',
         url: '/api/v1/staff_properties',
         data: props.map(prop => prop.data_),
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(() => {
@@ -83,9 +81,7 @@ class StaffPropertyModel {
           })
           resolve()
         })
-        .catch(err => {
-          reject(err)
-        })
+        .catch(err => reject(err))
     })
   }
 
@@ -116,7 +112,7 @@ class StaffPropertyModel {
   get id() { return this.id_ }
 
   /** @type {string} */
-  get name () { return this.data_.name }
+  get name() { return this.data_.name }
 
   /** @type {string} */
   get type() { return this.data_.type }
@@ -187,12 +183,12 @@ class StaffPropertyModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'DELETE',
-        url: `/api/v1/staff_properties/` + encodeURIComponent(this.name),
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        url: `/api/v1/staff_properties/${encodeURIComponent(this.name)}`,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-        .then(() => { resolve() })
-        .catch(err => { reject(err) })
+        .then(() => resolve())
+        .catch(err => reject(err))
     })
   }
 
@@ -205,11 +201,11 @@ class StaffPropertyModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'PUT',
-        url: `/api/v1/staff_properties/` + encodeURIComponent(name),
+        url: `/api/v1/staff_properties/${encodeURIComponent(name)}`,
         data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
-       })
+      })
         .then(() => { this.serverName_ = this.name; resolve() })
         .catch(err => { reject(err) })
     })

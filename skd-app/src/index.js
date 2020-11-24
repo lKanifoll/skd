@@ -1,12 +1,15 @@
-'use strict'
 import m from 'mithril'
 
 import 'bootstrap'
 import '../scss/custom.scss'
 
+// eslint-disable-next-line import/no-extraneous-dependencies
 import '@fortawesome/fontawesome-free/scss/fontawesome.scss'
+// eslint-disable-next-line import/no-extraneous-dependencies
 import '@fortawesome/fontawesome-free/scss/solid.scss'
+// eslint-disable-next-line import/no-extraneous-dependencies
 import '@fortawesome/fontawesome-free/scss/regular.scss'
+// eslint-disable-next-line import/no-extraneous-dependencies
 import '@fortawesome/fontawesome-free/scss/brands.scss'
 
 import LoginView from './views/login'
@@ -15,7 +18,6 @@ import CardView from './views/card'
 import StaffView from './views/staff'
 import EmployeeView from './views/employee'
 import AccessPointsView from './views/access-points'
-import TerritoriesView from './views/territories'
 import JournalView from './views/journal'
 import SchedulesView from './views/schedules'
 import SchedulesCreateView from './views/schedules-create'
@@ -38,7 +40,6 @@ m.route(document.body, '/', {
   '/employee/add': EmployeeView,
   '/employee/:uuid': EmployeeView,
   '/access_points': AccessPointsView,
-  '/territories': TerritoriesView,
   '/journal': JournalView,
   '/schedules': SchedulesView,
   '/schedules/create': SchedulesCreateView,

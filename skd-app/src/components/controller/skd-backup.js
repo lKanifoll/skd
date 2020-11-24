@@ -1,13 +1,13 @@
 import m from 'mithril'
+import { DateTime } from 'luxon'
 import ProgressBar from '../progress-bar'
-import AuthService from "../../services/auth";
-import Util from "../../util";
-import {DateTime} from "luxon";
+import AuthService from '../../services/auth'
+import Util from '../../util'
 import BasicComponent from '../common/basic-component'
-import StaffModel from "../../models/staff";
+import StaffModel from '../../models/staff'
 
 let maxObjectsInPack = 0
-const MAX_SIZE_PACK = 300*1024*1024//bytes
+const MAX_SIZE_PACK = 300 * 1024 * 1024 // bytes
 
 export default class SkdBackup extends BasicComponent {
   constructor() {
@@ -29,15 +29,15 @@ export default class SkdBackup extends BasicComponent {
     if (Object.keys(query).length !== 0) {
       url += '?'
       for (const param in query) {
-        url += param + '=true&'
+        url += `${param}=true&`
       }
     }
     try {
       const res = await m.request({
         method: 'POST',
-        url: url,
+        url,
         data: pack,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
       if (res.success) {
@@ -59,22 +59,22 @@ export default class SkdBackup extends BasicComponent {
       method: 'POST',
       url: '/api/v1/backup/notify',
       data: { type: 2 },
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
 
-    const input = document.createElement('input');
-    input.type = 'file';
+    const input = document.createElement('input')
+    input.type = 'file'
 
     input.onchange = e => {
       this.waiting_ = true
-      const reader = new FileReader();
+      const reader = new FileReader()
       reader.onload = async readerEvent => {
         if (maxObjectsInPack === 0) {
           maxObjectsInPack = await m.request({
             method: 'GET',
             url: '/api/v1/backup/pack_size',
-            headers: { 'Authorization': `Bearer ${AuthService.token}` },
+            headers: { Authorization: `Bearer ${AuthService.token}` },
             extract: Util.extractor
           })
         }
@@ -88,13 +88,13 @@ export default class SkdBackup extends BasicComponent {
 
         const dataLength = Object.keys(data).length
         if (dataLength === 0 || (dataLength === 1 && data.replace)) {
-          this.status_.error = `Ничего не выбрано`
+          this.status_.error = 'Ничего не выбрано'
           this.progress_ = 100
           this.waiting_ = false
           return
         }
 
-        const content = readerEvent.target.result;
+        const content = readerEvent.target.result
         const jsonData = JSON.parse(content.toString())
         let postedObjects = 0
         let postPack = {}
@@ -103,7 +103,7 @@ export default class SkdBackup extends BasicComponent {
           allObjects += jsonData[key].length
         }
 
-        const imagePacksCount = jsonData['images'] == null ? 0 : Math.ceil(jsonData['images'].length / maxObjectsInPack.images)
+        const imagePacksCount = jsonData.images == null ? 0 : Math.ceil(jsonData.images.length / maxObjectsInPack.images)
         const packsCount = Math.ceil(allObjects / maxObjectsInPack.common)
         const addPercent = 100 / (imagePacksCount + packsCount)
         let reducedFullPercent = 0
@@ -113,7 +113,7 @@ export default class SkdBackup extends BasicComponent {
 
           const objectsArray = jsonData[key]
           postPack[key] = []
-          for (let i=0; i<objectsArray.length; i++) {
+          for (let i = 0; i < objectsArray.length; ++i) {
             postPack[key].push(objectsArray[i])
             postedObjects++
             if (postedObjects >= maxObjectsInPack.images) {
@@ -125,8 +125,9 @@ export default class SkdBackup extends BasicComponent {
             }
           }
 
-          if (postPack[key].length === 0) { delete postPack[key] }
-          else {
+          if (postPack[key].length === 0) {
+            delete postPack[key]
+          } else {
             reducedFullPercent += addPercent
             await this.sendImportPack(postPack, reducedFullPercent, data)
             postPack = {}
@@ -139,7 +140,7 @@ export default class SkdBackup extends BasicComponent {
         for (const key in jsonData) {
           const objectsArray = jsonData[key]
           postPack[key] = []
-          for (let i=0; i<objectsArray.length; i++) {
+          for (let i = 0; i < objectsArray.length; ++i) {
             postPack[key].push(objectsArray[i])
             postedObjects++
             if (postedObjects >= maxObjectsInPack.common) {
@@ -162,7 +163,7 @@ export default class SkdBackup extends BasicComponent {
           method: 'POST',
           url: '/api/v1/backup/notify',
           data: { type: 3, params: data },
-          headers: { 'Authorization': `Bearer ${AuthService.token}` },
+          headers: { Authorization: `Bearer ${AuthService.token}` },
           extract: Util.extractor
         }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
 
@@ -171,22 +172,22 @@ export default class SkdBackup extends BasicComponent {
         this.waiting_ = false
       }
 
-      if (e.target['files'] != null && e.target['files'][0] != null) {
-        reader.readAsText(e.target['files'][0], 'UTF-8');
+      if (e.target.files != null && e.target.files[0] != null) {
+        reader.readAsText(e.target.files[0], 'UTF-8')
       }
     }
 
-    input.click();
+    input.click()
   }
 
   saveFile(fileJsonData, pack = '') {
     if (fileJsonData === '{}') { return }
     try {
       const ext = '.json'
-      const filename = pack + 'skd_backup_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + ext
+      const filename = `${pack}skd_backup_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
       const file = new Blob([fileJsonData])
-      if (window.navigator.msSaveOrOpenBlob) {// IE10+
-        window.navigator.msSaveOrOpenBlob(file, filename);
+      if (window.navigator.msSaveOrOpenBlob) { // IE10+
+        window.navigator.msSaveOrOpenBlob(file, filename)
       } else {
         const url = window.URL.createObjectURL(file)
         const link = document.createElement('a')
@@ -204,14 +205,13 @@ export default class SkdBackup extends BasicComponent {
       this.progress_ = 100
       this.waiting_ = false
     }
-
   }
 
   async exportPack(packNumber, params = null) {
     const requestBody = {
       method: 'GET',
-      url: '/api/v1/backup/pack/' + packNumber,
-      headers: {'Authorization': `Bearer ${AuthService.token}`},
+      url: `/api/v1/backup/pack/${packNumber}`,
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     }
 
@@ -220,7 +220,7 @@ export default class SkdBackup extends BasicComponent {
     }
 
     try {
-      return await m.request(requestBody) //pack
+      return await m.request(requestBody) // pack
     } catch (err) {
       this.onError(err, 'Не удалось загрузить данные')
       this.progress_ = 100
@@ -232,13 +232,13 @@ export default class SkdBackup extends BasicComponent {
   async exportPackImage(packNumber) {
     const requestBody = {
       method: 'GET',
-      url: '/api/v1/backup/image_pack/' + packNumber,
-      headers: {'Authorization': `Bearer ${AuthService.token}`},
+      url: `/api/v1/backup/image_pack/${packNumber}`,
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     }
 
     try {
-      return await m.request(requestBody) //pack
+      return await m.request(requestBody) // pack
     } catch (err) {
       this.onError(err, 'Не удалось загрузить данные')
       this.progress_ = 100
@@ -257,7 +257,7 @@ export default class SkdBackup extends BasicComponent {
       method: 'POST',
       url: '/api/v1/backup/notify',
       data: { type: 0 },
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
 
@@ -269,7 +269,7 @@ export default class SkdBackup extends BasicComponent {
 
     const dataLength = Object.keys(data).length
     if (dataLength === 0 || (dataLength === 1 && data.replace)) {
-      this.status_.error = `Ничего не выбрано`
+      this.status_.error = 'Ничего не выбрано'
       this.progress_ = 100
       this.waiting_ = false
       return
@@ -278,8 +278,8 @@ export default class SkdBackup extends BasicComponent {
     const requestBody = {
       method: 'GET',
       url: '/api/v1/backup',
-      data: data,
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      data,
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     }
 
@@ -289,7 +289,7 @@ export default class SkdBackup extends BasicComponent {
         if (gluingArray != null) {
           if (commonPack[key] == null) { commonPack[key] = [] }
           const glueLength = gluingArray.length
-          for (let i=0; i<glueLength; i++) {
+          for (let i = 0; i < glueLength; ++i) {
             commonPack[key].push(gluingArray[i])
           }
         }
@@ -301,7 +301,7 @@ export default class SkdBackup extends BasicComponent {
         maxObjectsInPack = await m.request({
           method: 'GET',
           url: '/api/v1/backup/pack_size',
-          headers: { 'Authorization': `Bearer ${AuthService.token}` },
+          headers: { Authorization: `Bearer ${AuthService.token}` },
           extract: Util.extractor
         })
       }
@@ -320,7 +320,7 @@ export default class SkdBackup extends BasicComponent {
         let frontPackNumber = 0
 
         if (imagePacksCount > 0) {
-          for (let i = 0; i < imagePacksCount; i++) {
+          for (let i = 0; i < imagePacksCount; ++i) {
             const currentPack = await this.exportPackImage(i, data)
             if (currentPack === '' || Object.keys(currentPack).length === 0) {
               localProgress += percentAdd
@@ -331,7 +331,7 @@ export default class SkdBackup extends BasicComponent {
             const currentPackLength = JSON.stringify(currentPack).length
 
             if (commonLength + currentPackLength > MAX_SIZE_PACK) {
-              this.saveFile(JSON.stringify(commonPack), 'pack_' + frontPackNumber + '_') //create front-pack
+              this.saveFile(JSON.stringify(commonPack), `pack_${frontPackNumber}_`) // create front-pack
               frontPackNumber++
               commonPack = {}
               commonLength = 0
@@ -341,15 +341,15 @@ export default class SkdBackup extends BasicComponent {
             gluePacks(commonPack, currentPack)
             localProgress += percentAdd
             this.progress_ = Math.floor(localProgress)
-            if (currentPack['finally']) {
-              delete commonPack['finally']
+            if (currentPack.finally) {
+              delete commonPack.finally
               this.progress_ = Math.floor((localProgress = percentAdd * imagePacksCount))
               break
             }
           }
         }
 
-        for (let i=0; i<packsCount; i++) {
+        for (let i = 0; i < packsCount; ++i) {
           const currentPack = await this.exportPack(i, data)
           if (currentPack === '' || Object.keys(currentPack).length === 0) {
             localProgress += percentAdd
@@ -360,7 +360,7 @@ export default class SkdBackup extends BasicComponent {
           const currentPackLength = JSON.stringify(currentPack).length
 
           if (commonLength + currentPackLength > MAX_SIZE_PACK) {
-            this.saveFile(JSON.stringify(commonPack), 'pack_' + frontPackNumber + '_') //create front-pack
+            this.saveFile(JSON.stringify(commonPack), `pack_${frontPackNumber}_`) // create front-pack
             frontPackNumber++
             commonPack = {}
             commonLength = 0
@@ -381,17 +381,17 @@ export default class SkdBackup extends BasicComponent {
         method: 'POST',
         url: '/api/v1/backup/notify',
         data: { type: 1 },
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
       this.progress_ = 100
       this.waiting_ = false
     })
-    .catch(err => {
-      this.onError(err, 'Не удалось загрузить данные')
-      this.progress_ = 100
-      this.waiting_ = false
-    })
+      .catch(err => {
+        this.onError(err, 'Не удалось загрузить данные')
+        this.progress_ = 100
+        this.waiting_ = false
+      })
   }
 
   view() {
@@ -400,11 +400,12 @@ export default class SkdBackup extends BasicComponent {
 
       m('.row.justify-content-center', m('.col-xl-7', m('.card',
         m('.card-body', [
-          this.progress_ && this.progress_ < 100 ?
-          m('.mt-2.mb-4', m(ProgressBar, {
-            progress: this.progress_,
-            stage: this.stage_
-          })) : null,
+          this.progress_ && this.progress_ < 100
+            ? m('.mt-2.mb-4', m(ProgressBar, {
+              progress: this.progress_,
+              stage: this.stage_
+            }))
+            : null,
           m('.row.justify-content-xl-center', [
             m('.col-10.offset-1.col-md-5.offset-md-1.col-xl-3', [
               m('.custom-control.custom-checkbox.py-2.py-md-0', [
@@ -475,18 +476,15 @@ export default class SkdBackup extends BasicComponent {
                 type: 'button',
                 onclick: this.onImport.bind(this),
                 disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
-              }, [m('i.fas.fa-file-import.mr-3'), 'Импорт'])
-            ),
-            m('.col-6', 
+              }, [m('i.fas.fa-file-import.mr-3'), 'Импорт'])),
+            m('.col-6',
               m('button.btn.btn-outline-dark.btn-block', {
                 type: 'button',
                 onclick: this.onExport.bind(this),
                 disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
-              }, [m('i.fas.fa-file-export.mr-3'), 'Экспорт'])
-            )
+              }, [m('i.fas.fa-file-export.mr-3'), 'Экспорт']))
           ])
-        ])
-      ))),
+        ])))),
     ])
   }
 }
