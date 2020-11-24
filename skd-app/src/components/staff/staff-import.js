@@ -375,6 +375,7 @@ export default class StaffImport {
           this.props_[i].mapping = this.uuidMapping_ === -1 && this.fullNameMapping_ === -1 ? i : i + 1
         }
 
+
         let left = this.importCols_.length - this.props_.length
         this.profileMapping_ = left > 0 ? this.props_.length + 1 : -1
         --left
@@ -553,7 +554,7 @@ export default class StaffImport {
         this.log_.addMessage( `${employee.full_name} (${employee.uuid}) уже существует`, 'Сотрудник не импортирован')
         return false
       }
-      this.log_.addError( `${employee.full_name} (${employee.uuid}) уже существует. ${err.message || err}`, 'Сотрудник не импортирован')
+      this.log_.addError( `${err.message || err}`, 'Сотрудник не импортирован')
       throw err
     }
   }
@@ -570,6 +571,7 @@ export default class StaffImport {
     const photoCanvas = document.getElementById('photo_canvas')
 
     let employee = null
+    console.log(this)
 
     try {
       if (this.format_ === 'JSON') {
@@ -712,6 +714,12 @@ export default class StaffImport {
                 this.saveLocalLogImport(employee.data_)
               }
             }
+          }
+
+          // car number
+          if (this.carNumberMapping_ > -1) {
+            const newCarNumber = params[this.carNumberMapping_]
+            if (newCarNumber) { employee.car_number = newCarNumber }
           }
 
           if (await this.importEmployee(employee)) { ++state.imported }
@@ -1135,6 +1143,19 @@ export default class StaffImport {
         }, [
           m('option', { value: -1, selected: this.cardsMapping_ === -1 }),
           this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.cardsMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
+        ])
+      ]),
+
+      // Car number
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Номер автомобиля')),
+        m('select.custom-select', {
+          value: this.carNumberMapping_,
+          disabled: this.loading_ || this.importing_,
+          oninput: event => this.carNumberMapping_ = Number.parseInt(event.target.value, 10)
+        }, [
+          m('option', { value: -1, selected: this.carNumberMapping_ === -1 }),
+          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.carNumberMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
         ])
       ]),
 

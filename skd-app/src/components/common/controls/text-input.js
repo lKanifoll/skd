@@ -1,6 +1,7 @@
 'use strict'
 import m from 'mithril'
 import BasicControl from './basic-control'
+import VALIDATIONS from '../../../validations'
 
 /**
  * Текстовый инпут с возможностью задать имя
@@ -35,10 +36,19 @@ class TextInput extends BasicControl {
   }
 
   onInput(event) {
-
     if (this.opt_.model && this.opt_.model_prop) {
-
       let value = event.target.value
+      const validation = this.opt_.validation
+
+      if(validation.value) {
+        if (!(VALIDATIONS[validation.value])(value)) {
+          event.target.classList.add('is-invalid')
+        } else {
+          event.target.classList.remove('is-invalid')
+        }
+      }
+
+      // let value = event.target.value
       if (this.opt_.max_length) { if (value.length > this.opt_.max_length) { value = value.slice(0, this.opt_.max_length - 1); return } }
 
       this.opt_.model[this.opt_.model_prop] = value
@@ -54,6 +64,7 @@ class TextInput extends BasicControl {
 
   inputView() {
     const value = this.opt_.model[this.opt_.model_prop]
+    const validation = this.opt_.validation
 
     return [
       this.opt_.name ? m('.input-group-prepend', m('span.input-group-text', this.opt_.name)) : null,
@@ -65,6 +76,9 @@ class TextInput extends BasicControl {
         required: this.opt_.required,
         oninput: () => this.onInput(event)
       }), // input
+      validation?.value
+        ? m('.invalid-feedback', validation.text) //validation
+        : null
     ]
   }
 }

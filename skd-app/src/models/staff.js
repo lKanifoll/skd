@@ -175,6 +175,7 @@ class StaffModel {
     this.data_.name = capFirst(this.data_.name)
     this.data_.secondName = capFirst(this.data_.secondName)
     this.data_.pin = this.data_.pin || ''
+    this.data_.car_number = this.data_.car_number || ''
   }
 
   /** @type {string} */
@@ -206,6 +207,8 @@ class StaffModel {
   get href() { return '/employee/' + this.uuid }
   /** @type {boolean} */
   get banned() { return this.data_.banned }
+  /** @type {string} */
+  get car_number() { return this.data_.car_number }
 
   /** @type {string} */
   set uuid(newValue) { this.data_.uuid = newValue }
@@ -227,6 +230,8 @@ class StaffModel {
   set pin(value) { this.data_.pin = value }
   /** @type {boolean} */
   set banned(value) { this.data_.banned = !!value }
+  /** @type {string} */
+  set car_number(value) { this.data_.car_number = value }
 
   /**
    * Get staff property (one of properties defined by user)

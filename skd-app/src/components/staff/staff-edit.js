@@ -16,6 +16,8 @@ import StaffCardsSelect from './staff-cards-select'
 import CardModel from '../../models/card'
 import DropdownInput from '../dropdown-input'
 
+import TextInput from "../common/controls/text-input";
+
 export default class Employee {
   constructor() {
     this.employee_ = new StaffModel()
@@ -446,6 +448,18 @@ export default class Employee {
             ])
           ]
         : null,
+
+        m('.mb-1', [
+          m(TextInput, {
+            name: 'Номер автомобиля',
+            model: this.employee_,
+            model_prop: 'car_number',
+            // validation: {
+            //   value: 'NOT_EMPTY',
+            //   text: 'ну хоть что-нибудь напиши и иди уже'
+            // }
+          })
+        ]),
 
         // Ban button
         this.employee_.banned ?
