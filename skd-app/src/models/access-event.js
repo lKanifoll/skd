@@ -123,6 +123,12 @@ class AccessEventModel extends EventModel {
   }
 
   /** @type {string} */
+  get access_point_name_export() {
+    const direction = this.createMoveDirection()
+    return `${this.data_.access_point_name} ${direction}`
+  }
+
+  /** @type {string} */
   get user_link() { return `/employee/${this.data_.user_uuid}` }
 
   /** @type {boolean} */
@@ -168,6 +174,10 @@ class AccessEventModel extends EventModel {
       : m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, this.data_.card_code)
   }
 
+  get card_export() {
+    return this.data_.card_code
+  }
+
   /** @type {object} */
   get description_map() {
     const ret = {
@@ -187,8 +197,9 @@ class AccessEventModel extends EventModel {
   get export_map() {
     return {
       type: 'Событие',
-      access_point_name: 'Точка прохода',
-      user_name: 'ФИО сотрудника'
+      access_point_name_export: 'Точка прохода',
+      user_name: 'ФИО сотрудника',
+      card_export: 'Карта прохода',
     }
   }
 
