@@ -124,8 +124,13 @@ class AccessEventModel extends EventModel {
 
   /** @type {string} */
   get access_point_name_export() {
+    return `${this.data_.access_point_name}`
+  }
+
+  /** @type {string} */
+  get direction_travel_export() {
     const direction = this.createMoveDirection()
-    return `${this.data_.access_point_name} ${direction}`
+    return `${direction}`
   }
 
   /** @type {string} */
@@ -198,6 +203,7 @@ class AccessEventModel extends EventModel {
     return {
       type: 'Событие',
       access_point_name_export: 'Точка прохода',
+      direction_travel_export: 'Направление прохода',
       user_name: 'ФИО сотрудника',
       card_export: 'Карта прохода',
     }
