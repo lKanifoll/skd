@@ -4,49 +4,17 @@
  * @see AuthService
  */
 
-'use strict'
 import m from 'mithril'
 import jwt from 'jsonwebtoken'
 import { Duration } from 'luxon'
 
 let authData = {}
 
-function requestToken(url, login, password, captcha, token) {
-  return m.request({
-    method: 'POST',
-    url,
-    data: login ? { login, password, captcha_solve: captcha, captcha_token: token } : undefined,
-    headers: !login ? { 'Authorization': `Bearer ${AuthService.token}` } : undefined,
-    extract: xhr => {
-      const res = JSON.parse(xhr.responseText)
-      if (xhr.status !== 200) {
-        const err = new Error(res.message)
-        err.status = xhr.status
-        throw err
-      }
-
-      return res
-    }
-  })
-    .then(data => {
-      localStorage.setItem('token', data.token)
-      const decoded = jwt.decode(data.token)
-      authData = {
-        login: decoded.login,
-        role: decoded.role,
-        expires: decoded.exp,
-        token: data.token
-      }
-      return authData
-    })
-}
-
 /**
  * @class AuthService represents authorization service
  * @alias AuthService
  */
 class AuthService {
-
   /**
    * @typedef AuthService.AuthInfo
    * @type {object}
@@ -91,7 +59,7 @@ class AuthService {
 
     if (!authData.token) { return '0:00' }
 
-    const time = authData.expires*1000 - Date.now()
+    const time = authData.expires * 1000 - Date.now()
     if (time < 0) { return '0:00' }
     return Duration.fromMillis(time).toFormat('h:mm')
   }
@@ -102,6 +70,41 @@ class AuthService {
    */
   static get authInfo() {
     return authData
+  }
+
+  static requestToken(url, login, password, captcha, token) {
+    return m.request({
+      method: 'POST',
+      url,
+      data: login ? {
+        login,
+        password,
+        captcha_solve: captcha,
+        captcha_token: token
+      } : undefined,
+      headers: !login ? { Authorization: `Bearer ${AuthService.token}` } : undefined,
+      extract: xhr => {
+        const res = JSON.parse(xhr.responseText)
+        if (xhr.status !== 200) {
+          const err = new Error(res.message)
+          err.status = xhr.status
+          throw err
+        }
+
+        return res
+      }
+    })
+      .then(data => {
+        localStorage.setItem('token', data.token)
+        const decoded = jwt.decode(data.token)
+        authData = {
+          login: decoded.login,
+          role: decoded.role,
+          expires: decoded.exp,
+          token: data.token
+        }
+        return authData
+      })
   }
 
   /**
@@ -116,7 +119,7 @@ class AuthService {
         login: decoded.login,
         role: decoded.role,
         expires: decoded.exp,
-        token: token
+        token
       }
     }
   }
@@ -135,14 +138,14 @@ class AuthService {
         return resolve(authData)
       }
 
-      requestToken('/api/v1/login', login, password, captcha, token)
+      return AuthService.requestToken('/api/v1/login', login, password, captcha, token)
         .then(data => resolve(data)).catch(err => reject(err))
     })
   }
 
   static extendSession() {
     return new Promise((resolve, reject) => {
-      requestToken('/api/v1/extend_session').then(data => resolve(data)).catch(err => reject(err))
+      AuthService.requestToken('/api/v1/extend_session').then(data => resolve(data)).catch(err => reject(err))
     })
   }
 

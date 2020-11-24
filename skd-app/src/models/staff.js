@@ -8,7 +8,6 @@
  * @see AccessProfileModel
  */
 
-'use strict'
 import m from 'mithril'
 import genUuid from 'uuid/v1'
 import AuthService from '../services/auth'
@@ -27,7 +26,6 @@ function capFirst(string) {
  * @alias StaffModel
  */
 class StaffModel {
-
   /**
    * Add employee to currently loaded staff list
    * @param {StaffModel} employee - loaded employee
@@ -35,9 +33,11 @@ class StaffModel {
   static addToLoaded(employee) {
     const found = loadedStaff.find((item, idx) => {
       if (item.uuid === employee.uuid) {
-         loadedStaff[idx] = employee
-         return true
-       } else { return false }
+        loadedStaff[idx] = employee
+        return true
+      }
+
+      return false
     })
     if (!found) {
       loadedStaff.push(employee)
@@ -58,9 +58,9 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: `/api/v1/staff/count`,
+        url: '/api/v1/staff/count',
         data: filter ? { filter } : undefined,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(res => resolve(res.count))
@@ -79,7 +79,7 @@ class StaffModel {
         method: 'GET',
         url: `/api/v1/staff/${uuid}`,
         timeout: 600000,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(data => resolve(new StaffModel(data)))
@@ -98,11 +98,11 @@ class StaffModel {
         url: '/api/v1/staff',
         timeout: 600000,
         data: { page, page_size: StaffModel.PAGE_SIZE },
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(data => resolve(data.map(employee => new StaffModel(employee))))
-      .catch(err => reject(err))
+        .then(data => resolve(data.map(employee => new StaffModel(employee))))
+        .catch(err => reject(err))
     })
   }
 
@@ -126,14 +126,14 @@ class StaffModel {
         url: '/api/v1/staff/search',
         timeout: 600000,
         data: query,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(res => {
-        res.staff = res.staff.map(employee => new StaffModel(employee))
-        resolve(res)
-      })
-      .catch(err => reject(err))
+        .then(res => {
+          res.staff = res.staff.map(employee => new StaffModel(employee))
+          resolve(res)
+        })
+        .catch(err => reject(err))
     })
   }
 
@@ -179,52 +179,75 @@ class StaffModel {
 
   /** @type {string} */
   get uuid() { return this.data_.uuid }
+
   /** @type {string} */
   get name() { return this.data_.name }
+
   /** @type {string} */
   get second_name() { return this.data_.second_name }
+
   /** @type {string} */
   get surname() { return this.data_.surname }
+
   /** @type {string} */
   get full_name() { return `${this.data_.surname} ${this.data_.name} ${this.data_.second_name}` }
+
   /** @type {string} */
   get access_profile() { return this.data_.access_profile }
+
   /** @type {string} */
   get access_point() { return this.data_.access_point }
+
   /**
    * @type {CardModel[]}
    * @see CardModel
    */
   get cards() { return this.data_.cards }
+
   /** @type {boolean} */
   get checked() { return this.checked_ && !this.deleted_ }
+
   /** @type {boolean} */
   get deleted() { return this.deleted_ }
+
   /** @type {string} */
   get pin() { return this.data_.pin }
+
   /** @type {string} */
-  get href() { return '/employee/' + this.uuid }
+  get href() { return `/employee/${this.uuid}` }
+
   /** @type {boolean} */
   get banned() { return this.data_.banned }
 
+  // Setters
+
   /** @type {string} */
   set uuid(newValue) { this.data_.uuid = newValue }
+
   /** @type {string} */
   set name(newValue) { this.data_.name = capFirst(newValue) }
+
   /** @type {string} */
   set second_name(newValue) { this.data_.second_name = capFirst(newValue) }
+
   /** @type {string} */
   set surname(newValue) { this.data_.surname = capFirst(newValue) }
+
   /** @type {string} */
   set full_name(newFullName) { [this.data_.surname, this.data_.name, this.data_.second_name] = newFullName.split(' ') }
+
   /** @type {string} */
   set access_profile(newProfile) { this.data_.access_profile = newProfile }
+
   /** @type {string} */
   set access_point(value) { this.data_.access_point = value }
+
   /** @type {boolean} */
   set checked(value) { this.checked_ = value }
+
   /** @type {string} */
   set pin(value) { this.data_.pin = value }
+
   /** @type {boolean} */
   set banned(value) { this.data_.banned = !!value }
 
@@ -279,7 +302,7 @@ class StaffModel {
         useBody: true,
         timeout: 600000,
         data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       }).then(() => {
         this.data_.surname = capFirst(this.data_.surname)
@@ -296,21 +319,18 @@ class StaffModel {
    * @return {Promise} Empty promise or error
    */
   save() {
-    return new Promise((resolve, reject) => {
-      return m.request({
-        method: 'PUT',
-        url: `/api/v1/staff/${this.uuid}`,
-        data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      }).then(() =>
-      {
-        this.data_.surname = capFirst(this.data_.surname)
-        this.data_.name = capFirst(this.data_.name)
-        this.data_.second_name = capFirst(this.data_.second_name)
-        resolve()
-      }).catch(err => reject(err))
-    })
+    return new Promise((resolve, reject) => m.request({
+      method: 'PUT',
+      url: `/api/v1/staff/${this.uuid}`,
+      data: this.data_,
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }).then(() => {
+      this.data_.surname = capFirst(this.data_.surname)
+      this.data_.name = capFirst(this.data_.name)
+      this.data_.second_name = capFirst(this.data_.second_name)
+      resolve()
+    }).catch(err => reject(err)))
   }
 
   /**
@@ -324,7 +344,7 @@ class StaffModel {
       m.request({
         method: 'DELETE',
         url: `/api/v1/staff/${this.uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       }).then(() => { this.deleted_ = true; this.checked_ = false; resolve() }).catch(err => reject(err))
     })
@@ -362,11 +382,7 @@ class StaffModel {
    * @return {Boolean}      has or not
    */
   hasCard(code) {
-    if (this.data_.cards.find(card => { return card === code })) {
-      return true
-    } else {
-      return false
-    }
+    return !!this.data_.cards.find(card => (card === code))
   }
 
   /**

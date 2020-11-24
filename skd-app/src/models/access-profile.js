@@ -6,7 +6,6 @@
  * @see ScheduleModel
  */
 
-'use strict'
 import BasicModel from './basic-model'
 
 /**
@@ -17,7 +16,6 @@ import BasicModel from './basic-model'
  * @see BasicModel
  */
 class AccessProfileModel extends BasicModel {
-
   /**
    * @typedef AccessProfileModel.AccessPointConfig
    * @type {object}
@@ -37,12 +35,12 @@ class AccessProfileModel extends BasicModel {
    * @see AccessPointModel
    */
 
-   /**
+  /**
     * Model API base path
     * @readonly
     * @type {String}
     */
-   static get API_PATH() { return '/api/v1/access_profiles' }
+  static get API_PATH() { return '/api/v1/access_profiles' }
 
   /**
    * Create new AccessProfileModel instance
@@ -61,10 +59,14 @@ class AccessProfileModel extends BasicModel {
 
   /** @type {string} */
   get uuid() { return this.data_.uuid }
+
   /** @type {string} */
   get name() { return this.data_.name }
+
   /** @type {AccessProfileModel.AccessPointConfig[]} */
   get access_points() { return this.data_.access_points }
+
+  // Setters
 
   /** @type {string} */
   set name(value) { this.data_.name = value }
@@ -75,7 +77,7 @@ class AccessProfileModel extends BasicModel {
    * @param {string} scheduleUuid - schedule UUID
    */
   setAccessPointSchedule(pointUuid, scheduleUuid) {
-    const found = this.data_.access_points.find(point => point.uuid === pointUuid )
+    const found = this.data_.access_points.find(point => point.uuid === pointUuid)
     if (found) {
       found.schedule_uuid = scheduleUuid
     }
@@ -86,8 +88,9 @@ class AccessProfileModel extends BasicModel {
    * @param {string} uuid    - access point UUID
    */
   getAccessPointSchedule(uuid) {
-    const found = this.data_.access_points.find(point => point.uuid === uuid )
-    if (found) { return found.schedule_uuid } else { return null }
+    const found = this.data_.access_points.find(point => point.uuid === uuid)
+    if (found) { return found.schedule_uuid }
+    return null
   }
 
   /**

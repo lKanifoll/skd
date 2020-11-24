@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import AuthService from '../../services/auth'
 import Util from '../../util'
@@ -12,7 +11,7 @@ export default class ControllerOsdpUpdate {
     this.info_ = null
     this.devices_ = []
     this.selectedDevices_ = {}
-    this.updateFile_ = null,
+    this.updateFile_ = null
     this.updateStatus_ = 'STARTED'
     this.timer_ = null
     this.devicesStats_ = {}
@@ -47,17 +46,19 @@ export default class ControllerOsdpUpdate {
     m.request({
       method: 'GET',
       url: '/api/v1/osdp_update',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(res => {
         if (this.connError_) { this.status_.success = 'Связь восстановлена'; this.connError_ = false }
 
         this.updateStatus_ = res.status
-        res.devices.forEach(dev => this.devicesStats_[dev.device_addr] = {
-          progress: dev.progress,
-          stage: dev.stage,
-          error_status: dev.error_status
+        res.devices.forEach(dev => {
+          this.devicesStats_[dev.device_addr] = {
+            progress: dev.progress,
+            stage: dev.stage,
+            error_status: dev.error_status
+          }
         })
         if (res.status !== 'STARTED') {
           Object.keys(this.devicesStats_).forEach(address => {
@@ -91,7 +92,7 @@ export default class ControllerOsdpUpdate {
     m.request({
       method: 'POST',
       url: '/api/v1/osdp_update',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor,
       data
     })
@@ -180,13 +181,13 @@ export default class ControllerOsdpUpdate {
               stat ?
                 m('td', [
                   stat.error_status ? m('.text-danger', `${stat.progress}% - ${stat.stage}: ${stat.error_status}`) :
-                  m('.progress', [
-                    m('.progress-bar.progress-bar-striped', {
-                      role: 'progressbar',
-                      style: `width: ${stat.progress}%`,
-                      class: color
-                    }, stat.stage),
-                  ])
+                    m('.progress', [
+                      m('.progress-bar.progress-bar-striped', {
+                        role: 'progressbar',
+                        style: `width: ${stat.progress}%`,
+                        class: color
+                      }, stat.stage),
+                    ])
                 ]):
                 m('td', { scope: 'col' })
             ])

@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import StaffModel from '../../models/staff'
 import AccessProfileModel from '../../models/access-profile'
@@ -60,8 +59,7 @@ class StaffList {
 
     // Get previos watched page
     const page = sessionStorage.getItem('staff_list_page')
-    if (page) { this.page_ = Number.parseInt(page, 10) }
-    else { this.page_ = 1 }
+    if (page) { this.page_ = Number.parseInt(page, 10) } else { this.page_ = 1 }
 
     if (Number.isNaN(this.page_) || this.page_ < 1) {
       this.page_ = 1
@@ -74,7 +72,7 @@ class StaffList {
       })
       .then(props => {
         this.tableProps_ = props.filter(prop => prop.show_in_search && !prop.default)
-        this.filters_ = this.tableProps_.filter(prop => prop.type === "directory_entry")
+        this.filters_ = this.tableProps_.filter(prop => prop.type === 'directory_entry')
         return this.loadDirectories(this.filters_.map(filter => filter.value_directory))
       })
       .then(directories => {
@@ -82,7 +80,7 @@ class StaffList {
         return this.onPageSelected(this.page_)
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/staff'}) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
   }
@@ -94,14 +92,14 @@ class StaffList {
   async loadStaffCount() {
     const count = await StaffModel.count(this.filterProp_ ? { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ } : null)
     this.staffCount_ = count
-    this.pagesCount_ = Math.ceil(this.staffCount_/StaffModel.PAGE_SIZE) || 1
+    this.pagesCount_ = Math.ceil(this.staffCount_ / StaffModel.PAGE_SIZE) || 1
     if (this.page_ > this.pagesCount_) { this.page_ = this.pagesCount_ }
     m.redraw()
   }
 
   async loadDirectories(directories) {
     const dirs = []
-    for (let dir of directories) {
+    for (const dir of directories) {
       try {
         dirs.push(await DirectoryModel.load(dir))
       } catch (err) {
@@ -112,7 +110,7 @@ class StaffList {
   }
 
   async loadStaff(page = 1) {
-    if (this.searchMode_) { return this.onSearch(page) }
+    if (this.searchMode_) { this.onSearch(page); return }
 
     if (this.pages_[page]) { return }
     try {
@@ -125,7 +123,7 @@ class StaffList {
       this.loading_ = false
       m.redraw()
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff'}) }
+      if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
       this.status_.error = `Не удалось загрузить данные: ${err.message}`
       this.loading_ = false
       this.pages_[page] = []
@@ -141,19 +139,17 @@ class StaffList {
       for (let i = 0; i < this.pagesCount_; ++i) {
         this.navPages_.push(i + 1)
       }
+    } else if (this.page_ <= (MAX_PAGES - 1) / 2) {
+      for (let i = 0; i < MAX_PAGES; ++i) {
+        this.navPages_.push(i + 1)
+      }
+    } else if (this.page_ >= this.pagesCount_ - (MAX_PAGES - 1) / 2) {
+      for (let i = 0; i < MAX_PAGES; ++i) {
+        this.navPages_.push(i + this.pagesCount_ - MAX_PAGES + 1)
+      }
     } else {
-      if (this.page_ <= (MAX_PAGES-1)/2) {
-        for (let i = 0; i < MAX_PAGES; ++i) {
-          this.navPages_.push(i + 1)
-        }
-      } else if (this.page_ >= this.pagesCount_ - (MAX_PAGES-1)/2) {
-        for (let i = 0; i < MAX_PAGES; ++i) {
-          this.navPages_.push(i + this.pagesCount_ - MAX_PAGES + 1)
-        }
-      } else {
-        for (let i = 0; i < MAX_PAGES; ++i) {
-          this.navPages_.push(i + this.page_ - (MAX_PAGES-1)/2)
-        }
+      for (let i = 0; i < MAX_PAGES; ++i) {
+        this.navPages_.push(i + this.page_ - (MAX_PAGES - 1) / 2)
       }
     }
   }
@@ -197,7 +193,7 @@ class StaffList {
       this.next_ = this.pages_[this.page_ + 1].slice(0)
     }
     this.pageOffset_ = 0
-    this.startIdx_ = (this.page_ - 1)*StaffModel.PAGE_SIZE + 1
+    this.startIdx_ = (this.page_ - 1) * StaffModel.PAGE_SIZE + 1
 
     if (!this.searchMode_) {
       sessionStorage.setItem('staff_list_page', this.page_.toString())
@@ -225,10 +221,7 @@ class StaffList {
 
     this.loading_ = true
     const [surname, name] = this.search_.trim().split(' ')
-    const search = {
-      surname: surname,
-      name: name
-    }
+    const search = { surname, name }
     if (this.filterProp_) {
       search.filter = {
         staff_property_name: this.filterProp_.name,
@@ -241,12 +234,12 @@ class StaffList {
       this.staff_ = res.staff.slice(0)
       this.staffCount_ = res.count
       this.searchCursor_ = res.cursor
-      this.pagesCount_ = Math.ceil(res.count/StaffModel.PAGE_SIZE) || 1
+      this.pagesCount_ = Math.ceil(res.count / StaffModel.PAGE_SIZE) || 1
       this.pages_[1] = res.staff
       this.startIdx_ = 1
       this.pageOffset_ = 0
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
+      if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
       this.status_.error = `Ошибка поиска: ${err.message}`
     }
 
@@ -263,11 +256,7 @@ class StaffList {
     }
 
     const [surname, name] = this.search_.split(' ')
-    const search = {
-      surname: surname,
-      name: name,
-      cursor: this.searchCursor_
-    }
+    const search = { surname, name, cursor: this.searchCursor_ }
 
     if (this.filterProp_) {
       search.filter = {
@@ -331,12 +320,12 @@ class StaffList {
         if (this.page_ === 1) { this.prev_ = []; return }
         await this.loadStaff(this.page_ - 1)
         this.prev_ = this.pages_[this.page_ - 1].slice(0)
-      } else if (this.pageOffset_ === -1*StaffModel.PAGE_SIZE) {
+      } else if (this.pageOffset_ === -1 * StaffModel.PAGE_SIZE) {
         --this.page_
         this.pageOffset_ = 0
         await this.loadStaff(this.page_)
         this.staff_ = this.pages_[this.page_].slice(0)
-        if (this.page_ == 1) { this.prev_ = []; return }
+        if (this.page_ === 1) { this.prev_ = []; return }
         await this.loadStaff(this.page_ - 1)
         this.prev_ = this.pages_[this.page_ - 1].slice(0)
       }
@@ -354,17 +343,19 @@ class StaffList {
 
   getProfileName(profileUuid) {
     if (!profileUuid) { return m('span', 'не назначен') }
-    const found = this.profiles_.find(profile => { return profile.uuid === profileUuid })
-    if (found) { return m('span.text-success', found.name) } else { return m('span.text-danger', 'не существует') }
+    const found = this.profiles_.find(profile => profile.uuid === profileUuid)
+    if (found) { return m('span.text-success', found.name) }
+    return m('span.text-danger', 'не существует')
   }
 
   onDeleteSelected() {
     let count = 0
-    if (this.allChecked_) { count = this.staffCount_ }
-    else {
-      for (let page of this.pages_) {
+    if (this.allChecked_) {
+      count = this.staffCount_
+    } else {
+      for (const page of this.pages_) {
         if (!page) { continue }
-        count += page.reduce((acc, employee) => employee.checked ? ++acc : acc, 0)
+        count += page.reduce((acc, employee) => (employee.checked ? ++acc : acc), 0)
       }
     }
     if (!count) { return }
@@ -373,7 +364,7 @@ class StaffList {
       id: 'del_staff_list',
       question: `Вы действительно хотите удалить ${count} сотрудника(ов)?`,
       on_confirm_cb: () => { this.deleteSelected(); this.deleteDialog_ = null },
-      on_cancel_cb: () => this.deleteDialog_ = null
+      on_cancel_cb: () => { this.deleteDialog_ = null }
     })
   }
 
@@ -387,7 +378,7 @@ class StaffList {
           await this.onStartSearch()
           this.loading_ = true
           if (!this.pages_[1].length) { break }
-          for (let employee of this.pages_[1]) {
+          for (const employee of this.pages_[1]) {
             await employee.delete()
             m.redraw()
           }
@@ -399,7 +390,7 @@ class StaffList {
       } else {
         for (let page = 1; page < this.pages_.length; ++page) {
           if (!this.pages_[page]) { continue }
-          for (let employee of this.pages_[page]) {
+          for (const employee of this.pages_[page]) {
             if (employee.checked) {
               await employee.delete()
               m.redraw()
@@ -409,7 +400,7 @@ class StaffList {
       }
       m.redraw()
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
+      if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
       this.status_.error = `Ошибка при удалении работника: ${err.message}`
       m.redraw()
     }
@@ -427,22 +418,26 @@ class StaffList {
         if (this.filterProp_) {
           search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
         }
-        return m.route.set('/staff/export', { search })
-      } else { return m.route.set('/staff/export') }
-    } else {
-      const staff = []
-      // Get list of selected staff
-      for (let page of this.pages_) {
-        if (!page) { continue }
-        for (let employee of page) {
-          if (employee.checked) { staff.push(employee.uuid) }
-        }
+        m.route.set('/staff/export', { search })
+        return
       }
 
-      if (!staff.length) { return }
-
-      m.route.set('/staff/export', { staff_list: staff })
+      m.route.set('/staff/export')
+      return
     }
+
+    const staff = []
+    // Get list of selected staff
+    for (const page of this.pages_) {
+      if (!page) { continue }
+      for (const employee of page) {
+        if (employee.checked) { staff.push(employee.uuid) }
+      }
+    }
+
+    if (!staff.length) { return }
+
+    m.route.set('/staff/export', { staff_list: staff })
   }
 
   onEdit() {
@@ -451,10 +446,12 @@ class StaffList {
         const [surname, name] = this.search_.trim().split(' ')
         const search = { surname, name }
         if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
-        return m.route.set('/staff/editor', { search: search })
-      } else {
-        return m.route.set('/staff/editor')
+        m.route.set('/staff/editor', { search })
+        return
       }
+
+      m.route.set('/staff/editor')
+      return
     }
 
     const staff = []
@@ -470,13 +467,13 @@ class StaffList {
         const [surname, name] = this.search_.trim().split(' ')
         const search = { surname, name }
         if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
-        return m.route.set('/staff/editor', { search: search })
-      } else {
+        m.route.set('/staff/editor', { search })
         return
       }
+      return
     }
 
-    if (staff.length === 1) { return m.route.set('/employee/' + staff[0]) }
+    if (staff.length === 1) { m.route.set(`/employee/${staff[0]}`); return }
 
     m.route.set('/staff/editor', { staff_list: staff })
   }
@@ -484,9 +481,9 @@ class StaffList {
   createFloatingImage() {
     if (!this.floatingEmployee_) { return m('') }
 
-    let position = 'fixed'
+    const position = 'fixed'
     let top, right, width, height
-    const element = document.getElementById('staff_cell_' + this.floatingEmployee_.uuid)
+    const element = document.getElementById(`staff_cell_${this.floatingEmployee_.uuid}`)
     if (element) {
       const rect = element.getBoundingClientRect()
       const parentRect = element.parentNode.parentNode.getBoundingClientRect()
@@ -498,7 +495,11 @@ class StaffList {
       height = '240px'
     }
     return [
-      m('.floating-image.border.p-2', { style: { position, top, right , width, height} }, m(StaffFloatingImage, { employee: this.floatingEmployee_, skipAnimation: this.imageSkipAnimation_ }))
+      m('.floating-image.border.p-2', {
+        style: {
+          position, top, right, width, height
+        }
+      }, m(StaffFloatingImage, { employee: this.floatingEmployee_, skipAnimation: this.imageSkipAnimation_ }))
     ]
   }
 
@@ -518,7 +519,6 @@ class StaffList {
     this.floatingEmployee_ = employee
 
     this.imageTimer_ = setTimeout(() => {
-
       this.drawFloating_ = true
       m.redraw()
     }, 0)
@@ -541,35 +541,42 @@ class StaffList {
 
   setStyle4Table() {
     this._tableProps_ = [
-      {name: 'checkbox', display_name: m('.custom-control.custom-checkbox',
-        m('input.custom-control-input', {
-          type: 'checkbox',
-          id: 'staff_all_check',
-          checked: this.allChecked_,
-          onclick: () => { this.allChecked_ = !this.allChecked_ }
-        }), m('label.custom-control-label', { for: 'staff_all_check' }))},
-      {name: '_idx', display_name: '#'},
-      {name: 'full_name', display_name: 'ФИО'},
-      {name: 'access_profile', display_name: 'Профиль доступа'}
-    ].concat(this.tableProps_.map(prop => { return {name: prop.name, display_name: prop.display_name} }))
+      {
+        name: 'checkbox',
+        display_name: m('.custom-control.custom-checkbox',
+          m('input.custom-control-input', {
+            type: 'checkbox',
+            id: 'staff_all_check',
+            checked: this.allChecked_,
+            onclick: () => { this.allChecked_ = !this.allChecked_ }
+          }), m('label.custom-control-label', { for: 'staff_all_check' }))
+      },
+      { name: '_idx', display_name: '#' },
+      { name: 'full_name', display_name: 'ФИО' },
+      { name: 'access_profile', display_name: 'Профиль доступа' }
+    ].concat(this.tableProps_.map(prop => ({ name: prop.name, display_name: prop.display_name })))
 
-    this._tableProps_[0].setAttr = {width: '30'}
+    this._tableProps_[0].setAttr = { width: '30' }
     this._tableProps_[1].setClass = 'text-right'
-    this._tableProps_[1].setAttr = {width: '75'}
-    this._tableProps_[2].setAttr = {width: '30%'}
+    this._tableProps_[1].setAttr = { width: '75' }
+    this._tableProps_[2].setAttr = { width: '30%' }
   }
 
   setRow4Table(employee, idx) {
-    let obj = {}
+    const obj = {}
     obj.checkbox = m('.custom-control.custom-checkbox', m('input.custom-control-input', {
-                type: 'checkbox',
-                id: employee.uuid + '_check',
-                checked: employee.checked || this.allChecked_,
-                onclick: () => { employee.checked = !employee.checked }
-              }), m('label.custom-control-label', { for: employee.uuid + '_check' }) )
+      type: 'checkbox',
+      id: `${employee.uuid}_check`,
+      checked: employee.checked || this.allChecked_,
+      onclick: () => { employee.checked = !employee.checked }
+    }), m('label.custom-control-label', { for: `${employee.uuid}_check` }))
     obj.uuid = employee.uuid
     obj._idx = idx
-    obj.full_name = m('a#staff_cell_' + employee.uuid, { href: '/employee/'+employee.uuid, oncreate: m.route.link, class: employee.banned ? 'text-danger' : '' }, employee.full_name)
+    obj.full_name = m(`a#staff_cell_${employee.uuid}`, {
+      href: `/employee/${employee.uuid}`,
+      oncreate: m.route.link,
+      class: employee.banned ? 'text-danger' : ''
+    }, employee.full_name)
     obj.access_profile = this.getProfileName(employee.access_profile)
 
     this._tableProps_.forEach(prop => {
@@ -578,9 +585,14 @@ class StaffList {
       }
     })
 
-    obj.class = employee.deleted ? 'table-danger' : employee.checked || this.allChecked_ ? 'table-warning' : '',
-    obj.onclick_func = () => { employee.checked = !employee.checked },
-    obj.onmouseover_func = () => this.onEmployeeEnter(employee),
+    if (employee.deleted) {
+      obj.class = 'table-danger'
+    } else {
+      obj.class = (employee.checked || this.allChecked_) ? 'table-warning' : ''
+    }
+
+    obj.onclick_func = () => { employee.checked = !employee.checked }
+    obj.onmouseover_func = () => this.onEmployeeEnter(employee)
     obj.onmouseleave_func = () => this.onEmployeeLeave()
     return obj
   }
@@ -592,12 +604,20 @@ class StaffList {
       m(TableList, {
         data_title: this._tableProps_,
         data_rows: this.staff_.map((employee, idx) => this.setRow4Table(employee, idx + this.startIdx_)),
-        loading : this.loading_,
+        loading: this.loading_,
         button_group: [
-          {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/employee/add'), title: 'Добавить'},
-          {class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'},
-          {class: '.btn-sm.btn-outline-dark', icon: '.fa-edit', onclick_func: () => this.onEdit(), title: 'Редактировать'},
-          {class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить'}
+          {
+            class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/employee/add'), title: 'Добавить'
+          },
+          {
+            class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'
+          },
+          {
+            class: '.btn-sm.btn-outline-dark', icon: '.fa-edit', onclick_func: () => this.onEdit(), title: 'Редактировать'
+          },
+          {
+            class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить '
+          }
         ]
       }),
       !!this.drawFloating_ && !!this.floatingEmployee_ ? this.createFloatingImage() : ''
@@ -609,7 +629,7 @@ class StaffList {
       m('form.form-row.mt-2.flex-grow-1', {
         onsubmit: event => { event.preventDefault(); this.onStartSearch() }
       }, [
-        m('.col-md-5',[
+        m('.col-md-5', [
           m('input.form-control#fio_search_input.flex-grow-1.mb-2', {
             type: 'search',
             value: this.search_,
@@ -638,8 +658,8 @@ class StaffList {
             this.filters_.map(filter => m('option', { value: filter.name, selected: this.filterProp_ && this.filterProp_.name === filter.name }, filter.display_name)),
           ]),
 
-          this.filterProp_ ?
-            m('select.custom-select.mr-2.mb-2', {
+          this.filterProp_
+            ? m('select.custom-select.mr-2.mb-2', {
               style: { width: 'auto' },
               value: this.filterValue_,
               oninput: m.withAttr('value', value => {
@@ -648,21 +668,24 @@ class StaffList {
               })
             }, [
               m('option', { value: '', selected: this.filterValue_ === '' }, ''),
-              this.filterDirectory_.values.map(dirValue => {
-                return m('option', { value: dirValue, selected: this.filterValue_ === dirValue }, dirValue)
-              })
-            ]) : null,
+              this.filterDirectory_.values.map(dirValue => m('option', {
+                value: dirValue,
+                selected: this.filterValue_ === dirValue
+              }, dirValue))
+            ])
+            : null,
 
-          this.loading_ ?
-            m('button.btn.btn-outline-success.mb-2', {
+          this.loading_
+            ? m('button.btn.btn-outline-success.mb-2', {
               type: 'submit',
               id: 'search_button',
-            }, m('.spinner-grow.spinner-grow-sm')) : [
+            }, m('.spinner-grow.spinner-grow-sm'))
+            : [
               m('button.btn.btn-outline-success.mb-2.mr-4', {
                 type: 'submit',
                 id: 'search_button',
               }, m('i.fa.fa-search')),
-              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, 'Всего человек: ' + this.staffCount_)
+              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, `Всего человек: ${this.staffCount_}`)
             ]
         ]),
       ]) // form
@@ -692,10 +715,10 @@ class StaffList {
             }, m('i.fa.fa-angle-left'))),
             this.navPages_.map((page, idx) => {
               let cls = ''
-              if (page === this.page_ ||
-                (this.pageOffset_ < 0 && page === this.page_ - 1 && !this.loading_) ||
-                (this.pageOffset_ > 0 && page === this.page_ + 1 && !this.loading_)) {
-                  cls = 'active'
+              if (page === this.page_
+                  || (this.pageOffset_ < 0 && page === this.page_ - 1 && !this.loading_)
+                  || (this.pageOffset_ > 0 && page === this.page_ + 1 && !this.loading_)) {
+                cls = 'active'
               }
               if (this.searchMode_ && !this.pages_[page]) { cls += ' disabled' }
               return m('li.page-item', { class: cls, key: idx }, m('a.page-link', {
@@ -707,12 +730,13 @@ class StaffList {
               href: '#',
               onclick: event => { event.preventDefault(); this.onNextPage() }
             }, m('i.fa.fa-angle-right'))),
-            this.searchMode_ && this.pages_.length <= this.pagesCount_ ? null :
-              m('li.page-item', { class: this.page_ === this.pagesCount_ ? 'disabled' : '' }, m('a.page-link', {
+            (this.searchMode_ && this.pages_.length <= this.pagesCount_)
+              ? null
+              : m('li.page-item', { class: this.page_ === this.pagesCount_ ? 'disabled' : '' }, m('a.page-link', {
                 href: '#',
                 onclick: event => { event.preventDefault(); this.onLastPage() }
               }, m('i.fa.fa-angle-double-right')))
-          ]), //ul
+          ]), // ul
         ])
       ]), // nav
 

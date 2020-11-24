@@ -1,8 +1,7 @@
-'use strict'
 import m from 'mithril'
+import { v1 as genUuid } from 'uuid'
 import DeviceModel from '../../models/device'
 import Status from '../status'
-import genUuid from 'uuid/v1'
 import Util from '../../util'
 import AuthService from '../../services/auth'
 
@@ -53,7 +52,7 @@ export default class DeviceSearch {
     m.request({
       method: 'GET',
       url: '/api/v1/device_search/status',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(res => {
@@ -87,7 +86,7 @@ export default class DeviceSearch {
     m.request({
       method: 'GET',
       url: '/api/v1/info',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(info => {
@@ -97,11 +96,11 @@ export default class DeviceSearch {
       .then(devices => {
         this.devices_ = devices
         this.startPolling()
-        
+
         return m.request({
           method: 'GET',
           url: '/api/v1/osdp/config',
-          headers: { 'Authorization': `Bearer ${AuthService.token}` },
+          headers: { Authorization: `Bearer ${AuthService.token}` },
           extract: Util.extractor
         })
       }).then(config => {
@@ -141,7 +140,7 @@ export default class DeviceSearch {
         this.startBaud1_ = this.stopBaud1_
         this.stopBaud1_ = tmp
       }
-      for (let baud of bauds) {
+      for (const baud of bauds) {
         if (baud >= this.startBaud1_ && baud <= this.stopBaud1_) {
           this.if1_.baudrates.push(baud)
         }
@@ -163,7 +162,7 @@ export default class DeviceSearch {
         this.startBaud2_ = this.stopBaud2_
         this.stopBaud2_ = tmp
       }
-      for (let baud of bauds) {
+      for (const baud of bauds) {
         if (baud >= this.startBaud2_ && baud <= this.stopBaud2_) {
           this.if2_.baudrates.push(baud)
         }
@@ -174,7 +173,7 @@ export default class DeviceSearch {
       method: 'POST',
       url: '/api/v1/device_search',
       data: command,
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(() => {
@@ -202,14 +201,14 @@ export default class DeviceSearch {
     m.request({
       method: 'GET',
       url: '/api/v1/device_search',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(devices => {
         this.found_ = devices.map(device => {
           const model = new DeviceModel(device)
           model.name = model.name || `${this.controller_}: ${device.model_name} ${device.address}`
-          model.subdevices.forEach(sub => sub.name = sub.name || `${sub.type_name} ${sub.address}`)
+          model.subdevices.forEach(sub => { sub.name = sub.name || `${sub.type_name} ${sub.address}` })
           return model
         })
       })
@@ -224,7 +223,7 @@ export default class DeviceSearch {
       method: 'POST',
       url: '/api/v1/device_search',
       data: { command: 'STOP' },
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(() => {
@@ -261,17 +260,21 @@ export default class DeviceSearch {
     })
 
     const uuid = genUuid()
-    const subs = device.subdevices.map(item => { return { address: item.address, name: item.name } })
+    const subs = device.subdevices.map(item => ({ address: item.address, name: item.name }))
     m.request({
       method: 'POST',
-      url: `/api/v1/device_search/save`,
-      data: { address: device.address, uuid: uuid, name: device.name, subdevices: subs, baudrate: device.baudrate },
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      url: '/api/v1/device_search/save',
+      data: {
+        address: device.address,
+        uuid,
+        name: device.name,
+        subdevices: subs,
+        baudrate: device.baudrate
+      },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
-      .then(() => {
-        return DeviceModel.load(uuid)
-      })
+      .then(() => DeviceModel.load(uuid))
       .then(dev => {
         this.devices_.push(dev)
       })
@@ -295,12 +298,12 @@ export default class DeviceSearch {
 
   createAddrSelect(iface, prop, label, disabled) {
     return m('select.custom-select', {
-      disabled: disabled,
-      onchange: m.withAttr('value', value => { value ? iface[prop] = Number.parseInt(value, 10) : iface[prop] = null }),
-      value: iface[prop] || iface[prop] == 0 ? iface[prop] : ''
+      disabled,
+      onchange: event => { iface[prop] = event.target.value ? Number.parseInt(event.target.value, 10) : null },
+      value: iface[prop] || iface[prop] === 0 ? iface[prop] : ''
     }, [
       m('option', { value: '', selected: iface[prop] === null }, label),
-      ADDRS.map(addr => m('option', { key: 'option_' + addr, value: addr, selected: Number.parseInt(addr, 10) === iface[prop] }, addr))
+      ADDRS.map(addr => m('option', { key: `option_${addr}`, value: addr, selected: Number.parseInt(addr, 10) === iface[prop] }, addr))
     ])
   }
 
@@ -309,13 +312,13 @@ export default class DeviceSearch {
       // Start
       m('select.custom-select.mr-2', {
         value: this[`startBaud${id}_`],
-        oninput: m.withAttr('value', value => this[`startBaud${id}_`] = Number.parseInt(value, 10))
-      }, bauds.map(baud => m('option', { value: baud, selected: this[`startBaud${id}_`] === baud }, 'С ' + baud))),
+        oninput: event => { this[`startBaud${id}_`] = Number.parseInt(event.target.value, 10) }
+      }, bauds.map(baud => m('option', { value: baud, selected: this[`startBaud${id}_`] === baud }, `С ${baud}`))),
       // Stop
       m('select.custom-select', {
         value: this[`stopBaud${id}_`],
-        oninput: m.withAttr('value', value => this[`stopBaud${id}_`] = Number.parseInt(value, 10))
-      }, bauds.map(baud => m('option', { value: baud, selected: this[`stopBaud${id}_`] === baud }, 'По ' + baud)))
+        oninput: event => { this[`stopBaud${id}_`] = Number.parseInt(event.target.value, 10) }
+      }, bauds.map(baud => m('option', { value: baud, selected: this[`stopBaud${id}_`] === baud }, `По ${baud}`)))
     ])
   }
 
@@ -327,7 +330,7 @@ export default class DeviceSearch {
       m('.col-auto.my-2', [
         m('.custom-control.custom-checkbox.my-1', [
           m('input.custom-control-input', {
-            id: id,
+            id,
             disabled: this.search_,
             type: 'checkbox',
             checked: this[flag],
@@ -351,16 +354,16 @@ export default class DeviceSearch {
         m('i.fa.fa-search.mr-2'),
         m('.spinner-grow.spinner-grow-sm')
       ])
-    } else {
-      return m('button.btn.btn-outline-dark.mr-2.my-2#search_btn', {
-        onclick: () => { this.startSearch() },
-        disabled: this.search_ || (!this.useIf1_ && !this.useIf2_)
-      }, m('i.fa.fa-search.mr-2'), 'Начать поиск')
     }
+
+    return m('button.btn.btn-outline-dark.mr-2.my-2#search_btn', {
+      onclick: () => { this.startSearch() },
+      disabled: this.search_ || (!this.useIf1_ && !this.useIf2_)
+    }, m('i.fa.fa-search.mr-2'), 'Начать поиск')
   }
 
   createDeviceForm(device, added) {
-    return [ m('fieldset', [
+    return [m('fieldset', [
       m('.input-group', [
         m('.input-group-prepend.mb-1', m('.input-group-text', 'Описание')),
         m('input.form-control', {
@@ -402,48 +405,45 @@ export default class DeviceSearch {
         }, bauds.map(baud => m('option', { key: baud, value: baud, selected: device.baudrate === baud }, baud)))
       ]),
       m('.card-title.my-2.font-weight-bold', 'Периферия'),
-      device.subdevices.map(subdev => {
-        return m('.form-row.align-items-center', { key: 'form_' + subdev.addr }, [
-          m('.col-lg.mr-2.my-1', [
-            m('input.form-control', {
-              type: 'text',
-              id: `${subdev.id}.name`,
-              placeholder: 'Введите имя',
-              value: subdev.name,
-              readonly: true,
-              oninput: m.withAttr('value', value => { subdev.name = value; device.modifyed = true })
-            })
-          ]),
-          m('.col-auto.mr-2.my-1', [
-            m('input.form-control', {
-              type: 'text',
-              id: `${subdev.id}.address`,
-              readonly: true,
-              value: subdev.address
-            }),
-          ]),
-          m('.col-auto.my-1', m('input.form-control', {
+      device.subdevices.map(subdev => m('.form-row.align-items-center', { key: `form_${subdev.addr}` }, [
+        m('.col-lg.mr-2.my-1', [
+          m('input.form-control', {
             type: 'text',
-            class: 'form-control',
-            id: `${subdev.id}.type`,
+            id: `${subdev.id}.name`,
+            placeholder: 'Введите имя',
+            value: subdev.name,
             readonly: true,
-            value: subdev.type
-          }))
-        ])
-      }), // subdevices
+            oninput: m.withAttr('value', value => { subdev.name = value; device.modifyed = true })
+          })
+        ]),
+        m('.col-auto.mr-2.my-1', [
+          m('input.form-control', {
+            type: 'text',
+            id: `${subdev.id}.address`,
+            readonly: true,
+            value: subdev.address
+          }),
+        ]),
+        m('.col-auto.my-1', m('input.form-control', {
+          type: 'text',
+          class: 'form-control',
+          id: `${subdev.id}.type`,
+          readonly: true,
+          value: subdev.type
+        }))
+      ])), // subdevices
     ]),
     m('button.btn.btn-outline-dark.float-right.my-2', {
       type: 'button',
       onclick: event => { this.selectedRow_ = null; event.stopPropagation() }
     }, m('i.far.fa-window-minimize')),
-    added ?
-      m('button.btn.btn-outline-danger.float-right.my-2.mr-2#del_btn', {
+    added
+      ? m('button.btn.btn-outline-danger.float-right.my-2.mr-2#del_btn', {
         type: 'button',
         disabled: this.search_,
         onclick: () => { this.onDeleteDevice(added) }
       }, m('i.fas.fa-trash-alt'))
-    :
-      m('button.btn.btn-outline-success.float-right.my-2.mr-2#add_btn', {
+      : m('button.btn.btn-outline-success.float-right.my-2.mr-2#add_btn', {
         type: 'button',
         disabled: this.search_,
         onclick: () => { this.onAddDevice(device) }
@@ -479,7 +479,7 @@ export default class DeviceSearch {
 
         m('.card.shadow', [
           m('.card-header', m('h4', 'Результаты последнего поиска')),
-          m('.card-body.overflow-auto-x', m('div', {style: 'min-width: 720px; margin: 0 -1.25rem; padding: 0 1.25rem'}, [
+          m('.card-body.overflow-auto-x', m('div', { style: 'min-width: 720px; margin: 0 -1.25rem; padding: 0 1.25rem' }, [
             m('table.table.table-hover.text-center#search_results', { device_table: true }, [
               m('thead', [
                 m('tr', { onclick: () => { this.selectedRow_ = null } }, [
@@ -515,27 +515,25 @@ export default class DeviceSearch {
                         m('.card.shadow', m('.card-body', this.createDeviceForm(device, added)))
                       ])
                     ])
-                  } else {
-                    return m(`tr`, {
-                      key: `device_search_item_${idx}`,
-                      class: addedClass,
-                      style: 'cursor: pointer',
-                      onclick: event => { this.selectedRow_ = idx; event.stopPropagation() }
-                    }, [
-                      m('th.align-middle', idx + 1),
-                      m('td.align-middle', device.address),
-                      m('td.align-middle', device.vendor),
-                      m('td.align-middle', device.subdevices.length),
-                      m('td.align-middle', device.baudrate),
-                      added ?
-                      m('td.align-middle', addedDsc)
-                      :
-                      m('td.align-middle.text-center', m('button.btn.btn-outline-success.btn-sm', {
+                  }
+                  return m('tr', {
+                    key: `device_search_item_${idx}`,
+                    class: addedClass,
+                    style: 'cursor: pointer',
+                    onclick: event => { this.selectedRow_ = idx; event.stopPropagation() }
+                  }, [
+                    m('th.align-middle', idx + 1),
+                    m('td.align-middle', device.address),
+                    m('td.align-middle', device.vendor),
+                    m('td.align-middle', device.subdevices.length),
+                    m('td.align-middle', device.baudrate),
+                    added
+                      ? m('td.align-middle', addedDsc)
+                      : m('td.align-middle.text-center', m('button.btn.btn-outline-success.btn-sm', {
                         disabled: added || this.search_,
                         onclick: e => { e.stopPropagation(); this.onAddDevice(device) }
                       }, m('i.fa.fa-plus')))
-                    ])
-                  }
+                  ])
                 })
               ]) // tbody
             ]) // table

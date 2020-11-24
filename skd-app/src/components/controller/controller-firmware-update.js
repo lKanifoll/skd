@@ -1,10 +1,9 @@
-'use strict'
 import m from 'mithril'
+import jquery from 'jquery'
 import AuthService from '../../services/auth'
 import Util from '../../util'
 import Status from '../status'
 import InfoModel from '../../models/info'
-import jquery from 'jquery'
 
 export default class ControllerFirmwareUpdate {
   constructor() {
@@ -27,7 +26,7 @@ export default class ControllerFirmwareUpdate {
         this.version_ = info.version
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { m.route.set('/login'); return }
         this.connError_ = false
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
@@ -44,7 +43,7 @@ export default class ControllerFirmwareUpdate {
     m.request({
       method: 'GET',
       url: '/api/v1/firmware_update',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(res => {
@@ -83,19 +82,19 @@ export default class ControllerFirmwareUpdate {
     m.request({
       method: 'POST',
       url: '/api/v1/firmware_update',
-      data: data,
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      data,
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
-    .then(() => {
-      this.updateStatus_ = 'STARTED'
-      this.progress_ = 0
-    })
-    .catch(err => {
-      if (err.status === 401) { return m.route.set('/login') }
-      this.connError_ = false
-      this.status_.error = `Не удалось начать обновление: ${err.message}`
-    })
+      .then(() => {
+        this.updateStatus_ = 'STARTED'
+        this.progress_ = 0
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login') }
+        this.connError_ = false
+        this.status_.error = `Не удалось начать обновление: ${err.message}`
+      })
   }
 
   view() {
@@ -147,12 +146,12 @@ export default class ControllerFirmwareUpdate {
           disabled: this.updateFile_ === null || this.updateStatus_ !== 'STOPPED',
           onclick: () => { this.sendUpdate() }
         }, [
-            this.updateStatus_ !== 'STOPPED' ?
-              m('.d-flex.align-items-center', [
-                m('.spinner-grow'),
-                m('span.ml-2#firmware_update_spinner', 'Обновление запущено')
-              ]) :
-              'Установить обновление'
+          this.updateStatus_ !== 'STOPPED' ?
+            m('.d-flex.align-items-center', [
+              m('.spinner-grow'),
+              m('span.ml-2#firmware_update_spinner', 'Обновление запущено')
+            ]) :
+            'Установить обновление'
         ])
       ])
     ])

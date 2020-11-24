@@ -25,12 +25,19 @@ const db = dbManager.createConnection(redis_main, log)
  * @see BasicModelImpl
  */
 class AccessProfileModel extends BasicModelImpl {
+  /** @typedef AccessProfileModel.AccessPoint
+   * @type {object}
+   * @property uuid
+   * @property schedule_uuid
+  */
+
   /**
    * @typedef AccessProfileModel.AccessProfileParameters
    * @type {object}
    * @property {string} uuid
    * @property {string} name
-   * @property {string[]} access_points - array of profile's access points
+   * @property {string} rev_id
+   * @property {AccessProfileModel.AccessPoint[]} access_points - array of profile's access points
    */
 
   /**
@@ -139,7 +146,7 @@ class AccessProfileModel extends BasicModelImpl {
 
   /** @type {string} */
   get name() { return this.data_.name }
-  /** @type {object[]} */
+  /** @type {AccessProfileModel.AccessPoint[]} */
   get access_points() { return this.access_points_ }
   /** @type {string} */
   get audit_name() { return 'Профиль доступа ' + (this.name || this.id) }
@@ -177,7 +184,7 @@ class AccessProfileModel extends BasicModelImpl {
 
   /**
    * Update access profile
-   * @param  {AccessProfileParameters} profile - update
+   * @param  {AccessProfileModel.AccessProfileParameters} profile - update
    * @return {Promise}         empty promise or error
    */
   update(profile) {

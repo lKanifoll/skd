@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import DeviceModel from '../../models/device'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
@@ -9,8 +8,8 @@ import AuthService from '../../services/auth'
 import Util from '../../util'
 import CreateApDialog from './create-ap-dialog'
 import ConfirmDialog from '../common/confirm-dialog'
-import BooleanSelect from "../common/controls/boolean-select";
-import SelectInput from "../common/controls/select-input";
+import BooleanSelect from '../common/controls/boolean-select'
+import SelectInput from '../common/controls/select-input'
 
 export default class DeviceList {
   constructor() {
@@ -82,27 +81,26 @@ export default class DeviceList {
     m.request({
       method: 'GET',
       url: '/api/v1/vpn/members',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
-    .then(res => {
-      this.vpnMembers_ = res.vpn_members
-      this.vpnMembers_.sort((a, b) => a.serial < b.serial ? -1 : 1)
-      this.vpnMembers_.forEach(member => {
-        const devices = this.mCtrlDevices_.get(member.serial)
-        if (devices) {
-          devices.forEach(dev => dev.controller_online = member.online)
-        }
+      .then(res => {
+        this.vpnMembers_ = res.vpn_members
+        this.vpnMembers_.sort((a, b) => (a.serial < b.serial ? -1 : 1))
+        this.vpnMembers_.forEach(member => {
+          const devices = this.mCtrlDevices_.get(member.serial)
+          if (devices) {
+            devices.forEach(dev => { dev.controller_online = member.online })
+          }
+        })
+        m.redraw()
       })
-      m.redraw()
-    })
-    .catch(err => {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/device_list' }) }
-      this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
-      m.redraw()
-    })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/device_list' }); return }
+        this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
+        m.redraw()
+      })
   }
-
 
   makeDeviceMap(devices) {
     this.mCtrlDevices_.clear()
@@ -121,21 +119,23 @@ export default class DeviceList {
     this.mCtrlDevices_.forEach((value, key) => {
       this.controllers_.push(key)
       value.sort((a, b) => {
-        let addresA, addresB
-        addresA = a.address.split('/').filter(el => {return !!el})
-        addresB = b.address.split('/').filter(el => {return !!el})
+        const addresA = a.address.split('/').filter(el => !!el)
+        const addresB = b.address.split('/').filter(el => !!el)
 
-        if (addresA[0] > addresB[0]) {
-          if (addresA[1] > addresB[1]) {
-            return 1
-          } else {
-            return -1
-          }
-        } else if (addresA[0] < addresB[0]) {
+        if (Number.parseInt(addresA[0], 10) < Number.parseInt(addresB[0], 10)) {
           return -1
-        } else {
-          return 0
         }
+        if (Number.parseInt(addresA[0], 10) > Number.parseInt(addresB[0], 10)) {
+          return 1
+        }
+        if (Number.parseInt(addresA[1], 10) < Number.parseInt(addresB[1], 10)) {
+          return -1
+        }
+        if (Number.parseInt(addresA[1], 10) > Number.parseInt(addresB[1], 10)) {
+          return 1
+        }
+
+        return 0
       })
     })
 
@@ -146,7 +146,7 @@ export default class DeviceList {
     if (!device.modified) { return }
 
     try {
-      for (let notification of this.notifications_) {
+      for (const notification of this.notifications_) {
         if (notification.modified) {
           await notification.save()
           notification.modified = false
@@ -155,8 +155,8 @@ export default class DeviceList {
 
       await device.save()
       m.redraw()
-    } catch(err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/device_list' }) }
+    } catch (err) {
+      if (err.status === 401) { m.route.set('/login', { redirect: '/skd/device_list' }); return }
       this.status_.error = `Ошибка при сохранении устройства "${device.name}": ${err.message}`
     }
   }
@@ -172,8 +172,8 @@ export default class DeviceList {
     if (promises.length) {
       Promise.all(promises)
         .then(() => {
-          devices.forEach(item => item.modified = false)
-          this.status_.success = `Изменения успешно сохранены`
+          devices.forEach(item => { item.modified = false })
+          this.status_.success = 'Изменения успешно сохранены'
         })
         .catch(err => {
           if (err.status === 401) { m.route.set('/login'); return }
@@ -181,7 +181,7 @@ export default class DeviceList {
           m.redraw()
         })
     } else {
-      this.status_.success = `Нет изменений`
+      this.status_.success = 'Нет изменений'
     }
   }
 
@@ -210,11 +210,11 @@ export default class DeviceList {
     this.getVpnMembers()
     try {
       const devices = this.mCtrlDevices_.get(controller)
-      for (let device of devices) {
+      for (const device of devices) {
         await device.reload()
       }
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/devices_list' }) }
+      if (err.status === 401) { m.route.set('/login', { redirect: '/skd/devices_list' }); return }
       this.status_.error(`Error updating devices status: ${err.message}`)
     }
     m.redraw()
@@ -240,136 +240,142 @@ export default class DeviceList {
 
   createDeviceInput(device) {
     return m('', [
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Описание')),
-          m('input.form-control', {
-            type: 'text',
-            id: `${device.uuid}.dev_name`,
-            value: device.name,
-            oninput: m.withAttr('value', value => { device.name = value; device.modified = true })
-          }),
-        ]),
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Адрес')),
-          m('input.form-control', {
-            type: 'text',
-            value: device.address,
-            readonly: true
-          })
-        ]),
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Модель')),
-          m('input.form-control', {
-            type: 'text',
-            value: device.vendor,
-            readonly: true
-          })
-        ]),
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Описание')),
+        m('input.form-control', {
+          type: 'text',
+          id: `${device.uuid}.dev_name`,
+          value: device.name,
+          oninput: m.withAttr('value', value => { device.name = value; device.modified = true })
+        }),
+      ]),
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Адрес')),
+        m('input.form-control', {
+          type: 'text',
+          value: device.address,
+          readonly: true
+        })
+      ]),
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Модель')),
+        m('input.form-control', {
+          type: 'text',
+          value: device.vendor,
+          readonly: true
+        })
+      ]),
 
-        m('.card-title.my-2.font-weight-bold', 'Периферия'),
-        device.subdevices.map(subdev => {
-          if (subdev.type === 'enclosure') { return }
+      m('.card-title.my-2.font-weight-bold', 'Периферия'),
+      device.subdevices.map(subdev => {
+        if (subdev.type === 'enclosure') { return null }
 
-          let statusClass = 'text-secondary'
-          if (subdev.is_in_use) { statusClass = subdev.error_status ? 'text-danger' : 'text-success' }
-          const circle = device.controller_online ?
-            m('.col-auto.mb-1', m('i.fas.fa-circle', { class: subdev.error_status ? 'text-danger' : 'text-success' })):
-            m('.col-auto.mb-1', m('i.fas.fa-circle.text-secondary', { style: 'opacity: .3' }))
+        let statusClass = 'text-secondary'
+        if (subdev.is_in_use) { statusClass = subdev.error_status ? 'text-danger' : 'text-success' }
+        const circle = device.controller_online
+          ? m('.col-auto.mb-1', m('i.fas.fa-circle', { class: subdev.error_status ? 'text-danger' : 'text-success' }))
+          : m('.col-auto.mb-1', m('i.fas.fa-circle.text-secondary', { style: 'opacity: .3' }))
 
-          subdev.control = subdev.control === undefined || !!subdev.control
+        subdev.control = subdev.control === undefined || !!subdev.control
 
-          return m('.form-row.align-items-center', [
-            circle,
-            m('.col-lg.mb-1', [
-              m('input.form-control', {
-                type: 'text',
-                id: `${subdev.id}.name`,
-                value: subdev.name,
-                readonly: true,
-                oninput: m.withAttr('value', value => { subdev.name = value; device.modified = true })
-              })
-            ]),
-            m('.col-auto.mb-1', [
-              m('input.form-control', {
-                type: 'text',
-                id: `${subdev.id}.address`,
-                readonly: true,
-                value: subdev.address
-              }),
-            ]),
-            m('.col-auto.mb-1', m('input.form-control', {
+        return m('.form-row.align-items-center', [
+          circle,
+          m('.col-lg.mb-1', [
+            m('input.form-control', {
               type: 'text',
-              class: 'form-control',
-              id: `${subdev.id}.type`,
+              id: `${subdev.id}.name`,
+              value: subdev.name,
               readonly: true,
-              value: subdev.type_name
-            })),
-
-            // Line control notification
-            m('.col-auto.mb-1', m(BooleanSelect, {
-              model: subdev,
-              model_prop: 'control',
-              true_name: 'Контроль линии включён',
-              false_name: 'Контроль линии выключен',
-              disabled: subdev.type !== 'input'
-            })),
-
-            // User notification attachment
-            m('.col-auto.mb-1', m(SelectInput, {
-              model: subdev,
-              model_prop: 'notification',
-              options: [{ value: '', name: 'Без оповещения' }].concat(
-                this.notifications_.map(notification => {
-                  return { key: notification.uuid, selected: subdev.notification === notification.uuid, value: notification.uuid, name: notification.description }
-                })
-              ),
-              disabled: subdev.type !== 'input',
-              onchange: this.onSetSubdevNotification.bind(this)
-            })),
-
-            // Access point attachment
-            m('.col-lg.mb-1', m('input.form-control', {
+              oninput: m.withAttr('value', value => { subdev.name = value; device.modified = true })
+            })
+          ]),
+          m('.col-auto.mb-1', [
+            m('input.form-control', {
               type: 'text',
-              id: `${subdev.id}_access_point`,
+              id: `${subdev.id}.address`,
               readonly: true,
-              value: this.points_.get(subdev.access_point) ? this.points_.get(subdev.access_point) : ''
-            })),
-            m('.col-md.mb-1', m('input.form-control', {
-              type: 'text',
-              id: `${subdev.id}_error_status`,
-              readonly: true,
-              class: statusClass,
-              value: subdev.error_status || 'Работает'
-            })),
-          ])
-        }), // subdevices
-        device.is_str20 ? m('button.btn.btn-link', { type: 'button', onclick: this.onCreateAccessPoint.bind(this, device) }, m('i.fas.fa-plus.mr-2.text-success'), m('span', 'создать точку прохода')) : null,
-        m('button.btn.btn-outline-dark.float-right.my-2.mx-1', { onclick: () => this.selectedDevice_ = null }, m('i.far.fa-window-minimize')),
-        m('button.btn.btn-outline-dark.float-right.my-2', {
-          type: 'button',
-          onclick: event => {
-            this.onUpdateDevice(device)
-            event.stopPropagation()
-          }
-        }, m('i.fa.fa-sync-alt')),
-        m('button.btn.btn-outline-dark.float-right.my-2.mx-1', { onclick: this.onSaveDevice.bind(this, device) }, m('i.far.fa-save')),
-      ]) // div
+              value: subdev.address
+            }),
+          ]),
+          m('.col-auto.mb-1', m('input.form-control', {
+            type: 'text',
+            class: 'form-control',
+            id: `${subdev.id}.type`,
+            readonly: true,
+            value: subdev.type_name
+          })),
+
+          // Line control notification
+          m('.col-auto.mb-1', m(BooleanSelect, {
+            model: subdev,
+            model_prop: 'control',
+            true_name: 'Контроль линии включён',
+            false_name: 'Контроль линии выключен',
+            disabled: subdev.type !== 'input'
+          })),
+
+          // User notification attachment
+          m('.col-auto.mb-1', m(SelectInput, {
+            model: subdev,
+            model_prop: 'notification',
+            options: [{ value: '', name: 'Без оповещения' }].concat(
+              this.notifications_.map(notification => ({
+                key: notification.uuid,
+                selected: subdev.notification === notification.uuid,
+                value: notification.uuid,
+                name: notification.description
+              }))
+            ),
+            disabled: subdev.type !== 'input',
+            onchange: this.onSetSubdevNotification.bind(this)
+          })),
+
+          // Access point attachment
+          m('.col-lg.mb-1', m('input.form-control', {
+            type: 'text',
+            id: `${subdev.id}_access_point`,
+            readonly: true,
+            value: this.points_.get(subdev.access_point) ? this.points_.get(subdev.access_point) : ''
+          })),
+          m('.col-md.mb-1', m('input.form-control', {
+            type: 'text',
+            id: `${subdev.id}_error_status`,
+            readonly: true,
+            class: statusClass,
+            value: subdev.error_status || 'Работает'
+          })),
+        ])
+      }), // subdevices
+      device.is_str20 ? m('button.btn.btn-link', { type: 'button', onclick: this.onCreateAccessPoint.bind(this, device) }, m('i.fas.fa-plus.mr-2.text-success'), m('span', 'создать точку прохода')) : null,
+      m('button.btn.btn-outline-dark.float-right.my-2.mx-1', { onclick: () => { this.selectedDevice_ = null } }, m('i.far.fa-window-minimize')),
+      m('button.btn.btn-outline-dark.float-right.my-2', {
+        type: 'button',
+        onclick: event => {
+          this.onUpdateDevice(device)
+          event.stopPropagation()
+        }
+      }, m('i.fa.fa-sync-alt')),
+      m('button.btn.btn-outline-dark.float-right.my-2.mx-1', { onclick: this.onSaveDevice.bind(this, device) }, m('i.far.fa-save')),
+    ]) // div
   }
 
   onCreateAccessPoint(device) {
     this.inModal_ = true
     m.mount(document.getElementById('create_ap_dialog'), {
-      view: () => { return m(CreateApDialog, { device, on_close: point => {
-        this.inModal_ = false
-        if (point) { this.points_.set(point.uuid, point.name); this.onUpdateDevice(device) }
-      } }) }
+      view: () => m(CreateApDialog, {
+        device,
+        on_close: point => {
+          this.inModal_ = false
+          if (point) { this.points_.set(point.uuid, point.name); this.onUpdateDevice(device) }
+        }
+      })
     })
   }
 
   createDevicesTable(devices) {
     return m('table.table.table-hover.text-center', { device_table: true }, [
       m('thead', [
-        m('tr', { onclick: () => this.selectedDevice_ = null }, [
+        m('tr', { onclick: () => { this.selectedDevice_ = null } }, [
           m('th', 'Адрес'),
           m('th', 'Описание'),
           m('th', 'Модель'),
@@ -382,49 +388,47 @@ export default class DeviceList {
           if (this.selectedDevice_ === device.uuid) {
             return m('td.text-left', {
               colspan: 7,
-              key: 'td_' + device.uuid,
+              key: `td_${device.uuid}`,
               class: device.modified ? 'table-warning' : '',
             }, m('.card.shadow', m('.card-body', this.createDeviceInput(device))))
-          } else {
-            return m('tr', {
-              key: 'tr_' + device.uuid,
-              class: device.modified ? 'table-warning' : '',
-              style: 'cursor: pointer',
-              onclick: event => { this.selectedDevice_ = device.uuid; event.stopPropagation() }
-            }, [
-              m('td.align-middle', device.address),
-              m('td.align-middle', device.name),
-              m('td.align-middle', device.vendor),
-              m('td.align-middle',
-                device.controller_online ?
-                  [
-                    device.has_error ? m('.spinner-grow.spinner-grow-sm.text-danger.mx-2') : m('i.fas.fa-circle.text-success.mx-2'),
-                    device.has_link ? null : m('i.fas.fa-network-wired.text-danger.mx-2'),
-                    device.body_opened ? m('i.fas.fa-lock-open.text-danger.mx-2') : null
-                  ] :
-                  [
-                    device.has_error ? m('.spinner-grow.spinner-grow-sm.text-muted.mx-2', { style: 'opacity: .3' }) : m('i.fas.fa-circle.text-muted.mx-2', { style: 'opacity: .3' }),
-                    device.has_link ? null : m('i.fas.fa-network-wired.text-muted.mx-2', { style: 'opacity: .3' }),
-                    device.body_opened ? m('i.fas.fa-lock-open.text-muted.mx-2', { style: 'opacity: .3' }) : null
-                  ]
-              ),
-              m('td.align-middle', [
-                m('button.btn.btn-outline-danger.btn-sm.mx-1', {
-                  type: 'button',
-                  onclick: () => {
-                    this.deleteDialog_ = m(ConfirmDialog, {
-                      question: `Вы действительно хотите удалить ${device.name}?`,
-                      on_confirm_cb: () => { this.onDeleteDevice(device); this.deleteDialog_ = undefined },
-                      on_cancel_cb: () => { this.deleteDialog_ = undefined; m.redraw() },
-                      id: 'deleteDialog'
-                    })
-                  },
-                  onmousedown: event => event.stopPropagation()
-                }, m('i.fas.fa-trash-alt'))
-              ])
-            ])
           }
 
+          return m('tr', {
+            key: `tr_${device.uuid}`,
+            class: device.modified ? 'table-warning' : '',
+            style: 'cursor: pointer',
+            onclick: event => { this.selectedDevice_ = device.uuid; event.stopPropagation() }
+          }, [
+            m('td.align-middle', device.address),
+            m('td.align-middle', device.name),
+            m('td.align-middle', device.vendor),
+            m('td.align-middle',
+              device.controller_online
+                ? [
+                  device.has_error ? m('.spinner-grow.spinner-grow-sm.text-danger.mx-2') : m('i.fas.fa-circle.text-success.mx-2'),
+                  device.has_link ? null : m('i.fas.fa-network-wired.text-danger.mx-2'),
+                  device.body_opened ? m('i.fas.fa-lock-open.text-danger.mx-2') : null
+                ]
+                : [
+                  device.has_error ? m('.spinner-grow.spinner-grow-sm.text-muted.mx-2', { style: 'opacity: .3' }) : m('i.fas.fa-circle.text-muted.mx-2', { style: 'opacity: .3' }),
+                  device.has_link ? null : m('i.fas.fa-network-wired.text-muted.mx-2', { style: 'opacity: .3' }),
+                  device.body_opened ? m('i.fas.fa-lock-open.text-muted.mx-2', { style: 'opacity: .3' }) : null
+                ]),
+            m('td.align-middle', [
+              m('button.btn.btn-outline-danger.btn-sm.mx-1', {
+                type: 'button',
+                onclick: () => {
+                  this.deleteDialog_ = m(ConfirmDialog, {
+                    question: `Вы действительно хотите удалить ${device.name}?`,
+                    on_confirm_cb: () => { this.onDeleteDevice(device); this.deleteDialog_ = undefined },
+                    on_cancel_cb: () => { this.deleteDialog_ = undefined; m.redraw() },
+                    id: 'deleteDialog'
+                  })
+                },
+                onmousedown: event => event.stopPropagation()
+              }, m('i.fas.fa-trash-alt'))
+            ])
+          ])
         }) // devices
       ]) // tbody
     ])
@@ -433,12 +437,13 @@ export default class DeviceList {
   createControllerCard(controller, devices) {
     const member = this.vpnMembers_.find(item => item.serial === controller)
     let status = null
-    if (controller !== this.info_.serial && member) { status = member.online ?
-      m('span.mr-2', m('i.fas.fa-wifi.text-success')):
-      m('span.mr-2', m('i.fas.fa-wifi.text-danger'))
+    if (controller !== this.info_.serial && member) {
+      status = member.online
+        ? m('span.mr-2', m('i.fas.fa-wifi.text-success'))
+        : m('span.mr-2', m('i.fas.fa-wifi.text-danger'))
     }
 
-    return m('.card.mb-4.shadow', { key: 'card_' + controller }, [
+    return m('.card.mb-4.shadow', { key: `card_${controller}` }, [
       m('.card-header', [
         m('h5', [
           controller === this.info_.serial ? m('i.fa.fa-home.mr-2.text-success') : null,
@@ -484,6 +489,7 @@ export default class DeviceList {
               if (controller !== this.info_.serial) {
                 return m('option', { key: controller, value: controller, selected: this.selectedController_ === controller }, controller)
               }
+              return null
             })
           ])
         ]),
@@ -495,9 +501,7 @@ export default class DeviceList {
             type: 'search',
             placeholder: 'Поиск устройств по имени',
             oninput: m.withAttr('value', value => {
-              const found = this.devices_.filter(device => {
-                return device.name.toLocaleLowerCase().indexOf(value.toLocaleLowerCase()) !== -1
-              })
+              const found = this.devices_.filter(device => (device.name.toLocaleLowerCase().indexOf(value.toLocaleLowerCase()) !== -1))
               this.makeDeviceMap(found)
             })
           })

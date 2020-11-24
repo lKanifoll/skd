@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import Navigation from '../components/navigation'
 import CardEdit from '../components/card/card-edit'

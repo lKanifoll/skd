@@ -1,11 +1,10 @@
-'use strict'
 import m from 'mithril'
+import jquery from 'jquery'
+import cyrillicToTranslit from 'cyrillic-to-translit-js'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import CommandModel from '../../models/command'
 import Status from '../status'
-import jquery from 'jquery'
-import cyrillicToTranslit from 'cyrillic-to-translit-js'
 
 export default class SkdStaffProps {
   constructor() {
@@ -28,6 +27,8 @@ export default class SkdStaffProps {
         event.returnValue = 'Процесс установки конфигурации ещё не закончен, вы уверены, что хотите уйти?'
         return 'Процесс установки конфигурации ещё не закончен, вы уверены, что хотите уйти?'
       }
+
+      return undefined
     }
   }
 
@@ -40,9 +41,9 @@ export default class SkdStaffProps {
         this.props_ = props
         return DirectoryModel.loadAll()
       })
-      .then(dirs => this.dirs_ = dirs)
+      .then(dirs => { this.dirs_ = dirs })
       .catch(err => {
-        if (err.status == 401) { return m.route.set('/login', { redirect: '/skd/staff_properties' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/staff_properties' }); return }
         this.status_.error = `Не удалось загрузить данные: ${err.message}`
       })
   }
@@ -107,7 +108,7 @@ export default class SkdStaffProps {
 
     this.status_.clear()
     try {
-      let promises = this.deleteProps_.map(prop => prop.delete())
+      const promises = this.deleteProps_.map(prop => prop.delete())
       await Promise.all(promises)
 
       for (const prop of this.props_) {
@@ -126,7 +127,7 @@ export default class SkdStaffProps {
       this.newProps_ = []
       m.redraw()
     } catch (err) {
-      if (err.status == 401) { throw err }
+      if (err.status === 401) { throw err }
       throw new Error(`Не удалось сохранить изменения: ${err.message}`)
     }
   }
@@ -136,10 +137,10 @@ export default class SkdStaffProps {
       m('.form-inline', [
         // Add/del button
         m('.form-group.mr-3.my-1', [
-            isNew ?
-              m('button.btn.btn-outline-success.btn-sm', {
-                onclick: () => { this.onAddProp(); jquery('#save_btn').tooltip('dispose') }
-              }, m('i.fa.fa-plus'))
+          isNew
+            ? m('button.btn.btn-outline-success.btn-sm', {
+              onclick: () => { this.onAddProp(); jquery('#save_btn').tooltip('dispose') }
+            }, m('i.fa.fa-plus'))
             : m('button.btn.btn-outline-danger.btn-sm', {
               onclick: () => { this.onDeleteProp(prop) }
             }, m('i.fas.fa-trash-alt')),
@@ -156,8 +157,8 @@ export default class SkdStaffProps {
             if (isNew) { prop.name = cyrillicToTranslit().transform(value, '_') }
           })
         })),
-        prop.show_api_name || prop.default ?
-          m('.form-group.mr-2.my-1', m('input.form-control', {
+        prop.show_api_name || prop.default
+          ? m('.form-group.mr-2.my-1', m('input.form-control', {
             type: 'text',
             placeholder: 'Имя для REST API',
             id: `${prop.id}_name`,
@@ -166,8 +167,8 @@ export default class SkdStaffProps {
             oninput: m.withAttr('value', value => {
               prop.name = value
             })
-          })):
-          m('.from-group.mr-2.my-1', m('button.btn.btn-outline-secondary.btn-sm', { onclick: () => prop.show_api_name = true }, m('i.fa.fa-ellipsis-h'))),
+          }))
+          : m('.from-group.mr-2.my-1', m('button.btn.btn-outline-secondary.btn-sm', { onclick: () => { prop.show_api_name = true } }, m('i.fa.fa-ellipsis-h'))),
         m('.form-group.mr-2.my-1', m('select.custom-select', {
           value: prop.type,
           oninput: m.withAttr('value', value => {
@@ -177,49 +178,45 @@ export default class SkdStaffProps {
             }
           })
         }, [
-          StaffPropertyModel.SUPPORTED_TYPES.map(type => {
-            return m('option', {
-              key: type,
-              value: type,
-              selected: type === prop.type
-            }, StaffPropertyModel.typeName(type))
-          })
+          StaffPropertyModel.SUPPORTED_TYPES.map(type => m('option', {
+            key: type,
+            value: type,
+            selected: type === prop.type
+          }, StaffPropertyModel.typeName(type)))
         ])),
 
         // Value type directory
-        prop.type === 'directory_entry' ?
-          m('.form-group.mr-2.my-1', m('select.custom-select', {
+        prop.type === 'directory_entry'
+          ? m('.form-group.mr-2.my-1', m('select.custom-select', {
             value: prop.value_directory,
             oninput: m.withAttr('value', value => { prop.value_directory = value })
-          }, this.dirs_.map(dir => {
-            return m('option', {
-              key: dir.name,
-              value: dir.name,
-              selected: prop.value_directory === dir.name
-            }, dir.name)
-          })))
+          }, this.dirs_.map(dir => m('option', {
+            key: dir.name,
+            value: dir.name,
+            selected: prop.value_directory === dir.name
+          }, dir.name))))
           : m(''),
 
-          m('.custom-control.custom-checkbox.mr-2.my-1', [
-            m('input.custom-control-input#required_check', {
-              type: 'checkbox',
-              checked: prop.required,
-            }),
-            m('label.custom-control-label.my-1', {
-              for: 'required_check',
-              onclick: () => { if (!prop.default) { prop.required = !prop.required }  }
-            }, 'Обязательное поле')
-          ]),
-          m('.custom-control.custom-checkbox.my-1', [
-            m('input.custom-control-input#show_in_search_check', {
-              type: 'checkbox',
-              checked: prop.show_in_search,
-            }),
-            m('label.custom-control-label.my-1', {
-              for: 'show_in_search_check',
-              onclick: () => { if (!prop.default) { prop.show_in_search = !prop.show_in_search }  }
-            }, 'Показывать в результатах поиска')
-          ])
+        m('.custom-control.custom-checkbox.mr-2.my-1', [
+          m('input.custom-control-input#required_check', {
+            type: 'checkbox',
+            checked: prop.required,
+          }),
+          m('label.custom-control-label.my-1', {
+            for: 'required_check',
+            onclick: () => { if (!prop.default) { prop.required = !prop.required } }
+          }, 'Обязательное поле')
+        ]),
+        m('.custom-control.custom-checkbox.my-1', [
+          m('input.custom-control-input#show_in_search_check', {
+            type: 'checkbox',
+            checked: prop.show_in_search,
+          }),
+          m('label.custom-control-label.my-1', {
+            for: 'show_in_search_check',
+            onclick: () => { if (!prop.default) { prop.show_in_search = !prop.show_in_search } }
+          }, 'Показывать в результатах поиска')
+        ])
       ]) // .form-inline
     ])
   }
@@ -238,7 +235,7 @@ export default class SkdStaffProps {
         }, 200)
       })
       .catch(err => {
-        if (err.status == 401) { return m.route.set('/login', { redirect: '/skd/staff_properties' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/staff_properties' }); return }
         this.status_.error = `Не удалось применить конфигурацию: ${err.message}`
       })
   }
@@ -255,7 +252,7 @@ export default class SkdStaffProps {
 
     this.progress_ += 1
     m.render(document.getElementById('staff_props_progress'), m('.progress.mb-4', [
-          m('.progress-bar.bg-success.progress-bar-stripped', { role: 'progress', style: `width: ${this.progress_}%` })
+      m('.progress-bar.bg-success.progress-bar-stripped', { role: 'progress', style: `width: ${this.progress_}%` })
     ]))
     this.timerId_ = setTimeout(() => {
       this.onProgress()

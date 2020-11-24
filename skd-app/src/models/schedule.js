@@ -4,10 +4,9 @@
  * @see ScheduleModel
  */
 
-'use strict'
-import BasicModel from './basic-model'
 import { v1 as genUuid } from 'uuid'
 import { DateTime } from 'luxon'
+import BasicModel from './basic-model'
 
 /**
  * @class ScheduleModel represents schedule
@@ -15,7 +14,6 @@ import { DateTime } from 'luxon'
  * @alias ScheduleModel
  */
 class ScheduleModel extends BasicModel {
-
   /**
    * Model API base path
    * @readonly
@@ -30,32 +28,32 @@ class ScheduleModel extends BasicModel {
       calendar[`${date.day}.${date.month}`] = '1'
       date = date.plus({ days: 1 })
     }
-    this.data_.calendars.push({ year: year, calendar: calendar })
+    this.data_.calendars.push({ year, calendar })
   }
 
   constructor(data) {
     super(data)
-    const now = DateTime.local();
+    const now = DateTime.local()
     this.data_ = {}
     if (data) {
-      this.data_ = data;
+      this.data_ = data
       if (this.data_.calendars[0].year < now.year) {
-        let diff = now.year - this.data_.calendars[0].year;
+        const diff = now.year - this.data_.calendars[0].year
         if (diff > 2) {
           for (let i = 0; i <= 2; i++) {
-            this.fillYears(now.year + i);
+            this.fillYears(now.year + i)
           }
         } else {
           for (let i = 1; i <= diff; i++) {
-            this.fillYears(this.data_.calendars[2].year + i);
+            this.fillYears(this.data_.calendars[2].year + i)
           }
         }
         if (!this.data_.access_intervals) {
           this.data_.access_intervals = {
-            '0': [],
-            '1': [{ from: '9:00', to: '17:00' }],
-            '2': [{ from: '9:00', to: '16:00' }],
-            '3': []
+            0: [],
+            1: [{ from: '9:00', to: '17:00' }],
+            2: [{ from: '9:00', to: '16:00' }],
+            3: []
           }
         }
       }
@@ -70,28 +68,31 @@ class ScheduleModel extends BasicModel {
       years.forEach(year => this.fillYears(year))
 
       this.data_.access_intervals = {
-        '0': [],
-        '1': [{ from: '9:00', to: '17:00' }],
-        '2': [{ from: '9:00', to: '16:00' }],
-        '3': []
+        0: [],
+        1: [{ from: '9:00', to: '17:00' }],
+        2: [{ from: '9:00', to: '16:00' }],
+        3: []
       }
     }
   }
 
   /** @type {string} */
   get uuid() { return this.data_.uuid }
+
   /** @type {string} */
   get name() { return this.data_.name }
+
   /** @type {ScheduleModel.Calendar[]} */
   get years() { return this.data_.calendars.map(calendar => calendar.year) }
+
   get access_intervals() { return this.data_.access_intervals }
 
   /** @type {string} */
   set name(value) { this.data_.name = value }
 
-  getFirstYear() {return this.data_.calendars[0].year ? this.data_.calendars[0].year : NaN; }
+  getFirstYear() { return this.data_.calendars[0].year ? this.data_.calendars[0].year : NaN }
 
-  getCalendar(year) {return this.data_.calendars.find(calendar => calendar.year === year).calendar }
+  getCalendar(year) { return this.data_.calendars.find(calendar => calendar.year === year).calendar }
 
   shiftYearsLater() {
     this.data_.calendars.shift()
@@ -123,8 +124,8 @@ class ScheduleModel extends BasicModel {
 
   verificationCalendars() {
     if (this.data_.calendars.length > 3) {
-      let diff = this.data_.calendars.length - 3;
-      this.data_.calendars.splice(0, diff);
+      const diff = this.data_.calendars.length - 3
+      this.data_.calendars.splice(0, diff)
     }
   }
 
