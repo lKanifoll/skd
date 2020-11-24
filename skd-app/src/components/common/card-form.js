@@ -1,13 +1,12 @@
-'use strict'
 import m from 'mithril'
-import BasicComponent from './basic-component'
-import CustomDialog from "../common/custom-dialog"
 import { v1 as genUuid } from 'uuid'
+import BasicComponent from './basic-component'
+import CustomDialog from './custom-dialog'
 
 export default class CardForm extends BasicComponent {
   constructor() {
     super()
-    this.componentName_ = 'card_form_' + genUuid()
+    this.componentName_ = `card_form_${genUuid()}`
     this.saving_ = false
     this.deleting_ = false
     this.deleteDialog = null
@@ -55,7 +54,7 @@ export default class CardForm extends BasicComponent {
     try {
       await this.model_.delete()
       this.onDeleted_(this.model_)
-    } catch (err) { this.onError(err, 'Не удалось удалить')}
+    } catch (err) { this.onError(err, 'Не удалось удалить') }
     this.deleting_ = false
   }
 
@@ -65,10 +64,10 @@ export default class CardForm extends BasicComponent {
       {
         header: 'Удалить карту?',
         confirmCb: async () => {
-          await this.onDelete();
+          await this.onDelete()
           this.deleteDialog = null
         },
-        cancelCb: () => {this.deleteDialog = null; m.redraw()},
+        cancelCb: () => { this.deleteDialog = null; m.redraw() },
         confirmRedirect: this.redirect_
       }
     )
@@ -88,7 +87,7 @@ export default class CardForm extends BasicComponent {
           ])
         ]), // card-header
         m('.card-body', [
-          m('#' + this.componentName_ + '_status'),
+          m(`#${this.componentName_}_status`),
           this.controls_.map(control => m('.mb-1', m(control.class, { ...control.attrs, model: this.model_ })))
         ])
       ]), // card

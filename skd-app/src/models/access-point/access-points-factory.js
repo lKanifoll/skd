@@ -10,7 +10,6 @@
  * @see BarrierAccessPointModel
  */
 
-'use strict'
 import m from 'mithril'
 import Util from '../../util'
 import AuthService from '../../services/auth'
@@ -53,13 +52,13 @@ class AccessPointsFactory {
       m.request({
         method: 'GET',
         url: '/api/v1/access_points',
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(data => {
-        resolve(data.map(point => createNew(point)))
-      })
-      .catch(err => reject(err))
+        .then(data => {
+          resolve(data.map(point => createNew(point)))
+        })
+        .catch(err => reject(err))
     })
   }
 
@@ -73,11 +72,11 @@ class AccessPointsFactory {
       m.request({
         method: 'GET',
         url: `/api/v1/access_points/${uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(data => resolve(createNew(data)))
-      .catch(err => reject(err))
+        .then(data => resolve(createNew(data)))
+        .catch(err => reject(err))
     })
   }
 

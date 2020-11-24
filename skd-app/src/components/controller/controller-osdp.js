@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import AuthService from '../../services/auth'
 import Util from '../../util'
@@ -20,22 +19,21 @@ export default class SystemOsdp {
   }
 
   loadConfig() {
-
     this.loading_ = true
     m.request({
       method: 'GET',
       url: '/api/v1/osdp/config',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(config => {
         this.config_ = config
         this.loading_ = false
-        Object.keys(this.config_).forEach(key => document.getElementById(key + '_input').classList.remove('is-invalid'))
+        Object.keys(this.config_).forEach(key => document.getElementById(`${key}_input`).classList.remove('is-invalid'))
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/controller/osdp' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/controller/osdp' }); return }
         this.status_.error = `Не удалось загрузить данные: ${err.message}`
         this.loading_ = false
         m.redraw()
@@ -46,9 +44,9 @@ export default class SystemOsdp {
     let ok = true
 
     Object.keys(this.config_).forEach(key => {
-      const value = Number.parseInt(this.config_[key])
+      const value = Number.parseInt(this.config_[key], 10)
       if (Number.isNaN(value) || value < 0) {
-        document.getElementById(key + '_input').classList.add('is-invalid')
+        document.getElementById(`${key}_input`).classList.add('is-invalid')
         ok = false
       } else {
         this.config_[key] = value
@@ -77,16 +75,16 @@ export default class SystemOsdp {
       method: 'POST',
       url: '/api/v1/osdp/config',
       data: this.config_,
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(() => {
-        this.status_.success = `Конфигурация успешно установлена`
+        this.status_.success = 'Конфигурация успешно установлена'
         this.loading_ = false
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/controller/osdp' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/controller/osdp' }); return }
         this.status_.error = `Не удалось установить конфигурацию: ${err.message}`
         this.loading_ = false
         m.redraw()
@@ -117,9 +115,7 @@ export default class SystemOsdp {
                 oninput: m.withAttr('value', value => {
                   this.config_['baudrate-line1'] = Number.parseInt(value, 10)
                 })
-              }, bods.map(bod => {
-                return m('option', { value: bod, selected: this.config_['baudrate-line1'] == bod }, bod)
-              }))
+              }, bods.map(bod => m('option', { value: bod, selected: this.config_['baudrate-line1'] === bod }, bod)))
             ])
           ]),
 
@@ -166,9 +162,7 @@ export default class SystemOsdp {
                 oninput: m.withAttr('value', value => {
                   this.config_['baudrate-line2'] = Number.parseInt(value, 10)
                 })
-              }, bods.map(bod => {
-                return m('option', { value: bod, selected: this.config_['baudrate-line2'] == bod }, bod)
-              }))
+              }, bods.map(bod => m('option', { value: bod, selected: this.config_['baudrate-line2'] === bod }, bod)))
             ])
           ]),
 

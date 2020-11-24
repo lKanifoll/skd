@@ -1,7 +1,6 @@
-'use strict'
 import m from 'mithril'
-import BasicComponent from '../common/basic-component'
-import CardForm from '../common/card-form'
+import BasicComponent from './basic-component'
+import CardForm from './card-form'
 
 export default class CollectionEditor extends BasicComponent {
   static get MODEL_PROPS_DSC() {
@@ -50,17 +49,15 @@ export default class CollectionEditor extends BasicComponent {
   }
 
   setupModelControls(model) {
-    model.controls = this.constructor.MODEL_PROPS_DSC.map(dsc => {
-      return {
-        class: dsc.Control,
-        attrs: {
-          name: dsc.name,
-          model,
-          model_prop: dsc.id,
-          disabled: dsc.disabled
-        }
+    model.controls = this.constructor.MODEL_PROPS_DSC.map(dsc => ({
+      class: dsc.Control,
+      attrs: {
+        name: dsc.name,
+        model,
+        model_prop: dsc.id,
+        disabled: dsc.disabled
       }
-    })
+    }))
   }
 
   setupAllControls() {
@@ -77,17 +74,15 @@ export default class CollectionEditor extends BasicComponent {
   componentView() {
     return [
       m('.row', [
-        this.models_.map(model => {
-          return m(`.col-lg-${this.constructor.COLUMN_SIZE}.mb-3`, m(CardForm, {
-            edit_form: true,
-            model,
-            controls: model.controls,
-            path: this.componentPath_,
-            name: model.name,
-            on_deleted: () => this.models_ = this.models_.filter(item => item.id !== model.id)
-          }))
-        }),
-        m('.col-lg-' + this.constructor.COLUMN_SIZE, m(CardForm, {
+        this.models_.map(model => m(`.col-lg-${this.constructor.COLUMN_SIZE}.mb-3`, m(CardForm, {
+          edit_form: true,
+          model,
+          controls: model.controls,
+          path: this.componentPath_,
+          name: model.name,
+          on_deleted: () => { this.models_ = this.models_.filter(item => item.id !== model.id) }
+        }))),
+        m(`.col-lg-${this.constructor.COLUMN_SIZE}`, m(CardForm, {
           model: this.newModel_,
           controls: this.newModel_.controls,
           path: this.componentPath_,

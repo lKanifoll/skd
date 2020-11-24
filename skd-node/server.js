@@ -92,14 +92,14 @@ const [
   cards, devices, access_points, access_profiles, events, schedules, directories,
   staff_properties, images, device_search, osdp_update, osdp, tt_export, error_codes,
   user_defined_notifications, access_points_automations, onvif, r3, tmp_access,
-  access_confirmation, request_access, backup, license_plate_recognition
+  access_confirmation, request_access, check_access, backup, license_plate_recognition
 ] = [
   'info', 'network', 'date_time', 'auth_users', 'login', 'certificate', 'extend_session',
   'captcha', 'firmware_update', 'licence', 'serial', 'commands', 'controller_search', 'share_vpn',
   'vpn', 'staff', 'cards', 'devices', 'access_points', 'access_profiles', 'events', 'schedules',
   'directories', 'staff_properties', 'images', 'device_search', 'osdp_update', 'osdp', 'tt_export',
   'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access',
-  'access_confirmation', 'request_access', 'backup', 'license_plate_recognition'
+  'access_confirmation', 'request_access', 'check_access', 'backup', 'license_plate_recognition'
 ].map(apiPath => require(path.join(__dirname, './routes/api/' + apiPath)))
 
 const options = [
@@ -121,17 +121,16 @@ SwaggerGenerator.basePath = opt.options['swagger-path']
 
 // Digest for onvif
 const onvifPassport = new passport.Passport()
-onvifPassport.use(new DigestStrategy({ qop: 'auth', realm: 'strazh.rubezh' }, (username, done) => {
-  onvifHandler.getUser()
-    .then(user => {
-      if (user.login !== username) { return done(null, false) }
-      if (user) { done(null, user, user.password) }
-    })
-    .catch(err => {
-      const message = `Error getting ONVIF user ${username}: ${err.message}`
-      log.error(message)
-      return done(new Error(message), false)
-    })
+onvifPassport.use(new DigestStrategy({ qop: 'auth', realm: 'strazh.rubezh' }, async (username, done) => {
+  try {
+    const user = await onvifHandler.getUser()
+    if (user.login !== username) { return done(null, false) }
+    if (user) { done(null, user, user.password) }
+  } catch (err) {
+    const message = `Error getting ONVIF user ${username}: ${err.message}`
+    log.error(message)
+    done(new Error(message), false)
+  }
 }))
 
 async function startServer() {
@@ -148,31 +147,36 @@ async function startServer() {
   passport.use(new JwtStrategy({
     jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
     secretOrKey: CertBuilder.secret
-  }, (jwtPayload, done) => {
-    AuthUserModel.findById(jwtPayload.login)
-      .then(user => {
-        if (jwtPayload.exp*1000 < Date.now()) {
-          log.warning(`Trying to login with expired token as ${jwtPayload.login}`)
-          return done(new RequestError(401, `${jwtPayload.login} token expired`))
-        }
+  },async (jwtPayload, done) => {
+    try {
+      const user = await AuthUserModel.findById(jwtPayload.login)
 
-        if (user) {
-          return done(null, user)
-        }
+      if (jwtPayload.exp*1000 < Date.now()) {
+        log.warning(`Trying to login with expired token as ${jwtPayload.login}`)
+        return done(new RequestError(401, `${jwtPayload.login} token expired`))
+      }
 
-        const message = `Trying to log in as non-existant user ${jwtPayload.login}!`
-        log.warning(message)
-        return done(new RequestError(401, message), false)
-      })
-      .catch(err => {
-        const message = `Error getting authorization user ${jwtPayload.login} from db: ${err.message}`
-        log.error(message)
-        return done(new Error(message), false)
-      })
+      if (user) {
+        return done(null, user)
+      }
+
+      const message = `Trying to log in as non-existant user ${jwtPayload.login}!`
+      log.warning(message)
+      done(new RequestError(401, message), false)
+    } catch (err) {
+      const message = `Error getting authorization user ${jwtPayload.login} from db: ${err.message}`
+      log.error(message)
+      return done(new Error(message), false)
+    }
   }))
   passport.serializeUser((user, done) => done(null, user.login))
-  passport.deserializeUser((login, done) => {
-    AuthUserModel.findById(login).then(user => done(null, user)).catch(err => done(err, false))
+  passport.deserializeUser(async (login, done) => {
+    try {
+      const user = await AuthUserModel.findById(login)
+      done(null, user)
+    } catch (err) {
+      done(err, false)
+    }
   })
 
   // Generate swagger staff api specification
@@ -257,6 +261,7 @@ async function startServer() {
     app.use('/api/v1/request_access', AuthCheck.checkFunc, request_access)
     app.use('/api/v1/backup', AuthCheck.checkFunc, backup)
     app.use('/api/v1/license_plate_recognition', AuthCheck.checkFunc, license_plate_recognition)
+    app.use('/api/v1/check_access', AuthCheck.checkFunc, check_access)
 
     // SSE
     app.use('/sse', AuthCheck.checkFunc, (req, res) => sseEmitter.onConnection(req, res))

@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import BasicComponent from '../common/basic-component'
 import R3IntegrationModel from '../../models/r3/r3-integration'
@@ -43,7 +42,7 @@ export default class SkdR3 extends BasicComponent {
 
         // If deleted controllers have setups
         this.integration_.connections.forEach(conn => {
-          if (this.controllers_.every(serial => conn.controller != serial)) {
+          if (this.controllers_.every(serial => conn.controller !== serial)) {
             this.controllers_.push(conn.controller)
           }
         })
@@ -71,8 +70,7 @@ export default class SkdR3 extends BasicComponent {
       await R3ConfigModel.save(configs)
       await this.integration_.save()
     } catch (err) {
-      if (err.status === 400) { this.status_.error = 'Неверный формат файла конфигурации' }
-      else { this.onError(err) }
+      if (err.status === 400) { this.status_.error = 'Неверный формат файла конфигурации' } else { this.onError(err) }
     }
     this.saving_ = false
   }
@@ -91,7 +89,7 @@ export default class SkdR3 extends BasicComponent {
         conn.config = new R3ConfigModel({ controller: conn.controller, configuration: JSON.parse(event.target.result) })
       } catch (err) {
         conn.config = null
-        this.onError(err, `Ошибка загрузки файла конфигурации: Неверный формат файла`)
+        this.onError(err, 'Ошибка загрузки файла конфигурации: Неверный формат файла')
       }
     }
 
@@ -102,16 +100,16 @@ export default class SkdR3 extends BasicComponent {
     return m('form.card.shadow.mb-3', { onsubmit: event => { event.preventDefault(); this.onAddConnection() } }, [
       m('.card-header.d-flex.justify-content-between.align-items-center', [
         conn.controller || m(''),
-        this.newConn_ === conn ?
-          m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fas.fa-plus')) :
-          m('button.btn.btn-outline-danger', { type: 'button', onclick: () => this.integration_.connections.splice(idx, 1) }, m('i.far.fa-trash-alt'))
+        this.newConn_ === conn
+          ? m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fas.fa-plus'))
+          : m('button.btn.btn-outline-danger', { type: 'button', onclick: () => this.integration_.connections.splice(idx, 1) }, m('i.far.fa-trash-alt'))
       ]),
       m('.card-body', [
         m(SelectInput, {
           name: 'Контроллер',
           model: conn,
           model_prop: 'controller',
-          options: this.controllers_.map(ctl => { return { value: ctl, name: ctl } }),
+          options: this.controllers_.map(ctl => ({ value: ctl, name: ctl })),
           css_class: 'mb-1'
         }),
 
@@ -128,7 +126,7 @@ export default class SkdR3 extends BasicComponent {
           name: 'Скорость шины МС-1',
           model: conn,
           model_prop: 'ms1_baud_rate',
-          options: BAUDS.map(baud => { return { name: baud, value: baud } }),
+          options: BAUDS.map(baud => ({ name: baud, value: baud })),
           value_type: 'integer',
           css_class: 'mb-1',
         }),
@@ -150,29 +148,29 @@ export default class SkdR3 extends BasicComponent {
   componentView() {
     return m('.container', [
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.p-3.mb-3.shadow', [
-        this.integration_ ?
-        m('form.form-inline', { onsubmit: () => { event.preventDefault(); this.onSave() } }, [
-          m('.mr-2', m(SelectInput, {
-            model: this.integration_,
-            model_prop: 'state',
-            name: 'Состояние',
-            options: [{ value: 'ACTIVE', name: 'Включена' }, { value: 'INACTIVE', name: 'Выключена' }]
-          })),
+        this.integration_
+          ? m('form.form-inline', { onsubmit: event => { event.preventDefault(); this.onSave() } }, [
+            m('.mr-2', m(SelectInput, {
+              model: this.integration_,
+              model_prop: 'state',
+              name: 'Состояние',
+              options: [{ value: 'ACTIVE', name: 'Включена' }, { value: 'INACTIVE', name: 'Выключена' }]
+            })),
 
-          m('button.btn.btn-outline-dark', {
-            type: 'submit',
-            disable: this.saving_
-          }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : 'Сохранить')
-        ]):
-        m('.d-flex.flex-grow-1.justify-content-center', m('.spinner-border'))
+            m('button.btn.btn-outline-dark', {
+              type: 'submit',
+              disable: this.saving_
+            }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : 'Сохранить')
+          ])
+          : m('.d-flex.flex-grow-1.justify-content-center', m('.spinner-border'))
       ]), // navbar
 
-      this.integration_ ?
-        [
+      this.integration_
+        ? [
           this.integration_.connections.map(conn => this.createConnectionCard(conn)),
           this.createConnectionCard(this.newConn_)
-        ]:
-        null
+        ]
+        : null
     ])
   }
 }

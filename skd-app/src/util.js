@@ -1,12 +1,10 @@
-'use strict'
-
 class Util {
   /**
    * Request extractor for mithril request method
    * @type {function} - requrest extractor that adds request status code to error
    */
   static get extractor() {
-    return function(xhr) {
+    return xhr => {
       if (!xhr.responseText) { return { message: 'Ошибка сети' } }
 
       const res = JSON.parse(xhr.responseText)
@@ -18,7 +16,7 @@ class Util {
       }
 
       if (res === undefined) {
-        throw new Error(`Ошибка сети`)
+        throw new Error('Ошибка сети')
       }
 
       return res
@@ -39,11 +37,10 @@ class Util {
     document.body.append(link)
     link.click()
 
-    //TODO setImmediate Non-standard
-    window.setImmediate(() => {
+    window.setTimeout(() => {
       document.body.removeChild(link)
       window.URL.revokeObjectURL(url)
-    })
+    }, 0)
   }
 }
 

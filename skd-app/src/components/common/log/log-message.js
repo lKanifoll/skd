@@ -1,54 +1,50 @@
-'use strict'
-
 class LogMessage {
-	constructor(args, type, styleClass) {
-		this.availableTypes_ = ['info', 'success', 'warning', 'error' ]
-		this.text_ = args[0]
-		this.group_ = typeof args[1] === 'string' ? args[1] : undefined
+  constructor(args, type, styleClass) {
+    this.availableTypes_ = ['info', 'success', 'warning', 'error']
+    this.text_ = args[0]
+    this.group_ = typeof args[1] === 'string' ? args[1] : undefined
 
-		this.options_ = (typeof args[1] === 'object' && args[1] !== null)
-			? Object.assign({}, args[1])
-			: (typeof args[2] === 'object' && args[2] !== null)
-				? Object.assign({}, args[2])
-				: undefined
-		this.type_ = this.availableTypes_.some(t => t === type) ? type : this.availableTypes_[0]
-		this.styleClass_ = styleClass || ''
-	}
+    this.options_ = (typeof args[1] === 'object' && args[1] !== null)
+      ? ({ ...args[1] })
+      : (typeof args[2] === 'object' && args[2] !== null)
+        ? ({ ...args[2] })
+        : undefined
+    this.type_ = this.availableTypes_.some(t => t === type) ? type : this.availableTypes_[0]
+    this.styleClass_ = styleClass || ''
+  }
 
+  // текст сообщения
+  set text(val) {
+    if (typeof val === 'string') { this.text_ = val }
+  }
 
+  // группа сообщений. если подряд идут сообщения с одинаковой группой, то они объединяются в одну группу с выпадающим списком
+  set group(val) {
+    if (typeof val === 'string') { this.group_ = val }
+  }
 
-	// текст сообщения
-	set text(val) {
-		if(typeof val === 'string') { this.text_ = val }
-	}
+  // необязательный объект опций. Сейчас есть только onclick
+  set options(val) {
+    if (typeof val === 'object' && val !== null) { this.group_ = val }
+  }
 
-	// группа сообщений. если подряд идут сообщения с одинаковой группой, то они объединяются в одну группу с выпадающим списком
-	set group(val) {
-		if(typeof val === 'string') { this.group_ = val }
-	}
+  // тип сообщения. Доступны 'error', 'warning', 'info', 'success'
+  set type(val) {
+    if (this.availableTypes_.some(type => type === val)) { this.type_ = val }
+  }
 
-	// необязательный объект опций. Сейчас есть только onclick
-	set options(val) {
-		if(typeof val === 'object' && val !== null) { this.group_ = val }
-	}
+  // bootstrap css стиль с точкой в начале
+  set styleClass(val) { this.styleClass_ = val }
 
-	// тип сообщения. Доступны 'error', 'warning', 'info', 'success'
-	set type(val) {
-		if(this.availableTypes_.some(type => type === val)) { this.type_ = val }
-	}
+  get text() { return this.text_ }
 
-	// bootstrap css стиль с точкой в начале
-	set styleClass(val) { this.styleClass_ = val }
+  get group() { return this.group_ }
 
-	get text() { return this.text_ }
+  get options() { return this.options_ }
 
-	get group() { return this.group_ }
+  get type() { return this.type_ }
 
-	get options() { return this.options_ }
-
-	get type() { return this.type_ }
-
-	get styleClass() { return this.styleClass_ }
+  get styleClass() { return this.styleClass_ }
 }
 
 export default LogMessage

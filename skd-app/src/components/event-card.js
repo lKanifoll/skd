@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import ImageModel from '../models/image'
 import NoPhotoImage from '../../images/no-photo.jpg'
@@ -47,7 +46,7 @@ export default class EventCard {
     const img = new Image()
     img.src = image.image_data
     img.onload = () => {
-      const canvas = document.getElementById(this.event_.uuid + '_event_image_canvas')
+      const canvas = document.getElementById(`${this.event_.uuid}_event_image_canvas`)
       if (!canvas) { return }
       const ctx = canvas.getContext('2d')
       ctx.drawImage(img, 0, 0, 320, 240)
@@ -69,15 +68,15 @@ export default class EventCard {
     ImageModel.load(this.event_.user_uuid)
       .then(image => { this.setImage(image); this.onImgLoaded_() })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { m.route.set('/login'); return }
         this.setImage()
       })
   }
 
   view() {
-    if (!this.event_) { return m.fragment({ key: 'event_card_' + this.event_.uuid }) }
+    if (!this.event_) { return m.fragment({ key: `event_card_${this.event_.uuid}` }) }
 
-    return m('#event_card_' + this.event_.uuid, { key: 'event_card_' + this.event_.uuid }, [
+    return m(`#event_card_${this.event_.uuid}`, { key: `event_card_${this.event_.uuid}` }, [
       m(`canvas#${this.event_.uuid}_event_image_canvas`, { style: 'display: none;', width: 320, height: 240 }),
       m('.card.py-1', { class: this.bgClass_ }, [
         m('.card-body', [
@@ -85,19 +84,20 @@ export default class EventCard {
             m(`.col-lg-auto#${this.event_.uuid}_event_image_container`, this.imageNode_),
             m('.col-lg', [
               m('h5.card-title.font-weight-bold', { class: this.event_.textClass_ }, this.event_.type.toLocaleUpperCase()),
-              Object.entries(this.event_.description_map).map(([classField, description]) => {
-                return m('.row', {key: 'event_card_'+this.event_.uuid+'_' + description}, [
-                  m('.col-auto.col-xl-2', m('strong', description)),
-                  m('.col-auto', this.event_[classField])
-                ])
-              })
+              Object.entries(this.event_.description_map).map(([classField, description]) => m('.row', {
+                key: `event_card_${this.event_.uuid}_${description}`
+              }, [
+                m('.col-auto.col-xl-2', m('strong', description)),
+                m('.col-auto', this.event_[classField])
+              ]))
             ])
           ]),
-          this.onCloseCb_ ?
-          m('.row.justify-content-end',  m('button.btn.btn-outline-dark.btn-sm.mr-1', {
-            type: 'button',
-            onclick: event => { event.stopPropagation(); this.onCloseCb_();  }
-          }, m('i.far.fa-window-minimize'))) : null
+          this.onCloseCb_
+            ? m('.row.justify-content-end', m('button.btn.btn-outline-dark.btn-sm.mr-1', {
+              type: 'button',
+              onclick: event => { event.stopPropagation(); this.onCloseCb_() }
+            }, m('i.far.fa-window-minimize')))
+            : null
         ]),
 
       ]) // card

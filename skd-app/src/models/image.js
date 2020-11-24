@@ -5,7 +5,6 @@
  * @see BasicModel
  */
 
-'use strict'
 import BasicModel from './basic-model'
 
 /**
@@ -14,7 +13,6 @@ import BasicModel from './basic-model'
  * @alias ImageModel
  */
 class ImageModel extends BasicModel {
-
   /**
    * @typedef ImageModel.ImageParameters
    * @type {object}
@@ -28,14 +26,6 @@ class ImageModel extends BasicModel {
    * @type {String}
    */
   static get API_PATH() { return '/api/v1/images' }
-
-  /**
-   * Create new ImageModel instance from data
-   * @param {object} data - image parameters
-   */
-  constructor(data) {
-    super(data)
-  }
 
   /** @type {string} */
   get uuid() { return this.data_.uuid }

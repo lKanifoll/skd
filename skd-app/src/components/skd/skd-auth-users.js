@@ -1,5 +1,5 @@
-'use strict'
 import m from 'mithril'
+import { Duration } from 'luxon'
 import validator from 'validator'
 import Status from '../status'
 import AuthUserModel from '../../models/auth-user'
@@ -8,7 +8,6 @@ import ImageModel from '../../models/image'
 import AuthService from '../../services/auth'
 import NoPhotoImage from '../../../images/no-photo.jpg'
 import DurationInput from '../date-time/duration-input'
-import {Duration} from "luxon";
 
 export default class SkdAuthUsers {
   constructor() {
@@ -64,10 +63,10 @@ export default class SkdAuthUsers {
         // Load images
         staff.forEach(employee => {
           ImageModel.load(employee.uuid)
-          .then(image => this.mountPhoto(image))
-          .catch(err => {
-            if (err.status === 401) { m.route.set('/login'); return }
-          })
+            .then(image => this.mountPhoto(image))
+            .catch(err => {
+              if (err.status === 401) { m.route.set('/login'); return }
+            })
         })
       })
       .catch(err => {
@@ -280,17 +279,14 @@ export default class SkdAuthUsers {
       m('.form-group', [
         m('label', { for: `${prefix}_exp_input` }, 'Время сессии'),
         m('span', { id: `${prefix}_exp_input`, class: user.exp < 5 ? 'is-invalid' : ''},
-          m(DurationInput,
-            {
-              duration: Duration.fromObject({ minutes: user.exp }),
-              on_change: duration => {
-                user.exp = Number.parseInt(duration.hours * 60 + duration.minutes, 10)
-                user.modified = true
-                event.target.classList.remove('is-invalid')
-              }
+          m(DurationInput, {
+            duration: Duration.fromObject({ minutes: user.exp }),
+            minDuration: Duration.fromObject({ minutes: 5 }),
+            on_change: duration => {
+              user.exp = Number.parseInt(duration.hours * 60 + duration.minutes, 10)
+              user.modified = true
             }
-          )
-        ),
+          })),
         m('.invalid-feedback', 'допустимо не меньше 5 минут')
       ]),
 
@@ -302,18 +298,16 @@ export default class SkdAuthUsers {
     return m('admin_auth_users', [
       m('#admin_auth_users_status'),
       m('.row', [
-        this.users_.map(user => {
-          return m('.col-auto', [
-            m('.card.shadow.mb-2', [
-              m(`canvas#${user.login}_canvas`, { style: 'display: none', width: 320, height: 240 }),
-              m(`img.card-img-top#${user.login}_photo`, { src: NoPhotoImage }),
-              m('.card-body', [
-                m(`#${user.login}_staff_link.mb-4`, m('p.mb-4', 'Неизвестный сотрудник')),
-                this.createUserForm(user)
-              ]),
-            ])
+        this.users_.map(user => m('.col-auto', [
+          m('.card.shadow.mb-2', [
+            m(`canvas#${user.login}_canvas`, { style: 'display: none', width: 320, height: 240 }),
+            m(`img.card-img-top#${user.login}_photo`, { src: NoPhotoImage }),
+            m('.card-body', [
+              m(`#${user.login}_staff_link.mb-4`, m('p.mb-4', 'Неизвестный сотрудник')),
+              this.createUserForm(user)
+            ]),
           ])
-        }),
+        ])),
 
         // New user
         m('.col-auto', [

@@ -1,6 +1,6 @@
 import m from 'mithril'
-import Navigation from '../components/navigation'
-import SideMenu from '../components/side-menu'
+import Navigation from './navigation'
+import SideMenu from './side-menu'
 
 export default class SideMenuView {
   constructor() {
@@ -11,8 +11,8 @@ export default class SideMenuView {
   selectMenu() {
     const path = m.route.param('submenu')
     if (this.menus_.length === 0) m.route.set('/login')
-    let menu = path ? this.menus_.find(item => item.path === path) : null
-    return menu ? menu : this.menus_[0]
+    const menu = path ? this.menus_.find(item => item.path === path) : null
+    return menu || this.menus_[0]
   }
 
   view() {
@@ -22,7 +22,7 @@ export default class SideMenuView {
       m(Navigation, { path: this.basePath_ }),
       m('.container-fluid', [
         m('.row', [
-          m('.col-md-2.mb-2', m(SideMenu, { path: menu.path, base_path: '/' + this.basePath_, menus: this.menus_ })),
+          m('.col-md-2.mb-2', m(SideMenu, { path: menu.path, base_path: `/${this.basePath_}`, menus: this.menus_ })),
           m('.col-md-10', [
             m('br'),
             menu.gen_vnode()

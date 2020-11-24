@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
@@ -64,7 +63,7 @@ export default class TtReportTemplates extends BasicComponent {
         dirs: this.dirs_,
         terras: this.terras_,
         staff_props: this.props_,
-        on_deleted: () => this.configs_ = this.configs_.filter(item => item.uuid !== config.uuid)
+        on_deleted: () => { this.configs_ = this.configs_.filter(item => item.uuid !== config.uuid) }
       }))),
       m('.col-xl-6.mb-4', m(TtReportConfigCard, {
         config: this.newConfig_,

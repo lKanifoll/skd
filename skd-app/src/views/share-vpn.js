@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import ShareVpn from '../components/share-vpn'
 import Navigation from '../components/navigation'
