@@ -8,8 +8,8 @@ import AuthService from '../../services/auth'
 import Util from '../../util'
 import CreateApDialog from './create-ap-dialog'
 import ConfirmDialog from '../common/confirm-dialog'
-import BooleanSelect from '../common/controls/boolean-select';
-import SelectInput from '../common/controls/select-input';
+import BooleanSelect from '../common/controls/boolean-select'
+import SelectInput from '../common/controls/select-input'
 
 export default class DeviceList {
   constructor() {
@@ -119,8 +119,22 @@ export default class DeviceList {
     this.mCtrlDevices_.forEach((value, key) => {
       this.controllers_.push(key)
       value.sort((a, b) => {
-        if (a.address > b.address) { return 1 }
-        if (a.address < b.address) { return -1 }
+        const addresA = a.address.split('/').filter(el => !!el)
+        const addresB = b.address.split('/').filter(el => !!el)
+
+        if (Number.parseInt(addresA[0], 10) < Number.parseInt(addresB[0], 10)) {
+          return -1
+        }
+        if (Number.parseInt(addresA[0], 10) > Number.parseInt(addresB[0], 10)) {
+          return 1
+        }
+        if (Number.parseInt(addresA[1], 10) < Number.parseInt(addresB[1], 10)) {
+          return -1
+        }
+        if (Number.parseInt(addresA[1], 10) > Number.parseInt(addresB[1], 10)) {
+          return 1
+        }
+
         return 0
       })
     })

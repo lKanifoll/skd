@@ -518,7 +518,7 @@ export default class ScheduleCreate {
         m('button.btn.btn-outline-dark.mr-2.mt-2', {
           type: 'button',
           onclick: () => { this.saveSchedule() }
-        }, ['Сохранить интервал '+this.schedule_.years.slice(-3)[0]+'-'+this.schedule_.years[this.schedule_.years.length - 1]+' ', m('i.far.fa-save')]),
+        }, ['Сохранить расписание '+this.schedule_.years.slice(-3)[0]+'-'+this.schedule_.years[this.schedule_.years.length - 1]+' ', m('i.far.fa-save')]),
         m('button.btn.btn-outline-danger.mt-2', {
           type: 'button',
           onclick: () => { this.deleteSchedule() }
@@ -575,6 +575,7 @@ export default class ScheduleCreate {
           ),
           m('.dropdown.w-100', [
             // m('button#doCopyYearButton.btn.btn-block.btn-outline-info.dropdown-toggle', {
+            //   title: 'Копировать день в день',
             //   type: 'button',
             //   disabled: (this.start_.year >= this.dateNow_.year) ? false : true,
             //   'data-toggle': 'dropdown',
@@ -680,6 +681,7 @@ export default class ScheduleCreate {
         ]) // input-group
       }),
       m(`button.btn.btn-outline-${color}.btn-block`, {
+        title: 'Добавить интервал',
         type: 'button',
         onclick: () => {
           const intervals = this.schedule_.access_intervals[dayType]
