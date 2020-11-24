@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import Status from '../status'
 
@@ -12,17 +11,17 @@ export default class BasicComponent {
   oninit() {}
 
   oncreate() {
-    const element = document.getElementById(this.componentName_ + '_status')
+    const element = document.getElementById(`${this.componentName_}_status`)
     if (element) { m.mount(element, this.status_) }
   }
 
   onremove() {
-    const element = document.getElementById(this.componentName_ + '_status')
+    const element = document.getElementById(`${this.componentName_}_status`)
     if (element) { m.mount(element, null) }
   }
 
   onError(err, dsc = 'Ошибка при загрузке данных') {
-    if (err.status === 401) { return m.route.set('/login', { redirect: this.componentPath_ ? this.componentPath_ : '/' }) }
+    if (err.status === 401) { m.route.set('/login', { redirect: this.componentPath_ ? this.componentPath_ : '/' }); return }
     this.status_.error = `${dsc}: ${err.message}`
   }
 
@@ -31,7 +30,7 @@ export default class BasicComponent {
 
   view(vnode) {
     return m(this.componentName_, [
-      m('#' + this.componentName_ + '_status'),
+      m(`#${this.componentName_}_status`),
       this.componentView(vnode)
     ])
   }

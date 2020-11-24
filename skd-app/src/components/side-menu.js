@@ -1,4 +1,4 @@
-'use strict'
+/* eslint-disable no-alert */
 import m from 'mithril'
 
 export default class SideMenu {
@@ -7,11 +7,13 @@ export default class SideMenu {
       m('br'),
       m('ul.nav.flex-column.ping', [
         vnode.attrs.menus.map(menu => {
-          if (menu.hidden) { return }
+          if (menu.hidden) { return null }
+
           return m('li.nav-item.border-right', m('a.nav-link', {
             href: `${vnode.attrs.base_path}/${menu.path}`,
             onclick: event => {
               const cnf = document.getElementById('confirm_leave')
+              // eslint-disable-next-line no-restricted-globals
               if (cnf && !confirm('Данные могут быть утеряны, вы уверены, что хотите покинуть страницу?')) {
                 event.stopPropagation()
                 return false

@@ -6,15 +6,14 @@
  * @see AccessPointsFactory
  */
 
-'use strict'
 import AbstractAccessPointModel from './abstract-access-point'
 
 function parseFloor(terra) {
   if (!terra) { return '' }
 
   let floor = ''
-  let num = Number.parseInt(terra.split(':', 3)[1], 10)
-  if (!isNaN(num)) { floor = num.toString() }
+  const num = Number.parseInt(terra.split(':', 3)[1], 10)
+  if (!Number.isNaN(num)) { floor = num.toString() }
 
   return floor
 }
@@ -25,7 +24,6 @@ function parseFloor(terra) {
  * @alias BarrierAccessPointModel
  */
 class BarrierAccessPointModel extends AbstractAccessPointModel {
-
   /**
    * @typedef BarrierAccessPointModel.BarrierParams
    * @type {object}
@@ -95,37 +93,54 @@ class BarrierAccessPointModel extends AbstractAccessPointModel {
 
   /** @type {string} */
   get side_a_reader() { return this.data_.side_a_reader }
+
   /** @type {string} */
   get side_b_reader() { return this.data_.side_b_reader }
+
   /** @type {string} */
   get side_a_terra() { return this.data_.side_a_terra }
+
   /** @type {string} */
   get side_b_terra() { return this.data_.side_b_terra }
+
   /** @type {boolean} */
   get side_a_apb() { return this.data_.side_a_apb }
+
   /** @type {boolean} */
   get side_b_apb() { return this.data_.side_b_apb }
+
   /** @type {string} */
   get migration_path() { return `${this.side_a_terra} -> ${this.side_b_terra}` }
+
   /** @type {string} */
   get side_a_identification_method() { return this.data_.side_a_identification_method }
+
   /** @type {string} */
   get side_b_identification_method() { return this.data_.side_b_identification_method }
+
   /** @type {string} */
   get remote_button() { return this.data_.remote_button }
+
   /** @type {string} */
   get up_lock() { return this.data_.up_lock }
+
   /** @type {string} */
   get down_lock() { return this.data_.down_lock }
+
   /** @type {string} */
   get side_a_sensor() { return this.data_.side_a_sensor }
+
   /** @type {string} */
   get side_b_sensor() { return this.data_.side_b_sensor }
 
+  // Setters
+
   /** @type {string} */
   set side_a_reader(value) { this.data_.side_a_reader = value }
+
   /** @type {string} */
   set side_b_reader(value) { this.data_.side_b_reader = value }
+
   /** @type {string} */
   set side_a_terra(value) {
     this.data_.side_a_terra = value
@@ -137,6 +152,7 @@ class BarrierAccessPointModel extends AbstractAccessPointModel {
     }
     this.updateTags()
   }
+
   /** @type {string} */
   set side_b_terra(value) {
     this.data_.side_b_terra = value
@@ -144,22 +160,31 @@ class BarrierAccessPointModel extends AbstractAccessPointModel {
     if (!this.side_a_terra) { this.building_ = this.side_b_terra.split(':', 3)[2] || '' }
     this.updateTags()
   }
+
   /** @type {boolean} */
   set side_a_apb(value) { this.data_.side_a_apb = value }
+
   /** @type {boolean} */
   set side_b_apb(value) { this.data_.side_b_apb = value }
+
   /** @type {string} */
   set side_a_identification_method(value) { this.data_.side_a_identification_method = value }
+
   /** @type {string} */
   set side_b_identification_method(value) { this.data_.side_b_identification_method = value }
+
   /** @type {string} */
   set remote_button(value) { this.data_.remote_button = value }
+
   /** @type {string} */
   set up_lock(value) { this.data_.up_lock = value }
+
   /** @type {string} */
   set down_lock(value) { this.data_.down_lock = value }
+
   /** @type {string} */
   set side_a_sensor(value) { this.data_.side_a_sensor = value }
+
   /** @type {string} */
   set side_b_sensor(value) { this.data_.side_b_sensor = value }
 }

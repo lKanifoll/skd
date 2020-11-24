@@ -4,7 +4,6 @@
  * @see AccessEventModel
  */
 
-'use strict'
 import m from 'mithril'
 import EventModel from './event'
 
@@ -13,13 +12,14 @@ import EventModel from './event'
  * @alias AccessEventModel
  */
 class AccessEventModel extends EventModel {
-
   static get TYPE() { return 'access' }
+
   static get TYPE_FILTER_PROP() { return 'type_reason' }
+
   static get UI_NAME() { return 'Доступ' }
 
   static transformTypeList(list) {
-    list.forEach(item => item.reason = `${item.type}:${item.reason}`)
+    list.forEach(item => { item.reason = `${item.type}:${item.reason}` })
     return list
   }
 
@@ -69,7 +69,7 @@ class AccessEventModel extends EventModel {
       case 'LOW CARD PRIVILEGE': this.humanType_ = 'доступ запрещён: низкий уровень привилегий карты'; break
       case 'CARD EXPIRED': this.humanType_ = 'доступ запрещён: время действия карты истекло'; break
       case 'WRONG PIN CODE': this.humanType_ = 'доступ запрещён: неверный пин код'; break
-      case 'ERROR': this.humanType_ = 'Ошибка системы!'; break;
+      case 'ERROR': this.humanType_ = 'Ошибка системы!'; break
       case 'ACCESS POINT BLOCKED': this.humanType_ = 'доступ запрещён: точка прохода заблокирована'; break
       case 'ACCESS POINT SIDE BLOCKED': this.humanType_ = 'доступ запрещён: точка прохода частично заблокирована'; break
       case 'ACCESS POINT GUARDED': this.humanType_ = 'доступ запрещён: точка прохода на охране'; break
@@ -88,8 +88,7 @@ class AccessEventModel extends EventModel {
 
   setupHumanType() {
     const type = this.constructor.type_list.find(item => item.reason === `${this.data_.type}:${this.data_.reason}`)
-    if (type) { this.humanType_ = type.description }
-    else { this.humanType_ = this.data_.reason }
+    if (type) { this.humanType_ = type.description } else { this.humanType_ = this.data_.reason }
 
     if (this.data_.reason === 'DURESS PIN CODE') {
       this.rowClass_ = 'table-danger'
@@ -110,77 +109,118 @@ class AccessEventModel extends EventModel {
 
   /** @type {string} */
   get user_uuid() { return this.data_.user_uuid }
+
   /** @type {string} */
   get user_name() { return this.data_.user_name || '' }
+
   /** @type {string} */
   get access_point_uuid() { return this.data_.access_point_uuid }
+
   /** @type {string} */
   get access_point_name() {
     const direction = this.createMoveDirection()
-    return '<span class="show-text-xl-nowrap">' + this.data_.access_point_name + '</span>' + (direction ? ` <span class="d-inline-block">(${direction})</span>` : '')
+    return `<span class="show-text-xl-nowrap">${this.data_.access_point_name}</span>${direction ? ` <span class="d-inline-block">(${direction})</span>` : ''}`
   }
+
+  /** @type {string} */
+  get access_point_name_export() {
+    return `${this.data_.access_point_name}`
+  }
+
+  /** @type {string} */
+  get direction_travel_export() {
+    const direction = this.createMoveDirection()
+    return `${direction}`
+  }
+
   /** @type {string} */
   get user_link() { return `/employee/${this.data_.user_uuid}` }
+
   /** @type {boolean} */
   get checked() { return this.checked_ }
+
   /** @type {object} */
   get author_link() {
     if (this.user_name) {
       return m('span', [
         m(`a.show-text-xxl-nowrap[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name),
-        this.data_.card_code ?
-          m(`a.d-inline-block[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, `(карта #${this.data_.card_code})`) : null
-      ])
-    } else {
-      return m('span', [
-        m('span.d-inline-block.mr-xl-1', 'неизвестно'),
-        this.data_.reason === 'UNKNOWN CARD' ?
-          m('span', ` (карта #${this.data_.card_code})`) :
-          this.data_.card_code ? m(`a.d-inline-block[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, `(карта #${this.data_.card_code})`) : null
+        this.data_.card_code
+          ? m(`a.d-inline-block[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, `(карта #${this.data_.card_code})`)
+          : null
       ])
     }
+
+    if (this.data_.reason === 'UNKNOWN CARD') {
+      return m('span', [
+        m('span.d-inline-block.mr-xl-1', 'неизвестно'),
+        m('span', ` (карта #${this.data_.card_code})`)
+      ])
+    }
+
+    return m('span', [
+      m('span.d-inline-block.mr-xl-1', 'неизвестно'),
+      this.data_.card_code
+        ? m(`a.d-inline-block[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, `(карта #${this.data_.card_code})`)
+        : null
+    ])
   }
+
   /** @type {object} */
-  get href() { return m(`a[href=/skd/access_points]`, { oncreate: m.route.link }, m.trust(this.access_point_name)) }
+  get href() { return m('a[href=/skd/access_points]', { oncreate: m.route.link }, m.trust(this.access_point_name)) }
+
   /** @type {object} */
   get staff_link() {
     return m(`a[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name)
   }
+
   get card_link() {
-    return this.data_.reason === 'UNKNOWN CARD' ?
-      m('span', this.data_.card_code) :
-      m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, this.data_.card_code)
+    return this.data_.reason === 'UNKNOWN CARD'
+      ? m('span', this.data_.card_code)
+      : m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, this.data_.card_code)
   }
+
+  get card_export() {
+    return this.data_.card_code
+  }
+
   /** @type {object} */
   get description_map() {
     const ret = {
-      'time_string' : 'Время',
-      'date_string' : 'Дата',
-      'href' : 'Куда',
-      'staff_link' : 'Сотрудник'
+      time_string: 'Время',
+      date_string: 'Дата',
+      href: 'Куда',
+      staff_link: 'Сотрудник'
     }
 
-    if (this.data_.card_code) { ret['По карте'] = 'card_link' }
-    if (this.data_.pin) { ret['По пин коду'] = 'pin_code' }
+    if (this.data_.card_code) { ret.card_link = 'По карте' }
+    if (this.data_.pin) { ret.pin_code = 'По пин коду' }
 
     return ret
   }
+
   /** @type {object} */
   get export_map() {
     return {
-      'type' : 'Событие',
-      'access_point_name' : 'Точка прохода',
-      'user_name' : 'ФИО сотрудника'
+      type: 'Событие',
+      access_point_name_export: 'Точка прохода',
+      direction_travel_export: 'Направление прохода',
+      user_name: 'ФИО сотрудника',
+      card_export: 'Карта прохода',
     }
   }
+
   /** @type {string} */
   get pin_code() { return '********' }
+
   /** @type {string} */
   get pin_action() { return this.data_.pin }
+
   /** @type {number} */
   get card_code() { return this.data_.card_code }
+
   /** @type {string} */
   get to() { return this.data_.to }
+
   /** @type {string} */
   get from() { return this.data_.from }
 }

@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import AuthService from '../../services/auth'
 import Util from '../../util'
@@ -9,11 +8,11 @@ export default class ApExtParams {
       m.request({
         method: 'GET',
         url: '/api/v1/access_points/ext_parameters',
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(data => resolve(new ApExtParams(data)))
-      .catch(err => reject(err))
+        .then(data => resolve(new ApExtParams(data)))
+        .catch(err => reject(err))
     })
   }
 

@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import Status from '../status'
 import AuthService from '../../services/auth'
@@ -21,7 +20,7 @@ export default class ControllerCertificate {
     m.request({
       method: 'GET',
       url: '/api/v1/certificate',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor,
       data: { type }
     })

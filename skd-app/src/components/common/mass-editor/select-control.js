@@ -1,12 +1,8 @@
-'use strict'
+/* eslint-disable indent */
 import m from 'mithril'
 import FormControl from './form-control'
 
 export default class SelectControl extends FormControl {
-  constructor(vnode) {
-    super(vnode)
-  }
-
   view(vnode) {
     this.isSelectable = vnode.attrs.isSelectable;
 
@@ -17,7 +13,7 @@ export default class SelectControl extends FormControl {
           m('input', {
             type: 'checkbox',
             checked: this.field.checked,
-            onchange: e => this.field.checked = e.target.checked
+            onchange: e => { this.field.checked = e.target.checked }
           })
         ]):null,
         m('span.input-group-text', this.field.title)
@@ -25,7 +21,7 @@ export default class SelectControl extends FormControl {
       (this.field.options.objects)?
       m('select.custom-select', {
         disabled: this.isSelectable && !this.field.checked,
-        onchange: e => this.obj[this.field.name] = e.target.value
+        onchange: e => { this.obj[this.field.name] = e.target.value }
         }, [
         m('option', { selected: this.obj[this.field.name] === this.field.options.emptyValue }, this.field.options.emptyValue),
         this.field.options.objects.map((o) => m('option', {
@@ -35,7 +31,7 @@ export default class SelectControl extends FormControl {
       ]):
       m('select.custom-select', {
         disabled: this.isSelectable && !this.field.checked,
-        onchange: e => this.obj[this.field.name] = +e.target.value
+        onchange: e => { this.obj[this.field.name] = +e.target.value }
         },
         this.field.options.values.map((val, i) => m('option', {
           value: i,

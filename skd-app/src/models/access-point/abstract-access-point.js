@@ -9,7 +9,6 @@
  * @see MantrapAccessPointModel
  */
 
-'use strict'
 import m from 'mithril'
 
 import genUuid from 'uuid/v1'
@@ -30,53 +29,53 @@ class AbstractAccessPointModel {
    * @property {number} privilege  - access point privilege level
    */
 
-   static get TYPES_NAMES() {
-     return [
-       { type: 'double', name: 'Двусторонняя' },
-       { type: 'single', name: 'Односторонняя' },
-       { type: 'turnstile', name: 'Турникет' },
-       { type: 'turnstile_with_card_box', name: 'Турникет с картоприёмником' },
-       { type: 'mantrap', name: 'Шлюз' },
-       { type: 'barrier', name: 'Шлагбаум' }
-     ]
-   }
+  static get TYPES_NAMES() {
+    return [
+      { type: 'double', name: 'Двусторонняя' },
+      { type: 'single', name: 'Односторонняя' },
+      { type: 'turnstile', name: 'Турникет' },
+      { type: 'turnstile_with_card_box', name: 'Турникет с картоприёмником' },
+      { type: 'mantrap', name: 'Шлюз' },
+      { type: 'barrier', name: 'Шлагбаум' }
+    ]
+  }
 
-   /**
+  /**
     * Get all access points
     * @return {Promise<AbstractAccessPointModel[]>} promise with array of access points or error
     */
-   static loadAll() {
-     return new Promise((resolve, reject) => {
-       m.request({
-         method: 'GET',
-         url: '/api/v1/access_points',
-         headers: { 'Authorization': `Bearer ${AuthService.token}` },
-         extract: Util.extractor
-       })
-       .then(data => {
-         resolve(data.map(point => new AbstractAccessPointModel(point)))
-       })
-       .catch(err => reject(err))
-     })
-   }
+  static loadAll() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/access_points',
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(data => {
+          resolve(data.map(point => new AbstractAccessPointModel(point)))
+        })
+        .catch(err => reject(err))
+    })
+  }
 
-   /**
+  /**
     * Get access point by UUID
     * @param  {string} uuid
     * @return {Promise<AbstractAccessPointModel>}      promise with access point model or error
     */
-   static loadById(uuid) {
-     return new Promise((resolve, reject) => {
-       m.request({
-         method: 'GET',
-         url: `/api/v1/access_points/${uuid}`,
-         headers: { 'Authorization': `Bearer ${AuthService.token}` },
-         extract: Util.extractor
-       })
-       .then(data => resolve(new AbstractAccessPointModel(data)))
-       .catch(err => reject(err))
-     })
-   }
+  static loadById(uuid) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/access_points/${uuid}`,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(data => resolve(new AbstractAccessPointModel(data)))
+        .catch(err => reject(err))
+    })
+  }
 
   /**
    * Create new abstract access point instance
@@ -142,7 +141,7 @@ class AbstractAccessPointModel {
   }
 
   /** @type {string} */
-  set name(value)  { this.data_.name = value }
+  set name(value) { this.data_.name = value }
 
   /** @type {number} */
   set privilege(value) { this.data_.privilege = value }
@@ -179,11 +178,11 @@ class AbstractAccessPointModel {
         method: 'PUT',
         url: `/api/v1/access_points/${this.type}/${this.uuid}`,
         data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(() => resolve())
-      .catch(err => reject(err))
+        .then(() => resolve())
+        .catch(err => reject(err))
     })
   }
 
@@ -197,7 +196,7 @@ class AbstractAccessPointModel {
         method: 'POST',
         url: `/api/v1/access_points/${this.type}`,
         data: this.data_,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(() => resolve())
@@ -214,7 +213,7 @@ class AbstractAccessPointModel {
       m.request({
         method: 'DELETE',
         url: `/api/v1/access_points/${this.uuid}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(() => resolve())

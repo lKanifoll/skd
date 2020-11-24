@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import AuthService from '../../services/auth'
 import Util from '../../util'
@@ -40,43 +39,43 @@ export default class SkdControllerSearch {
     m.request({
       method: 'GET',
       url: '/api/v1/vpn/members',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
-    .then(res => {
-      this.vpnMembers_ = res.vpn_members
-      m.redraw()
-    })
-    .catch(err => {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
-      this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
-      m.redraw()
-    })
+      .then(res => {
+        this.vpnMembers_ = res.vpn_members
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }); return }
+        this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
+        m.redraw()
+      })
   }
 
   getResults() {
     m.request({
       method: 'GET',
       url: '/api/v1/controller_search',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
-    .then(res => {
-      this.found_ = res.sort((a, b) => a.serial < b.serial ? -1 : 1)
-      m.redraw()
-    })
-    .catch(err => {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
-      this.status_.error = `Ошибка при загрузке данных: ${err.message}`
-      m.redraw()
-    })
+      .then(res => {
+        this.found_ = res.sort((a, b) => (a.serial < b.serial ? -1 : 1))
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }); return }
+        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        m.redraw()
+      })
   }
 
   checkStatus() {
     m.request({
       method: 'GET',
       url: '/api/v1/controller_search/status',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(res => {
@@ -84,7 +83,7 @@ export default class SkdControllerSearch {
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }); return }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
         m.redraw()
       })
@@ -97,7 +96,7 @@ export default class SkdControllerSearch {
       method: 'POST',
       url: '/api/v1/controller_search',
       data: { command: 'START' },
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(() => {
@@ -106,7 +105,7 @@ export default class SkdControllerSearch {
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }); return }
         this.status_.error = `Ошибка при старте поиска: ${err.message}`
         this.searchStatus_ = 'STOPPED'
         m.redraw()
@@ -118,7 +117,7 @@ export default class SkdControllerSearch {
       method: 'POST',
       url: '/api/v1/controller_search',
       data: { command: 'STOP' },
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(() => {
@@ -138,7 +137,7 @@ export default class SkdControllerSearch {
       method: 'GET',
       url: '/api/v1/share_vpn',
       data: { serial: device.serial },
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor,
     })
       .then(res => {
@@ -231,10 +230,10 @@ export default class SkdControllerSearch {
                   m('td.align-middle', dev.model),
                   m('td.align-middle', [
                     known ? m('button.btn.btn-outline-success', { disabled: true }, 'Добавлен в сеть') :
-                    m('button.btn.btn-outline-warning', {
-                      id: dev.address + '_add_btn',
-                      onclick: () => this.onAddToVpn(dev)
-                    } ,'Добавить в сеть')
+                      m('button.btn.btn-outline-warning', {
+                        id: `${dev.address}_add_btn`,
+                        onclick: () => this.onAddToVpn(dev)
+                      } ,'Добавить в сеть')
                   ])
                 ])
               })
