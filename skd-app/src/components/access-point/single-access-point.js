@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import AbstractAccessPoint from './abstract-access-point'
 import DropdownInput from '../dropdown-input'
@@ -6,10 +5,6 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import DeviceModel from '../../models/device'
 
 export default class SingleAccessPoint extends AbstractAccessPoint {
-  constructor(vnode) {
-    super(vnode)
-  }
-
   oninit(vnode) {
     super.oninit(vnode)
     const split = this.point_.terra.split(':', 3)
@@ -21,7 +16,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
   validate() {
     let ok = super.validate()
 
-    if (this.floor_ !== '' && isNaN(parseInt(this.floor_, 10))) {
+    if (this.floor_ !== '' && Number.isNaN(parseInt(this.floor_, 10))) {
       document.getElementById(`${this.point_.uuid}_floor_input`).classList.add('is-invalid')
       ok = false
     }
@@ -48,7 +43,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
 
     const devs = ['reader', 'button', 'lock', 'open_sensor', 'remote_button']
     let mainDev = ''
-    for (let dev of devs) {
+    for (const dev of devs) {
       const sub = this.point_[dev]
       if (!sub) { continue }
       const id = sub.split(':')[0]
@@ -65,11 +60,11 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           const addr = device.address.substr(0, device.address.length - 1) + num.toString()
           const next = await DeviceModel.findByAddr(controller, addr)
           if (next) {
-            for (let dev of devs) {
+            for (const dev of devs) {
               const sub = this.point_[dev]
               if (!sub) { continue }
               const subAddr = sub.split(':')[1]
-              if (next.hasSubdevice(subAddr)) { point[dev] = next.uuid + ':' + subAddr }
+              if (next.hasSubdevice(subAddr)) { point[dev] = `${next.uuid}:${subAddr}` }
             }
           }
         }
@@ -91,7 +86,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           values: this.zonesDir_,
           current_value: this.zone_,
           on_input_cb: value => {
-            this.zone_ = value,
+            this.zone_ = value
             this.point_.terra = `${this.zone_}:${this.floor_}:${this.building_}`
             if (this.point_.terra === '::') { this.point_.terra = '' }
           },
@@ -104,7 +99,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           value: this.floor_,
           oninput: event => {
             const floor = Number.parseInt(event.target.value, 10)
-            if (isNaN(floor)) { this.floor_ = '' } else { this.floor_ = floor.toString() }
+            if (Number.isNaN(floor)) { this.floor_ = '' } else { this.floor_ = floor.toString() }
             this.point_.terra = `${this.zone_}:${this.floor_}:${this.building_}`
             if (this.point_.terra === '::') { this.point_.terra = '' }
             event.target.classList.remove('is-invalid')
@@ -128,7 +123,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
         m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
         m('select.custom-select', {
           value: this.point_.identification_method,
-          onchange: m.withAttr('value', value => this.point_.identification_method = value)
+          onchange: m.withAttr('value', value => { this.point_.identification_method = value })
         }, [
           m('option', { value: 'card', selected: this.point_.identification_method === 'card' }, 'по карте'),
           m('option', { value: 'card_and_pin', selected: this.point_.identification_method === 'card_and_pin' }, 'по карте и пин коду'),
@@ -145,7 +140,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
         m('select.custom-select', {
-          id: this.point_.uuid + '_reader_select',
+          id: `${this.point_.uuid}_reader_select`,
           class: this.point_.reader && this.readers_.find(reader => reader.id === this.point_.reader) === undefined ? 'is-invalid' : '',
           value: this.point_.reader,
           onchange: event => {
@@ -172,7 +167,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Кнопка')),
         m('select.custom-select', {
-          id: this.point_.uuid + '_button_select',
+          id: `${this.point_.uuid}_button_select`,
           class: this.point_.button && this.inputs_.find(input => input.id === this.point_.button) === undefined ? 'is-invalid' : '',
           value: this.point_.button,
           onchange: event => {

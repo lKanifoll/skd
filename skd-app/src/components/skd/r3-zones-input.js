@@ -27,8 +27,11 @@ export default class R3ZonesInput {
     this.zones_.forEach(zone => {
       zone.access_points.forEach(uuid => {
         const point = this.pointsMap_.get(uuid)
-        if (!point) { this.pointsMap_.set(uuid, { uuid, name: 'Точка прохода удалена!', in_zones: [Number.parseInt(zone.id, 10)] }) }
-        else { point.in_zones.push(zone.id) }
+        if (!point) {
+          this.pointsMap_.set(uuid, { uuid, name: 'Точка прохода удалена!', in_zones: [Number.parseInt(zone.id, 10)] })
+        } else {
+          point.in_zones.push(zone.id)
+        }
       })
       zone.access_points.sort(this.compareZonePoints.bind(this))
     })
@@ -81,14 +84,14 @@ export default class R3ZonesInput {
 
   createZoneInput(zone, idx) {
     let style = ''
-    if (this.dragging_ == zone.id && this.dragPoint_) {
+    if (this.dragging_ === zone.id && this.dragPoint_) {
       style = zone.access_points.some(item => item === this.dragPoint_) ? 'background-color:#f1b0b7' : 'background-color:#c3e6cb'
     }
 
     return m('.row.pt-2.px-2.mb-2', {
       style,
       ondragover: event => { event.preventDefault(); this.dragging_ = zone.id },
-      ondragleave: () => this.dragging_ = null,
+      ondragleave: () => { this.dragging_ = null },
       ondrop: this.onDropPoint.bind(this, zone)
     }, [
       m('.col-lg-2.d-flex.align-items-center.justify-content-center', m('strong', zone.id)),
@@ -100,7 +103,7 @@ export default class R3ZonesInput {
           style: this.dragPoint_ === point ? 'background-color:#ffb0b7' : '',
           ondragover: event => { event.preventDefault(); this.dragging_ = zone.id },
         }, m('.d-flex.justify-content-between', this.pointsMap_.get(point).name, m('span.text-danger', {
-          onclick: () => zone.access_points = zone.access_points.filter(item => item !== point)
+          onclick: () => { zone.access_points = zone.access_points.filter(item => item !== point) }
         }, m('i.fa.fa-times'))))),
       ])),
       m('.col-lg-2.d-flex.align-items-stretch.text-center', m('button.btn.btn-sm.btn-outline-danger.mb-2', {
@@ -111,7 +114,7 @@ export default class R3ZonesInput {
   }
 
   onNewZone() {
-    if (!this.newZone_ || this.zones_.some(item => item.id == this.newZone_)) { return }
+    if (!this.newZone_ || this.zones_.some(item => item.id === this.newZone_)) { return }
 
     this.zones_.push({ id: this.newZone_, access_points: [] })
     this.zones_.sort(this.compareZones.bind(this))
@@ -138,9 +141,9 @@ export default class R3ZonesInput {
       mheight_L = '298px'
       mheight_R = '344px'
     }
-    return m('.row.mt-2',[
+    return m('.row.mt-2', [
       m('.col-lg-6', [
-        m('.mb-2', {style: this.zones_.length ? 'display: block; max-height: '+mheight_L+'; overflow: hidden auto' : 'display: none'}, this.zones_.map(this.createZoneInput.bind(this))),
+        m('.mb-2', { style: this.zones_.length ? `display: block; max-height: ${mheight_L}; overflow: hidden auto` : 'display: none' }, this.zones_.map(this.createZoneInput.bind(this))),
         m('.input-group', [
           m('.input-group-prepend', m('button.btn.btn-outline-success', { type: 'button', onclick: this.onNewZone.bind(this) }, m('i.fa.fa-plus'))),
           m('input.form-control', {
@@ -152,14 +155,14 @@ export default class R3ZonesInput {
       ]), // col
 
       m('.col-lg-6', {
-        style: 'max-height: '+mheight_R+'; overflow: hidden auto'
+        style: `max-height: ${mheight_R}; overflow: hidden auto`
       }, [
         m('ul.list-group', this.points_.map(point => m('li.list-group-item', {
           key: point.uuid,
           draggable: true,
           style: 'cursor: pointer;',
-          ondrag: () => this.dragPoint_ = point.uuid,
-          ondragend: () => this.dragPoint_ = null
+          ondrag: () => { this.dragPoint_ = point.uuid },
+          ondragend: () => { this.dragPoint_ = null }
         }, point.name))),
       ])
     ])
@@ -174,7 +177,7 @@ export default class R3ZonesInput {
     } else {
       mheight = '344px'
     }
-    return m('div', {style: 'display: block; max-height: '+mheight+'; overflow: hidden auto' }, m('ul.list-group', this.points_.map(point => m('li.list-group-item', m('.row', [
+    return m('div', { style: `display: block; max-height: ${mheight}; overflow: hidden auto` }, m('ul.list-group', this.points_.map(point => m('li.list-group-item', m('.row', [
       m('.col-lg-6', point.name),
       m('.col-lg-6.text-center', m('strong', this.pointsMap_.get(point.uuid).in_zones.join(', ')))
     ])))))

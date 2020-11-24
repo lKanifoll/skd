@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import TurnstileAccessPoint from './turnstile-access-point'
 
@@ -38,8 +37,7 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
     this.point_.side_b_card_box_reader = value
     this.setControllerFromDevice(value)
     if (value) {
-      if (this.point_.side_a_reader === value) { this.point_.side_a_reader = '' }
-      else if (this.point_.side_b_reader === value) { this.point_.side_b_reader = '' }
+      if (this.point_.side_a_reader === value) { this.point_.side_a_reader = '' } else if (this.point_.side_b_reader === value) { this.point_.side_b_reader = '' }
     }
   }
 
@@ -50,8 +48,7 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
     this.point_.side_b_card_box_lock = value
     this.setControllerFromDevice(value)
     if (value) {
-      if (this.point_.side_a_lock === value) { this.point_.side_a_lock = '' }
-      else if (this.point_.side_b_lock === value) { this.point_.side_b_lock = '' }
+      if (this.point_.side_a_lock === value) { this.point_.side_a_lock = '' } else if (this.point_.side_b_lock === value) { this.point_.side_b_lock = '' }
     }
   }
 
@@ -62,13 +59,12 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
     this.point_.side_b_card_box_sensor = value
     this.setControllerFromDevice(value)
     if (value) {
-      if (this.point_.side_a_open_sensor === value) { this.point_.side_a_open_sensor = '' }
-      else if (this.point_.side_b_open_sensor === value) { this.point_.side_b_open_sensor = '' }
+      if (this.point_.side_a_open_sensor === value) { this.point_.side_a_open_sensor = '' } else if (this.point_.side_b_open_sensor === value) { this.point_.side_b_open_sensor = '' }
     }
   }
 
   validate() {
-    let ok = super.validate()
+    const ok = super.validate()
 
     if (this.point_.side_b_card_box_reader && this.readers_.find(reader => reader.id === this.point_.side_b_card_box_reader) === undefined) {
       return false
@@ -99,7 +95,6 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
       this.createOpenSensor('side_a'),
       this.createRemoteButton('side_a'),
       this.createIdentificationMethod('side_a'),
-
 
       m('h6.card-title.mt-3', 'Сторона B'),
 
@@ -133,12 +128,12 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
         m('select.custom-select', {
-          id: this.point_.uuid + '_side_b_card_box_reader',
+          id: `${this.point_.uuid}_side_b_card_box_reader`,
           class: this.point_.side_b_card_box_reader && this.readers_.find(reader => reader.id === this.point_.side_b_card_box_reader) === undefined ? 'is-invalid' : '',
           value: this.point_.side_b_card_box_reader,
           onchange: event => this.onCardBoxReaderInput(event)
         }, [
-          m('option', { selected: this.point_.side_b_card_box_reader === '',  value: '' }, ''),
+          m('option', { selected: this.point_.side_b_card_box_reader === '', value: '' }, ''),
           this.readers_.map(reader => {
             if (this.controller_ && reader.controller !== this.controller_) { return null }
             return m('option', {
@@ -151,9 +146,9 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
 
       // Relay
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Реле ' + this.cardHolderType_)),
+        m('.input-group-prepend', m('span.input-group-text', `Реле ${this.cardHolderType_}`)),
         m('select.custom-select', {
-          id: this.point_.uuid + '_side_b_card_box_lock',
+          id: `${this.point_.uuid}_side_b_card_box_lock`,
           class: this.point_.side_b_card_box_lock && this.locks_.find(lock => lock.id === this.point_.side_b_card_box_lock) === undefined ? 'is-invalid' : '',
           value: this.point_.side_b_card_box_lock,
           onchange: event => this.onCardBoxRelayInput(event)
@@ -173,9 +168,9 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
 
       // Sensor
       m('.input-group', [
-        m('.input-group-prepend', m('span.input-group-text', 'Датчик ' + this.cardHolderType_ + ' карты')),
+        m('.input-group-prepend', m('span.input-group-text', `Датчик ${this.cardHolderType_} карты`)),
         m('select.custom-select', {
-          id: this.point_.uuid + '_side_b_card_box_sensor',
+          id: `${this.point_.uuid}_side_b_card_box_sensor`,
           class: this.point_.side_b_card_box_sensor && this.inputs_.find(input => input.id === this.point_.side_b_card_box_sensor) === undefined ? 'is-invalid' : '',
           onchange: event => this.onCardBoxSensorInput(event)
         }, [
