@@ -83,7 +83,7 @@ class NotificationEventModel extends EventModel {
     }
 
     if (this.data_.error_code) {
-      ret['Код ошибки'] = 'error_code'
+      ret.error_code = 'Код ошибки'
     }
 
     return ret
