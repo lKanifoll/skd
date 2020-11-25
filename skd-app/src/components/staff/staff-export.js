@@ -73,8 +73,9 @@ export default class StaffExport {
   }
 
   async countStaff() {
-    if (this.exportList_) { this.exportCount_ = this.exportList_.length }
-    else if (this.exportSearch_) {
+    if (this.exportList_) {
+      this.exportCount_ = this.exportList_.length
+    } else if (this.exportSearch_) {
       const search = await StaffModel.search(this.exportSearch_)
       this.exportCount_ = search.count
     } else {
@@ -85,7 +86,7 @@ export default class StaffExport {
   }
 
   async countStaffPages() {
-    return Math.ceil(await this.countStaff()/StaffModel.PAGE_SIZE)
+    return Math.ceil(await this.countStaff() / StaffModel.PAGE_SIZE)
   }
 
   async loadPage(page) {
@@ -165,34 +166,35 @@ export default class StaffExport {
 
         for (let i = 1; i < header.length - 1; ++i) {
           let value = employee.getProperty(header[i])
-          if (value === undefined) { value = '' }
-          else {
+          if (value === undefined) {
+            value = ''
+          } else {
             value = value.toString().replace('"', '""')
-            if (value.indexOf(';') !== -1) { value = '"' + value + '"' }
+            if (value.indexOf(';') !== -1) { value = `"${value}"` }
           }
           ret += `${this.delimeter_}${value}`
         }
 
-        ret += this.delimeter_ + '"' + employee.cards.join(', ') + '"'
-        return ret + '\n'
+        ret += `${this.delimeter_}"${employee.cards.join(', ')}"`
+        return `${ret}\n`
       })))
 
-      this.progress_ = Math.ceil(page*100/pages) - 1 || 1
+      this.progress_ = Math.ceil((page * 100) / pages) - 1 || 1
       m.redraw()
-    } while(next.length)
+    } while (next.length)
     return rows
   }
 
   async generateImage(employee) {
     return ImageModel.load(employee.getProperty('uuid'))
       .then(img => {
-        if(img) {
+        if (img) {
           const imgData = img.image_data.substr(23)
           const nameFormat = this.imageNameFormat_
           let count = 0
 
           let fileName = nameFormat.name.split(',').map(key => employee.getProperty(key)).join('_')
-          if(nameFormat.prefix) fileName = employee.getProperty(nameFormat.prefix) + '_' + fileName
+          if (nameFormat.prefix) fileName = `${employee.getProperty(nameFormat.prefix)}_${fileName}`
 
           if (this.imageNames.some(item => {
             if (fileName === item.name) {
@@ -204,8 +206,8 @@ export default class StaffExport {
             fileName = `${fileName}(${count})`
           }
 
-          this.imageNames.push({name: fileName, count: 0})
-          this.zip_.file(fileName + '.jpg', imgData, { base64: true });
+          this.imageNames.push({ name: fileName, count: 0 })
+          this.zip_.file(`${fileName}.jpg`, imgData, { base64: true })
         }
       })
       .catch(err => {
@@ -225,19 +227,19 @@ export default class StaffExport {
         file = new Blob(rows, { endings: 'native', type: 'binary' })
       }
 
-      const fileName = 'staff_export_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm')
+      const fileName = `staff_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}`
       const ext = this.format_ === 'JSON' ? '.json' : '.csv'
       this.util_.triggerDownloadFile(file, fileName + ext)
 
-      if(this.areImagesOnExport_) {
-        const zipImages = await this.zip_.generateAsync({type: 'blob'})
+      if (this.areImagesOnExport_) {
+        const zipImages = await this.zip_.generateAsync({ type: 'blob' })
         this.util_.triggerDownloadFile(zipImages, 'images.zip')
         // clear jszip files
         this.zip_ = new JSZip()
         this.imageNames = []
       }
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/export' }) }
+      if (err.status === 401) { m.route.set('/login', { redirect: '/staff/export' }); return }
       this.status_.error = `Ошибка во время экспорта: ${err.message}`
     }
 
@@ -272,15 +274,19 @@ export default class StaffExport {
             })),
             m('.ml-2', m(SelectInput, {
               options: [
-                { value: '', name: 'Префикс к имени фото: (без префикса)' },
+                {
+                  value: '',
+                  name: 'Префикс к имени фото: (без префикса)'
+                },
                 ...this.props_.map(prop => {
                   if (prop.type === 'directory_entry') {
                     return {
                       value: prop.name,
-                      name: 'Префикс к имени фото: ' + prop.display_name
+                      name: `Префикс к имени фото: ${prop.display_name}`
                     }
                   }
-                }).filter(opt => typeof opt === 'object')
+                  return null
+                }).filter(opt => !!opt)
               ],
               model: this.imageNameFormat_,
               model_prop: 'prefix',
@@ -303,19 +309,19 @@ export default class StaffExport {
         }, [
           m('select.custom-select', {
             value: this.format_,
-            oninput: m.withAttr('value', value => this.format_ = value),
+            oninput: m.withAttr('value', value => { this.format_ = value }),
             disabled: this.exporting_
           }, [
             m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON'),
             m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV')
           ]),
 
-          this.format_ === 'CSV' ?
-            [
-            // Choose delimiter
+          this.format_ === 'CSV'
+            ? [
+              // Choose delimiter
               m('select.custom-select.mx-2', {
                 value: this.delimeter_,
-                oninput: m.withAttr('value', value => this.delimeter_ = value)
+                oninput: m.withAttr('value', value => { this.delimeter_ = value })
               }, [
                 m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
                 m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
@@ -334,7 +340,8 @@ export default class StaffExport {
                   disabled: this.exporting_
                 }, 'Записывать заголовок')
               ])
-            ] : null,
+            ]
+            : null,
 
           this.createImageSettings(),
 
@@ -345,14 +352,15 @@ export default class StaffExport {
       ]),
 
       // Progress bar
-      this.progress_ ?
-        m('.progress', [
+      this.progress_
+        ? m('.progress', [
           m('.progress-bar.progress-bar-striped', {
             role: 'progressbar',
             style: `width: ${this.progress_}%`,
             class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
           })
-        ]) : null,
+        ])
+        : null,
 
       m('h5.text-center.font-weight-bold', `Всего человек: ${this.exportCount_}`)
 
