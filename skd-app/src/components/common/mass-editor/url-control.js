@@ -8,12 +8,12 @@ export default class UrlControl extends FormControl {
 
     return m('.input-group.mb-1.d-flex', [
       m('.input-group-prepend', m('span.input-group-text', this.field.title)),
-      (this.url)?
-        m(`a[href=${this.url}]`, {
+      this.url
+        ? m(`a[href=${this.url}]`, {
           class: 'form-control',
           oncreate: m.route.link
-        }, this.text):
-        m('.input-group-append.flex-grow-1', m('span.input-group-text.w-100', this.text)),
+        }, this.text)
+        : m('.input-group-append.flex-grow-1', m('span.input-group-text.w-100', this.text)),
     ])
   }
 }

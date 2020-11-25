@@ -1,7 +1,6 @@
-'use strict'
 import m from 'mithril'
+import { v1 as genUuid } from 'uuid'
 import DirectoryModel from '../models/directory'
-import genUuid from 'uuid/v1'
 
 export default class DirectoryEdit {
   constructor() {
@@ -37,29 +36,33 @@ export default class DirectoryEdit {
           m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { this.onCancel_() } }, m('i.fa.fa-times'))
         ])
       ]
-    } else {
-      return m('button.btn.btn-outline-success.float-right.mb-2', {
-        type: 'submit',
-      }, m('i.fa.fa-plus'))
     }
+
+    return m('button.btn.btn-outline-success.float-right.mb-2', {
+      type: 'submit',
+    }, m('i.fa.fa-plus'))
   }
 
   createFileInput() {
     return m('.custom-file.mb-3', [
-      m(`input#${this.id_}_dir_load_from_file.custom-file-input`, { type: 'file', onchange: m.withAttr('files', files => {
-        if (files.length) {
-          const reader = new FileReader()
-          reader.onload = event => {
-            Array.prototype.push.apply(this.dir_.values, event.target.result.split('\n'))
-            m.render(document.getElementById(`${this.id_}_dir_values_container`), this.createValuesInput())
-          }
-          reader.readAsText(files[0], this.encoding_)
+      m(`input#${this.id_}_dir_load_from_file.custom-file-input`, {
+        type: 'file',
+        onchange: event => {
+          const files = event.target.files
+          if (files.length) {
+            const reader = new FileReader()
+            reader.onload = revent => {
+              Array.prototype.push.apply(this.dir_.values, revent.target.result.split('\n'))
+              m.render(document.getElementById(`${this.id_}_dir_values_container`), this.createValuesInput())
+            }
+            reader.readAsText(files[0], this.encoding_)
 
-          const e = document.getElementById(`${this.id_}_dir_load_from_file_container`)
-          m.render(e, null)
-          m.render(e, this.createFileInput())
+            const e = document.getElementById(`${this.id_}_dir_load_from_file_container`)
+            m.render(e, null)
+            m.render(e, this.createFileInput())
+          }
         }
-      }) }),
+      }),
       m('label.custom-file-label', { for: `${this.id_}_dir_load_from_file`, 'data-browse': 'Выбрать файл словаря' }, 'Загрузить из файла'),
     ])
   }
@@ -72,7 +75,7 @@ export default class DirectoryEdit {
         placeholder: 'Введите значения: каждое значение с новой строки',
         value: this.dir_.values.join('\n'),
         oninput: event => {
-          this.dir_.values = event.target.value.split('\n'),
+          this.dir_.values = event.target.value.split('\n')
           event.target.classList.remove('is-invalid')
         }
       }),
@@ -90,12 +93,12 @@ export default class DirectoryEdit {
     }
 
     if (this.dir_.value_type === 'integer') {
-      for (let value of this.dir_.values) {
+      for (const value of this.dir_.values) {
         const number = Number.parseInt(value, 10)
         if (Number.isNaN(number) || number === null) {
           document.getElementById(`${this.id_}_dir_values`).classList.add('is-invalid')
           ok = false
-          break;
+          break
         }
       }
     }
@@ -140,7 +143,7 @@ export default class DirectoryEdit {
           m('label', { for: `${this.id_}_dir_value_type` }, 'Тип значений'),
           m(`select.custom-select#${this.id_}_dir_value_type`, {
             value: this.dir_.value_type,
-            oninput: m.withAttr('value', value => this.dir_.value_type = value)
+            oninput: event => { this.dir_.value_type = event.target.value }
           }, [
             m('option', { value: 'string', selected: this.dir_.value_type === 'string' }, 'Строка'),
             m('option', { value: 'integer', selected: this.dir_.value_type === 'integer' }, 'Целое число')
@@ -150,9 +153,9 @@ export default class DirectoryEdit {
         // File encoding
         m('.form-group', [
           m('label', { for: `${this.id_}_file_encoding` }, 'Кодировка файла'),
-          m('select.custom-select#' + this.id_ + '_file_encoding', {
+          m(`select.custom-select#${this.id_}_file_encoding`, {
             value: this.encoding_,
-            oninput: m.withAttr('value', value => this.encoding_ = value)
+            oninput: event => { this.encoding_ = event.target.value }
           }, [
             m('option', { value: 'UTF-8', selected: this.encoding_ === 'UTF-8' }, 'UTF-8'),
             m('option', { value: 'CP1251', selected: this.encoding_ === 'CP1251' }, 'CP1251')

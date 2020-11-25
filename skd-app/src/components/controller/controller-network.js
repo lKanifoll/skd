@@ -96,7 +96,7 @@ export default class ControllerNetwork {
       })
         .then(() => { this.status_.success = 'Настройки успешно установлены'; this.clearSpinner() })
         .catch(err => {
-          if (err.status == 401) { m.route.set('/login'); return }
+          if (err.status === 401) { m.route.set('/login'); return }
           this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner()
         })
       return
@@ -116,7 +116,7 @@ export default class ControllerNetwork {
           this.status_.success = 'Настройки успешно установлены'; this.clearSpinner()
         })
         .catch(err => {
-          if (err.status == 401) { m.route.set('/login'); return }
+          if (err.status === 401) { m.route.set('/login'); return }
           this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner()
         })
     }
@@ -135,8 +135,8 @@ export default class ControllerNetwork {
         }, m('i.fa.fa-sync-alt'))]),
         m('.card-body', [
           // Link local warning
-          this.config_.dhcp && this.config_.address.indexOf('169.254') === 0 ?
-            m('.alert.alert-warning.alert-dismissible.fade.show[role=alert]', [
+          this.config_.dhcp && this.config_.address.indexOf('169.254') === 0
+            ? m('.alert.alert-warning.alert-dismissible.fade.show[role=alert]', [
               'Динамический адрес не был получен, рекомендуется установить статический!',
               m('button.close', { type: 'button', 'data-dismiss': 'alert' }, m('i.fa.fa-times'))
             ])
@@ -151,7 +151,7 @@ export default class ControllerNetwork {
                 onchange: m.withAttr('value', value => {
                   this.config_.dhcp = value === 'true'
                 })
-              },[
+              }, [
                 m('option', { selected: this.config_.dhcp, value: true }, 'Динамический'),
                 m('option', { selected: !this.config_.dhcp, value: false }, 'Статический')
               ])
@@ -160,7 +160,7 @@ export default class ControllerNetwork {
 
           // IP address
           m('.form-group.row', [
-            m('.col-sm-3.col-form-label', { for: 'ip_input'}, 'IP адрес'),
+            m('.col-sm-3.col-form-label', { for: 'ip_input' }, 'IP адрес'),
             m('.col-sm-9', [
               m('input.form-control#ip_input', {
                 type: 'text',
@@ -178,7 +178,7 @@ export default class ControllerNetwork {
 
           // Netmask
           m('.form-group.row', [
-            m('.col-sm-3.col-form-label', { for: 'netmask_input'}, 'Маска подсети'),
+            m('.col-sm-3.col-form-label', { for: 'netmask_input' }, 'Маска подсети'),
             m('.col-sm-9', [
               m('input.form-control#netmask_input', {
                 type: 'text',
@@ -218,7 +218,7 @@ export default class ControllerNetwork {
 
           // MAC address
           m('.form-group.row', [
-            m('.col-sm-3.col-form-label', { for: 'mac_input'}, 'MAC адрес'),
+            m('.col-sm-3.col-form-label', { for: 'mac_input' }, 'MAC адрес'),
             m('.col-sm-9', [
               m('input.form-control#mac_input', {
                 type: 'text',
@@ -230,7 +230,7 @@ export default class ControllerNetwork {
 
           // DNS server 1
           m('.form-group.row', [
-            m('.col-sm-3.col-form-label', { for: 'dns1_input'}, 'DNS сервер 1'),
+            m('.col-sm-3.col-form-label', { for: 'dns1_input' }, 'DNS сервер 1'),
             m('.col-sm-9', [
               m('input.form-control#dns1_input', {
                 type: 'text',
@@ -252,7 +252,7 @@ export default class ControllerNetwork {
 
           // DNS server 2
           m('.form-group.row', [
-            m('.col-sm-3.col-form-label', { for: 'dns2_input'}, 'DNS сервер 2'),
+            m('.col-sm-3.col-form-label', { for: 'dns2_input' }, 'DNS сервер 2'),
             m('.col-sm-9', [
               m('input.form-control#dns2_input', {
                 type: 'text',

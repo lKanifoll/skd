@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import { DateTime, Interval } from 'luxon'
 
@@ -19,9 +18,9 @@ export default class TimeIntervalPicker {
     this.expire_ = expire
     this.disabled = vnode.attrs.disabled
     const dt = DateTime.fromMillis(expire).endOf('day')
-    const int = expire < now ?
-      Interval.fromDateTimes(dt.minus({ hours: 1 }), dt) :
-      Interval.fromDateTimes(DateTime.local().endOf('day'), dt)
+    const int = expire < now
+      ? Interval.fromDateTimes(dt.minus({ hours: 1 }), dt)
+      : Interval.fromDateTimes(DateTime.local().endOf('day'), dt)
 
     this.interval_ = int.isValid ? int : Interval.after(DateTime.local().endOf('day'), { years: 5 })
     this.onInputCb_ = vnode.attrs.on_input_cb || (() => {})
@@ -53,10 +52,10 @@ export default class TimeIntervalPicker {
     if (this.interval_.end < dt) {
       this.interval_ = Interval.fromDateTimes(DateTime.local(), dt)
       this.days_ = 0
-      if (unit === 'days') { return this.onInputCb_(this.interval_.end).toMillis() }
+      if (unit === 'days') { this.onInputCb_(this.interval_.end).toMillis(); return }
     }
 
-    ++this[unit + '_']
+    ++this[`${unit}_`]
 
     const arg = {}
     arg[unit] = 1
@@ -68,8 +67,8 @@ export default class TimeIntervalPicker {
   }
 
   onDec(unit) {
-    if (this[unit + '_'] > 0) {
-      --this[unit + '_']
+    if (this[`${unit}_`] > 0) {
+      --this[`${unit}_`]
 
       const arg = {}
       arg[unit] = 1
@@ -88,7 +87,7 @@ export default class TimeIntervalPicker {
         'data-toggle': 'dropdown',
         readonly: true,
         class: this.interval_.end < DateTime.local() ? 'text-danger' : '',
-        value: 'До ' + this.interval_.end.setLocale('ru').toLocaleString({ day: 'numeric', month: 'long', year: 'numeric' }),
+        value: `До ${this.interval_.end.setLocale('ru').toLocaleString({ day: 'numeric', month: 'long', year: 'numeric' })}`,
         disabled: this.disabled
       }),
       m('.dropdown-menu.p-2', { onclick: event => event.stopPropagation() }, [
@@ -96,7 +95,7 @@ export default class TimeIntervalPicker {
           m('tbody', [
 
             // Years
-            m('tr', { onwheel: event => event.deltaY < 0 ? this.onInc('years') : this.onDec('years') }, [
+            m('tr', { onwheel: event => (event.deltaY < 0 ? this.onInc('years') : this.onDec('years')) }, [
               m('td.align-middle.text-left', 'Лет'),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {
@@ -114,7 +113,7 @@ export default class TimeIntervalPicker {
             ]),
 
             // Months
-            m('tr', { onwheel: event => event.deltaY < 0 ? this.onInc('months') : this.onDec('months') }, [
+            m('tr', { onwheel: event => (event.deltaY < 0 ? this.onInc('months') : this.onDec('months')) }, [
               m('td.align-middle.text-left', 'Месяцев'),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {
@@ -132,7 +131,7 @@ export default class TimeIntervalPicker {
             ]),
 
             // Days
-            m('tr', { onwheel: event => event.deltaY < 0 ? this.onInc('days') : this.onDec('days') }, [
+            m('tr', { onwheel: event => (event.deltaY < 0 ? this.onInc('days') : this.onDec('days')) }, [
               m('td.align-middle.text-left', 'Дней'),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {

@@ -1,4 +1,3 @@
-'user strict'
 import m from 'mithril'
 import validator from 'validator'
 import CardModel from '../../models/card'
@@ -40,8 +39,7 @@ class CardList {
 
     // Get previos watched page
     const page = sessionStorage.getItem('cards_list_page')
-    if (page) { this.page_ = Number.parseInt(page, 10) }
-    else { this.page_ = 1 }
+    if (page) { this.page_ = Number.parseInt(page, 10) } else { this.page_ = 1 }
 
     if (Number.isNaN(this.page_) || this.page_ < 1) {
       this.page_ = 1
@@ -66,7 +64,7 @@ class CardList {
   async loadCardsCount() {
     const count = await CardModel.count()
     this.cardsCount_ = count
-    this.pagesCount_ = Math.ceil(this.cardsCount_/CardModel.PAGE_SIZE) || 1
+    this.pagesCount_ = Math.ceil(this.cardsCount_ / CardModel.PAGE_SIZE) || 1
     if (this.page_ > this.pagesCount_) { this.page_ = this.pagesCount_ }
     m.redraw()
   }
@@ -77,7 +75,7 @@ class CardList {
         try {
           const employee = await StaffModel.load(card.user_uuid)
           card.user_name = employee.full_name
-        } catch(err) {
+        } catch (err) {
           this.status_.error = `Не удалось загрузить данные сотрудника: ${err.message}`
         }
       }
@@ -86,7 +84,7 @@ class CardList {
   }
 
   async loadCards(page, force) {
-    if (this.searchMode_) { return this.onCardSearch(page) }
+    if (this.searchMode_) { this.onCardSearch(page); return }
 
     // Skip if in cache
     if (!force && this.pages_[page]) { return }
@@ -101,7 +99,7 @@ class CardList {
       this.loading_ = false
       m.redraw()
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login') }
+      if (err.status === 401) { m.route.set('/login'); return }
       this.status_.error = `Не удалось загрузить данные: ${err.message}`
       this.loading_ = false
       this.pages_[page] = []
@@ -149,7 +147,7 @@ class CardList {
       this.next_ = this.pages_[this.page_ + 1].slice(0)
     }
     this.pageOffset_ = 0
-    this.startIdx_ = (this.page_ - 1)*CardModel.PAGE_SIZE + 1
+    this.startIdx_ = (this.page_ - 1) * CardModel.PAGE_SIZE + 1
 
     if (!this.searchMode_) {
       sessionStorage.setItem('cards_list_page', this.page_.toString())
@@ -160,11 +158,12 @@ class CardList {
 
   onDeleteSelected() {
     let count = 0
-    if (this.allChecked_) { count = this.cardsCount_ }
-    else {
-      for (let page of this.pages_) {
+    if (this.allChecked_) {
+      count = this.cardsCount_
+    } else {
+      for (const page of this.pages_) {
         if (!page) { continue }
-        count += page.reduce((acc, card) => card.checked ? ++acc : acc, 0)
+        count += page.reduce((acc, card) => (card.checked ? ++acc : acc), 0)
       }
     }
     if (!count) { return }
@@ -173,7 +172,7 @@ class CardList {
       id: 'del_staff_list',
       question: `Вы действительно хотите удалить ${count} карт(ы)?`,
       on_confirm_cb: () => { this.deleteSelected(); this.deleteDialog_ = null },
-      on_cancel_cb: () => this.deleteDialog_ = null
+      on_cancel_cb: () => { this.deleteDialog_ = null }
     })
   }
 
@@ -187,7 +186,7 @@ class CardList {
           await this.onCardSearch()
           this.loading_ = true
           if (!this.pages_[1].length) { break }
-          for (let card of this.pages_[1]) {
+          for (const card of this.pages_[1]) {
             await card.delete()
             m.redraw()
           }
@@ -199,7 +198,7 @@ class CardList {
       } else {
         for (let page = 1; page < this.pages_.length; ++page) {
           if (!this.pages_[page]) { continue }
-          for (let card of this.pages_[page]) {
+          for (const card of this.pages_[page]) {
             if (card.checked) {
               await card.delete()
               m.redraw()
@@ -208,7 +207,7 @@ class CardList {
         }
       }
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/cards' }) }
+      if (err.status === 401) { m.route.set('/login', { redirect: '/cards' }); return }
       this.status_.error = `Ошибка при удалении работника: ${err.message}`
       m.redraw()
     }
@@ -270,12 +269,12 @@ class CardList {
         if (this.page_ === 1) { this.prev_ = []; return }
         await this.loadCards(this.page_ - 1)
         this.prev_ = this.pages_[this.page_ - 1].slice(0)
-      } else if (this.pageOffset_ === -1*CardModel.PAGE_SIZE) {
+      } else if (this.pageOffset_ === -1 * CardModel.PAGE_SIZE) {
         --this.page_
         this.pageOffset_ = 0
         await this.loadCards(this.page_)
         this.cards_ = this.pages_[this.page_].slice(0)
-        if (this.page_ == 1) { this.prev_ = []; return }
+        if (this.page_ === 1) { this.prev_ = []; return }
         await this.loadCards(this.page_ - 1)
         this.prev_ = this.pages_[this.page_ - 1].slice(0)
       }
@@ -323,7 +322,7 @@ class CardList {
       await this.loadUsers(res.cards)
       if ('count' in res) {
         this.cardsCount_ = res.count
-        this.pagesCount_ = Math.ceil(res.count/CardModel.PAGE_SIZE) || 1
+        this.pagesCount_ = Math.ceil(res.count / CardModel.PAGE_SIZE) || 1
         this.page_ = 1
         this.pages_ = []
         this.pages_[1] = res.cards
@@ -337,7 +336,7 @@ class CardList {
       this.searching_ = false
       m.redraw()
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/cards' }) }
+      if (err.status === 401) { m.route.set('/login', { redirect: '/cards' }); return }
       this.status_.error = `Ошибка поиска: ${err.message}`
       this.searching_ = false
       m.redraw()
@@ -350,30 +349,34 @@ class CardList {
 
       if (this.searchMode_) {
         const search = this.searchQuery_
-        // return
-        return m.route.set('/cards/export', { search })
-      } else { return m.route.set('/cards/export') }
-    } else {
-      const cardList = []
-      // Get list of selected cardList
-      for (let page of this.pages_) {
-        if (!page) { continue }
-        for (let card of page) {
-          if (card.checked) { cardList.push(card.code) }
-        }
+        m.route.set('/cards/export', { search })
+      } else {
+        m.route.set('/cards/export')
       }
-
-      if (!cardList.length) { return }
-
-      m.route.set('/cards/export', { card_list: cardList })
+      return
     }
+    const cardList = []
+    // Get list of selected cardList
+    for (const page of this.pages_) {
+      if (!page) { continue }
+      for (const card of page) {
+        if (card.checked) { cardList.push(card.code) }
+      }
+    }
+
+    if (!cardList.length) { return }
+
+    m.route.set('/cards/export', { card_list: cardList })
   }
 
   onEdit() {
     if (this.allChecked_) {
-      return this.searchMode_ ?
-        m.route.set('/cards/editor', { search_query: this.searchQuery_ }) :
+      if (this.searchMode_) {
+        m.route.set('/cards/editor', { search_query: this.searchQuery_ })
+      } else {
         m.route.set('/cards/editor')
+      }
+      return
     }
 
     const codes = []
@@ -385,37 +388,41 @@ class CardList {
     }
 
     if (!codes.length) {
-      return this.searchMode_ ?
-        m.route.set('/cards/editor', { search_query: this.searchQuery_ }) :
-        null
+      if (this.searchMode_) { m.route.set('/cards/editor', { search_query: this.searchQuery_ }) }
+      return
     }
 
-    if (codes.length === 1) { return m.route.set('/card/' + codes[0]) }
+    if (codes.length === 1) { m.route.set(`/card/${codes[0]}`); return }
 
     m.route.set('/cards/editor', { card_codes: codes })
   }
 
   setStyle4Table() {
     return [
-      {name: 'checkbox', display_name: m('.custom-control.custom-checkbox',
-        m('input.custom-control-input', {
-          type: 'checkbox',
-          id: 'staff_all_check',
-          checked: this.allChecked_,
-          onclick: () => { this.allChecked_ = !this.allChecked_ }
-        }), m('label.custom-control-label', { for: 'staff_all_check' }))},
-      {name: '_idx', display_name: '#'},
-      {name: 'code', display_name: 'Код'},
-      {name: 'privilege', display_name: 'Уровень'},
-      {name: 'disposable', display_name: 'Тип'},
-      {name: 'expire', display_name: 'Время действия'},
-      {name: 'user', display_name: 'Пользователь', setAttr: {width: 400}},
-      {name: 'comment', display_name: 'Описание'},
+      {
+        name: 'checkbox',
+        display_name: m('.custom-control.custom-checkbox', [
+          m('input.custom-control-input', {
+            type: 'checkbox',
+            id: 'staff_all_check',
+            checked: this.allChecked_,
+            onclick: () => { this.allChecked_ = !this.allChecked_ }
+          }),
+          m('label.custom-control-label', { for: 'staff_all_check' })
+        ])
+      },
+      { name: '_idx', display_name: '#' },
+      { name: 'code', display_name: 'Код' },
+      { name: 'privilege', display_name: 'Уровень' },
+      { name: 'disposable', display_name: 'Тип' },
+      { name: 'expire', display_name: 'Время действия' },
+      { name: 'user', display_name: 'Пользователь', setAttr: { width: 400 } },
+      { name: 'comment', display_name: 'Описание' }
     ]
   }
 
   setRow4Table(card, idx) {
-    let obj = {}
+    const obj = {}
     let user = null
     if (validator.isUUID(card.user_uuid)) {
       user = m(`a[href=/employee/${card.user_uuid}]`, { oncreate: m.route.link }, card.user_name)
@@ -424,20 +431,22 @@ class CardList {
     }
 
     obj.checkbox = m('.custom-control.custom-checkbox', m('input.custom-control-input', {
-                type: 'checkbox',
-                id: card.code + '_check',
-                checked: card.checked || this.allChecked_,
-                onclick: () => { card.checked = !card.checked }
-              }), m('label.custom-control-label', { for: card.code + '_check' }) )
+      type: 'checkbox',
+      id: `${card.code}_check`,
+      checked: card.checked || this.allChecked_,
+      onclick: () => { card.checked = !card.checked }
+    }), m('label.custom-control-label', { for: `${card.code}_check` }))
     obj._idx = this.startIdx_ + idx
-    obj.code =  m(`a[href=/card/${card.code}]`, { oncreate: m.route.link }, card.code)
+    obj.code = m(`a[href=/card/${card.code}]`, { oncreate: m.route.link }, card.code)
     obj.privilege = card.privilege
     obj.disposable = card.disposable ? 'Разовая' : 'Многоразовая'
     obj.expire = card.expire < Date.now() ? m('span.text-danger', card.expire_string) : card.expire_string
     obj.user = user
     obj.comment = card.comment
 
-    obj.class = card.deleted ? 'table-danger' : card.checked || this.allChecked_ ? 'table-warning' : ''
+    obj.class = ''
+    if (card.deleted) { obj.class = 'table-danger' } else if (card.checked || this.allChecked_) { obj.class = 'table-warning' }
+
     obj.onclick_func = () => { card.checked = !card.checked }
 
     return obj
@@ -449,19 +458,17 @@ class CardList {
       for (let i = 0; i < this.pagesCount_; ++i) {
         pages.push(i + 1)
       }
+    } else if (this.page_ <= (MAX_PAGES - 1) / 2) {
+      for (let i = 0; i < MAX_PAGES; ++i) {
+        pages.push(i + 1)
+      }
+    } else if (this.page_ >= this.pagesCount_ - (MAX_PAGES - 1) / 2) {
+      for (let i = 0; i < MAX_PAGES; ++i) {
+        pages.push(i + this.pagesCount_ - MAX_PAGES + 1)
+      }
     } else {
-      if (this.page_ <= (MAX_PAGES-1)/2) {
-        for (let i = 0; i < MAX_PAGES; ++i) {
-          pages.push(i + 1)
-        }
-      } else if (this.page_ >= this.pagesCount_ - (MAX_PAGES-1)/2) {
-        for (let i = 0; i < MAX_PAGES; ++i) {
-          pages.push(i + this.pagesCount_ - MAX_PAGES + 1)
-        }
-      } else {
-        for (let i = 0; i < MAX_PAGES; ++i) {
-          pages.push(i + this.page_ - (MAX_PAGES-1)/2)
-        }
+      for (let i = 0; i < MAX_PAGES; ++i) {
+        pages.push(i + this.page_ - (MAX_PAGES - 1) / 2)
       }
     }
 
@@ -495,11 +502,11 @@ class CardList {
               }
             }
           }),
-          this.searching_ || this.loading_ ?
-            m('button.btn.btn-outline-success.mr-2.mb-2', { type: 'submit', disabled: true }, m('.spinner-grow.spinner-grow-sm')):
-            [
+          this.searching_ || this.loading_
+            ? m('button.btn.btn-outline-success.mr-2.mb-2', { type: 'submit', disabled: true }, m('.spinner-grow.spinner-grow-sm'))
+            : [
               m('button.btn.btn-outline-success.mr-4.mb-2', { type: 'submit', disabled: false }, m('i.fa.fa-search')),
-              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, 'Всего карт: ' + this.cardsCount_)
+              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, `Всего карт: ${this.cardsCount_}`)
             ]
         ]), // form
       ]),
@@ -520,10 +527,10 @@ class CardList {
             }, m('i.fa.fa-angle-left'))),
             pages.map((page, idx) => {
               let cls = ''
-              if (page === this.page_ ||
-                (this.pageOffset_ < 0 && page === this.page_ - 1 && !this.loading_) ||
-                (this.pageOffset_ > 0 && page === this.page_ + 1 && !this.loading_)) {
-                  cls = 'active'
+              if (page === this.page_
+                  || (this.pageOffset_ < 0 && page === this.page_ - 1 && !this.loading_)
+                  || (this.pageOffset_ > 0 && page === this.page_ + 1 && !this.loading_)) {
+                cls = 'active'
               }
               if (this.searchMode_ && !this.pages_[page]) { cls += ' disabled' }
               return m('li.page-item', { class: cls, key: idx }, m('a.page-link', {
@@ -535,26 +542,30 @@ class CardList {
               href: '#',
               onclick: event => { event.preventDefault(); this.onNextPage() }
             }, m('i.fa.fa-angle-right'))),
-            this.searchMode_ && this.pages_.length <= this.pagesCount_ ? null :
-              m('li.page-item', { class: this.page_ === this.pagesCount_ ? 'disabled' : '' }, m('a.page-link', {
+            (this.searchMode_ && this.pages_.length <= this.pagesCount_)
+              ? null
+              : m('li.page-item', { class: this.page_ === this.pagesCount_ ? 'disabled' : '' }, m('a.page-link', {
                 href: '#',
                 onclick: event => { event.preventDefault(); this.onLastPage() }
               }, m('i.fa.fa-angle-double-right')))
-          ]), //ul
+          ]), // ul
         ])
       ]), // nav
 
       m('div', { onwheel: event => { this.onTableScroll(event); event.preventDefault() } }, [
         m(TableList, {
           data_title: this.setStyle4Table(),
-          data_rows: this.cards_.map((card, idx) => {return this.setRow4Table(card, idx)}),
-          loading : this.loading_,
-          button_group: [
-            {class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/cards/add'), title: 'Добавить'},
-            {class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'},
-            {class: '.btn-sm.btn-outline-dark', icon: '.fa-edit', onclick_func: () => this.onEdit(), title: 'Редактировать'},
-            {class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить'}
-          ]
+          data_rows: this.cards_.map((card, idx) => this.setRow4Table(card, idx)),
+          loading: this.loading_,
+          button_group: [{
+            class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/cards/add'), title: 'Добавить'
+          }, {
+            class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'
+          }, {
+            class: '.btn-sm.btn-outline-dark', icon: '.fa-edit', onclick_func: () => this.onEdit(), title: 'Редактировать'
+          }, {
+            class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить'
+          }]
         })
       ]),
 

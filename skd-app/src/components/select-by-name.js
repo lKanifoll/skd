@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import genUuid from 'uuid/v1'
 
@@ -28,6 +27,8 @@ export default class SelectByName {
           this.selected_ = item
           return true
         }
+
+        return false
       })
 
       this.invalid_ = this.selectedUuid_ && !found
@@ -43,6 +44,7 @@ export default class SelectByName {
             this.selected_ = item
             return true
           }
+          return false
         })
         this.invalid_ = this.selectedUuid_ && !found
         m.redraw()
@@ -53,9 +55,9 @@ export default class SelectByName {
   }
 
   onupdate(vnode) {
-    if (this.Model_ !== vnode.attrs.Model ||
-        (vnode.attrs.models && this.items_ !== vnode.attrs.models) ||
-        vnode.attrs.selected_uuid !== this.selectedUuid_) {
+    if (this.Model_ !== vnode.attrs.Model
+        || (vnode.attrs.models && this.items_ !== vnode.attrs.models)
+        || vnode.attrs.selected_uuid !== this.selectedUuid_) {
       this.init(vnode)
       m.redraw()
     }
@@ -66,7 +68,7 @@ export default class SelectByName {
       m('.input-group-prepend', m('.input-group-text', { id: this.id_ }, this.label_)),
       m('select.custom-select', {
         oninput: m.withAttr('value', value => {
-          this.selected_ = this.items_.find(item => { return item.uuid === value })
+          this.selected_ = this.items_.find(item => item.uuid === value)
           this.invalid_ = false
           this.onSelectCb_(this.selected_)
         }),
@@ -74,16 +76,14 @@ export default class SelectByName {
         'aria-label': this.id_,
         'aria-describedby': this.id_,
         class: this.invalid_ ? 'is-invalid' : ''
-      },[
+      }, [
         this.invalid_ ? m('option', { selected: true, value: '' }, '') : null,
         m('option', { selected: !this.selected_, value: '' }, this.empty_option_),
-        this.items_.map(item => {
-          return m('option', {
-            key: item.uuid,
-            value: item.uuid,
-            selected: this.selected_ ? this.selected_.uuid === item.uuid : false,
-          }, item.name)
-        })
+        this.items_.map(item => m('option', {
+          key: item.uuid,
+          value: item.uuid,
+          selected: this.selected_ ? this.selected_.uuid === item.uuid : false,
+        }, item.name))
       ]),
       m('.invalid-feedback', this.invalidFeedback_)
     ]

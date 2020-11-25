@@ -126,6 +126,9 @@ class AccessRequestCreator {
           from = point.side_b_terra
           to = point.side_a_terra
           fromSide = 'b'
+
+          // Add card box access mark to skip disposable forbidden on card box
+          event.from_card_box = `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active
         } else {
           throw new Error(`Reader and terra mismatch for access point}`)
         }
@@ -145,6 +148,9 @@ class AccessRequestCreator {
           from = point.side_b_terra
           to = point.side_a_terra
           fromSide = 'b'
+
+          // Add card box access mark to skip disposable forbidden on card box
+          event.from_card_box = `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active
         } else {
           throw new Error(`Reader and terra mismatch for access point`)
         }
@@ -248,7 +254,7 @@ class AccessRequestCreator {
     }
 
     if (event.type === 'CARD READ' && event.identification_method === 'lpr_and_card' && event.lpr_user_uuid !== user.uuid) {
-      accessRequest.user_notify = 'mismatch'
+      accessRequest.user_notify = 'USER MISMATCH'
     }
 
     if (apPinAccepted) { accessRequest.pin = 'ACCEPTED'; return accessRequest }
