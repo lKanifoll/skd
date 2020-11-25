@@ -1,11 +1,10 @@
-'use strict'
 import m from 'mithril'
 import { DateTime } from 'luxon'
+import { v1 as genUuid } from 'uuid'
+import jquery from 'jquery'
 import DateTimePicker from './date-time-picker'
 import DatePicker from './date-picker'
 import TimePicker from './time-picker'
-import jquery from 'jquery'
-import genUuid from 'uuid/v1'
 
 export default class DateTimeInput {
   constructor() {
@@ -27,7 +26,7 @@ export default class DateTimeInput {
   }
 
   oncreate() {
-    jquery('#' + this.id_).on('shown.bs.dropdown', m.redraw)
+    jquery(`#${this.id_}`).on('shown.bs.dropdown', m.redraw)
   }
 
   onupdate(vnode) {
@@ -45,7 +44,7 @@ export default class DateTimeInput {
   }
 
   view() {
-    return m('dropdown.flex-grow-1#' + this.id_, [
+    return m(`dropdown.flex-grow-1#${this.id_}`, [
       m('input.form-control', {
         type: 'text',
         value: this.dt_.toFormat(this.format_),

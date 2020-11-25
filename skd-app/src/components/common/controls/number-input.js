@@ -1,4 +1,3 @@
-'use strict'
 import TextInput from './text-input'
 
 /**
@@ -18,9 +17,6 @@ class NumberInput extends TextInput {
    * @property {string} model_prop - Имя свойства model
    * @property {string} css_class  - css class to apply on top wrapper div
    */
-  constructor() {
-    super()
-  }
 
   oninit(vnode) {
     super.oninit(vnode)
@@ -39,7 +35,7 @@ class NumberInput extends TextInput {
 
     const num = Number.parseInt(value, 10)
 
-    if (Number.isNaN(num)) { return event.target.classList.add('is-invalid') }
+    if (Number.isNaN(num)) { event.target.classList.add('is-invalid'); return }
     this.opt_.model[this.opt_.model_prop] = num
     event.target.classList.remove('is-invalid')
   }

@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import BasicControl from './basic-control'
 
@@ -9,7 +8,6 @@ import BasicControl from './basic-control'
  * @alias SelectInput
  */
 class SelectInput extends BasicControl {
-
   /**
    * @typedef SelectInput.Options
    * @type {object}
@@ -52,8 +50,8 @@ class SelectInput extends BasicControl {
       }, this.opt_.options.map((option, idx) => m('option', {
         key: idx,
         value: option.value,
-        selected: option.value === modelValue }, option.name))
-      )
+        selected: option.value === modelValue
+      }, option.name)))
     ]
   }
 }

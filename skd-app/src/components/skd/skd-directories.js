@@ -34,9 +34,7 @@ export default class SkdDirectories {
 
       // Existing directories cards
       m('.card-columns', [
-        this.dirs_.map((_dir, idx) => {
-          return m(`#id_dir_${idx}`, { key: `dir_${idx}` }, this.createDirView(idx))
-        }),
+        this.dirs_.map((_dir, idx) => m(`#id_dir_${idx}`, { key: `dir_${idx}` }, this.createDirView(idx))),
         m(DirectoryEdit, {
           dir: this.newDir_,
           dirs: this.dirs_,
@@ -58,13 +56,13 @@ export default class SkdDirectories {
         this.dirs_ = this.loadedDirs_
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/directories' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/directories' }); return }
         this.status_.error = `Не удалось загрузить справочники: ${err.message}`
       })
   }
 
   createNewDir() {
-    this.status_.clear
+    this.status_.clear()
     this.newDir_.values = this.newDir_.values.filter(value => value.length)
     this.newDir_.create()
       .then(() => {
@@ -72,7 +70,7 @@ export default class SkdDirectories {
         this.newDir_ = new DirectoryModel()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/directories' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/directories' }); return }
 
         this.status_.error = `Не удалось создать справочник: ${err.message}`
         this.newDir_ = new DirectoryModel(this.newDir_.data_)
@@ -80,11 +78,11 @@ export default class SkdDirectories {
   }
 
   deleteDir(dir) {
-    this.status_.clear
+    this.status_.clear()
     dir.delete()
-      .then(() => this.dirs_ = this.dirs_.filter(item => dir.name !== item.name))
+      .then(() => { this.dirs_ = this.dirs_.filter(item => dir.name !== item.name) })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/directories' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/directories' }); return }
         this.status_.error = err.message
       })
   }
@@ -104,7 +102,7 @@ export default class SkdDirectories {
           dir.save()
             .then(() => { this.setDirView(idx) })
             .catch(err => {
-              if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/directories' }) }
+              if (err.status === 401) { m.route.set('/login', { redirect: '/skd/directories' }); return }
               this.status_.error = `Не удалось сохранить справочник "${dir.name}": ${err.message}`
             })
         }

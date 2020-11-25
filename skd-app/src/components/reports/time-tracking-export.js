@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import Status from '../status'
@@ -8,9 +7,11 @@ import TtExportConfigModel from '../../models/tt-export-config'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 
-const PERIODS = [{ id: 'prev_day', name: 'За вчера' }, { id: 'day', name: 'За сегодня' },
-                 { id: 'prev_week', name: 'За прошлую неделю' }, { id: 'week', name: 'За текущую неделю' },
-                 { id: 'prev_month', name: 'За прошлый месяц' }, { id: 'month', name: 'За текущий месяц' }]
+const PERIODS = [
+  { id: 'prev_day', name: 'За вчера' }, { id: 'day', name: 'За сегодня' },
+  { id: 'prev_week', name: 'За прошлую неделю' }, { id: 'week', name: 'За текущую неделю' },
+  { id: 'prev_month', name: 'За прошлый месяц' }, { id: 'month', name: 'За текущий месяц' }
+]
 
 export default class TtExport {
   constructor() {
@@ -49,7 +50,7 @@ export default class TtExport {
 
   onError(err, dsc) {
     dsc = dsc || 'Ошибка при загрузке данных'
-    if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/tt_export' }) }
+    if (err.status === 401) { m.route.set('/login', { redirect: '/reports/tt_export' }); return }
     this.status_.error = `${dsc}: ${err.message}`
   }
 
@@ -76,27 +77,27 @@ export default class TtExport {
   }
 
   onSave(config) {
-    m.render(document.getElementById(config.uuid + '_save_btn'), m('.spinner-grow.spinner-grow-sm'))
+    m.render(document.getElementById(`${config.uuid}_save_btn`), m('.spinner-grow.spinner-grow-sm'))
 
     config.save()
       .then(() => {
-        const element = document.getElementById(config.uuid + '_save_btn')
+        const element = document.getElementById(`${config.uuid}_save_btn`)
         if (element) { m.render(element, m('i.far.fa-save')) }
       })
       .catch(err => {
-        const element = document.getElementById(config.uuid + '_save_btn')
+        const element = document.getElementById(`${config.uuid}_save_btn`)
         if (element) { m.render(element, m('i.far.fa-save')) }
         this.onError(err, 'Ошибка при сохранении конфигурации')
       })
   }
 
   onDelete(config) {
-    m.render(document.getElementById(config.uuid + '_delete_btn'), m('.spinner-grow.spinner-grow-sm'))
+    m.render(document.getElementById(`${config.uuid}_delete_btn`), m('.spinner-grow.spinner-grow-sm'))
 
     config.delete()
-      .then(() => this.configs_ = this.configs_.filter(item => item.uuid !== config.uuid))
+      .then(() => { this.configs_ = this.configs_.filter(item => item.uuid !== config.uuid) })
       .catch(err => {
-        const element = document.getElementById(config.uuid + '_delete_btn')
+        const element = document.getElementById(`${config.uuid}_delete_btn`)
         if (element) { m.render(element, m('i.fas.fa-trash-alt')) }
         this.onError(err, 'Ошибка при удалении конфигурации')
       })
@@ -105,21 +106,21 @@ export default class TtExport {
   createConfigCard(config) {
     const isNew = config.uuid === this.newConfig_.uuid
 
-    return m('form.card.shadow', { onsubmit: e => { e.preventDefault(); isNew ? this.onCreateNew() : this.onSave(config) } }, [
-      m('.card-header.d-flex.align-items-center',[
+    return m('form.card.shadow', { onsubmit: e => { e.preventDefault(); if (isNew) { this.onCreateNew() } else { this.onSave(config) } } }, [
+      m('.card-header.d-flex.align-items-center', [
         m('h4.flex-grow-1', config.name),
         isNew ? [
-          m('button.btn.btn-outline-success', { id: config.uuid + '_create_btn', type: 'submit' }, m('i.fas.fa-plus'))
+          m('button.btn.btn-outline-success', { id: `${config.uuid}_create_btn`, type: 'submit' }, m('i.fas.fa-plus'))
         ] : [
-          m('button.btn.btn-outline-dark.mr-1', { id: config.uuid + '_save_btn', type: 'submit' }, m('i.far.fa-save')),
-          m('button.btn.btn-outline-danger', { id: config.uuid + '_delete_btn', type: 'button', onclick: this.onDelete.bind(this, config) }, m('i.fas.fa-trash-alt'))
+          m('button.btn.btn-outline-dark.mr-1', { id: `${config.uuid}_save_btn`, type: 'submit' }, m('i.far.fa-save')),
+          m('button.btn.btn-outline-danger', { id: `${config.uuid}_delete_btn`, type: 'button', onclick: this.onDelete.bind(this, config) }, m('i.fas.fa-trash-alt'))
         ]
       ]),
       m('.card-body', [
         // Link
         m('.input-group.flex-grow-1.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Ссылка API')),
-          m('input.form-control', { value: window.location.protocol + '//' + window.location.host + '/api/v1/tt_export/' + config.uuid, readonly: true })
+          m('input.form-control', { value: `${window.location.protocol}//${window.location.host}/api/v1/tt_export/${config.uuid}`, readonly: true })
         ]),
 
         // Name
@@ -128,7 +129,7 @@ export default class TtExport {
           m('input.form-control', {
             type: 'text',
             value: config.name,
-            oninput: m.withAttr('value', value => config.name = value)
+            oninput: m.withAttr('value', value => { config.name = value })
           }, '')
         ]),
 
@@ -136,27 +137,28 @@ export default class TtExport {
         m('.form-inline.mb-2', [
           m('select.custom-select.mr-2.mb-1', {
             value: config.period,
-            onchange: m.withAttr('value', value => config.period = value)
+            onchange: m.withAttr('value', value => { config.period = value })
           }, PERIODS.map(period => m('option', { key: period.id, value: period.id, selectd: config.period === period.id }, period.name))),
 
           m('select.custom-select.mr-2.mb-1', {
             value: config.format,
-            onchange: m.withAttr('value', value => config.format = value)
+            onchange: m.withAttr('value', value => { config.format = value })
           }, [
             m('option', { selected: config.format === 'CSV', value: 'CSV' }, 'Формат CSV'),
             m('option', { selected: config.format === 'JSON', value: 'JSON' }, 'Формат JSON')
           ]),
 
-          config.format === 'CSV' ?
+          config.format === 'CSV'
             // Delimeter
-            m('select.custom-select.mr-2.mb-1', {
+            ? m('select.custom-select.mr-2.mb-1', {
               value: config.delimeter_,
-              oninput: m.withAttr('value', value => config.delimeter = value)
+              oninput: m.withAttr('value', value => { config.delimeter = value })
             }, [
               m('option', { value: ';', selected: config.delimeter === ';' }, 'Разделитель ";"'),
               m('option', { value: ',', selected: config.delimeter === ',' }, 'Разделитель ","'),
               m('option', { value: '\t', selected: config.delimeter === '\t' }, 'Разделитель табуляция'),
-            ]) : null,
+            ])
+            : null,
         ]),
 
         m('h5.card-title', 'Определение входа/выхода'),
@@ -173,7 +175,7 @@ export default class TtExport {
           dirs: this.dirs_,
           filter: config.staff_filter,
           on_error: this.onError.bind(this),
-          on_change: filter => config.staff_filter = filter
+          on_change: filter => { config.staff_filter = filter }
         })
       ]) // card-body
     ]) // form

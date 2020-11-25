@@ -18,6 +18,7 @@ export default class SideMenu {
                 event.stopPropagation()
                 return false
               }
+              return true
             },
             oncreate: m.route.link,
             class: menu.path === vnode.attrs.path ? 'text-dark shadow-sm' : 'text-black-50'
