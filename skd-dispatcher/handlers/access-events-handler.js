@@ -271,7 +271,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (expire < Date.now()) { return { access: false, reason: 'CARD EXPIRED' } }
       // Disposable not allowed
       const noA = accessPoint.disposable_forbidden_on_side_a === '1', noB = accessPoint.disposable_forbidden_on_side_b === '1'
-      if (disposableCard &&
+      if (disposableCard && !event.from_card_box &&
           ((event.from_side === 'a' && noA) || (event.from_side === 'b' && noB) || (accessPoint.type === 'single' && (noA || noB)))) {
         return { access: false, reason: 'DISPOSABLE CARDS FORBIDDEN' }
       }
@@ -442,18 +442,19 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {Promise}       empty promise
    */
   async handleRequest(event) {
-    const fromSide = event.from_side
-    const user_notify = event.user_notify
+    const { from_side, user_notify, from_card_box } = event
     delete event.from_side
     delete event.user_notify
+    delete event.from_card_box
 
     if (event.event_to_delete) {
       this.deleteEvent(event.event_to_delete).catch(err => { this.log_.error(err) })
     }
 
     this.recordEvent(event)
-    event.from_side = fromSide
+    event.from_side = from_side
     event.user_notify = user_notify
+    event.from_card_box = from_card_box
 
     const reply = {
       uuid: event.uuid,
