@@ -30,7 +30,6 @@ class AccessEventModel extends EventModel
       { reason: 'DURESS PIN CODE', type: 'ALLOWED', description: 'Разрешён проход по пин коду под принуждением' },
       { reason: 'TEMPORARY ACCESS', type: 'ALLOWED', description: 'Разрешён проход по временному пропуску'},
       { reason: 'EXTERNAL RESOLUTION', type: 'ALLOWED', description: 'Проход разрешён внешней системой' },
-      { reason: 'ALLOWED BY SECURITY', type: 'ALLOWED', description: 'Проход разрешён охранником' },
 
       { reason: 'ACCESS POINT', type: 'EXECUTED', description: 'Совершён проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'EXECUTED', description: 'Совершён проход по профилю доступа' },
@@ -51,6 +50,7 @@ class AccessEventModel extends EventModel
       { reason: 'DURESS PIN CODE', type: 'UNEXECUTED', description: 'Несовершённый проход по пин коду под принуждением' },
       { reason: 'EXTERNAL RESOLUTION', type: 'UNEXECUTED', description: 'Несовершённый проход по разрешению внешней системы' },
 
+      { reason: 'REMOTE BUTTON PRESSED FORBIDDEN', type: 'FORBIDDEN', description: 'Доступ запрещён по нажатию кнопки удалённого открытия' },
       { reason: 'BANNED', type: 'FORBIDDEN', description: 'Доступ запрещён: пользователь заблокирован' },
       { reason: 'NO ACCESS POINT', type: 'FORBIDDEN', description: 'Доступ запрещён: не удалось идентифицировать точку прохода' },
       { reason: 'REQUEST TIMEOUT', type: 'FORBIDDEN', description: 'Доступ запрещён из-за долгой обработки запроса' },
