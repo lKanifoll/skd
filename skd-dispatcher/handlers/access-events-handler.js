@@ -326,7 +326,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
     if (checkCard || event.check_privelege) {
       event.card_privilege = Number.parseInt(event.card_privilege, 10)
       if (Number.isNaN(event.card_privilege)) { event.card_privilege = accessPoint.privilege - 1 }
-      if (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1') {
+
+      if (
+        (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1' && !accessPoint.low_privilege_request_access) ||
+        (accessPoint.low_privilege_request_access && !event.request_flag)
+      ) {
         this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
         return { access: false, reason: 'LOW CARD PRIVILEGE' }
       }
@@ -442,9 +446,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {Promise}       empty promise
    */
   async handleRequest(event) {
-    const { from_side, user_notify, from_card_box } = event
+    const { from_side, user_notify, from_card_box, request_flag } = event
     delete event.from_side
     delete event.user_notify
+    delete event.request_flag
     delete event.from_card_box
 
     if (event.event_to_delete) {
@@ -455,6 +460,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     event.from_side = from_side
     event.user_notify = user_notify
     event.from_card_box = from_card_box
+    event.request_flag = request_flag
 
     const reply = {
       uuid: event.uuid,
