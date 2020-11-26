@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import ScheduleModel from '../../models/schedule'
 import Status from '../status'
@@ -31,7 +30,7 @@ export default class ScheduleList {
       m('.list-group.list-group-flush', [
         this.schedules_.map(schedule => {
           const years = schedule.years
-          let description = `${schedule.name} (${years[0]}, ${years[1]}, ${years[2]})`
+          const description = `${schedule.name} (${years[0]}, ${years[1]}, ${years[2]})`
           return m('button.list-group-item.list-group-item-action', {
             type: 'button',
             class: years[2] === (new Date().getYear()) ? 'text-danger' : '',

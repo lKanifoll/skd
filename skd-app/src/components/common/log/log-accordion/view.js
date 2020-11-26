@@ -31,7 +31,7 @@ class LogAccordion extends BasicLogView {
   onupdate(vnode) {
     const state = vnode.attrs.logState
 
-    if(!state.log_.length) {
+    if (!state.log_.length) {
       this.headerMessage = null
       return
     }
@@ -40,14 +40,14 @@ class LogAccordion extends BasicLogView {
     const lastMsg = lastRow.messages[lastRow.messages.length - 1]
     const isException = state.exceptionList_.some(exc => exc === lastMsg.type)
 
-    if( isException || (lastMsg.type === 'success' && !this.headerMessage)) this.headerMessage = lastMsg
+    if (isException || (lastMsg.type === 'success' && !this.headerMessage)) this.headerMessage = lastMsg
   }
 
   getHeaderStyle_() {
     const statistic = this.state.statistic
-    if(statistic.error) return '.border-danger.text-danger'
-    if(statistic.warning) return '.border-warning.text-warning'
-    if(statistic.success) return '.border-success.text-success'
+    if (statistic.error) return '.border-danger.text-danger'
+    if (statistic.warning) return '.border-warning.text-warning'
+    if (statistic.success) return '.border-success.text-success'
     return ''
   }
 
@@ -55,10 +55,10 @@ class LogAccordion extends BasicLogView {
     const state = this.state
     const statistic = state.statistic
     const id = state.id_
-    let isExpanded = false
+    const isExpanded = false
 
     return m(`#logAccordion${id}.shadow.mt-2`, { style: { borderRadius: '0.25rem' } }, [
-      //header
+      // header
       m(`.card${this.getHeaderStyle_()}`, [
         m(
           `#headingOne${id}.card-body.form-inline[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${isExpanded}][aria-controls=collapseLogAccordion${id}]`,
@@ -66,19 +66,19 @@ class LogAccordion extends BasicLogView {
           [
             this.getCaret_(isExpanded),
             this.name,
-            statistic.info ? m('.text-dark.ml-2', [ this.getIcon_('info'), `(${statistic.info})` ]) : null,
-            statistic.warning ? m('.text-warning.ml-2', [ this.getIcon_('warning'), `(${statistic.warning})` ]) : null,
-            statistic.error ? m('.text-danger.ml-2', [ this.getIcon_('error'), `(${statistic.error})` ]) : null,
-            statistic.success ? m('.text-success.ml-2', [ this.getIcon_('success'), `(${statistic.success})` ]) : null,
+            statistic.info ? m('.text-dark.ml-2', [this.getIcon_('info'), `(${statistic.info})`]) : null,
+            statistic.warning ? m('.text-warning.ml-2', [this.getIcon_('warning'), `(${statistic.warning})`]) : null,
+            statistic.error ? m('.text-danger.ml-2', [this.getIcon_('error'), `(${statistic.error})`]) : null,
+            statistic.success ? m('.text-success.ml-2', [this.getIcon_('success'), `(${statistic.success})`]) : null,
             this.headerMessage && m('.ml-2', [
-              this.headerMessage.group ? this.headerMessage.group + ': ' : null,
+              this.headerMessage.group ? `${this.headerMessage.group}: ` : null,
               this.headerMessage.text
             ])
           ]
         )
       ]),
 
-      //body
+      // body
       m(
         `#collapseLogAccordion${id}.collapse.card[aria-labelledby=headingOne][data-parent=#logAccordion${id}]`,
         { style: { padding: '20px', transition: 'all 0.1s linear' } },

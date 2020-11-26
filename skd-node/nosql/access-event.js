@@ -50,6 +50,7 @@ class AccessEventModel extends EventModel
       { reason: 'DURESS PIN CODE', type: 'UNEXECUTED', description: 'Несовершённый проход по пин коду под принуждением' },
       { reason: 'EXTERNAL RESOLUTION', type: 'UNEXECUTED', description: 'Несовершённый проход по разрешению внешней системы' },
 
+      { reason: 'REMOTE BUTTON PRESSED FORBIDDEN', type: 'FORBIDDEN', description: 'Доступ запрещён по нажатию кнопки удалённого открытия' },
       { reason: 'BANNED', type: 'FORBIDDEN', description: 'Доступ запрещён: пользователь заблокирован' },
       { reason: 'NO ACCESS POINT', type: 'FORBIDDEN', description: 'Доступ запрещён: не удалось идентифицировать точку прохода' },
       { reason: 'REQUEST TIMEOUT', type: 'FORBIDDEN', description: 'Доступ запрещён из-за долгой обработки запроса' },

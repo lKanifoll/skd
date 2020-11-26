@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import Form from '../common/mass-editor/form'
 import ProgressBarControl from '../common/mass-editor/progress-bar-control'
@@ -81,7 +80,7 @@ export default class CardsMassEditor extends StatusForm {
         const card = await CardModel.load(code)
         this.setCardDataByFormData(card)
         await card.save()
-        this.progressOptions.progress = Math.round(++i * 100 / this.cardCodes.length)
+        this.progressOptions.progress = Math.round((++i * 100) / this.cardCodes.length)
         this.progressOptions.info = new ProgressInfo(`Карта с кодом ${code} сохранена`, false)
       } catch (err) {
         this.progressOptions.info = new ProgressInfo(`Ошибка сохранения: ${err}`, true)
@@ -106,15 +105,13 @@ export default class CardsMassEditor extends StatusForm {
 
   async saveAll() {
     let cards = []
-    let err = 0
-    for (let page = 1, i = 0;; ++page) {
+    for (let page = 1, i = 0; ; ++page) {
       try {
         cards = await CardModel.loadPage(page)
       } catch (err) {
         this.status.error = `Ошибка при загрузке карт: ${err.message}`
         return
       }
-      if (err) { return }
       if (!cards.length) { break }
       i = await this.updateCardsData(cards, i)
     }
@@ -124,7 +121,7 @@ export default class CardsMassEditor extends StatusForm {
     for (const card of cards) {
       try {
         this.setCardDataByFormData(card)
-        this.progressOptions.progress = Math.round(++counter * 100 / this.cardsCount_)
+        this.progressOptions.progress = Math.round((++counter * 100) / this.cardsCount_)
         await card.save()
         this.progressOptions.info = new ProgressInfo(`Карта с кодом ${card.code} сохранена`, false)
       } catch (err) {
@@ -169,7 +166,7 @@ export default class CardsMassEditor extends StatusForm {
         this.stopFormLoading()
       }
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/cards/list' }) }
+      if (err.status === 401) { m.route.set('/login', { redirect: '/cards/list' }); return }
       this.status.error = `Ошибка при загрузке данных карт: ${err.message}`
     }
   }
@@ -184,27 +181,28 @@ export default class CardsMassEditor extends StatusForm {
       title: 'Сохранение'
     }
 
-    if (this.cardCodes) { await this.saveCards() }
-    else if (this.searchQuery) { await this.saveSearchCards() }
-    else { await this.saveAll() }
+    if (this.cardCodes) {
+      await this.saveCards()
+    } else if (this.searchQuery) {
+      await this.saveSearchCards()
+    } else {
+      await this.saveAll()
+    }
   }
 
   getProgressBar() {
-    let progress = this.progressOptions.progress
+    const progress = this.progressOptions.progress
 
-    return (progress > 0) ?
-      m('.row.mt-2',
-        m('.col-12.col-lg-6', [
-          m('.card.shadow', [
-            m('.card-header', m('h4', this.progressOptions.title)),
-            m('.card-body', [
-              m(ProgressBarControl, {
-                progressOptions: this.progressOptions
-              })
-            ])
+    return (progress > 0)
+      ? m('.row.mt-2', m('.col-12.col-lg-6', [
+        m('.card.shadow', [
+          m('.card-header', m('h4', this.progressOptions.title)),
+          m('.card-body', [
+            m(ProgressBarControl, { progressOptions: this.progressOptions })
           ])
         ])
-      ): null
+      ]))
+      : null
   }
 
   view() {

@@ -1,17 +1,16 @@
-'use strict'
 import m from 'mithril'
+import Papa from 'papaparse'
+import { DateTime } from 'luxon'
 import BasicComponent from '../common/basic-component'
 import Status from '../status'
 import CardModel from '../../models/card'
-import Papa from 'papaparse'
-import { DateTime } from 'luxon'
 import Log from '../common/log/log'
 import LogAccordion from '../common/log/log-accordion/view'
-import CustomDialog from "../common/custom-dialog";
+import CustomDialog from '../common/custom-dialog'
 import TableExporter from '../common/table-exporter'
-import ProcessPanel from "../common/process-panel"
-import AuthService from "../../services/auth";
-import Util from "../../util";
+import ProcessPanel from '../common/process-panel'
+import AuthService from '../../services/auth'
+import Util from '../../util'
 
 import TextInput from '../common/controls/text-input'
 import NumberInput from '../common/controls/number-input'
@@ -19,13 +18,14 @@ import BooleanSelect from '../common/controls/boolean-select'
 import ExpireInput from '../common/controls/expire-input'
 import SelectInput from '../common/controls/select-input'
 import CheckListInput from '../common/controls/checklist-input'
-import LinkControl from "../common/controls/link-control"
+import LinkControl from '../common/controls/link-control'
 
-class CardImport extends BasicComponent{
+class CardImport extends BasicComponent {
   constructor() {
     super()
     this.componentName_ = 'cards_import'
     this.componentPath_ = '/cards/import'
+
     this.format_ = 'CSV'
     this.file_ = null
     this.loading_ = false
@@ -79,6 +79,8 @@ class CardImport extends BasicComponent{
         event.returnValue = msg
         return msg
       }
+
+      return null
     }
   }
 
@@ -117,45 +119,48 @@ class CardImport extends BasicComponent{
     }
   }
 
-  async oncreate() {
+  async oncreate(vnode) {
+    super.oncreate(vnode)
+
     this.stop_ = false
     window.addEventListener('beforeunload', this.onLeave_)
     try {
       m.mount(document.getElementById('card_import_status'), this.status_)
       this.availableExtPrivileges_ = await CardModel.getExtPrivileges()
     } catch (err) {
-      this.loginRedirect(err)
-      throw err
-      this.onError(err)
+      this.onError(err, 'Ошибка при загрузке данных')
     }
   }
 
-  onremove() {
+  onremove(vnode) {
+    super.onremove(vnode)
     this.stop_ = true
     window.removeEventListener('beforeunload', this.onLeave_)
     m.mount(document.getElementById('card_import_status'), null)
   }
 
   onupdate(vnode) {
+    super.onupdate(vnode)
+
     const modifiedCard = this.modifiedCard_
     const oldState = this.oldState_
     const oldModifiedCard = oldState.modifiedCard
     const logDialog = this.logDialogState_
 
-    //update modal log dialog
+    // update modal log dialog
     if (modifiedCard) {
-      if ( modifiedCard.code && (oldModifiedCard.code !== modifiedCard.code) ) {
+      if (modifiedCard.code && (oldModifiedCard.code !== modifiedCard.code)) {
         this.checkCardExistence(modifiedCard.code)
       }
-      if(oldModifiedCard.expire !== modifiedCard.expire) {
+      if (oldModifiedCard.expire !== modifiedCard.expire) {
         this.createLogDialog(modifiedCard, logDialog.nums.order, logDialog.nums.rowNum, logDialog.nums.msgNum)
       }
       oldModifiedCard.code = modifiedCard.code
       oldModifiedCard.expire = modifiedCard.expire
     }
 
-    //update header state after format changing
-    if(this.format_ !== oldState.format) {
+    // update header state after format changing
+    if (this.format_ !== oldState.format) {
       this.file_ = null
       this.importData_ = []
       this.importCols_ = []
@@ -165,7 +170,7 @@ class CardImport extends BasicComponent{
   }
 
   loginRedirect(err) {
-    if (err.status === 401) { return m.route.set('/login', { redirect: this.componentPath_ }) }
+    if (err.status === 401) { m.route.set('/login', { redirect: this.componentPath_ }) }
   }
 
   checkCardExistence(code) {
@@ -178,10 +183,10 @@ class CardImport extends BasicComponent{
       m.request({
         method: 'GET',
         url: `/api/v1/cards/${code}`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-        .then((res) => {
+        .then(() => {
           logDialog.isExist = true
           logDialog.showSpinner = false
           logDialog.isActive = true
@@ -190,13 +195,13 @@ class CardImport extends BasicComponent{
         })
         .catch(err => {
           logDialog.isExist = false
-          if(err.status === 404) {
+          if (err.status === 404) {
             logDialog.showSpinner = false
             logDialog.isActive = true
             this.createLogDialog(this.modifiedCard_, logDialog.nums.order, logDialog.nums.rowNum, logDialog.nums.msgNum)
             reject(err)
           } else {
-            this.log_.addError(err.message || err,`Ошибка ${err.status || null} при проверки карты на существование`)
+            this.log_.addError(err.message || err, `Ошибка ${err.status || null} при проверки карты на существование`)
             logDialog.showSpinner = false
             logDialog.isActive = true
             reject(err)
@@ -236,17 +241,17 @@ class CardImport extends BasicComponent{
     this.onStop_()
     this.importData_ = []
     this.importCols_ = []
-    return files.length ? this.file_ = files[0] : this.file_ = null
+    this.file_ = files.length ? files[0] : null
   }
 
   async onUpload() {
     if (!this.file_) { return }
-    if(this.progress_) this.onStop_()
+    if (this.progress_) this.onStop_()
 
     this.log_.clear()
     this.loading_ = true
     try {
-      let data = await this.readImportFile()
+      const data = await this.readImportFile()
 
       if (this.format_ === 'JSON') {
         this.importData_ = JSON.parse(data)
@@ -259,9 +264,9 @@ class CardImport extends BasicComponent{
         }
       }
     } catch (err) {
-      this.loginRedirect(err)
-      this.status_.error = `Ошибка при чтении файла импорта: ${err.message}`
+      this.onError(err, 'Ошибка при чтении файла импорта')
     }
+
     this.loading_ = false
     m.redraw()
   }
@@ -276,10 +281,9 @@ class CardImport extends BasicComponent{
     this.stop_ = false
 
     try {
-
       if (this.format_ === 'JSON') {
-        for(state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
-          if(this.pause_) break
+        for (state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
+          if (this.pause_) break
           const data = this.importData_[state.iteration]
           const card = this.modifiedCard_ ? this.modifiedCard_ : new CardModel()
 
@@ -294,10 +298,10 @@ class CardImport extends BasicComponent{
           if (!await this.updateImportState(card)) break
         }
       } else {
-        if(!this.progress_) state.iteration = this.skipHeader_ ? 1 : 0
+        if (!this.progress_) state.iteration = this.skipHeader_ ? 1 : 0
 
         for (state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
-          if(this.pause_) break
+          if (this.pause_) break
           const data = this.importData_[state.iteration]
           const card = this.modifiedCard_ ? this.modifiedCard_ : new CardModel()
 
@@ -308,23 +312,23 @@ class CardImport extends BasicComponent{
             }
           }
 
-          if(this.isException(card)) continue
+          if (this.isException(card)) continue
 
-          if(!await this.updateImportState(card)) break
+          if (!await this.updateImportState(card)) break
         }
       }
 
-      if(!this.stop_ && !this.pause_) {
+      if (!this.stop_ && !this.pause_) {
         this.progress_ = 100
         this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них с заменой: ${state.replaced}`)
       }
     } catch (err) {
       this.loginRedirect(err)
-      this.log_.addError(err.message || err,'Ошибка импорта')
+      this.log_.addError(err.message || err, 'Ошибка импорта')
       throw err
     }
 
-    if(!this.pause_) { this.loading_ = false }
+    if (!this.pause_) { this.loading_ = false }
   }
 
   async isCardImported(card) {
@@ -332,7 +336,7 @@ class CardImport extends BasicComponent{
     try {
       await card.create()
       isImported = true
-      if (!this.logDialogState_.isReplacing) this.log_.addMessage(`новая карта ${card.code}`,'Импортировано')
+      if (!this.logDialogState_.isReplacing) this.log_.addMessage(`новая карта ${card.code}`, 'Импортировано')
     } catch (err) {
       if (err.status === 409) {
         if (this.replacePresent_) {
@@ -341,7 +345,7 @@ class CardImport extends BasicComponent{
           await card.save()
           card.replaced = true
           isImported = true
-          if (!this.logDialogState_.isReplacing) this.log_.addMessage(`карта ${card.code}`,'Импортировано с заменой')
+          if (!this.logDialogState_.isReplacing) this.log_.addMessage(`карта ${card.code}`, 'Импортировано с заменой')
         }
         return isImported
       }
@@ -360,26 +364,29 @@ class CardImport extends BasicComponent{
     if (this.stop_) return false
     if (this.modifiedCard_) this.modifiedCard_ = null
 
-    this.progress_ = Math.round(state.iteration * 100 / this.importData_.length) || 1
+    this.progress_ = Math.round((state.iteration * 100) / this.importData_.length) || 1
     return true
   }
 
   getValidParam(paramKey, data) {
-    switch(paramKey) {
+    switch (paramKey) {
       case 'code':
         if (typeof data !== 'string' || data === '') return null
-        switch(this.codeFormat_) {
+        switch (this.codeFormat_) {
           case '10':
             return String(BigInt(data))
           case '16':
-            const prefix = data.slice(0,2).toLowerCase()
+          {
+            const prefix = data.slice(0, 2).toLowerCase()
             return String(BigInt(`${prefix === '0x' ? '' : '0x'}${data}`))
+          }
           case 'perco':
+          {
             const nums = data.split('/')
             const res = BigInt(nums[0]) * BigInt(65536) + BigInt(nums[1])
             return String(res)
-          default:
-            return null
+          }
+          default: return null
         }
 
       case 'expire':
@@ -388,17 +395,20 @@ class CardImport extends BasicComponent{
           case 'number':
             return data
           case 'string':
-            const expireDate = DateTime.fromFormat(data, 'dd.MM.yyyy HH:mm:ss');
+          {
+            const expireDate = DateTime.fromFormat(data, 'dd.MM.yyyy HH:mm:ss')
             return expireDate.isValid ? expireDate.ts : this.params_.expire.default
-          default:
-            return this.params_.expire.default
+          }
+          default: return this.params_.expire.default
         }
 
       case 'ext_privileges':
         if (Array.isArray(data)) {
           return data
-        } else if (typeof data === 'string') {
-          if(!data.length) return Object.assign([], this.params_.ext_privileges.default)
+        }
+
+        if (typeof data === 'string') {
+          if (!data.length) return Object.assign([], this.params_.ext_privileges.default)
           const extPrivilegesArr = data.split(',')
           const resArr = []
           extPrivilegesArr.forEach(extPrivilege => {
@@ -407,16 +417,18 @@ class CardImport extends BasicComponent{
                 resArr.push(extPrivilege)
                 return true
               }
+
+              return false
             })
           })
           return resArr
-        } else {
-          return Object.assign([], this.params_.ext_privileges.default)
         }
+
+        return Object.assign([], this.params_.ext_privileges.default)
 
       case 'disposable':
         if (typeof data !== 'boolean') {
-          switch(data) {
+          switch (data) {
             case 'false':
               return false
             case 'true':
@@ -429,11 +441,10 @@ class CardImport extends BasicComponent{
         }
 
       default:
-        if((typeof data === 'string' && data.length === 0) || !data) {
+        if ((typeof data === 'string' && data.length === 0) || !data) {
           return this.params_[paramKey].default
-        } else {
-          return data
         }
+        return data
     }
   }
 
@@ -447,7 +458,7 @@ class CardImport extends BasicComponent{
       this.log_.addWarning(
         `строка ${i + 1} пропущена`,
         'Отсутствует код',
-        { onclick: (e, rowNum, msgNum) => { this.logDialogState_.isReplacing = true; this.createLogDialog(card, i, rowNum, msgNum); } }
+        { onclick: (e, rowNum, msgNum) => { this.logDialogState_.isReplacing = true; this.createLogDialog(card, i, rowNum, msgNum) } }
       )
       if (this.log_.isExceptionPaused) { this.createLogDialog(card); --state.iteration }
 
@@ -471,15 +482,40 @@ class CardImport extends BasicComponent{
     const controls = [
       { class: TextInput, attrs: { model, model_prop: 'code', name: params.code.display_name } },
       { class: NumberInput, attrs: { model, model_prop: 'privilege', name: params.privilege.display_name } },
-      { class: BooleanSelect, attrs: { model, model_prop: 'disposable', name: params.disposable.display_name, true_name: 'Разовая', false_name: 'Многоразовая' } },
+      {
+        class: BooleanSelect,
+        attrs: {
+          model,
+          model_prop: 'disposable',
+          name: params.disposable.display_name,
+          true_name: 'Разовая',
+          false_name: 'Многоразовая'
+        }
+      },
       { class: ExpireInput, attrs: { model, model_prop: 'expire', name: params.expire.display_name } },
       { class: TextInput, attrs: { model, model_prop: 'comment', name: params.comment.display_name } },
-      { class: LinkControl, attrs: { model, model_prop: 'user_uuid', name: 'Пользователь', text: 'не привязана' } },
-      { class: CheckListInput, attrs: { model, model_prop: 'ext_privileges', name: params.ext_privileges.display_name, options: this.availableExtPrivileges_.map(priv => { return { value: priv.name, name: priv.description } }) } }
+      {
+        class: LinkControl,
+        attrs:
+        {
+          model,
+          model_prop: 'user_uuid',
+          name: 'Пользователь',
+          text: 'не привязана'
+        }
+      },
+      {
+        class: CheckListInput,
+        attrs: {
+          model,
+          model_prop: 'ext_privileges',
+          name: params.ext_privileges.display_name,
+          options: this.availableExtPrivileges_.map(priv => ({ value: priv.name, name: priv.description }))
+        }
+      }
     ]
 
     const confirmCb = async () => {
-      /*--state.iteration;*/
       logDialog.body = null
 
       if (logDialog.isReplacing) {
@@ -502,10 +538,10 @@ class CardImport extends BasicComponent{
       }
     }
     const cancelCb = () => {
-      logDialog.body = null;
-      this.modifiedCard_ = null;
+      logDialog.body = null
+      this.modifiedCard_ = null
       if (!logDialog.isReplacing) {
-        ++state.iteration;
+        ++state.iteration
         this.onImport()
       } else {
         logDialog.isReplacing = false
@@ -515,34 +551,28 @@ class CardImport extends BasicComponent{
 
     if (!this.modifiedCard_.code) logDialog.isActive = false
 
-    logDialog.body = m(
-      CustomDialog,
-      {
-        header: `Строка ${count}`,
-        showConfirmBtn: false,
-        showCancelBtn: false,
-        confirmCb,
-        cancelCb,
-        body: controls.map(control => {
-          return m('.mb-1', [
-            m(control.class, control.attrs, [])
-          ])
-        }),
-        footer: [
-          (!logDialog.isReplacing) ? m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => skipAllCb() }, 'Пропустить всё') : null ,
-          m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
-          m(
-            'button.btn.btn-outline-primary.ml-2',
-            { type: 'button', disabled: !logDialog.isActive, onclick: () => confirmCb(), style: { width: '100px' } },
-            logDialog.showSpinner
-              ? m('.spinner-border.spinner-border-sm.mx-4')
-              : logDialog.isExist
-                ? 'Заменить'
-                : 'Добавить'
-          ),
-        ]
-      },
-    )
+    const action = logDialog.isExist ? 'Заменить' : 'Добавить'
+    logDialog.body = m(CustomDialog, {
+      header: `Строка ${count}`,
+      showConfirmBtn: false,
+      showCancelBtn: false,
+      confirmCb,
+      cancelCb,
+      body: controls.map(control => m('.mb-1', [
+        m(control.class, control.attrs, [])
+      ])),
+      footer: [
+        (!logDialog.isReplacing) ? m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => skipAllCb() }, 'Пропустить всё') : null,
+        m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
+        m('button.btn.btn-outline-primary.ml-2', {
+          type: 'button',
+          disabled: !logDialog.isActive,
+          onclick: () => confirmCb(),
+          style: { width: '100px' }
+        }, logDialog.showSpinner ? m('.spinner-border.spinner-border-sm.mx-4') : action),
+      ]
+    })
+
     m.redraw()
   }
 
@@ -601,9 +631,7 @@ class CardImport extends BasicComponent{
               m(CheckListInput, {
 
                 name: this.params_.ext_privileges.display_name,
-                options: CardModel.EXT_PRIVILEGES.map(priv => {
-                  return { value: priv.name, name: priv.description }
-                }),
+                options: CardModel.EXT_PRIVILEGES.map(priv => ({ value: priv.name, name: priv.description })),
                 model: this.params_.ext_privileges,
                 model_prop: 'default',
                 disabled: this.loading_
@@ -629,12 +657,10 @@ class CardImport extends BasicComponent{
               value: -1,
               name: ''
             }]
-            const options = this.importCols_.map((col, i) => {
-              return {
-                value: i,
-                name: `${col} (поле ${i + 1})`,
-              }
-            })
+            const options = this.importCols_.map((col, i) => ({
+              value: i,
+              name: `${col} (поле ${i + 1})`,
+            }))
 
             return m('.mb-1', [
               m(SelectInput, {
@@ -669,25 +695,25 @@ class CardImport extends BasicComponent{
             // checkbox skip header
             this.format_ === 'CSV'
               ? m('.custom-control.custom-checkbox.mr-2', [
-                  m('input.custom-control-input', {
-                    id: "checkSkipHeaderCard",
-                    type: 'checkbox',
-                    onclick: () => { if(!this.loading_) this.skipHeader_ = !this.skipHeader_ },
-                    checked: this.skipHeader_,
-                    disabled: this.loading_
-                  }),
-                  m('label.custom-control-label', {
-                    for: 'checkSkipHeaderCard'
-                  }, 'Пропустить заголовок')
-                ])
+                m('input.custom-control-input', {
+                  id: 'checkSkipHeaderCard',
+                  type: 'checkbox',
+                  onclick: () => { if (!this.loading_) this.skipHeader_ = !this.skipHeader_ },
+                  checked: this.skipHeader_,
+                  disabled: this.loading_
+                }),
+                m('label.custom-control-label', {
+                  for: 'checkSkipHeaderCard'
+                }, 'Пропустить заголовок')
+              ])
               : null,
 
             // checkbox replace
             m('.custom-control.custom-checkbox.mr-2', [
               m('input.custom-control-input', {
-                id: "checkReplaceCard",
+                id: 'checkReplaceCard',
                 type: 'checkbox',
-                onclick: () => { if(!this.loading_) this.replacePresent_ = !this.replacePresent_ },
+                onclick: () => { if (!this.loading_) this.replacePresent_ = !this.replacePresent_ },
                 checked: this.replacePresent_,
                 disabled: this.loading_
               }),
@@ -699,9 +725,9 @@ class CardImport extends BasicComponent{
             // checkbox exception pause
             m('.custom-control.custom-checkbox.mr-2', [
               m('input.custom-control-input', {
-                id: "logExceptionPauseCheck",
+                id: 'logExceptionPauseCheck',
                 type: 'checkbox',
-                onclick: e => { this.log_.isExceptionPaused = !this.log_.isExceptionPaused },
+                onclick: () => { this.log_.isExceptionPaused = !this.log_.isExceptionPaused },
                 checked: this.log_.isExceptionPaused,
               }),
               m('label.custom-control-label', {
@@ -717,7 +743,7 @@ class CardImport extends BasicComponent{
   view() {
     return m('card_import', [
       m('#card_import_status'),
-      //header
+      // header
       m('nav.navbar.navbar-ligth.bg-light.mb-4.shadow', [
         m('form.form-inline.mt-2', { onsubmit: event => { event.preventDefault(); this.onUpload() } }, [
 
@@ -734,9 +760,9 @@ class CardImport extends BasicComponent{
             }),
           ]),
 
-          this.format_ === 'CSV' ?
+          this.format_ === 'CSV'
             // Choose delimiter
-            m('.mr-2.mb-2', {}, [
+            ? m('.mr-2.mb-2', {}, [
               m(SelectInput, {
                 options: [
                   { value: ';', name: 'разделитель ";"' },
@@ -747,7 +773,8 @@ class CardImport extends BasicComponent{
                 model: this,
                 model_prop: 'delimiter_'
               }),
-            ]) : null,
+            ])
+            : null,
 
           // Choose encoding
           m('.mr-2.mb-2', {}, [
@@ -796,7 +823,7 @@ class CardImport extends BasicComponent{
           m('button.btn.btn-outline-dark.mb-2', { type: 'submit', disabled: !this.file_ || this.loading_ }, 'Проанализировать данные')
         ]) // form
       ]),
-      //end of header
+      // end of header
 
       // body
       m('.row', [
@@ -818,13 +845,12 @@ class CardImport extends BasicComponent{
                 format: this.format_,
                 delimiter: this.delimiter_,
                 fileName: 'cards_error_export_'
-              })
-            )
+              }))
           ]
         }
       ),
 
-      //footer
+      // footer
       m('.sticky-bottom.sticky-with-border.mt-2', [
         m('.card.shadow', [
           m('form.card-body', [
@@ -835,7 +861,7 @@ class CardImport extends BasicComponent{
 
       this.logDialogState_.body,
 
-      //confirm leave dialog
+      // confirm leave dialog
       this.loading_ ? m('#confirm_leave', { style: 'display: none' }) : null
     ]) // card_import
   }

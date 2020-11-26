@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import BasicControl from './basic-control'
 import VALIDATIONS from '../../../validations'
@@ -10,7 +9,6 @@ import VALIDATIONS from '../../../validations'
  * @alias TextInput
  */
 class TextInput extends BasicControl {
-
   /**
    * @typedef TextInput.Options
    * @type {object}
@@ -74,7 +72,7 @@ class TextInput extends BasicControl {
         value,
         disabled: this.opt_.disabled,
         required: this.opt_.required,
-        oninput: () => this.onInput(event)
+        oninput: event => this.onInput(event)
       }), // input
       validation?.value
         ? m('.invalid-feedback', validation.text) //validation

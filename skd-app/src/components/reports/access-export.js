@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import { DateTime } from 'luxon'
 import DateTimeInput from '../date-time/date-time-input'
@@ -10,10 +9,12 @@ import StaffModel from '../../models/staff'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 
-const FIELDS = [{ id: 'uuid', name: 'UUID' }, { id: 'user_uuid', name: 'User UUID' }, { id: 'user_name', name: 'User full name' },
-                { id: 'card_code', name: 'Card code' }, { id: 'access_point_uuid', name: 'Access point UUID' },
-                { id: 'access_point_name', name: 'Access point name' }, { id: 'from', name: 'From zone' }, { id: 'to', name: 'To zone' },
-                { id: 'type', name: 'Type' }, { id: 'reason', name: 'Reason' }]
+const FIELDS = [
+  { id: 'uuid', name: 'UUID' }, { id: 'user_uuid', name: 'User UUID' }, { id: 'user_name', name: 'User full name' },
+  { id: 'card_code', name: 'Card code' }, { id: 'access_point_uuid', name: 'Access point UUID' },
+  { id: 'access_point_name', name: 'Access point name' }, { id: 'from', name: 'From zone' }, { id: 'to', name: 'To zone' },
+  { id: 'type', name: 'Type' }, { id: 'reason', name: 'Reason' }
+]
 
 export default class AccessExport {
   constructor() {
@@ -68,17 +69,17 @@ export default class AccessExport {
         this.props_ = props.filter(prop => prop.type === 'directory_entry')
         return DirectoryModel.loadAll()
       })
-      .then(dirs => this.dirs_ = dirs)
+      .then(dirs => { this.dirs_ = dirs })
       .catch(this.onError.bind(this))
   }
 
   onError(err) {
-    if (err.status === 401) { return m.route.set('/login', { redirect: '/journal/export/?from=' + this.from_.toMillis().toString() + '&to=' + this.to_.toMillis().toString() }) }
+    if (err.status === 401) { m.route.set('/login', { redirect: `/journal/export/?from=${this.from_.toMillis().toString()}&to=${this.to_.toMillis().toString()}` }); return }
     this.status_.error = `Ошибка при загрузке данных: ${err.message}`
   }
 
   onremove() {
-    this.stop_  = true
+    this.stop_ = true
     m.mount(document.getElementById('access_export_status'), null)
   }
 
@@ -100,9 +101,9 @@ export default class AccessExport {
         }
       }
 
-      for (let item of this.filter_) {
+      for (const item of this.filter_) {
         const value = staff.getProperty(item.prop_name)
-        if (!item.prop_values.find(item => item === value)) { return false }
+        if (!item.prop_values.find(prop => prop === value)) { return false }
       }
     }
 
@@ -113,7 +114,7 @@ export default class AccessExport {
     const header = ['#', 'Date/Time', 'Pin code']
     header.push(...FIELDS.map(field => field.name), 'Reason description')
 
-    return header.join(this.delimeter_) + '\n'
+    return `${header.join(this.delimeter_)}\n`
   }
 
   createEventRow(id, event) {
@@ -129,7 +130,7 @@ export default class AccessExport {
     // Reason description
     cols.push(event.type)
 
-    return cols.join(this.delimeter_) + '\n'
+    return `${cols.join(this.delimeter_)}\n`
   }
 
   async onExport() {
@@ -144,16 +145,16 @@ export default class AccessExport {
       do {
         const res = await AccessEventModel.find(this.from_.toJSDate(), this.to_.toJSDate(), cursor)
         cursor = res.cursor
-        for (let event of res.events) {
-          (await this.acceptEvent(event)) ? accepted.push(event) : null
+        for (const event of res.events) {
+          if (await this.acceptEvent(event)) { accepted.push(event) }
         }
         handled += res.events.length
-        this.progress_ = Math.ceil(handled*100/count) + 1
+        this.progress_ = Math.ceil((handled * 100) / count) + 1
         this.progress_ = this.progress_ > 100 ? this.progress_ = 100 : this.progress_
         m.redraw()
 
         if (this.stop_) { return }
-      } while(cursor)
+      } while (cursor)
 
       this.progress_ = 100
       m.redraw()
@@ -176,7 +177,7 @@ export default class AccessExport {
       const url = window.URL.createObjectURL(file)
       const link = document.createElement('a')
       link.href = url
-      link.download = 'journal_export_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + '.csv'
+      link.download = `journal_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}.csv`
       document.body.append(link)
       link.click()
       window.setImmediate(() => {
@@ -184,7 +185,7 @@ export default class AccessExport {
         window.URL.revokeObjectURL(url)
       })
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/journal/export/?from=' + this.from_.toMillis().toString() + '&to=' + this.to_.toMillis().toString() }) }
+      if (err.status === 401) { m.route.set('/login', { redirect: `/journal/export/?from=${this.from_.toMillis().toString()}&to=${this.to_.toMillis().toString()}` }); return }
       this.progress_ = 0
       this.status_.error = `Ошибка во время экспорта: ${err.message}`
     }
@@ -228,7 +229,7 @@ export default class AccessExport {
         m('.card-header', m('h4', 'Настройки экспорта')),
         m('form.card-body', { disabled: this.exporting_, onsubmit: event => { event.preventDefault(); this.onExport() } }, [
 
-          m('.card-title', m('h5', 'За период (всего событий: ' + this.eventsCount_ + ')')),
+          m('.card-title', m('h5', `За период (всего событий: ${this.eventsCount_})`)),
 
           // Period
           m('.form-inline', [
@@ -252,12 +253,12 @@ export default class AccessExport {
 
           // Access points filter
           m('ul.list-group.list-group-flush.mb-2', [
-            this.filterPoints_.length ?
-              this.filterPoints_.map(point => m('li.list-group-item.d-flex.justify-content-between.align-items-center', { key: point.uuid }, [
+            this.filterPoints_.length
+              ? this.filterPoints_.map(point => m('li.list-group-item.d-flex.justify-content-between.align-items-center', { key: point.uuid }, [
                 point.name,
                 m('button.btn.btn-sm.btn-outline-danger', { type: 'button', onclick: this.onRemovePoint.bind(this, point) }, m('i.far.fa-trash-alt'))
-              ])) :
-              m('li.list-group-item', 'Все точки прохода')
+              ]))
+              : m('li.list-group-item', 'Все точки прохода')
           ]),
 
           m('.input-group.mb-1', { style: this.points_.length ? '' : 'display: none' }, [
@@ -267,7 +268,7 @@ export default class AccessExport {
             }, m('i.fas.fa-plus'))),
             m('select.custom-select', {
               value: this.point_ ? this.point_.uuid : '',
-              oninput: m.withAttr('value', value => this.point_ = value ? this.points_.find(point => point.uuid === value) || null : null)
+              oninput: m.withAttr('value', value => { this.point_ = value ? this.points_.find(point => point.uuid === value) || null : null })
             }, [
               this.points_.map(point => m('option', { key: point.uuid, value: point.uuid, selected: this.point_ && this.point_.uuid === point.uuid }, point.name))
             ])
@@ -280,7 +281,7 @@ export default class AccessExport {
             dirs: this.dirs_,
             filter: this.filter_,
             on_error: this.onError.bind(this),
-            on_change: filter => this.filter_ = filter
+            on_change: filter => { this.filter_ = filter }
           })),
 
           m('.form-inline', [
@@ -288,7 +289,7 @@ export default class AccessExport {
             // Delimeter
             m('select.custom-select.mr-2.mb-2', {
               value: this.delimeter_,
-              oninput: m.withAttr('value', value => this.delimeter_ = value)
+              oninput: m.withAttr('value', value => { this.delimeter_ = value })
             }, [
               m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
               m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
@@ -297,7 +298,7 @@ export default class AccessExport {
 
             m('select.custom-select.mr-2.mb-2', {
               value: this.sortByName_,
-              oninput: m.withAttr('value', value => this.sortByName_ = value === 'true')
+              oninput: m.withAttr('value', value => { this.sortByName_ = (value === 'true') })
             }, [
               m('option', { value: 'false', selected: !this.sortByName_ }, 'сортировать по времени'),
               m('option', { value: 'true', selected: this.sortByName_ }, 'сортировать по ФИО')
@@ -306,10 +307,11 @@ export default class AccessExport {
             m('button.btn.btn-outline-dark.flex-grow-1.mb-2', { type: 'submit' }, m('i.fas.fa-download'))
           ]),
 
-          this.progress_ ?
-            m('.progress.mt-4', [
+          this.progress_
+            ? m('.progress.mt-4', [
               m('.progress-bar.progress-bar-striped', { role: 'progressbar', style: `width: ${this.progress_}%` }, `${this.progress_} %`)
-            ]) : null
+            ])
+            : null
         ]) // form
       ]) // card
     ])

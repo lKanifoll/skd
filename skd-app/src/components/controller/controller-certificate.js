@@ -38,7 +38,7 @@ export default class ControllerCertificate {
         this.loading_ = false
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось загрузить сертификат: ${err.message}`
         this.loading_ = false
       })
@@ -61,17 +61,17 @@ export default class ControllerCertificate {
         disabled: this.loading_,
         onclick: () => { this.loadCertificate('root') }
       }, [
-        this.loading_ ?
-          m('.spinner-grow'):
-          'Получить корневой сертификат'
+        this.loading_
+          ? m('.spinner-grow')
+          : 'Получить корневой сертификат'
       ]),
       m('button.btn.btn-outline-dark.btn-block', {
         disabled: this.loading_,
         onclick: () => { this.loadCertificate('server') }
       }, [
-        this.loading_ ?
-          m('.spinner-grow'):
-          'Получить сертификат сервера'
+        this.loading_
+          ? m('.spinner-grow')
+          : 'Получить сертификат сервера'
       ]),
     ])
   }
