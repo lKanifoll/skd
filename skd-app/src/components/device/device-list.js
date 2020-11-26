@@ -293,14 +293,7 @@ export default class DeviceList {
               oninput: m.withAttr('value', value => { subdev.name = value; device.modified = true })
             })
           ]),
-          m('.col-auto.mb-1', [
-            m('input.form-control', {
-              type: 'text',
-              id: `${subdev.id}.address`,
-              readonly: true,
-              value: subdev.address
-            }),
-          ]),
+
           m('.col-auto.mb-1', m('input.form-control', {
             type: 'text',
             class: 'form-control',
@@ -315,7 +308,7 @@ export default class DeviceList {
             model_prop: 'control',
             true_name: 'Контроль линии включён',
             false_name: 'Контроль линии выключен',
-            disabled: subdev.type !== 'input',
+            disabled: subdev.type === 'reader' || subdev.type === 'lock' || subdev.type === 'enclosure',
             onchange: this.onSetSubdevControl.bind(this)
           })),
 
