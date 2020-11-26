@@ -105,7 +105,9 @@ export default class DeviceSearch {
         })
       }).then(config => {
         this.startBaud1_ = config['baudrate-line1'] || bauds[bauds.length - 1]
+        this.stopBaud1_ = config['baudrate-line1'] || bauds[bauds.length - 1]
         this.startBaud2_ = config['baudrate-line2'] || bauds[bauds.length - 1]
+        this.stopBaud2_ = config['baudrate-line2'] || bauds[bauds.length - 1]
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/controller/device_search' }); return }
