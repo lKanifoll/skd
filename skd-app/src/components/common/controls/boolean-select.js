@@ -28,6 +28,7 @@ class BooleanSelect extends BasicControl {
 
   onChange() {
     this.opt_.model[this.opt_.model_prop] = !this.opt_.model[this.opt_.model_prop]
+    if (this.opt_.onchange) { this.opt_.onchange(this.opt_.model, this.opt_.model[this.opt_.model_prop]) }
   }
 
   view(vnode) {

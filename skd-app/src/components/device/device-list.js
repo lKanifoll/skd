@@ -220,6 +220,10 @@ export default class DeviceList {
     m.redraw()
   }
 
+  onSetSubdevControl(subdev) {
+    subdev.device.modified = true
+  }
+
   onSetSubdevNotification(subdev, uuid) {
     if (subdev.notification && subdev.notification !== uuid) {
       const old = this.notifications_.find(item => item.uuid === subdev.notification)
@@ -311,7 +315,8 @@ export default class DeviceList {
             model_prop: 'control',
             true_name: 'Контроль линии включён',
             false_name: 'Контроль линии выключен',
-            disabled: subdev.type !== 'input'
+            disabled: subdev.type !== 'input',
+            onchange: this.onSetSubdevControl.bind(this)
           })),
 
           // User notification attachment
