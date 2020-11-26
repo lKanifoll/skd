@@ -253,8 +253,13 @@ class StaffModel {
 
   /** @type {boolean} */
   set banned(value) { this.data_.banned = !!value }
+
   /** @type {string} */
-  set car_number(value) { this.data_.car_number = value }
+  set car_number(value) {
+    if (!value) { delete this.data_.car_number } else {
+      this.data_.car_number = value
+    }
+  }
 
   /**
    * Get staff property (one of properties defined by user)

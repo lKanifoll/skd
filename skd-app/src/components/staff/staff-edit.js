@@ -52,8 +52,9 @@ export default class Employee {
           return this.loadCards()
         })
         .catch(err => {
-          if (err.status === 404) { this.status_.warning = `Сотрудник с идентификатором ${uuid} не существует` }
-          else { throw err }
+          if (err.status === 404) {
+            this.status_.warning = `Сотрудник с идентификатором ${uuid} не существует`
+          } else { throw err }
         })
     }
 
@@ -126,8 +127,8 @@ export default class Employee {
       }
       m.redraw()
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: `/employee/${this.employee_.uuid}` }) }
       this.status_.error = `Не удалось загрузить данные карт пользователя: ${err.message}`
+      if (err.status === 401) { m.route.set('/login', { redirect: `/employee/${this.employee_.uuid}` }) }
     }
   }
 
@@ -202,6 +203,7 @@ export default class Employee {
         if (this.photo_ !== null) {
           return this.photo_.create()
         }
+        return undefined
       })
       // Save auth user attachment if any
       .then(() => {
@@ -209,6 +211,7 @@ export default class Employee {
           this.authUser_.user = this.employee_.uuid
           return this.authUser_.save()
         }
+        return undefined
       })
       .then(() => {
         this.editForm_ = true
@@ -219,6 +222,7 @@ export default class Employee {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
         this.status_.error = `Ошибка при создании пользователя: ${err.message}`
         this.saving_ = false
+        return undefined
       })
   }
 
@@ -227,12 +231,15 @@ export default class Employee {
     if (!this.validate()) { return }
 
     this.saving_ = true
+    console.log(this.employee_)
+
     this.employee_.save()
       .then(() => {
         if (this.photo_ !== null) {
           return this.photo_.save()
             .catch(() => this.photo_.create())
         }
+        return undefined
       })
       // Save auth user attachment if any
       .then(() => {
@@ -240,6 +247,7 @@ export default class Employee {
           this.authUser_.user = this.employee_.uuid
           return this.authUser_.save()
         }
+        return undefined
       })
       .then(() => {
         if ((this.clearAuthUser_ && !this.authUser_)
@@ -247,6 +255,7 @@ export default class Employee {
           this.clearAuthUser_.user = ''
           return this.clearAuthUser_.save()
         }
+        return undefined
       })
       .then(() => {
         this.clearAuthUser_ = this.authUser_
@@ -257,6 +266,7 @@ export default class Employee {
         if (err.status === 401) { return m.route.set('/login', { redirect: `/employee/${this.employee_.uuid}` }) }
         this.status_.error = `Ошибка при сохранении данных: ${err.message}`
         this.saving_ = false
+        return undefined
       })
   }
 
@@ -349,7 +359,7 @@ export default class Employee {
   }
 
   onSubmit() {
-    this.editForm_ ? this.onSaveEmployee() : this.onCreateEmployee()
+    if (this.editForm_) { this.onSaveEmployee() } else { this.onCreateEmployee() }
   }
 
   createEmployeeView() {
