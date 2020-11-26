@@ -293,14 +293,7 @@ export default class DeviceList {
               oninput: m.withAttr('value', value => { subdev.name = value; device.modified = true })
             })
           ]),
-          m('.col-auto.mb-1', [
-            m('input.form-control', {
-              type: 'text',
-              id: `${subdev.id}.address`,
-              readonly: true,
-              value: subdev.address
-            }),
-          ]),
+
           m('.col-auto.mb-1', m('input.form-control', {
             type: 'text',
             class: 'form-control',
