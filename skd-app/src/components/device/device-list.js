@@ -220,12 +220,17 @@ export default class DeviceList {
     m.redraw()
   }
 
+  onSetSubdevControl(subdev) {
+    subdev.device.modified = true
+  }
+
   onSetSubdevNotification(subdev, uuid) {
     if (subdev.notification && subdev.notification !== uuid) {
       const old = this.notifications_.find(item => item.uuid === subdev.notification)
-      if (!old) { return }
-      old.removeSubdevice(subdev)
-      old.modified = true
+      if (old) {
+        old.removeSubdevice(subdev)
+        old.modified = true
+      }
     }
 
     if (uuid) {
@@ -289,14 +294,7 @@ export default class DeviceList {
               oninput: m.withAttr('value', value => { subdev.name = value; device.modified = true })
             })
           ]),
-          m('.col-auto.mb-1', [
-            m('input.form-control', {
-              type: 'text',
-              id: `${subdev.id}.address`,
-              readonly: true,
-              value: subdev.address
-            }),
-          ]),
+
           m('.col-auto.mb-1', m('input.form-control', {
             type: 'text',
             class: 'form-control',
@@ -311,12 +309,13 @@ export default class DeviceList {
             model_prop: 'control',
             true_name: 'Контроль линии включён',
             false_name: 'Контроль линии выключен',
-            disabled: subdev.type !== 'input'
+            disabled: subdev.type === 'reader' || subdev.type === 'lock' || subdev.type === 'enclosure',
+            onchange: this.onSetSubdevControl.bind(this)
           })),
 
           // User notification attachment
           m('.col-auto.mb-1', m(SelectInput, {
-            model: subdev,
+            model: { notification: subdev.notification },
             model_prop: 'notification',
             options: [{ value: '', name: 'Без оповещения' }].concat(
               this.notifications_.map(notification => ({
@@ -327,7 +326,7 @@ export default class DeviceList {
               }))
             ),
             disabled: subdev.type !== 'input',
-            onchange: this.onSetSubdevNotification.bind(this)
+            onchange: (_, uuid) => { this.onSetSubdevNotification(subdev, uuid) }
           })),
 
           // Access point attachment
