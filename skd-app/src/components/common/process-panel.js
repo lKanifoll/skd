@@ -15,7 +15,7 @@ class ProcessPanel {
    * @property {string} name - название компонента, отображается в интерфейсе панели.
    * @property {number} progress - текущий процент прогресс.
    * @property {boolean} disabled - задизейблить все кнопки.
-   * @property {boolean} [isStarted] -	начался ли процесс. Если поставлен на паузу, то все равно true. Нужен в тех случаях, когда на состояние процесса можно повлиять извне.
+   * @property {boolean} [isStarted] - начался ли процесс. Если поставлен на паузу, то все равно true. Нужен в тех случаях, когда на состояние процесса можно повлиять извне.
    * @property {boolean} [isStopped] - остановлен ли процесс. Нужен в тех случаях, когда на состояние процесса можно повлиять извне.
    * @property {boolean} [isPaused] - поставлен ли процесс на паузу. Нужен в тех случаях, когда на состояние процесса можно повлиять извне.
    * @property {function} startCb - функция старта процесса.
@@ -80,52 +80,44 @@ class ProcessPanel {
     const isStopped = this.isBoolean_(vnode.attrs.isStopped) ? vnode.attrs.isStopped : this.isStopped_
 
     return m('', [
-      m(
-        '.process-panel.form-inline.align-items-baseline',
-        [
-          // start process button
-          m(
-            '.animation-wrapper',
-            {	style: {	display: `${(!progress && name) ? 'inline' : 'none'}`	}	},
-            [
-              m('button.btn.btn-outline-dark', {
-                type: 'submit',
-                onclick: e => this.start_(),
-                disabled: disabled || isStarted || isPaused || progress === 100,
-              }, name)
-            ]
-          ),
-          m(
-            '.animation-wrapper',
-            {	style: {display: `${(!progress && name) ? 'none' : 'inline'}`}	},
-            [
-              // pause/play button
-              m('button.btn.btn-outline-dark.mr-2', {
-                type: 'button',
-                onclick: () => this.isPlayButton_(progress, isPaused) ? this.start_() : this.pause_(),
-                disabled: disabled || progress === 100
-              }, this.isPlayButton_(progress, isPaused) ? m('i.fa.fa-play') : m('i.fa.fa-pause')),
+      m('.process-panel.form-inline.align-items-baseline', [
+        // start process button
+        m('.animation-wrapper', { style: { display: `${(!progress && name) ? 'inline' : 'none'}` } }, [
+          m('button.btn.btn-outline-dark', {
+            type: 'submit',
+            onclick: () => this.start_(),
+            disabled: disabled || isStarted || isPaused || progress === 100,
+          }, name)
+        ]),
+        m(
+          '.animation-wrapper',
+          { style: { display: `${(!progress && name) ? 'none' : 'inline'}` } },
+          [
+            // pause/play button
+            m('button.btn.btn-outline-dark.mr-2', {
+              type: 'button',
+              onclick: () => (this.isPlayButton_(progress, isPaused) ? this.start_() : this.pause_()),
+              disabled: disabled || progress === 100
+            }, this.isPlayButton_(progress, isPaused) ? m('i.fa.fa-play') : m('i.fa.fa-pause')),
 
-              // stop button
-              m('button.btn.btn-outline-danger', {
-                type: 'button',
-                onclick: () => this.stop_(),
-                disabled: disabled || !progress || isStopped || progress === 100,
-              }, m('i.fa.fa-stop')),
-            ]
-          ),
+            // stop button
+            m('button.btn.btn-outline-danger', {
+              type: 'button',
+              onclick: () => this.stop_(),
+              disabled: disabled || !progress || isStopped || progress === 100,
+            }, m('i.fa.fa-stop')),
+          ]
+        ),
 
-          // progress bar
-          progress !== undefined && m('.ml-3', {style: {flex: '1 1 auto'}}, [
-            this.getProgressBar_(progress),
-          ]),
-        ]
-      ),
+        // progress bar
+        progress !== undefined && m('.ml-3', { style: { flex: '1 1 auto' } }, [
+          this.getProgressBar_(progress),
+        ]),
+      ]),
 
       vnode.attrs.children && m('.mt-2', vnode.attrs.children)
 
     ])
-    // ])
   }
 }
 

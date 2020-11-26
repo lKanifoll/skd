@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import BasicControl from './basic-control'
 
@@ -9,7 +8,6 @@ import BasicControl from './basic-control'
  * @alias TextInput
  */
 class TextInput extends BasicControl {
-
   /**
    * @typedef TextInput.Options
    * @type {object}
@@ -35,9 +33,7 @@ class TextInput extends BasicControl {
   }
 
   onInput(event) {
-
     if (this.opt_.model && this.opt_.model_prop) {
-
       let value = event.target.value
       if (this.opt_.max_length) { if (value.length > this.opt_.max_length) { value = value.slice(0, this.opt_.max_length - 1); return } }
 
@@ -63,7 +59,7 @@ class TextInput extends BasicControl {
         value,
         disabled: this.opt_.disabled,
         required: this.opt_.required,
-        oninput: () => this.onInput(event)
+        oninput: event => this.onInput(event)
       }), // input
     ]
   }

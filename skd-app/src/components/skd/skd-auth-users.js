@@ -22,7 +22,7 @@ export default class SkdAuthUsers {
 
   async loadStaff(staff) {
     const ret = []
-    for (let uuid of staff) {
+    for (const uuid of staff) {
       try {
         ret.push(await StaffModel.load(uuid))
       } catch (err) {
@@ -54,9 +54,7 @@ export default class SkdAuthUsers {
           const found = staff.find(employee => employee.uuid === user.user)
           if (found) {
             user.full_name = found.full_name
-            m.render(document.getElementById(`${user.login}_staff_link`),
-              m('a.card-link', { href: '/employee/' + user.user, oncreate: m.route.link }, m('.card-link'), user.full_name)
-            )
+            m.render(document.getElementById(`${user.login}_staff_link`), m('a.card-link', { href: `/employee/${user.user}`, oncreate: m.route.link }, m('.card-link'), user.full_name))
           }
         })
 
@@ -64,9 +62,7 @@ export default class SkdAuthUsers {
         staff.forEach(employee => {
           ImageModel.load(employee.uuid)
             .then(image => this.mountPhoto(image))
-            .catch(err => {
-              if (err.status === 401) { m.route.set('/login'); return }
-            })
+            .catch(err => { if (err.status === 401) { m.route.set('/login') } })
         })
       })
       .catch(err => {
@@ -278,7 +274,7 @@ export default class SkdAuthUsers {
       // Token life time input
       m('.form-group', [
         m('label', { for: `${prefix}_exp_input` }, 'Время сессии'),
-        m('span', { id: `${prefix}_exp_input`, class: user.exp < 5 ? 'is-invalid' : ''},
+        m('span', { id: `${prefix}_exp_input`, class: user.exp < 5 ? 'is-invalid' : '' },
           m(DurationInput, {
             duration: Duration.fromObject({ minutes: user.exp }),
             minDuration: Duration.fromObject({ minutes: 5 }),

@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import TurnstileAccessPoint from './turnstile-access-point'
 
@@ -15,18 +14,18 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
 
   onReaderInput(side, event) {
     const other = ['side_a', 'side_inner', 'side_b']
-    const i = other.findIndex(elem => elem == side)
-    i !== -1 ? other.splice(i,1) : other.splice(0,3)
+    const i = other.findIndex(elem => elem === side)
+    if (i !== -1) { other.splice(i, 1) } else { other.splice(0, 3) }
 
     const value = event.target.value
     event.target.classList.remove('is-invalid')
 
-    this.point_[side + '_reader'] = value
+    this.point_[`${side}_reader`] = value
     this.setControllerFromDevice(value)
     other.forEach(other_side => {
-        if (value && this.point_[other_side + '_reader'] === value) {
-        this.point_[other_side + '_reader'] = ''
-        }
+      if (value && this.point_[`${other_side}_reader`] === value) {
+        this.point_[`${other_side}_reader`] = ''
+      }
     })
 
     if (value && this.point_.side_b_card_box_reader === value) { this.point_.side_b_card_box_reader = '' }
@@ -40,21 +39,21 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
 
   onOpenSensorInput(side, event) {
     const other = ['side_a', 'side_inner', 'side_b']
-    const i = other.findIndex(elem => elem == side)
-    i !== -1 ? other.splice(i,1) : other.splice(0,3)
+    const i = other.findIndex(elem => elem === side)
+    if (i !== -1) { other.splice(i, 1) } else { other.splice(0, 3) }
 
     const value = event.target.value
     event.target.classList.remove('is-invalid')
 
-    this.point_[side + '_open_sensor'] = value
+    this.point_[`${side}_open_sensor`] = value
     this.setControllerFromDevice(value)
     // Remove collisions with other sensor and remote button
     if (value) {
-        other.forEach(other_side => {
-            if (value && this.point_[other_side + '_open_sensor'] === value) {
-            this.point_[other_side + '_open_sensor'] = ''
-            }
-        })
+      other.forEach(other_side => {
+        if (value && this.point_[`${other_side}_open_sensor`] === value) {
+          this.point_[`${other_side}_open_sensor`] = ''
+        }
+      })
     }
   }
 
@@ -65,8 +64,7 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
     this.point_.side_b_card_box_reader = value
     this.setControllerFromDevice(value)
     if (value) {
-      if (this.point_.side_a_reader === value) { this.point_.side_a_reader = '' }
-      else if (this.point_.side_b_reader === value) { this.point_.side_b_reader = '' }
+      if (this.point_.side_a_reader === value) { this.point_.side_a_reader = '' } else if (this.point_.side_b_reader === value) { this.point_.side_b_reader = '' }
     }
   }
 
@@ -77,8 +75,7 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
     this.point_.side_b_card_box_lock = value
     this.setControllerFromDevice(value)
     if (value) {
-      if (this.point_.side_a_lock === value) { this.point_.side_a_lock = '' }
-      else if (this.point_.side_b_lock === value) { this.point_.side_b_lock = '' }
+      if (this.point_.side_a_lock === value) { this.point_.side_a_lock = '' } else if (this.point_.side_b_lock === value) { this.point_.side_b_lock = '' }
     }
   }
 
@@ -89,8 +86,7 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
     this.point_.side_b_card_box_sensor = value
     this.setControllerFromDevice(value)
     if (value) {
-      if (this.point_.side_a_open_sensor === value) { this.point_.side_a_open_sensor = '' }
-      else if (this.point_.side_b_open_sensor === value) { this.point_.side_b_open_sensor = '' }
+      if (this.point_.side_a_open_sensor === value) { this.point_.side_a_open_sensor = '' } else if (this.point_.side_b_open_sensor === value) { this.point_.side_b_open_sensor = '' }
     }
   }
 
@@ -98,18 +94,18 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
     return m('.input-group.mb-1', [
       m('.input-group-prepend', m('span.input-group-text', 'Датчик прохода')),
       m('select.custom-select', {
-        id: this.point_.uuid + '_' + side + '_sensor_select',
-        class: this.point_[side + '_sensor'] && this.inputs_.find(input => input.id === this.point_[side + '_sensor']) === undefined ? 'is-invalid' : '',
-        value: this.point_[side + '_sensor'],
+        id: `${this.point_.uuid}_${side}_sensor_select`,
+        class: this.point_[`${side}_sensor`] && this.inputs_.find(input => input.id === this.point_[`${side}_sensor`]) === undefined ? 'is-invalid' : '',
+        value: this.point_[`${side}_sensor`],
         onchange: event => this.onOpenSensorInput(side, event)
       }, [
-        m('option', { value: '', selected: this.point_[side + '_sensor'] === '' }, ''),
+        m('option', { value: '', selected: this.point_[`${side}_sensor`] === '' }, ''),
         this.inputs_.map(input => {
           if (this.controller_ && input.controller !== this.controller_) { return null }
           return m('option', {
             key: input.id,
             value: input.id,
-            selected: this.point_[side + '_sensor'] === input.id
+            selected: this.point_[`${side}_sensor`] === input.id
           }, input.description)
         })
       ]),
@@ -118,7 +114,7 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
   }
 
   validate() {
-    let ok = super.validate()
+    const ok = super.validate()
 
     if (this.point_.side_b_card_box_reader && this.readers_.find(reader => reader.id === this.point_.side_b_card_box_reader) === undefined) {
       return false
@@ -155,7 +151,6 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
       this.createOpenSensor('side_inner'),
       this.createIdentificationMethod('side_inner'),
 
-
       m('h6.card-title.mt-3', 'Сторона B'),
 
       this.createTerra('side_b'),
@@ -188,12 +183,12 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
         m('select.custom-select', {
-          id: this.point_.uuid + '_side_b_card_box_reader',
+          id: `${this.point_.uuid}_side_b_card_box_reader`,
           class: this.point_.side_b_card_box_reader && this.readers_.find(reader => reader.id === this.point_.side_b_card_box_reader) === undefined ? 'is-invalid' : '',
           value: this.point_.side_b_card_box_reader,
           onchange: event => this.onCardBoxReaderInput(event)
         }, [
-          m('option', { selected: this.point_.side_b_card_box_reader === '',  value: '' }, ''),
+          m('option', { selected: this.point_.side_b_card_box_reader === '', value: '' }, ''),
           this.readers_.map(reader => {
             if (this.controller_ && reader.controller !== this.controller_) { return null }
             return m('option', {
@@ -206,9 +201,9 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
 
       // Relay
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Реле ' + this.cardHolderType_)),
+        m('.input-group-prepend', m('span.input-group-text', `Реле ${this.cardHolderType_}`)),
         m('select.custom-select', {
-          id: this.point_.uuid + '_side_b_card_box_lock',
+          id: `${this.point_.uuid}_side_b_card_box_lock`,
           class: this.point_.side_b_card_box_lock && this.locks_.find(lock => lock.id === this.point_.side_b_card_box_lock) === undefined ? 'is-invalid' : '',
           value: this.point_.side_b_card_box_lock,
           onchange: event => this.onCardBoxRelayInput(event)
@@ -228,9 +223,9 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
 
       // Sensor
       m('.input-group', [
-        m('.input-group-prepend', m('span.input-group-text', 'Датчик ' + this.cardHolderType_ + ' карты')),
+        m('.input-group-prepend', m('span.input-group-text', `Датчик ${this.cardHolderType_} карты`)),
         m('select.custom-select', {
-          id: this.point_.uuid + '_side_b_card_box_sensor',
+          id: `${this.point_.uuid}_side_b_card_box_sensor`,
           class: this.point_.side_b_card_box_sensor && this.inputs_.find(input => input.id === this.point_.side_b_card_box_sensor) === undefined ? 'is-invalid' : '',
           onchange: event => this.onCardBoxSensorInput(event)
         }, [

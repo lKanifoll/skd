@@ -2000,7 +2000,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Кнопка?",
-        "func": "const event = msg.payload\nconst point = event.access_point\n\nif (!event.data.state) { return msg }\n\nconst subdevId = `${event.device_uuid}:${event.subdev_addr}`\nswitch(point.type) {\n    case 'single':\n    case 'double':\n    case 'barrier':\n        if (point.button &&\n            `${point.button.device_uuid}:${point.button.subdev_addr}` === subdevId) {\n            event.type = 'BUTTON PRESSED'\n        } else if (point.remote_button &&\n                   `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n            point.close_timeout = point.remote_close_timeout\n        }\n        break;\n    case 'turnstile':\n    case 'turnstile_with_card_box':\n        if (point.side_a_remote_button &&\n            `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n        } else if (point.side_b_remote_button &&\n                   `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n            point.close_timeout = point.remote_close_timeout\n        }\n        break;\n}\n\nreturn msg",
+        "func": "const event = msg.payload\nconst point = event.access_point\n\nif (!event.data.state) { return msg }\n\nconst subdevId = `${event.device_uuid}:${event.subdev_addr}`\nswitch(point.type) {\n    case 'single':\n    case 'double':\n    case 'barrier':\n        if (point.button &&\n            `${point.button.device_uuid}:${point.button.subdev_addr}` === subdevId) {\n            event.type = 'BUTTON PRESSED'\n        } else if (point.remote_button &&\n                   `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n            point.close_timeout = point.remote_close_timeout\n        }\n        break;\n    case 'turnstile':\n    case 'turnstile_with_card_box':\n    case 'mantrap':\n        if (point.side_a_remote_button &&\n            `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n        } else if (point.side_b_remote_button &&\n                   `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n            point.close_timeout = point.remote_close_timeout\n        }\n        break;\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "x": 1040,
@@ -8749,7 +8749,7 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Открыть замок A",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.access_response_a = msg.payload.access_response\nflow.set('ap_ctx:' + point.uuid, point.ctx)\npoint.ctx.state_a = 'OPEN'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\nglobal.set('ap_user:' + point.uuid, event.access_request.user_uuid)\nglobal.set('ap_user_name:' + point.uuid, event.access_request.user_name)\n\nconst commands = []\ncommands.push({\n  req_id : req_id,\n  device_addr: lock.device_addr,\n  subdev_addr: lock.subdev_addr,\n  type: 'OUT CONTROL',\n  data: {\n    state: true,\n    temporary: true,\n    time: point.close_timeout*1000,\n  },\n})\n\nmsg.delay = point.close_timeout*1000 + 1000\n\nmsg.payload.commands = commands\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.access_response_a = msg.payload.access_response\npoint.ctx.last_response = msg.payload.access_response\nflow.set('ap_ctx:' + point.uuid, point.ctx)\npoint.ctx.state_a = 'OPEN'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\nglobal.set('ap_user:' + point.uuid, event.access_request.user_uuid)\nglobal.set('ap_user_name:' + point.uuid, event.access_request.user_name)\n\nconst commands = []\ncommands.push({\n  req_id : req_id,\n  device_addr: lock.device_addr,\n  subdev_addr: lock.subdev_addr,\n  type: 'OUT CONTROL',\n  data: {\n    state: true,\n    temporary: true,\n    time: point.close_timeout*1000,\n  },\n})\n\nmsg.delay = point.close_timeout*1000 + 1000\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "x": 2270,
@@ -8812,7 +8812,7 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Закрыть замок A",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nmsg.payload.commands = commands\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state_a = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "x": 1890,
@@ -8820,8 +8820,8 @@
         "wires": [
             [
                 "4c56e6c1.9d17a8",
-                "f740fb34.57e5b8",
-                "7a5d1260.22317c"
+                "7a5d1260.22317c",
+                "6ced20fb.0e841"
             ]
         ]
     },
@@ -8830,7 +8830,7 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Закрыть замок B",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_b_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nmsg.payload.commands = commands\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_b_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state_b = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "x": 1890,
@@ -8838,8 +8838,8 @@
         "wires": [
             [
                 "4c56e6c1.9d17a8",
-                "338d38c9.2fa868",
-                "66ab4254.c9e24c"
+                "66ab4254.c9e24c",
+                "a5e20cd4.18ddc"
             ]
         ]
     },
@@ -8848,7 +8848,7 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Открыть замок B",
-        "func": "const event = msg.payload\nconst point = event.access_point\nconst lock  = point.side_b_lock\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst state_a = point.ctx.state_a\n\nif (state_a === 'OPEN') {\n    return\n}\n\nglobal.set('ap_user:' + point.uuid, undefined)\nglobal.set('ap_user_name:' + point.uuid, undefined)\n\npoint.ctx.state_b = 'OPEN'\n\nconst req_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nif (msg.payload.access_response) {\n    point.ctx = flow.get('ap_ctx:' + point.uuid)\n    point.ctx.access_response_b = msg.payload.access_response\n    \n    if (point.ctx.from !== 'b') {\n        const sensor = point.side_inner_open_sensor\n        if (sensor && point.ctx.inner_sensor_value !== '1') {\n            return\n        }\n        if (sensor && point.ctx.inner_sensor_value === '1') {\n            delete point.ctx.inner_sensor_value\n        }\n    }\n\n    flow.set('ap_ctx:' + point.uuid, point.ctx)   \n}\n\nconst commands = []\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.delay = point.close_timeout*1000 + 1000\n\nmsg.payload.commands = commands\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = event.access_point\nconst lock  = point.side_b_lock\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst state_a = point.ctx.state_a\n\nif (state_a === 'OPEN') {\n    return\n}\n\nglobal.set('ap_user:' + point.uuid, undefined)\nglobal.set('ap_user_name:' + point.uuid, undefined)\n\npoint.ctx.state_b = 'OPEN'\n\nconst req_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nif (msg.payload.access_response) {\n    point.ctx = flow.get('ap_ctx:' + point.uuid)\n    point.ctx.access_response_b = msg.payload.access_response\n    point.ctx.last_response = msg.payload.access_response\n\n    if (point.ctx.from !== 'b') {\n        const sensor = point.side_inner_open_sensor\n        if (sensor && point.ctx.inner_sensor_value !== '1') {\n            return\n        }\n        if (sensor && point.ctx.inner_sensor_value === '1') {\n            delete point.ctx.inner_sensor_value\n        }\n    }\n\n    flow.set('ap_ctx:' + point.uuid, point.ctx)   \n}\n\nconst commands = []\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.delay = point.close_timeout*1000 + 1000\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "x": 2270,
@@ -8993,7 +8993,7 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Принять карту",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_b_card_box_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.access_response_b = msg.payload.access_response\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nconst commands = []\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.delay = point.close_timeout*1000 + 3000\n\nmsg.payload.commands = commands\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_b_card_box_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.access_response_b = msg.payload.access_response\npoint.ctx.last_response = msg.payload.access_response\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nconst commands = []\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.delay = point.close_timeout*1000 + 3000\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "x": 2260,
@@ -9674,11 +9674,11 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Регистрация прохода",
-        "func": "const point = msg.payload.access_point\nconst sensor = point.side_inner_open_sensor\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (!sensor && point.ctx.access_response_a) {\n  msg.payload.access_response = point.ctx.access_response_a\n  msg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n  }\n  delete point.ctx.access_response_a\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  return msg\n} else {\n  point.ctx.waiting_for_passage = true\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n}",
+        "func": "const point = msg.payload.access_point\nlet sensor \nif ('side_inner_open_sensor' in point) {\n  sensor = point.side_inner_open_sensor\n}\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (sensor) {\n  point.ctx.waiting_for_passage = true\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n}\n\nif (point.ctx.access_response_a) {\n  msg.payload.access_response = point.ctx.access_response_a\n  msg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n  }\n  delete point.ctx.access_response_a\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  return msg\n} \n  \n\n",
         "outputs": 1,
         "noerr": 0,
-        "x": 2640,
-        "y": 560,
+        "x": 2280,
+        "y": 500,
         "wires": [
             [
                 "a0d015f3.528478"
@@ -9693,8 +9693,8 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 2975,
-        "y": 560,
+        "x": 2555,
+        "y": 500,
         "wires": []
     },
     {
@@ -9702,11 +9702,11 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Регистрация прохода",
-        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (point.ctx.hasOwnProperty('access_response_b')) {\n  msg.payload.access_response = point.ctx.access_response_b\n  msg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n    detach_card: point.ctx.detach_card\n  }\n  delete point.ctx.access_response_b\n  delete point.ctx.detach_card\n  \n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  global.set('ap_inner:' + point.uuid, false)\n\n  return msg\n}",
+        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (point.ctx.access_response_b) {\n  msg.payload.access_response = point.ctx.access_response_b\n  msg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n    detach_card: point.ctx.detach_card\n  }\n  delete point.ctx.access_response_b\n  delete point.ctx.detach_card\n  \n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  global.set('ap_inner:' + point.uuid, false)\n\n  return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 2640,
-        "y": 600,
+        "x": 2280,
+        "y": 540,
         "wires": [
             [
                 "f78a8be5.799658"
@@ -9721,8 +9721,8 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 2975,
-        "y": 600,
+        "x": 2555,
+        "y": 540,
         "wires": []
     },
     {
@@ -9763,7 +9763,7 @@
             "29f7d7f3.65b8b8"
         ],
         "x": 2195,
-        "y": 500,
+        "y": 580,
         "wires": []
     },
     {
@@ -9924,7 +9924,7 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (point.ctx.state_a === 'CLOSED') {\n  return\n}\n\nconst response = point.ctx.access_response_a\ndelete point.ctx.access_response_a\npoint.ctx.state_a = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n  global.set('ap_ctx_lock:' + point.uuid, undefined)\n  return {\n    payload: {\n      access_execution: {\n        type: 'UNEXECUTED',\n        timestamp: Date.now(),\n        access_point_uuid: point.uuid\n      },\n      access_response: response\n    }\n  }\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 2950,
+        "x": 3090,
         "y": 60,
         "wires": [
             [
@@ -9940,41 +9940,9 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 3155,
+        "x": 3235,
         "y": 60,
         "wires": []
-    },
-    {
-        "id": "f740fb34.57e5b8",
-        "type": "function",
-        "z": "30fce729.311b58",
-        "name": "Точка прохода закрыта",
-        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (point.ctx.state_a === 'CLOSED') {\n  return\n}\n\nconst response = point.ctx.access_response_a\ndelete point.ctx.access_response_a\npoint.ctx.state_a = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n  return {\n    payload: {\n      access_execution: {\n        type: 'UNEXECUTED',\n        timestamp: Date.now(),\n        access_point_uuid: point.uuid\n      },\n      access_response: response\n    }\n  }\n}",
-        "outputs": 1,
-        "noerr": 0,
-        "x": 2290,
-        "y": 420,
-        "wires": [
-            [
-                "6ced20fb.0e841"
-            ]
-        ]
-    },
-    {
-        "id": "338d38c9.2fa868",
-        "type": "function",
-        "z": "30fce729.311b58",
-        "name": "Точка прохода закрыта",
-        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (point.ctx.state_b === 'CLOSED') {\n  return\n}\n\nconst response = point.ctx.access_response_b\ndelete point.ctx.access_response_b\npoint.ctx.state_b = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n  return {\n    payload: {\n      access_execution: {\n        type: 'UNEXECUTED',\n        timestamp: Date.now(),\n        access_point_uuid: point.uuid\n      },\n      access_response: response\n    }\n  }\n}",
-        "outputs": 1,
-        "noerr": 0,
-        "x": 2290,
-        "y": 460,
-        "wires": [
-            [
-                "a5e20cd4.18ddc"
-            ]
-        ]
     },
     {
         "id": "cb5b00.7a8c65",
@@ -9984,7 +9952,7 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (point.ctx.state_b === 'CLOSED') {\n  return\n}\n\nconst response = point.ctx.access_response_b\ndelete point.ctx.access_response_b\npoint.ctx.state_b = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n  return {\n    payload: {\n      access_execution: {\n        type: 'UNEXECUTED',\n        timestamp: Date.now(),\n        access_point_uuid: point.uuid\n      },\n      access_response: response\n    }\n  }\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 2950,
+        "x": 3090,
         "y": 220,
         "wires": [
             [
@@ -10000,7 +9968,7 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 3155,
+        "x": 3235,
         "y": 220,
         "wires": []
     },
@@ -10713,7 +10681,7 @@
             "1a5ffd18.0e5323"
         ],
         "x": 2195,
-        "y": 540,
+        "y": 620,
         "wires": []
     },
     {
@@ -10722,7 +10690,7 @@
         "z": "30fce729.311b58",
         "name": "А -> B или B -> A",
         "info": "",
-        "x": 2020,
+        "x": 1960,
         "y": 580,
         "wires": []
     },
@@ -10747,7 +10715,7 @@
         "type": "function",
         "z": "42a6776b.1a15e8",
         "name": "Проверить внутреннее состояние устройства",
-        "func": "const point = msg.payload.access_point\nconst device_addr = msg.payload.device_addr\nconst subdev_addr = msg.payload.subdev_addr\nmsg.payload.globalP = global.get('ap_ctx_lock:' + point.uuid)\n\nif (point && point.type === 'mantrap') {\n  const mantrap_lock_state = global.get('ap_ctx_lock:' + point.uuid)\n  if (device_addr !== point.side_inner_reader.device_addr || subdev_addr !== point.side_inner_reader.subdev_addr) {\n    if (mantrap_lock_state) {\n      msg.payload.access_request.user_notify = 'mantrap busy'\n      return msg\n    }\n  } else {\n    if (mantrap_lock_state && mantrap_lock_state === 2) {\n      return\n    }\n  }\n    \n  const sensor = point.side_inner_open_sensor\n  if (((device_addr === point.side_a_reader.device_addr && subdev_addr === point.side_a_reader.subdev_addr) || \n        device_addr === point.side_b_reader.device_addr && subdev_addr === point.side_b_reader.subdev_addr) && \n      sensor && global.get('ap_inner:' + point.uuid)) {\n    msg.payload.access_request.user_notify = 'mantrap busy'\n    return msg\n  }\n  \n  //only device_addr === point.side_inner_reader.device_addr && subdev_addr === point.side_inner_reader.subdev_addr\n  const oldEvent = flow.get('ap_event:' + point.uuid)\n  if (oldEvent) {\n      msg.payload.access_request.event_to_delete = oldEvent\n      flow.set('ap_event:' + point.uuid, undefined)\n  }\n  \n  const user_uuid = global.get('ap_user:' + point.uuid)\n  if (user_uuid && user_uuid !== msg.payload.access_request.user_uuid) {\n    msg.payload.access_request.expected_user_uuid = user_uuid\n    msg.payload.access_request.expected_user_name = global.get('ap_user_name:' + point.uuid)\n    msg.payload.access_request.user_notify = 'mismatch'\n  }\n  \n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\nconst device_addr = msg.payload.device_addr\nconst subdev_addr = msg.payload.subdev_addr\nmsg.payload.globalP = global.get('ap_ctx_lock:' + point.uuid)\n\nfunction checkOldEvent(msg) {\n  const oldEvent = flow.get('ap_event:' + point.uuid)\n  msg.payload.oldEvent = oldEvent\n  if (oldEvent) {\n    msg.payload.access_request.event_to_delete = oldEvent\n    flow.set('ap_event:' + point.uuid, undefined)\n    if (\n      (device_addr === point.side_a_remote_button.device_addr && subdev_addr === point.side_a_remote_button.subdev_addr) ||\n      (device_addr === point.side_b_remote_button.device_addr && subdev_addr === point.side_b_remote_button.subdev_addr)\n    ) {\n      let temp = msg.payload.access_request.from\n      msg.payload.access_request.from = msg.payload.access_request.to\n      msg.payload.access_request.to = temp\n      \n      const currentUser = flow.get('ap_event_user:' + point.uuid)\n      msg.payload.access_request.user_uuid = currentUser.user_uuid\n      msg.payload.access_request.user_name = currentUser.user_name\n      flow.set('ap_event_user:' + point.uuid, undefined)\n    }\n  } else {\n    if (\n      ((device_addr === point.side_a_remote_button.device_addr && subdev_addr === point.side_a_remote_button.subdev_addr) ||\n      (device_addr === point.side_b_remote_button.device_addr && subdev_addr === point.side_b_remote_button.subdev_addr)) \n    ) {\n      msg.payload.access_request.user_notify = 'REMOTE BUTTON PRESSED FORBIDDEN'\n    }\n  }\n}\n\n\nif (point && point.type === 'mantrap') {\n    \n  point.ctx = flow.get('ap_ctx:' + point.uuid)\n  if (\n    (device_addr === point.side_a_remote_button.device_addr && subdev_addr === point.side_a_remote_button.subdev_addr) ||\n    (device_addr === point.side_b_remote_button.device_addr && subdev_addr === point.side_b_remote_button.subdev_addr)\n  ) {\n    if (!point.ctx || ( \n      point.ctx &&\n      point.ctx.state_a !== 'CLOSED' && \n      point.ctx.state_b !== 'CLOSED')\n    ) {\n      msg.payload.access_request.user_notify = 'REMOTE BUTTON PRESSED'\n      checkOldEvent(msg)\n      return msg\n    } else {\n      return\n    }\n  }\n  \n  const mantrap_lock_state = global.get('ap_ctx_lock:' + point.uuid)\n  if (device_addr !== point.side_inner_reader.device_addr || subdev_addr !== point.side_inner_reader.subdev_addr) {\n    if (mantrap_lock_state) {\n      msg.payload.access_request.user_notify = 'MANTRAP BUSY'\n      return msg\n    }\n  } else {\n    if (mantrap_lock_state && mantrap_lock_state === 2) {\n      return\n    }\n  }\n    \n  const sensor = point.side_inner_open_sensor\n  if (((device_addr === point.side_a_reader.device_addr && subdev_addr === point.side_a_reader.subdev_addr) || \n        device_addr === point.side_b_reader.device_addr && subdev_addr === point.side_b_reader.subdev_addr) && \n      sensor && global.get('ap_inner:' + point.uuid)) {\n    msg.payload.access_request.user_notify = 'MANTRAP BUSY'\n    return msg\n  }\n  \n  //only device_addr === point.side_inner_reader.device_addr && subdev_addr === point.side_inner_reader.subdev_addr\n  checkOldEvent(msg)\n  \n  const user_uuid = global.get('ap_user:' + point.uuid)\n  if (user_uuid && user_uuid !== msg.payload.access_request.user_uuid) {\n    msg.payload.access_request.expected_user_uuid = user_uuid\n    msg.payload.access_request.expected_user_name = global.get('ap_user_name:' + point.uuid)\n    msg.payload.access_request.user_notify = 'USER MISMATCH'\n  }\n  \n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "x": 560,
@@ -10763,7 +10731,7 @@
         "type": "function",
         "z": "42a6776b.1a15e8",
         "name": "Проверка после регистрации",
-        "func": "const event = msg.payload\nconst point = event.access_point\nconst device_addr = event.device_addr\nconst subdev_addr = msg.payload.subdev_addr\n\nif (point && point.type === 'mantrap' && \n    device_addr === point.side_a_reader.device_addr &&\n    subdev_addr === point.side_a_reader.subdev_addr) {\n  flow.set('ap_event:' + point.uuid, event.access_response.uuid)\n}",
+        "func": "const event = msg.payload\nconst point = event.access_point\nconst device_addr = event.device_addr\nconst subdev_addr = msg.payload.subdev_addr\nconst response = event.access_response\nconst request = event.access_request\nconst constantAccessRole = !(response && 'detach_card' in response) || (\n  (response && 'detach_card' in response) && (\n    (point.card_box_type === 'taking' && !response.detach_card) || \n    (point.card_box_type === 'returning' && response.detach_card)\n  )\n)\n\nif (point && point.type === 'mantrap' && (\n    (device_addr === point.side_a_reader.device_addr && subdev_addr === point.side_a_reader.subdev_addr) || // access point A\n    !constantAccessRole // temporary access\n  )\n) {\n  flow.set('ap_event:' + point.uuid, event.access_response.uuid)\n  flow.set('ap_event_user:' + point.uuid, {\n    user_uuid: request.user_uuid,\n    user_name: request.user_name\n  })\n  msg.payload.oldEvent = event.access_response.uuid\n  return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "x": 1050,
@@ -11008,7 +10976,7 @@
         "links": [
             "be2c431c.a557"
         ],
-        "x": 3155,
+        "x": 3235,
         "y": 140,
         "wires": []
     },
@@ -11055,7 +11023,7 @@
                 "c7d0bd95.c5fe4"
             ],
             [
-                "4dda8a62.d20e84"
+                "c010cec9.53f5d"
             ]
         ]
     },
@@ -11067,7 +11035,7 @@
         "func": "msg.payload.commands = []\nconst reader = msg.payload.access_point.side_inner_reader\n\nmsg.payload.commands.push({\n    device_addr: reader.device_addr,\n    subdev_addr: reader.subdev_addr,\n    type: 'LED CONTROL',\n    data: {\n        permanent:{\n            on_color : \"red\",\n            off_color : \"red\",\n            on_time : 100,\n            off_time : 100,\n        },\n        temporary: {\n            time: 0\n        }\n    }\n}, {\n    device_addr: reader.device_addr,\n    subdev_addr: reader.subdev_addr,\n    type: 'BUZZER CONTROL',\n    data: {\n        on_time: 100,\n        off_time: 100,\n        count: 2,\n    }\n})\n\nconst point = msg.payload.access_point\nglobal.set('ap_ctx_lock:' + point.uuid, 1)\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 2730,
+        "x": 3010,
         "y": 300,
         "wires": [
             [
@@ -11080,7 +11048,7 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Разблокировать все считыватели",
-        "func": "const point = msg.payload.access_point\nglobal.set('ap_ctx_lock:' + point.uuid, undefined)\nreturn msg",
+        "func": "const point = msg.payload.access_point\nglobal.set('ap_ctx_lock:' + point.uuid, undefined)\nglobal.set('ap_inner:' + point.uuid, undefined)\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "x": 2680,
@@ -11099,7 +11067,7 @@
         "links": [
             "a7261e9d.c6ba7"
         ],
-        "x": 3155,
+        "x": 3235,
         "y": 340,
         "wires": []
     },
@@ -11111,7 +11079,7 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 2975,
+        "x": 3235,
         "y": 300,
         "wires": []
     },
@@ -11139,7 +11107,7 @@
         "y": 320,
         "wires": [
             [
-                "77959bab.36a154"
+                "2e475706.dd6ae8"
             ],
             [
                 "c7d0bd95.c5fe4"
@@ -11151,11 +11119,11 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Открыть замок A",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.access_response_a = msg.payload.access_response\nflow.set('ap_ctx:' + point.uuid, point.ctx)\npoint.ctx.state_a = 'OPEN'\ndelete point.ctx.from\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nconst commands = []\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    },\n})\n\nmsg.delay = point.close_timeout*1000 + 1000\n\nmsg.payload.commands = commands\nreturn msg;",
+        "func": "const point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nflow.set('ap_ctx:' + point.uuid, point.ctx)\npoint.ctx.state_a = 'OPEN'\ndelete point.ctx.from\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nconst commands = []\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    },\n})\n\nmsg.delay = point.close_timeout*1000 + 1000\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "x": 2630,
-        "y": 380,
+        "x": 2270,
+        "y": 460,
         "wires": [
             [
                 "81cb8cec.6803e",
@@ -11172,7 +11140,7 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 3175,
+        "x": 3235,
         "y": 380,
         "wires": []
     },
@@ -11184,7 +11152,7 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\nif (point.side_inner_reader) {\n    msg.payload.readers.push(point.side_inner_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 2990,
+        "x": 3090,
         "y": 340,
         "wires": [
             [
@@ -11200,7 +11168,7 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\nif (point.side_inner_reader) {\n    msg.payload.readers.push(point.side_inner_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 2950,
+        "x": 3090,
         "y": 140,
         "wires": [
             [
@@ -11216,8 +11184,8 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 2755,
-        "y": 480,
+        "x": 2555,
+        "y": 420,
         "wires": []
     },
     {
@@ -11235,7 +11203,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "x": 2820,
+        "x": 2620,
         "y": 380,
         "wires": [
             [
@@ -11251,7 +11219,7 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (point.ctx.state_a === 'CLOSED') {\n  return\n}\n\nconst response = point.ctx.access_response_a\ndelete point.ctx.access_response_a\npoint.ctx.state_a = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)",
         "outputs": 1,
         "noerr": 0,
-        "x": 3030,
+        "x": 3090,
         "y": 380,
         "wires": [
             [
@@ -11267,8 +11235,8 @@
         "func": "const point = msg.payload.access_point\nglobal.set('ap_ctx_lock:' + point.uuid, 2)\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 2880,
-        "y": 420,
+        "x": 2680,
+        "y": 460,
         "wires": [
             [
                 "30e3e047.1037e"
@@ -11283,8 +11251,8 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\nif (point.side_inner_reader) {\n    msg.payload.readers.push(point.side_inner_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 3150,
-        "y": 420,
+        "x": 3090,
+        "y": 460,
         "wires": [
             [
                 "72e8d003.8e165"
@@ -11299,8 +11267,8 @@
         "links": [
             "be2c431c.a557"
         ],
-        "x": 3295,
-        "y": 420,
+        "x": 3235,
+        "y": 460,
         "wires": []
     },
     {
@@ -11416,6 +11384,38 @@
             ],
             [
                 "9d3261c3.6b218"
+            ]
+        ]
+    },
+    {
+        "id": "c010cec9.53f5d",
+        "type": "function",
+        "z": "30fce729.311b58",
+        "name": "Допуск постоянный?",
+        "func": "const event = msg.payload\nconst point = event.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst response = point.ctx.last_response\n\nif (!(response && 'detach_card' in response) || \n  (\n    ('detach_card' in response) && \n    (\n      (point.card_box_type === 'taking' && !response.detach_card) || \n      (point.card_box_type === 'returning' && response.detach_card))\n    )\n  ) {\n  return msg\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 2280,
+        "y": 412,
+        "wires": [
+            [
+                "4dda8a62.d20e84"
+            ]
+        ]
+    },
+    {
+        "id": "2e475706.dd6ae8",
+        "type": "function",
+        "z": "30fce729.311b58",
+        "name": "Допуск постоянный?",
+        "func": "const event = msg.payload\nconst point = event.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst response = point.ctx.last_response\n\nif (!(response && 'detach_card' in response) || \n  (\n    ('detach_card' in response) && \n    (\n      (point.card_box_type === 'taking' && !response.detach_card) || \n      (point.card_box_type === 'returning' && response.detach_card))\n    )\n  ) {\n  return msg\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 2640,
+        "y": 300,
+        "wires": [
+            [
+                "77959bab.36a154"
             ]
         ]
     }

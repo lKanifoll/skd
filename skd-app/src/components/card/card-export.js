@@ -1,8 +1,7 @@
-'use strict'
 import m from 'mithril'
+import { DateTime } from 'luxon'
 import CardModel from '../../models/card'
 import Status from '../status'
-import { DateTime } from 'luxon'
 
 export default class CardExport {
   constructor() {
@@ -29,8 +28,9 @@ export default class CardExport {
       this.cardsCount_ = this.exportList_.length
     }
 
-    if (this.exportList_) { this.cardsCount_ = this.exportList_.length }
-    else if (this.searchQuery_) {
+    if (this.exportList_) {
+      this.cardsCount_ = this.exportList_.length
+    } else if (this.searchQuery_) {
       CardModel.search(this.searchQuery_, this.searchCursor_)
         .then(search => {
           this.cardsCount_ = search.count
@@ -42,11 +42,10 @@ export default class CardExport {
           m.redraw()
         })
         .catch(err => {
-          if (err.status === 401) { return m.route.set('/login', { redirect: '/cards/export' }) }
+          if (err.status === 401) { m.route.set('/login', { redirect: '/cards/export' }); return }
           this.status_.error = `Ошибка при загрузке данных: ${err.message}`
         })
     }
-
   }
 
   async loadCardPage(page) {
@@ -54,12 +53,10 @@ export default class CardExport {
     if (this.exportList_) {
       if (page > 1) { return [] }
 
-      for (let code of this.exportList_) {
+      for (const code of this.exportList_) {
         cards.push(await CardModel.load(code))
       }
-
     } else if (this.searchQuery_) {
-
       if (page > 1 && this.searchCursor_ === 0) { return [] }
       const search = await CardModel.search(this.searchQuery_, this.searchCursor_)
       this.searchCursor_ = search.cursor
@@ -75,17 +72,21 @@ export default class CardExport {
     let page = 0
     const cards = []
     let next = []
-    const pages = this.cardsCount_/CardModel.PAGE_SIZE
+    const pages = this.cardsCount_ / CardModel.PAGE_SIZE
 
     this.progress_ = 1
     do {
       next = await this.loadCardPage(++page)
-      cards.push(...next.map(card => {
-        return { code: card.code, privilege: card.privilege, disposable: card.disposable, expire: card.expire, comment: card.comment }
-      }))
-      this.progress_ = Math.ceil(page*100/pages) - 1 || 1
+      cards.push(...next.map(card => ({
+        code: card.code,
+        privilege: card.privilege,
+        disposable: card.disposable,
+        expire: card.expire,
+        comment: card.comment
+      })))
+      this.progress_ = Math.ceil((page * 100) / pages) - 1 || 1
       m.redraw()
-    } while(next.length)
+    } while (next.length)
 
     return JSON.stringify(cards)
   }
@@ -94,20 +95,20 @@ export default class CardExport {
     let page = 0
     const rows = ['\uFEFF']
     let next = []
-    const pages = this.cardsCount_/CardModel.PAGE_SIZE
+    const pages = this.cardsCount_ / CardModel.PAGE_SIZE
 
     if (this.writeHeader_) {
-      rows.push(['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'].join(this.delimeter_) + '\n')
+      rows.push(`${['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'].join(this.delimeter_)}\n`)
     }
 
     this.progress_ = 1
     do {
       next = await this.loadCardPage(++page)
       rows.push(...next.map(card => `${card.code}${this.delimeter_}${card.privilege}${this.delimeter_}${card.disposable}${this.delimeter_}${DateTime.fromMillis(card.expire).toFormat('"dd.MM.yyyy HH:mm:ss"')}${this.delimeter_}${card.comment}${this.delimeter_}"${card.ext_privileges.join(',')}"\n`))
-      this.progress_ = Math.ceil(page*100/pages) - 1 || 1
+      this.progress_ = Math.ceil((page * 100) / pages) - 1 || 1
 
       m.redraw()
-    } while(next.length)
+    } while (next.length)
 
     return rows
   }
@@ -128,7 +129,7 @@ export default class CardExport {
       const link = document.createElement('a')
       link.href = url
       const ext = this.format_ === 'JSON' ? '.json' : '.csv'
-      link.download = 'cards_export_' + DateTime.local().toFormat('dd.MM.yyyy__HH:mm') + ext
+      link.download = `cards_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
       document.body.append(link)
       link.click()
       window.setImmediate(() => {
@@ -136,7 +137,7 @@ export default class CardExport {
         window.URL.revokeObjectURL(url)
       })
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/staff/export' }) }
+      if (err.status === 401) { m.route.set('/login', { redirect: '/staff/export' }); return }
       this.status_.error = `Ошибка во время экспорта: ${err.message}`
     }
 
@@ -150,53 +151,54 @@ export default class CardExport {
         m('form.form-inline.my-2', { onsubmit: event => { event.preventDefault(); this.onExport() } }, [
           m('select.custom-select', {
             value: this.format_,
-            oninput: m.withAttr('value', value => this.format_ = value),
+            oninput: m.withAttr('value', value => { this.format_ = value }),
             disabled: this.exporting_
           }, [
             m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON'),
             m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV')
           ]),
 
-          this.format_ === 'CSV' ?
-          [
+          this.format_ === 'CSV'
+            ? [
             // Choose delimiter
-            m('select.custom-select.mx-2', {
-              value: this.delimeter_,
-              oninput: m.withAttr('value', value => this.delimeter_ = value)
-            }, [
-              m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
-              m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
-              m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
-            ]),
+              m('select.custom-select.mx-2', {
+                value: this.delimeter_,
+                oninput: m.withAttr('value', value => { this.delimeter_ = value })
+              }, [
+                m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
+                m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
+                m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
+              ]),
 
-            // Write header?
-            m('.custom-control.custom-checkbox', [
-              m('input.custom-control-input', {
-                type: 'checkbox',
-                checked: this.writeHeader_,
-                disabled: this.exporting_
-              }),
-              m('label.custom-control-label', {
-                onclick: () => { this.writeHeader_ = !this.writeHeader_ },
-                disabled: this.exporting_
-              }, 'Записывать заголовок')
-            ])
-          ] : null,
+              // Write header?
+              m('.custom-control.custom-checkbox', [
+                m('input.custom-control-input', {
+                  type: 'checkbox',
+                  checked: this.writeHeader_,
+                  disabled: this.exporting_
+                }),
+                m('label.custom-control-label', {
+                  onclick: () => { this.writeHeader_ = !this.writeHeader_ },
+                  disabled: this.exporting_
+                }, 'Записывать заголовок')
+              ])
+            ]
+            : null,
 
           m('button.btn.btn-outline-dark.ml-2', { type: 'submit', disabled: this.exporting_ }, m('i.fa.fa-download'))
-
         ]) // form
       ]), // nav
 
       // Progress bar
-      this.progress_ ?
-        m('.progress', [
+      this.progress_
+        ? m('.progress', [
           m('.progress-bar.progress-bar-striped', {
             role: 'progressbar',
             style: `width: ${this.progress_}%`,
             class: this.progress_ >= 100 ? 'bg-success' : 'progress-bar-animated'
           })
-        ]) : null,
+        ])
+        : null,
 
       m('h5.text-center.font-weight-bold', `Всего карт: ${this.cardsCount_}`)
     ])

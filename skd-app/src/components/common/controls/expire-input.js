@@ -17,11 +17,7 @@ class ExpireInput extends BasicControl {
    * @property {string} name       - Имя поля, необязательный параметр
    * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимое значение
    * @property {string} model_prop - Имя свойства model
-   * */
-  constructor() {
-    super()
-  }
-
+   */
   onInput(expire) {
     this.opt_.model[this.opt_.model_prop] = expire
   }

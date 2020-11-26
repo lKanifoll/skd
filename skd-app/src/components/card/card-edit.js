@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import StaffModel from '../../models/staff'
 import CardModel from '../../models/card'
@@ -20,7 +19,12 @@ export default class CardEdit extends BasicComponent {
 
     this.controls_ = [
       { class: NumberInput, attrs: { model_prop: 'privilege', name: 'Уровень привилегий' } },
-      { class: BooleanSelect, attrs: { model_prop: 'disposable', name: 'Тип', true_name: 'Разовая', false_name: 'Многоразовая' } },
+      {
+        class: BooleanSelect,
+        attrs: {
+          model_prop: 'disposable', name: 'Тип', true_name: 'Разовая', false_name: 'Многоразовая'
+        }
+      },
       { class: ExpireInput, attrs: { model_prop: 'expire', name: 'Время действия' } },
       { class: TextInput, attrs: { model_prop: 'comment', name: 'Описание' } },
       { class: LinkControl, attrs: { model_prop: 'user_uuid', name: 'Пользователь', text: 'не привязана' } }
@@ -37,9 +41,7 @@ export default class CardEdit extends BasicComponent {
         attrs: {
           model_prop: 'ext_privileges',
           name: 'Дополнительные привилегии',
-          options: CardModel.EXT_PRIVILEGES.map(priv => {
-            return { value: priv.name, name: priv.description }
-          })
+          options: CardModel.EXT_PRIVILEGES.map(priv => ({ value: priv.name, name: priv.description }))
         }
       })
 
@@ -47,12 +49,12 @@ export default class CardEdit extends BasicComponent {
       this.card_ = await CardModel.load(code)
       if (this.card_.user_uuid) {
         const ctl = this.controls_.find(item => item.attrs.model_prop === 'user_uuid')
-        ctl.attrs.link = '/employee/' + this.card_.user_uuid
+        ctl.attrs.link = `/employee/${this.card_.user_uuid}`
         ctl.attrs.text = this.card_.user_uuid
         try {
           const user = await StaffModel.load(this.card_.user_uuid)
           ctl.attrs.text = user.full_name
-        } catch(err) {
+        } catch (err) {
           if (err.status !== 404) { throw err }
         }
       }
@@ -63,7 +65,13 @@ export default class CardEdit extends BasicComponent {
 
   componentView() {
     return m('.', { style: { width: '640px' } }, [
-      m(CardForm, { model: this.card_, name: '#' + this.card_.code, edit_form: true, controls: this.controls_, redirect: '/cards/list' })
+      m(CardForm, {
+        model: this.card_,
+        name: `#${this.card_.code}`,
+        edit_form: true,
+        controls: this.controls_,
+        redirect: '/cards/list'
+      })
     ])
   }
 }
