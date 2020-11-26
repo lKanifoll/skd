@@ -227,9 +227,10 @@ export default class DeviceList {
   onSetSubdevNotification(subdev, uuid) {
     if (subdev.notification && subdev.notification !== uuid) {
       const old = this.notifications_.find(item => item.uuid === subdev.notification)
-      if (!old) { return }
-      old.removeSubdevice(subdev)
-      old.modified = true
+      if (old) {
+        old.removeSubdevice(subdev)
+        old.modified = true
+      }
     }
 
     if (uuid) {
@@ -314,7 +315,7 @@ export default class DeviceList {
 
           // User notification attachment
           m('.col-auto.mb-1', m(SelectInput, {
-            model: subdev,
+            model: { notification: subdev.notification },
             model_prop: 'notification',
             options: [{ value: '', name: 'Без оповещения' }].concat(
               this.notifications_.map(notification => ({
@@ -325,7 +326,7 @@ export default class DeviceList {
               }))
             ),
             disabled: subdev.type !== 'input',
-            onchange: this.onSetSubdevNotification.bind(this)
+            onchange: (_, uuid) => { this.onSetSubdevNotification(subdev, uuid) }
           })),
 
           // Access point attachment
