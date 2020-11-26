@@ -146,7 +146,7 @@ properties:
     type: integer
     min: 0
     description: Timeout before turnstile blocks after open sensor signal in milliseconds
-  low_privilege_request_access:
+  low_privilege_access_confirmation:
     type: boolean
     description: Allow passage with confirmation when insufficient privilege level
 
