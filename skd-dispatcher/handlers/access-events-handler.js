@@ -329,7 +329,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
       if (
         (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1' && accessPoint.low_privilege_request_access !== '1') ||
-        (accessPoint.low_privilege_request_access && !event.request_flag)
+        (accessPoint.low_privilege_request_access === '1' && !event.request_flag)
       ) {
         this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
         return { access: false, reason: 'LOW CARD PRIVILEGE' }
