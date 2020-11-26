@@ -156,7 +156,7 @@ class SubdeviceModel {
    */
   isUpdateValid(other) {
     for (const key of Object.keys(this.data_)) {
-      if (key === 'name' || key === 'notification' || key === 'access_point') { continue }
+      if (key === 'name' || key === 'notification' || key === 'access_point' || key === 'control') { continue }
       if (this.data_[key] !== other.data_[key]) { log.warn(`Wrong subdev update: ${this.data_[key]} != ${other.data_[key]}`); return false }
     }
 
