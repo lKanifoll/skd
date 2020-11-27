@@ -529,12 +529,6 @@ export default class Journal {
           ? null
           : this.events_.map((event, idx) => {
             if (this.selectedRow_ === idx) {
-              if (this.autoUpdate_ && this.alertId_ !== event.uuid) {
-                this.alertId_ = event.uuid
-                this.alertType_ = event.data_.type
-                this.sound = true
-                m.redraw()
-              }
               return m('tr', {
                 class: event.row_class,
                 key: event.uuid
