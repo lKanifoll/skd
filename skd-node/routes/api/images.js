@@ -65,6 +65,7 @@ router.post('/', (req, res) => {
   image.create()
     .then(() => {
       // Generate audit event
+      // eslint-disable-next-line promise/no-nesting
       StaffModel.findById(req.body.uuid)
         .then(employee => sendAuditEvent(employee, req.user))
         .catch(err => log.error(`Error getting image owner to send audit event: ${err.message}`))
@@ -97,6 +98,7 @@ router.put('/:uuid', (req, res) => {
     .then(modified => {
       if (modified) {
         // Generate audit event
+        // eslint-disable-next-line promise/no-nesting
         StaffModel.findById(req.params.uuid)
           .then(employee => sendAuditEvent(employee, req.user))
           .catch(err => log.error(`Error getting image owner to send audit event: ${err.message}`))
@@ -130,6 +132,7 @@ router.delete('/:uuid', (req, res) => {
   ImageModel.deleteById(req.params.uuid)
     .then(() => {
       // Generate audit event
+      // eslint-disable-next-line promise/no-nesting
       StaffModel.findById(req.params.uuid)
         .then(employee => { if (employee) { sendAuditEvent(employee, req.user) } })
         .catch(err => log.error(`Error getting image owner to send audit event: ${err.message}`))

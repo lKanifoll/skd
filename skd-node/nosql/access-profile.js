@@ -9,7 +9,6 @@
 const { redis_main } = require('config')
 const intel = require('intel')
 const path = require('path')
-const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
@@ -26,12 +25,19 @@ const db = dbManager.createConnection(redis_main, log)
  * @see BasicModelImpl
  */
 class AccessProfileModel extends BasicModelImpl {
+  /** @typedef AccessProfileModel.AccessPoint
+   * @type {object}
+   * @property uuid
+   * @property schedule_uuid
+  */
+
   /**
    * @typedef AccessProfileModel.AccessProfileParameters
    * @type {object}
    * @property {string} uuid
    * @property {string} name
-   * @property {string[]} access_points - array of profile's access points
+   * @property {string} rev_id
+   * @property {AccessProfileModel.AccessPoint[]} access_points - array of profile's access points
    */
 
   /**
@@ -118,37 +124,6 @@ class AccessProfileModel extends BasicModelImpl {
   */
  static get NUMBER_PROPS() { return [] }
 
-
-   /**
-    * Removes access point from all access profiles by appending remove
-    * commands to specified multi request
-    * @param  {string} uuid  access point UUID
-    * @param  {object} multi redis db multi request to append remove commands to
-    * @return {Promise<object>}       promise with @multi or error
-    */
-   static async onAccessPointDelete(uuid, multi) {
-     const hashes = await new Promise((resolve, reject) => {
-       let sets = []
-       Util.scan(db, '0', `access_profile_points:*`, sets, (err, res) => {
-         if (err) {
-           reject(new Error(`Error scanning for access profile points: ${err}`))
-         } else {
-           resolve(res)
-         }
-       })
-     })
-
-     hashes.forEach(hash => {
-       multi.hdel(hash, uuid, err => {
-         if (err) {
-           log.error(`Error removing access point ${uuid} from access profile points hash ${hash}: ${err}`)
-         }
-       })
-     })
-
-     return multi
-   }
-
    /**
     * Creates new AccessProfileModel instance
     * @param {AccessProfileModel.AccessProfileParameters} data - parameters
@@ -171,7 +146,7 @@ class AccessProfileModel extends BasicModelImpl {
 
   /** @type {string} */
   get name() { return this.data_.name }
-  /** @type {object[]} */
+  /** @type {AccessProfileModel.AccessPoint[]} */
   get access_points() { return this.access_points_ }
   /** @type {string} */
   get audit_name() { return 'Профиль доступа ' + (this.name || this.id) }
@@ -209,7 +184,7 @@ class AccessProfileModel extends BasicModelImpl {
 
   /**
    * Update access profile
-   * @param  {AccessProfileParameters} profile - update
+   * @param  {AccessProfileModel.AccessProfileParameters} profile - update
    * @return {Promise}         empty promise or error
    */
   update(profile) {

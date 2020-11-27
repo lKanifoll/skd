@@ -1,4 +1,3 @@
-'use string'
 import TurnstileAccessPointModel from './turnstile-access-point'
 
 export default class TurnstileWithCardBoxAccessPointModel extends TurnstileAccessPointModel {
@@ -16,20 +15,27 @@ export default class TurnstileWithCardBoxAccessPointModel extends TurnstileAcces
 
   /** @type {string} */
   get side_b_card_box_reader() { return this.data_.side_b_card_box_reader }
+
   /** @type {string} */
   get side_b_card_box_lock() { return this.data_.side_b_card_box_lock }
+
   /** @type {string} */
   get side_b_card_box_sensor() { return this.data_.side_b_card_box_sensor }
+
   /** @type {string} */
   get card_box_type() { return this.data_.card_box_type }
 
+  // Setters
 
   /** @type {string} */
   set side_b_card_box_reader(value) { this.data_.side_b_card_box_reader = value }
+
   /** @type {string} */
   set side_b_card_box_lock(value) { this.data_.side_b_card_box_lock = value }
+
   /** @type {string} */
   set side_b_card_box_sensor(value) { this.data_.side_b_card_box_sensor = value }
+
   /** @type {string} */
   set card_box_type(value) {
     if (value !== 'taking' && value !== 'returning') {

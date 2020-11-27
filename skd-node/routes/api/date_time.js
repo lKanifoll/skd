@@ -3,7 +3,7 @@ const ct = require('countries-and-timezones')
 const fs = require('fs')
 const { exec } = require('child_process')
 const intel = require('intel')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 const path = require('path')
 const configurator = require(path.join(__dirname, '../../util/configurator'))
 const { DateTime } = require('luxon')
@@ -63,7 +63,7 @@ router.get('/', (_req, res) => {
 
         // Get NTP server and port
         const ntpData = ntpDataBuff.toString()
-        let pos = ntpData.search(/^(NTP=)/m)
+        const pos = ntpData.search(/^(NTP=)/m)
         if (pos !== -1) {
           const srv = ntpData.substr(pos + 4).split('\n')[0]
           res.status(200).json({ ntp: true, ntp_server: srv ,timestamp: Date.now(), timezone: tzData.toString().trim() })

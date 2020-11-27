@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import BasicControl from './basic-control'
 
@@ -9,12 +8,12 @@ import BasicControl from './basic-control'
  * @alias TextInput
  */
 class TextInput extends BasicControl {
-
   /**
    * @typedef TextInput.Options
    * @type {object}
    * @property {string} name       - Имя поля, необязательный параметр
    * @property {string} type       - Тип поля, необязательный параметр
+   * @property {boolean} required  - обязательное ли поле
    * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
    * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимое значение
    * @property {string} model_prop - Имя свойства model
@@ -34,9 +33,7 @@ class TextInput extends BasicControl {
   }
 
   onInput(event) {
-
     if (this.opt_.model && this.opt_.model_prop) {
-
       let value = event.target.value
       if (this.opt_.max_length) { if (value.length > this.opt_.max_length) { value = value.slice(0, this.opt_.max_length - 1); return } }
 
@@ -61,8 +58,8 @@ class TextInput extends BasicControl {
         type: this.opt_.type ? this.opt_.type : 'text',
         value,
         disabled: this.opt_.disabled,
-        required: this.opt_.requied,
-        oninput: () => this.onInput(event)
+        required: this.opt_.required,
+        oninput: event => this.onInput(event)
       }), // input
     ]
   }

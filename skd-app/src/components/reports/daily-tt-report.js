@@ -1,6 +1,10 @@
-'use strict'
 import m from 'mithril'
-import { DateTime, Duration, FixedOffsetZone, LocalZone } from 'luxon'
+import {
+  DateTime,
+  Duration,
+  FixedOffsetZone,
+  LocalZone
+} from 'luxon'
 import DateTimeInput from '../date-time/date-time-input'
 import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
@@ -61,7 +65,7 @@ export default class DailyTtReport {
         this.calculateViolations(info)
       })
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/reports/daily_tt_report' }) }
+      if (err.status === 401) { m.route.set('/login', { redirect: '/reports/daily_tt_report' }); return }
       this.status_.error = `Ошибка во время составления отчёта: ${err.message}`
     }
 
@@ -78,8 +82,7 @@ export default class DailyTtReport {
     if (!info) { info = {}; this.staffMap_[event.user_uuid] = info }
 
     if (!info.first) { info.first = dt }
-    if (!info.last) { info.last = dt }
-    else if (info.first > dt) { info.first = dt }
+    if (!info.last) { info.last = dt } else if (info.first > dt) { info.first = dt }
   }
 
   oncreate() {
@@ -88,7 +91,10 @@ export default class DailyTtReport {
 
   onApplyFilter(value = '') {
     this.nameFilter_ = value.toLocaleLowerCase()
-    if (!value) { return this.filtered_ = this.apb_ }
+    if (!value) {
+      this.filtered_ = this.apb_
+      return
+    }
 
     this.filtered_ = this.apb_.filter(info => info.employee.full_name.toLocaleLowerCase().indexOf(this.nameFilter_) !== -1)
   }
@@ -115,68 +121,71 @@ export default class DailyTtReport {
     return m('daily_tt_report', [
       m('#daily_apb_status'),
       m('nav.navbar.navbar-expand-lg.navbar-ligth.bg-light', [
-        m('form.form-inline.px-2.pt-2', { onsubmit: event => { event.preventDefault(); this.onCreateReport() } }, [
-
-          // Date
-          m('.input-group.mr-2', [
-            m('.input-group-prepend', m('span.input-group-text', 'За')),
-            m(DateTimeInput, { mode: 'date', date_time: this.dt_, on_change: dt => this.onDateSelected(dt) })
-          ]),
-
-          // Events
-          m('.input-group.mr-2', [
-            m('select.custom-select', {
-              value: this.allEvents_,
-              onchange: m.withAttr('value', value => this.allEvents_ = value === 'true')
-            }, [
-              m('option', { value: 'true', selected: this.allEvents_ }, 'Учитывать все события'),
-              m('option', { value: 'false', selected: !this.allEvents_ }, 'Учитывать только совершённые проходы')
-            ])
-          ]),
-
-          m('button.btn.btn-outline-danger', {
-            type: 'submit',
-            disabled: this.loading_
-          }, this.loading_ ? m('.spinner-grow.spinner-grow-sm') : 'Сформировать отчёт')
+        m('form.w-100.px-2.pb-1', { onsubmit: event => { event.preventDefault(); this.onUpdateParams() } }, [
+          m('.form-row',
+            // Date
+            m('.col-xl-4',
+              m('.input-group.mb-1', [
+                m('.input-group-prepend', m('span.input-group-text', 'За')),
+                m(DateTimeInput, { mode: 'date', date_time: this.dt_, on_change: dt => this.onDateSelected(dt) })
+              ])),
+            // Events
+            m('.col-xl-4',
+              m('.input-group.mb-1', [
+                m('select.custom-select', {
+                  value: this.allEvents_,
+                  onchange: m.withAttr('value', value => { this.allEvents_ = (value === 'true') })
+                }, [
+                  m('option', { value: 'true', selected: this.allEvents_ }, 'Учитывать все события'),
+                  m('option', { value: 'false', selected: !this.allEvents_ }, 'Учитывать только совершённые проходы')
+                ])
+              ])),
+            m('.col-xl-auto',
+              m('button.btn.btn-outline-danger', {
+                type: 'submit',
+                disabled: this.loading_
+              }, this.loading_ ? m('.spinner-grow.spinner-grow-sm') : 'Сформировать отчёт')))
         ]), // form
       ]), // nav
 
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-4', [
-        m('form.form-inline.px-2.pb-1', { onsubmit: event => { event.preventDefault(); this.onUpdateParams() } }, [
-
-          // Name filter
-          m('.input-group.mr-2.mb-1', [
-            m('.input-group-prepend', m('span.input-group-text', 'Фильтр по имени')),
-            m('input.form-control', {
-              type: 'search',
-              value: this.nameFilter_,
-              disabled: this.loading_,
-              oninput: m.withAttr('value', value => this.onApplyFilter(value))
-            })
+        m('form.w-100.px-2.pb-1', { onsubmit: event => { event.preventDefault(); this.onUpdateParams() } }, [
+          m('.form-row', [
+            // Name filter
+            m('.col-xl-4',
+              m('.input-group.mb-1', [
+                m('.input-group-prepend', m('span.input-group-text', 'Фильтр по имени')),
+                m('input.form-control', {
+                  type: 'search',
+                  value: this.nameFilter_,
+                  disabled: this.loading_,
+                  oninput: m.withAttr('value', value => this.onApplyFilter(value))
+                })
+              ])),
+            // Work day specs
+            m('.col-md-4.col-xl',
+              m('.input-group.with-prepend.mb-1', [
+                m('.input-group-prepend', m('span.input-group-text', 'Начало')),
+                m(DateTimeInput, { mode: 'time', date_time: this.startDt_, on_change: dt => { this.startDt_ = dt } })
+              ])),
+            m('.col-md-4.col-xl',
+              m('.input-group.with-prepend.mb-1', [
+                m('.input-group-prepend', m('span.input-group-text', 'Окончание')),
+                m(DateTimeInput, { mode: 'time', date_time: this.endDt_, on_change: dt => { this.endDt_ = dt } })
+              ])),
+            // Day length
+            m('.col-md-4.col-xl',
+              m('.input-group.with-prepend.mb-1', [
+                m('.input-group-prepend', m('span.input-group-text', 'Рабочий день')),
+                m(DurationInput, { duration: this.dayDuration_, on_change: duration => { this.dayDuration_ = duration } }),
+              ])),
+            m('.col-md-4.col-xl-auto', m('button.btn.btn-outline-dark.mb-1', { type: 'submit' }, 'Применить'))
           ]),
-
-          // Work day specs
-          m('.input-group.mr-2.mb-1', [
-            m('.input-group-prepend', m('span.input-group-text', 'Начало')),
-              m('span', { style: 'width: 70px' }, m(DateTimeInput, { mode: 'time', date_time: this.startDt_, on_change: dt => { this.startDt_ = dt } }))
-          ]),
-          m('.input-group.mr-2.mb-1', [
-            m('.input-group-prepend', m('span.input-group-text', 'Окончание')),
-            m('span', { style: 'width: 70px' }, m(DateTimeInput, { mode: 'time', date_time: this.endDt_, on_change: dt => this.endDt_ = dt }))
-          ]),
-
-          // Day length
-          m('.input-group.mr-2.mb-1', [
-            m('.input-group-prepend', m('span.input-group-text', 'Рабочий день')),
-            m('span', { style: 'width: 70px' }, m(DurationInput, { duration: this.dayDuration_, on_change: duration => this.dayDuration_ = duration })),
-          ]),
-
-          m('button.btn.btn-outline-dark.mb-1', { type: 'submit' }, 'Применить')
         ]) // form
       ]),
 
       // Report table
-      m('table.table.table-sm.table-hover', [
+      m('.table-responsive-lg', m('table.table.table-sm.table-hover', [
         m('thead', m('tr', ['#', 'ФИО', 'Приход', 'Опоздание', 'Уход', 'Уход раньше', 'Отработано', 'Пропущено'].map(item => m('th', item)))),
         m('tbody', [
           this.filtered_.map((info, idx) => m('tr', { key: info.employee.uuid }, [
@@ -190,7 +199,7 @@ export default class DailyTtReport {
             m('td.text-danger', info.length_violation ? info.length_violation.toFormat('h:mm') : '')
           ]))
         ])
-      ])
+      ]))
     ]) // daily_tt_report
   }
 }

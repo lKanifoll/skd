@@ -35,6 +35,9 @@
     "db": 6
   },
 
+  "log_level": "ALL",
+  "_supported_log_levels": ["ALL", "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "CRITICAL", "NONE"],
+
   "upnp_udn_prefix": "7537abe7-e9e7-4170-",
   "network_iface_name": "enp0s17",
   "max_db_size_mb": 550,
@@ -76,5 +79,7 @@
   "automation_topic": "/test/automation",
   "licence_topic": "/test/licence",
   "ext_hook_req_topic": "/access_ext_hook/req",
-  "ext_hook_res_topic": "/access_ext_hook/res"
+  "ext_hook_res_topic": "/access_ext_hook/res",
+  "check_access_request_topic": "/test/check_access/request",
+  "check_access_response_topic": "/test/check_access/response"
 }

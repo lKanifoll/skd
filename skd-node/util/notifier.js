@@ -6,7 +6,7 @@
 
 const mqtt = require('mqtt')
 const config = require('config')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 const intel = require('intel')
 
 const NOTIFY_TOPIC = '/' + config.serial + config.notification_events_topic

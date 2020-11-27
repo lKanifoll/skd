@@ -292,6 +292,7 @@ export default class Employee {
           input_id: prop.id,
           values: dir.values,
           required: prop.required,
+          placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
           current_value: this.employee_.getProperty(prop.name),
           on_input_cb: value => {
             if (dir.value_type === 'integer' && value === '') {

@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import jquery from 'jquery'
 
@@ -49,19 +48,28 @@ export default class ConfirmDialog {
   }
 
   view(vnode) {
-    return m('.modal.fade', { id: this.id_, tabindex: '-1', role: 'dialog', 'aria-hidden': 'true', 'aria-labelledby': this.id_ + '_modTitle' },
-      m('.modal-dialog.modal-dialog-centered', { role: 'document' },
-        m('.modal-content', [
-          this.question_ ? m('.modal-header', [
-            m('h5.modal-title', { id: this.id_ + '_modTitle' }, this.question_),
-          ]) : null,
-          vnode.children.length ? m('', vnode.children) : null,
-          m('.modal-footer', [
-            m('button.btn.btn-outline-secondary', { type: 'button', 'data-dismiss': 'modal', 'data-target': this.id_, onclick: this.cancel.bind(this) }, 'Отмена'),
-            m('button.btn.btn-outline-danger', { type: 'button', onclick: this.pass.bind(this) }, 'Да')
-          ])
+    return m('.modal.fade', {
+      id: this.id_,
+      tabindex: '-1',
+      role: 'dialog',
+      'aria-hidden': 'true',
+      'aria-labelledby': `${this.id_}_modTitle`
+    },
+    m('.modal-dialog.modal-dialog-centered', { role: 'document' },
+      m('.modal-content', [
+        this.question_ ? m('.modal-header', [
+          m('h5.modal-title', { id: `${this.id_}_modTitle` }, this.question_),
+        ]) : null,
+        vnode.children.length ? m('', vnode.children) : null,
+        m('.modal-footer', [
+          m('button.btn.btn-outline-secondary', {
+            type: 'button',
+            'data-dismiss': 'modal',
+            'data-target': this.id_,
+            onclick: this.cancel.bind(this)
+          }, 'Отмена'),
+          m('button.btn.btn-outline-danger', { type: 'button', onclick: this.pass.bind(this) }, 'Да')
         ])
-      )
-    )
+      ])))
   }
 }

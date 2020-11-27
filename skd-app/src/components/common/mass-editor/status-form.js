@@ -1,24 +1,23 @@
-'use strict';
-import m from 'mithril';
-import Status from '../../status';
+import m from 'mithril'
+import Status from '../../status'
 
 export default class StatusForm {
   constructor() {
-    this.status = new Status();
-    this.formOptions = {};
+    this.status = new Status()
+    this.formOptions = {}
   }
 
   startFormLoading() {
-    this.formOptions.loading = true;
-    m.redraw();
+    this.formOptions.loading = true
+    m.redraw()
   }
 
   stopFormLoading() {
-    this.formOptions.loading = false;
-    m.redraw();
+    this.formOptions.loading = false
+    m.redraw()
   }
 
   setError(err) {
-    this.status.error = `Ошибка: ${err.message}`;
+    this.status.error = `Ошибка: ${err.message}`
   }
 }

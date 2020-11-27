@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import ApExtParams from '../../models/access-point/access-points-ext-params'
@@ -21,7 +20,7 @@ function sortNumber(a, b) {
   b = Number.parseInt(b, 10)
   if (a < b) { return -1 }
   if (a > b) { return 1 }
-  if (a === b) { return 0 }
+  return 0
 }
 
 function getViewClass(point) {
@@ -103,6 +102,7 @@ export default class AccessPointList {
           case 'open_sensor':
           case 'input': this.inputs_.push(subdev); break
           case 'lock': this.locks_.push(subdev); break
+          default: break
         }
       })
     })
@@ -119,19 +119,19 @@ export default class AccessPointList {
     m.request({
       method: 'GET',
       url: '/api/v1/vpn/members',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
-    .then(res => {
-      this.controllers_ = res.vpn_members.map(item => item.serial)
-      this.controllers_.sort()
-      m.redraw()
-    })
-    .catch(err => {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/access_points' }) }
-      this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
-      m.redraw()
-    })
+      .then(res => {
+        this.controllers_ = res.vpn_members.map(item => item.serial)
+        this.controllers_.sort()
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
+        this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
+        m.redraw()
+      })
   }
 
   updateZonesAndBuildingsDirs() {
@@ -139,7 +139,7 @@ export default class AccessPointList {
     this.buildingsDir_ = []
     this.points_.forEach(point => {
       point.tags.forEach(tag => {
-        const [zone, _floor, building] = tag.split(':')
+        const [zone, , building] = tag.split(':')
         if (zone && !this.zonesDir_.find(item => item === zone)) { this.zonesDir_.push(zone) }
         if (building && !this.buildingsDir_.find(item => item === building)) { this.buildingsDir_.push(building) }
       })
@@ -176,7 +176,7 @@ export default class AccessPointList {
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/access_points' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
         this.loading_ = false
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
         m.redraw()
@@ -229,7 +229,7 @@ export default class AccessPointList {
 
     this.getFloorsAndBuildings()
     this.updateZonesAndBuildingsDirs()
-    
+
     this.newPoint_ = AccessPointsFactory.createNew()
     if (this.tableView_) { this.selectedPoint_ = this.newPoint_.uuid }
     this.loadDevices()
@@ -241,7 +241,7 @@ export default class AccessPointList {
 
   createPointsTable() {
     return m('', [
-      m('table.table.table-bordered.shadow', { access_points_table: true } ,[
+      m('table.table.table-bordered.shadow', { access_points_table: true }, [
         m('thead', [
           m('tr', [
             m('th', '#'),
@@ -271,17 +271,15 @@ export default class AccessPointList {
                   buildings_dir: this.buildingsDir_,
                   ext_params: this.apExtParams_,
                   controllers: this.controllers_,
-                  on_clone_callback: point => { this.newPoint_ = point; this.selectedPoint_ = point.uuid; m.redraw() },
+                  on_clone_callback: newPoint => { this.newPoint_ = newPoint; this.selectedPoint_ = newPoint.uuid; m.redraw() },
                   on_save_callback: () => { this.onAccessPointSaved() },
-                  on_delete_callback: point => { this.onAccessPointDelete(point) },
+                  on_delete_callback: oldPoint => this.onAccessPointDelete(oldPoint),
                 }))
               ])
             }
             let apb = ''
             if (point.type !== 'single') {
-              if (point.side_a_apb && point.side_b_apb) { apb = '<->'}
-              else if (point.side_a_apb) { apb = '->' }
-              else if (point.side_b_apb) { apb = '<-' }
+              if (point.side_a_apb && point.side_b_apb) { apb = '<->' } else if (point.side_a_apb) { apb = '->' } else if (point.side_b_apb) { apb = '<-' }
             }
 
             return m('tr', {
@@ -297,22 +295,22 @@ export default class AccessPointList {
               m('td', point.privilege),
               m('td', point.building),
               m('td', point.floor),
-              point.type === 'single' ?
-                m('td.text-center', { colspan: 3 }, point.terra.split(':', 1)[0]) :
-                [
+              point.type === 'single'
+                ? m('td.text-center', { colspan: 3 }, point.terra.split(':', 1)[0])
+                : [
                   m('td', point.side_a_terra.split(':', 1)[0]),
                   m('td.text-center', m('nobr', apb)),
                   m('td', point.side_b_terra.split(':', 1)[0])
                 ],
             ])
           }), // map
-          
+
           // New access point
           m('tr', {
-            onclick: (event) => {this.selectedPoint_ = this.newPoint_.uuid; event.stopPropagation()}
+            onclick: (event) => { this.selectedPoint_ = this.newPoint_.uuid; event.stopPropagation() }
           }, [
-            this.selectedPoint_ === this.newPoint_.uuid ?
-              m('td#new_point_card', {
+            this.selectedPoint_ === this.newPoint_.uuid
+              ? m('td#new_point_card', {
                 colspan: 9,
                 oncreate: () => { document.getElementById('new_point_card').scrollIntoView({ behavior: 'smooth', block: 'start' }) },
               }, m(getViewClass(this.newPoint_), {
@@ -326,8 +324,8 @@ export default class AccessPointList {
                 buildings_dir: this.buildingsDir_,
                 ext_params: this.apExtParams_,
                 controllers: this.controllers_
-              })) :
-              m('th.text-center', { colspan: 9 }, 'Создать новую')
+              }))
+              : m('th.text-center', { colspan: 9 }, 'Создать новую')
           ])
         ]) // tbody
       ]) // table
@@ -336,14 +334,14 @@ export default class AccessPointList {
 
   createPointsCards() {
     const pages = []
-    for (let i = 0; i < Math.ceil(this.filteredPoints_.length/PAGE_SIZE); ++i) {
+    for (let i = 0; i < Math.ceil(this.filteredPoints_.length / PAGE_SIZE); ++i) {
       pages.push(i)
     }
 
     return [
       m('.row', [
         this.filteredPoints_.map((point, idx) => {
-          if (idx < this.page_*PAGE_SIZE || idx >= (this.page_ + 1)*PAGE_SIZE) { return null }
+          if (idx < this.page_ * PAGE_SIZE || idx >= (this.page_ + 1) * PAGE_SIZE) { return null }
           return m('.mb-4.col-lg-6', { key: point.uuid }, [
             m(getViewClass(point), {
               access_point: point,
@@ -354,14 +352,14 @@ export default class AccessPointList {
               buildings_dir: this.buildingsDir_,
               ext_params: this.apExtParams_,
               controllers: this.controllers_,
-              on_clone_callback: point => {
+              on_clone_callback: newPoint => {
                 const uuid = this.newPoint_.uuid
-                this.newPoint_ = point
-                this.selectedPoint_ = point.uuid
+                this.newPoint_ = newPoint
+                this.selectedPoint_ = newPoint.uuid
                 document.getElementById(`${uuid}_card`).scrollIntoView({ behavior: 'smooth', block: 'start' })
               },
-              on_delete_callback: point => { this.onAccessPointDelete(point) },
-              on_save_callback: () => { this.onAccessPointSaved() }
+              on_delete_callback: oldPoint => this.onAccessPointDelete(oldPoint),
+              on_save_callback: () => this.onAccessPointSaved()
             })
           ])
         }),
@@ -382,15 +380,20 @@ export default class AccessPointList {
       // Pagination
       m('.row', [
         m('nav.flex-grow-1', m('ul.pagination.justify-content-center', [
-          m('li.page-item', { class: this.page_ <= 0 ? 'disabled' : '' }, m('a.page-link', { href: '#', onclick: e => {
-            e.preventDefault(); if (this.page_ > 0) { --this.page_; this.drawPoints() }
-          } }, m('i.fa.fa-angle-left'))),
-          pages.map(page => m('li.page-item', { class: this.page_ == page ? 'active' : '' }, m('a.page-link', { href: '#', onclick: e => {
-            e.preventDefault(); this.page_ = page; this.drawPoints()
-          } }, page + 1))),
-          m('li.page-item', { class: this.page_ >= pages.length - 1 ? 'disabled' : '' }, m('a.page-link', { href: '#', onclick: e => {
-            e.preventDefault(); if (this.page_ < pages.length - 1) { ++this.page_; this.drawPoints() }
-          } }, m('i.fa.fa-angle-right'))),
+          m('li.page-item', { class: this.page_ <= 0 ? 'disabled' : '' }, m('a.page-link', {
+            href: '#',
+            onclick: e => { e.preventDefault(); if (this.page_ > 0) { --this.page_; this.drawPoints() } }
+          }, m('i.fa.fa-angle-left'))),
+          pages.map(page => m('li.page-item', { class: this.page_ === page ? 'active' : '' }, m('a.page-link', {
+            href: '#',
+            onclick: e => {
+              e.preventDefault(); this.page_ = page; this.drawPoints()
+            }
+          }, page + 1))),
+          m('li.page-item', { class: this.page_ >= pages.length - 1 ? 'disabled' : '' }, m('a.page-link', {
+            href: '#',
+            onclick: e => { e.preventDefault(); if (this.page_ < pages.length - 1) { ++this.page_; this.drawPoints() } }
+          }, m('i.fa.fa-angle-right'))),
         ]))
       ])
     ]
@@ -400,7 +403,7 @@ export default class AccessPointList {
     const element = document.getElementById('points_list')
     if (!element) { return }
     m.mount(element, {
-      view: () => this.tableView_ ? m('.overflow-auto-x', this.createPointsTable()) : this.createPointsCards()
+      view: () => (this.tableView_ ? m('.overflow-auto-x', this.createPointsTable()) : this.createPointsCards())
     })
   }
 
@@ -408,9 +411,9 @@ export default class AccessPointList {
     return m('', [
       m('#ap_list_status_container'),
       m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.shadow', [
-        this.tableView_ ?
-          m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) }, title: 'Перейти в режим просмотра карточек' }, m('i.fa.fa-table')):
-          m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) }, title: 'Перейти в табличный режим' }, m('i.fa.fa-bars')),
+        this.tableView_
+          ? m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) }, title: 'Перейти в режим просмотра карточек' }, m('i.fa.fa-table'))
+          : m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) }, title: 'Перейти в табличный режим' }, m('i.fas.fa-th-list')),
 
         // Filters
         m('.form-inline', [
@@ -428,8 +431,7 @@ export default class AccessPointList {
           m('select.custom-select.mr-2.my-2', {
             value: this.filterBuilding_ === null ? '__$all_buildings$__' : this.filterBuilding_,
             onchange: m.withAttr('value', value => {
-              if (value === '__$all_buildings$__') { this.filterBuilding_ = null }
-              else { this.filterBuilding_ = value }
+              if (value === '__$all_buildings$__') { this.filterBuilding_ = null } else { this.filterBuilding_ = value }
               this.filterPoints()
             })
           }, [
@@ -441,8 +443,7 @@ export default class AccessPointList {
           m('select.custom-select.mr-2.my-2', {
             value: this.filterFloor_ === null ? '__$all_floors$__' : this.filterFloor_,
             onchange: m.withAttr('value', value => {
-              if (value === '__$all_floors$__') { this.filterFloor_ = null }
-              else { this.filterFloor_ = value }
+              if (value === '__$all_floors$__') { this.filterFloor_ = null } else { this.filterFloor_ = value }
               this.filterPoints()
             })
           }, [

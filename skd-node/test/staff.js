@@ -30,7 +30,7 @@ const testEmployee = {
   name: 'Петр',
   second_name: 'Семенович',
   surname: 'Сидоров',
-  banned: false,
+  banned: true,
   position: 'Инженер',
   access_profile: '',
   access_point: '',
@@ -56,15 +56,14 @@ const testEmployee2 = {
 const modifiedEmployee = {
   uuid: testEmployee.uuid,
   name: 'Петр_modified',
+  banned: false,
   second_name: 'Семенович_modified',
   surname: 'Сидоров_modified',
-  banned: false,
   position: 'Инженер',
   access_profile: genUuid(),
   access_point: testEmployee.access_point,
   cards: ['111111', '999999'],
-  image_hash: '',
-  car_number: '123456'
+  image_hash: ''
 }
 
 // Get dynamic staff parameters
@@ -89,21 +88,22 @@ testEmployee2.pin = '4321'
 modifiedEmployee.pin = '********'
 
 describe('staff', () => {
-  before(done => {
-    db.flushdb(err => {
-      if (err) { log.error(`Error flushing redis before testing: ${err}`); return }
-      const promises = testCards.map(card => new Promise((resolve, reject) => {
-        db.hmset(`card:${card.code}`, card, err => {
-          if (err) { log.error(`Error adding card ${card.code} to db: ${err}`); reject() }
-          else { resolve() }
-        })
-      }))
-
-      Promise.all(promises).then(() => {
-        log.debug('Cards added')
-        done()
+  before(async () => {
+    await new Promise((resolve, reject) => {
+      db.flushdb(err => {
+        if (err) { reject(new Error(`Error flushing redis before testing: ${err}`)) }
+        else { resolve() }
       })
     })
+
+    const promises = testCards.map(card => new Promise((resolve, reject) => {
+      db.hmset(`card:${card.code}`, card, err => {
+        if (err) { reject(new Error(`Error adding card ${card.code} to db: ${err}`)) }
+        else { resolve() }
+      })
+    }))
+
+    return Promise.all(promises)
   })
 
   after(done => {

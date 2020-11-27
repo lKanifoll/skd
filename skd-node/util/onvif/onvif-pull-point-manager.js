@@ -1,5 +1,5 @@
 const intel = require('intel')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 const path = require('path')
 const config = require('config')
 const mqtt = require('mqtt')
@@ -41,7 +41,7 @@ client.on('message', (topic, message) => {
       if (replica.event.code && replica.event.code > 1000 && replica.event.code < 2000) {
         if (point.send_faults) { point.pushEvent(replica.event) }
       } else {
-        if (point.send_accidents) { point.pushEvent(replica.event) }        
+        if (point.send_accidents) { point.pushEvent(replica.event) }
       }
     })
   } catch(err) {

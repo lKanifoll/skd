@@ -44,6 +44,7 @@ export default class CreateApDialog {
         case 'reader': this.readers_.push(sub); break
         case 'input': this.inputs_.push(sub); break
         case 'lock': this.locks_.push(sub); break
+        default: break
       }
     })
 
@@ -96,12 +97,12 @@ export default class CreateApDialog {
 
   setupMantrap() {
     this.point_.side_a_reader = this.findSubdevice(this.readers_, '/reader/0')
-    this.point_.side_b_inner = this.findSubdevice(this.readers_, '/reader/2') //???????????????
+    this.point_.side_b_inner = this.findSubdevice(this.readers_, '/reader/2')
     this.point_.side_b_reader = this.findSubdevice(this.readers_, '/reader/1')
     this.point_.side_a_lock = this.findSubdevice(this.locks_, '/output/0')
     this.point_.side_b_lock = this.findSubdevice(this.locks_, '/output/1')
     this.point_.side_a_open_sensor = this.findSubdevice(this.inputs_, '/input/2')
-    this.point_.side_inner_sensor = this.findSubdevice(this.inputs_, '/input/6') //???????????????
+    this.point_.side_inner_sensor = this.findSubdevice(this.inputs_, '/input/6')
     this.point_.side_b_open_sensor = this.findSubdevice(this.inputs_, '/input/5')
   }
 
@@ -122,8 +123,9 @@ export default class CreateApDialog {
       case 'double': this.setupDouble(); break
       case 'turnstile':
       case 'turnstile_with_card_box': this.setupTurnstile(); break
-      case 'mantrap': this.setupMantrap() ; break
+      case 'mantrap': this.setupMantrap(); break
       case 'barrier': this.setupBarrier(); break
+      default: break
     }
   }
 
@@ -132,7 +134,7 @@ export default class CreateApDialog {
       m('.modal-dialog.modal-lg', { role: 'document' }, [
         m('.modal-content', [
           m('.modal-header', [
-            m('h5.modal-title', 'Точка прохода на основе устройства ' + this.device_.name),
+            m('h5.modal-title', `Точка прохода на основе устройства ${this.device_.name}`),
             m('button.close', { type: 'button', 'data-dismiss': 'modal' }, m('span', { 'aria-hidden': 'true' }, m('i.fas.fa-times')))
           ]),
           m('.modal-body', m(getViewClass(this.point_), {

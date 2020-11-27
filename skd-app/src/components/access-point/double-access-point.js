@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import AbstractAccessPoint from './abstract-access-point'
 import DropdownInput from '../dropdown-input'
@@ -6,10 +5,6 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import DeviceModel from '../../models/device'
 
 export default class DoubleAccessPoint extends AbstractAccessPoint {
-  constructor(vnode) {
-    super(vnode)
-  }
-
   oninit(vnode) {
     super.oninit(vnode)
     let split = this.point_.side_a_terra.split(':', 3)
@@ -24,7 +19,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
   }
 
   validate() {
-    let ok = super.validate()
+    const ok = super.validate()
 
     if (this.point_.side_a_reader && this.readers_.find(reader => reader.id === this.point_.side_a_reader) === undefined) {
       return false
@@ -41,11 +36,12 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
     const point = AccessPointsFactory.createNew(this.point_.type)
     point.name = name
     const fields = ['state', 'privilege', 'side_a_terra', 'side_b_terra', 'side_a_identification_method', 'side_b_identification_method', 'side_a_apb', 'side_b_apb']
-    fields.forEach(field => point[field] = this.point_[field])
+    fields.forEach(field => { point[field] = this.point_[field] })
+    this.cloneExtParams(point)
 
     const devs = ['side_a_reader', 'side_b_reader', 'lock', 'open_sensor', 'remote_button']
     let mainDev = ''
-    for (let dev of devs) {
+    for (const dev of devs) {
       const sub = this.point_[dev]
       if (!sub) { continue }
       const id = sub.split(':')[0]
@@ -62,11 +58,11 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
           const addr = device.address.substr(0, device.address.length - 1) + num.toString()
           const next = await DeviceModel.findByAddr(controller, addr)
           if (next) {
-            for (let dev of devs) {
+            for (const dev of devs) {
               const sub = this.point_[dev]
               if (!sub) { continue }
               const subAddr = sub.split(':')[1]
-              if (next.hasSubdevice(subAddr)) { point[dev] = next.uuid + ':' + subAddr }
+              if (next.hasSubdevice(subAddr)) { point[dev] = `${next.uuid}:${subAddr}` }
             }
           }
         }
@@ -107,7 +103,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
           value: this.side_a_floor_,
           oninput: event => {
             const floor = Number.parseInt(event.target.value, 10)
-            if (isNaN(floor)) { this.side_a_floor_ = '' } else { this.side_a_floor_ = floor.toString() }
+            if (Number.isNaN(floor)) { this.side_a_floor_ = '' } else { this.side_a_floor_ = floor.toString() }
             this.point_.side_a_terra = `${this.side_a_zone_}:${this.side_a_floor_}:${this.side_a_building_}`
             if (this.point_.side_a_terra === '::') { this.point_.side_a_terra = '' }
           }
@@ -129,7 +125,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
         m('select.custom-select', {
-          id: this.point_.uuid + '_side_a_reader_select',
+          id: `${this.point_.uuid}_side_a_reader_select`,
           class: this.point_.side_a_reader && this.readers_.find(reader => reader.id === this.point_.side_a_reader) === undefined ? 'is-invalid' : '',
           value: this.point_.side_a_reader,
           onchange: event => {
@@ -142,7 +138,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
             }
           }
         }, [
-          m('option', { selected: this.point_.side_a_reader === '',  value: '' }, ''),
+          m('option', { selected: this.point_.side_a_reader === '', value: '' }, ''),
           this.readers_.map(reader => {
             if (this.controller_ && reader.controller !== this.controller_) { return null }
             return m('option', {
@@ -177,7 +173,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
         m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
         m('select.custom-select', {
           value: this.point_.side_a_identification_method,
-          onchange: m.withAttr('value', value => this.point_.side_a_identification_method = value)
+          onchange: m.withAttr('value', value => { this.point_.side_a_identification_method = value })
         }, [
           m('option', { value: 'card', selected: this.point_.side_a_identification_method === 'card' }, 'по карте'),
           m('option', { value: 'card_and_pin', selected: this.point_.side_a_identification_method === 'card_and_pin' }, 'по карте и пин коду'),
@@ -207,7 +203,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
           value: this.side_b_floor_,
           oninput: event => {
             const floor = Number.parseInt(event.target.value, 10)
-            if (isNaN(floor)) { this.side_b_floor_ = '' } else { this.side_b_floor_ = floor.toString() }
+            if (Number.isNaN(floor)) { this.side_b_floor_ = '' } else { this.side_b_floor_ = floor.toString() }
             this.point_.side_b_terra = `${this.side_b_zone_}:${this.side_b_floor_}:${this.side_b_building_}`
             if (this.point_.side_b_terra === '::') { this.point_.side_b_terra = '' }
           }
@@ -229,7 +225,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
         m('select.custom-select', {
-          id: this.point_.uuid + '_side_b_reader_select',
+          id: `${this.point_.uuid}_side_b_reader_select`,
           class: this.point_.side_b_reader && this.readers_.find(reader => reader.id === this.point_.side_b_reader) === undefined ? 'is-invalid' : '',
           value: this.point_.side_b_reader,
           onchange: event => {
@@ -242,7 +238,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
             this.setControllerFromDevice(value)
           }
         }, [
-          m('option', { selected: this.point_.side_b_reader === '',  value: '' }, ''),
+          m('option', { selected: this.point_.side_b_reader === '', value: '' }, ''),
           this.readers_.map(reader => {
             if (this.controller_ && reader.controller !== this.controller_) { return null }
             return m('option', {
@@ -264,12 +260,12 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
         m('select.custom-select', {
           value: this.point_.side_b_apb,
           onchange: m.withAttr('value', value => {
-              this.point_.side_b_apb = (value === 'true')
-            })
-          }, [
-            m('option', { value: 'false', selected: !this.point_.side_b_apb }, 'Выключен'),
-            m('option', { value: 'true', selected: this.point_.side_b_apb }, 'Включен')
-          ])
+            this.point_.side_b_apb = (value === 'true')
+          })
+        }, [
+          m('option', { value: 'false', selected: !this.point_.side_b_apb }, 'Выключен'),
+          m('option', { value: 'true', selected: this.point_.side_b_apb }, 'Включен')
+        ])
       ]),
 
       // Identification method
@@ -277,7 +273,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
         m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
         m('select.custom-select', {
           value: this.point_.side_b_identification_method,
-          onchange: m.withAttr('value', value => this.point_.side_b_identification_method = value)
+          onchange: m.withAttr('value', value => { this.point_.side_b_identification_method = value })
         }, [
           m('option', { value: 'card', selected: this.point_.side_b_identification_method === 'card' }, 'по карте'),
           m('option', { value: 'card_and_pin', selected: this.point_.side_b_identification_method === 'card_and_pin' }, 'по карте и пин коду'),

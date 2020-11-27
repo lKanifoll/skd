@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import AuthService from '../services/auth'
 import Util from '../util'
@@ -32,7 +31,7 @@ export default class ShareVpn {
     m.request({
       method: 'GET',
       url: '/api/v1/share_vpn/status',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(res => {
@@ -46,7 +45,7 @@ export default class ShareVpn {
         }
 
         if (this.connStatus_ === 'CONNECTED') {
-          if (this.connecting_ == true) { this.status_.success = 'Контроллер успешно подключён к кластеру' }
+          if (this.connecting_) { this.status_.success = 'Контроллер успешно подключён к кластеру' }
           clearInterval(this.timer_)
           this.timer_ = null
           m.redraw()
@@ -61,7 +60,7 @@ export default class ShareVpn {
         }
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/share_vpn/' + this.connString_ }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: `/share_vpn/${this.connString_}` }); return }
         this.status_.error = `Ошибка при запросе статуса подключения к кластеру: ${err.message}`
         m.redraw()
       })
@@ -73,7 +72,7 @@ export default class ShareVpn {
       method: 'POST',
       url: '/api/v1/share_vpn',
       data: { connection_string: this.connString_ },
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(() => {
@@ -81,7 +80,7 @@ export default class ShareVpn {
         this.timer_ = setInterval(() => this.checkStatus(), 2000)
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/share_vpn/' + this.connString_ }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: `/share_vpn/${this.connString_}` }); return }
         this.status_.error = `Ошибка при подключении к кластеру: ${err.message}`
         this.connStatus_ = 'DISCONNECTED'
         m.redraw()
@@ -91,11 +90,12 @@ export default class ShareVpn {
   view() {
     return m('share_vpn', [
       m('#share_vpn_status'),
-      this.connStatus_ === 'CONNECTING' ?
-        m('button.btn.btn-block.btn-outline-warning', { disabled: true }, m('.spinner-grow')) :
-        [
-          this.connStatus_ !== 'DISCONNECTED' && !this.connecting_ ?
-          m('.alert.alert-warning', { role: 'alert' }, 'Контроллер уже находится в кластере! Вы уверены что хотите продолжить?') : null,
+      this.connStatus_ === 'CONNECTING'
+        ? m('button.btn.btn-block.btn-outline-warning', { disabled: true }, m('.spinner-grow'))
+        : [
+          this.connStatus_ !== 'DISCONNECTED' && !this.connecting_
+            ? m('.alert.alert-warning', { role: 'alert' }, 'Контроллер уже находится в кластере! Вы уверены что хотите продолжить?')
+            : null,
           m('button.btn.btn-block.btn-outline-warning', {
             onclick: () => { this.onConnectToVpn() },
             disabled: this.connStatus_ === ''

@@ -17,7 +17,7 @@ db.on('error', err => { log.error(`Redis error: ${err}`) })
 const setTopic = '/' + config.serial + config.config_set_topic
 const replyTopic = '/' + config.serial + config.config_reply_topic
 
-testConfig = {
+const testConfig = {
   'baudrate-line1': 115200,
   'baudrate-line2': 115200,
   'interval-line1': 15,
@@ -26,7 +26,7 @@ testConfig = {
   'err-time-line2': 200
 }
 
-newConfig = {
+const newConfig = {
   'baudrate-line1': 115200,
   'baudrate-line2': 115200,
   'interval-line1': 30,

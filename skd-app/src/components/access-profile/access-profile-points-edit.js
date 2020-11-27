@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import SelectByName from '../select-by-name'
 import ScheduleModel from '../../models/schedule'
@@ -70,37 +69,35 @@ export default class AccessProfilePointsEdit {
   view() {
     return m('access_profile_points_edit', [
       m('.list-group', [
-        this.addedPoints_.map(point => {
-          return m('.list-group-item', { key: point.uuid }, [
-            m('.input-group', [
-              m('button.btn.btn-outline-danger.mr-3', {
-                type: 'button',
-                onclick: () => { this.removeAccessPoint(point) }
-              }, m('i.fas.fa-trash-alt')),
-              m(SelectByName, {
-                Model: ScheduleModel,
-                models: this.schedules_,
-                empty_option: 'Доступ круглосуточно',
-                on_select_cb: schedule => {
-                  if (schedule) {
-                    this.mPointsSchedules_[point.uuid] = schedule.uuid
-                  } else {
-                    this.mPointsSchedules_[point.uuid] = ''
-                  }
-                  this.onAddedPointsChangeCallback_(this.mPointsSchedules_)
-                },
-                on_error_cb: err => { this.error = err.message },
-                selected_uuid: this.mPointsSchedules_[point.uuid] ? this.mPointsSchedules_[point.uuid] : '',
-                invalid_feedback: 'Установлено несуществующее расписание',
-                label: `${point.name}`
-              })
-            ]), // input-group
-          ])
-        }),
+        this.addedPoints_.map(point => m('.list-group-item', { key: point.uuid }, [
+          m('.input-group', [
+            m('button.btn.btn-outline-danger.mr-3', {
+              type: 'button',
+              onclick: () => { this.removeAccessPoint(point) }
+            }, m('i.fas.fa-trash-alt')),
+            m(SelectByName, {
+              Model: ScheduleModel,
+              models: this.schedules_,
+              empty_option: 'Доступ круглосуточно',
+              on_select_cb: schedule => {
+                if (schedule) {
+                  this.mPointsSchedules_[point.uuid] = schedule.uuid
+                } else {
+                  this.mPointsSchedules_[point.uuid] = ''
+                }
+                this.onAddedPointsChangeCallback_(this.mPointsSchedules_)
+              },
+              on_error_cb: err => { this.error = err.message },
+              selected_uuid: this.mPointsSchedules_[point.uuid] ? this.mPointsSchedules_[point.uuid] : '',
+              invalid_feedback: 'Установлено несуществующее расписание',
+              label: `${point.name}`
+            })
+          ]), // input-group
+        ])),
 
         // Add access point
-        this.notAddedPoints_.length ?
-          m('.list-group-item', [
+        this.notAddedPoints_.length
+          ? m('.list-group-item', [
             m('.input-group.my-2', [
               m('.input-group-prepend', [
                 m('button.btn.btn-outline-success', { type: 'button', onclick: () => { this.addAccessPoint() } }, m('i.fa.fa-plus'))
@@ -109,16 +106,15 @@ export default class AccessProfilePointsEdit {
                 id: 'profile_points',
                 oninput: m.withAttr('value', value => { this.selectedPointUuid_ = value })
               }, [
-                this.notAddedPoints_.map(point => {
-                  return m('option', {
-                    key: point.uuid,
-                    selected: this.selectedPointUuid_ ? point.uuid === this.selectedPointUuid_ : false,
-                    value: point.uuid
-                  }, point.name)
-                })
+                this.notAddedPoints_.map(point => m('option', {
+                  key: point.uuid,
+                  selected: this.selectedPointUuid_ ? point.uuid === this.selectedPointUuid_ : false,
+                  value: point.uuid
+                }, point.name))
               ])
             ]),
-          ]) : m('')
+          ])
+          : null
 
       ]) // list-group
     ])

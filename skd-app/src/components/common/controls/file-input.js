@@ -1,7 +1,6 @@
-'use strict'
 import m from 'mithril'
-import BasicControl from './basic-control'
 import { v1 as genUuid } from 'uuid'
+import BasicControl from './basic-control'
 
 export default class FileInput extends BasicControl {
   constructor() {
@@ -24,12 +23,12 @@ export default class FileInput extends BasicControl {
       m('.custom-file', [
         m('input.custom-file-input', {
           type: 'file',
-          id: 'file_input_' + this.id_,
+          id: `file_input_${this.id_}`,
           disabled: this.opt_.disabled,
           onchange: this.onChange.bind(this)
         }),
         m('label.custom-file-label', {
-          for: 'file_input_' + this.id_,
+          for: `file_input_${this.id_}`,
           'data-browse': 'Выберите файл'
         }, fileName || 'Файл не выбран')
       ])

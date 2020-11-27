@@ -1,7 +1,6 @@
-'use strict'
 import m from 'mithril'
-import BasicControl from './basic-control'
 import { v1 as genUuid } from 'uuid'
+import BasicControl from './basic-control'
 
 /**
  * Список чекбоксов
@@ -31,8 +30,11 @@ class CheckListInput extends BasicControl {
   }
 
   onChange(_event, option, isSelected) {
-    if (isSelected) { this.opt_.model[this.opt_.model_prop] = this.opt_.model[this.opt_.model_prop].filter(item => item != option.value) }
-    else { this.opt_.model[this.opt_.model_prop].push(option.value) }
+    if (isSelected) {
+      this.opt_.model[this.opt_.model_prop] = this.opt_.model[this.opt_.model_prop].filter(item => item !== option.value)
+    } else {
+      this.opt_.model[this.opt_.model_prop].push(option.value)
+    }
   }
 
   view(vnode) {
@@ -44,7 +46,7 @@ class CheckListInput extends BasicControl {
         m('.card-body.p-2.border-top-0', [
           // m('.card-title', m('h5', this.opt_.name)),
           this.opt_.options.map(option => {
-            const selected = this.opt_.model[this.opt_.model_prop].some(item => item == option.value)
+            const selected = this.opt_.model[this.opt_.model_prop].some(item => item === option.value)
             return m('.custom-control.custom-checkbox', [
               m('input.custom-control-input', {
                 id: `${this.id_}_${option.value}`,

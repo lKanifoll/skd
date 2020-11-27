@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 
 export default class ReportBuilder {
@@ -30,7 +29,7 @@ export default class ReportBuilder {
         const data = track[dt.toFormat('dd.MM.yyyy')]
         let duration = ['0', '00'], first, last
         if (data) {
-          duration =  data.last.diff(data.first).toFormat('h:mm').split(':')
+          duration = data.last.diff(data.first).toFormat('h:mm').split(':')
           first = data.first.toFormat('HH:mm').split(':')
           last = data.last.toFormat('HH:mm').split(':')
         }
@@ -41,11 +40,17 @@ export default class ReportBuilder {
             m('.span.result-time', { class: data && data.length_violation ? 'text-danger' : '' }, m('span.hh', duration[0]), m('span.mm', duration[1]))
           ]),
           m('.day-info-bottom', [
-            first ?
-              [m('span', { class: data && data.start_violation ? 'text-danger' : '' }, m('sapn.hh', first[0]), m('span.mm', first[1])),
-              m('span', '-'),
-              m('span', { class: data && data.end_violation ? 'text-danger' : '' }, m('sapn.hh', last[0]), m('span.mm', last[1]))] :
-              [m('span', ''), m('span', m.trust('&nbsp;')), m('span', '')]
+            first
+              ? [
+                m('span', { class: data && data.start_violation ? 'text-danger' : '' }, m('sapn.hh', first[0]), m('span.mm', first[1])),
+                m('span', '-'),
+                m('span', { class: data && data.end_violation ? 'text-danger' : '' }, m('sapn.hh', last[0]), m('span.mm', last[1]))
+              ]
+              : [
+                m('span', ''),
+                m('span', m.trust('&nbsp;')),
+                m('span', '')
+              ]
           ])
         ]))
       } else {
@@ -64,7 +69,7 @@ export default class ReportBuilder {
     const weeks = []
 
     dt = dt.startOf('week')
-    while(dt <= end && dt <= this.to_) {
+    while (dt <= end && dt <= this.to_) {
       weeks.push(this.createWeek(dt, month, track))
       dt = dt.plus({ days: 7 })
     }

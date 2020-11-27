@@ -4,7 +4,6 @@
  * @see ImageModel
  */
 
-const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
 const path = require('path')
@@ -14,17 +13,11 @@ const Util = require(path.join(__dirname, './util'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
+const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 
 const log = intel.getLogger('REST.MODEL.IMAGE')
 const imagesPath = config.images_path || path.join(process.cwd(), './images')
-const db = redis.createClient(config.redis_main)
-
-db.on('error', err => { log.error(`Redis main db error: ${err.message}`) })
-
-// Sanely close redis connection
-process.on('SkdClose', () => {
-  db.quit()
-})
+const db = dbManager.createConnection(config.redis_main, log)
 
 // Create images directory if it does not exist
 log.info(`Using images directory ${imagesPath}`)
@@ -314,10 +307,19 @@ class ImageModel {
     } catch (err) {
       log.error(err.message)
       await ImageModel.deleteById(this.uuid)
+      throw err
     }
 
     replicator.replicate('image/create.lua', [this.uuid], [this.path, hash, this.image_data])
       .catch(err => log.error(`Error replicating 'image/create.lua': ${err.message}`))
+  }
+
+  /**
+   *
+   * @returns {Promise<void>}
+   */
+  async update(data) {
+    await ImageModel.updateData(this.uuid, data.image_data)
   }
 
   /**

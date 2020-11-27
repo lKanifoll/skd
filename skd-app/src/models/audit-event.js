@@ -4,7 +4,6 @@
  * @see AuditEventModel
  */
 
-'use strict'
 import m from 'mithril'
 import EventModel from './event'
 
@@ -13,9 +12,10 @@ import EventModel from './event'
  * @alias AuditEventModel
  */
 class AuditEventModel extends EventModel {
-
   static get TYPE() { return 'audit' }
+
   static get TYPE_FILTER_PROP() { return 'reason' }
+
   static get UI_NAME() { return 'Аудит' }
 
   /**
@@ -62,12 +62,12 @@ class AuditEventModel extends EventModel {
         this.textClass_ = 'text-danger'
         break
       case 'EXECUTE_TOKEN_ACCEPTED':
-        this.humanType_ = 'вход в систему пользователя ' + this.data_.author_name
+        this.humanType_ = `вход в систему пользователя ${this.data_.author_name}`
         this.rowClass_ = 'table-success'
         this.textClass_ = 'text-success'
         break
       case 'EXECUTE_TOKEN_REJECTED':
-        this.humanType_ = 'неудачная попытка входа в систему пользователя ' + this.data_.author_name
+        this.humanType_ = `неудачная попытка входа в систему пользователя ${this.data_.author_name}`
         this.rowClass_ = 'table-warning'
         this.textClass_ = 'text-warning'
         break
@@ -77,29 +77,36 @@ class AuditEventModel extends EventModel {
 
   /** @type {string} */
   get object_id() { return this.data_.object_id || '' }
+
   /** @type {string} */
   get object_name() { return this.data_.object_name || '' }
+
   /** @type {string} */
   get author_id() { return this.data_.author_id || '' }
+
   /** @type {string} */
   get author_name() { return this.data_.author_name || '' }
+
   /** @type {object} */
   get author_link() { return m('a', { href: '/skd/auth_users', oncreate: m.route.link }, this.author_name) }
+
   /** @type {string} */
   get object_link() { return `/${this.data_.object_type}/${this.data_.object_id}` }
+
   /** @type {boolean} */
   get checked() { return this.checked_ }
+
   /** @type {object} */
   get href() {
     if (this.data_.type === 'DELETE') {
       return this.object_name
     }
 
-    switch(this.data_.object_type) {
+    switch (this.data_.object_type) {
       case 'staff':
-        return m('a', { href: '/employee/' + this.data_.object_id, oncreate: m.route.link }, this.object_name)
+        return m('a', { href: `/employee/${this.data_.object_id}`, oncreate: m.route.link }, this.object_name)
       case 'cards':
-        return m('a', { href: '/card/' + this.data_.object_id, oncreate: m.route.link }, this.object_name)
+        return m('a', { href: `/card/${this.data_.object_id}`, oncreate: m.route.link }, this.object_name)
       case 'devices':
         return m('a', { href: '/skd/device_list', oncreate: m.route.link }, this.object_name)
       case 'access_points':
@@ -122,16 +129,16 @@ class AuditEventModel extends EventModel {
         return m(`a[href=${this.object_link}]`, { oncreate: m.route.link }, this.object_name)
     }
   }
+
   /** @type {object} */
   get description_map() {
     const ret = {
-      'Время': 'time_string',
-      'Дата': 'date_string',
-      'Кто изменил': 'author_link'
+      time_string: 'Время',
+      date_string: 'Дата',
+      author_link: 'Кто изменил'
     }
-    this.data_.object_type === 'staff' ?
-      ret['Кого изменил'] = 'href' :
-      ret['Что изменил'] = 'href'
+
+    ret[this.data_.object_type === 'staff' ? 'Кого изменил' : 'Что изменил'] = 'href'
 
     return ret
   }
@@ -139,9 +146,9 @@ class AuditEventModel extends EventModel {
   /** @type {object} */
   get export_map() {
     return {
-      'Событие': 'type',
-      'Что изменено': 'object_name',
-      'Имя изменившего': 'author_name'
+      type: 'Событие',
+      object_name: 'Что изменено',
+      author_name: 'Имя изменившего'
     }
   }
 }

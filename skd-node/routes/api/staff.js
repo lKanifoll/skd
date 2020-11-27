@@ -159,16 +159,18 @@ router.post('/', (req, res) => {
 router.put('/ban/:uuid', (req, res) => {
   const log = intel.getLogger(`REST.API.STAFF.PUT.${req.params.uuid}`)
 
+  let employee = undefined
   StaffModel.findById(req.params.uuid)
-    .then(employee => {
+    .then(found => {
+      employee = found
       if (employee) {
         employee.banned = true
-        return employee.update(employee.json()).then(() => { return employee })
+        return employee.update(employee.json())
       } else {
-        const err = new RequestError(404, `Employee does not exists`)
-        return Promise.reject(err)
+        throw new RequestError(404, `Employee does not exists`)
       }
-    }).then(employee => {
+    })
+    .then(() => {
       if (employee.token_modified) {
         sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, employee, req.user)
       }
@@ -177,7 +179,8 @@ router.put('/ban/:uuid', (req, res) => {
       }
 
       res.status(200).json({ success: true })
-    }).catch(err => {
+    })
+    .catch(err => {
       log.error(`Error editing employee: ${err.message}`)
       if (err.status) {
         res.status(err.status).json({ success: false, message: err.message })
@@ -193,32 +196,35 @@ router.put('/ban/:uuid', (req, res) => {
 router.put('/unban/:uuid', (req, res) => {
   const log = intel.getLogger(`REST.API.STAFF.PUT.${req.params.uuid}`)
 
+  let employee = undefined
   StaffModel.findById(req.params.uuid)
-      .then(employee => {
-        if (employee) {
-          employee.banned = false
-          return employee.update(employee.json()).then(() => { return employee })
-        } else {
-          const err = new RequestError(404, `Employee does not exists`)
-          return Promise.reject(err)
-        }
-      }).then(employee => {
-    if (employee.token_modified) {
-      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, employee, req.user)
-    }
-    if (employee.data_modified) {
-      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, employee, req.user)
-    }
+    .then(found => {
+      employee = found
+      if (employee) {
+        employee.banned = false
+        return employee.update(employee.json())
+      } else {
+        throw new RequestError(404, `Employee does not exists`)
+      }
+    })
+    .then(() => {
+      if (employee.token_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, employee, req.user)
+      }
+      if (employee.data_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, employee, req.user)
+      }
 
-    res.status(200).json({ success: true })
-  }).catch(err => {
-    log.error(`Error editing employee: ${err.message}`)
-    if (err.status) {
-      res.status(err.status).json({ success: false, message: err.message })
-    } else {
-      res.status(500).json({ success: false, message: err.message })
-    }
-  })
+      res.status(200).json({ success: true })
+    })
+    .catch(err => {
+      log.error(`Error editing employee: ${err.message}`)
+      if (err.status) {
+        res.status(err.status).json({ success: false, message: err.message })
+      } else {
+        res.status(500).json({ success: false, message: err.message })
+      }
+    })
 })
 
 /**
@@ -234,16 +240,17 @@ router.put('/:uuid', (req, res) => {
 
   log.info(`Editing employee ${req.params.uuid} with data: ${JSON.stringify(req.body)}`)
 
+  let employee = undefined
   StaffModel.findById(req.params.uuid)
-    .then(employee => {
+    .then(found => {
+      employee = found
       if (employee) {
-        return employee.update(req.body).then(() => { return employee })
+        return employee.update(req.body)
       } else {
-        const err = new RequestError(404, `Employee does not exists`)
-        return Promise.reject(err)
+        throw new RequestError(404, `Employee does not exists`)
       }
     })
-    .then(employee => {
+    .then(() => {
       if (employee.token_modified) {
         sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, employee, req.user)
       }
@@ -280,8 +287,9 @@ router.delete('/:uuid', (req, res) => {
   let employee = null
   StaffModel.findById(uuid)
     .then(found => {
-      if (!found) { return Promise.reject(new RequestError(404, `Employee ${req.params.uuid} does not exists`)) }
+      if (!found) { throw new RequestError(404, `Employee ${req.params.uuid} does not exists`) }
       employee = found
+      // eslint-disable-next-line promise/no-nesting
       return ImageModel.deleteById(uuid).catch(err => {
         if (err.status !== 404) { throw err }
       })
@@ -302,7 +310,7 @@ router.delete('/:uuid', (req, res) => {
       res.status(200).json({ success: true, message: 'OK' })
     }).catch(err => {
       log.error(`Error deleting employee ${req.params.uuid}: ${err.message}`)
-      res.status(500).json({ success: false, message: err.message })
+      res.status(500 || err.status).json({ success: false, message: err.message })
     })
 })
 

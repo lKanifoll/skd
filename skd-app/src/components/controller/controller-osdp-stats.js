@@ -27,7 +27,7 @@ export default class OsdpStats {
         return this.loadDeviceStats()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/controller/osdp_stats' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/controller/osdp_stats' }); return }
         this.status_.error = `Ошибка во время загрузки данных: ${err.message}`
         this.loading_ = false
       })
@@ -39,36 +39,36 @@ export default class OsdpStats {
       m.request({
         method: 'GET',
         url: '/api/v1/osdp/stats',
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(stats => {
-        stats.forEach(stat => {
-          const device = this.devices_.find(dev => dev.address === stat.device_addr)
-          if (!device) { return }
-          device.link_stat = Math.ceil(stat.rx*100/(stat.tx || 1))
-          device.link_rx = stat.rx
-          device.link_tx = stat.tx
-          if (device.link_stat > 100) { device.link_stat = 100 }
+        .then(stats => {
+          stats.forEach(stat => {
+            const device = this.devices_.find(dev => dev.address === stat.device_addr)
+            if (!device) { return }
+            device.link_stat = Math.ceil((stat.rx * 100) / (stat.tx || 1))
+            device.link_rx = stat.rx
+            device.link_tx = stat.tx
+            if (device.link_stat > 100) { device.link_stat = 100 }
 
-          device.link_color = 'bg-danger'
-          if (device.link_stat > 60) { device.link_color = 'bg-warning' }
-          if (device.link_stat > 95) { device.link_color = 'bg-success' }
+            device.link_color = 'bg-danger'
+            if (device.link_stat > 60) { device.link_color = 'bg-warning' }
+            if (device.link_stat > 95) { device.link_color = 'bg-success' }
+          })
+          this.devices_.sort((a, b) => {
+            if (a.link_stat < b.link_stat) { return -1 }
+            if (a.link_stat === b.link_stat) { return 0 }
+            return 1
+          })
+          this.loading_ = false
+          m.redraw()
+          resolve()
         })
-        this.devices_.sort((a, b) => {
-          if (a.link_stat < b.link_stat) { return -1 }
-          if (a.link_stat === b.link_stat) { return 0 }
-          return 1
+        .catch(err => {
+          if (err.status === 401) { m.route.set('/login', { redirect: '/controller/osdp_stats' }); return }
+          this.status_.error = `Ошибка во время загрузки данных: ${err.message}`
+          this.loading_ = false
         })
-        this.loading_ = false
-        m.redraw()
-        resolve()
-      })
-      .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/controller/osdp_stats' }) }
-        this.status_.error = `Ошибка во время загрузки данных: ${err.message}`
-        this.loading_ = false
-      })
     })
   }
 
@@ -76,17 +76,17 @@ export default class OsdpStats {
     m.request({
       method: 'DELETE',
       url: '/api/v1/osdp/stats',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
-    .then(() => {
-      this.devices_.forEach(dev => dev.link_stat = 0)
-      setTimeout(this.loadDeviceStats.bind(this), 2000)
-    })
-    .catch(err => {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/controller/osdp_stats' }) }
-      this.status_.error = `Ошибка сброса статистики: ${err.message}`
-    })
+      .then(() => {
+        this.devices_.forEach(dev => { dev.link_stat = 0 })
+        setTimeout(this.loadDeviceStats.bind(this), 2000)
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: '/controller/osdp_stats' }); return }
+        this.status_.error = `Ошибка сброса статистики: ${err.message}`
+      })
   }
 
   view() {
@@ -95,19 +95,17 @@ export default class OsdpStats {
       m('.card.shadow', [
         m('.card-header.d-flex.align-items-center', [
           m('span.h5.flex-grow-1', 'Качество OSDP связи'),
-          this.loading_ ?
-            m('button.btn.btn-outline-dark.mr-1', { type: 'button', title: 'Обновить данные с контроллера', disabled: true }, m('.spinner-grow.spinner-grow-sm')):
-            m('button.btn.btn-outline-dark.mr-1', { type: 'button', title: 'Обновить данные с контроллера', onclick: this.loadDeviceStats.bind(this) }, m('i.fas.fa-sync-alt')),
+          this.loading_
+            ? m('button.btn.btn-outline-dark.mr-1', { type: 'button', title: 'Обновить данные с контроллера', disabled: true }, m('.spinner-grow.spinner-grow-sm'))
+            : m('button.btn.btn-outline-dark.mr-1', { type: 'button', title: 'Обновить данные с контроллера', onclick: this.loadDeviceStats.bind(this) }, m('i.fas.fa-sync-alt')),
           m('button.btn.btn-outline-danger', { type: 'button', title: 'Сбросить данные на контроллере', onclick: this.clearDeviceStats.bind(this) }, m('i.fas.fa-trash-alt'))
         ]),
         m('.card-body', [
-          this.devices_.map(device => {
-            return m('.row.mb-1', [
-              m('.col-md-4', `${device.name} (адрес ${device.address})`),
-              m('.col-md-4', `${device.link_tx || 0}/${device.link_rx || 0}`),
-              m('.col-md-4', m('.progress', m('.progress-bar', { class: device.link_color || '', style: `width: ${device.link_stat || 0}%` }, device.link_stat + '%')))
-            ])
-          })
+          this.devices_.map(device => m('.row.mb-1', [
+            m('.col-md-4', `${device.name} (адрес ${device.address})`),
+            m('.col-md-4', `${device.link_tx || 0}/${device.link_rx || 0}`),
+            m('.col-md-4', m('.progress', m('.progress-bar', { class: device.link_color || '', style: `width: ${device.link_stat || 0}%` }, `${device.link_stat}%`)))
+          ]))
         ]) // card-body
       ]) // card
     ])

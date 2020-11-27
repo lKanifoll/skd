@@ -68,5 +68,7 @@
   "automation_topic": "/automation",
   "licence_topic": "/licence",
   "ext_hook_req_topic": "/access_ext_hook/req",
-  "ext_hook_res_topic": "/access_ext_hook/res"
+  "ext_hook_res_topic": "/access_ext_hook/res",
+  "check_access_request_topic": "/check_access/request",
+  "check_access_response_topic": "/check_access/response"
 }

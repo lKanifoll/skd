@@ -1,8 +1,7 @@
-'use strict'
 import m from 'mithril'
 import genUuid from 'uuid/v1'
 import AccessProfileModel from '../../models/access-profile'
-import ConfirmDialog from '../confirm-dialog'
+import ConfirmDialog from '../common/confirm-dialog'
 import Status from '../status'
 
 export default class AccessProfileNavlist {
@@ -68,7 +67,7 @@ export default class AccessProfileNavlist {
         this.onSavedCb_()
         m.render(document.getElementById(`${this.profile_.uuid}_save_btn`), m('i.far.fa-save'))
       }).catch(err => {
-        if (err.status_ === 401) { return m.route.set('/login') }
+        if (err.status_ === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось сохранить изменения: ${err.message}`
         m.render(document.getElementById(`${this.profile_.uuid}_save_btn`), m('i.far.fa-save'))
       })
@@ -82,7 +81,7 @@ export default class AccessProfileNavlist {
         // this.profile_.editing = false
         this.onCreatedCb_()
       }).catch(err => {
-        if (err.status_ === 401) { return m.route.set('/login') }
+        if (err.status_ === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось создать профиль: ${err.message}`
       })
   }
@@ -93,7 +92,7 @@ export default class AccessProfileNavlist {
         this.onDeletedCb_()
       })
       .catch(err => {
-        if (err.status_ === 401) { return m.route.set('/login') }
+        if (err.status_ === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось удалить профиль: ${err.message}`
       })
   }
@@ -113,19 +112,19 @@ export default class AccessProfileNavlist {
         m(`.collapse#collapse_${id}`, { 'aria-labelledby': `heading_${id}` }, [
           m('ul.list-group', [
             points.map(point => {
-              const schedule = this.schedules_.find(schedule => schedule.uuid === point.schedule_uuid)
+              const schedule = this.schedules_.find(item => item.uuid === point.schedule_uuid)
               return m('li.list-group-item', { key: point.point.uuid }, [
                 m('p.font-weight-bold', `${point.point.name}:`),
                 m('p', point.point.migration_path),
                 m('p', [
-                   schedule ?
-                    [
+                  schedule
+                    ? [
                       m('span.text', 'по расписанию '),
                       m('a.badge.badge-success', {
                         href: `/admin/schedules/${schedule.uuid}`, oncreate: m.route.link
                       }, `${schedule.name}`)
-                    ] :
-                    m('span.text.text-danger', 'расписание не назначено')
+                    ]
+                    : m('span.text.text-danger', 'расписание не назначено')
                 ])
               ])
             })
@@ -146,16 +145,14 @@ export default class AccessProfileNavlist {
       m('button.btn.btn-outline-danger', {
         type: 'button',
         'data-toggle': 'modal',
-        'data-target': '#delete_profile_' + this.profile_.uuid,
+        'data-target': `#delete_profile_${this.profile_.uuid}`,
         onclick: () => {
           m.mount(document.getElementById(`${this.profile_.uuid}_delete_dialog`), {
-            view: () => {
-              return m(ConfirmDialog, {
-                question: `Вы действительно хотите удалить ${this.profile_.name}?`,
-                on_confirm_cb: () => { this.deleteProfile() },
-                id: 'delete_profile_' + this.profile_.uuid
-              })
-            }
+            view: () => m(ConfirmDialog, {
+              question: `Вы действительно хотите удалить ${this.profile_.name}?`,
+              on_confirm_cb: () => { this.deleteProfile() },
+              id: `delete_profile_${this.profile_.uuid}`
+            })
           })
         }
       }, m('i.fas.fa-trash-alt'))
@@ -164,26 +161,26 @@ export default class AccessProfileNavlist {
 
   view() {
     return m('.row', [
-        m('.col', {
-          key: this.profile_.uuid,
-          onsubmit: () => { this.onCreatedCb_ ? this.createProfile() : this.saveProfile(); return false }
-        }, [
-          m('button', {
-            type: 'button',
-            onclick: () => {
-              // forms = document.querySelectorAll('form.card').style.display = 'none';
-              let forms = document.querySelectorAll('form.card');
-              for (var i = 0; i < forms.length; i++) {
-                forms[i].style.display = 'none';
-              }
-              document.getElementById('card_'+this.profile_.uuid).style.display = 'block';
+      m('.col', {
+        key: this.profile_.uuid,
+        onsubmit: () => { if (this.onCreatedCb_) { this.createProfile() } else { this.saveProfile() } return false }
+      }, [
+        m('button', {
+          type: 'button',
+          onclick: () => {
+            // forms = document.querySelectorAll('form.card').style.display = 'none';
+            const forms = document.querySelectorAll('form.card')
+            for (let i = 0; i < forms.length; i++) {
+              forms[i].style.display = 'none'
             }
-          },
-          this.profile_.name)
-        ]),
-        m('.col-auto', [
-          this.createControlButtons()
-          ])
+            document.getElementById(`card_${this.profile_.uuid}`).style.display = 'block'
+          }
+        },
+        this.profile_.name)
+      ]),
+      m('.col-auto', [
+        this.createControlButtons()
       ])
+    ])
   }
 }

@@ -1,10 +1,9 @@
-'use strict'
 import m from 'mithril'
+import jquery from 'jquery'
 import AuthService from '../../services/auth'
 import Util from '../../util'
 import Status from '../status'
 import InfoModel from '../../models/info'
-import jquery from 'jquery'
 
 export default class ControllerFirmwareUpdate {
   constructor() {
@@ -27,7 +26,7 @@ export default class ControllerFirmwareUpdate {
         this.version_ = info.version
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { m.route.set('/login'); return }
         this.connError_ = false
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
@@ -44,7 +43,7 @@ export default class ControllerFirmwareUpdate {
     m.request({
       method: 'GET',
       url: '/api/v1/firmware_update',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(res => {
@@ -60,12 +59,12 @@ export default class ControllerFirmwareUpdate {
 
         const element = document.getElementById('firmware_update_spinner')
         if (element) {
-          this.stage_ ? m.render(element, '  ' + this.stage_) : m.render(element, '  Обновление запущено')
+          if (this.stage_) { m.render(element, `  ${this.stage_}`) } else { m.render(element, '  Обновление запущено') }
         }
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { m.route.set('/login'); return }
         if (!err.status) { this.connError_ = true }
         this.status_.error = `Ошибка получения статуса обновления: ${err.message}`
       })
@@ -83,31 +82,32 @@ export default class ControllerFirmwareUpdate {
     m.request({
       method: 'POST',
       url: '/api/v1/firmware_update',
-      data: data,
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      data,
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
-    .then(() => {
-      this.updateStatus_ = 'STARTED'
-      this.progress_ = 0
-    })
-    .catch(err => {
-      if (err.status === 401) { return m.route.set('/login') }
-      this.connError_ = false
-      this.status_.error = `Не удалось начать обновление: ${err.message}`
-    })
+      .then(() => {
+        this.updateStatus_ = 'STARTED'
+        this.progress_ = 0
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.connError_ = false
+        this.status_.error = `Не удалось начать обновление: ${err.message}`
+      })
   }
 
   view() {
+    let progressClass = 'bg-danger'
+    if (!this.updateError_) { progressClass = this.progress_ === 100 ? 'bg-success' : 'progress-bar-animated' }
+
     return m('.container', [
       m('h3.text-center', 'Обновление прошивки контроллера'),
       m('#firmware_update_satus'),
       m('table.table.table-sm.table-striped.table-hover.mb-0', {
         onclick: () => { jquery('#firmware_versions_collapse').collapse('toggle') },
         style: 'cursor: pointer'
-      }, [
-        m('thead', m('tr', m('th', 'Текущая версия'), m('th', this.version_.main))),
-      ]),
+      }, m('thead', m('tr', m('th', 'Текущая версия'), m('th', this.version_.main)))),
 
       // Collapsable versions
       m('.collapse#firmware_versions_collapse', [
@@ -120,17 +120,19 @@ export default class ControllerFirmwareUpdate {
                   m('td', this.version_[key])
                 ])
               }
+              return null
             })
           ])
         ])
       ]),
 
       m('.mt-2', [
-        this.progress_ !== null ?
-          m('.progress.mb-4', m(`.progress-bar.progress-bar-striped`,
-            { style: `width: ${this.progress_}%`, class: this.updateError_ ? 'bg-danger' : this.progress_ === 100 ? 'bg-success': 'progress-bar-animated' },
-            `${this.progress_}%`)):
-          m(''),
+        this.progress_ !== null
+          ? m('.progress.mb-4', m('.progress-bar.progress-bar-striped', {
+            style: `width: ${this.progress_}%`,
+            class: progressClass
+          }, `${this.progress_}%`))
+          : null,
         m('.input-group.mb-2', [
           m('.custom-file', [
             m('input.custom-file-input#firmware_file', {
@@ -147,12 +149,12 @@ export default class ControllerFirmwareUpdate {
           disabled: this.updateFile_ === null || this.updateStatus_ !== 'STOPPED',
           onclick: () => { this.sendUpdate() }
         }, [
-            this.updateStatus_ !== 'STOPPED' ?
-              m('.d-flex.align-items-center', [
-                m('.spinner-grow'),
-                m('span.ml-2#firmware_update_spinner', 'Обновление запущено')
-              ]) :
-              'Установить обновление'
+          this.updateStatus_ !== 'STOPPED'
+            ? m('.d-flex.align-items-center', [
+              m('.spinner-grow'),
+              m('span.ml-2#firmware_update_spinner', 'Обновление запущено')
+            ])
+            : 'Установить обновление'
         ])
       ])
     ])

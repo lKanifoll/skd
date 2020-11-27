@@ -4,7 +4,6 @@
  * @see InfoModel
  */
 
-'use strict'
 import m from 'mithril'
 import Util from '../util'
 import AuthService from '../services/auth'
@@ -14,7 +13,6 @@ import AuthService from '../services/auth'
  * @alias InfoModel
  */
 class InfoModel {
-
   /**
    * @typedef InfoModel.ServerParameters
    * @type {object}
@@ -39,7 +37,7 @@ class InfoModel {
       m.request({
         method: 'GET',
         url: '/api/v1/info',
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(info => resolve(new InfoModel(info)))
@@ -58,26 +56,37 @@ class InfoModel {
 
   /** @type {string} */
   get serial() { return this.data_.serial }
+
   /** @type {number} */
   get current_time() { return this.data_.current_time }
+
   /** @type {string} */
   get current_date_time_string() { return this.data_.current_date_time_string }
+
   /** @type {string} */
   get cpu_description() { return this.data_.cpu_description }
+
   /** @type {number} */
   get cpu_load() { return this.data_.cpu_load }
+
   /** @type {number} */
   get memory_total() { return this.data_.memory_total }
+
   /** @type {number} */
   get memory_usage() { return this.data_.memory_usage }
+
   /** @type {object} */
   get version() { return this.data_.version }
+
   /** @type {number} */
   get disk_usage() { return this.data_.disk_usage }
+
   /** @type {number} */
   get disk_total() { return this.data_.disk_total }
+
   /** @type {number} */
   get uptime() { return this.data_.uptime }
+
   /** @type {string} */
   get licence() { return this.data_.licence }
 }

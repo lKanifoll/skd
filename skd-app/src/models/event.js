@@ -4,11 +4,10 @@
  * @see EventModel
  */
 
-'use strict'
 import m from 'mithril'
+import { DateTime, FixedOffsetZone } from 'luxon'
 import Util from '../util'
 import AuthService from '../services/auth'
-import { DateTime, FixedOffsetZone } from 'luxon'
 
 const CACHE_APPEND_SIZE_LIMIT = 1000
 const DEFAULT_PAGE_SIZE = 300
@@ -29,17 +28,23 @@ const commonData = {
 }
 
 class EventModel {
+  static get cache() { return commonData[`${this.TYPE}_cache`] }
 
-  static get cache() { return commonData[`${this.TYPE}_cache`]  }
   static get last_count() { return commonData[`${this.TYPE}_lastCount`] }
+
   static get last_cursor() { return commonData[`${this.TYPE}_lastCursor`] }
+
   static get type_list() { return commonData[`${this.TYPE}_typeList`] }
+
   static get TYPE_FILTER_PROP() { return 'reason' }
 
-  static set cache(value) { commonData[`${this.TYPE}_cache`]  = value }
+  static set cache(value) { commonData[`${this.TYPE}_cache`] = value }
+
   static set last_count(value) { commonData[`${this.TYPE}_lastCount`] = value }
+
   static set last_cursor(value) { commonData[`${this.TYPE}_lastCursor`] = value }
-  static set type_list(value) {commonData[`${this.TYPE}_typeList`] = value }
+
+  static set type_list(value) { commonData[`${this.TYPE}_typeList`] = value }
 
   /**
    * Get events count occured in time interval (clears cache)
@@ -55,11 +60,11 @@ class EventModel {
         method: 'GET',
         url: `/api/v1/${this.TYPE}_events/count`,
         data: req,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-      .then(res => { this.last_count = res.count; resolve(res.count) })
-      .catch(err => reject(err))
+        .then(res => { this.last_count = res.count; resolve(res.count) })
+        .catch(err => reject(err))
     })
   }
 
@@ -80,7 +85,7 @@ class EventModel {
         method: 'GET',
         url: `/api/v1/${this.TYPE}_events`,
         data: req,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(res => {
@@ -107,12 +112,12 @@ class EventModel {
       m.request({
         method: 'GET',
         url: `/api/v1/${this.TYPE}_events/types`,
-        headers: { 'Authorization': `Bearer ${AuthService.token}` },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(eventsTypeList => {
           this.type_list = this.transformTypeList(eventsTypeList)
-          resolve(this.type_list);
+          resolve(this.type_list)
         })
         .catch(err => reject(err))
     })
@@ -152,7 +157,7 @@ class EventModel {
     const dt = DateTime.fromMillis(this.dateTime_.getTime())
     this.dateString_ = dt.toFormat('dd.MM.yyyy')
     this.timeString_ = dt.toFormat('HH:mm:ss')
-    if (this.data_.tz_offset !== undefined && this.data_.tz_offset != dt.offset) {
+    if (this.data_.tz_offset !== undefined && this.data_.tz_offset !== dt.offset) {
       this.dateString_ += ` (локальная: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('dd.MM.yyyy')})`
       this.timeString_ += ` (локальное: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('HH:mm:ss')})`
     }
@@ -164,26 +169,37 @@ class EventModel {
 
   /** @type {string} */
   get uuid() { return this.data_.uuid }
+
   /** @type {number} */
   get timestamp() { return this.data_.timestamp }
+
   /** @type {string} */
   get type() { return this.humanType_ }
+
   /** @type {string} */
   get row_class() { return this.rowClass_ }
+
   /** @type {string} */
   get text_class() { return this.textClass_ }
+
   /** @type {string} */
   get date_time_string() { return this.dateTimeString_ }
+
   /** @type {string} */
   get time_string() { return this.timeString_ }
+
   /** @type {string} */
   get date_string() { return this.dateString_ }
+
   /** @type {Date} */
   get date_time() { return this.dateTime_ }
+
   /** @type {string} */
   get reason() { return this.data_.reason }
+
   /** @type {string} */
   get type_reason() { return `${this.data_.type}:${this.data_.reason}` }
+
   /** @type {string} */
   get event_type() { return this.data_.type }
 

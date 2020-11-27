@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import StaffModel from '../../models/staff'
 import Field from '../../models/field'
@@ -51,19 +50,19 @@ export default class StaffMassEditor extends StatusForm {
       this.props.forEach(prop => {
         switch (prop.type) {
           case 'directory_entry': {
-            formData[prop.name] = (employee && employee.getProperty(prop.name))? employee.getProperty(prop.name) : ''
+            formData[prop.name] = (employee && employee.getProperty(prop.name)) ? employee.getProperty(prop.name) : ''
             break
           }
           case 'integer':
-            formData[prop.name] = (employee && employee.getProperty(prop.name))? employee.getProperty(prop.name) : ''
+            formData[prop.name] = (employee && employee.getProperty(prop.name)) ? employee.getProperty(prop.name) : ''
             break
           default:
-            formData[prop.name] = (employee && employee.getProperty(prop.name))? employee.getProperty(prop.name) : ''
+            formData[prop.name] = (employee && employee.getProperty(prop.name)) ? employee.getProperty(prop.name) : ''
         }
       })
     }
 
-    formData['access_profile'] = (employee)? employee.access_profile : ''
+    formData.access_profile = (employee) ? employee.access_profile : ''
   }
 
   updateEmployeeByFormData(employee, formData) {
@@ -85,7 +84,7 @@ export default class StaffMassEditor extends StatusForm {
               employee.setProperty(f.name, formData[f.name])
           }
         } else {
-          employee.access_profile = formData['access_profile']
+          employee.access_profile = formData.access_profile
         }
       })
   }
@@ -100,7 +99,7 @@ export default class StaffMassEditor extends StatusForm {
   }
 
   getFieldByProperty(prop) {
-    let field = new Field(prop.name, prop.display_name, this.getFieldTypeByPropertyType(prop.type))
+    const field = new Field(prop.name, prop.display_name, this.getFieldTypeByPropertyType(prop.type))
 
     if (prop.type === 'integer') {
       field.options = {
@@ -132,7 +131,7 @@ export default class StaffMassEditor extends StatusForm {
         this.progressOptions.info = new ProgressInfo(`Ошибка при сохранении: ${err}`, true)
       }
       this.progressOptions.info.url = `/#!/employee/${uuid}`
-      this.progressOptions.progress = Math.round(++i * 100 / this.staffList.length)
+      this.progressOptions.progress = Math.round(((++i) * 100) / this.staffList.length)
     }
   }
 
@@ -153,21 +152,20 @@ export default class StaffMassEditor extends StatusForm {
         options.cursor = res.cursor
       } while (res.cursor)
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login') }
+      if (err.status === 401) { m.route.set('/login'); return }
       this.status.error = `Ошибка при загрузке данных пользователей: ${err.message}`
-      return
     }
   }
 
   async saveAll() {
     let count = 0
-    for (let page = 1;; ++page) {
+    for (let page = 1; ; ++page) {
       try {
         const staff = await StaffModel.loadPage(page)
         if (!staff.length) { return }
         count = await this.saveStaff(staff, count)
       } catch (err) {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { m.route.set('/login'); return }
         this.status.error = `Ошибка при загрузке данных пользователей: ${err.message}`
         return
       }
@@ -184,7 +182,7 @@ export default class StaffMassEditor extends StatusForm {
         this.progressOptions.info = new ProgressInfo(`Ошибка сохранения: ${err}`, true)
       }
       this.progressOptions.info.url = `/#!/employee/${empl.uuid}`
-      this.progressOptions.progress = Math.round(++counter * 100 / this.staffCount_)
+      this.progressOptions.progress = Math.round(((++counter) * 100) / this.staffCount_)
     }
 
     return counter
@@ -224,7 +222,7 @@ export default class StaffMassEditor extends StatusForm {
           name: this.search.name,
           cursor: '',
           filter: this.search.filter
-        };
+        }
 
         searchRes = await StaffModel.search(options)
         this.staffCount_ = searchRes.count || 0
@@ -260,21 +258,20 @@ export default class StaffMassEditor extends StatusForm {
   }
 
   getProgressBar() {
-    let progress = this.progressOptions.progress
+    const progress = this.progressOptions.progress
 
-    return (progress > 0) ?
-      m('.row.mt-2',
-        m('.col-12.col-lg-6', [
-          m('.card.shadow', [
-            m('.card-header', m('h5', this.progressOptions.title)),
-            m('.card-body', [
-              m(ProgressBarControl, {
-                progressOptions: this.progressOptions
-              })
-            ])
+    return (progress > 0)
+      ? m('.row.mt-2', m('.col-12.col-lg-6', [
+        m('.card.shadow', [
+          m('.card-header', m('h5', this.progressOptions.title)),
+          m('.card-body', [
+            m(ProgressBarControl, {
+              progressOptions: this.progressOptions
+            })
           ])
         ])
-      ): null
+      ]))
+      : null
   }
 
   view() {

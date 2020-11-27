@@ -1,5 +1,5 @@
-'use strict'
 import m from 'mithril'
+import { Duration } from 'luxon'
 import validator from 'validator'
 import Status from '../status'
 import AuthUserModel from '../../models/auth-user'
@@ -8,7 +8,6 @@ import ImageModel from '../../models/image'
 import AuthService from '../../services/auth'
 import NoPhotoImage from '../../../images/no-photo.jpg'
 import DurationInput from '../date-time/duration-input'
-import {Duration} from "luxon";
 
 export default class SkdAuthUsers {
   constructor() {
@@ -23,7 +22,7 @@ export default class SkdAuthUsers {
 
   async loadStaff(staff) {
     const ret = []
-    for (let uuid of staff) {
+    for (const uuid of staff) {
       try {
         ret.push(await StaffModel.load(uuid))
       } catch (err) {
@@ -55,19 +54,15 @@ export default class SkdAuthUsers {
           const found = staff.find(employee => employee.uuid === user.user)
           if (found) {
             user.full_name = found.full_name
-            m.render(document.getElementById(`${user.login}_staff_link`),
-              m('a.card-link', { href: '/employee/' + user.user, oncreate: m.route.link }, m('.card-link'), user.full_name)
-            )
+            m.render(document.getElementById(`${user.login}_staff_link`), m('a.card-link', { href: `/employee/${user.user}`, oncreate: m.route.link }, m('.card-link'), user.full_name))
           }
         })
 
         // Load images
         staff.forEach(employee => {
           ImageModel.load(employee.uuid)
-          .then(image => this.mountPhoto(image))
-          .catch(err => {
-            if (err.status === 401) { m.route.set('/login'); return }
-          })
+            .then(image => this.mountPhoto(image))
+            .catch(err => { if (err.status === 401) { m.route.set('/login') } })
         })
       })
       .catch(err => {
@@ -279,18 +274,15 @@ export default class SkdAuthUsers {
       // Token life time input
       m('.form-group', [
         m('label', { for: `${prefix}_exp_input` }, 'Время сессии'),
-        m('span', { id: `${prefix}_exp_input`, class: user.exp < 5 ? 'is-invalid' : ''},
-          m(DurationInput,
-            {
-              duration: Duration.fromObject({ minutes: user.exp }),
-              on_change: duration => {
-                user.exp = Number.parseInt(duration.hours * 60 + duration.minutes, 10)
-                user.modified = true
-                event.target.classList.remove('is-invalid')
-              }
+        m('span', { id: `${prefix}_exp_input`, class: user.exp < 5 ? 'is-invalid' : '' },
+          m(DurationInput, {
+            duration: Duration.fromObject({ minutes: user.exp }),
+            minDuration: Duration.fromObject({ minutes: 5 }),
+            on_change: duration => {
+              user.exp = Number.parseInt(duration.hours * 60 + duration.minutes, 10)
+              user.modified = true
             }
-          )
-        ),
+          })),
         m('.invalid-feedback', 'допустимо не меньше 5 минут')
       ]),
 
@@ -302,18 +294,16 @@ export default class SkdAuthUsers {
     return m('admin_auth_users', [
       m('#admin_auth_users_status'),
       m('.row', [
-        this.users_.map(user => {
-          return m('.col-auto', [
-            m('.card.shadow.mb-2', [
-              m(`canvas#${user.login}_canvas`, { style: 'display: none', width: 320, height: 240 }),
-              m(`img.card-img-top#${user.login}_photo`, { src: NoPhotoImage }),
-              m('.card-body', [
-                m(`#${user.login}_staff_link.mb-4`, m('p.mb-4', 'Неизвестный сотрудник')),
-                this.createUserForm(user)
-              ]),
-            ])
+        this.users_.map(user => m('.col-auto', [
+          m('.card.shadow.mb-2', [
+            m(`canvas#${user.login}_canvas`, { style: 'display: none', width: 320, height: 240 }),
+            m(`img.card-img-top#${user.login}_photo`, { src: NoPhotoImage }),
+            m('.card-body', [
+              m(`#${user.login}_staff_link.mb-4`, m('p.mb-4', 'Неизвестный сотрудник')),
+              this.createUserForm(user)
+            ]),
           ])
-        }),
+        ])),
 
         // New user
         m('.col-auto', [

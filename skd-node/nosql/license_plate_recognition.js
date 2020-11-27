@@ -26,6 +26,7 @@ class LicensePlateRecognitionModel extends BasicModelImpl {
    * @property {String} controller
    * @property {String} onvif_url
    * @property {String} type
+   * @property {String} link_to_access_point_uuid
    */
 
   /**
@@ -103,6 +104,15 @@ class LicensePlateRecognitionModel extends BasicModelImpl {
    * @readonly
    */
   static get AUDIT_NAME_PROP() { return 'audit_name' }
+
+  onRead() {
+    return new Promise((resolve, reject) => {
+      db.lrange(`access_point_by_lpr:${this.uuid}`, 0, -1, (err, res) => {
+        if (err) { return reject(new Error(`Error reading access point by LPR from db: ${err}`)) }
+        else { this.data_.link_to_access_point_uuid = res && res.length ? res[0] : undefined; resolve() }
+      })
+    })
+  }
 
   /** @type {String} */
   get audit_name() {

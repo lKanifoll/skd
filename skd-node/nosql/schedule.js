@@ -133,7 +133,7 @@ class ScheduleModel {
         if (err) {
           reject(new Error(`Error reading schedule ${uuid} from redis: ${err}`))
         } else {
-          for (let res of results) {
+          for (const res of results) {
             if (res instanceof redis.RedisError) {
               reject(new Error(`Error reading schedule ${uuid}: ${res}`))
               return

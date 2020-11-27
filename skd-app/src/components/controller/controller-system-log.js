@@ -1,8 +1,7 @@
-'use strict'
 import m from 'mithril'
+import { DateTime } from 'luxon'
 import listener from '../../services/sse-listener'
 import Status from '../status'
-import { DateTime } from 'luxon'
 
 export default class ControllerSystemLog {
   constructor() {
@@ -21,6 +20,8 @@ export default class ControllerSystemLog {
         event.returnValue = 'Все полученные сообщения будут утеряны, вы уверены, что хотите уйти?'
         return 'Все полученные сообщения будут утеряны, вы уверены, что хотите уйти?'
       }
+
+      return undefined
     }
   }
 
@@ -75,7 +76,7 @@ export default class ControllerSystemLog {
   onSaveLog() {
     if (!this.logs_.length) { return }
 
-    const file = new Blob(this.logs_.reverse().map(log => log.message + '\r\n'), { type: 'text/html' })
+    const file = new Blob(this.logs_.reverse().map(log => `${log.message}\r\n`), { type: 'text/html' })
     const a = document.getElementById('save_log_to_file')
     const url = URL.createObjectURL(file)
     a.setAttribute('href', url)
@@ -93,14 +94,12 @@ export default class ControllerSystemLog {
           // Max lines
           m('select.custom-select.mr-1', {
             value: this.maxLines_,
-            oninput: m.withAttr('value', value => this.maxLines_ = Number.parseInt(value, 10))
-          }, [500, 1000, 2000, 5000, 10000].map(num => {
-            return m('option', { value: num, selected: this.maxLines_ === num }, `Не более ${num} сообщений`)
-          })),
+            oninput: m.withAttr('value', value => { this.maxLines_ = Number.parseInt(value, 10) })
+          }, [500, 1000, 2000, 5000, 10000].map(num => m('option', { value: num, selected: this.maxLines_ === num }, `Не более ${num} сообщений`))),
           // Log level filter
           m('select.custom-select.mr-1', {
             value: this.level_,
-            oninput: m.withAttr('value', value => this.level_ = Number.parseInt(value, 10))
+            oninput: m.withAttr('value', value => { this.level_ = Number.parseInt(value, 10) })
           }, [
             m('option', { value: 0, selected: this.level_ === 0 }, 'Все сообщения'),
             m('option', { value: 1, selected: this.level_ === 1 }, 'Важные сообщения и ошибки'),
@@ -108,11 +107,11 @@ export default class ControllerSystemLog {
           ]),
           // Control buttons
           m('a#save_log_to_file', { style: 'display: none' }),
-          this.listening_ ?
-            m('button.btn.btn-outline-danger.mr-3', { onclick: () => { listener.unsubscribe('log', this.cb_); this.listening_ = false } }, m('i.fa.fa-power-off')) :
-            m('button.btn.btn-outline-success.mr-3', { onclick: () => { listener.subscribe('log', this.cb_); this.listening_ = true } }, m('i.fa.fa-power-off')),
+          this.listening_
+            ? m('button.btn.btn-outline-danger.mr-3', { onclick: () => { listener.unsubscribe('log', this.cb_); this.listening_ = false } }, m('i.fa.fa-power-off'))
+            : m('button.btn.btn-outline-success.mr-3', { onclick: () => { listener.subscribe('log', this.cb_); this.listening_ = true } }, m('i.fa.fa-power-off')),
           m('button.btn.btn-outline-dark.mr-1', { onclick: () => { this.onSaveLog() } }, m('i.fa.fa-download')),
-          m('button.btn.btn-outline-danger', { onclick: () => this.logs_ = [] }, m('i.fas.fa-trash-alt'))
+          m('button.btn.btn-outline-danger', { onclick: () => { this.logs_ = [] } }, m('i.fas.fa-trash-alt'))
         ])
       ]),
       m('table.table.table-sm.table-hover.table-striped', [

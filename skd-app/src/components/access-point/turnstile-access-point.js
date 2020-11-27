@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import AbstractAccessPoint from './abstract-access-point'
 import DropdownInput from '../dropdown-input'
@@ -6,10 +5,6 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import DeviceModel from '../../models/device'
 
 export default class TurnstileAccessPoint extends AbstractAccessPoint {
-  constructor(vnode) {
-    super(vnode)
-  }
-
   oninit(vnode) {
     super.oninit(vnode)
     let split = this.point_.side_a_terra.split(':', 3)
@@ -24,7 +19,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
   }
 
   validate() {
-    let ok = super.validate()
+    const ok = super.validate()
 
     if (this.point_.side_a_reader && this.readers_.find(reader => reader.id === this.point_.side_a_reader) === undefined) {
       return false
@@ -57,11 +52,12 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     const point = AccessPointsFactory.createNew(this.point_.type)
     point.name = name
     const fields = ['state', 'privilege', 'side_a_terra', 'side_b_terra', 'side_a_identification_method', 'side_b_identification_method', 'side_a_apb', 'side_b_apb']
-    fields.forEach(field => point[field] = this.point_[field])
+    fields.forEach(field => { point[field] = this.point_[field] })
+    this.cloneExtParams(point)
 
     const devs = ['side_a_reader', 'side_b_reader', 'side_a_lock', 'side_b_lock', 'side_a_open_sensor', 'side_b_open_sensor', 'side_a_remote_button', 'side_b_remote_button']
     let mainDev = ''
-    for (let dev of devs) {
+    for (const dev of devs) {
       const sub = this.point_[dev]
       if (!sub) { continue }
       const id = sub.split(':')[0]
@@ -78,11 +74,11 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
           const addr = device.address.substr(0, device.address.length - 1) + num.toString()
           const next = await DeviceModel.findByAddr(controller, addr)
           if (next) {
-            for (let dev of devs) {
+            for (const dev of devs) {
               const sub = this.point_[dev]
               if (!sub) { continue }
               const subAddr = sub.split(':')[1]
-              if (next.hasSubdevice(subAddr)) { point[dev] = next.uuid + ':' + subAddr }
+              if (next.hasSubdevice(subAddr)) { point[dev] = `${next.uuid}:${subAddr}` }
             }
           }
         }
@@ -97,35 +93,35 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
       m(DropdownInput, {
         values: this.zonesDir_,
-        current_value: this[side + '_zone_'],
+        current_value: this[`${side}_zone_`],
         accept_new_values: true,
         on_input_cb: value => {
-          this[side + '_zone_'] = value
-          this.point_[side + '_terra'] = `${value}:${this[side + '_floor_']}:${this[side + '_building_']}`
-          if (this.point_[side + '_terra'] === '::') { this.point_[side + '_terra'] = '' }
+          this[`${side}_zone_`] = value
+          this.point_[`${side}_terra`] = `${value}:${this[`${side}_floor_`]}:${this[`${side}_building_`]}`
+          if (this.point_[`${side}_terra`] === '::') { this.point_[`${side}_terra`] = '' }
         }
       }),
       m('.input-group-prepend', m('span.input-group-text', 'Этаж')),
       m('input.form-control', {
         id: `${this.point_.uuid}_${side}_floor_input`,
         type: 'text',
-        value: this[side + '_floor_'],
+        value: this[`${side}_floor_`],
         oninput: event => {
           const floor = Number.parseInt(event.target.value, 10)
-          if (isNaN(floor)) { this[side + '_floor_'] = '' } else { this[side + '_floor_'] = floor.toString() }
-          this.point_[side + '_terra'] = `${this[side + '_zone_']}:${this[side + '_floor_']}:${this[side + '_building_']}`
-          if (this.point_[side + '_terra'] === '::') { this.point_[side + '_terra'] = '' }
+          if (Number.isNaN(floor)) { this[`${side}_floor_`] = '' } else { this[`${side}_floor_`] = floor.toString() }
+          this.point_[`${side}_terra`] = `${this[`${side}_zone_`]}:${this[`${side}_floor_`]}:${this[`${side}_building_`]}`
+          if (this.point_[`${side}_terra`] === '::') { this.point_[`${side}_terra`] = '' }
         }
       }),
       m('.input-group-prepend', m('span.input-group-text', 'Здание')),
       m(DropdownInput, {
         values: this.buildingsDir_,
-        current_value: this[side + '_building_'],
+        current_value: this[`${side}_building_`],
         accept_new_values: true,
         on_input_cb: value => {
-          this[side + '_building_'] = value
-          this.point_[side + '_terra'] = `${this[side + '_zone_']}:${this[side + '_floor_']}:${value}`
-          if (this.point_[side + '_terra'] === '::') { this.point_[side + '_terra'] = '' }
+          this[`${side}_building_`] = value
+          this.point_[`${side}_terra`] = `${this[`${side}_zone_`]}:${this[`${side}_floor_`]}:${value}`
+          if (this.point_[`${side}_terra`] === '::') { this.point_[`${side}_terra`] = '' }
         }
       })
     ])
@@ -136,16 +132,16 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
 
     return m('.input-group.mb-1', [
       m('.input-group-prepend', m('.input-group-text', [
-        'Зональный контроль', m('span.font-weight-bold.ml-1', ` ${this.point_[side + '_terra'].split(':', 1)[0]} -> ${this.point_[other + '_terra'].split(':', 1)[0]}`)
+        'Зональный контроль', m('span.font-weight-bold.ml-1', ` ${this.point_[`${side}_terra`].split(':', 1)[0]} -> ${this.point_[`${other}_terra`].split(':', 1)[0]}`)
       ])),
       m('select.custom-select', {
-        value: this.point_[side + '_apb'],
+        value: this.point_[`${side}_apb`],
         onchange: m.withAttr('value', value => {
-          this.point_[side + '_apb'] = value === 'true'
+          this.point_[`${side}_apb`] = value === 'true'
         })
       }, [
-        m('option', { value: 'false', selected: !this.point_[side + '_apb'] }, 'Выключен'),
-        m('option', { value: 'true', selected: this.point_[side + '_apb'] }, 'Включен')
+        m('option', { value: 'false', selected: !this.point_[`${side}_apb`] }, 'Выключен'),
+        m('option', { value: 'true', selected: this.point_[`${side}_apb`] }, 'Включен')
       ])
     ])
   }
@@ -156,10 +152,10 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     const value = event.target.value
     event.target.classList.remove('is-invalid')
 
-    this.point_[side + '_reader'] = value
+    this.point_[`${side}_reader`] = value
     this.setControllerFromDevice(value)
-    if (value && this.point_[other + '_reader'] === value) {
-      this.point_[other + '_reader'] = ''
+    if (value && this.point_[`${other}_reader`] === value) {
+      this.point_[`${other}_reader`] = ''
     }
   }
 
@@ -167,16 +163,16 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     return m('.input-group.mb-1', [
       m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
       m('select.custom-select', {
-        id: this.point_.uuid + '_' + side + '_reader_select',
-        class: this.point_[side + '_reader'] && this.readers_.find(reader => reader.id === this.point_[side + '_reader']) === undefined ? 'is-invalid' : '',
-        value: this.point_[side + '_reader'],
+        id: `${this.point_.uuid}_${side}_reader_select`,
+        class: this.point_[`${side}_reader`] && this.readers_.find(reader => reader.id === this.point_[`${side}_reader`]) === undefined ? 'is-invalid' : '',
+        value: this.point_[`${side}_reader`],
         onchange: event => this.onReaderInput(side, event)
       }, [
-        m('option', { selected: this.point_[side + '_reader'] === '',  value: '' }, ''),
+        m('option', { selected: this.point_[`${side}_reader`] === '', value: '' }, ''),
         this.readers_.map(reader => {
           if (this.controller_ && reader.controller !== this.controller_) { return null }
           return m('option', {
-            selected: this.point_[side + '_reader'] === reader.id,
+            selected: this.point_[`${side}_reader`] === reader.id,
             value: reader.id
           }, reader.description)
         })
@@ -191,10 +187,10 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     const value = event.target.value
     event.target.classList.remove('is-invalid')
 
-    this.point_[side + '_lock'] = value
+    this.point_[`${side}_lock`] = value
     this.setControllerFromDevice(value)
-    if (value && this.point_[other + '_lock'] === value) {
-      this.point_[other + '_lock'] = ''
+    if (value && this.point_[`${other}_lock`] === value) {
+      this.point_[`${other}_lock`] = ''
     }
   }
 
@@ -202,18 +198,18 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     return m('.input-group.mb-1', [
       m('.input-group-prepend', m('span.input-group-text', 'Реле замка')),
       m('select.custom-select', {
-        id: this.point_.uuid + '_' + side + '_lock_select',
-        class: this.point_[side + '_lock'] && this.locks_.find(lock => lock.id === this.point_[side + '_lock']) === undefined ? 'is-invalid' : '',
-        value: this.point_[side + '_lock'],
+        id: `${this.point_.uuid}_${side}_lock_select`,
+        class: this.point_[`${side}_lock`] && this.locks_.find(lock => lock.id === this.point_[`${side}_lock`]) === undefined ? 'is-invalid' : '',
+        value: this.point_[`${side}_lock`],
         onchange: event => this.onLockInupt(side, event)
       }, [
-        m('option', { value: '', selected: this.point_[side + '_lock'] === '' }, ''),
+        m('option', { value: '', selected: this.point_[`${side}_lock`] === '' }, ''),
         this.locks_.map(lock => {
           if (this.controller_ && lock.controller !== this.controller_) { return null }
           return m('option', {
             key: lock.id,
             value: lock.id,
-            selected: this.point_[side + '_lock'] === lock.id
+            selected: this.point_[`${side}_lock`] === lock.id
           }, lock.description)
         })
       ]),
@@ -227,14 +223,19 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     const value = event.target.value
     event.target.classList.remove('is-invalid')
 
-    this.point_[side + '_open_sensor'] = value
+    this.point_[`${side}_open_sensor`] = value
     this.setControllerFromDevice(value)
     // Remove collisions with other sensor and remote button
     if (value) {
-      if (this.point_[other + '_open_sensor'] === value) { this.point_[other + '_open_sensor'] = '' }
-      else if (this.point_.side_a_remote_button === value) { this.point_.side_a_remote_button = '' }
-      else if (this.point_.side_b_remote_button === value) { this.point_.side_b_remote_button = '' }
-      else if (this.point_.side_b_card_box_sensor === value) { this.point_.side_b_card_box_sensor = '' }
+      if (this.point_[`${other}_open_sensor`] === value) {
+        this.point_[`${other}_open_sensor`] = ''
+      } else if (this.point_.side_a_remote_button === value) {
+        this.point_.side_a_remote_button = ''
+      } else if (this.point_.side_b_remote_button === value) {
+        this.point_.side_b_remote_button = ''
+      } else if (this.point_.side_b_card_box_sensor === value) {
+        this.point_.side_b_card_box_sensor = ''
+      }
     }
   }
 
@@ -242,18 +243,18 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     return m('.input-group.mb-1', [
       m('.input-group-prepend', m('span.input-group-text', 'Датчик прохода')),
       m('select.custom-select', {
-        id: this.point_.uuid + '_' + side + '_open_sensor_select',
-        class: this.point_[side + '_open_sensor'] && this.inputs_.find(input => input.id === this.point_[side + '_open_sensor']) === undefined ? 'is-invalid' : '',
-        value: this.point_[side + '_open_sensor'],
+        id: `${this.point_.uuid}_${side}_open_sensor_select`,
+        class: this.point_[`${side}_open_sensor`] && this.inputs_.find(input => input.id === this.point_[`${side}_open_sensor`]) === undefined ? 'is-invalid' : '',
+        value: this.point_[`${side}_open_sensor`],
         onchange: event => this.onOpenSensorInput(side, event)
       }, [
-        m('option', { value: '', selected: this.point_[side + '_open_sensor'] === '' }, ''),
+        m('option', { value: '', selected: this.point_[`${side}_open_sensor`] === '' }, ''),
         this.inputs_.map(input => {
           if (this.controller_ && input.controller !== this.controller_) { return null }
           return m('option', {
             key: input.id,
             value: input.id,
-            selected: this.point_[side + '_open_sensor'] === input.id
+            selected: this.point_[`${side}_open_sensor`] === input.id
           }, input.description)
         })
       ]),
@@ -267,15 +268,21 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     const value = event.target.value
     event.target.classList.remove('is-invalid')
 
-    this.point_[side + '_remote_button'] = value
+    this.point_[`${side}_remote_button`] = value
     this.setControllerFromDevice(value)
     // Remove collisions with buttons and sensors
     if (value) {
-      if (this.point_.side_a_open_sensor === value) { this.point_.side_a_open_sensor = '' }
-      else if (this.point_.side_b_open_sensor === value) { this.point_.side_b_open_sensor = '' }
-      else if (this.point_.side_b_card_box_sensor === value) { this.point_.side_b_card_box_sensor = '' }
-      else if (this.point_[other + '_remote_button'] === value) { this.point_[other + '_remote_button'] = '' }
-      else if (this.point_.side_b_open_sensor === value) { this.poin_.side_b_open_sensor = '' }
+      if (this.point_.side_a_open_sensor === value) {
+        this.point_.side_a_open_sensor = ''
+      } else if (this.point_.side_b_open_sensor === value) {
+        this.point_.side_b_open_sensor = ''
+      } else if (this.point_.side_b_card_box_sensor === value) {
+        this.point_.side_b_card_box_sensor = ''
+      } else if (this.point_[`${other}_remote_button`] === value) {
+        this.point_[`${other}_remote_button`] = ''
+      } else if (this.point_.side_b_open_sensor === value) {
+        this.poin_.side_b_open_sensor = ''
+      }
     }
   }
 
@@ -283,18 +290,18 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     return m('.input-group.mb-1', [
       m('.input-group-prepend', m('span.input-group-text', 'Кнопка удалённого открытия')),
       m('select.custom-select', {
-        id: this.point_.uuid + '_' + side + '_remote_button_select',
-        class: this.point_[side + '_remote_button'] && !this.inputs_.find(input => input.id === this.point_[side + '_remote_button']) ? 'is-invalid' : '',
-        value: this.point_[side + '_remote_button'],
+        id: `${this.point_.uuid}_${side}_remote_button_select`,
+        class: this.point_[`${side}_remote_button`] && !this.inputs_.find(input => input.id === this.point_[`${side}_remote_button`]) ? 'is-invalid' : '',
+        value: this.point_[`${side}_remote_button`],
         onchange: event => this.onRemoteButtonInput(side, event)
       }, [
-        m('option', { value: '', selected: this.point_[side + '_remote_button'] === '' }, ''),
+        m('option', { value: '', selected: this.point_[`${side}_remote_button`] === '' }, ''),
         this.inputs_.map(input => {
           if (this.controller_ && input.controller !== this.controller_) { return null }
           return m('option', {
             key: input.id,
             value: input.id,
-            selected: this.point_[side + '_remote_button'] === input.id
+            selected: this.point_[`${side}_remote_button`] === input.id
           }, input.description)
         })
       ]),
@@ -306,12 +313,12 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     return m('.input-group.mb-4', [
       m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
       m('select.custom-select', {
-        value: this.point_[side + '_identification_method'],
-        onchange: event => this.point_[side + '_identification_method'] = event.target.value
+        value: this.point_[`${side}_identification_method`],
+        onchange: event => { this.point_[`${side}_identification_method`] = event.target.value }
       }, [
-        m('option', { value: 'card', selected: this.point_[side + '_identification_method'] === 'card' }, 'по карте'),
-        m('option', { value: 'card_and_pin', selected: this.point_[side + '_identification_method'] === 'card_and_pin' }, 'по карте и пин коду'),
-        m('option', { value: 'card_or_pin', selected: this.point_[side + '_identification_method'] === 'card_or_pin' }, 'по карте или пин коду'),
+        m('option', { value: 'card', selected: this.point_[`${side}_identification_method`] === 'card' }, 'по карте'),
+        m('option', { value: 'card_and_pin', selected: this.point_[`${side}_identification_method`] === 'card_and_pin' }, 'по карте и пин коду'),
+        m('option', { value: 'card_or_pin', selected: this.point_[`${side}_identification_method`] === 'card_or_pin' }, 'по карте или пин коду'),
       ])
     ])
   }

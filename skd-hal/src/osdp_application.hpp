@@ -48,6 +48,7 @@ protected:
   std::string CommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/commands/hardware";
   std::string DeviceSearchEventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/device_search/events";
   std::string LicenseTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/licence";
+  std::string ConfigSetTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
 
   Vendors::OsdpIdParser OsdpIdParser{RootEntry::Instance()->Settings().VendorsConfigFile};
 
@@ -94,6 +95,8 @@ protected:
     bool IsCorrupted = false;
     bool IsChecked = false;
   } License;
+
+  InputLineEnumerator InputLinesConfiguration;
 
 private:
   __disallow_copy_and_move(Base);
@@ -426,6 +429,9 @@ public:
           continue;
 
         const std::string subdev = "/input/" + std::to_string(i);
+        const auto lineControlEnable =
+            InputLinesConfiguration.CheckLineControlMode(MakeDeviceAddressString(packet.Header().ADDR) + subdev);
+
         if (0 == DATA[i])
         {
           SendStatusEvent(packet.Header().ADDR, subdev, "OK");
@@ -438,13 +444,15 @@ public:
         }
         else if (2 == DATA[i])
         {
-          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Short Circuit"_locale);
-          SendInputEvent(subdev, true, "SHORT CIRCUIT");
+          SendStatusEvent(packet.Header().ADDR, subdev, lineControlEnable ? "ERROR" : "OK",
+                          lineControlEnable ? "Short Circuit"_locale : "");
+          SendInputEvent(subdev, true, lineControlEnable ? "SHORT CIRCUIT" : "");
         }
         else if (3 == DATA[i])
         {
-          SendStatusEvent(packet.Header().ADDR, subdev, "ERROR", "Line Break"_locale);
-          SendInputEvent(subdev, false, "LINE BREAK");
+          SendStatusEvent(packet.Header().ADDR, subdev, lineControlEnable ? "ERROR" : "OK",
+                          lineControlEnable ? "Line Break"_locale : "");
+          SendInputEvent(subdev, false, lineControlEnable ? "LINE BREAK" : "");
         }
         else
         {
@@ -929,12 +937,29 @@ protected:
         Message(ml::error, "excp: %s\n", e.what());
       }
     }
+    else if (topic == ConfigSetTopic)
+    {
+      try
+      {
+        std::string type = message["type"].asString();
+
+        if ((type == "RELOAD HAL DEVICE LIST") || (type == "UPDATE HAL DEVICE LIST"))
+        {
+          InputLinesConfiguration.Reload();
+        }
+      }
+      catch (std::exception& e)
+      {
+        Message(ml::error, "excp: %s\n", e.what());
+      }
+    }
   }
 
   void MqttSubscribes()
   {
     Mqtt.subscribe(nullptr, CommandsTopic.c_str());
     Mqtt.subscribe(nullptr, LicenseTopic.c_str());
+    Mqtt.subscribe(nullptr, ConfigSetTopic.c_str());
   }
 
 private:

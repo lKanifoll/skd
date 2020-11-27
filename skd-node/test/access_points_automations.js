@@ -8,7 +8,7 @@ const should = chai.should()
 const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 
 chai.use(chaiHttp)
 
@@ -51,7 +51,7 @@ describe('access_points_automations', () => {
     })
   })
 
-  it('sould add new access points automation on /api/v1/access_points_automations POST', done => {
+  it('should add new access points automation on /api/v1/access_points_automations POST', done => {
     chai.request(server).post('/api/v1/access_points_automations').send(testAuto).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -64,7 +64,7 @@ describe('access_points_automations', () => {
     })
   })
 
-  it('sould get all access points automations on /api/v1/access_points_automations GET', done => {
+  it('should get all access points automations on /api/v1/access_points_automations GET', done => {
     chai.request(server).get('/api/v1/access_points_automations').end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -77,7 +77,7 @@ describe('access_points_automations', () => {
     })
   })
 
-  it('sould update access points automation on /api/v1/access_points_automations PUT', done => {
+  it('should update access points automation on /api/v1/access_points_automations PUT', done => {
     chai.request(server).put('/api/v1/access_points_automations/' + testAuto.uuid).send(update).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -90,7 +90,7 @@ describe('access_points_automations', () => {
     })
   })
 
-  it('sould access points automation on /api/v1/access_points_automations/<UUID> GET', done => {
+  it('should access points automation on /api/v1/access_points_automations/<UUID> GET', done => {
     chai.request(server).get('/api/v1/access_points_automations/' + update.uuid).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -102,7 +102,7 @@ describe('access_points_automations', () => {
     })
   })
 
-  it('sould delete access points automation on /api/v1/access_points_automations/<UUID> DELETE', done => {
+  it('should delete access points automation on /api/v1/access_points_automations/<UUID> DELETE', done => {
     chai.request(server).delete('/api/v1/access_points_automations/' + testAuto.uuid).end((err, res) => {
       should.not.exist(err)
       should.exist(res)

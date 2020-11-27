@@ -35,6 +35,9 @@ properties:
       - name
       - access_point
       properties:
+        control:
+          type: boolean
+          description: Line control notify
         type:
           type: string
           description: Subdevice type

@@ -5,7 +5,7 @@ const intel = require('intel')
 const dgram = require('dgram')
 const parser = require('fast-xml-parser')
 const XMLWriter = require('xml-writer')
-const genUuid = require('uuid/v1')
+const { v1: genUuid } = require('uuid')
 const config = require('config')
 const os = require('os')
 const ONVIF = require(path.join(__dirname, './onvif-common'))
@@ -182,7 +182,7 @@ class OnvifHandler {
           scopes = probe.Scopes.split(' ')
         }
 
-        for (let scope of scopes) {
+        for (const scope of scopes) {
           if (!ONVIF.ONVIF_SCOPES_FIXED.concat(ONVIF.ONVIF_SCOPES_CONFIGURABLE).find(onvif => onvif.indexOf(scope) === 0)) { return }
         }
       }

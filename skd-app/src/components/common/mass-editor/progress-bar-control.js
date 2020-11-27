@@ -1,11 +1,7 @@
-'use strict'
 import m from 'mithril'
 import { DateTime } from 'luxon'
 
 export default class ProgressBarControl {
-  constructor() {
-  }
-
   oninit(vnode) {
     this.progress = vnode.attrs.progress
     this.completed = false
@@ -30,17 +26,13 @@ export default class ProgressBarControl {
     return m('.progress-bar-control', {
       style: (this.progress) ? '' : 'display:none'
     }, [
-      (this.info) ?
-      m('.log-wrapper',
-        m('.log', this.log.map(row =>
-          m('span', {
-            class: (row && row.isError) ? 'error' : ''
-          },
-            (row.text) ? ((row.url) ?
-              m(`a[href=${row.url}]`, { target: '_blank' }, row.text) : row.text)
-              : ''
-          )
-        ))) : null,
+      (this.info)
+        ? m('.log-wrapper',
+          m('.log', this.log.map(row => {
+            const rowComponent = (row.url) ? m(`a[href=${row.url}]`, { target: '_blank' }, row.text) : row.text
+            return m('span', { class: (row && row.isError) ? 'error' : '' }, (row.text) ? rowComponent : '')
+          })))
+        : null,
       m('.progress.mt-2', [
         m('.progress-bar.progress-bar-striped', {
           role: 'progressbar',

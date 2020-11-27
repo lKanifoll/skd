@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import AuthService from '../../services/auth'
 import Util from '../../util'
@@ -12,7 +11,7 @@ export default class ControllerOsdpUpdate {
     this.info_ = null
     this.devices_ = []
     this.selectedDevices_ = {}
-    this.updateFile_ = null,
+    this.updateFile_ = null
     this.updateStatus_ = 'STARTED'
     this.timer_ = null
     this.devicesStats_ = {}
@@ -33,7 +32,7 @@ export default class ControllerOsdpUpdate {
         this.timer_ = setInterval(() => { this.checkStatus() }, 2000)
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { m.route.set('/login'); return }
         this.connError_ = false
         this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
       })
@@ -47,17 +46,19 @@ export default class ControllerOsdpUpdate {
     m.request({
       method: 'GET',
       url: '/api/v1/osdp_update',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(res => {
         if (this.connError_) { this.status_.success = 'Связь восстановлена'; this.connError_ = false }
 
         this.updateStatus_ = res.status
-        res.devices.forEach(dev => this.devicesStats_[dev.device_addr] = {
-          progress: dev.progress,
-          stage: dev.stage,
-          error_status: dev.error_status
+        res.devices.forEach(dev => {
+          this.devicesStats_[dev.device_addr] = {
+            progress: dev.progress,
+            stage: dev.stage,
+            error_status: dev.error_status
+          }
         })
         if (res.status !== 'STARTED') {
           Object.keys(this.devicesStats_).forEach(address => {
@@ -71,7 +72,7 @@ export default class ControllerOsdpUpdate {
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { m.route.set('/login'); return }
         this.connError_ = !err.status
         this.status_.error = `Ошибка получения статуса обновления: ${err.message}`
       })
@@ -83,7 +84,7 @@ export default class ControllerOsdpUpdate {
   }
 
   startUpdate() {
-    Object.keys(this.selectedDevices_).forEach(address => this.devicesStats_[address] = { progress: 0, stage: '' })
+    Object.keys(this.selectedDevices_).forEach(address => { this.devicesStats_[address] = { progress: 0, stage: '' } })
 
     const data = new FormData()
     data.append('devices', JSON.stringify(Object.keys(this.selectedDevices_)))
@@ -91,7 +92,7 @@ export default class ControllerOsdpUpdate {
     m.request({
       method: 'POST',
       url: '/api/v1/osdp_update',
-      headers: { 'Authorization': `Bearer ${AuthService.token}` },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor,
       data
     })
@@ -102,7 +103,7 @@ export default class ControllerOsdpUpdate {
         })
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login') }
+        if (err.status === 401) { m.route.set('/login'); return }
         this.connError_ = false
         this.status_.error = `Не удалось начать обновление: ${err.message}`
         this.updateStatus_ = 'STOPPED'
@@ -120,19 +121,19 @@ export default class ControllerOsdpUpdate {
           m('tr', [
             m('th', { scope: 'col' }, [
               m('.custom-control.custom-checkbox', [
-                m(`input.custom-control-input#all_check`, {
+                m('input.custom-control-input#all_check', {
                   type: 'checkbox',
                   checked: this.devices_.length && Object.keys(this.selectedDevices_).length === this.devices_.length,
                   onclick: () => {
                     if (this.updateStatus_ !== 'STOPPED') { return }
-                    if (Object.keys(this.selectedDevices_).length < this.devices_.length ) {
-                      this.devices_.forEach(dev => this.selectedDevices_[dev.address] = 'table-success')
+                    if (Object.keys(this.selectedDevices_).length < this.devices_.length) {
+                      this.devices_.forEach(dev => { this.selectedDevices_[dev.address] = 'table-success' })
                     } else {
                       this.selectedDevices_ = {}
                     }
                   }
                 }),
-                m('label.custom-control-label', { for: `all_check` })
+                m('label.custom-control-label', { for: 'all_check' })
               ])
             ]),
             m('th', { scope: 'col' }, 'Адрес'),
@@ -177,18 +178,19 @@ export default class ControllerOsdpUpdate {
               m('td', device.address),
               m('td', device.name),
               m('td', device.vendor),
-              stat ?
-                m('td', [
-                  stat.error_status ? m('.text-danger', `${stat.progress}% - ${stat.stage}: ${stat.error_status}`) :
-                  m('.progress', [
-                    m('.progress-bar.progress-bar-striped', {
-                      role: 'progressbar',
-                      style: `width: ${stat.progress}%`,
-                      class: color
-                    }, stat.stage),
-                  ])
-                ]):
-                m('td', { scope: 'col' })
+              stat
+                ? m('td', [
+                  stat.error_status
+                    ? m('.text-danger', `${stat.progress}% - ${stat.stage}: ${stat.error_status}`)
+                    : m('.progress', [
+                      m('.progress-bar.progress-bar-striped', {
+                        role: 'progressbar',
+                        style: `width: ${stat.progress}%`,
+                        class: color
+                      }, stat.stage),
+                    ])
+                ])
+                : m('td', { scope: 'col' })
             ])
           })
         ])
@@ -214,12 +216,12 @@ export default class ControllerOsdpUpdate {
         disabled: !this.updateFile_ || this.updateStatus_ !== 'STOPPED' || !Object.keys(this.selectedDevices_).length,
         onclick: () => this.startUpdate()
       }, [
-        this.updateStatus_ !== 'STOPPED' ?
-          m('.d-flex.align-items-center', [
+        this.updateStatus_ !== 'STOPPED'
+          ? m('.d-flex.align-items-center', [
             m('.spinner-grow'),
             m('span.ml-2', 'Обновление запущено')
-          ]) :
-          'Установить обновление'
+          ])
+          : 'Установить обновление'
       ])
     ])
   }

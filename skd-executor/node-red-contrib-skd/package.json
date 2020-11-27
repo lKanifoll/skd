@@ -15,6 +15,7 @@
   "node-red": {
     "nodes": {
       "skd-hardware-listener": "skd-hardware-listener.js",
+      "skd-onvif-listener": "skd-onvif-listener.js",
       "skd-access-request": "skd-access-request.js",
       "skd-access-service": "skd-access-service.js",
       "skd-access-point": "skd-access-point.js",
@@ -35,10 +36,11 @@
     "mqtt": "^2.18.8",
     "redis": "^2.8.0",
     "uuid": "^3.4.0",
-    "validator": "^10.11.0"
+    "validator": "^10.11.0",
+    "fast-xml-parser": "^3.0.0"
   },
   "devDependencies": {
-    "@types/redis": "^2.8.16",
+    "@types/redis": "^2.8.28",
     "@types/validator": "^10.11.3"
   }
 }
