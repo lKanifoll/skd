@@ -187,10 +187,13 @@ class AccessEventsHandler extends EventsHandlerImpl {
     if ('user_notify' in event) {
       if (
         event.user_notify === 'MANTRAP BUSY' ||
-        event.user_notify === 'USER MISMATCH' ||
-        event.user_notify === 'REMOTE BUTTON PRESSED FORBIDDEN'
+        event.user_notify === 'USER MISMATCH'
       ) {
         return {access: false, reason: event.user_notify}
+      }
+
+      if (event.user_notify === 'REMOTE BUTTON PRESSED FORBIDDEN') {
+        return {access: false, reason: 'REMOTE BUTTON PRESSED'}
       }
 
       if (event.user_notify === 'REMOTE BUTTON PRESSED') {
@@ -486,8 +489,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
     try {
       const accessPoint = await this.readAccessPoint(event.access_point_uuid)
       const ret = await this.checkHasAccess(event, accessPoint)
-      if (ret.access) {
-        reply.type = 'ALLOWED'
+      if (ret.access || (!ret.access && ret.reason === 'REMOTE BUTTON PRESSED')) {
+        reply.type = ret.access ? 'ALLOWED' : 'FORBIDDEN'
         reply.reason = ret.reason
         reply.detach_card = event.detach_card
 
