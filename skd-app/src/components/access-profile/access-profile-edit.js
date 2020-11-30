@@ -53,7 +53,7 @@ export default class AccessProfileEdit {
     }
 
     // Check non-existent schedules
-    const nonexistent = this.profile_.access_points.find(ap => ap.schedule_uuid !== '' && this.schedules_.find(schedule => schedule.uuid === ap.schedule_uuid) === undefined)
+    const nonexistent = this.profile_.access_points.some(ap => ap.schedule_uuid !== '' && this.schedules_.find(schedule => schedule.uuid === ap.schedule_uuid) === undefined)
     if (nonexistent) { ok = false }
 
     return ok
