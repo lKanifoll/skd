@@ -376,7 +376,6 @@ export default class StaffImport {
           this.props_[i].mapping = this.uuidMapping_ === -1 && this.fullNameMapping_ === -1 ? i : i + 1
         }
 
-
         let left = this.importCols_.length - this.props_.length
         this.profileMapping_ = left > 0 ? this.props_.length + 1 : -1
         --left
@@ -716,10 +715,10 @@ export default class StaffImport {
           }
         }
 
-	    if (this.carNumberMapping_ > -1) {
-	      const newCarNumber = params[this.carNumberMapping_]
-	      if (newCarNumber) { employee.car_number = newCarNumber }
-	    }
+        if (this.carNumberMapping_ > -1) {
+          const newCarNumber = params[this.carNumberMapping_]
+          if (newCarNumber) { employee.car_number = newCarNumber }
+        }
 
         if (await this.importEmployee(employee)) { ++state.imported }
 
@@ -1147,10 +1146,10 @@ export default class StaffImport {
         m('select.custom-select', {
           value: this.carNumberMapping_,
           disabled: this.loading_ || this.importing_,
-          oninput: event => this.carNumberMapping_ = Number.parseInt(event.target.value, 10)
+          oninput: event => { this.carNumberMapping_ = Number.parseInt(event.target.value, 10) }
         }, [
           m('option', { value: -1, selected: this.carNumberMapping_ === -1 }),
-          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.carNumberMapping_ === idx }, col + ' (поле ' + (idx+1) + ')'))
+          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.carNumberMapping_ === idx }, `${col} (поле ${idx + 1})`))
         ])
       ]),
 
