@@ -187,14 +187,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
     if ('user_notify' in event) {
       if (
         event.user_notify === 'MANTRAP BUSY' ||
-        event.user_notify === 'USER MISMATCH'
+        event.user_notify === 'USER MISMATCH' ||
+        event.user_notify === 'BY SECURITY'
       ) {
         return {access: false, reason: event.user_notify}
       }
-
-      /*if (event.user_notify === 'REMOTE BUTTON PRESSED FORBIDDEN') {
-        return {access: false, reason: 'REMOTE BUTTON PRESSED'}
-      }*/
 
       if (event.user_notify === 'REMOTE BUTTON PRESSED') {
         return {access: true, reason: event.user_notify}
