@@ -16,7 +16,7 @@ import LogAccordion from '../common/log/log-accordion/view'
 import CustomDialog from '../common/custom-dialog'
 import ProcessPanel from '../common/process-panel'
 import TableExporter from '../common/table-exporter'
-import Util from '../../util'
+import Util from '../../utils/util'
 import TextInput from '../common/controls/text-input'
 import AuthService from '../../services/auth'
 

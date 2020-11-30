@@ -5,7 +5,7 @@ import TextInput from '../common/controls/text-input'
 import LicensePlateRecognitionModel from '../../models/license-plate-recognition'
 import SelectInput from '../common/controls/select-input'
 import AuthService from '../../services/auth'
-import Util from '../../util'
+import Util from '../../utils/util'
 
 export default class LicensePlateRecognition extends BasicComponent {
   constructor() {

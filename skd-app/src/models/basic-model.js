@@ -6,7 +6,7 @@
 
 import m from 'mithril'
 import { v1 as genUuid } from 'uuid'
-import Util from '../util'
+import Util from '../utils/util'
 import AuthService from '../services/auth'
 
 /**
