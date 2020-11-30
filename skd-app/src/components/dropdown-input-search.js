@@ -174,6 +174,13 @@ export default class DropdownInputSearch {
   }
 
   view() {
+    let values = null
+    if (this.value_.length > 0) {
+      values = (!this.funcMode_.multiselect)
+        ? this.value_.map(val => this.drawItemSingle(val, true))
+        : this.value_.map((val, idx) => this.drawItemMulti(val, idx, true))
+    }
+
     return m(`.dropdown.multifunc#dropdown${this.id_}`, [
       m('.btn-group.input-group.w-100', [
 
@@ -203,11 +210,7 @@ export default class DropdownInputSearch {
             (this.funcMode_.searchInput && (this.filtered_.length > 0 || this.value_.length > 0)) ? m('.dropdown-divider.mb-0') : null,
 
             m('div', { style: this.scroll_ ? `max-height: ${this.maxHeightItems_}px; overflow: hidden auto;` : '' }, [
-              this.value_.length > 0 ?
-                (!this.funcMode_.multiselect) ?
-                  this.value_.map(val => this.drawItemSingle(val, true)) :
-                  this.value_.map((val, idx) => this.drawItemMulti(val, idx, true))
-                : null,
+              values,
               (this.funcMode_.multiselect && (this.filtered_.length > 0 && this.value_.length > 0)) ? m('.mb-2') : null,
               (!this.funcMode_.multiselect)
                 ? this.filtered_.map(item => this.drawItemSingle(item))

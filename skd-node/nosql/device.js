@@ -62,6 +62,10 @@ replicator.on('devicesListChanged', () => {
   configurator.sendRequest({ type: 'RELOAD HAL DEVICE LIST' })
 })
 
+replicator.on('devicesListUpdated', () => {
+  configurator.sendRequest({ type: 'UPDATE HAL DEVICE LIST' })
+})
+
 /**
  * @class SubdeviceModel represents DeviceModel subdevice model
  * @alias SubdeviceModel
@@ -119,7 +123,7 @@ class SubdeviceModel {
     if ('control' in data) {
       this.data_.control = !!data.control
     } else {
-      this.data_.control = true
+      this.data_.control = false
     }
 
     delete this.data_.is_in_use
@@ -544,6 +548,7 @@ class DeviceModel {
 
             replicator.replicate('device/update.lua', [this.uuid], [dataStr, subdevStr])
               .catch(err => log.error(`Error replicating 'device/update.lua': ${err.message}`))
+            replicator.onDevicesUpdate()
             resolve()
           } else {
             reject(new RequestError(404, `Device ${this.uuid} does not exist`))
