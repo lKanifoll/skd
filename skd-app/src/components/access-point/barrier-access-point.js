@@ -25,11 +25,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
     this.side_b_building_ = split[2] || ''
 
     LicensePlateRecognitionModel.loadAll().then(res => {
-      if (res.length) this.license_plate_recognition_devices = res.map(model => {
-        // const apUuid = model.link_to_access_point_uuid
-        // if (!apUuid || apUuid === this.point_.uuid) return { value: model.uuid, name: model.name }
-        return { value: model.uuid, name: model.name }
-      })
+      if (res.length) this.license_plate_recognition_devices = res.map(model => ({ value: model.uuid, name: model.name }))
     })
   }
 
@@ -215,7 +211,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
       // license plate recognition device
       m('.mb-1', m(SelectInput, {
         name: 'Устройство распознавания номеров',
-        options: [{name: '', value: ''}, ...this.license_plate_recognition_devices],
+        options: [{ name: '', value: '' }, ...this.license_plate_recognition_devices],
         model: this.point_,
         model_prop: 'side_a_lpr',
         onchange: () => {
@@ -330,7 +326,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
       // license plate recognition device
       m('.mb-1', m(SelectInput, {
         name: 'Устройство распознавания номеров',
-        options: [{name: '', value: ''}, ...this.license_plate_recognition_devices],
+        options: [{ name: '', value: '' }, ...this.license_plate_recognition_devices],
         model: this.point_,
         model_prop: 'side_b_lpr',
         onchange: () => {
