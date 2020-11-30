@@ -1339,35 +1339,33 @@ export default class StaffImport {
     // дизейблит кнопки если uuid пустой
     if (!this.modifiedEmployee_.model.uuid) logDialog.isActive = false
 
-    logDialog.body = m(
-      CustomDialog,
-      {
-        header: `Строка ${count}. ${employee.full_name}`,
-        showConfirmBtn: false,
-        showCancelBtn: false,
-        confirmCb,
-        cancelCb,
-        body: controls.map(control => m('.mb-1', [
-          m(control.class, control.attrs, [])
-        ])),
-        footer: [
-          (rowNum === undefined || msgNum === undefined)
-            ? m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => skipAllCb() }, 'Пропустить всё')
-            : null,
-          m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
-          m('button.btn.btn-outline-primary.ml-2', {
-            type: 'button',
-            disabled: !logDialog.isActive,
-            onclick: () => confirmCb(),
-            style: { width: '100px' }
-          }, logDialog.showSpinner
-            ? m('.spinner-border.spinner-border-sm.mx-4')
-            : logDialog.isExist
-              ? 'Заменить'
-              : 'Добавить'),
-        ]
-      },
-    )
+    let buttonText = m('.spinner-border.spinner-border-sm.mx-4')
+    if (!logDialog.showSpinner) {
+      buttonText = logDialog.isExist ? 'Заменить' : 'Добавить'
+    }
+
+    logDialog.body = m(CustomDialog, {
+      header: `Строка ${count}. ${employee.full_name}`,
+      showConfirmBtn: false,
+      showCancelBtn: false,
+      confirmCb,
+      cancelCb,
+      body: controls.map(control => m('.mb-1', [
+        m(control.class, control.attrs, [])
+      ])),
+      footer: [
+        (rowNum === undefined || msgNum === undefined)
+          ? m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => skipAllCb() }, 'Пропустить всё')
+          : null,
+        m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
+        m('button.btn.btn-outline-primary.ml-2', {
+          type: 'button',
+          disabled: !logDialog.isActive,
+          onclick: () => confirmCb(),
+          style: { width: '100px' }
+        }, buttonText),
+      ]
+    })
     m.redraw()
   }
 

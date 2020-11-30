@@ -133,6 +133,14 @@ export default class SkdApAutomation {
       .catch(err => this.onError(err, `Ошибка при удалении: "${auto.name}": ${err.message}`))
   }
 
+  getFallBackState(auto) {
+    if (auto.return_to_initial_state) {
+      return auto.state_return_timout_sec ? 'timer' : 'sensor'
+    }
+
+    return 'no'
+  }
+
   crateAutoCard(auto) {
     return m('form.card.shadow.card-profile-point.mb-4', {
       onsubmit: event => { event.preventDefault(); if (auto === this.newAuto_) { this.onCreateNew() } else { this.onSave(auto) } }
@@ -229,7 +237,7 @@ export default class SkdApAutomation {
         m('.input-group', [
           m('.input-group-prepend', m('span.input-group-text', 'Возвращать в исходный режим')),
           m('select.custom-select', {
-            value: auto.return_to_initial_state ? (auto.state_return_timout_sec ? 'timer' : 'sensor') : 'no',
+            value: this.getFallBackState(auto),
             onchange: event => {
               switch (event.target.value) {
                 case 'sensor':

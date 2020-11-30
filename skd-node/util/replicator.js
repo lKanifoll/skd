@@ -170,8 +170,15 @@ class Replicator extends EventEmitter {
   /**
    * When got devices adding/modification replication
    */
-  onDevicesUpdate() {
+  onDevicesReload() {
     this.emit('devicesListChanged')
+  }
+
+  /**
+   * When devices need update
+   */
+  onDevicesUpdate() {
+    this.emit('devicesListUpdated')
   }
 
   /**
@@ -405,7 +412,7 @@ class Replicator extends EventEmitter {
         }
 
         if (cmd.script === 'device/delete.lua' || cmd.script === 'device_search/save.lua') {
-          this.onDevicesUpdate()
+          this.onDevicesReload()
         } else if (cmd.script === 'auth-user/delete.lua') {
           this.emit('authUserDeleted')
         } else if (imageReplica && res !== null) {
