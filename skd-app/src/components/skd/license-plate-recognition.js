@@ -110,7 +110,12 @@ export default class LicensePlateRecognition extends BasicComponent {
             }
           }
         ],
-        redirect: this.componentPath_,
+        deleteDialog: {
+          header: 'Удалить устройство?',
+          redirect: this.componentPath_
+        },
+        // redirect: this.componentPath_,
+        // dialog_header: 'Удалить устройство?',
         on_deleted: () => { this.models_ = this.models_.filter(item => item.data_.uuid !== config.data_.uuid) }
       }))),
       m('.col-xl-6.mb-4', m(CardForm, {
