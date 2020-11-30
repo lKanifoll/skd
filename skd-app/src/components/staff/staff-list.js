@@ -238,7 +238,7 @@ class StaffList {
     }
 
     try {
-      const res = await StaffModel.search(search)
+      const res = await StaffModel.search(search, this.maxShowItems_)
       this.staff_ = res.staff.slice(0)
       this.staffCount_ = res.count
       this.searchCursor_ = res.cursor
