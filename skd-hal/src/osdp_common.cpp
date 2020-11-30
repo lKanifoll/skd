@@ -149,6 +149,9 @@ std::string GetUuid()
 //-------------------------------------------------------------------------------------------------
 int GetDeviceAddressByString(const std::string& addr)
 {
+  if (addr == "/0")
+    return Osdp::InternalProxyAddress;
+
   try
   {
     const std::string prefix = "/" + std::to_string(RootEntry::Instance()->Settings().ChannelId) + "/";
