@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import StaffModel from '../../models/staff'
 import AccessProfileModel from '../../models/access-profile'
@@ -15,6 +14,8 @@ import AuthService from '../../services/auth'
 import StaffCardsSelect from './staff-cards-select'
 import CardModel from '../../models/card'
 import DropdownInput from '../dropdown-input'
+
+import TextInput from '../common/controls/text-input'
 
 export default class Employee {
   constructor() {
@@ -51,8 +52,9 @@ export default class Employee {
           return this.loadCards()
         })
         .catch(err => {
-          if (err.status === 404) { this.status_.warning = `Сотрудник с идентификатором ${uuid} не существует` }
-          else { throw err }
+          if (err.status === 404) {
+            this.status_.warning = `Сотрудник с идентификатором ${uuid} не существует`
+          } else { throw err }
         })
     }
 
@@ -120,13 +122,13 @@ export default class Employee {
   async loadCards() {
     try {
       this.myCards_ = []
-      for (let code of this.employee_.cards) {
+      for (const code of this.employee_.cards) {
         this.myCards_.push(await CardModel.load(code))
       }
       m.redraw()
     } catch (err) {
-      if (err.status === 401) { return m.route.set('/login', { redirect: '/employee/' + this.employee_.uuid }) }
       this.status_.error = `Не удалось загрузить данные карт пользователя: ${err.message}`
+      if (err.status === 401) { m.route.set('/login', { redirect: `/employee/${this.employee_.uuid}` }) }
     }
   }
 
@@ -137,26 +139,24 @@ export default class Employee {
     const picker = document.getElementById('photo_picker_container')
     m.mount(picker, null)
     m.mount(picker, {
-      view: () => {
-        return m(PhotoPicker, {
-          photo: image,
-          image_uuid: this.employee_.uuid,
-          on_photo_cb: photo => {
-            this.photo_ = photo
-            document.getElementById('photo_caption').innerText = 'Фото сотрудника'
-          },
-          on_clear_cb: () => {
-            this.photo_ = null
-            document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника'
-          }
-        })
-      },
+      view: () => m(PhotoPicker, {
+        photo: image,
+        image_uuid: this.employee_.uuid,
+        on_photo_cb: photo => {
+          this.photo_ = photo
+          document.getElementById('photo_caption').innerText = 'Фото сотрудника'
+        },
+        on_clear_cb: () => {
+          this.photo_ = null
+          document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника'
+        }
+      }),
     })
   }
 
   validate() {
     let valid = true
-    for (let prop of this.props_) {
+    for (const prop of this.props_) {
       let ok = true
       const value = this.employee_.getProperty(prop.name)
       if (prop.required && !value) {
@@ -164,7 +164,7 @@ export default class Employee {
       }
 
       if (prop.type === 'directory_entry' && prop.required && value) {
-        const dir = this.dirs_.find(dir => dir.name === prop.value_directory)
+        const dir = this.dirs_.find(dirItem => dirItem.name === prop.value_directory)
         if (dir && dir.values.find(item => item === value) === undefined) {
           ok = false
         }
@@ -185,7 +185,7 @@ export default class Employee {
       }
 
       if (!ok) {
-        document.getElementById('input_' + prop.id).classList.add('is-invalid')
+        document.getElementById(`input_${prop.id}`).classList.add('is-invalid')
         valid = false
       }
     }
@@ -203,13 +203,15 @@ export default class Employee {
         if (this.photo_ !== null) {
           return this.photo_.create()
         }
+        return undefined
       })
       // Save auth user attachment if any
       .then(() => {
         if (this.authUser_) {
           this.authUser_.user = this.employee_.uuid
           return this.authUser_.save()
-        } else { return }
+        }
+        return undefined
       })
       .then(() => {
         this.editForm_ = true
@@ -220,6 +222,7 @@ export default class Employee {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
         this.status_.error = `Ошибка при создании пользователя: ${err.message}`
         this.saving_ = false
+        return undefined
       })
   }
 
@@ -228,26 +231,30 @@ export default class Employee {
     if (!this.validate()) { return }
 
     this.saving_ = true
+
     this.employee_.save()
       .then(() => {
         if (this.photo_ !== null) {
           return this.photo_.save()
             .catch(() => this.photo_.create())
         }
+        return undefined
       })
       // Save auth user attachment if any
       .then(() => {
         if (this.authUser_) {
           this.authUser_.user = this.employee_.uuid
           return this.authUser_.save()
-        } else { return }
+        }
+        return undefined
       })
       .then(() => {
-        if (this.clearAuthUser_ && !this.authUser_ ||
-            this.clearAuthUser_ && this.authUser_.login !== this.clearAuthUser_.login) {
+        if ((this.clearAuthUser_ && !this.authUser_)
+            || (this.clearAuthUser_ && this.authUser_.login !== this.clearAuthUser_.login)) {
           this.clearAuthUser_.user = ''
           return this.clearAuthUser_.save()
-        } else { return }
+        }
+        return undefined
       })
       .then(() => {
         this.clearAuthUser_ = this.authUser_
@@ -255,9 +262,10 @@ export default class Employee {
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/employee/' + this.employee_.uuid }) }
+        if (err.status === 401) { return m.route.set('/login', { redirect: `/employee/${this.employee_.uuid}` }) }
         this.status_.error = `Ошибка при сохранении данных: ${err.message}`
         this.saving_ = false
+        return undefined
       })
   }
 
@@ -265,7 +273,7 @@ export default class Employee {
     this.status_.clear()
     this.employee_.removeCard(card)
 
-    if (!this.editForm_ ) {
+    if (!this.editForm_) {
       this.myCards_ = this.myCards_.filter(item => item.code !== card.code)
       return
     }
@@ -303,30 +311,29 @@ export default class Employee {
           }
         })
       ])
-    } else {
-      return m('.input-group.mb-2', { key: prop.id }, [
-        m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
-        m(`input.form-control#input_${prop.id}`, {
-          type: 'text',
-          autocomplete: 'new-password',
-          required: prop.required,
-          value: this.employee_.getProperty(prop.name),
-          placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
-          oninput: event => {
-            event.target.classList.remove('is-invalid')
-            const value = event.target.value
-            if (value === '') {
-              delete this.employee_.deleteProperty(prop.name)
-            } else {
-              this.employee_.setProperty(prop.name, value)
-            }
-          }
-        }),
-        prop.type === 'integer' ?
-          m('.invalid-feedback', `Введите число`)
-          : m('.invalid-feedback', `Необходимо заполнить поле "${prop.display_name}"`)
-      ])
     }
+    return m('.input-group.mb-2', { key: prop.id }, [
+      m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
+      m(`input.form-control#input_${prop.id}`, {
+        type: 'text',
+        autocomplete: 'new-password',
+        required: prop.required,
+        value: this.employee_.getProperty(prop.name),
+        placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
+        oninput: event => {
+          event.target.classList.remove('is-invalid')
+          const value = event.target.value
+          if (value === '') {
+            delete this.employee_.deleteProperty(prop.name)
+          } else {
+            this.employee_.setProperty(prop.name, value)
+          }
+        }
+      }),
+      prop.type === 'integer'
+        ? m('.invalid-feedback', 'Введите число')
+        : m('.invalid-feedback', `Необходимо заполнить поле "${prop.display_name}"`)
+    ])
   }
 
   createControlButtons() {
@@ -351,7 +358,7 @@ export default class Employee {
   }
 
   onSubmit() {
-    this.editForm_ ? this.onSaveEmployee() : this.onCreateEmployee()
+    if (this.editForm_) { this.onSaveEmployee() } else { this.onCreateEmployee() }
   }
 
   createEmployeeView() {
@@ -372,8 +379,9 @@ export default class Employee {
         m('.input-group.mt-4.mb-2', m(SelectByName, {
           Model: AccessProfileModel,
           on_select_cb: profile => {
-            if (profile) { this.employee_.access_profile = profile.uuid }
-            else { this.employee_.access_profile = '' }
+            if (profile) {
+              this.employee_.access_profile = profile.uuid
+            } else { this.employee_.access_profile = '' }
           },
           on_error_cb: err => {
             if (err.status === 401) { m.route.set('/login'); return }
@@ -402,8 +410,8 @@ export default class Employee {
         })),
 
         // Authorization user
-        AuthService.role === 'admin' ?
-          [
+        AuthService.role === 'admin'
+          ? [
             // Auth user
             m('.input-group.mb-2', [
               m('.input-group-prepend', m('.input-group-text', 'Пользователь для входа в систему')),
@@ -415,16 +423,27 @@ export default class Employee {
                 })
               }, [
                 m('option', { value: '', selected: !!this.authUser_ }),
-                this.authUsers_.map(user => {
-                  return m('option', {
-                    value: user.login,
-                    selected: this.authUser_ && this.authUser_.login === user.login
-                  }, user.login)
-                })
+                this.authUsers_.map(user => m('option', {
+                  value: user.login,
+                  selected: this.authUser_ && this.authUser_.login === user.login
+                }, user.login))
               ])
             ]),
 
             // Pin code
+            // m('.mb-1', [
+            //   m(TextInput, {
+            //     name: 'Пин код',
+            //     model: this.employee_,
+            //     model_prop: 'pin',
+            //     min_length: 4,
+            //     max_length: 8,
+            //     validation: {
+            //       value: 'NOT_ONLY_SPACES',
+            //       text: 'not only spaces'
+            //     }
+            //   })
+            // ]),
             m('.input-group.mb-4', [
               m('.input-group-prepend', m('.input-group-text', 'Пин код')),
               m('input.form-control', {
@@ -443,15 +462,28 @@ export default class Employee {
                   }
                 }
               }),
-              m('.invalid-feedback', `Пин код должен содержать не менее 4 символов`)
+              m('.invalid-feedback', 'Пин код должен содержать не менее 4 символов')
             ])
           ]
-        : null,
+          : null,
+
+        // car number
+        m('.mb-1', [
+          m(TextInput, {
+            name: 'Номер автомобиля',
+            model: this.employee_,
+            model_prop: 'car_number',
+            validation: {
+              value: 'CAR_NUMBER',
+              text: 'Неверный формат'
+            }
+          })
+        ]),
 
         // Ban button
-        this.employee_.banned ?
-          m('button.btn.btn-block.btn-outline-success', { type: 'button', onclick: () => { this.employee_.banned = false; this.onSubmit() } }, 'Разблокировать') :
-          m('button.btn.btn-block.btn-outline-danger', { type: 'button', onclick: () => { this.employee_.banned = true; this.onSubmit() } }, 'Заблокировать')
+        this.employee_.banned
+          ? m('button.btn.btn-block.btn-outline-success', { type: 'button', onclick: () => { this.employee_.banned = false; this.onSubmit() } }, 'Разблокировать')
+          : m('button.btn.btn-block.btn-outline-danger', { type: 'button', onclick: () => { this.employee_.banned = true; this.onSubmit() } }, 'Заблокировать')
       ]) // card-body
     ])
   }
@@ -466,27 +498,25 @@ export default class Employee {
         value: this.employee_.access_profile,
         'aria-label': 'access_profile',
         'aria-describedby': 'access_profile'
-      },[
-        m('option', { selected: this.employee_.access_profile === '', value: '' } ),
-        this.profiles_.map(profile => {
-          return m('option', {
-            key: profile.uuid,
-            value: profile.uuid,
-            selected: this.employee_.access_profile === profile.uuid,
-          }, profile.name)
-        })
+      }, [
+        m('option', { selected: this.employee_.access_profile === '', value: '' }),
+        this.profiles_.map(profile => m('option', {
+          key: profile.uuid,
+          value: profile.uuid,
+          selected: this.employee_.access_profile === profile.uuid,
+        }, profile.name))
       ])
     ])
   }
 
   createCardsView() {
     return m('ul.mb-1.list-group.list-group-flush', [
-      this.myCards_.map(card => {
-        return m('li.list-group-item', { key: `card#${card.code}` },
-          m(`a[href=/card/${card.code}].mr-2.align-middle`, { oncreate: m.route.link }, `${card.code} - уровень ${card.privilege}`),
-          m('button.btn.btn-outline-danger.btn-sm.float-right', { type: 'button', onclick: () => this.onDetachCard(card) }, m('i.fas.fa-trash-alt'))
-        )
-      })
+      this.myCards_.map(card => m(
+        'li.list-group-item',
+        { key: `card#${card.code}` },
+        m(`a[href=/card/${card.code}].mr-2.align-middle`, { oncreate: m.route.link }, `${card.code} - уровень ${card.privilege}`),
+        m('button.btn.btn-outline-danger.btn-sm.float-right', { type: 'button', onclick: () => this.onDetachCard(card) }, m('i.fas.fa-trash-alt'))
+      ))
     ])
   }
 
@@ -528,7 +558,7 @@ export default class Employee {
           m('.card.shadow.mb-4', [
             m('.card-header', m('h4', 'Управление картами')),
             m(StaffCardsSelect, {
-              on_error_cb: message => this.status_.error = message,
+              on_error_cb: message => { this.status_.error = message },
               on_card_add_cb: card => this.onAttachCard(card)
             }),
             this.createCardsView(),

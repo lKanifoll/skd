@@ -67,6 +67,8 @@ class BarrierAccessPointModel extends AbstractAccessPointModel {
       this.data_.side_a_sensor = ''
       this.data_.side_b_sensor = ''
       this.data_.remote_button = ''
+      this.data_.side_a_lpr = ''
+      this.data_.side_b_lpr = ''
     }
 
     this.data_.side_a_identification_method = this.data_.side_a_identification_method || 'card'
@@ -133,6 +135,14 @@ class BarrierAccessPointModel extends AbstractAccessPointModel {
   /** @type {string} */
   get side_b_sensor() { return this.data_.side_b_sensor }
 
+  /** license plate recognition
+   *  @type {string} */
+  get side_a_lpr() { return this.data_.side_a_lpr }
+
+  /** license plate recognition
+   *  @type {string} */
+  get side_b_lpr() { return this.data_.side_b_lpr }
+
   // Setters
 
   /** @type {string} */
@@ -187,6 +197,26 @@ class BarrierAccessPointModel extends AbstractAccessPointModel {
 
   /** @type {string} */
   set side_b_sensor(value) { this.data_.side_b_sensor = value }
+
+  /** license plate recognition
+   *  @type {string} */
+  set side_a_lpr(value) {
+    if (!value) {
+      delete this.data_.side_a_lpr
+    } else {
+      this.data_.side_a_lpr = value
+    }
+  }
+
+  /** license plate recognition
+   *  @type {string} */
+  set side_b_lpr(value) {
+    if (!value) {
+      delete this.data_.side_b_lpr
+    } else {
+      this.data_.side_b_lpr = value
+    }
+  }
 }
 
 export default BarrierAccessPointModel
