@@ -91,13 +91,13 @@ class StaffModel {
    * Load staff page from server
    * @return {Promise<StaffModel[]>} Promise with staff array or error
    */
-  static loadPage(page) {
+  static loadPage(page, set_page_size = null) {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
         url: '/api/v1/staff',
         timeout: 600000,
-        data: { page, page_size: StaffModel.PAGE_SIZE },
+        data: { page, page_size: set_page_size || StaffModel.PAGE_SIZE },
         headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
@@ -111,10 +111,10 @@ class StaffModel {
    * @param  {object} options - search parameters
    * @return {Promise<StaffModel[]>}         array of found employees
    */
-  static search(options) {
+  static search(options, set_page_size = null) {
     const query = {
       surname: options.surname,
-      page_size: StaffModel.PAGE_SIZE
+      page_size: set_page_size || StaffModel.PAGE_SIZE
     }
     if (options.name) { query.name = options.name }
     if (options.cursor) { query.cursor = options.cursor }
