@@ -4,11 +4,13 @@ class LogMessage {
     this.text_ = args[0]
     this.group_ = typeof args[1] === 'string' ? args[1] : undefined
 
-    this.options_ = (typeof args[1] === 'object' && args[1] !== null)
-      ? ({ ...args[1] })
-      : (typeof args[2] === 'object' && args[2] !== null)
-        ? ({ ...args[2] })
-        : undefined
+    this.options_ = undefined
+    if (typeof args[1] === 'object' && args[1] !== null) {
+      this.options_ = { ...args[1] }
+    } else if (typeof args[2] === 'object' && args[2] !== null) {
+      this.options_ = { ...args[2] }
+    }
+
     this.type_ = this.availableTypes_.some(t => t === type) ? type : this.availableTypes_[0]
     this.styleClass_ = styleClass || ''
   }
