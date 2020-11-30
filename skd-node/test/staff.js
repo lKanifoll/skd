@@ -63,8 +63,7 @@ const modifiedEmployee = {
   access_profile: genUuid(),
   access_point: testEmployee.access_point,
   cards: ['111111', '999999'],
-  image_hash: '',
-  car_number: '123456'
+  image_hash: ''
 }
 
 // Get dynamic staff parameters
