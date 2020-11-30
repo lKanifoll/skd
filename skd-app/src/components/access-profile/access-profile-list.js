@@ -42,8 +42,6 @@ export default class AccessProfileList {
     if (this.filterPoints_ !== null) {
       this.filteredProfiles_ = this.filteredProfiles_.filter(profile => profile.access_points.some(point => point.uuid === this.filterPoints_))
     }
-
-    this.drawProfiles()
   }
 
   countSchedules_(pointsSchedules) {
@@ -165,14 +163,6 @@ export default class AccessProfileList {
     ])
   }
 
-  drawProfiles() {
-    const element = document.getElementById('access_profiles_list')
-    if (!element) { return }
-    m.mount(element, {
-      view: () => { if (this.tableView_) { m('.overflow-auto-x', this.createProfilesTable()) } else { this.createProfilesCards() } }
-    })
-  }
-
   oncreate() {
     m.mount(document.getElementById('profile_list_status_container'), this.status_)
     document.addEventListener('mousedown', this.onMouseDown_)
@@ -193,7 +183,6 @@ export default class AccessProfileList {
         }
 
         this.filterProfiles()
-        this.drawProfiles()
         m.redraw()
       })
       .catch(err => {
@@ -231,7 +220,8 @@ export default class AccessProfileList {
           ])
         ])
       ]),
-      m('#access_profiles_list')
+      this.tableView_ ? m('.overflow-auto-x', this.createProfilesTable()) : this.createProfilesCards()
+      // m('#access_profiles_list')
     ]))
   }
 }
