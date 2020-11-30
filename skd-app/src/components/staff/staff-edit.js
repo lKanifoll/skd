@@ -231,7 +231,6 @@ export default class Employee {
     if (!this.validate()) { return }
 
     this.saving_ = true
-    console.log(this.employee_)
 
     this.employee_.save()
       .then(() => {

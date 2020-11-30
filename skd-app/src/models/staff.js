@@ -219,6 +219,7 @@ class StaffModel {
 
   /** @type {boolean} */
   get banned() { return this.data_.banned }
+
   /** @type {string} */
   get car_number() { return this.data_.car_number }
 
