@@ -3,8 +3,15 @@ import AbstractAccessPoint from './abstract-access-point'
 import DropdownInput from '../dropdown-input'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import DeviceModel from '../../models/device'
+import LicensePlateRecognitionModel from '../../models/license-plate-recognition'
+import SelectInput from '../common/controls/select-input'
 
 export default class BarrierAccessPoint extends AbstractAccessPoint {
+  constructor() {
+    super()
+    this.license_plate_recognition_devices = []
+  }
+
   oninit(vnode) {
     super.oninit(vnode)
     let split = this.point_.side_a_terra.split(':', 3)
@@ -16,6 +23,14 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
     this.side_b_zone_ = split[0] || ''
     this.side_b_floor_ = split[1] || ''
     this.side_b_building_ = split[2] || ''
+
+    LicensePlateRecognitionModel.loadAll().then(res => {
+      if (res.length) this.license_plate_recognition_devices = res.map(model => {
+        // const apUuid = model.link_to_access_point_uuid
+        // if (!apUuid || apUuid === this.point_.uuid) return { value: model.uuid, name: model.name }
+        return { value: model.uuid, name: model.name }
+      })
+    })
   }
 
   async cloneModel(name, controller) {
@@ -197,40 +212,18 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
         m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
       ]),
 
-      // Sensor
-      m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Датчик автомобиля')),
-        m('select.custom-select', {
-          id: `${this.point_.uuid}_open_sensor_select`,
-          class: this.point_.side_a_sensor && this.inputs_.find(input => input.id === this.point_.side_a_sensor) === undefined ? 'is-invalid' : '',
-          value: this.point_.side_a_sensor,
-          onchange: event => {
-            const value = event.target.value
-            event.target.classList.remove('is-invalid')
-
-            this.point_.side_a_sensor = value
-            this.setControllerFromDevice(value)
-            // Remove collisions with button and remote button
-            if (this.point_.remote_button && value === this.point_.remote_button) {
-              this.point_.remote_button = ''
-            }
-            if (this.point_.side_b_sensor && value === this.point_.side_b_sensor) {
-              this.point_.side_b_sensor = ''
-            }
+      // license plate recognition device
+      m('.mb-1', m(SelectInput, {
+        name: 'Устройство распознавания номеров',
+        options: [{name: '', value: ''}, ...this.license_plate_recognition_devices],
+        model: this.point_,
+        model_prop: 'side_a_lpr',
+        onchange: () => {
+          if (this.point_.side_a_lpr === this.point_.side_b_lpr) {
+            this.point_.side_b_lpr = ''
           }
-        }, [
-          m('option', { value: '', selected: this.point_.side_a_sensor === '' }, ''),
-          this.inputs_.map(input => {
-            if (this.controller_ && input.controller !== this.controller_) { return null }
-            return m('option', {
-              key: input.id,
-              value: input.id,
-              selected: this.point_.side_a_sensor === input.id
-            }, input.description)
-          })
-        ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
-      ]),
+        }
+      })),
 
       // APB
       m('.input-group.mb-1', [
@@ -334,40 +327,18 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
         m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
       ]),
 
-      // Sensor
-      m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Датчик автомобиля')),
-        m('select.custom-select', {
-          id: `${this.point_.uuid}_open_sensor_select`,
-          class: this.point_.side_b_sensor && this.inputs_.find(input => input.id === this.point_.side_b_sensor) === undefined ? 'is-invalid' : '',
-          value: this.point_.side_b_sensor,
-          onchange: event => {
-            const value = event.target.value
-            event.target.classList.remove('is-invalid')
-
-            this.point_.side_b_sensor = value
-            this.setControllerFromDevice(value)
-            // Remove collisions with button and remote button
-            if (this.point_.remote_button && value === this.point_.remote_button) {
-              this.point_.remote_button = ''
-            }
-            if (this.point_.side_a_sensor && value === this.point_.side_a_sensor) {
-              this.point_.side_a_sensor = ''
-            }
+      // license plate recognition device
+      m('.mb-1', m(SelectInput, {
+        name: 'Устройство распознавания номеров',
+        options: [{name: '', value: ''}, ...this.license_plate_recognition_devices],
+        model: this.point_,
+        model_prop: 'side_b_lpr',
+        onchange: () => {
+          if (this.point_.side_b_lpr === this.point_.side_a_lpr) {
+            this.point_.side_a_lpr = ''
           }
-        }, [
-          m('option', { value: '', selected: this.point_.side_b_sensor === '' }, ''),
-          this.inputs_.map(input => {
-            if (this.controller_ && input.controller !== this.controller_) { return null }
-            return m('option', {
-              key: input.id,
-              value: input.id,
-              selected: this.point_.side_b_sensor === input.id
-            }, input.description)
-          })
-        ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
-      ]),
+        }
+      })),
 
       // APB
       m('.input-group.mb-1', [
@@ -399,7 +370,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
           m('option', { value: 'lpr', selected: this.point_.side_b_identification_method === 'lpr' }, 'по номеру'),
           m('option', { value: 'lpr_and_card', selected: this.point_.side_b_identification_method === 'lpr_and_card' }, 'по номеру и карте')
         ])
-      ])
+      ]),
     ]) // div
   }
 }

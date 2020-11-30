@@ -140,7 +140,7 @@ class CardImport extends BasicComponent {
   }
 
   onupdate(vnode) {
-    super.onupdate(vnode)
+    // super.onupdate(vnode)
 
     const modifiedCard = this.modifiedCard_
     const oldState = this.oldState_
