@@ -38,7 +38,7 @@ class TextInput extends BasicControl {
       let value = event.target.value
       const validation = this.opt_.validation
 
-      if(validation.value) {
+      if(validation?.value) {
         if (!(VALIDATIONS[validation.value])(value)) {
           event.target.classList.add('is-invalid')
         } else {
