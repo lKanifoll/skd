@@ -305,7 +305,7 @@ class DataSyncSlave {
       case 'DATA_SYNC_END':
         this.stage_ = 'DATA_SYNC_END'
         this.sendSyncPacketResponse()
-        replicator.onDevicesUpdate()
+        replicator.onDevicesReload()
         replicator.onAccessPointUpdate()
         replicator.onR3ConfigUpdate()
         this.requestDevicesStatus()
