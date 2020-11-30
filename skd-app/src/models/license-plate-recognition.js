@@ -47,6 +47,9 @@ class LicensePlateRecognitionModel extends BasicModel {
   /** @type {string} */
   get type() { return this.data_.type }
 
+  /** @type {string} */
+  get link_to_access_point_uuid() { return this.data_.link_to_access_point_uuid }
+
   // Setters
 
   /** @type {string} */

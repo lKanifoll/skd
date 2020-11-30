@@ -715,6 +715,11 @@ export default class StaffImport {
           }
         }
 
+        if (this.carNumberMapping_ > -1) {
+          const newCarNumber = params[this.carNumberMapping_]
+          if (newCarNumber) { employee.car_number = newCarNumber }
+        }
+
         if (await this.importEmployee(employee)) { ++state.imported }
 
         // Photo
@@ -1132,6 +1137,19 @@ export default class StaffImport {
         }, [
           m('option', { value: -1, selected: this.cardsMapping_ === -1 }),
           this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.cardsMapping_ === idx }, `${col} (поле ${idx + 1})`))
+        ])
+      ]),
+
+      // Car number
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Номер автомобиля')),
+        m('select.custom-select', {
+          value: this.carNumberMapping_,
+          disabled: this.loading_ || this.importing_,
+          oninput: event => { this.carNumberMapping_ = Number.parseInt(event.target.value, 10) }
+        }, [
+          m('option', { value: -1, selected: this.carNumberMapping_ === -1 }),
+          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.carNumberMapping_ === idx }, `${col} (поле ${idx + 1})`))
         ])
       ]),
 

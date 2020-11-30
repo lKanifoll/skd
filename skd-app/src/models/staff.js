@@ -175,6 +175,7 @@ class StaffModel {
     this.data_.name = capFirst(this.data_.name)
     this.data_.secondName = capFirst(this.data_.secondName)
     this.data_.pin = this.data_.pin || ''
+    this.data_.car_number = this.data_.car_number || ''
   }
 
   /** @type {string} */
@@ -219,6 +220,9 @@ class StaffModel {
   /** @type {boolean} */
   get banned() { return this.data_.banned }
 
+  /** @type {string} */
+  get car_number() { return this.data_.car_number }
+
   // Setters
 
   /** @type {string} */
@@ -250,6 +254,13 @@ class StaffModel {
 
   /** @type {boolean} */
   set banned(value) { this.data_.banned = !!value }
+
+  /** @type {string} */
+  set car_number(value) {
+    if (!value) { delete this.data_.car_number } else {
+      this.data_.car_number = value
+    }
+  }
 
   /**
    * Get staff property (one of properties defined by user)
