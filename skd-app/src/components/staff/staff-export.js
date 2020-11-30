@@ -8,7 +8,7 @@ import StaffModel from '../../models/staff'
 import ImageModel from '../../models/image'
 import Status from '../status'
 import SelectInput from '../common/controls/select-input'
-import Util from '../../util'
+import Util from '../../utils/util'
 
 export default class StaffExport {
   constructor() {

@@ -6,7 +6,7 @@
 
 import m from 'mithril'
 import { DateTime, FixedOffsetZone } from 'luxon'
-import Util from '../util'
+import Util from '../utils/util'
 import AuthService from '../services/auth'
 
 const CACHE_APPEND_SIZE_LIMIT = 1000

@@ -12,7 +12,7 @@
 import m from 'mithril'
 
 import genUuid from 'uuid/v1'
-import Util from '../../util'
+import Util from '../../utils/util'
 import AuthService from '../../services/auth'
 
 /**

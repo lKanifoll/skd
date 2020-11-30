@@ -3,7 +3,7 @@ import InfoModel from '../../models/info'
 import DeviceModel from '../../models/device'
 import Status from '../status'
 import AuthService from '../../services/auth'
-import Util from '../../util'
+import Util from '../../utils/util'
 
 export default class OsdpStats {
   constructor() {
