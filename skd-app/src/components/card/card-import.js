@@ -139,8 +139,8 @@ class CardImport extends BasicComponent {
     m.mount(document.getElementById('card_import_status'), null)
   }
 
-  onupdate() {
-    // super.onupdate(vnode)
+  onupdate(vnode) {
+    super.onupdate(vnode)
 
     const modifiedCard = this.modifiedCard_
     const oldState = this.oldState_
