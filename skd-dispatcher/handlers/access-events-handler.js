@@ -486,8 +486,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     try {
       const accessPoint = await this.readAccessPoint(event.access_point_uuid)
       const ret = await this.checkHasAccess(event, accessPoint)
-      if (ret.access) { // || (!ret.access && ret.reason === 'REMOTE BUTTON PRESSED')) {
-        // reply.type = ret.access ? 'ALLOWED' : 'FORBIDDEN'
+      if (ret.access) {
         reply.type = 'ALLOWED'
         reply.reason = ret.reason
         reply.detach_card = event.detach_card
