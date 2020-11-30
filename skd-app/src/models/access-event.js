@@ -123,6 +123,17 @@ class AccessEventModel extends EventModel {
   }
 
   /** @type {string} */
+  get access_point_name_export() {
+    return `${this.data_.access_point_name}`
+  }
+
+  /** @type {string} */
+  get direction_travel_export() {
+    const direction = this.createMoveDirection()
+    return `${direction}`
+  }
+
+  /** @type {string} */
   get user_link() { return `/employee/${this.data_.user_uuid}` }
 
   /** @type {boolean} */
@@ -168,6 +179,10 @@ class AccessEventModel extends EventModel {
       : m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, this.data_.card_code)
   }
 
+  get card_export() {
+    return this.data_.card_code
+  }
+
   /** @type {object} */
   get description_map() {
     const ret = {
@@ -177,8 +192,8 @@ class AccessEventModel extends EventModel {
       staff_link: 'Сотрудник'
     }
 
-    if (this.data_.card_code) { ret['По карте'] = 'card_link' }
-    if (this.data_.pin) { ret['По пин коду'] = 'pin_code' }
+    if (this.data_.card_code) { ret.card_link = 'По карте' }
+    if (this.data_.pin) { ret.pin_code = 'По пин коду' }
 
     return ret
   }
@@ -187,8 +202,10 @@ class AccessEventModel extends EventModel {
   get export_map() {
     return {
       type: 'Событие',
-      access_point_name: 'Точка прохода',
-      user_name: 'ФИО сотрудника'
+      access_point_name_export: 'Точка прохода',
+      direction_travel_export: 'Направление прохода',
+      user_name: 'ФИО сотрудника',
+      card_export: 'Карта прохода',
     }
   }
 

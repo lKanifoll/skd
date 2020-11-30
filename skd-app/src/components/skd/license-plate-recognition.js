@@ -13,30 +13,45 @@ export default class LicensePlateRecognition extends BasicComponent {
     this.componentName_ = 'license_plate_recognition'
     this.componentPath_ = '/skd/license_plate_recognition'
     this.card_ = new LicensePlateRecognitionModel()
-    this.controls_ = [
-      { class: TextInput, attrs: { model: this.card_, model_prop: 'name', name: 'name', required: true } },
-      {
-        class: SelectInput,
-        attrs: {
-          model: this.card_,
-          model_prop: 'controller',
-          name: 'Контроллер',
-          options: [{ name: '', value: '' }],
-          required: true
-        }
-      },
-      { class: TextInput, attrs: { model: this.card_, model_prop: 'onvif_url', name: 'ONVIF URL', text: '' , required: true} },
-      {
-        class: SelectInput, attrs: {
-          model: this.card_,
-          model_prop: 'type', name: 'Тип', options: [
-            { value: 'RVI', name: 'RVI' },
-            { value: 'ONVIF', name: 'ONVIF' }
-          ],
-          required: true
-        }
-      },
-    ]
+    this.controls_ = [{
+      class: TextInput,
+      attrs: {
+        model: this.card_,
+        model_prop: 'name',
+        name: 'name',
+        required: true
+      }
+    }, {
+      class: SelectInput,
+      attrs: {
+        model: this.card_,
+        model_prop: 'controller',
+        name: 'Контроллер',
+        options: [{ name: '', value: '' }],
+        required: true
+      }
+    }, {
+      class: TextInput,
+      attrs: {
+        model: this.card_,
+        model_prop: 'onvif_url',
+        name: 'ONVIF URL',
+        text: '',
+        required: true
+      }
+    }, {
+      class: SelectInput,
+      attrs: {
+        model: this.card_,
+        model_prop: 'type',
+        name: 'Тип',
+        options: [
+          { value: 'RVI', name: 'RVI' },
+          { value: 'ONVIF', name: 'ONVIF' }
+        ],
+        required: true
+      }
+    }]
 
     this.vpnMembers_ = []
     this.models_ = []
@@ -71,7 +86,7 @@ export default class LicensePlateRecognition extends BasicComponent {
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }); return }
         this.onError(err)
         m.redraw()
       })
@@ -85,10 +100,18 @@ export default class LicensePlateRecognition extends BasicComponent {
         edit_form: true,
         controls: [
           ...this.controls_,
-          { class: TextInput, attrs: { model_prop: 'link_to_access_point_uuid', name: 'Точка прохода', text: config.link_to_access_point_uuid || '', disabled: true  } }
+          {
+            class: TextInput,
+            attrs: {
+              model_prop: 'link_to_access_point_uuid',
+              name: 'Точка прохода',
+              text: config.link_to_access_point_uuid || '',
+              disabled: true
+            }
+          }
         ],
         redirect: this.componentPath_,
-        on_deleted: () => this.models_ = this.models_.filter(item => item.data_.uuid !== config.data_.uuid)
+        on_deleted: () => { this.models_ = this.models_.filter(item => item.data_.uuid !== config.data_.uuid) }
       }))),
       m('.col-xl-6.mb-4', m(CardForm, {
         model: this.card_,

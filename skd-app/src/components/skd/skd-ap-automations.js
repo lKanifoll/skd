@@ -27,21 +27,21 @@ export default class SkdApAutomation {
     this.loading_ = true
     AccessPointsFactory.loadAll()
       .then(points => {
-        points.forEach(point => this.mPoints_[point.uuid] = point.name)
+        points.forEach(point => { this.mPoints_[point.uuid] = point.name })
         this.listPoints = points
         return AccessPointsAutomationModel.loadAll()
       })
       .then(autos => {
         this.autos_ = autos
         const points = Object.keys(this.mPoints_)
-        autos.forEach(auto => auto.selected_point = points.find(point => !auto.access_points.find(uuid => uuid === point)))
+        autos.forEach(auto => { auto.selected_point = points.find(point => !auto.access_points.find(uuid => uuid === point)) })
         this.newAuto_.selected_point = points.length ? points[0] : undefined
         return DeviceModel.loadControllersList()
       })
       .then(ctls => {
         this.ctls_ = ctls
         ctls.sort()
-        ctls.forEach(ctl => this.mSubs_[ctl] = null)
+        ctls.forEach(ctl => { this.mSubs_[ctl] = null })
         return this.loadUsedDevices()
       })
       .then(() => {
@@ -55,7 +55,7 @@ export default class SkdApAutomation {
   }
 
   async loadUsedDevices() {
-    for (let auto of this.autos_) {
+    for (const auto of this.autos_) {
       try {
         if (!auto.sensor) { continue }
         const uuid = auto.sensor.split(':')[0]
@@ -88,14 +88,14 @@ export default class SkdApAutomation {
   }
 
   onError(err, message) {
-    if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/access_points_automations' }) }
+    if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points_automations' }); return }
     this.status_.error = message
     m.redraw()
   }
 
   validate(auto) {
-    if (auto.state_return_timout_sec !== undefined &&
-       (typeof auto.state_return_timout_sec !== 'number' || auto.state_return_timout_sec < 5)) {
+    if (auto.state_return_timout_sec !== undefined
+        && (typeof auto.state_return_timout_sec !== 'number' || auto.state_return_timout_sec < 5)) {
       return false
     }
 
@@ -120,7 +120,7 @@ export default class SkdApAutomation {
     if (!this.validate(auto)) { return }
     auto.saving = true
     auto.save()
-      .then(() => auto.saving = false)
+      .then(() => { auto.saving = false })
       .catch(err => {
         this.onError(err, `Ошибка при сохранении "${auto.name}": ${err.message}`)
         auto.saving = false
@@ -129,17 +129,27 @@ export default class SkdApAutomation {
 
   onDelete(auto) {
     auto.delete()
-      .then(() => this.autos_ = this.autos_.filter(item => item !== auto))
+      .then(() => { this.autos_ = this.autos_.filter(item => item !== auto) })
       .catch(err => this.onError(err, `Ошибка при удалении: "${auto.name}": ${err.message}`))
   }
 
+  getFallBackState(auto) {
+    if (auto.return_to_initial_state) {
+      return auto.state_return_timout_sec ? 'timer' : 'sensor'
+    }
+
+    return 'no'
+  }
+
   crateAutoCard(auto) {
-    return m('form.card.shadow.card-profile-point.mb-4', { onsubmit: event => { event.preventDefault(); auto === this.newAuto_ ? this.onCreateNew() : this.onSave(auto) } }, [
+    return m('form.card.shadow.card-profile-point.mb-4', {
+      onsubmit: event => { event.preventDefault(); if (auto === this.newAuto_) { this.onCreateNew() } else { this.onSave(auto) } }
+    }, [
       m('.card-header.form-inline.align-middle', [
         m('h5.flex-grow-1', auto.name),
-        auto === this.newAuto_ ?
-          m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fas.fa-plus')) :
-          [
+        (auto === this.newAuto_)
+          ? m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fas.fa-plus'))
+          : [
             m('button.btn.btn-outline-dark.mr-1', { type: 'submit' }, auto.saving ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save')),
             m('button.btn.btn-outline-danger', { type: 'button', onclick: this.onDelete.bind(this, auto) }, m('i.fas.fa-trash-alt'))
           ]
@@ -153,21 +163,20 @@ export default class SkdApAutomation {
           m('.input-group-prepend', m('span.input-group-text', 'Датчик')),
           m('select.custom-select', {
             value: auto.ctl,
-            onchange: m.withAttr('value', value => { auto.ctl = value; this.getDevices(auto.ctl) })
+            onchange: event => { auto.ctl = event.target.value; this.getDevices(auto.ctl) }
           }, [
             m('option', { value: '', selected: !auto.ctl }, 'Выберите контроллер'),
             this.ctls_.map(ctl => m('option', { value: ctl, selected: auto.ctl === ctl, key: ctl }, ctl))
           ]),
-          auto.ctl ?
-            m('select.custom-select', {
+          auto.ctl
+            ? m('select.custom-select', {
               value: auto.sensor,
-              onchange: m.withAttr('value', value => auto.sensor = value)
+              onchange: event => { auto.sensor = event.target.value }
             }, [
               m('option', { value: '', selected: !auto.sensor }, 'Выберите датчик'),
-              (this.mSubs_[auto.ctl] || []).map(sub => {
-                return m('option', { value: sub.id, selected: auto.sensor === sub.id, key: sub.id }, sub.description)
-              })
-            ]) : null
+              (this.mSubs_[auto.ctl] || []).map(sub => m('option', { value: sub.id, selected: auto.sensor === sub.id, key: sub.id }, sub.description))
+            ])
+            : null
         ]),
 
         // Sensor type
@@ -228,9 +237,9 @@ export default class SkdApAutomation {
         m('.input-group', [
           m('.input-group-prepend', m('span.input-group-text', 'Возвращать в исходный режим')),
           m('select.custom-select', {
-            value: auto.return_to_initial_state ? (auto.state_return_timout_sec ? 'timer' : 'sensor') : 'no',
-            onchange: m.withAttr('value', value => {
-              switch(value) {
+            value: this.getFallBackState(auto),
+            onchange: event => {
+              switch (event.target.value) {
                 case 'sensor':
                   auto.return_to_initial_state = true
                   auto.state_return_timout_sec = undefined
@@ -241,7 +250,7 @@ export default class SkdApAutomation {
                   break
                 default: auto.return_to_initial_state = false
               }
-            })
+            }
           }, [
             m('option', { value: 'sensor', selected: auto.return_to_initial_state && auto.state_return_timout_sec === undefined }, 'По датчику'),
             m('option', { value: 'timer', selected: auto.state_return_timout_sec !== undefined }, 'По таймеру'),
@@ -250,8 +259,8 @@ export default class SkdApAutomation {
         ]),
 
         // Return timeout
-        auto.state_return_timout_sec !== undefined ?
-          m('.input-group.mt-1', [
+        auto.state_return_timout_sec !== undefined
+          ? m('.input-group.mt-1', [
             m('.input-group-prepend', m('span.input-group-text', 'Таймаут возврата в исходный режим, сек.')),
             m('input.form-control', {
               type: 'text',
@@ -268,7 +277,8 @@ export default class SkdApAutomation {
               }
             }),
             m('.invalid-feedback', 'Введите целое число не меньше 5')
-          ]) : null,
+          ])
+          : null,
 
         this.createApList(auto)
 
@@ -282,9 +292,7 @@ export default class SkdApAutomation {
         model: auto,
         model_prop: 'access_points',
         name: 'Точки прохода',
-        options: this.listPoints.map(point => {
-          return {value: point.uuid, name: point.name}
-        })
+        options: this.listPoints.map(point => ({ value: point.uuid, name: point.name }))
       })
     ])
   }

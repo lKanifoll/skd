@@ -224,7 +224,7 @@ router.post('/notify', (req, res) => {
         Notifier.notify(Notifier.INFO, 'Восстановление из бекапа завершено')
         if (req.body.params) {
           if ('devices' in req.body.params) {
-            replicator.onDevicesUpdate()
+            replicator.onDevicesReload()
             replicator.onAccessPointUpdate()
             requestDevicesStatus()
           }

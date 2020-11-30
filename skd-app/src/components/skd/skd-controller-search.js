@@ -125,13 +125,13 @@ export default class SkdControllerSearch {
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/controller_search' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/controller_search' }); return }
         this.status_.error = `Ошибка при остановки поиска: ${err.message}`
       })
   }
 
   onAddToVpn(device) {
-    let element = document.getElementById(device.address + '_add_btn')
+    let element = document.getElementById(`${device.address}_add_btn`)
     if (element) { element.setAttribute('disabled', true) }
     m.request({
       method: 'GET',
@@ -141,15 +141,15 @@ export default class SkdControllerSearch {
       extract: Util.extractor,
     })
       .then(res => {
-        window.open(window.location.protocol + '//' + device.address + '/#!/share_vpn/' + res.connection_string)
+        window.open(`${window.location.protocol}//${device.address}/#!/share_vpn/${res.connection_string}`)
         this.vpnMembers_.push({ serial: device.serial })
-        element = document.getElementById(device.address + '_add_btn')
+        element = document.getElementById(`${device.address}_add_btn`)
         if (element) { element.removeAttribute('disabled') }
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/cluster' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }); return }
         this.status_.error = `Ошибка при получение ключа VPN: ${err.message}`
-        element = document.getElementById(device.address + '_add_btn')
+        element = document.getElementById(`${device.address}_add_btn`)
         if (element) { element.removeAttribute('disabled') }
       })
   }
@@ -160,7 +160,7 @@ export default class SkdControllerSearch {
     this.manualSearch_ = true
     m.request({
       method: 'GET',
-      url: window.location.protocol + '//' + address + '/api/v1/serial',
+      url: `${window.location.protocol}//${address}/api/v1/serial`,
       deserialize: req => req
     })
       .then(serial => {
@@ -169,7 +169,7 @@ export default class SkdControllerSearch {
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: '/skd/controller_search' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/controller_search' }); return }
         this.status_.error = `Не удалось связаться с контроллером ${address}: ${err.message}`
         this.manualSearch_ = false
         m.redraw()
@@ -193,7 +193,7 @@ export default class SkdControllerSearch {
                 m('input.form-control', {
                   type: 'text',
                   value: this.manualIp_,
-                  oninput: event => this.manualIp_ = event.target.value
+                  oninput: event => { this.manualIp_ = event.target.value }
                 }),
                 m('.input-group-append', m('button.btn.btn-outline-success', {
                   type: 'submit',
@@ -215,25 +215,26 @@ export default class SkdControllerSearch {
             ])),
             m('tbody', [
               this.found_.map((dev, idx) => {
-                const known = this.vpnMembers_.find(member => member.serial == dev.serial) !== undefined
+                const known = this.vpnMembers_.find(member => member.serial === dev.serial) !== undefined
                 return m('tr.align-middle', [
                   m('th.align-middle', idx + 1),
                   m('td.align-middle', m('a', {
-                    href: window.location.protocol + '//' + dev.address + '/#!/',
+                    href: `${window.location.protocol}//${dev.address}/#!/`,
                     onclick: event => {
                       event.preventDefault()
-                      window.open(window.location.protocol + '//' + dev.address + '/#!/')
+                      window.open(`${window.location.protocol}//${dev.address}/#!/`)
                     }
                   }, dev.address)),
                   m('td.align-middle', dev.serial),
                   m('td.align-middle', dev.name),
                   m('td.align-middle', dev.model),
                   m('td.align-middle', [
-                    known ? m('button.btn.btn-outline-success', { disabled: true }, 'Добавлен в сеть') :
-                      m('button.btn.btn-outline-warning', {
+                    known
+                      ? m('button.btn.btn-outline-success', { disabled: true }, 'Добавлен в сеть')
+                      : m('button.btn.btn-outline-warning', {
                         id: `${dev.address}_add_btn`,
                         onclick: () => this.onAddToVpn(dev)
-                      } ,'Добавить в сеть')
+                      }, 'Добавить в сеть')
                   ])
                 ])
               })

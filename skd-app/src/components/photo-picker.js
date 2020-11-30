@@ -1,8 +1,7 @@
-'use strict'
 import m from 'mithril'
+import { v1 as genUuid } from 'uuid'
 import ImageModel from '../models/image'
 import NoPhotoImage from '../../images/no-photo.jpg'
-import genUuid from 'uuid/v1'
 
 const WIDTH = 320
 const HEIGHT = 240
@@ -10,18 +9,18 @@ const HEIGHT = 240
 function drawImageProp(ctx, image) {
   ctx.fillStyle = '#FFFFFF'
   ctx.fillRect(0, 0, WIDTH, HEIGHT)
-  if (image.width <= WIDTH && image.height <= HEIGHT) { return ctx.drawImage(image, 0, 0, WIDTH, HEIGHT) }
+  if (image.width <= WIDTH && image.height <= HEIGHT) { ctx.drawImage(image, 0, 0, WIDTH, HEIGHT); return }
 
   let x = 0
   let y = 0
   let width = WIDTH
   let height = HEIGHT
-  if (image.width/WIDTH >= image.height/HEIGHT) {
-    height = image.height*WIDTH/image.width
-    y = (HEIGHT - height)/2
+  if (image.width / WIDTH >= image.height / HEIGHT) {
+    height = (image.height * WIDTH) / image.width
+    y = (HEIGHT - height) / 2
   } else {
-    width = image.width*HEIGHT/image.height
-    x = (WIDTH - width)/2
+    width = (image.width * HEIGHT) / image.height
+    x = (WIDTH - width) / 2
   }
 
   ctx.drawImage(image, 0, 0, image.width, image.height, x, y, width, height)
@@ -91,7 +90,7 @@ export default class PhotoPicker {
   showPhoto(photo) {
     const canvas = document.querySelector('canvas')
     const ctx = canvas.getContext('2d')
-    const image = new Image;
+    const image = new Image()
     image.onload = () => {
       drawImageProp(ctx, image)
       const img = document.getElementById('photo')
@@ -157,8 +156,7 @@ export default class PhotoPicker {
       .then(stream => {
         const video = document.getElementById('webcam_view')
         if (video) { video.srcObject = stream }
-        if (this.removed_) { stream.getTracks().forEach(track => track.stop()) }
-        else { this.tracks_ = stream.getTracks().slice(0)}
+        if (this.removed_) { stream.getTracks().forEach(track => track.stop()) } else { this.tracks_ = stream.getTracks().slice(0) }
       })
       .catch(() => {
         this.error = 'Ошибка просмотра веб-камеры'
@@ -181,7 +179,7 @@ export default class PhotoPicker {
   }
 
   view() {
-    return m('photo_picker.mb-4#' + genUuid(), [
+    return m(`photo_picker.mb-4#${genUuid()}`, [
       m('#photo_status_container'),
       m('#photo_container', [
         this.createWebcamView()
@@ -203,7 +201,7 @@ export default class PhotoPicker {
         }),
         m('label.custom-file-label#photo_input_label', { for: 'photo_from_file' }, 'Загрузить из файла')
       ]),
-      m("canvas", { width: 320, height: 240, style: 'display: none' }),
+      m('canvas', { width: 320, height: 240, style: 'display: none' }),
     ])
   }
 }

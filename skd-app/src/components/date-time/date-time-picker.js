@@ -1,8 +1,7 @@
-'use strict'
 import m from 'mithril'
+import { DateTime } from 'luxon'
 import DatePicker from './date-picker'
 import TimePicker from './time-picker'
-import { DateTime } from 'luxon'
 
 export default class DateTimePicker {
   constructor(vnode) {
@@ -23,12 +22,17 @@ export default class DateTimePicker {
 
   onDateSelected(dt) {
     this.dt_ = this.dt_.set({ year: dt.year, month: dt.month, day: dt.day })
-    this.onSelected_(this.dt_);
+    this.onSelected_(this.dt_)
   }
 
   onTimeSelected(dt) {
-    this.dt_ = this.dt_.set({ hour: dt.hour, minute: dt.minute, second: dt.second, millisecond: dt.millisecond })
-    this.onSelected_(this.dt_);
+    this.dt_ = this.dt_.set({
+      hour: dt.hour,
+      minute: dt.minute,
+      second: dt.second,
+      millisecond: dt.millisecond
+    })
+    this.onSelected_(this.dt_)
   }
 
   view() {
@@ -41,9 +45,9 @@ export default class DateTimePicker {
           ])
         ]),
         m('.card-body.py-0.px-0', [
-          this.mode_ === 'date' ?
-            m(DatePicker, { date_time: this.dt_, on_selected_cb: dt => this.onDateSelected(dt) }) :
-            m(TimePicker, { date_time: this.dt_, on_selected_cb: dt => this.onTimeSelected(dt) })
+          this.mode_ === 'date'
+            ? m(DatePicker, { date_time: this.dt_, on_selected_cb: dt => this.onDateSelected(dt) })
+            : m(TimePicker, { date_time: this.dt_, on_selected_cb: dt => this.onTimeSelected(dt) })
         ])
       ])
     ])

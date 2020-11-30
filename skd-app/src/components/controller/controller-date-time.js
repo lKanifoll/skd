@@ -73,7 +73,7 @@ export default class ControllerDateTime {
       })
       .then(zones => {
         this.zones_ = zones.sort((zone1, zone2) => {
-          if (zone1.offset > zone2.offset) { return  1 }
+          if (zone1.offset > zone2.offset) { return 1 }
           if (zone1.offset < zone2.offset) { return -1 }
           return 0
         })
@@ -110,11 +110,9 @@ export default class ControllerDateTime {
       }
 
       if (!ok) { return }
-    } else {
-      if (!this.config_.ntp_server) {
-        document.getElementById('ntp_server_input').classList.add('is-invalid')
-        return
-      }
+    } else if (!this.config_.ntp_server) {
+      document.getElementById('ntp_server_input').classList.add('is-invalid')
+      return
     }
 
     this.config_.ntp = !this.manual_ && !dt
@@ -251,7 +249,7 @@ export default class ControllerDateTime {
 
           // Timezone
           m('.form-group.row', [
-            m('.col-sm-3.col-form-label', { for: 'timezone_input'}, 'Часовой пояс'),
+            m('.col-sm-3.col-form-label', { for: 'timezone_input' }, 'Часовой пояс'),
             m('.col-sm-9', [
               m('select.custom-select', {
                 value: this.config_.timezone,

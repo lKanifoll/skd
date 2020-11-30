@@ -80,9 +80,9 @@ export default class ControllerInfo {
 
   onTestFlash() {
     CommandModel.sendCommand(CommandModel.TEST_FLASH)
-      .then(() => this.diod_ = true)
+      .then(() => { this.diod_ = true })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: 'info' }) }
+        if (err.status === 401) { m.route.set('/login', { redirect: 'info' }); return }
         this.status_.error = `Не удалось отправить команду: ${err.message}`
       })
   }
@@ -97,7 +97,7 @@ export default class ControllerInfo {
           m('button.btn.btn-outline-danger.mr-1#flash_btn', { onclick: () => this.onTestFlash() }, this.diod_ ? m('i.fas.fa-lightbulb') : m('i.far.fa-lightbulb')),
           m('button.btn.btn-outline-dark', { onclick: () => this.update() }, m('i.fa.fa-sync-alt')),
         ]),
-        m('.card-body',[
+        m('.card-body', [
           m('table.table.table-striped', m('tbody', [
             m('tr', [
               m('th', 'Серийный номер'),
@@ -117,15 +117,15 @@ export default class ControllerInfo {
             ]),
             m('tr', [
               m('th', 'Время работы'),
-              m('td', Duration.fromMillis(this.info_.uptime*1000).toFormat('d дней h часов m минут s секунд'))
+              m('td', Duration.fromMillis(this.info_.uptime * 1000).toFormat('d дней h часов m минут s секунд'))
             ]),
             m('tr', [
               m('th', 'Всего RAM'),
-              m('td', `${Math.floor(this.info_.memory_total/1024/1024)} Мб`)
+              m('td', `${Math.floor(this.info_.memory_total / 1024 / 1024)} Мб`)
             ]),
             m('tr', [
               m('th', 'Всего места на диске'),
-              m('td', `${Math.floor(this.info_.disk_total/1024/1024)} Мб`)
+              m('td', `${Math.floor(this.info_.disk_total / 1024 / 1024)} Мб`)
             ]),
             m('tr', [
               m('th', 'Описание REST API'),

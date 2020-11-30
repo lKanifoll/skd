@@ -184,12 +184,21 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: false, reason: 'REQUEST TIMEOUT' }
     }
 
-    if (event.user_notify === 'mantrap busy') {
-      return { access: false, reason: 'MANTRAP BUSY' }
-    }
+    if ('user_notify' in event) {
+      if (
+        event.user_notify === 'MANTRAP BUSY' ||
+        event.user_notify === 'USER MISMATCH'
+      ) {
+        return {access: false, reason: event.user_notify}
+      }
 
-    if (event.user_notify === 'mismatch') {
-      return { access: false, reason: 'USER MISMATCH' }
+      /*if (event.user_notify === 'REMOTE BUTTON PRESSED FORBIDDEN') {
+        return {access: false, reason: 'REMOTE BUTTON PRESSED'}
+      }*/
+
+      if (event.user_notify === 'REMOTE BUTTON PRESSED') {
+        return {access: true, reason: event.user_notify}
+      }
     }
 
     const banned = !!await new Promise((resolve, reject) => {
@@ -198,10 +207,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         else { resolve(res) }
       })
     })
-
-    if (banned) {
-      return { access: false, reason: 'BANNED' }
-    }
+    if (banned) { return { access: false, reason: 'BANNED' } }
 
     // Check access point state
     switch (accessPoint.state) {
@@ -268,7 +274,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (expire < Date.now()) { return { access: false, reason: 'CARD EXPIRED' } }
       // Disposable not allowed
       const noA = accessPoint.disposable_forbidden_on_side_a === '1', noB = accessPoint.disposable_forbidden_on_side_b === '1'
-      if (disposableCard &&
+      if (disposableCard && !event.from_card_box &&
           ((event.from_side === 'a' && noA) || (event.from_side === 'b' && noB) || (accessPoint.type === 'single' && (noA || noB)))) {
         return { access: false, reason: 'DISPOSABLE CARDS FORBIDDEN' }
       }
@@ -323,7 +329,9 @@ class AccessEventsHandler extends EventsHandlerImpl {
     if (checkCard || event.check_privelege) {
       event.card_privilege = Number.parseInt(event.card_privilege, 10)
       if (Number.isNaN(event.card_privilege)) { event.card_privilege = accessPoint.privilege - 1 }
-      if (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1') {
+
+      if (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1'
+          && ((accessPoint.low_privilege_access_confirmation !== '1') || (accessPoint.low_privilege_access_confirmation === '1' && !event.request_flag))) {
         this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
         return { access: false, reason: 'LOW CARD PRIVILEGE' }
       }
@@ -439,18 +447,21 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {Promise}       empty promise
    */
   async handleRequest(event) {
-    const fromSide = event.from_side
-    const user_notify = event.user_notify
+    const { from_side, user_notify, from_card_box, request_flag } = event
     delete event.from_side
     delete event.user_notify
+    delete event.request_flag
+    delete event.from_card_box
 
     if (event.event_to_delete) {
       this.deleteEvent(event.event_to_delete).catch(err => { this.log_.error(err) })
     }
 
     this.recordEvent(event)
-    event.from_side = fromSide
+    event.from_side = from_side
     event.user_notify = user_notify
+    event.from_card_box = from_card_box
+    event.request_flag = request_flag
 
     const reply = {
       uuid: event.uuid,
@@ -478,7 +489,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
     try {
       const accessPoint = await this.readAccessPoint(event.access_point_uuid)
       const ret = await this.checkHasAccess(event, accessPoint)
-      if (ret.access) {
+      if (ret.access) { // || (!ret.access && ret.reason === 'REMOTE BUTTON PRESSED')) {
+        // reply.type = ret.access ? 'ALLOWED' : 'FORBIDDEN'
         reply.type = 'ALLOWED'
         reply.reason = ret.reason
         reply.detach_card = event.detach_card

@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import DirectoryModel from '../../models/directory'
 
@@ -40,15 +39,15 @@ export default class StaffFilter {
     this.onError_ = vnode.attrs.on_error || (() => {})
     this.onChange_ = vnode.attrs.on_change || (() => {})
 
-    if (this.dirs_ !== vnode.attrs.dirs || this.inputProps_ !== vnode.attrs.props ||
-        this.filter_ !== vnode.attrs.filter) {
+    if (this.dirs_ !== vnode.attrs.dirs || this.inputProps_ !== vnode.attrs.props
+        || this.filter_ !== vnode.attrs.filter) {
       this.oninit(vnode)
       m.redraw()
     }
   }
 
   onAddProp() {
-    let prop = this.filterProps_.find(prop => prop.name === this.prop_.name)
+    let prop = this.filterProps_.find(item => item.name === this.prop_.name)
     if (prop) {
       if (!prop.dir_values.find(value => value === this.prop_.dir_value)) {
         prop.dir_values.push(this.prop_.dir_value)
@@ -59,7 +58,7 @@ export default class StaffFilter {
       this.filterProps_.push(prop)
     }
 
-    this.onChange_(this.filterProps_.map(prop => { return { prop_name: prop.name, prop_values: prop.dir_values } }))
+    this.onChange_(this.filterProps_.map(item => ({ prop_name: item.name, prop_values: item.dir_values })))
   }
 
   onRemoveFilterPropValue(prop, idx) {
@@ -67,30 +66,30 @@ export default class StaffFilter {
     if (!prop.dir_values.length) {
       this.filterProps_ = this.filterProps_.filter(item => item.name !== prop.name)
     }
-    this.onChange_(this.filterProps_.map(prop => { return { prop_name: prop.name, prop_values: prop.dir_values } }))
+    this.onChange_(this.filterProps_.map(item => ({ prop_name: item.name, prop_values: item.dir_values })))
   }
 
   onRemoveProp(idx) {
     this.filterProps_.splice(idx, 1)
-    this.onChange_(this.filterProps_.map(prop => { return { prop_name: prop.name, prop_values: prop.dir_values } }))
+    this.onChange_(this.filterProps_.map(item => ({ prop_name: item.name, prop_values: item.dir_values })))
   }
 
   view() {
     return m('', [
       m('ul.list-group.list-group-flush.mb-2', [
-        this.filterProps_.length ?
-          this.filterProps_.map((prop, idx) => m('li.list-group-item.d-flex.align-items-center', { key: idx }, [
+        this.filterProps_.length
+          ? this.filterProps_.map((prop, idx) => m('li.list-group-item.d-flex.align-items-center', { key: idx }, [
             m('span.mr-4', prop.display_name),
             m('.form-inline.flex-grow-1', [
-              prop.dir_values.map((value, idx) => m('h5.mx-1.my-1', m('.badge.badge-primary.badge-pill.font-weight-normal.px-3', value, m('i.fas.fa-times.ml-2', { onclick: this.onRemoveFilterPropValue.bind(this, prop, idx) }))))
+              prop.dir_values.map((value, idx1) => m('h5.mx-1.my-1', m('.badge.badge-primary.badge-pill.font-weight-normal.px-3', value, m('i.fas.fa-times.ml-2', { onclick: this.onRemoveFilterPropValue.bind(this, prop, idx1) }))))
             ]),
             m('button.btn.btn-sm.btn-outline-danger', {
               type: 'button',
               title: 'Убрать',
               onclick: () => this.onRemoveProp(idx)
             }, m('i.far.fa-trash-alt'))
-          ])) :
-        m('li.list-group-item', 'Весь персонал')
+          ]))
+          : m('li.list-group-item', 'Весь персонал')
       ]),
 
       m('.input-group', { style: this.props_.length ? '' : 'display: none' }, [
@@ -101,18 +100,19 @@ export default class StaffFilter {
         }, m('i.fas.fa-plus'))),
         m('select.custom-select', {
           value: this.prop_ ? this.props_.name : '',
-          oninput: m.withAttr('value', value => this.prop_ = value ? this.props_.find(prop => prop.name === value) || null : null)
+          oninput: event => { this.prop_ = event.target.value ? this.props_.find(prop => prop.name === event.target.value) || null : null }
         }, this.props_.map(prop => m('option', { key: prop.name, value: prop.name, selected: this.prop_ && this.prop_.name === prop.name }, prop.display_name))),
 
-        this.prop_ ?
-          m('select.custom-select', {
+        this.prop_
+          ? m('select.custom-select', {
             value: this.prop_.value,
-            oninput: m.withAttr('value', value => this.prop_.dir_value = value)
+            oninput: event => { this.prop_.dir_value = event.target.value }
           }, [
-            this.prop_.directory ?
-            this.prop_.directory.values.map(value => m('option', { key: value, value, selected: this.prop_.dir_value === value }, value)) :
-            null
-          ]) : null,
+            this.prop_.directory
+              ? this.prop_.directory.values.map(value => m('option', { key: value, value, selected: this.prop_.dir_value === value }, value))
+              : null
+          ])
+          : null,
       ])
     ])
   }

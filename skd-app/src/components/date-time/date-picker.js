@@ -1,4 +1,3 @@
-'use strict'
 import m from 'mithril'
 import { DateTime } from 'luxon'
 
@@ -19,7 +18,7 @@ export default class DateTimePicker {
 
   onupdate(vnode) {
     const update = vnode.attrs.date_time
-    if (update && (this.dt_.month !== update.month || this.dt_.year !== update.year || this.dt_.day !== update.day )) {
+    if (update && (this.dt_.month !== update.month || this.dt_.year !== update.year || this.dt_.day !== update.day)) {
       this.dt_ = vnode.attrs.date_time
       this.onNewDate()
       m.redraw()
@@ -50,10 +49,10 @@ export default class DateTimePicker {
           timestamp: cursor.toMillis(),
           style: 'cursor: pointer',
           key: `${cursor.toMillis()}`,
-          class: (cursor.month === this.dt_.month ? 'font-weight-bold' : '') +
-                 (cursor.weekday === 6 || cursor.weekday === 7 ? ' text-danger' : '') +
-                 (cursor.day === this.dt_.day && cursor.month === this.dt_.month && cursor.year === this.dt_.year ? ' bg-dark rounded-circle text-white' : '') +
-                 (cursor.equals(DateTime.local().startOf('day')) ? ' bg-primary rounded-circle text-white' : ''),
+          class: (cursor.month === this.dt_.month ? 'font-weight-bold' : '')
+                 + (cursor.weekday === 6 || cursor.weekday === 7 ? ' text-danger' : '')
+                 + (cursor.day === this.dt_.day && cursor.month === this.dt_.month && cursor.year === this.dt_.year ? ' bg-dark rounded-circle text-white' : '')
+                 + (cursor.equals(DateTime.local().startOf('day')) ? ' bg-primary rounded-circle text-white' : ''),
           onclick: event => {
             this.dt_ = DateTime.fromMillis(parseInt(event.target.getAttribute('timestamp'), 10))
             this.onSelected_(this.dt_)
@@ -70,7 +69,7 @@ export default class DateTimePicker {
     return m('date_picker', [
       m('.card.border-0.rounded-0', {
         onwheel: event => {
-          if (event.deltaY > 0 ) {
+          if (event.deltaY > 0) {
             this.dt_ = this.dt_.plus({ days: 1 })
           } else {
             this.dt_ = this.dt_.minus({ days: 1 })
@@ -82,17 +81,23 @@ export default class DateTimePicker {
         }
       }, [
         m('.card-header.rounded-0.border-0.text-center.bg-dark.text-white.d-flex.justify-content-between.align-items-center', [
-          m('button.btn.btn-dark', { type: 'button', onclick: () => {
-            this.dt_ = this.dt_.minus({ months: 1 })
-            this.onSelected_(this.dt_)
-            this.onNewDate()
-          } }, m('i.fa.fa-caret-left')),
+          m('button.btn.btn-dark', {
+            type: 'button',
+            onclick: () => {
+              this.dt_ = this.dt_.minus({ months: 1 })
+              this.onSelected_(this.dt_)
+              this.onNewDate()
+            }
+          }, m('i.fa.fa-caret-left')),
           m('h5', this.dt_.toLocaleString({ month: 'long' }), ` ${this.dt_.year}`),
-          m('button.btn.btn-dark', { type: 'button', onclick: () => {
-            this.dt_ = this.dt_.plus({ months: 1 })
-            this.onSelected_(this.dt_)
-            this.onNewDate()
-          } }, m('i.fa.fa-caret-right')),
+          m('button.btn.btn-dark', {
+            type: 'button',
+            onclick: () => {
+              this.dt_ = this.dt_.plus({ months: 1 })
+              this.onSelected_(this.dt_)
+              this.onNewDate()
+            }
+          }, m('i.fa.fa-caret-right')),
         ]),
         m('.card-body', [
           m('table.table.table-borderless', [

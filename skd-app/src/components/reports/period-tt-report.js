@@ -221,14 +221,14 @@ export default class PeriodTtReport {
   async calculateViolations() {
     const ids = Object.keys(this.staff_)
 
-    let workStart = DateTime.fromFormat(this.config_.work_start_time, 'HH:mm')
-    let workEnd = DateTime.fromFormat(this.config_.work_end_time, 'HH:mm')
     const dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
-
     for (let i = 0; i < ids.length; ++i) {
       await new Promise(resolve => window.setTimeout(() => {
         for (let j = 0; j < 20 && i < ids.length; ++j, ++i) {
+          let workStart = DateTime.fromFormat(this.config_.work_start_time, 'HH:mm')
+          let workEnd = DateTime.fromFormat(this.config_.work_end_time, 'HH:mm')
           const ctx = this.staff_[ids[i]]
+
           for (const date in ctx.track) {
             const data = ctx.track[date]
             workStart = workStart.set({ day: data.first.day, month: data.first.month, year: data.first.year })
@@ -242,7 +242,7 @@ export default class PeriodTtReport {
           this.staffArray_.push(ctx)
         }
         --i
-        this.progress_ = Math.ceil((i+1)*100/ids.length)
+        this.progress_ = Math.ceil(((i + 1) * 100) / ids.length)
         m.redraw()
         resolve()
       }, 3))
@@ -297,7 +297,7 @@ export default class PeriodTtReport {
   }
 
   onNewPageSize() {
-    this.pages_ = Math.floor(this.staffArrayFiltered_.length/this.pageSize_)
+    this.pages_ = Math.floor(this.staffArrayFiltered_.length / this.pageSize_)
     if (this.staffArrayFiltered_.length % this.pageSize_) { ++this.pages_ }
     this.page_ = 1
     this.createReport()
@@ -334,7 +334,7 @@ export default class PeriodTtReport {
         break
       case 'prev_month':
         this.from_ = now.minus({ months: 1 }).startOf('month')
-        this.to_ = now.minus({ months: 1}).endOf('month')
+        this.to_ = now.minus({ months: 1 }).endOf('month')
         break
       default: break
     }
@@ -346,19 +346,17 @@ export default class PeriodTtReport {
       for (let i = 0; i < this.pages_; ++i) {
         this.navPages_.push(i + 1)
       }
+    } else if (this.page_ <= (MAX_PAGES - 1) / 2) {
+      for (let i = 0; i < MAX_PAGES; ++i) {
+        this.navPages_.push(i + 1)
+      }
+    } else if (this.page_ >= this.pages_ - (MAX_PAGES - 1) / 2) {
+      for (let i = 0; i < MAX_PAGES; ++i) {
+        this.navPages_.push(i + this.pages_ - MAX_PAGES + 1)
+      }
     } else {
-      if (this.page_ <= (MAX_PAGES-1)/2) {
-        for (let i = 0; i < MAX_PAGES; ++i) {
-          this.navPages_.push(i + 1)
-        }
-      } else if (this.page_ >= this.pages_ - (MAX_PAGES-1)/2) {
-        for (let i = 0; i < MAX_PAGES; ++i) {
-          this.navPages_.push(i + this.pages_ - MAX_PAGES + 1)
-        }
-      } else {
-        for (let i = 0; i < MAX_PAGES; ++i) {
-          this.navPages_.push(i + this.page_ - (MAX_PAGES-1)/2)
-        }
+      for (let i = 0; i < MAX_PAGES; ++i) {
+        this.navPages_.push(i + this.page_ - (MAX_PAGES - 1) / 2)
       }
     }
   }
@@ -378,27 +376,24 @@ export default class PeriodTtReport {
             disabled: this.page_ === 1,
             onclick: event => { event.preventDefault(); --this.page_; this.createReport() }
           }, m('i.fa.fa-angle-left'))),
-          this.navPages_.map((page, idx) => {
-            return m('li.page-item', { key: idx, class: this.page_ === page ? 'active' : '' }, m('a.page-link', {
-              href: '#',
-              onclick: event => { event.preventDefault(); this.page_ = page; this.createReport() }
-            }, page))
-          }),
+          this.navPages_.map((page, idx) => m('li.page-item', { key: idx, class: this.page_ === page ? 'active' : '' }, m('a.page-link', {
+            href: '#',
+            onclick: event => { event.preventDefault(); this.page_ = page; this.createReport() }
+          }, page))),
           m('li.page-item', { class: this.page_ === this.pages_ ? 'disabled' : '' }, m('a.page-link', {
             href: '#',
             onclick: event => { event.preventDefault(); ++this.page_; this.createReport() }
           }, m('i.fa.fa-angle-right'))),
           m('li.page-item', { class: this.page_ === this.pages_ ? 'disabled' : '' }, m('a.page-link', {
             href: '#',
-            onclick: event => { event.preventDefault(); this.page_ = this.pages_;  this.createReport() }
+            onclick: event => { event.preventDefault(); this.page_ = this.pages_; this.createReport() }
           }, m('i.fa.fa-angle-double-right')))
-        ]), //ul
+        ]), // ul
       ])
     ]) // nav
   }
 
   view() {
-
     return m('period_tt_report', [
       m('#period_tt_report_status'),
 
@@ -406,9 +401,9 @@ export default class PeriodTtReport {
         // Form
         m('form', { onsubmit: e => { e.preventDefault(); this.onMakeReport() } }, [
           m('.form-row', [
-            m('.col-xl-auto.mb-2.mb-xl-0',[
+            m('.col-xl-auto.mb-2.mb-xl-0', [
               // Configs select
-              m('.input-group',[
+              m('.input-group', [
                 m('select.custom-select', {
                   value: this.config_ ? this.config_.uuid : '',
                   disabled: this.loading_,
@@ -423,14 +418,14 @@ export default class PeriodTtReport {
               // From
               m('.input-group.with-prepend', [
                 m('.input-group-prepend', m('.input-group-text', 'C')),
-                m(DateTimeInput, { date_time: this.from_, on_change: dt => this.from_ = dt, mode: 'date' })
+                m(DateTimeInput, { date_time: this.from_, on_change: dt => { this.from_ = dt }, mode: 'date' })
               ]),
             ]),
             m('.col-lg-6.col-xl.mb-2.mb-xl-0', [
               // To
               m('.input-group.with-prepend', [
                 m('.input-group-prepend', m('.input-group-text', 'По')),
-                m(DateTimeInput, { date_time: this.to_, on_change: dt => this.to_ = dt, mode: 'date' })
+                m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt }, mode: 'date' })
               ]),
             ]),
             m('.col-xl-auto.mb-2.mb-xl-0', [
@@ -439,11 +434,11 @@ export default class PeriodTtReport {
                 m('select.custom-select', {
                   value: this.pageSize_,
                   onchange: m.withAttr('value', value => { this.pageSize_ = +value; this.onNewPageSize() })
-                }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num == this.pageSize_ }, num)))
+                }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num === this.pageSize_ }, num)))
               ])
             ]),
             m('.col-lg', [
-              m('button.btn.btn-outline-dark.mr-2', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать' ),
+              m('button.btn.btn-outline-dark.mr-2', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать'),
               this.staffArray_.length
                 ? m('a.btn.btn-outline-dark',
                   {
@@ -452,16 +447,21 @@ export default class PeriodTtReport {
                     href: '#subFilterRow',
                     disabled: this.loading_ || !this.config_,
                     'aria-expanded': false,
-                    'aria-controls' : 'subFilterRow',
-                    onclick: e => {e.preventDefault(); this.showSubFilter_ = !this.showSubFilter_}
+                    'aria-controls': 'subFilterRow',
+                    onclick: (event) => { event.preventDefault(); this.showSubFilter_ = !this.showSubFilter_ }
                   }, this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down'))
                 : null
             ])
           ])
         ]), // Form
         this.staffArray_.length ? m('#subFilterRow.form-row.mt-2.collapse', [
-          m('.col-lg-7.mb-2.mb-lg-0', m(TextInput, { model: this, model_prop: 'filterName_', name: 'фильтр по фамилии и имени', type: 'search' })),
-          m('.col-lg-5', m('button.btn.btn-outline-primary', {onclick: event => { event.preventDefault(); this.subFilter()} }, 'Применить'))
+          m('.col-lg-7.mb-2.mb-lg-0', m(TextInput, {
+            model: this,
+            model_prop: 'filterName_',
+            name: 'фильтр по фамилии и имени',
+            type: 'search'
+          })),
+          m('.col-lg-5', m('button.btn.btn-outline-primary', { onclick: event => { event.preventDefault(); this.subFilter() } }, 'Применить'))
         ]) : null
       ]),
 
