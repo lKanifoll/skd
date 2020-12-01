@@ -40,6 +40,7 @@ class StaffList {
     this.searchCursor_ = 0
     this.startIdx_ = 1
     this.pageOffset_ = 0
+    this.maxShowItems_ = 15
 
     this.imageTimer_ = null
     this.floatingEmployee_ = null
@@ -83,6 +84,13 @@ class StaffList {
         if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
+    this.maxShowItems_ = this.onWindowResize()
+  }
+
+  onWindowResize() {
+    const winH = window.innerHeight
+    const outer_space = 365
+    return Math.floor((winH - outer_space) / 33)
   }
 
   onremove() {
@@ -92,7 +100,7 @@ class StaffList {
   async loadStaffCount() {
     const count = await StaffModel.count(this.filterProp_ ? { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ } : null)
     this.staffCount_ = count
-    this.pagesCount_ = Math.ceil(this.staffCount_ / StaffModel.PAGE_SIZE) || 1
+    this.pagesCount_ = Math.ceil(this.staffCount_ / this.maxShowItems_) || 1
     if (this.page_ > this.pagesCount_) { this.page_ = this.pagesCount_ }
     m.redraw()
   }
@@ -118,7 +126,7 @@ class StaffList {
       this.status_.clear()
       if (page === 1 || this.staffCount_ === 0) { await this.loadStaffCount() }
 
-      this.pages_[page] = await StaffModel.loadPage(page)
+      this.pages_[page] = await StaffModel.loadPage(page, this.maxShowItems_)
 
       this.loading_ = false
       m.redraw()
@@ -193,7 +201,7 @@ class StaffList {
       this.next_ = this.pages_[this.page_ + 1].slice(0)
     }
     this.pageOffset_ = 0
-    this.startIdx_ = (this.page_ - 1) * StaffModel.PAGE_SIZE + 1
+    this.startIdx_ = (this.page_ - 1) * this.maxShowItems_ + 1
 
     if (!this.searchMode_) {
       sessionStorage.setItem('staff_list_page', this.page_.toString())
@@ -230,11 +238,11 @@ class StaffList {
     }
 
     try {
-      const res = await StaffModel.search(search)
+      const res = await StaffModel.search(search, this.maxShowItems_)
       this.staff_ = res.staff.slice(0)
       this.staffCount_ = res.count
       this.searchCursor_ = res.cursor
-      this.pagesCount_ = Math.ceil(res.count / StaffModel.PAGE_SIZE) || 1
+      this.pagesCount_ = Math.ceil(res.count / this.maxShowItems_) || 1
       this.pages_[1] = res.staff
       this.startIdx_ = 1
       this.pageOffset_ = 0
@@ -290,7 +298,7 @@ class StaffList {
         } else {
           this.prev_ = []
         }
-      } else if (this.pageOffset_ === StaffModel.PAGE_SIZE) {
+      } else if (this.pageOffset_ === this.maxShowItems_) {
         if (this.page_ === this.pagesCount_) { return }
         this.prev_ = this.pages_[this.page_].slice(0)
         ++this.page_
@@ -320,7 +328,7 @@ class StaffList {
         if (this.page_ === 1) { this.prev_ = []; return }
         await this.loadStaff(this.page_ - 1)
         this.prev_ = this.pages_[this.page_ - 1].slice(0)
-      } else if (this.pageOffset_ === -1 * StaffModel.PAGE_SIZE) {
+      } else if (this.pageOffset_ === -1 * this.maxShowItems_) {
         --this.page_
         this.pageOffset_ = 0
         await this.loadStaff(this.page_)
@@ -334,7 +342,7 @@ class StaffList {
         --this.startIdx_
         --this.pageOffset_
         this.staff_.unshift(this.prev_.pop())
-        if (this.staff_.length > StaffModel.PAGE_SIZE) { this.next_.unshift(this.staff_.pop()) }
+        if (this.staff_.length > this.maxShowItems_) { this.next_.unshift(this.staff_.pop()) }
       }
     }
 

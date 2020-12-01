@@ -50,7 +50,7 @@ module.exports = {
     ]
   },
   plugins: [
-    new webpack.EnvironmentPlugin(['PC_VERSION']),
+    new webpack.EnvironmentPlugin({ PC_VERSION: '' }),
     new ESLintPlugin()
   ]
 }
