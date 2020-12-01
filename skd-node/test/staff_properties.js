@@ -22,21 +22,21 @@ const defaultProperties = [
     display_name: 'Фамилия',
     required: true,
     default: true,
-    show_in_search: true,
+    show_in_search: true
   }, {
     name: 'name',
     type: 'string',
     display_name: 'Имя',
     required: true,
     default: true,
-    show_in_search: true,
+    show_in_search: true
   }, {
     name: 'second_name',
     type: 'string',
     display_name: 'Отчество',
-    required: true,
+    required: false,
     default: true,
-    show_in_search: true,
+    show_in_search: true
   }
 ]
 
@@ -47,7 +47,7 @@ const newProperties = [
     display_name: 'Должность',
     required: true,
     value_directory: 'Positions',
-    show_in_search: true,
+    show_in_search: true
   }, {
     name: 'department',
     type: 'directory_entry',

@@ -99,6 +99,10 @@ class SwaggerGenerator {
       properties: properties
     }
 
+    delete staff.properties.name.default
+    delete staff.properties.surname.default
+    delete staff.properties.second_name.default
+
     try {
       const dmp = yaml.dump({ staff: staff })
       fs.writeFileSync(path.join(basePath, 'definitions/staff.yaml'), dmp)

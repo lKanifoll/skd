@@ -22,7 +22,7 @@ class Validations {
     // если нет значения в поле, то все ОК, выходим
     if (!value) return true
 
-    return /^[0-9A-Za-zАВЕКМНОРСТУХавекмнорстух-]{6,9}$/i.test(value)
+    return /^[0-9A-Za-zАВЕКМНОРСТУХавекмнорстух-]{3,9}$/i.test(value)
   }
 
   static latinChar(value) {
