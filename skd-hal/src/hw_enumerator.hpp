@@ -319,10 +319,7 @@ protected:
   mutable std::mutex DeviceListMutex;
 
 private:
-  DeviceEnumerator(DeviceEnumerator&&) = delete;
-  DeviceEnumerator(const DeviceEnumerator&) = delete;
-  DeviceEnumerator& operator=(DeviceEnumerator&&) = delete;
-  DeviceEnumerator& operator=(const DeviceEnumerator&) = delete;
+  __disallow_copy_and_move(DeviceEnumerator);
 
 private:
   const bool MqttRunLocalAsyncLoop;
@@ -373,10 +370,7 @@ public:
   };
 
 private:
-  DevicePollEnumerator(DevicePollEnumerator&&) = delete;
-  DevicePollEnumerator(const DevicePollEnumerator&) = delete;
-  DevicePollEnumerator& operator=(DevicePollEnumerator&&) = delete;
-  DevicePollEnumerator& operator=(const DevicePollEnumerator&) = delete;
+  __disallow_copy_and_move(DevicePollEnumerator);
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -578,10 +572,7 @@ protected:
   }
 
 private:
-  DeviceSearchEnumerator(DeviceSearchEnumerator&&) = delete;
-  DeviceSearchEnumerator(const DeviceSearchEnumerator&) = delete;
-  DeviceSearchEnumerator& operator=(DeviceSearchEnumerator&&) = delete;
-  DeviceSearchEnumerator& operator=(const DeviceSearchEnumerator&) = delete;
+  __disallow_copy_and_move(DeviceSearchEnumerator);
 
 private:
   std::list<Device> DeviceList;
@@ -600,6 +591,125 @@ private:
     int StartAddr;
     int StopAddr;
   } LastSearch = {};
+};
+
+//-------------------------------------------------------------------------------------------------
+class InputLineEnumerator
+{
+public:
+  using LineNameType = std::string;
+
+  struct LineConfig
+  {
+    std::string Device;
+    std::string Address;
+    bool LineControl = false;
+  };
+
+  using LinesConfigMap = std::map<LineNameType, LineConfig>;
+
+public:
+  InputLineEnumerator()
+  {
+    Reload();
+  }
+  virtual ~InputLineEnumerator() = default;
+
+  bool Reload()
+  {
+    Init = false;
+    try
+    {
+      Init = TryReload();
+    }
+    catch (std::exception& e)
+    {
+      Message(ml::warning, "Input Lines configuration error: %s\n", e.what());
+    }
+
+    return Init;
+  }
+
+  bool CheckLineControlMode(LineNameType name)
+  {
+    RetryReload();
+
+    std::lock_guard<std::mutex> lk(LinesConfigMutex);
+    return Lines.count(name) ? Lines[name].LineControl : false;
+  }
+
+protected:
+  bool RetryReload()
+  {
+    if (Init)
+      false;
+
+    Init = TryReload();
+  }
+
+  bool TryReload()
+  {
+    LinesConfigMap localLinesMap;
+    bool error = false;
+
+    try
+    {
+      Redis::Client rcli;
+      rcli.SELECT(1);
+
+      const std::list<std::string> managedSubdevices = {"/input"};
+
+      // 1. Get a list of OSDP devices
+      DeviceEnumerator DeviceEnum(true, false, true);
+      DeviceEnum.ForEach([&](const DeviceEnumerator::Device& device) {
+        for (const auto& s : device.Info.Subdevices)
+        {
+          for (const auto& x : managedSubdevices)
+          {
+            if (x == s.substr(0, x.size()))
+            {
+              const std::string address = rcli.HGET("device_subdev:" + device.Info.Uuid + ":" + s, "address");
+              const std::string control = rcli.HGET("device_subdev:" + device.Info.Uuid + ":" + s, "control");
+              if (!address.empty())
+              {
+                LineNameType lineName = device.Info.Address + address;
+                LineConfig lineConfig;
+
+                lineConfig.Device = device.Info.Address;
+                lineConfig.Address = address;
+                lineConfig.LineControl = (control == "1");
+
+                Message(ml::debug, "add input line config: device = %d, address = %s, control(%s)\n", device.Addr,
+                        address.c_str(), control.c_str());
+                localLinesMap[lineName] = lineConfig;
+              }
+            }
+          }
+        }
+      });
+    }
+    catch (std::exception& e)
+    {
+      Message(ml::warning, "Redis configuration error: %s\n", e.what());
+      error = true;
+    }
+
+    if (!error)
+    {
+      std::lock_guard<std::mutex> lk(LinesConfigMutex);
+      std::swap(localLinesMap, Lines);
+    }
+
+    return !error;
+  }
+
+private:
+  __disallow_copy_and_move(InputLineEnumerator);
+
+private:
+  LinesConfigMap Lines;
+  mutable std::mutex LinesConfigMutex;
+  int Init = false;
 };
 
 //-------------------------------------------------------------------------------------------------
