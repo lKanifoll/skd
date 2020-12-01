@@ -270,6 +270,7 @@ class AccessRequestCreator {
         break
       case 'card':
       case 'lpr_and_card':
+      case 'card_and_bio':
         accessRequest.card_code = event.data
         accessRequest.card_privilege = user.privilege
         break

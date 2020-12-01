@@ -82,13 +82,13 @@ properties:
     $ref: '#/subdevice'
   side_a_identification_method:
     type: string
-    enum: [card, card_and_pin, card_or_pin, bio, card_and_pin_and_bio]
+    enum: [card, card_and_pin, card_or_pin, bio, card_and_bio, card_and_pin_and_bio]
   side_inner_identification_method:
     type: string
-    enum: [card, card_and_pin, card_or_pin, bio, card_and_pin_and_bio]
+    enum: [card, card_and_pin, card_or_pin, bio, card_and_bio, card_and_pin_and_bio]
   side_b_identification_method:
     type: string
-    enum: [card, card_and_pin, card_or_pin, bio, card_and_pin_and_bio]
+    enum: [card, card_and_pin, card_or_pin, bio, card_and_bio, card_and_pin_and_bio]
   close_timeout:
     type: integer
     minimum: 0
