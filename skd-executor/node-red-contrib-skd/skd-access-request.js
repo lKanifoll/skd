@@ -263,14 +263,14 @@ class AccessRequestCreator {
 
     switch (event.identification_method) {
       case 'card_and_pin':
-      case 'card_and_pin_and_bio':
+      // case 'card_and_pin_and_bio':
         accessRequest.card_code = event.card_code
         accessRequest.card_privilege = user.privilege
         accessRequest.pin = duressPin ? 'DURESS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
         break
       case 'card':
       case 'lpr_and_card':
-      case 'card_and_bio':
+      // case 'card_and_bio':
         accessRequest.card_code = event.data
         accessRequest.card_privilege = user.privilege
         break

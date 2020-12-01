@@ -319,9 +319,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
         m('option', { value: 'card', selected: this.point_[`${side}_identification_method`] === 'card' }, 'по карте'),
         m('option', { value: 'card_and_pin', selected: this.point_[`${side}_identification_method`] === 'card_and_pin' }, 'по карте и пин коду'),
         m('option', { value: 'card_or_pin', selected: this.point_[`${side}_identification_method`] === 'card_or_pin' }, 'по карте или пин коду'),
-        m('option', { value: 'bio', selected: this.point_.side_b_identification_method === 'bio' }, 'по биометрии'),
-        m('option', { value: 'card_and_bio', selected: this.point_.side_b_identification_method === 'card_and_bio' }, 'карте и биометрии'),
-        m('option', { value: 'card_and_pin_and_bio', selected: this.point_.side_b_identification_method === 'card_and_pin_and_bio' }, 'по карте, пин коду и биометрии')
+        m('option', { value: 'bio', selected: this.point_.side_b_identification_method === 'bio' }, 'по биометрии')
       ])
     ])
   }

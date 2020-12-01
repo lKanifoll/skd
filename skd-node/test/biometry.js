@@ -21,7 +21,8 @@ const testObj = {
   name: 'First',
   controller: genUuid(),
   ip: '198.100.255.255',
-  type: 'fingers'
+  type: 'fingers',
+  identification_method: 'bio'
 }
 
 const updateObj = {
@@ -29,7 +30,8 @@ const updateObj = {
   name: 'Second',
   controller: genUuid(),
   ip: '198.100.255.245',
-  type: 'fingers'
+  type: 'fingers',
+  identification_method: 'bio'
 }
 
 function standardAnswer(err, res, done) {
