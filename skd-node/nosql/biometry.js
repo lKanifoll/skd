@@ -109,9 +109,9 @@ class BiometryModel extends BasicModelImpl {
 
   onRead() {
     return new Promise((resolve, reject) => {
-      db.lrange(`access_point_by_biometry:${this.uuid}`, 0, -1, (err, res) => {
+      db.get(`access_point_by_biometry:${this.uuid}`, (err, res) => {
         if (err) { return reject(new Error(`Error reading access point by biometry from db: ${err}`)) }
-        else { this.data_.link_to_access_point_uuid = res && res.length ? res[0] : undefined; resolve() }
+        else { this.data_.link_to_access_point_uuid = res ? res : undefined; resolve() }
       })
     })
   }

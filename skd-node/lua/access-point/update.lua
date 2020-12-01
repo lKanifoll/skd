@@ -165,16 +165,30 @@ if params.type == 'barrier' then
   local old = redis.call('hmget', key, 'side_a_lpr', 'side_b_lpr')
   if params.side_a_lpr and params.side_a_lpr ~= old[1] then
     if old[1] then
-      redis.call('lrem', 'access_point_by_lpr:'..old[1], 1, uuid)
+      redis.call('del', 'access_point_by_lpr:'..old[1])
     end
-    redis.call('rpush', 'access_point_by_lpr:'..params.side_a_lpr, uuid)
+    redis.call('set', 'access_point_by_lpr:'..params.side_a_lpr, uuid)
   end
   if params.side_b_lpr and params.side_b_lpr ~= old[2] then
     if old[2] then
-      redis.call('lrem', 'access_point_by_lpr:'..old[2], 1, uuid)
+      redis.call('del', 'access_point_by_lpr:'..old[2])
     end
-    redis.call('rpush', 'access_point_by_lpr:'..params.side_b_lpr, uuid)
+    redis.call('set', 'access_point_by_lpr:'..params.side_b_lpr)
   end
+end
+
+local old_biometry = redis.call('hmget', key, 'side_a_biometry', 'side_b_biometry')
+if params.side_a_lpr and params.side_a_lpr ~= old_biometry[1] then
+  if old_biometry[1] then
+    redis.call('del', 'access_point_by_biometry:'..old_biometry[1])
+  end
+  redis.call('set', 'access_point_by_biometry:'..params.side_a_lpr, uuid)
+end
+if params.side_b_lpr and params.side_b_lpr ~= old_biometry[2] then
+  if old_biometry[2] then
+    redis.call('del', 'access_point_by_biometry:'..old_biometry[2])
+  end
+  redis.call('set', 'access_point_by_biometry:'..params.side_b_lpr)
 end
 
 local pin = redis.call('hget', key, 'pin_code')

@@ -86,7 +86,9 @@ class AbstractAccessPointModel {
       uuid: genUuid(),
       name: '',
       privilege: 1,
-      state: 'NORMAL'
+      state: 'NORMAL',
+      side_a_biometry: '',
+      side_b_biometry: ''
     }
 
     const tn = AbstractAccessPointModel.TYPES_NAMES.find(item => item.type === this.type)
@@ -140,6 +142,14 @@ class AbstractAccessPointModel {
     }
   }
 
+  /** biometry
+   *  @type {string} */
+  get side_a_biometry() { return this.data_.side_a_biometry }
+
+  /** biometry
+   *  @type {string} */
+  get side_b_biometry() { return this.data_.side_b_biometry }
+
   /** @type {string} */
   set name(value) { this.data_.name = value }
 
@@ -148,6 +158,26 @@ class AbstractAccessPointModel {
 
   /** @type {string} */
   set state(value) { this.data_.state = value }
+
+  /** biometry
+   *  @type {string} */
+  set side_a_biometry(value) {
+    if (!value) {
+      delete this.data_.side_a_biometry
+    } else {
+      this.data_.side_a_biometry = value
+    }
+  }
+
+  /** biometry
+   *  @type {string} */
+  set side_b_biometry(value) {
+    if (!value) {
+      delete this.data_.side_b_biometry
+    } else {
+      this.data_.side_b_biometry = value
+    }
+  }
 
   getUsedExtParams(extParams) {
     const used = []

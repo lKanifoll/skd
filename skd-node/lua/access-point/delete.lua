@@ -109,11 +109,19 @@ redis.call('select', 0)
 if redis.call('hget', key, 'type') == 'barrier' then
   local old = redis.call('hmget', key, 'side_a_lpr', 'side_b_lpr')
   if old[1] then
-      redis.call('lrem', 'access_point_by_lpr:'..old[1], 1, uuid)
-    end
-    if old[2] then
-      redis.call('lrem', 'access_point_by_lpr:'..old[2], 1, uuid)
-    end
+    redis.call('del', 'access_point_by_lpr:'..old[1])
+  end
+  if old[2] then
+    redis.call('del', 'access_point_by_lpr:'..old[2])
+  end
+end
+
+local old_biometry = redis.call('hmget', key, 'side_a_biometry', 'side_b_biometry')
+if old_biometry[1] then
+  redis.call('del', 'access_point_by_biometry:'..old_biometry[1])
+end
+if old_biometry[2] then
+  redis.call('del', 'access_point_by_biometry:'..old_biometry[2])
 end
 
 redis.call('del', key)

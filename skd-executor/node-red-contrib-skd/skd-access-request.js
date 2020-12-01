@@ -70,6 +70,13 @@ class AccessRequestCreator {
 
     const active = `${event.device_uuid}:${event.subdev_addr}`
     let reader, button, remote_button
+
+    if (point.side_a_biometry === event.device_uuid) {
+      return [point.side_a_terra, point.side_b_terra, 'a']
+    } else if (point.side_b_biometry === event.device_uuid) {
+      return [point.side_b_terra, point.side_a_terra, 'b']
+    }
+
     switch (point.type) {
       case 'single':
         reader = point.reader ? `${point.reader.device_uuid}:${point.reader.subdev_addr}` : ''
