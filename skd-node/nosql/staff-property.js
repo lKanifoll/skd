@@ -37,6 +37,7 @@ const defaultProperties = [
     name: 'second_name',
     type: 'string',
     display_name: 'Отчество',
+    default: true,
     show_in_search: true
   }
 ]
