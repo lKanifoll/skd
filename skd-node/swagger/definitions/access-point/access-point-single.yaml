@@ -42,7 +42,7 @@ properties:
     $ref: '#/subdevice'
   identification_method:
     type: string
-    enum: [card, card_and_pin, card_or_pin]
+    enum: [card, card_and_pin, card_or_pin, bio, card_and_pin_and_bio]
   close_timeout:
     type: integer
     minimum: 0
