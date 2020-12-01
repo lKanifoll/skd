@@ -11,7 +11,7 @@
  */
 
 import m from 'mithril'
-import Util from '../../util'
+import Util from '../../utils/util'
 import AuthService from '../../services/auth'
 import AbstractAccessPointModel from './abstract-access-point'
 import SingleAccessPointModel from './single-access-point'

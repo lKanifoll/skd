@@ -8,7 +8,7 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
 import AuthService from '../services/auth'
-import Util from '../util'
+import Util from '../utils/util'
 import BasicModel from './basic-model'
 
 let EXT_PRIVILEGES = []

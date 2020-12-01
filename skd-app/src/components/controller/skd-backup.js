@@ -2,7 +2,7 @@ import m from 'mithril'
 import { DateTime } from 'luxon'
 import ProgressBar from '../progress-bar'
 import AuthService from '../../services/auth'
-import Util from '../../util'
+import Util from '../../utils/util'
 import BasicComponent from '../common/basic-component'
 import StaffModel from '../../models/staff'
 

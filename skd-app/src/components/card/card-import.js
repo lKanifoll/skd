@@ -10,7 +10,7 @@ import CustomDialog from '../common/custom-dialog'
 import TableExporter from '../common/table-exporter'
 import ProcessPanel from '../common/process-panel'
 import AuthService from '../../services/auth'
-import Util from '../../util'
+import Util from '../../utils/util'
 
 import TextInput from '../common/controls/text-input'
 import NumberInput from '../common/controls/number-input'

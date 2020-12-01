@@ -1,6 +1,6 @@
 import m from 'mithril'
 import Status from '../status'
-import Util from '../../util'
+import Util from '../../utils/util'
 import AuthService from '../../services/auth'
 
 export default class ControllerNetwork {

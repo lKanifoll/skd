@@ -1,6 +1,5 @@
 import m from 'mithril'
 import BasicControl from './basic-control'
-import VALIDATIONS from '../../../validations'
 
 /**
  * Текстовый инпут с возможностью задать имя
@@ -38,8 +37,8 @@ class TextInput extends BasicControl {
       let value = event.target.value
       const validation = this.opt_.validation
 
-      if (validation?.value) {
-        if (!(VALIDATIONS[validation.value])(value)) {
+      if (validation?.callback) {
+        if (!(validation.callback)(value)) {
           event.target.classList.add('is-invalid')
         } else {
           event.target.classList.remove('is-invalid')
@@ -74,7 +73,7 @@ class TextInput extends BasicControl {
         required: this.opt_.required,
         oninput: event => this.onInput(event)
       }), // input
-      validation?.value
+      validation?.callback
         ? m('.invalid-feedback', validation.text) // validation
         : null
     ]

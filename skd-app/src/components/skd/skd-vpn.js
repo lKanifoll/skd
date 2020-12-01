@@ -1,7 +1,7 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
 import AuthService from '../../services/auth'
-import Util from '../../util'
+import Util from '../../utils/util'
 import Status from '../status'
 import ConfirmDialog from '../common/confirm-dialog'
 import DeviceModel from '../../models/device'

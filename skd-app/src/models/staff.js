@@ -11,7 +11,7 @@
 import m from 'mithril'
 import genUuid from 'uuid/v1'
 import AuthService from '../services/auth'
-import Util from '../util'
+import Util from '../utils/util'
 import CardModel from './card'
 
 let loadedStaff = []

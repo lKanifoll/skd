@@ -1,6 +1,6 @@
 import m from 'mithril'
 import AuthService from '../../services/auth'
-import Util from '../../util'
+import Util from '../../utils/util'
 import Status from '../status'
 
 const bods = [9600, 19200, 38400, 57600, 115200]
