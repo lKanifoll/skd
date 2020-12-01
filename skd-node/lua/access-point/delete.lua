@@ -106,7 +106,8 @@ for i, v in ipairs(devices) do
 end
 redis.call('select', 0)
 
-if redis.call('hget', key, 'type') == 'barrier' then
+local point_type = redis.call('hget', key, 'type')
+if point_type == 'barrier' then
   local old = redis.call('hmget', key, 'side_a_lpr', 'side_b_lpr')
   if old[1] then
     redis.call('del', 'access_point_by_lpr:'..old[1])
@@ -116,12 +117,19 @@ if redis.call('hget', key, 'type') == 'barrier' then
   end
 end
 
-local old_biometry = redis.call('hmget', key, 'side_a_biometry', 'side_b_biometry')
-if old_biometry[1] then
-  redis.call('del', 'access_point_by_biometry:'..old_biometry[1])
-end
-if old_biometry[2] then
-  redis.call('del', 'access_point_by_biometry:'..old_biometry[2])
+if point_type == 'single' then
+  local old_identification_method = redis.call('hget', key, 'identification_method')
+  if old_identification_method == 'bio' then
+    redis.call('del', 'access_point_by_biometry:'..redis.call('hget', key, 'reader'))
+  end
+else
+  local old_identification_method = redis.call('hmget', key, 'side_a_identification_method', 'side_b_identification_method')
+    if old_identification_method[1] == 'bio' then
+      redis.call('del', 'access_point_by_biometry:'..redis.call('hget', key, 'side_a_reader'))
+    end
+    if old_identification_method[2] == 'bio' then
+      redis.call('del', 'access_point_by_biometry:'..redis.call('hget', key, 'side_b_reader'))
+    end
 end
 
 redis.call('del', key)
