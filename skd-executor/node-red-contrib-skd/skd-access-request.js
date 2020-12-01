@@ -263,14 +263,13 @@ class AccessRequestCreator {
 
     switch (event.identification_method) {
       case 'card_and_pin':
-      // case 'card_and_pin_and_bio':
         accessRequest.card_code = event.card_code
         accessRequest.card_privilege = user.privilege
         accessRequest.pin = duressPin ? 'DURESS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
         break
       case 'card':
+      case 'bio':
       case 'lpr_and_card':
-      // case 'card_and_bio':
         accessRequest.card_code = event.data
         accessRequest.card_privilege = user.privilege
         break
@@ -283,7 +282,6 @@ class AccessRequestCreator {
         }
         break
       case 'lpr':
-      case 'bio':
         return accessRequest
       default:
         if (event.type !== 'API REQUEST') {
