@@ -118,9 +118,9 @@ class StaffList {
   }
 
   async loadStaff(page = 1) {
-    if (this.searchMode_) { this.onSearch(page); return }
-
     if (this.pages_[page]) { return }
+    if (this.searchMode_) { await this.onSearch(page); return }
+
     try {
       this.loading_ = true
       this.status_.clear()
@@ -246,6 +246,7 @@ class StaffList {
       this.pages_[1] = res.staff
       this.startIdx_ = 1
       this.pageOffset_ = 0
+      await this.loadStaff(this.page_ + 1)
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
       this.status_.error = `Ошибка поиска: ${err.message}`
@@ -259,10 +260,6 @@ class StaffList {
   }
 
   async onSearch(page) {
-    if (this.pages_[page]) {
-      return
-    }
-
     const [surname, name] = this.search_.split(' ')
     const search = { surname, name, cursor: this.searchCursor_ }
 
@@ -275,7 +272,7 @@ class StaffList {
 
     this.loading_ = true
     m.redraw()
-    const res = await StaffModel.search(search)
+    const res = await StaffModel.search(search, this.maxShowItems_)
     this.pages_[page] = res.staff
     this.searchCursor_ = res.cursor
 
