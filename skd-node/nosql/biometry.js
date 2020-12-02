@@ -24,7 +24,6 @@ class BiometryModel extends BasicModelImpl {
    * @type {Object}
    * @property {String} uuid
    * @property {String} name
-   * @property {String} controller
    * @property {String} ip
    * @property {String} type
    * @property {String} identification_method
