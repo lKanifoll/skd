@@ -200,15 +200,15 @@ async function subscribeToPullPointEvents(log, node, device, db) {
 
 async function getPointByLPR(uuid, db) {
   const pointUUID = await new Promise((resolve, reject) => {
-    db.lrange(`access_point_by_lpr:${uuid}`, 0, -1, (err, res) => {
+    db.get(`access_point_by_lpr:${uuid}`, (err, res) => {
       if (err) { return reject(new Error(`Error reading access point by LPR from db: ${err}`)) }
-      resolve(res || [])
+      resolve(res)
     })
   })
 
-  if (pointUUID && pointUUID.length) {
+  if (pointUUID) {
     return await new Promise((resolve, reject) => {
-      db.hgetall(`access_point:${pointUUID[0]}`, (err, res) => {
+      db.hgetall(`access_point:${pointUUID}`, (err, res) => {
         if (err) { return reject(new Error(`Error reading access point params from db: ${err}`)) }
         resolve(res)
       })
