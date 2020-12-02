@@ -106,14 +106,15 @@ for i, v in ipairs(devices) do
 end
 redis.call('select', 0)
 
-if redis.call('hget', key, 'type') == 'barrier' then
+local point_type = redis.call('hget', key, 'type')
+if point_type == 'barrier' then
   local old = redis.call('hmget', key, 'side_a_lpr', 'side_b_lpr')
   if old[1] then
-      redis.call('lrem', 'access_point_by_lpr:'..old[1], 1, uuid)
-    end
-    if old[2] then
-      redis.call('lrem', 'access_point_by_lpr:'..old[2], 1, uuid)
-    end
+    redis.call('del', 'access_point_by_lpr:'..old[1])
+  end
+  if old[2] then
+    redis.call('del', 'access_point_by_lpr:'..old[2])
+  end
 end
 
 redis.call('del', key)

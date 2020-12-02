@@ -1,0 +1,36 @@
+get:
+  tags:
+    - biometry
+  description: got biometry of application
+  responses:
+    200:
+      description: Successfully got biometry
+      schema:
+        type: array
+        items:
+          $ref: '../definitions/biometry.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
+post:
+  tags:
+    - biometry
+  description: post biometry
+  parameters:
+  - in: body
+    name: params
+    required: true
+    schema:
+      $ref: '../definitions/biometry.yaml'
+  responses:
+    200:
+      description: Successfully post biometry
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+

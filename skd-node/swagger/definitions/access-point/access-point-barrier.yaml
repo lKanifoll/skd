@@ -62,10 +62,10 @@ properties:
     $ref: '#/subdevice'
   side_a_identification_method:
     type: string
-    enum: [card, card_and_pin, card_or_pin, lpr, lpr_and_card]
+    enum: [card, card_and_pin, card_or_pin, lpr, lpr_and_card, bio]
   side_b_identification_method:
     type: string
-    enum: [card, card_and_pin, card_or_pin, lpr, lpr_and_card]
+    enum: [card, card_and_pin, card_or_pin, lpr, lpr_and_card, bio]
   close_timeout:
     type: integer
     minimum: 0
