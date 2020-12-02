@@ -40,12 +40,6 @@ if replica and not exists then
   redis.call('rpush', 'biometry_all', uuid)
 end
 
-local oldController = redis.call('hget', key, 'controller')
-if params.controller ~= oldController then
-  redis.call('lrem', 'biometry_by_controller:'..oldController, 1, uuid)
-  redis.call('rpush', 'biometry_by_controller:'..params.controller, uuid)
-end
-
 redis.call('hmset', key, unpack(args))
 
 return 'ok'
