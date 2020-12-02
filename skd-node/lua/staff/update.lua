@@ -60,11 +60,13 @@ if tokenParams.pin ~= nil and pin ~= '' and not savePin and pin ~= false and pin
   redis.call('lrem', 'pin:'..pin, 0, uuid)
 end
 
-local old_car_number = redis.call('hget', tokenKey, 'car_number')
-if old_car_number and old_car_number ~= tokenParams.car_number then
-  if old_car_number then
-    redis.call('lrem', 'staff_by_car_number:'..old_car_number, 1, uuid)
-  end
+local oldCarNumber = redis.call('hget', tokenKey, 'car_number')
+if oldCarNumber then
+  redis.call('lrem', 'staff_by_car_number:'..oldCarNumber, 1, uuid)
+  redis.call('del', tokenKey, 'car_number')
+end
+
+if tokenParams.car_number ~= nil then
   redis.call('rpush', 'staff_by_car_number:'..tokenParams.car_number, uuid)
 end
 
@@ -78,15 +80,6 @@ for i, v in ipairs(cjson.decode(ARGV[1])) do
     end
   end
   redis.call('hdel', tokenKey, id)
-end
-
-local banned_all = redis.call('lrange', 'staff_banned_all', 0, -1)
-local currentBannedInDB = false
-for _, v in ipairs(banned_all) do
-  if v == uuid then
-    currentBannedInDB = true
-    break
-  end
 end
 
 -- Record staff data
@@ -111,17 +104,16 @@ end
 -- Record token data
 tokenParams.cards = nil
 args = {}
-if tokenParams.banned ~= nil then
-  table.insert(args, 'banned')
-  if tokenParams.banned == true then
-    table.insert(args, 1)
-    if currentBannedInDB == false then redis.call('rpush', 'staff_banned_all', uuid) end
-  else
-    table.insert(args, '')
-    if currentBannedInDB == true then redis.call('lrem', 'staff_banned_all', 1, uuid) end
-  end
+if tokenParams.banned == true then
+  redis.call('lrem', 'staff_banned_all', 1, uuid)
+  redis.call('rpush', 'staff_banned_all', uuid)
+  tokenParams.banned = '1'
+else
+  redis.call('lrem', 'staff_banned_all', 1, uuid)
+  redis.call('del', tokenKey, 'banned')
   tokenParams.banned = nil
 end
+
 for k, v in pairs(tokenParams) do
   table.insert(args, k)
   table.insert(args, v)

@@ -268,6 +268,7 @@ class AccessRequestCreator {
         accessRequest.pin = duressPin ? 'DURESS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
         break
       case 'card':
+      case 'bio':
       case 'lpr_and_card':
         accessRequest.card_code = event.data
         accessRequest.card_privilege = user.privilege

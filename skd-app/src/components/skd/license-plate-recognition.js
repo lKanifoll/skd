@@ -5,7 +5,7 @@ import TextInput from '../common/controls/text-input'
 import LicensePlateRecognitionModel from '../../models/license-plate-recognition'
 import SelectInput from '../common/controls/select-input'
 import AuthService from '../../services/auth'
-import Util from '../../util'
+import Util from '../../utils/util'
 
 export default class LicensePlateRecognition extends BasicComponent {
   constructor() {
@@ -110,7 +110,12 @@ export default class LicensePlateRecognition extends BasicComponent {
             }
           }
         ],
-        redirect: this.componentPath_,
+        deleteDialog: {
+          header: 'Удалить устройство?',
+          redirect: this.componentPath_
+        },
+        // redirect: this.componentPath_,
+        // dialog_header: 'Удалить устройство?',
         on_deleted: () => { this.models_ = this.models_.filter(item => item.data_.uuid !== config.data_.uuid) }
       }))),
       m('.col-xl-6.mb-4', m(CardForm, {

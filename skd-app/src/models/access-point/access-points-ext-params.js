@@ -1,6 +1,6 @@
 import m from 'mithril'
 import AuthService from '../../services/auth'
-import Util from '../../util'
+import Util from '../../utils/util'
 
 export default class ApExtParams {
   static load() {

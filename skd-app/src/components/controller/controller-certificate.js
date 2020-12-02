@@ -1,7 +1,7 @@
 import m from 'mithril'
 import Status from '../status'
 import AuthService from '../../services/auth'
-import Util from '../../util'
+import Util from '../../utils/util'
 
 export default class ControllerCertificate {
   constructor() {

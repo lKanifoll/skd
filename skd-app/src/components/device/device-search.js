@@ -2,7 +2,7 @@ import m from 'mithril'
 import { v1 as genUuid } from 'uuid'
 import DeviceModel from '../../models/device'
 import Status from '../status'
-import Util from '../../util'
+import Util from '../../utils/util'
 import AuthService from '../../services/auth'
 
 const ADDRS = []

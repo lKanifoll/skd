@@ -42,7 +42,7 @@ const staffInternal = [
     type: 'string',
     display_name: 'Автомобиль',
     value_directory: 'Автомобиль',
-    pattern: '/^[0-9A-Za-zАВЕКМНОРСТУХавекмнорстух]{6,9}$/i',
+    pattern: '/^[0-9A-Za-zАВЕКМНОРСТУХавекмнорстух]{3,9}$/i',
     required: false
   }
 ]
@@ -65,7 +65,7 @@ class SwaggerGenerator {
 
   static checkStaffExists() {
     return new Promise(resolve => {
-      fs.access(path.join(basePath, 'definitions/staff.yaml'), fs.constants.F_OK, err => {        
+      fs.access(path.join(basePath, 'definitions/staff.yaml'), fs.constants.F_OK, err => {
         resolve(!err)
       })
     })
@@ -98,6 +98,10 @@ class SwaggerGenerator {
       }).concat(this.STAFF_INTERNAL.filter(prop => prop.required).map(prop => prop.name)),
       properties: properties
     }
+
+    delete staff.properties.name.default
+    delete staff.properties.surname.default
+    delete staff.properties.second_name.default
 
     try {
       const dmp = yaml.dump({ staff: staff })

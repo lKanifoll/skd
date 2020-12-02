@@ -8,7 +8,7 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
 import AuthService from '../services/auth'
-import Util from '../util'
+import Util from '../utils/util'
 import BasicModel from './basic-model'
 
 let EXT_PRIVILEGES = []
@@ -63,12 +63,12 @@ class CardModel extends BasicModel {
    * @param  {number} id - page id to load
    * @return {Promise<CardModel[]>} promise with array of loaded cards or error
    */
-  static loadPage(id) {
+  static loadPage(id, set_page_size = CardModel.PAGE_SIZE) {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
         url: '/api/v1/cards',
-        data: { page: id, page_size: CardModel.PAGE_SIZE },
+        data: { page: id, page_size: set_page_size },
         headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
@@ -85,8 +85,8 @@ class CardModel extends BasicModel {
    * @param  {number} [cursor] - search cursor
    * @return {Promise<CardModel.SearchResults>}        search results
    */
-  static search(query, cursor) {
-    const req = { search_query: query, page_size: CardModel.PAGE_SIZE }
+  static search(query, cursor, set_page_size = CardModel.PAGE_SIZE) {
+    const req = { search_query: query, page_size: set_page_size }
     if (cursor) { req.cursor = cursor }
 
     return new Promise((resolve, reject) => {

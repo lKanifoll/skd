@@ -128,14 +128,10 @@ export default class TimePicker {
   }
 
   controlHasLimitHour(hour) {
-    return (
-      !this.hasLimit_
-      || (!!this.hasLimit_ && (
-        (this.timeMin_.hour < hour) || (this.timeMin_.hour === hour && this.timeMin_.minute < 55)
-      ) && (
-        (this.timeMax_.hour > hour) || (this.timeMax_.hour === hour && this.timeMax_.minute > 0)
-      ))
-    )
+    return (!this.hasLimit_
+            || (!!this.hasLimit_ && ((this.timeMin_.hour < hour)
+                || (this.timeMin_.hour === hour && this.timeMin_.minute <= 59))
+                && ((this.timeMax_.hour > hour) || (this.timeMax_.hour === hour && this.timeMax_.minute > 0))))
   }
 
   setHoursMode() {
