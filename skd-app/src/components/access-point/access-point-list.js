@@ -306,9 +306,7 @@ export default class AccessPointList {
           }), // map
 
           // New access point
-          m('tr', {
-            onclick: (event) => { this.selectedPoint_ = this.newPoint_.uuid; event.stopPropagation() }
-          }, [
+          m('tr', [
             this.selectedPoint_ === this.newPoint_.uuid
               ? m('td#new_point_card', {
                 colspan: 9,
@@ -325,7 +323,12 @@ export default class AccessPointList {
                 ext_params: this.apExtParams_,
                 controllers: this.controllers_
               }))
-              : m('th.text-center', { colspan: 9 }, 'Создать новую')
+              : m('th.text-center', { colspan: 9 }, m('.h-100.w-100', {
+                onclick: (event) => {
+                  this.selectedPoint_ = this.newPoint_.uuid
+                  event.stopPropagation()
+                }
+              }, 'Создать новую'))
           ])
         ]) // tbody
       ]) // table
