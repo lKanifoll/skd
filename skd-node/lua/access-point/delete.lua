@@ -117,21 +117,6 @@ if point_type == 'barrier' then
   end
 end
 
-if point_type == 'single' then
-  local old_identification_method = redis.call('hget', key, 'identification_method')
-  if old_identification_method == 'bio' then
-    redis.call('del', 'access_point_by_biometry:'..redis.call('hget', key, 'reader'))
-  end
-else
-  local old_identification_method = redis.call('hmget', key, 'side_a_identification_method', 'side_b_identification_method')
-    if old_identification_method[1] == 'bio' then
-      redis.call('del', 'access_point_by_biometry:'..redis.call('hget', key, 'side_a_reader'))
-    end
-    if old_identification_method[2] == 'bio' then
-      redis.call('del', 'access_point_by_biometry:'..redis.call('hget', key, 'side_b_reader'))
-    end
-end
-
 redis.call('del', key)
 redis.call('lrem', 'access_points_all', 1, uuid)
 

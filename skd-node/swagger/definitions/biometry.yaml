@@ -6,6 +6,7 @@ required:
   - ip
   - type
   - identification_method
+  - subdevice
 properties:
   uuid:
     type: string
@@ -23,6 +24,6 @@ properties:
   identification_method:
     type: string
     enum: [bio, card_and_bio, card_and_pin_and_bio]
-  link_to_access_point_uuid:
+  subdevice:
     type: string
-    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+    description: 'device_uuid : subdev_addr'

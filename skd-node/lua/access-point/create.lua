@@ -74,10 +74,6 @@ if params.type == 'barrier' then
   if params.side_b_lpr ~= nil and params.side_a_lpr ~= params.side_b_lpr then redis.call('set', 'access_point_by_lpr:'..params.side_b_lpr, uuid) end
 end
 
-if params.identification_method and params.identification_method == 'bio' then redis.call('set', 'access_point_by_biometry:'..params.reader, uuid) end
-if params.side_a_identification_method and params.side_a_identification_method == 'bio' then redis.call('set', 'access_point_by_biometry:'..params.side_a_reader, uuid) end
-if params.side_b_identification_method and params.side_b_identification_method == 'bio' then redis.call('set', 'access_point_by_biometry:'..params.side_b_reader, uuid) end
-
 redis.call('rpush', 'access_points_all', uuid)
 redis.call('hmset', key, unpack(args))
 

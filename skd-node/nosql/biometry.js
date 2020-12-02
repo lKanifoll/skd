@@ -28,7 +28,7 @@ class BiometryModel extends BasicModelImpl {
    * @property {String} ip
    * @property {String} type
    * @property {String} identification_method
-   * @property {String} link_to_access_point_uuid
+   * @property {String} subdevice - device_UUID:subdevAddr
    */
 
   /**
@@ -106,15 +106,6 @@ class BiometryModel extends BasicModelImpl {
    * @readonly
    */
   static get AUDIT_NAME_PROP() { return 'audit_name' }
-
-  onRead() {
-    return new Promise((resolve, reject) => {
-      db.get(`access_point_by_biometry:${this.uuid}`, (err, res) => {
-        if (err) { return reject(new Error(`Error reading access point by biometry from db: ${err}`)) }
-        else { this.data_.link_to_access_point_uuid = res ? res : undefined; resolve() }
-      })
-    })
-  }
 
   /** @type {String} */
   get audit_name() {
