@@ -14,7 +14,7 @@ import AuthService from '../../services/auth'
 import StaffCardsSelect from './staff-cards-select'
 import CardModel from '../../models/card'
 import DropdownInput from '../dropdown-input'
-
+import Validations from '../../utils/validations'
 import TextInput from '../common/controls/text-input'
 
 export default class Employee {
@@ -474,7 +474,7 @@ export default class Employee {
             model: this.employee_,
             model_prop: 'car_number',
             validation: {
-              value: 'CAR_NUMBER',
+              callback: (value) => Validations.carNumber(value),
               text: 'Неверный формат'
             }
           })

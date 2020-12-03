@@ -1,7 +1,7 @@
 import m from 'mithril'
 import jquery from 'jquery'
 import AuthService from '../../services/auth'
-import Util from '../../util'
+import Util from '../../utils/util'
 import Status from '../status'
 import InfoModel from '../../models/info'
 

@@ -257,3 +257,7 @@
   $ref: './license_plate_recognition/license_plate_recognition-id.yaml'
 /license_plate_recognition/by_controller/{id}:
   $ref: './license_plate_recognition/license_plate_recognition-by_controller-id.yaml'
+/biometry:
+  $ref: './biometry.yaml'
+/biometry/{id}:
+  $ref: './biometry-id.yaml'

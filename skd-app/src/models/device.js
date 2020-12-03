@@ -7,7 +7,7 @@
 
 import m from 'mithril'
 import SubdeviceModel from './subdevice'
-import Util from '../util'
+import Util from '../utils/util'
 import AuthService from '../services/auth'
 import BasicModel from './basic-model'
 

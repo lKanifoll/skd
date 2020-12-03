@@ -6,7 +6,6 @@ staff:
   - department
   - name
   - position
-  - second_name
   - surname
   - banned
   - uuid

@@ -1,6 +1,6 @@
 import m from 'mithril'
 import AuthService from '../../services/auth'
-import Util from '../../util'
+import Util from '../../utils/util'
 import Status from '../status'
 import InfoModel from '../../models/info'
 import DeviceModel from '../../models/device'

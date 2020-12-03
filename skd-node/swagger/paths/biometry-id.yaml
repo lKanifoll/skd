@@ -1,0 +1,85 @@
+get:
+  tags:
+    - biometry
+  description: Get biometry by id
+  parameters:
+    - in: path
+      name: id
+      required: true
+      type: string
+  responses:
+    200:
+      description: Successfully got biometry by name
+      schema:
+        $ref: '../definitions/biometry.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified biometry does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
+put:
+  tags:
+    - biometry
+  description: Update biometry
+  parameters:
+    - in: path
+      name: id
+      required: true
+      type: string
+    - in: body
+      name: biometry
+      required: true
+      schema:
+        $ref: '../definitions/biometry.yaml'
+  responses:
+    200:
+      description: Successfully updated biometry with specified name
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: Specified biometry does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
+delete:
+  tags:
+    - biometry
+  description: Delete biometry
+  parameters:
+    - in: path
+      name: id
+      required: true
+      type: string
+  responses:
+    200:
+      description: Successfully deleted biometry
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../definitions/status.yaml'
+    404:
+      description: biometry does not exist
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'

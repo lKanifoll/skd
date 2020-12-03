@@ -1,6 +1,6 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
-import Util from '../../util'
+import Util from '../../utils/util'
 import AuthService from '../../services/auth'
 import Status from '../status'
 

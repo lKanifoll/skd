@@ -9,7 +9,11 @@ export default class CardForm extends BasicComponent {
     this.componentName_ = `card_form_${genUuid()}`
     this.saving_ = false
     this.deleting_ = false
-    this.deleteDialog = null
+    this.deleteDialog_ = {
+      redirect: '/',
+      header: 'Точно удалить?',
+      body: null
+    }
   }
 
   oninit(vnode) {
@@ -23,7 +27,11 @@ export default class CardForm extends BasicComponent {
     this.edit_ = !!opt.edit_form
     this.onCreated_ = opt.on_created || (() => {})
     this.onDeleted_ = opt.on_deleted || (() => {})
-    this.redirect_ = opt.redirect || '/'
+
+    if (opt.deleteDialog) {
+      if (opt.deleteDialog.redirect) { this.deleteDialog_.redirect = opt.deleteDialog.redirect }
+      if (opt.deleteDialog.header) { this.deleteDialog_.header = opt.deleteDialog.header }
+    }
   }
 
   async onSubmit() {
@@ -59,16 +67,16 @@ export default class CardForm extends BasicComponent {
   }
 
   async showDeleteDialog() {
-    this.deleteDialog = m(
+    this.deleteDialog_.body = m(
       CustomDialog,
       {
-        header: 'Удалить карту?',
+        header: this.deleteDialog_.header,
         confirmCb: async () => {
           await this.onDelete()
-          this.deleteDialog = null
+          this.deleteDialog_.body = null
         },
-        cancelCb: () => { this.deleteDialog = null; m.redraw() },
-        confirmRedirect: this.redirect_
+        cancelCb: () => { this.deleteDialog_.body = null; m.redraw() },
+        confirmRedirect: this.deleteDialog_.redirect
       }
     )
   }
@@ -92,7 +100,7 @@ export default class CardForm extends BasicComponent {
         ])
       ]), // card
 
-      this.deleteDialog
+      this.deleteDialog_.body
     ])
   }
 }

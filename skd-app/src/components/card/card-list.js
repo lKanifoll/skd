@@ -22,6 +22,7 @@ class CardList {
     this.startIdx_ = 1
     this.loading_ = false
     this.pageOffset_ = 0
+    this.maxShowItems_ = 15
 
     this.searchQuery_ = ''
     this.searchMode_ = false
@@ -46,12 +47,19 @@ class CardList {
     }
 
     this.onPageSelected(this.page_)
+    this.maxShowItems_ = this.onWindowResize()
   }
 
   onremove() {
     if (!this.searchMode_) {
       sessionStorage.setItem('cards_list_page', this.page_.toString())
     }
+  }
+
+  onWindowResize() {
+    const winH = window.innerHeight
+    const outer_space = 365
+    return Math.floor((winH - outer_space) / 33)
   }
 
   async onReloadCards() {
@@ -64,7 +72,7 @@ class CardList {
   async loadCardsCount() {
     const count = await CardModel.count()
     this.cardsCount_ = count
-    this.pagesCount_ = Math.ceil(this.cardsCount_ / CardModel.PAGE_SIZE) || 1
+    this.pagesCount_ = Math.ceil(this.cardsCount_ / this.maxShowItems_) || 1
     if (this.page_ > this.pagesCount_) { this.page_ = this.pagesCount_ }
     m.redraw()
   }
@@ -93,7 +101,7 @@ class CardList {
       this.status_.clear()
       if (page === 1 || this.cardsCount_ === 0) { await this.loadCardsCount() }
 
-      this.pages_[page] = await CardModel.loadPage(page)
+      this.pages_[page] = await CardModel.loadPage(page, this.maxShowItems_)
       await this.loadUsers(this.pages_[page])
 
       this.loading_ = false
@@ -147,7 +155,7 @@ class CardList {
       this.next_ = this.pages_[this.page_ + 1].slice(0)
     }
     this.pageOffset_ = 0
-    this.startIdx_ = (this.page_ - 1) * CardModel.PAGE_SIZE + 1
+    this.startIdx_ = (this.page_ - 1) * this.maxShowItems_ + 1
 
     if (!this.searchMode_) {
       sessionStorage.setItem('cards_list_page', this.page_.toString())
@@ -238,7 +246,7 @@ class CardList {
         } else {
           this.prev_ = []
         }
-      } else if (this.pageOffset_ === CardModel.PAGE_SIZE) {
+      } else if (this.pageOffset_ === this.maxShowItems_) {
         if (this.page_ === this.pagesCount_) { return }
         this.prev_ = this.pages_[this.page_].slice(0)
         ++this.page_
@@ -269,7 +277,7 @@ class CardList {
         if (this.page_ === 1) { this.prev_ = []; return }
         await this.loadCards(this.page_ - 1)
         this.prev_ = this.pages_[this.page_ - 1].slice(0)
-      } else if (this.pageOffset_ === -1 * CardModel.PAGE_SIZE) {
+      } else if (this.pageOffset_ === -1 * this.maxShowItems_) {
         --this.page_
         this.pageOffset_ = 0
         await this.loadCards(this.page_)
@@ -283,7 +291,7 @@ class CardList {
         --this.startIdx_
         --this.pageOffset_
         this.cards_.unshift(this.prev_.pop())
-        if (this.cards_.length > CardModel.PAGE_SIZE) { this.next_.unshift(this.cards_.pop()) }
+        if (this.cards_.length > this.maxShowItems_) { this.next_.unshift(this.cards_.pop()) }
       }
     }
   }
@@ -318,11 +326,11 @@ class CardList {
 
     try {
       this.searching_ = true
-      const res = await CardModel.search(this.searchQuery_, this.searchCursor_)
+      const res = await CardModel.search(this.searchQuery_, this.searchCursor_, this.maxShowItems_)
       await this.loadUsers(res.cards)
       if ('count' in res) {
         this.cardsCount_ = res.count
-        this.pagesCount_ = Math.ceil(res.count / CardModel.PAGE_SIZE) || 1
+        this.pagesCount_ = Math.ceil(res.count / this.maxShowItems_) || 1
         this.page_ = 1
         this.pages_ = []
         this.pages_[1] = res.cards
