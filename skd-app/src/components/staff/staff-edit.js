@@ -444,7 +444,7 @@ export default class Employee {
             //     }
             //   })
             // ]),
-            m('.input-group.mb-4', [
+            m('.input-group.mb-2', [
               m('.input-group-prepend', m('.input-group-text', 'Пин код')),
               m('input.form-control', {
                 type: 'password',
@@ -468,7 +468,7 @@ export default class Employee {
           : null,
 
         // car number
-        m('.mb-1', [
+        m('.mb-4', [
           m(TextInput, {
             name: 'Номер автомобиля',
             model: this.employee_,
