@@ -309,7 +309,7 @@ export default class DeviceList {
             model_prop: 'control',
             true_name: 'Контроль линии включён',
             false_name: 'Контроль линии выключен',
-            disabled: subdev.type === 'reader' || subdev.type === 'lock' || subdev.type === 'enclosure',
+            disabled: subdev.type !== 'input',
             onchange: this.onSetSubdevControl.bind(this)
           })),
 

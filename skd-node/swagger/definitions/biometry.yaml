@@ -1,0 +1,26 @@
+type: object
+required:
+  - uuid
+  - name
+  - ip
+  - type
+  - identification_method
+  - subdevice
+properties:
+  uuid:
+    type: string
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  name:
+    type: string
+  ip:
+    type: string
+    pattern: ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$
+  type:
+    type: string
+    enum: [fingers, face]
+  identification_method:
+    type: string
+    enum: [bio, card_and_bio, card_and_pin_and_bio]
+  subdevice:
+    type: string
+    description: 'device_uuid : subdev_addr'
