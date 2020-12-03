@@ -1,7 +1,8 @@
 /**
  * @file     mkd_offline_mode_ctrl.hpp
- * @brief    .
- * @details  .
+ * @brief    MKD offline mode configurator
+ * @details  This file contains logic for calculating and 
+ *  setting 'offline-mode' configurations for all MKDs
  *  Copyright (c) 2020 RUBEZH
  * @author   a.shumov (shumovag@rvigroup.ru)
  * @since
