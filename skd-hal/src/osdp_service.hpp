@@ -650,7 +650,7 @@ protected:
             Mqtt.publish(nullptr, ConfigReplyTopic.c_str(), replyString.size(), replyString.c_str(), 1 /*QoS*/);
           }
         }
-        else if (type == "RELOAD HAL DEVICE LIST")
+        else if ((type == "RELOAD HAL DEVICE LIST") || (type == "UPDATE HAL DEVICE LIST"))
         {
           RootEntry::Instance()->UserData.ClearOsdpAppLayerCache = true;
 
