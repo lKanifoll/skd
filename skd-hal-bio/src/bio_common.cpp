@@ -1,7 +1,7 @@
 /**
  * @file     bio_common.cpp
  * @brief    Common types and functions
- * @details  Copyright (c) 2019-2020 RUBEZH
+ * @details  Copyright (c) 2020 RUBEZH
  * @author   a.shumov (shumovag@rvigroup.ru)
  * @since
  */

@@ -2,7 +2,7 @@
  * @file     hw_enumerator.hpp
  * @brief    ...
  * @details  ...
- *  Copyright (c) 2019-2020 RUBEZH
+ *  Copyright (c) 2020 RUBEZH
  * @author   a.shumov (shumovag@rvigroup.ru)
  * @since
  */

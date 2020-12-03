@@ -411,6 +411,7 @@ int TaskConfig::ApplyInputArgs()
   if (this->UserConfig.UnbufferedOut)
   {
     setbuf(stdout, NULL);
+    setbuf(stderr, NULL);
   }
 
   signal(SIGINT, TaskConfig::SignalHandler);  // Interrupt signal
@@ -457,10 +458,10 @@ bool TaskConfig::Message(MessageLevel level, MessageFormat mark, const char* fmt
       size_t color[] = {196, 202, 214, 226, 228, 255};
       static_assert(static_cast<size_t>(MessageLevel::max) <= (sizeof color / sizeof color[0]),
                     "Invalid the color array size");
-      fprintf(stdout, "\033[38;5;%zum<%zu> \033[0m", color[static_cast<size_t>(level)], static_cast<size_t>(level));
+      fprintf(stderr, "\033[38;5;%zum<%zu> \033[0m", color[static_cast<size_t>(level)], static_cast<size_t>(level));
     }
-    vfprintf(stdout, fmt, args);
-    fflush(stdout);
+    vfprintf(stderr, fmt, args);
+    fflush(stderr);
     va_end(args);
   }
 
