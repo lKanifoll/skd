@@ -3,17 +3,19 @@ import AbstractAccessPoint from './abstract-access-point'
 import DropdownInput from '../dropdown-input'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import DeviceModel from '../../models/device'
-import LicensePlateRecognitionModel from '../../models/license-plate-recognition'
 import SelectInput from '../common/controls/select-input'
 
 export default class BarrierAccessPoint extends AbstractAccessPoint {
   constructor() {
     super()
-    this.license_plate_recognition_devices = []
+    this.license_plate_recognition_options_ = [
+      { name: '', value: '' }
+    ]
   }
 
   oninit(vnode) {
     super.oninit(vnode)
+
     let split = this.point_.side_a_terra.split(':', 3)
     this.side_a_zone_ = split[0] || ''
     this.side_a_floor_ = split[1] || ''
@@ -23,10 +25,25 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
     this.side_b_zone_ = split[0] || ''
     this.side_b_floor_ = split[1] || ''
     this.side_b_building_ = split[2] || ''
+  }
 
-    LicensePlateRecognitionModel.loadAll().then(res => {
-      if (res.length) this.license_plate_recognition_devices = res.map(model => ({ value: model.uuid, name: model.name }))
-    })
+  oncreate(vnode) {
+    super.oncreate(vnode)
+    const lprDevices = vnode.attrs.license_plate_recognition_devices
+
+    if (lprDevices.length) {
+      this.license_plate_recognition_options_.push(...lprDevices
+        .filter(device => {
+          const linkUuid = device.link_to_access_point_uuid
+          const uuid = this.point_.uuid
+          return uuid === linkUuid || !linkUuid
+        })
+        .map(device => ({
+          name: device.name,
+          value: device.uuid
+        })))
+      m.redraw()
+    }
   }
 
   async cloneModel(name, controller) {
@@ -211,7 +228,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
       // license plate recognition device
       m('.mb-1', m(SelectInput, {
         name: 'Устройство распознавания номеров',
-        options: [{ name: '', value: '' }, ...this.license_plate_recognition_devices],
+        options: this.license_plate_recognition_options_,
         model: this.point_,
         model_prop: 'side_a_lpr',
         onchange: () => {
@@ -326,7 +343,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
       // license plate recognition device
       m('.mb-1', m(SelectInput, {
         name: 'Устройство распознавания номеров',
-        options: [{ name: '', value: '' }, ...this.license_plate_recognition_devices],
+        options: this.license_plate_recognition_options_,
         model: this.point_,
         model_prop: 'side_b_lpr',
         onchange: () => {

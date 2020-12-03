@@ -67,8 +67,6 @@ class BarrierAccessPointModel extends AbstractAccessPointModel {
       this.data_.side_a_sensor = ''
       this.data_.side_b_sensor = ''
       this.data_.remote_button = ''
-      this.data_.side_a_lpr = ''
-      this.data_.side_b_lpr = ''
     }
 
     this.data_.side_a_identification_method = this.data_.side_a_identification_method || 'card'
