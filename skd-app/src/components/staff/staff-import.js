@@ -16,7 +16,7 @@ import LogAccordion from '../common/log/log-accordion/view'
 import CustomDialog from '../common/custom-dialog'
 import ProcessPanel from '../common/process-panel'
 import TableExporter from '../common/table-exporter'
-import Util from '../../util'
+import Util from '../../utils/util'
 import TextInput from '../common/controls/text-input'
 import AuthService from '../../services/auth'
 
@@ -715,6 +715,11 @@ export default class StaffImport {
           }
         }
 
+        if (this.carNumberMapping_ > -1) {
+          const newCarNumber = params[this.carNumberMapping_]
+          if (newCarNumber) { employee.car_number = newCarNumber }
+        }
+
         if (await this.importEmployee(employee)) { ++state.imported }
 
         // Photo
@@ -1135,6 +1140,19 @@ export default class StaffImport {
         ])
       ]),
 
+      // Car number
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Номер автомобиля')),
+        m('select.custom-select', {
+          value: this.carNumberMapping_,
+          disabled: this.loading_ || this.importing_,
+          oninput: event => { this.carNumberMapping_ = Number.parseInt(event.target.value, 10) }
+        }, [
+          m('option', { value: -1, selected: this.carNumberMapping_ === -1 }),
+          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.carNumberMapping_ === idx }, `${col} (поле ${idx + 1})`))
+        ])
+      ]),
+
       // Photo
       m('.input-group', [
         m('.input-group-prepend', m('span.input-group-text', 'Путь к файлу с фото сотрудника')),
@@ -1321,35 +1339,33 @@ export default class StaffImport {
     // дизейблит кнопки если uuid пустой
     if (!this.modifiedEmployee_.model.uuid) logDialog.isActive = false
 
-    logDialog.body = m(
-      CustomDialog,
-      {
-        header: `Строка ${count}. ${employee.full_name}`,
-        showConfirmBtn: false,
-        showCancelBtn: false,
-        confirmCb,
-        cancelCb,
-        body: controls.map(control => m('.mb-1', [
-          m(control.class, control.attrs, [])
-        ])),
-        footer: [
-          (rowNum === undefined || msgNum === undefined)
-            ? m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => skipAllCb() }, 'Пропустить всё')
-            : null,
-          m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
-          m('button.btn.btn-outline-primary.ml-2', {
-            type: 'button',
-            disabled: !logDialog.isActive,
-            onclick: () => confirmCb(),
-            style: { width: '100px' }
-          }, logDialog.showSpinner
-            ? m('.spinner-border.spinner-border-sm.mx-4')
-            : logDialog.isExist
-              ? 'Заменить'
-              : 'Добавить'),
-        ]
-      },
-    )
+    let buttonText = m('.spinner-border.spinner-border-sm.mx-4')
+    if (!logDialog.showSpinner) {
+      buttonText = logDialog.isExist ? 'Заменить' : 'Добавить'
+    }
+
+    logDialog.body = m(CustomDialog, {
+      header: `Строка ${count}. ${employee.full_name}`,
+      showConfirmBtn: false,
+      showCancelBtn: false,
+      confirmCb,
+      cancelCb,
+      body: controls.map(control => m('.mb-1', [
+        m(control.class, control.attrs, [])
+      ])),
+      footer: [
+        (rowNum === undefined || msgNum === undefined)
+          ? m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => skipAllCb() }, 'Пропустить всё')
+          : null,
+        m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
+        m('button.btn.btn-outline-primary.ml-2', {
+          type: 'button',
+          disabled: !logDialog.isActive,
+          onclick: () => confirmCb(),
+          style: { width: '100px' }
+        }, buttonText),
+      ]
+    })
     m.redraw()
   }
 

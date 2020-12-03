@@ -1695,7 +1695,8 @@
             "674c3a0c.1833e4",
             "dec01cdc.ad27",
             "dbd98883.8b93c8",
-            "81cb8cec.6803e"
+            "81cb8cec.6803e",
+            "54b1d1eb.acef7"
         ],
         "x": 3395,
         "y": 180,
@@ -3126,7 +3127,8 @@
             "b5158e48.9599b",
             "a496995d.c478d8",
             "94f0cea9.97016",
-            "72e8d003.8e165"
+            "72e8d003.8e165",
+            "d2f8a8d5.dc8798"
         ],
         "x": 215,
         "y": 580,
@@ -8848,16 +8850,16 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Открыть замок B",
-        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst state_a = point.ctx.state_a\n\nif (state_a === 'OPEN') {\n    return\n}\n\nglobal.set('ap_user:' + point.uuid, undefined)\nglobal.set('ap_user_name:' + point.uuid, undefined)\n\npoint.ctx.state_b = 'OPEN'\n\nconst req_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nif (msg.payload.access_response) {\n    point.ctx.access_response_b = msg.payload.access_response\n    point.ctx.last_response = msg.payload.access_response\n\n    if (point.ctx.from !== 'b') {\n        const sensor = point.side_inner_open_sensor\n        const device_addr = msg.payload.device_addr\n        const subdev_addr = msg.payload.subdev_addr\n        const requestByRemoteButton = device_addr === point.side_b_remote_button.device_addr && subdev_addr === point.side_b_remote_button.subdev_addr\n        \n        if (!requestByRemoteButton && sensor && point.ctx.inner_sensor_value !== '1') {\n            return\n        }\n        if (sensor && point.ctx.inner_sensor_value === '1') {\n            delete point.ctx.inner_sensor_value\n        }\n    }\n\n    flow.set('ap_ctx:' + point.uuid, point.ctx)   \n    global.set('ap_ctx:' + point.uuid, point.ctx)\n}\n\nconst lock  = point.side_b_lock\nconst commands = []\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.delay = point.close_timeout*1000 + 1000\n\nmsg.payload.commands = commands\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst state_a = point.ctx.state_a\n\nif (state_a === 'OPEN') {\n    return\n}\n\nif (msg.payload.access_response && msg.payload.access_response.reason === 'BY SECURITY') {\n  msg.payload.access_response.type = 'FORBIDDEN'\n}\n\nglobal.set('ap_user:' + point.uuid, undefined)\nglobal.set('ap_user_name:' + point.uuid, undefined)\n\npoint.ctx.state_b = 'OPEN'\n\nconst req_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nif (msg.payload.access_response) {\n    point.ctx.access_response_b = msg.payload.access_response\n    point.ctx.last_response = msg.payload.access_response\n\n    if (point.ctx.from !== 'b') {\n        const sensor = point.side_inner_open_sensor\n        const device_addr = msg.payload.device_addr\n        const subdev_addr = msg.payload.subdev_addr\n        const requestByRemoteButton = device_addr === point.side_b_remote_button.device_addr && subdev_addr === point.side_b_remote_button.subdev_addr\n        \n        if (!requestByRemoteButton && sensor && point.ctx.inner_sensor_value !== '1') {\n            return\n        }\n        if (sensor && point.ctx.inner_sensor_value === '1') {\n            delete point.ctx.inner_sensor_value\n        }\n    }\n\n    flow.set('ap_ctx:' + point.uuid, point.ctx)   \n    global.set('ap_ctx:' + point.uuid, point.ctx)\n}\n\nconst lock  = point.side_b_lock\nconst commands = []\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.delay = point.close_timeout*1000 + 1000\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "x": 2330,
         "y": 400,
         "wires": [
             [
-                "bc4234f9.3f3eb8",
                 "c691ff.9200fe",
-                "122b5dbc.eb2c22"
+                "122b5dbc.eb2c22",
+                "47805e43.d2bc5"
             ]
         ]
     },
@@ -8957,11 +8959,11 @@
         "repair": false,
         "outputs": 1,
         "x": 780,
-        "y": 300,
+        "y": 400,
         "wires": [
             [
-                "64ff1194.0b596",
-                "ebdf9a2.b634968"
+                "ebdf9a2.b634968",
+                "64ff1194.0b596"
             ]
         ]
     },
@@ -9001,7 +9003,7 @@
         "wires": [
             [
                 "c691ff.9200fe",
-                "bc4234f9.3f3eb8"
+                "47805e43.d2bc5"
             ]
         ]
     },
@@ -9615,10 +9617,10 @@
         "repair": false,
         "outputs": 1,
         "x": 770,
-        "y": 509,
+        "y": 60,
         "wires": [
             [
-                "6354c190.894b7"
+                "30743e8f.aac112"
             ]
         ]
     },
@@ -9630,8 +9632,8 @@
         "func": "const point = msg.payload.access_point\nif (point.state === 'BLOCKED' ||\n    point.state === 'GUARDED') {\n    return\n}\n\nif (point.state !== 'BLOCKED_SIDE_A' &&\n    msg.payload.device_addr === point.side_a_reader.device_addr &&\n    msg.payload.subdev_addr === point.side_a_reader.subdev_addr) {\n    msg.payload.reader = point.side_a_reader\n    return msg\n}\n\nif (point.state !== 'BLOCKED_SIDE_A' &&\n    msg.payload.device_addr === point.side_inner_reader.device_addr &&\n    msg.payload.subdev_addr === point.side_inner_reader.subdev_addr) {\n    msg.payload.reader = point.side_inner_reader\n    return msg\n}\n\nif (point.state !== 'BLOCKED_SIDE_B' &&\n    msg.payload.device_addr === point.side_b_reader.device_addr &&\n    msg.payload.subdev_addr === point.side_b_reader.subdev_addr) {\n    msg.payload.reader = point.side_b_reader\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 1250,
-        "y": 509,
+        "x": 1590,
+        "y": 100,
         "wires": [
             [
                 "77646cf4.30c5a4"
@@ -9646,8 +9648,8 @@
         "links": [
             "9651c46d.0d5408"
         ],
-        "x": 1475,
-        "y": 509,
+        "x": 1835,
+        "y": 100,
         "wires": []
     },
     {
@@ -9675,7 +9677,7 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Регистрация прохода",
-        "func": "const point = msg.payload.access_point\nlet sensor \nif ('side_inner_open_sensor' in point) {\n  sensor = point.side_inner_open_sensor\n}\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (sensor) {\n  point.ctx.waiting_for_passage = true\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n}\n\nif (point.ctx.access_response_a) {\n  msg.payload.access_response = point.ctx.access_response_a\n  msg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n  }\n  delete point.ctx.access_response_a\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  return msg\n} \n  \n\n",
+        "func": "const point = msg.payload.access_point\nlet sensor \nif ('side_inner_open_sensor' in point) {\n  sensor = point.side_inner_open_sensor\n}\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (sensor) {\n  point.ctx.waiting_for_passage = true\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n}\n\nconst type = point.ctx.access_response_a && point.ctx.access_response_a.reason === 'BY SECURITY' ? 'FORBIDDEN' : 'EXECUTED'\n\nif (point.ctx.access_response_a) {\n  msg.payload.access_response = point.ctx.access_response_a\n  msg.payload.access_execution = {\n    type: type,\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n  }\n  delete point.ctx.access_response_a\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  return msg\n} \n  \n\n",
         "outputs": 1,
         "noerr": 0,
         "x": 2340,
@@ -9703,7 +9705,7 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Регистрация прохода",
-        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (point.ctx.access_response_b) {\n  msg.payload.access_response = point.ctx.access_response_b\n  msg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n    detach_card: point.ctx.detach_card\n  }\n  delete point.ctx.access_response_b\n  delete point.ctx.detach_card\n  \n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  global.set('ap_inner:' + point.uuid, false)\n\n  return msg\n}",
+        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nconst type = point.ctx.access_response_b && point.ctx.access_response_b.reason === 'BY SECURITY' ? 'FORBIDDEN' : 'EXECUTED'\n\nif (point.ctx.access_response_b) {\n  msg.payload.access_response = point.ctx.access_response_b\n  msg.payload.access_execution = {\n    type: type,\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n    detach_card: point.ctx.detach_card\n  }\n  delete point.ctx.access_response_b\n  delete point.ctx.detach_card\n  \n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  global.set('ap_inner:' + point.uuid, false)\n\n  return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "x": 2340,
@@ -9954,7 +9956,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 3150,
-        "y": 360,
+        "y": 440,
         "wires": [
             [
                 "466959a.23252a8"
@@ -9970,7 +9972,7 @@
             "1a5ffd18.0e5323"
         ],
         "x": 3295,
-        "y": 360,
+        "y": 440,
         "wires": []
     },
     {
@@ -10021,18 +10023,6 @@
         ]
     },
     {
-        "id": "bc4234f9.3f3eb8",
-        "type": "link out",
-        "z": "30fce729.311b58",
-        "name": "Отправить команды",
-        "links": [
-            "29f7d7f3.65b8b8"
-        ],
-        "x": 2615,
-        "y": 440,
-        "wires": []
-    },
-    {
         "id": "8eeed3c8.41d3e",
         "type": "function",
         "z": "30fce729.311b58",
@@ -10061,7 +10051,7 @@
             "29f7d7f3.65b8b8"
         ],
         "x": 2615,
-        "y": 140,
+        "y": 360,
         "wires": []
     },
     {
@@ -10080,7 +10070,7 @@
         "randomUnits": "seconds",
         "drop": false,
         "x": 2680,
-        "y": 360,
+        "y": 440,
         "wires": [
             [
                 "cb5b00.7a8c65"
@@ -10687,7 +10677,7 @@
         "type": "function",
         "z": "42a6776b.1a15e8",
         "name": "Проверить внутреннее состояние устройства",
-        "func": "const point = msg.payload.access_point\nconst device_addr = msg.payload.device_addr\nconst subdev_addr = msg.payload.subdev_addr\nconst lock_state = msg.payload.globalP = global.get('ap_ctx_lock:' + point.uuid)\npoint.ctx = global.get('ap_ctx:' + point.uuid)\n\nif (\n    (device_addr === point.side_a_reader.device_addr && subdev_addr === point.side_a_reader.subdev_addr) || \n    (device_addr === point.side_b_reader.device_addr && subdev_addr === point.side_b_reader.subdev_addr)\n) {\n  msg.payload.access_request.request_flag = 'from outside'\n}\n\nfunction checkOldEvent(msg) {\n  const oldEvent = flow.get('ap_event:' + point.uuid)\n  msg.payload.oldEvent = oldEvent\n  if (oldEvent) {\n    msg.payload.access_request.event_to_delete = oldEvent\n    flow.set('ap_event:' + point.uuid, undefined)\n    \n    const fromRemoteA = device_addr === point.side_a_remote_button.device_addr && subdev_addr === point.side_a_remote_button.subdev_addr\n    const fromRemoteB = device_addr === point.side_b_remote_button.device_addr && subdev_addr === point.side_b_remote_button.subdev_addr\n\n    if (fromRemoteA || fromRemoteB) {\n      if ((fromRemoteA && point.ctx.from === 'a') || (fromRemoteB && point.ctx.from === 'b')) {\n        msg.payload.access_request.from = msg.payload.access_request.to\n        //msg.payload.access_request.user_notify = 'REMOTE BUTTON PRESSED FORBIDDEN'\n      } else {\n        let temp = msg.payload.access_request.from\n        msg.payload.access_request.from = msg.payload.access_request.to\n        msg.payload.access_request.to = temp\n      }\n      \n      const currentUser = flow.get('ap_event_user:' + point.uuid)\n      msg.payload.access_request.user_uuid = currentUser.user_uuid\n      msg.payload.access_request.user_name = currentUser.user_name\n      flow.set('ap_event_user:' + point.uuid, undefined)\n    }\n  }\n}\n\n\nif (point && point.type === 'mantrap') {\n  if (\n    (device_addr === point.side_a_remote_button.device_addr && subdev_addr === point.side_a_remote_button.subdev_addr) ||\n    (device_addr === point.side_b_remote_button.device_addr && subdev_addr === point.side_b_remote_button.subdev_addr)\n  ) {\n    if (lock_state !== 2 && (!point.ctx || ( \n      point.ctx && (\n          (point.ctx.state_a === 'CLOSED' && point.ctx.state_b === 'CLOSED') || \n          (point.ctx.state_a === 'CLOSED' && !point.ctx.state_b) || \n          (!point.ctx.state_a && point.ctx.state_b === 'CLOSED') ||\n          (!point.ctx.state_a && !point.ctx.state_b)\n      )))\n    ) {\n      msg.payload.access_request.user_notify = 'REMOTE BUTTON PRESSED'\n      \n      checkOldEvent(msg)\n      return msg\n    } else {\n      return\n    }\n  }\n  \n  const mantrap_lock_state = global.get('ap_ctx_lock:' + point.uuid)\n  if (device_addr !== point.side_inner_reader.device_addr || subdev_addr !== point.side_inner_reader.subdev_addr) {\n    if (mantrap_lock_state) {\n      msg.payload.access_request.user_notify = 'MANTRAP BUSY'\n      return msg\n    }\n  } else {\n    if (mantrap_lock_state === 2) {\n      return\n    }\n  }\n    \n  const sensor = point.side_inner_open_sensor\n  if (\n    (\n      (device_addr === point.side_a_reader.device_addr && subdev_addr === point.side_a_reader.subdev_addr) || \n      (device_addr === point.side_b_reader.device_addr && subdev_addr === point.side_b_reader.subdev_addr)\n    ) && sensor && global.get('ap_inner:' + point.uuid)\n  ) {\n    msg.payload.access_request.user_notify = 'MANTRAP BUSY'\n    return msg\n  }\n  \n  //only device_addr === point.side_inner_reader.device_addr && subdev_addr === point.side_inner_reader.subdev_addr\n  checkOldEvent(msg)\n  \n  const user_uuid = global.get('ap_user:' + point.uuid)\n  if (user_uuid && user_uuid !== msg.payload.access_request.user_uuid) {\n    msg.payload.access_request.expected_user_uuid = user_uuid\n    msg.payload.access_request.expected_user_name = global.get('ap_user_name:' + point.uuid)\n    msg.payload.access_request.user_notify = 'USER MISMATCH'\n  }\n  \n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\nif (point.type !== 'mantrap') {\n  return msg\n}\n\nconst device_addr = msg.payload.device_addr\nconst subdev_addr = msg.payload.subdev_addr\nconst lock_state = msg.payload.globalP = global.get('ap_ctx_lock:' + point.uuid)\npoint.ctx = global.get('ap_ctx:' + point.uuid)\n\nif (\n    (device_addr === point.side_a_reader.device_addr && subdev_addr === point.side_a_reader.subdev_addr) || \n    (device_addr === point.side_b_reader.device_addr && subdev_addr === point.side_b_reader.subdev_addr)\n) {\n  msg.payload.access_request.request_flag = 'from outside'\n}\n\nfunction checkOldEvent(msg) {\n  const oldEvent = flow.get('ap_event:' + point.uuid)\n  msg.payload.oldEvent = oldEvent\n  if (oldEvent) {\n    msg.payload.access_request.event_to_delete = oldEvent\n    flow.set('ap_event:' + point.uuid, undefined)\n    \n    const fromRemoteA = device_addr === point.side_a_remote_button.device_addr && subdev_addr === point.side_a_remote_button.subdev_addr\n    const fromRemoteB = device_addr === point.side_b_remote_button.device_addr && subdev_addr === point.side_b_remote_button.subdev_addr\n\n    if (fromRemoteA || fromRemoteB) {\n      if ((fromRemoteA && point.ctx.from === 'a') || (fromRemoteB && point.ctx.from === 'b')) {\n        msg.payload.access_request.to = msg.payload.access_request.from\n        msg.payload.access_request.user_notify = 'BY SECURITY'\n      } else {\n        let temp = msg.payload.access_request.from\n        msg.payload.access_request.from = msg.payload.access_request.to\n        msg.payload.access_request.to = temp\n      }\n      \n      const currentUser = flow.get('ap_event_user:' + point.uuid)\n      msg.payload.access_request.user_uuid = currentUser.user_uuid\n      msg.payload.access_request.user_name = currentUser.user_name\n      flow.set('ap_event_user:' + point.uuid, undefined)\n    }\n  }\n}\n\n\nif (point && point.type === 'mantrap') {\n  if (\n    (device_addr === point.side_a_remote_button.device_addr && subdev_addr === point.side_a_remote_button.subdev_addr) ||\n    (device_addr === point.side_b_remote_button.device_addr && subdev_addr === point.side_b_remote_button.subdev_addr)\n  ) {\n    if (lock_state !== 2 && (!point.ctx || ( \n      point.ctx && (\n          (point.ctx.state_a === 'CLOSED' && point.ctx.state_b === 'CLOSED') || \n          (point.ctx.state_a === 'CLOSED' && !point.ctx.state_b) || \n          (!point.ctx.state_a && point.ctx.state_b === 'CLOSED') ||\n          (!point.ctx.state_a && !point.ctx.state_b)\n      )))\n    ) {\n      msg.payload.access_request.user_notify = 'REMOTE BUTTON PRESSED'\n      \n      checkOldEvent(msg)\n      return msg\n    } else {\n      return\n    }\n  }\n  \n  const mantrap_lock_state = global.get('ap_ctx_lock:' + point.uuid)\n  if (device_addr !== point.side_inner_reader.device_addr || subdev_addr !== point.side_inner_reader.subdev_addr) {\n    if (mantrap_lock_state) {\n      msg.payload.access_request.user_notify = 'MANTRAP BUSY'\n      return msg\n    }\n  } else {\n    if (mantrap_lock_state === 2) {\n      return\n    }\n  }\n    \n  const sensor = point.side_inner_open_sensor\n  if (\n    (\n      (device_addr === point.side_a_reader.device_addr && subdev_addr === point.side_a_reader.subdev_addr) || \n      (device_addr === point.side_b_reader.device_addr && subdev_addr === point.side_b_reader.subdev_addr)\n    ) && sensor && global.get('ap_inner:' + point.uuid)\n  ) {\n    msg.payload.access_request.user_notify = 'MANTRAP BUSY'\n    return msg\n  }\n  \n  //only device_addr === point.side_inner_reader.device_addr && subdev_addr === point.side_inner_reader.subdev_addr\n  checkOldEvent(msg)\n  \n  const user_uuid = global.get('ap_user:' + point.uuid)\n  if (user_uuid && user_uuid !== msg.payload.access_request.user_uuid) {\n    msg.payload.access_request.expected_user_uuid = user_uuid\n    msg.payload.access_request.expected_user_name = global.get('ap_user_name:' + point.uuid)\n    msg.payload.access_request.user_notify = 'USER MISMATCH'\n  }\n  \n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "x": 560,
@@ -10949,7 +10939,7 @@
             "be2c431c.a557"
         ],
         "x": 3295,
-        "y": 280,
+        "y": 300,
         "wires": []
     },
     {
@@ -10961,7 +10951,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 2740,
-        "y": 280,
+        "y": 300,
         "wires": [
             [
                 "6f27a2ce.fb1fac"
@@ -11060,7 +11050,7 @@
         "type": "switch",
         "z": "30fce729.311b58",
         "name": "Проход осуществлялся снаружи?",
-        "property": "payload.access_point.ctx.from = 'a'",
+        "property": "payload.access_point.ctx.from = 'a' and payload.device_addr != payload.access_point.side_a_reader.device_addr and payload.subdev_addr != payload.access_point.side_a_reader.subdev_addr ",
         "propertyType": "jsonata",
         "rules": [
             {
@@ -11141,7 +11131,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 3150,
-        "y": 280,
+        "y": 300,
         "wires": [
             [
                 "f5b21082.39e14"
@@ -11386,6 +11376,172 @@
         "wires": [
             [
                 "4dda8a62.d20e84"
+            ]
+        ]
+    },
+    {
+        "id": "e9696f16.aa5bf",
+        "type": "function",
+        "z": "30fce729.311b58",
+        "name": "Открыть замок A",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.access_response_a = msg.payload.access_response\npoint.ctx.last_response = msg.payload.access_response\nflow.set('ap_ctx:' + point.uuid, point.ctx)\npoint.ctx.state_a = 'OPEN'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\nglobal.set('ap_user:' + point.uuid, event.access_request.user_uuid)\nglobal.set('ap_user_name:' + point.uuid, event.access_request.user_name)\nglobal.set('ap_ctx:' + point.uuid, point.ctx)\n\nconst commands = []\ncommands.push({\n  req_id : req_id,\n  device_addr: lock.device_addr,\n  subdev_addr: lock.subdev_addr,\n  type: 'OUT CONTROL',\n  data: {\n    state: true,\n    temporary: true,\n    time: point.close_timeout*1000,\n  },\n})\n\nmsg.delay = point.close_timeout*1000 + 1000\n\nmsg.payload.commands = commands\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 1910,
+        "y": 20,
+        "wires": [
+            [
+                "54b1d1eb.acef7",
+                "3316291e.6a7c06"
+            ]
+        ]
+    },
+    {
+        "id": "54b1d1eb.acef7",
+        "type": "link out",
+        "z": "30fce729.311b58",
+        "name": "Отправить команды",
+        "links": [
+            "29f7d7f3.65b8b8"
+        ],
+        "x": 2075,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "3316291e.6a7c06",
+        "type": "function",
+        "z": "30fce729.311b58",
+        "name": "Заблокировать все считыватели",
+        "func": "const point = msg.payload.access_point\nglobal.set('ap_ctx_lock:' + point.uuid, 2)\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 2380,
+        "y": 40,
+        "wires": [
+            [
+                "8b391dd9.b274c"
+            ]
+        ]
+    },
+    {
+        "id": "8b391dd9.b274c",
+        "type": "function",
+        "z": "30fce729.311b58",
+        "name": "Получить считыватели",
+        "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\nif (point.side_inner_reader) {\n    msg.payload.readers.push(point.side_inner_reader)\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 2710,
+        "y": 40,
+        "wires": [
+            [
+                "d2f8a8d5.dc8798"
+            ]
+        ]
+    },
+    {
+        "id": "d2f8a8d5.dc8798",
+        "type": "link out",
+        "z": "30fce729.311b58",
+        "name": "Заблокировано",
+        "links": [
+            "be2c431c.a557"
+        ],
+        "x": 3055,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "f71a42d7.2d9f3",
+        "type": "function",
+        "z": "30fce729.311b58",
+        "name": "Открыть замок B",
+        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst state_a = point.ctx.state_a\n\nif (state_a === 'OPEN') {\n    return\n}\n\nif (msg.payload.access_response && msg.payload.access_response.reason === 'BY SECURITY') {\n  msg.payload.access_response.type = 'FORBIDDEN'\n}\n\nglobal.set('ap_user:' + point.uuid, undefined)\nglobal.set('ap_user_name:' + point.uuid, undefined)\n\npoint.ctx.state_b = 'OPEN'\n\nconst req_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nif (msg.payload.access_response) {\n    point.ctx.access_response_b = msg.payload.access_response\n    point.ctx.last_response = msg.payload.access_response\n\n    if (point.ctx.from !== 'b') {\n        const sensor = point.side_inner_open_sensor\n        const device_addr = msg.payload.device_addr\n        const subdev_addr = msg.payload.subdev_addr\n        const requestByRemoteButton = device_addr === point.side_b_remote_button.device_addr && subdev_addr === point.side_b_remote_button.subdev_addr\n        \n        if (!requestByRemoteButton && sensor && point.ctx.inner_sensor_value !== '1') {\n            return\n        }\n        if (sensor && point.ctx.inner_sensor_value === '1') {\n            delete point.ctx.inner_sensor_value\n        }\n    }\n\n    flow.set('ap_ctx:' + point.uuid, point.ctx)   \n    global.set('ap_ctx:' + point.uuid, point.ctx)\n}\n\nconst lock  = point.side_b_lock\nconst commands = []\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.delay = point.close_timeout*1000 + 1000\n\nmsg.payload.commands = commands\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 1910,
+        "y": 60,
+        "wires": [
+            [
+                "3316291e.6a7c06",
+                "54b1d1eb.acef7"
+            ]
+        ]
+    },
+    {
+        "id": "4e7888c4.38a478",
+        "type": "switch",
+        "z": "30fce729.311b58",
+        "name": "SIDE A REMOTE BUTTON",
+        "property": "payload.subdev_addr = payload.access_point.side_a_remote_button.subdev_addr\tand\tpayload.device_addr = payload.access_point.side_a_remote_button.device_addr",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1540,
+        "y": 20,
+        "wires": [
+            [
+                "e9696f16.aa5bf"
+            ]
+        ]
+    },
+    {
+        "id": "f199f5a2.462b48",
+        "type": "switch",
+        "z": "30fce729.311b58",
+        "name": "SIDE B REMOTE BUTTON",
+        "property": "payload.subdev_addr = payload.access_point.side_b_remote_button.subdev_addr\tand\tpayload.device_addr = payload.access_point.side_b_remote_button.device_addr",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1540,
+        "y": 60,
+        "wires": [
+            [
+                "f71a42d7.2d9f3"
+            ]
+        ]
+    },
+    {
+        "id": "30743e8f.aac112",
+        "type": "switch",
+        "z": "30fce729.311b58",
+        "name": "BY SECURITY",
+        "property": "payload.access_response and payload.access_response.reason = 'BY SECURITY'",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            },
+            {
+                "t": "else"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 2,
+        "x": 1160,
+        "y": 60,
+        "wires": [
+            [
+                "4e7888c4.38a478",
+                "f199f5a2.462b48"
+            ],
+            [
+                "6354c190.894b7"
             ]
         ]
     }

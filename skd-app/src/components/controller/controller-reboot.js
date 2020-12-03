@@ -117,7 +117,7 @@ export default class ControllerReboot extends BasicComponent {
           type: 'button',
           onclick: () => {
             this.confirmDialog_ = m(ConfirmDialog, {
-              question: 'Конфигурация будет удалена, без возможности отеменить это действие. Вы уверены?',
+              question: 'Конфигурация будет удалена, без возможности отменить это действие. Вы уверены?',
               on_confirm_cb: () => this.onClearConfig(),
               on_cancel_cb: () => { this.confirmDialog_ = null },
               id: 'clearConfig'

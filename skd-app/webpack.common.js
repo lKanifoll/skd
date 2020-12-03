@@ -1,5 +1,6 @@
 const path = require('path')
 const webpack = require('webpack')
+const ESLintPlugin = require('eslint-webpack-plugin')
 
 module.exports = {
   entry: [
@@ -28,10 +29,10 @@ module.exports = {
         }, {
           loader: 'postcss-loader',
           options: {
-            plugins: () => { return [require('autoprefixer'), require('precss')] }
+            plugins: () => ([require('autoprefixer'), require('precss')])
           }
         }, {
-            loader: 'sass-loader'
+          loader: 'sass-loader'
         }]
       }, {
         test: /\.(png|ttf|eot|svg|jpg)(\?\s\S]+)?$/,
@@ -49,6 +50,7 @@ module.exports = {
     ]
   },
   plugins: [
-    new webpack.EnvironmentPlugin(['PC_VERSION'])
+    new webpack.EnvironmentPlugin({ PC_VERSION: '' }),
+    new ESLintPlugin()
   ]
 }

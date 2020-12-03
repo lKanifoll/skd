@@ -11,7 +11,7 @@
 import m from 'mithril'
 import genUuid from 'uuid/v1'
 import AuthService from '../services/auth'
-import Util from '../util'
+import Util from '../utils/util'
 import CardModel from './card'
 
 let loadedStaff = []
@@ -91,13 +91,13 @@ class StaffModel {
    * Load staff page from server
    * @return {Promise<StaffModel[]>} Promise with staff array or error
    */
-  static loadPage(page) {
+  static loadPage(page, set_page_size = StaffModel.PAGE_SIZE) {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
         url: '/api/v1/staff',
         timeout: 600000,
-        data: { page, page_size: StaffModel.PAGE_SIZE },
+        data: { page, page_size: set_page_size },
         headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
@@ -111,10 +111,10 @@ class StaffModel {
    * @param  {object} options - search parameters
    * @return {Promise<StaffModel[]>}         array of found employees
    */
-  static search(options) {
+  static search(options, set_page_size = StaffModel.PAGE_SIZE) {
     const query = {
       surname: options.surname,
-      page_size: StaffModel.PAGE_SIZE
+      page_size: set_page_size
     }
     if (options.name) { query.name = options.name }
     if (options.cursor) { query.cursor = options.cursor }
@@ -175,6 +175,7 @@ class StaffModel {
     this.data_.name = capFirst(this.data_.name)
     this.data_.secondName = capFirst(this.data_.secondName)
     this.data_.pin = this.data_.pin || ''
+    this.data_.car_number = this.data_.car_number || ''
   }
 
   /** @type {string} */
@@ -219,6 +220,9 @@ class StaffModel {
   /** @type {boolean} */
   get banned() { return this.data_.banned }
 
+  /** @type {string} */
+  get car_number() { return this.data_.car_number }
+
   // Setters
 
   /** @type {string} */
@@ -250,6 +254,13 @@ class StaffModel {
 
   /** @type {boolean} */
   set banned(value) { this.data_.banned = !!value }
+
+  /** @type {string} */
+  set car_number(value) {
+    if (!value) { delete this.data_.car_number } else {
+      this.data_.car_number = value
+    }
+  }
 
   /**
    * Get staff property (one of properties defined by user)

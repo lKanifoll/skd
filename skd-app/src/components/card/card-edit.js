@@ -70,7 +70,9 @@ export default class CardEdit extends BasicComponent {
         name: `#${this.card_.code}`,
         edit_form: true,
         controls: this.controls_,
-        redirect: '/cards/list'
+        deleteDialog: {
+          redirect: '/cards/list'
+        },
       })
     ])
   }

@@ -18,13 +18,15 @@ const TtExportConfigModel = require(path.join(__dirname, './tt-export-config'))
 const TtReportConfigModel = require(path.join(__dirname, './tt-report-config'))
 const TmpAccessModel = require(path.join(__dirname, './tmp-access'))
 const LicensePlateRecognition = require(path.join(__dirname, './license_plate_recognition'))
+const Biometry = require(path.join(__dirname, './biometry'))
 const R3IntegrationModel = require(path.join(__dirname, './r3-integration'))
 
 const models = [
   CardModel, DirectoryModel, AuthUserModel, DeviceModel,
   ScheduleModel, AccessPointModel, AccessProfileModel, StaffPropertyModel,
   StaffModel, ImageModel, UserNotificationModel, AccessPointsAutomationModel,
-  TtExportConfigModel, TtReportConfigModel, TmpAccessModel, R3IntegrationModel
+  TtExportConfigModel, TtReportConfigModel, TmpAccessModel, LicensePlateRecognition,
+  Biometry, R3IntegrationModel
 ]
 
 const eventsModels = [AuditEvent, AccessEvent, NotificationEvent]
@@ -32,7 +34,7 @@ const staffModels = [CardModel, DirectoryModel, StaffPropertyModel, StaffModel, 
 const devicesModels = [DeviceModel, AccessPointModel, AccessPointsAutomationModel, TmpAccessModel, UserNotificationModel]
 const skdConfigModels = [
   AuthUserModel, ScheduleModel, AccessProfileModel,
-  TtExportConfigModel, TtReportConfigModel, LicensePlateRecognition,
+  TtExportConfigModel, TtReportConfigModel, LicensePlateRecognition, Biometry,
   R3IntegrationModel
 ]
 

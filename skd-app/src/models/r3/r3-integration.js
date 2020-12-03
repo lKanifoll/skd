@@ -1,5 +1,5 @@
 import m from 'mithril'
-import Util from '../../util'
+import Util from '../../utils/util'
 import AuthService from '../../services/auth'
 import R3ConnectionModel from './r3-connection'
 

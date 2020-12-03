@@ -128,14 +128,10 @@ export default class TimePicker {
   }
 
   controlHasLimitHour(hour) {
-    return (
-      !this.hasLimit_
-      || (!!this.hasLimit_ && (
-        (this.timeMin_.hour < hour) || (this.timeMin_.hour === hour && this.timeMin_.minute < 55)
-      ) && (
-        (this.timeMax_.hour > hour) || (this.timeMax_.hour === hour && this.timeMax_.minute > 0)
-      ))
-    )
+    return (!this.hasLimit_
+            || (!!this.hasLimit_ && ((this.timeMin_.hour < hour)
+                || (this.timeMin_.hour === hour && this.timeMin_.minute <= 59))
+                && ((this.timeMax_.hour > hour) || (this.timeMax_.hour === hour && this.timeMax_.minute > 0))))
   }
 
   setHoursMode() {
@@ -156,11 +152,17 @@ export default class TimePicker {
           const disHour = this.controlHasLimitHour(hour)
           const x = Math.cos((arch * i * Math.PI) / 180 - Math.PI / 3) * radius + offset
           const y = Math.sin((arch * i * Math.PI) / 180 - Math.PI / 3) * radius + offset
+
+          let cls = 'bg-light text-secondary'
+          if (disHour || ((hour === '00' && this.timeMax_.millisecond === this.dt_.endOf('day').millisecond) || this.timeMax_.hour === 0)) {
+            cls = this.dt_.hour === hour ? 'bg-dark text-light' : 'bg-light text-dark'
+          }
+
           hours.push(m('.clock-hour.d-flex.align-items-center.justify-content-center.font-weight-bold', {
             style: `left: ${x}px; top: ${y}px`,
-            class: disHour || ((hour === '00' && this.timeMax_.millisecond === this.dt_.endOf('day').millisecond) || this.timeMax_.hour === 0) ? (this.dt_.hour === hour) ? 'bg-dark text-light' : 'bg-light text-dark' : 'bg-light text-secondary',
+            class: cls,
             onclick: () => {
-              if (disHour || (hour === '00' && this.timeMax_.millisecond === this.dt_.endOf('day').millisecond || this.timeMax_.hour === 0)) {
+              if (disHour || ((hour === '00' && this.timeMax_.millisecond === this.dt_.endOf('day').millisecond) || this.timeMax_.hour === 0)) {
                 this.dt_ = this.dt_.set({ hour })
                 this.onSelected_(this.dt_)
                 this.setMinutesMode()
@@ -179,9 +181,14 @@ export default class TimePicker {
           const x = Math.cos((arch * i * Math.PI) / 180 - Math.PI / 3) * radius + offset
           const y = Math.sin((arch * i * Math.PI) / 180 - Math.PI / 3) * radius + offset
 
+          let cls = 'bg-light text-secondary'
+          if (disHour || ((hour === '00' && this.timeMax_.millisecond === this.dt_.endOf('day').millisecond) || this.timeMax_.hour === 0)) {
+            cls = this.dt_.hour === hour ? 'bg-dark text-light' : 'bg-light text-dark'
+          }
+
           hours.push(m('.clock-hour.d-flex.align-items-center.justify-content-center.font-weight-bold', {
             style: `left: ${x}px; top: ${y}px`,
-            class: disHour || ((hour === '00' && this.timeMax_.millisecond === this.dt_.endOf('day').millisecond) || this.timeMax_.hour === 0) ? (this.dt_.hour === hour) ? 'bg-dark text-light' : 'bg-light text-dark' : 'bg-light text-secondary',
+            class: cls,
             onclick: () => {
               if (disHour || (hour === '00' && this.timeMax_.millisecond === this.dt_.endOf('day').millisecond) || this.timeMax_.hour === 0) {
                 this.dt_ = this.dt_.set({ hour })

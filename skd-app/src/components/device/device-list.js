@@ -5,7 +5,7 @@ import InfoModel from '../../models/info'
 import UserNotificationModel from '../../models/user-notification'
 import Status from '../status'
 import AuthService from '../../services/auth'
-import Util from '../../util'
+import Util from '../../utils/util'
 import CreateApDialog from './create-ap-dialog'
 import ConfirmDialog from '../common/confirm-dialog'
 import BooleanSelect from '../common/controls/boolean-select'
@@ -309,7 +309,7 @@ export default class DeviceList {
             model_prop: 'control',
             true_name: 'Контроль линии включён',
             false_name: 'Контроль линии выключен',
-            disabled: subdev.type === 'reader' || subdev.type === 'lock' || subdev.type === 'enclosure',
+            disabled: subdev.type !== 'input',
             onchange: this.onSetSubdevControl.bind(this)
           })),
 
