@@ -18,6 +18,7 @@ db.on('error', err => { log.error(`Redis error: ${err}`) })
 
 const testObj = {
   uuid: genUuid(),
+  serial: '1111',
   name: 'First',
   controller: genUuid(),
   ip: '198.100.255.255',
@@ -28,6 +29,7 @@ const testObj = {
 
 const updateObj = {
   uuid: testObj.uuid,
+  serial: '1111',
   name: 'Second',
   controller: genUuid(),
   ip: '198.100.255.245',
