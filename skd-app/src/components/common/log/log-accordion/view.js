@@ -10,7 +10,7 @@ import BasicLogView from '../basic-view'
 import LogView from '../view'
 
 /**
- * Аккордеон лога событий. Mithril компонента, отображающая состояние экземпляра класса Log. Принимает состояние Log в качестве параметра. Изпользует Bootstrap collapse
+ * Аккордеон лога событий. Mithril компонента, отображающая состояние экземпляра класса Log. Принимает состояние Log в качестве параметра. Использует Bootstrap collapse
  * @class LogAccordion
  * @extends BasicLogView
  * @alias LogAccordion
