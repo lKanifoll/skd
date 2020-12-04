@@ -107,6 +107,13 @@ class BiometryModel extends BasicModelImpl {
    */
   static get AUDIT_NAME_PROP() { return 'audit_name' }
 
+  static get MODELS() {
+    return [
+      { model: 'BioSmart 5M-O', description: 'Отпечатки пальцев' },
+      { model: 'BioSmart Quasar', description: 'Распознавание лиц' }
+    ]
+  }
+
   /** @type {String} */
   get audit_name() {
     return `Биометрия ${super.uuid}`;
