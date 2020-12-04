@@ -1302,7 +1302,7 @@ export default class StaffImport {
         this.log_.replaceMessage(
           rowNum,
           msgNum,
-          `cтрока ${count}, ${logDialog.isExist
+          `строка ${count}, ${logDialog.isExist
             ? `добавлен сотрудник ${employee.full_name} (${employee.uuid}) с заменой`
             : `создан новый сотрудник ${employee.full_name} (${employee.uuid})`}`,
           'Исправлено имя не по формату',
