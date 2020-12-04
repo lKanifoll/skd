@@ -460,11 +460,11 @@ private:
 
         auto version = hdev.GetFirmwareVersion();
         if (!version.empty())
-          Message(ml::debug, "Version: %s\n", version.c_str());
+          Message(ml::info, "Version: %s\n", version.c_str());
 
         auto net = hdev.GetNetworkConfig();
         if (!net.empty())
-          Message(ml::debug, "Net config: %s %d %s %s %s\n", net.Addr.c_str(), net.Port, net.Mask.c_str(),
+          Message(ml::info, "Net config: %s %d %s %s %s\n", net.Addr.c_str(), net.Port, net.Mask.c_str(),
                   net.Gate.c_str(), net.Mac.c_str());
 
         hdev.SyncTime();
@@ -520,7 +520,7 @@ private:
         std::this_thread::sleep_for(std::chrono::seconds(1));
 
         auto card = hdev.ScanCard();
-        Message(ml::debug, "Scanned card code [%s]\n", card.c_str());
+        Message(ml::info, "Scanned card code [%s]\n", card.c_str());
 
         std::this_thread::sleep_for(std::chrono::seconds(1));
 
@@ -535,13 +535,13 @@ private:
           }
           else
           {
-            Message(ml::debug, "Scanned biometric templates (%s, %d, %d)\n", bio.empty() ? "empty" : "full",
+            Message(ml::info, "Scanned biometric templates (%s, %d, %d)\n", bio.empty() ? "empty" : "full",
                     bio.FingerId, bio.Quality);
             biometrics.push_back(bio);
           }
         }
 
-        Message(ml::debug, "Scanned %d biometric templates\n", biometrics.size());
+        Message(ml::info, "Scanned %d biometric templates\n", biometrics.size());
 
         std::this_thread::sleep_for(std::chrono::seconds(1));
 
@@ -552,19 +552,19 @@ private:
         user1.card = std::stol(card.c_str());
         res = hdev.AddUser(user1, biometrics);
         if (res)
-          Message(ml::debug, "Failed to add user %d (err = %d)\n", user1.uid, res);
+          Message(ml::error, "Failed to add user %d (err = %d)\n", user1.uid, res);
 
         // hdev.OpenRelay();
         // std::this_thread::sleep_for(std::chrono::seconds(1));
         // hdev.CloseRelay();
 
-        Message(ml::debug, "Configuration is complete\n");
+        Message(ml::info, "Configuration is complete\n");
 
         std::this_thread::sleep_for(std::chrono::seconds(30));
 
         res = hdev.RemoveUser(999);
         if (res)
-          Message(ml::debug, "Failed to remove user %d\n", 999);
+          Message(ml::error, "Failed to remove user %d\n", 999);
         else
           Message(ml::debug, "User %d removed\n", 999);
 
@@ -594,6 +594,17 @@ public:
   virtual DSDKTypes DeviceType() override
   {
     return DSDK_Type_Biosmart_5M;
+  }
+};
+
+class _Quasar : public Terminal
+{
+public:
+  using Terminal::Terminal;
+
+  virtual DSDKTypes DeviceType() override
+  {
+    return DSDK_Type_Biosmart_Quasar;
   }
 };
 

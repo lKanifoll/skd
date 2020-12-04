@@ -34,6 +34,7 @@ int main(int argc, char** argv)
   RootEntry::Instance()->ApplyInputArgs();
 
   Biosmart::_5M terminal("172.16.30.27", 20002, 32447);
+  //Biosmart::_Quasar terminal("172.16.29.37", 20002, 600058);
 
   while (RootEntry::Instance()->TaskOn())
   {
