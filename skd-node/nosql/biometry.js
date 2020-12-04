@@ -23,6 +23,7 @@ class BiometryModel extends BasicModelImpl {
    * @typedef BiometryModel.Params
    * @type {Object}
    * @property {String} uuid
+   * @property {String} serial
    * @property {String} name
    * @property {String} ip
    * @property {String} type
