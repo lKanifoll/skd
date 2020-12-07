@@ -53,7 +53,6 @@ export default class DirectoryEdit {
             const reader = new FileReader()
             reader.onload = revent => {
               Array.prototype.push.apply(this.dir_.values, revent.target.result.split('\n'))
-              // console.log(typeof)
               this.dir_.values.forEach((str, ind) => {
                 this.dir_.values[ind] = str.replaceAll(/[^a-zа-яё!@#$%^&*()_+=\-.,]/gi, ' ').replace(/\s+/g, ' ').trim()
               })
