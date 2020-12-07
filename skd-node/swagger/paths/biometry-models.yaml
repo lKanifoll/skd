@@ -1,0 +1,19 @@
+get:
+  tags:
+    - biometry
+  description: Get biometry models
+  responses:
+    200:
+      description: Successfully received biometry models
+      schema:
+        type: array
+        items:
+          type: object
+          required:
+            - model
+            - description
+          properties:
+            model:
+              type: string
+            description:
+              type: string
