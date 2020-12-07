@@ -9,6 +9,7 @@ const redis = require('redis')
 const { redis_main } = require('config')
 const intel = require('intel')
 const { v1: genUuid } = require('uuid')
+const BiometryModel = require(path.join(__dirname, '../nosql/biometry'))
 
 chai.use(chaiHttp)
 
@@ -61,6 +62,18 @@ describe('biometry', () => {
     db.flushdb(err => {
       if (err) { throw new Error(`Error flushing redis after testing: ${err}`) }
       db.quit()
+      done()
+    })
+  })
+
+  it('should get biometry supported models on /api/v1/biometry/models GET', done => {
+    chai.request(server).get('/api/v1/biometry/models').end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      res.body.should.deep.equal(BiometryModel.MODELS)
       done()
     })
   })
