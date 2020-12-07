@@ -23,6 +23,7 @@ class BiometryModel extends BasicModelImpl {
    * @typedef BiometryModel.Params
    * @type {Object}
    * @property {String} uuid
+   * @property {String} serial
    * @property {String} name
    * @property {String} ip
    * @property {String} type
@@ -105,6 +106,13 @@ class BiometryModel extends BasicModelImpl {
    * @readonly
    */
   static get AUDIT_NAME_PROP() { return 'audit_name' }
+
+  static get MODELS() {
+    return [
+      { model: 'BioSmart 5M-O', description: 'Отпечатки пальцев' },
+      { model: 'BioSmart Quasar', description: 'Распознавание лиц' }
+    ]
+  }
 
   /** @type {String} */
   get audit_name() {

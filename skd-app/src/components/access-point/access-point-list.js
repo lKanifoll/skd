@@ -12,6 +12,7 @@ import TurnstileAccessPoint from './turnstile-access-point'
 import MantrapAccessPoint from './mantrap-access-point'
 import TurnstileWithCardBoxAccessPoint from './turnstile-with-card-box-access-point'
 import BarrierAccessPoint from './barrier-access-point'
+import LicensePlateRecognitionModel from '../../models/license-plate-recognition'
 
 const PAGE_SIZE = 11
 
@@ -48,6 +49,7 @@ export default class AccessPointList {
     this.filterFloor_ = null
     this.buildings_ = []
     this.filterBuilding_ = null
+    this.license_plate_recognition_devices_ = []
 
     this.filter_ = ''
     this.filteredPoints_ = []
@@ -77,9 +79,11 @@ export default class AccessPointList {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
         this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
       })
+
+    if (point.type === 'barrier') { this.updateLicensePlateRecognitionDevices() }
   }
 
-  onAccessPointSaved() {
+  onAccessPointSaved(savedPoint) {
     this.getFloorsAndBuildings()
     this.updateZonesAndBuildingsDirs()
     this.loadDevices()
@@ -87,6 +91,8 @@ export default class AccessPointList {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
         this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
       })
+
+    if (savedPoint.type === 'barrier') { this.updateLicensePlateRecognitionDevices() }
   }
 
   async loadDevices() {
@@ -146,6 +152,17 @@ export default class AccessPointList {
     })
   }
 
+  updateLicensePlateRecognitionDevices() {
+    LicensePlateRecognitionModel.loadAll()
+      .then(lprDevices => {
+        this.license_plate_recognition_devices_ = lprDevices
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
+        this.status_.error = `Ошибка при загрузке устройств распознавания номеров: ${err.message}`
+      })
+  }
+
   oncreate() {
     m.mount(document.getElementById('ap_list_status_container'), this.status_)
     document.getElementById('search_by_name_input').focus()
@@ -171,7 +188,10 @@ export default class AccessPointList {
         this.filterPoints()
         return this.loadDevices()
       })
-      .then(() => {
+      .then(() => LicensePlateRecognitionModel.loadAll())
+      .then(lprDevices => {
+        if (lprDevices?.length) { this.license_plate_recognition_devices_ = lprDevices }
+
         this.loading_ = false
         m.redraw()
       })
@@ -230,6 +250,8 @@ export default class AccessPointList {
     this.getFloorsAndBuildings()
     this.updateZonesAndBuildingsDirs()
 
+    if (this.newPoint_.type === 'barrier') { this.updateLicensePlateRecognitionDevices() }
+
     this.newPoint_ = AccessPointsFactory.createNew()
     if (this.tableView_) { this.selectedPoint_ = this.newPoint_.uuid }
     this.loadDevices()
@@ -271,8 +293,9 @@ export default class AccessPointList {
                   buildings_dir: this.buildingsDir_,
                   ext_params: this.apExtParams_,
                   controllers: this.controllers_,
+                  license_plate_recognition_devices: this.license_plate_recognition_devices_,
                   on_clone_callback: newPoint => { this.newPoint_ = newPoint; this.selectedPoint_ = newPoint.uuid; m.redraw() },
-                  on_save_callback: () => { this.onAccessPointSaved() },
+                  on_save_callback: () => { this.onAccessPointSaved(point) },
                   on_delete_callback: oldPoint => this.onAccessPointDelete(oldPoint),
                 }))
               ])
@@ -321,7 +344,8 @@ export default class AccessPointList {
                 zones_dir: this.zonesDir_,
                 buildings_dir: this.buildingsDir_,
                 ext_params: this.apExtParams_,
-                controllers: this.controllers_
+                controllers: this.controllers_,
+                license_plate_recognition_devices: this.license_plate_recognition_devices_
               }))
               : m('th.text-center', { colspan: 9 }, m('.h-100.w-100', {
                 onclick: (event) => {
@@ -355,6 +379,7 @@ export default class AccessPointList {
               buildings_dir: this.buildingsDir_,
               ext_params: this.apExtParams_,
               controllers: this.controllers_,
+              license_plate_recognition_devices: this.license_plate_recognition_devices_,
               on_clone_callback: newPoint => {
                 const uuid = this.newPoint_.uuid
                 this.newPoint_ = newPoint
@@ -362,7 +387,7 @@ export default class AccessPointList {
                 document.getElementById(`${uuid}_card`).scrollIntoView({ behavior: 'smooth', block: 'start' })
               },
               on_delete_callback: oldPoint => this.onAccessPointDelete(oldPoint),
-              on_save_callback: () => this.onAccessPointSaved()
+              on_save_callback: () => this.onAccessPointSaved(point)
             })
           ])
         }),
@@ -376,7 +401,8 @@ export default class AccessPointList {
           zones_dir: this.zonesDir_,
           buildings_dir: this.buildingsDir_,
           ext_params: this.apExtParams_,
-          controllers: this.controllers_
+          controllers: this.controllers_,
+          license_plate_recognition_devices: this.license_plate_recognition_devices_
         })),
       ]),
 
