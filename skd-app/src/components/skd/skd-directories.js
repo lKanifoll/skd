@@ -113,10 +113,31 @@ export default class SkdDirectories {
   createDirView(idx) {
     const dir = this.dirs_[idx]
     if (!dir) { return null }
-    return m('.card.mb-4.shadow', [
-      m('.card-header.d-flex.align-items-center', [
-        m('span.h5.mr-4.flex-grow-1', dir.name),
-        m('div', [
+    return m('.card.card-directory.mb-4.shadow', [
+      m('.card-header', [
+        m('.directory-title', {
+          class: dir.name.length > 33 ? 'long-title' : '',
+          onmouseover: (e) => {
+            let toLeft = 0
+            if (e.target.children[0] !== undefined) {
+              toLeft = e.target.offsetWidth - 30 >= e.target.children[0].offsetWidth ? 0 : e.target.offsetWidth - e.target.children[0].offsetWidth - 30
+              e.target.children[0].style = `left: ${toLeft}px`
+            } else {
+              toLeft = e.target.parentElement.offsetWidth - 30 >= e.target.offsetWidth ? 0 : e.target.parentElement.offsetWidth - e.target.offsetWidth - 30
+              e.target.style = `left: ${toLeft}px`
+            }
+            e.preventDefault()
+          },
+          onmouseout: (e) => {
+            if (e.target.children[0] !== undefined) {
+              e.target.children[0].style = 'left: 0'
+            } else {
+              e.target.style = 'left: 0'
+            }
+            e.preventDefault()
+          }
+        }, m('span', dir.name)),
+        m('.buttons', [
           m('i.fa.fa-edit.btn', { onclick: () => { this.setDirEdit(idx) }, style: 'cursor: pointer' }),
           m('i.fas.fa-trash-alt.btn.text-danger', { onclick: () => { this.deleteDir(dir) }, style: 'cursor: pointer' })
         ])
