@@ -6,8 +6,12 @@ const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
 const ImageModel = require(path.join(__dirname, '../../nosql/image'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+const configurator = require(path.join(__dirname, '../../util/configurator'))
+const Notifier = require(path.join(__dirname, '../../util/notifier'))
 
 const router = express.Router()
+const blockMap = {}
+const userBiometryMap = {}
 
 const sendAuditEvent = (reason, employee, user) => {
   EventSender.sendEvent({
@@ -151,6 +155,64 @@ router.post('/', (req, res) => {
     log.error(`Error adding new employee to staff: ${err.message}`)
     res.status(err.status).json({ success: false, message: err.message })
   })
+})
+
+/**
+ * Add biometry convolution to staff
+ */
+router.post('/biometry/', async (req, res) => {
+  const log = intel.getLogger('REST.API.STAFF.BIOMETRY_POST')
+  const user_uuid = req.body.user_uuid.toLowerCase()
+  const biometry_uuid = req.body.biometry_uuid.toLowerCase()
+  const req_id = req.body.req_id
+
+  if (blockMap[`${user_uuid}:${biometry_uuid}`]) {
+    log.warning(`Firmware update is already in progress, skipping new request`)
+    res.status(401).json({ success: false, message: 'Conflict' })
+    return
+  }
+
+  try {
+    const employee = await StaffModel.findById(user_uuid)
+    if (!employee) { res.status(400).json({ success: false, message: 'Employee does not exists' }); return }
+
+    // const biometry = await BiometryModel.findById(biometry_uuid)
+    // if (!biometry) { res.status(400).json({ success: false, message: 'Biometry does not exists' }); return }
+  } catch (err) {
+    log.error(`Error code: ${err.message}`)
+    if (err.status) {
+      res.status(err.status).json({ success: false, message: err.message })
+    } else {
+      res.status(500).json({ success: false, message: err.message })
+    }
+  }
+
+  Notifier.notify(Notifier.INFO, 'Запуск получения биометрической информации пользователя', Notifier.SERVICE, 'REST API сервис')
+  const key = `${user_uuid}:${biometry_uuid}`
+  blockMap[key] = req_id
+  userBiometryMap[req_id] = key
+
+  const timer = setTimeout(() => {
+    configurator.removeHandler(req_id)
+    res.status(500).json({ success: false, message: 'HAL response timeout reached' })
+  }, 60 * 1000)
+
+  configurator.addHandler(req_id, reply => {
+    configurator.removeHandler(req_id)
+    clearTimeout(timer)
+
+    delete blockMap[userBiometryMap[req_id]]
+    delete userBiometryMap[req_id]
+
+    const bioData = reply.data
+
+    // start sse **********************************************
+    // ...
+    // end   sse **********************************************
+  })
+
+  configurator.sendRequest({ type: 'GET BIOMETRY CONVOLUTION', biometry_uuid, user_uuid, req_id })
+  res.status(200).json({ success: true })
 })
 
 /**
