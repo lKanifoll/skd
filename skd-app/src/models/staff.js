@@ -173,7 +173,7 @@ class StaffModel {
 
     this.data_.surname = capFirst(this.data_.surname)
     this.data_.name = capFirst(this.data_.name)
-    this.data_.second_name = capFirst(this.data_.second_name) || ''
+    this.data_.second_name = capFirst(this.data_.second_name)
     this.data_.pin = this.data_.pin || ''
 
     if (!this.data_.car_number) { delete this.data_.car_number }
@@ -233,7 +233,7 @@ class StaffModel {
   set name(newValue) { this.data_.name = capFirst(newValue) }
 
   /** @type {string} */
-  set second_name(newValue) { this.data_.second_name = capFirst(newValue) }
+  set second_name(newValue) { this.data_.second_name = capFirst(newValue) || '' }
 
   /** @type {string} */
   set surname(newValue) { this.data_.surname = capFirst(newValue) }
@@ -299,6 +299,7 @@ class StaffModel {
    * @param  {string} name - property name
    */
   deleteProperty(name) {
+    // if (name === 'second_name') { this.data_.second_name = '' } else { delete this.data_[name] }
     delete this.data_[name]
   }
 
