@@ -18,7 +18,7 @@ import LogMessage from './log-message'
 class Log {
   /**
    * @property {function} [pauseFunc=null] - функция паузы. Если не задана, недоступна пауза при исключениях (warning или error).
-   * @property {boolean} [isExceptionPaused=false] - останавивать ли процесс на исключениях. Доступно если передана функция pauseFunc.
+   * @property {boolean} [isExceptionPaused=false] - останавливать ли процесс на исключениях. Доступно если передана функция pauseFunc.
    * @property {string[]} [exceptionList=['warning', 'error']] - список типов сообщений, принимаемых за исключения.
    * */
   constructor(vnode) {

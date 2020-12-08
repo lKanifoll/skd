@@ -523,7 +523,7 @@ class CardImport extends BasicComponent {
           this.log_.replaceMessage(
             rowNum,
             msgNum,
-            `cтрока ${count}, ${logDialog.isExist ? `добавлена карта ${card.code} с заменой` : `создана новая карта ${card.code}`}`,
+            `строка ${count}, ${logDialog.isExist ? `добавлена карта ${card.code} с заменой` : `создана новая карта ${card.code}`}`,
             'Исправлено отсутствие кода',
             'success',
             '.text-success'
