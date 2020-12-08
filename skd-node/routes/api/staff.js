@@ -8,6 +8,10 @@ const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 const configurator = require(path.join(__dirname, '../../util/configurator'))
 const Notifier = require(path.join(__dirname, '../../util/notifier'))
+const LuaLoader = require(path.join(__dirname, '../../util/lua-loader'))
+const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
+const config = require('config')
+const replicator = require(path.join(__dirname, '../../util/replicator'))
 
 const router = express.Router()
 const blockMap = {}
@@ -197,14 +201,35 @@ router.post('/biometry/', async (req, res) => {
     res.status(500).json({ success: false, message: 'HAL response timeout reached' })
   }, 60 * 1000)
 
-  configurator.addHandler(req_id, reply => {
+  configurator.addHandler(req_id, async reply => {
     configurator.removeHandler(req_id)
     clearTimeout(timer)
 
     delete blockMap[userBiometryMap[req_id]]
     delete userBiometryMap[req_id]
 
-    const bioData = reply.data
+    const db = dbManager.createConnection(config.redis_main, log)
+    await new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha('staff/create-or-update-bio.lua')
+      if (sha) {
+        db.evalsha(sha, 2, reply.user_uuid, reply.biometry_uuid, reply.data, (err, res) => {
+          if (err) { reject(new Error(`Error creating/updating staff bio ${reply.user_uuid}: ${err}`)); return }
+          if (res) {
+            if (res === 'ok') {
+              replicator.replicate('staff/create-or-update-bio.lua', [reply.user_uuid, reply.biometry_uuid], [reply.data])
+                .catch(err => log.error(`Error sending 'staff/create-or-update-bio.lua' command for replication: ${err.message}`))
+              resolve()
+            } else {
+              reject(new RequestError(400, res[1]))
+            }
+          } else {
+            reject(new RequestError(500, `Employee ${reply.user_uuid} undefined error`))
+          }
+        })
+      } else {
+        reject(new Error(`'staff/create-or-update-bio.lua' script is not present in db`))
+      }
+    })
 
     // start sse **********************************************
     // ...
