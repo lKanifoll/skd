@@ -163,7 +163,7 @@ class StaffModel {
     this.data_ = data || {
       uuid: genUuid(),
       name: null,
-      second_name: null,
+      second_name: '',
       surname: null,
       access_profile: '',
       access_point: '',
@@ -173,9 +173,10 @@ class StaffModel {
 
     this.data_.surname = capFirst(this.data_.surname)
     this.data_.name = capFirst(this.data_.name)
-    this.data_.secondName = capFirst(this.data_.secondName)
+    this.data_.second_name = capFirst(this.data_.second_name) || ''
     this.data_.pin = this.data_.pin || ''
-    this.data_.car_number = this.data_.car_number || ''
+
+    if (!this.data_.car_number) { delete this.data_.car_number }
   }
 
   /** @type {string} */
