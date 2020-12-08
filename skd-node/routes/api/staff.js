@@ -12,6 +12,7 @@ const LuaLoader = require(path.join(__dirname, '../../util/lua-loader'))
 const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 const config = require('config')
 const replicator = require(path.join(__dirname, '../../util/replicator'))
+const mqtt = require('mqtt')
 
 const router = express.Router()
 const blockMap = {}
@@ -232,7 +233,18 @@ router.post('/biometry/', async (req, res) => {
     })
 
     // start sse **********************************************
-    // ...
+    const client = mqtt.connect(config.mqtt_server)
+    client.on('connect',
+      () => client.publish(
+        '/' + config.serial + config.notification_events_topic, JSON.stringify({
+          type: 'SEND BIOMETRY CONVOLUTION',
+          data: reply.data,
+          user_uuid: reply.user_uuid,
+          biometry_uuid: reply.biometry_uuid
+        }), { qos: 2 },
+        () => client.end()
+      )
+    )
     // end   sse **********************************************
   })
 
