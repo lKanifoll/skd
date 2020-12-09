@@ -199,10 +199,9 @@ router.post('/biometry/', async (req, res) => {
 
   const timer = setTimeout(() => {
     configurator.removeHandler(req_id)
-    res.status(500).json({ success: false, message: 'HAL response timeout reached' })
   }, 60 * 1000)
 
-  configurator.addHandler(req_id, async reply => {
+  configurator.addHandler(req_id, reply => {
     configurator.removeHandler(req_id)
     clearTimeout(timer)
 
@@ -210,26 +209,42 @@ router.post('/biometry/', async (req, res) => {
     delete userBiometryMap[req_id]
 
     const db = dbManager.createConnection(config.redis_main, log)
-    await new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('staff/create-or-update-bio.lua')
-      if (sha) {
-        db.evalsha(sha, 2, reply.user_uuid, reply.biometry_uuid, reply.data, (err, res) => {
-          if (err) { reject(new Error(`Error creating/updating staff bio ${reply.user_uuid}: ${err}`)); return }
-          if (res) {
-            if (res === 'ok') {
-              replicator.replicate('staff/create-or-update-bio.lua', [reply.user_uuid, reply.biometry_uuid], [reply.data])
-                .catch(err => log.error(`Error sending 'staff/create-or-update-bio.lua' command for replication: ${err.message}`))
-              resolve()
-            } else {
-              reject(new RequestError(400, res[1]))
-            }
-          } else {
-            reject(new RequestError(500, `Employee ${reply.user_uuid} undefined error`))
-          }
-        })
+    db.exists(`token:${reply.user_uuid}:bio`, async (err, result) => {
+      if (err) { return res.status(500).json({ success: false, message: 'Error biometry from user: ' + err.message }) }
+
+      let scriptPath
+      if (result) {
+        scriptPath = 'staff/update-bio.lua'
       } else {
-        reject(new Error(`'staff/create-or-update-bio.lua' script is not present in db`))
+        scriptPath = 'staff/create-bio.lua'
       }
+
+      await new Promise((resolve, reject) => {
+        const sha = LuaLoader.getScriptSha(scriptPath)
+        if (sha) {
+          db.evalsha(sha, 1, reply.user_uuid, reply.data, (err, res) => {
+            if (err) { reject(new Error(`Error ${scriptPath} script staff bio ${reply.user_uuid}: ${err}`)); return }
+            db.quit()
+            if (res) {
+              if (res === 'ok') {
+                replicator.replicate(`${scriptPath}`, [reply.user_uuid], [reply.data])
+                  .catch(err => log.error(`Error sending '${scriptPath}' script command for replication: ${err.message}`))
+                resolve()
+              } else {
+                reject(new RequestError(400, res[1]))
+              }
+            } else {
+              reject(new RequestError(500, `Employee ${reply.user_uuid} undefined error`))
+            }
+          })
+        } else {
+          db.quit()
+          reject(new Error(`'${scriptPath}' script is not present in db`))
+        }
+      })
+
+      client.publish(config.api_access_topic, JSON.stringify({ type: 'API REQUEST', ...req.body, from_ip: req.ip }), { qos: 2 })
+      res.status(200).json({ success: true, message: 'OK' })
     })
 
     // start sse **********************************************
