@@ -23,13 +23,14 @@ export default class LongList {
   newPosition(elem) {
     elem.parentElement.classList.add('showing')
     const elPosition = elem.getBoundingClientRect()
+    elem.parentElement.classList.remove('showing')
     let toLeft, toRight = 0, toTop = 0, toBottom = 0
 
     toLeft = elem.parentElement.offsetWidth - 30 >= elem.offsetWidth ? 0 : elem.parentElement.offsetWidth - elem.offsetWidth - 30
     elem.style.cssText = 'left: 0px; top: 0px; right: 0px; bottom: 0px; width: calc(100% + 100px);'
 
-    toLeft = elPosition.left > 50 ? 50 : elPosition.left - 22
-    toRight = window.screen.width - elPosition.right > 50 ? 50 : window.screen.width - elPosition.right - 22
+    toLeft = elPosition.left > 50 ? 50 : elPosition.left - 10
+    toRight = document.body.offsetWidth - elPosition.right > 50 ? 50 : document.body.offsetWidth - elPosition.right - 10
     let vertical = (elPosition.height - elem.parentElement.offsetHeight) / 2
     vertical = vertical > 100 ? 100 : vertical
     toBottom = vertical
