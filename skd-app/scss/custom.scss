@@ -3,6 +3,7 @@
 @import '_mixin_text';
 @import '_mixin_component';
 @import '_skd-directories';
+@import '_list-group';
 
 .dropdown.multifunc {
 
@@ -163,6 +164,7 @@
   .card-profile-point {
     .list-group {
       max-height: calc(100vh - 200px);
+      min-height: 315px;
     }
   }
 }
