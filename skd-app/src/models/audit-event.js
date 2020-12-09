@@ -138,7 +138,7 @@ class AuditEventModel extends EventModel {
       author_link: 'Кто изменил'
     }
 
-    ret[this.data_.object_type === 'staff' ? 'Кого изменил' : 'Что изменил'] = 'href'
+    ret.href = this.data_.object_type === 'staff' ? 'Кого изменил' : 'Что изменил'
 
     return ret
   }
