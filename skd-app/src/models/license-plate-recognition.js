@@ -24,7 +24,7 @@ class LicensePlateRecognitionModel extends BasicModel {
 
     this.data_ = data || {
       uuid: genUuid(),
-      name: 'New Device',
+      name: '',
       controller: '',
       onvif_url: '',
       type: 'RVI'
