@@ -75,7 +75,9 @@ async function unsubscribeFromPullPointEvents(log, pullAddress) {
     const xml = await request(pullAddress, xmlToUnsubscribe)
     if (parser.validate(xml) !== true) {
       log.warn(`Bad ONVIF unsubscribe message: ${xml}, skipping...`)
+      return
     }
+    log.info(`Successfully unsubscribed from ${pullAddress}`)
   } catch (err) {
     log.error(`Error in unsubscribeFromPullPointEvents -> ${err}`)
   }
@@ -122,7 +124,9 @@ async function renewSubscriptionToPullPointEvents(log, pullAddress) {
     const xml = await request(pullAddress, xmlToRenew)
     if (parser.validate(xml) !== true) {
       log.warn(`Bad ONVIF Renew message: ${xml}, skipping...`)
+      return
     }
+    log.info(`Successfully renew subscription to ${pullAddress}`)
   } catch (err) {
     log.error(`Error in renewSubscriptionToPullPointEvents -> ${err}`)
   }
@@ -169,6 +173,7 @@ async function subscribeToPullPointEvents(log, node, device, db) {
       log.warn(`Bad ONVIF CreatePullPointSubscriptionRequest message: ${xml}, skipping...`)
       return
     }
+    log.info(`Successfully subscription to ${onvif_url}`)
   } catch (err) {
     log.error(`Error in subscribeToPullPointEvents -> ${err}`)
     return
@@ -350,10 +355,10 @@ async function getCarNumbers(address, log, node, device, db) {
           user_uuid: await getUserUuidByCarNumber(car_number, db)
         }
         const msg = { payload: event }
-        log.verbose(`Got new onvif event ${event.type} from ${address}`)
+        log.debug(`Got new onvif event ${event.type} from ${address}`)
         node.send(msg)
       } else {
-        log.verbose('pull message response is empty')
+        log.info('pull message response is empty')
       }
     }
   } catch (err) {
