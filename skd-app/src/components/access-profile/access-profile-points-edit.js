@@ -68,7 +68,7 @@ export default class AccessProfilePointsEdit {
 
   view() {
     return m('access_profile_points_edit', [
-      m('.list-group', [
+      m('.list-group.scroling-list.overflow-auto', [
         this.addedPoints_.map(point => m('.list-group-item', { key: point.uuid }, [
           m('.input-group', [
             m('button.btn.btn-outline-danger.mr-3', {
@@ -94,10 +94,11 @@ export default class AccessProfilePointsEdit {
             })
           ]), // input-group
         ])),
-
-        // Add access point
-        this.notAddedPoints_.length
-          ? m('.list-group-item', [
+      ]),
+      // Add access point
+      this.notAddedPoints_.length
+        ? m('.list-group', [
+          m('.list-group-item', [
             m('.input-group.my-2', [
               m('.input-group-prepend', [
                 m('button.btn.btn-outline-success', { type: 'button', onclick: () => { this.addAccessPoint() } }, m('i.fa.fa-plus'))
@@ -114,9 +115,9 @@ export default class AccessProfilePointsEdit {
               ])
             ]),
           ])
-          : null
+        ]) // list-group
+        : null
 
-      ]) // list-group
     ])
   }
 }
