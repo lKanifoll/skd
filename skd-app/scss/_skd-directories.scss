@@ -107,8 +107,14 @@
                 overflow: hidden;
             }
         }
+        &.showing {
+            & > span {
+                top: 0; right: auto; bottom: auto; left: auto;
+                overflow: visible;
+            }
+        }
         & > span {
-            left: 0;
+            left: 0; right: 0; bottom: 0; left: 0;
             transition-property: top, right, bottom, left, width;
             transition-duration: 1s;
             display: flex;
@@ -116,6 +122,7 @@
             background-color: inherit;
             white-space: break-spaces;
             word-break: break-word;
+            overflow: hidden;
         }
     }
 }

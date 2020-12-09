@@ -21,6 +21,7 @@ export default class LongList {
   }
 
   newPosition(elem) {
+    elem.parentElement.classList.add('showing')
     const elPosition = elem.getBoundingClientRect()
     let toLeft, toRight = 0, toTop = 0, toBottom = 0
 
