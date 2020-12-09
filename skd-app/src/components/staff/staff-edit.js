@@ -34,6 +34,7 @@ export default class Employee {
     this.confirmDialog_ = new ConfirmDialog()
 
     this.saving_ = false
+    this.operationSuccess_ = false
   }
 
   oncreate() {
@@ -198,6 +199,7 @@ export default class Employee {
     if (!this.validate()) { return }
 
     this.saving_ = true
+
     this.employee_.create()
       .then(() => {
         if (this.photo_ !== null) {
@@ -231,6 +233,7 @@ export default class Employee {
     if (!this.validate()) { return }
 
     this.saving_ = true
+    this.operationSuccess_ = false
 
     this.employee_.save()
       .then(() => {
@@ -259,6 +262,7 @@ export default class Employee {
       .then(() => {
         this.clearAuthUser_ = this.authUser_
         this.saving_ = false
+        this.operationSuccess_ = true
         m.redraw()
       })
       .catch(err => {
@@ -297,7 +301,7 @@ export default class Employee {
       return m('.input-group.mb-2', { key: prop.id }, [
         m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
         m(DropdownInput, {
-          input_id: prop.id,
+          input_id: prop.name,
           values: dir.values,
           required: prop.required,
           placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
@@ -314,7 +318,7 @@ export default class Employee {
     }
     return m('.input-group.mb-2', { key: prop.id }, [
       m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
-      m(`input.form-control#input_${prop.id}`, {
+      m(`input.form-control#input_${prop.name}`, {
         type: 'text',
         autocomplete: 'new-password',
         required: prop.required,
@@ -339,7 +343,7 @@ export default class Employee {
   createControlButtons() {
     if (this.editForm_) {
       return [
-        m('button.btn.btn-outline-dark.mr-2#save_employee_btn', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save')),
+        m('button.btn.btn-outline-dark.mr-2#save_employee_btn', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save#save_employee_btn')),
         m('button.btn.btn-outline-danger#delete_employee_btn', {
           type: 'button',
           onclick: () => {
@@ -431,19 +435,6 @@ export default class Employee {
             ]),
 
             // Pin code
-            // m('.mb-1', [
-            //   m(TextInput, {
-            //     name: 'Пин код',
-            //     model: this.employee_,
-            //     model_prop: 'pin',
-            //     min_length: 4,
-            //     max_length: 8,
-            //     validation: {
-            //       value: 'NOT_ONLY_SPACES',
-            //       text: 'not only spaces'
-            //     }
-            //   })
-            // ]),
             m('.input-group.mb-2', [
               m('.input-group-prepend', m('.input-group-text', 'Пин код')),
               m('input.form-control', {
@@ -522,10 +513,14 @@ export default class Employee {
 
   onDeleteEmployee() {
     this.status_.clear()
+    this.operationSuccess_ = false
 
     m.render(document.getElementById('delete_employee_btn'), m('.spinner-grow.spinner-grow-sm'))
     this.employee_.delete()
-      .then(() => m.route.set('/staff'))
+      .then(() => {
+        m.route.set('/staff')
+        this.operationSuccess_ = true
+      })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка при удалении сотрудника: ${err.message}`
@@ -544,6 +539,7 @@ export default class Employee {
   view() {
     return m('employee_edit', [
       m('#staff_edit_status_container'),
+      this.operationSuccess_ ? m('#operation_success') : null,
       m('.row', [
         m('.col-auto.text-center', { style: 'min-width: 330px' }, [
           // Photo
