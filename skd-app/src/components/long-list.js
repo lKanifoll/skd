@@ -20,6 +20,36 @@ export default class LongList {
     }
   }
 
+  newPosition(elem) {
+    const elPosition = elem.getBoundingClientRect()
+    let toLeft, toRight = 0, toTop = 0, toBottom = 0
+
+    toLeft = elem.parentElement.offsetWidth - 30 >= elem.offsetWidth ? 0 : elem.parentElement.offsetWidth - elem.offsetWidth - 30
+    elem.style.cssText = 'left: 0px; top: 0px; right: 0px; bottom: 0px; width: calc(100% + 100px);'
+
+    toLeft = elPosition.left > 50 ? 50 : elPosition.left - 22
+    toRight = window.screen.width - elPosition.right > 50 ? 50 : window.screen.width - elPosition.right - 22
+    let vertical = (elPosition.height - elem.parentElement.offsetHeight) / 2
+    vertical = vertical > 100 ? 100 : vertical
+    toBottom = vertical
+    toTop = vertical
+
+    if (toRight > toLeft) { toRight += toRight - toLeft }
+    if (toRight < toLeft) { toLeft += toLeft - toRight }
+
+    if (vertical > window.screen.height - elPosition.top - elem.parentElement.offsetHeight - 100) {
+      toBottom = window.screen.height - elPosition.top - elem.parentElement.offsetHeight - 100
+    }
+    if (vertical > elPosition.top) {
+      toTop = elPosition.top
+    }
+    if (toTop < toBottom) { toBottom += toBottom - toTop }
+    if (toTop > toBottom) { toTop += toTop - toBottom }
+
+    elem.parentElement.classList.add('show')
+    elem.style.cssText = `left: ${-toLeft}px; top: ${-toTop}px; right: ${-toRight}px; bottom: ${-toBottom}px; width: auto;`
+  }
+
   view() {
     const part = this.filtered_.slice(this.start_, this.start_ + 10)
     return m('ul.list-group.list-group-flush', [
@@ -54,7 +84,35 @@ export default class LongList {
           disabled: this.start_ === 0,
           onclick: () => { this.start_ -= 10 }
         }, m('i.fa.fa-chevron-up'))),
-      part.map(value => m('li.list-group-item', { key: value }, value)),
+      part.map(value => m('li.list-group-item', {
+        key: value,
+        class: value.length > 53 ? 'info-oversize expans' : '',
+        onmouseover: (e) => {
+          if (value.length > 53) {
+            let elem
+            if (e.target.children[0] !== undefined) {
+              elem = e.target.children[0]
+            } else {
+              elem = e.target
+            }
+            this.newPosition(elem)
+            e.preventDefault()
+          }
+        },
+        onmouseout: (e) => {
+          let elem
+          if (value.length > 53) {
+            if (e.target.children[0] !== undefined) {
+              elem = e.target.children[0]
+            } else {
+              elem = e.target
+            }
+            elem.parentElement.classList.remove('show')
+            elem.style = 'left: 0'
+          }
+          e.preventDefault()
+        }
+      }, value.length > 53 ? m('span', value) : value)),
       m('li.list-group-item.p-0',
         m('button.btn.btn-block', {
           disabled: (this.start_ + 10) >= this.filtered_.length,
