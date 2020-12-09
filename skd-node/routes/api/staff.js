@@ -12,7 +12,7 @@ const LuaLoader = require(path.join(__dirname, '../../util/lua-loader'))
 const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 const config = require('config')
 const replicator = require(path.join(__dirname, '../../util/replicator'))
-const mqtt = require('mqtt')
+const SseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
 
 const router = express.Router()
 const blockMap = {}
@@ -205,62 +205,69 @@ router.post('/biometry/', async (req, res) => {
     configurator.removeHandler(req_id)
     clearTimeout(timer)
 
-    delete blockMap[userBiometryMap[req_id]]
-    delete userBiometryMap[req_id]
+    if (!reply.allow_user_action_with_reader) { return }
 
-    const db = dbManager.createConnection(config.redis_main, log)
-    db.exists(`token:${reply.user_uuid}:bio`, async (err, result) => {
-      if (err) { return res.status(500).json({ success: false, message: 'Error biometry from user: ' + err.message }) }
+    const nextTimer = setTimeout(() => {
+      configurator.removeHandler(req_id)
+    }, 60 * 1000)
 
-      let scriptPath
-      if (result) {
-        scriptPath = 'staff/update-bio.lua'
-      } else {
-        scriptPath = 'staff/create-bio.lua'
-      }
+    configurator.addHandler(req_id, reply => {
+      configurator.removeHandler(req_id)
+      clearTimeout(nextTimer)
 
-      await new Promise((resolve, reject) => {
-        const sha = LuaLoader.getScriptSha(scriptPath)
-        if (sha) {
-          db.evalsha(sha, 1, reply.user_uuid, reply.data, (err, res) => {
-            if (err) { reject(new Error(`Error ${scriptPath} script staff bio ${reply.user_uuid}: ${err}`)); return }
-            db.quit()
-            if (res) {
-              if (res === 'ok') {
-                replicator.replicate(`${scriptPath}`, [reply.user_uuid], [reply.data])
-                  .catch(err => log.error(`Error sending '${scriptPath}' script command for replication: ${err.message}`))
-                resolve()
-              } else {
-                reject(new RequestError(400, res[1]))
-              }
-            } else {
-              reject(new RequestError(500, `Employee ${reply.user_uuid} undefined error`))
-            }
-          })
-        } else {
-          db.quit()
-          reject(new Error(`'${scriptPath}' script is not present in db`))
+
+      delete blockMap[userBiometryMap[req_id]]
+      delete userBiometryMap[req_id]
+
+      const db = dbManager.createConnection(config.redis_main, log)
+      db.exists(`token:${reply.user_uuid}:bio`, async (err, result) => {
+        if (err) {
+          return res.status(500).json({success: false, message: 'Error biometry from user: ' + err.message})
         }
+
+        let scriptPath
+        if (result) {
+          scriptPath = 'staff/update-bio.lua'
+        } else {
+          scriptPath = 'staff/create-bio.lua'
+        }
+
+        await new Promise((resolve, reject) => {
+          const sha = LuaLoader.getScriptSha(scriptPath)
+          if (sha) {
+            db.evalsha(sha, 1, reply.user_uuid, reply.data, (err, res) => {
+              if (err) {
+                reject(new Error(`Error ${scriptPath} script staff bio ${reply.user_uuid}: ${err}`));
+                return
+              }
+              db.quit()
+              if (res) {
+                if (res === 'ok') {
+                  replicator.replicate(`${scriptPath}`, [reply.user_uuid], [reply.data])
+                    .catch(err => log.error(`Error sending '${scriptPath}' script command for replication: ${err.message}`))
+                  resolve()
+                } else {
+                  reject(new RequestError(400, res[1]))
+                }
+              } else {
+                reject(new RequestError(500, `Employee ${reply.user_uuid} undefined error`))
+              }
+            })
+          } else {
+            db.quit()
+            reject(new Error(`'${scriptPath}' script is not present in db`))
+          }
+        })
+
+        res.status(200).json({success: true, message: 'OK'})
       })
 
-      client.publish(config.api_access_topic, JSON.stringify({ type: 'API REQUEST', ...req.body, from_ip: req.ip }), { qos: 2 })
-      res.status(200).json({ success: true, message: 'OK' })
+      SseEmitter.sendMessage('SEND BIOMETRY CONVOLUTION', JSON.stringify({
+        data: reply.data,
+        user_uuid: reply.user_uuid,
+        biometry_uuid: reply.biometry_uuid
+      }))
     })
-
-    // start sse **********************************************
-    const client = mqtt.connect(config.mqtt_server)
-    client.on('connect',
-      () => client.publish(
-        '/' + config.serial + config.notification_events_topic, JSON.stringify({
-          type: 'SEND BIOMETRY CONVOLUTION',
-          data: reply.data,
-          user_uuid: reply.user_uuid,
-          biometry_uuid: reply.biometry_uuid
-        }), { qos: 2 },
-        () => client.end()
-      )
-    )
-    // end   sse **********************************************
   })
 
   configurator.sendRequest({ type: 'GET BIOMETRY CONVOLUTION', biometry_uuid, user_uuid, req_id })

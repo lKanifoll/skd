@@ -72,6 +72,10 @@ class SseEmitter {
     })
   }
 
+  static sendMessage(event, msg) {
+
+  }
+
   close() {
     this.clients_.forEach(client => client.end())
     this.clients_ = []
