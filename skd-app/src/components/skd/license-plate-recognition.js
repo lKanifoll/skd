@@ -18,7 +18,7 @@ export default class LicensePlateRecognition extends BasicComponent {
       attrs: {
         model: this.card_,
         model_prop: 'name',
-        name: 'name',
+        name: 'Имя',
         required: true
       }
     }, {
