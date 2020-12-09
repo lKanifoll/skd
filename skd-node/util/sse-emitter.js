@@ -72,8 +72,8 @@ class SseEmitter {
     })
   }
 
-  static sendMessage(event, msg) {
-
+  sendMessage(event, data) {
+    this.clients_.forEach(client => client.write({ event, data }))
   }
 
   close() {

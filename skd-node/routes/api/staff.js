@@ -12,7 +12,7 @@ const LuaLoader = require(path.join(__dirname, '../../util/lua-loader'))
 const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 const config = require('config')
 const replicator = require(path.join(__dirname, '../../util/replicator'))
-const SseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
+const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
 
 const router = express.Router()
 const blockMap = {}
@@ -262,7 +262,7 @@ router.post('/biometry/', async (req, res) => {
         res.status(200).json({success: true, message: 'OK'})
       })
 
-      SseEmitter.sendMessage('SEND BIOMETRY CONVOLUTION', JSON.stringify({
+      sseEmitter.sendMessage('SEND BIOMETRY CONVOLUTION', JSON.stringify({
         data: reply.data,
         user_uuid: reply.user_uuid,
         biometry_uuid: reply.biometry_uuid
