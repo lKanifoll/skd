@@ -397,6 +397,7 @@ async function getAllDevicesByThisController(db, controller) {
 
 function main(db, serial, log, node) {
   getAllDevicesByThisController(db, serial).then(devices => {
+    log.info(`Onvif connect to ${devices.length} LPRs`)
     const devicesUrls = {}
     nodeDevices = []
     subscribePullAddresses = {}
@@ -453,6 +454,7 @@ function onvifListener(RED) {
             case 'CREATE':
             case 'MODIFY_DATA':
             case 'DELETE':
+              log.info(`Onvif LPR ${event.reason} event`)
               unsubscribeFromAllPullPointEvents(log)
               main(mainDb_, config.serial, log, node)
               break
