@@ -117,8 +117,8 @@
             }
         }
         &.showing {
-            & > span {
-                top: 0; right: auto; bottom: auto; left: auto;
+            & > span, &:not([class="show"]) span:hover {
+                top: 0; right: auto; bottom: auto; left: 0;
                 overflow: visible;
             }
         }
