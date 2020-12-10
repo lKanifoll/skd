@@ -98,13 +98,22 @@
         }
     }
     &.expans {
+        overflow: visible!important;
         &.show {
             overflow: visible;
             & > span {
                 padding: inherit;
                 box-shadow: 0 0 5px rgba(0,0,0,.25);
                 z-index: 100;
-                overflow: hidden;
+                // overflow: hidden;
+                &:after {
+                    content: '';
+                    position: absolute;
+                    right: 0; bottom: 0; left: 0;
+                    padding-bottom: inherit;
+                    padding-top: inherit;
+                    background: linear-gradient(to top, white 30%, rgba(255, 255, 255, 0));
+                }
             }
         }
         &.showing {
@@ -114,7 +123,7 @@
             }
         }
         & > span {
-            left: 0; right: 0; bottom: 0; left: 0;
+            left: 0; top: 0; bottom: 0; right: 0;
             transition-property: top, right, bottom, left, width;
             transition-duration: 1s;
             display: flex;
@@ -123,6 +132,12 @@
             white-space: break-spaces;
             word-break: break-word;
             overflow: hidden;
+            padding-top: inherit;
+        }
+        &:not([class="show"]) span:hover {
+            left: -1px; top: -1px; bottom: -1px; right: -1px;
+            box-shadow: 0 0 5px rgba(0,0,0,.15);
+            z-index: 110;
         }
     }
 }

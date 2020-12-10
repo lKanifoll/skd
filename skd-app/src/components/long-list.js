@@ -21,6 +21,8 @@ export default class LongList {
   }
 
   newPosition(elem) {
+    // const parentPaddingTop = Number.parseInt(window.getComputedStyle(elem.parentElement).paddingTop.replace('px', ''), 10)
+    // const parentPaddingBottom = Number.parseInt(window.getComputedStyle(elem.parentElement).paddingBottom.replace('px', ''), 10)
     elem.parentElement.classList.add('showing')
     const elPosition = elem.getBoundingClientRect()
     elem.parentElement.classList.remove('showing')
@@ -39,8 +41,8 @@ export default class LongList {
     if (toRight > toLeft) { toRight += toRight - toLeft }
     if (toRight < toLeft) { toLeft += toLeft - toRight }
 
-    if (vertical > window.screen.height - elPosition.top - elem.parentElement.offsetHeight - 100) {
-      toBottom = window.screen.height - elPosition.top - elem.parentElement.offsetHeight - 100
+    if (vertical > window.innerHeight - elPosition.top - elem.parentElement.offsetHeight) {
+      toBottom = window.innerHeight - elPosition.top - elem.parentElement.offsetHeight
     }
     if (vertical > elPosition.top) {
       toTop = elPosition.top
@@ -89,19 +91,7 @@ export default class LongList {
       part.map(value => m('li.list-group-item', {
         key: value,
         class: value.length > 53 ? 'info-oversize expans' : '',
-        onmouseover: (e) => {
-          if (value.length > 53) {
-            let elem
-            if (e.target.children[0] !== undefined) {
-              elem = e.target.children[0]
-            } else {
-              elem = e.target
-            }
-            this.newPosition(elem)
-            e.preventDefault()
-          }
-        },
-        onmouseout: (e) => {
+        onclick: (e) => {
           let elem
           if (value.length > 53) {
             if (e.target.children[0] !== undefined) {
@@ -109,8 +99,16 @@ export default class LongList {
             } else {
               elem = e.target
             }
-            elem.parentElement.classList.remove('show')
-            elem.style = 'left: 0'
+            e.preventDefault()
+          }
+          if (elem.parentElement.className.includes('show')) {
+            elem.style = 'left: 0; top: 0; right: 0; bottom: 0;'
+            setTimeout(() => {
+              elem.parentElement.classList.remove('show')
+              elem.style = 'left: 0;'
+            }, 1000)
+          } else {
+            this.newPosition(elem)
           }
           e.preventDefault()
         }
