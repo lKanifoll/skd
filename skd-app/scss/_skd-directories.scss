@@ -57,6 +57,10 @@
             }
         }
     }
+
+    textarea {
+        resize: none;
+    }
 }
 
 .info-oversize {
@@ -106,19 +110,12 @@
                 box-shadow: 0 0 5px rgba(0,0,0,.25);
                 z-index: 100;
                 // overflow: hidden;
-                &:after {
-                    content: '';
-                    position: absolute;
-                    right: 0; bottom: 0; left: 0;
-                    padding-bottom: inherit;
-                    padding-top: inherit;
-                    background: linear-gradient(to top, white 30%, rgba(255, 255, 255, 0));
-                }
             }
         }
         &.showing {
             & > span, &:not([class="show"]) span:hover {
                 top: 0; right: auto; bottom: auto; left: 0;
+                min-height: 1rem;
                 overflow: visible;
             }
         }
@@ -133,11 +130,20 @@
             word-break: break-word;
             overflow: hidden;
             padding-top: inherit;
+            padding-bottom: inherit;
+            &:after {
+                content: '';
+                position: absolute;
+                right: 0; bottom: 0; left: 0;
+                padding-bottom: inherit;
+                padding-top: inherit;
+                background: linear-gradient(to top, white 30%, rgba(255, 255, 255, 0));
+            }
         }
         &:not([class="show"]) span:hover {
             left: -1px; top: -1px; bottom: -1px; right: -1px;
             box-shadow: 0 0 5px rgba(0,0,0,.15);
-            z-index: 110;
+            z-index: 90;
         }
     }
 }
