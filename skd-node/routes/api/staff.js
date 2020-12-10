@@ -3,6 +3,7 @@ const intel = require('intel')
 const path = require('path')
 const validator = require('validator')
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
+const BiometryModel = require(path.join(__dirname, '../../nosql/biometry'))
 const ImageModel = require(path.join(__dirname, '../../nosql/image'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
@@ -172,24 +173,22 @@ router.post('/biometry/', async (req, res) => {
   const req_id = req.body.req_id
 
   if (blockMap[`${user_uuid}:${biometry_uuid}`]) {
-    log.warning(`Firmware update is already in progress, skipping new request`)
-    res.status(401).json({ success: false, message: 'Conflict' })
+    const warningMsg = 'Biometry request is already in progress, skipping new request'
+    log.warning(warningMsg)
+    res.status(401).json({ success: false, message: warningMsg })
     return
   }
 
   try {
-    const employee = await StaffModel.findById(user_uuid)
+    const employee = await StaffModel.exists(user_uuid)
     if (!employee) { res.status(400).json({ success: false, message: 'Employee does not exists' }); return }
 
-    // const biometry = await BiometryModel.findById(biometry_uuid)
-    // if (!biometry) { res.status(400).json({ success: false, message: 'Biometry does not exists' }); return }
+    const biometry = await BiometryModel.exists(biometry_uuid)
+    if (!biometry) { res.status(400).json({ success: false, message: 'Biometry does not exists' }); return }
   } catch (err) {
     log.error(`Error code: ${err.message}`)
-    if (err.status) {
-      res.status(err.status).json({ success: false, message: err.message })
-    } else {
-      res.status(500).json({ success: false, message: err.message })
-    }
+    res.status(err.status ? err.status : 500).json({ success: false, message: err.message })
+
   }
 
   Notifier.notify(Notifier.INFO, 'Запуск получения биометрической информации пользователя', Notifier.SERVICE, 'REST API сервис')
@@ -303,11 +302,7 @@ router.put('/ban/:uuid', (req, res) => {
     })
     .catch(err => {
       log.error(`Error editing employee: ${err.message}`)
-      if (err.status) {
-        res.status(err.status).json({ success: false, message: err.message })
-      } else {
-        res.status(500).json({ success: false, message: err.message })
-      }
+      res.status(err.status ? err.status : 500).json({ success: false, message: err.message })
     })
 })
 
@@ -340,11 +335,7 @@ router.put('/unban/:uuid', (req, res) => {
     })
     .catch(err => {
       log.error(`Error editing employee: ${err.message}`)
-      if (err.status) {
-        res.status(err.status).json({ success: false, message: err.message })
-      } else {
-        res.status(500).json({ success: false, message: err.message })
-      }
+      res.status(err.status ? err.status : 500).json({ success: false, message: err.message })
     })
 })
 
@@ -383,11 +374,7 @@ router.put('/:uuid', (req, res) => {
     })
     .catch(err => {
       log.error(`Error editing employee: ${err.message}`)
-      if (err.status) {
-        res.status(err.status).json({ success: false, message: err.message })
-      } else {
-        res.status(500).json({ success: false, message: err.message })
-      }
+      res.status(err.status ? err.status : 500).json({ success: false, message: err.message })
     })
 })
 

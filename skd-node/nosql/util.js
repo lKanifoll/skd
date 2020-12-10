@@ -174,6 +174,27 @@ class Util {
   }
 
   /**
+   * Exists model from db
+   * @param  {object} db               - redis database handler
+   * @param  {string} key              - model instance key
+   * @param  {function} Model          - model class prototype
+   * @param  {string} [name='object']  - model instance name for error message
+   * @return {Promise<boolean>}          promise with model instance or null or error
+   */
+  static exists(db, key, Model, name) {
+    if (!name) { name = 'object' }
+    return new Promise((resolve, reject) => {
+      db.exists(key, (err, result) => {
+        if (err) {
+          reject(new Error(`Error getting ${name} ${key} from db: ${err}`))
+        } else {
+          resolve(!!result)
+        }
+      })
+    })
+  }
+
+  /**
    * Read model instance from db
    * @param  {object} db               - redis database handler
    * @param  {string} foreignNamespace - model instance key
@@ -208,7 +229,7 @@ class Util {
 
   /**
    * Get elements from zset in range by score.
-   * If limit exeeded, returns last limit elements
+   * If limit exceeded, returns last limit elements
    * @param  {object} db           - redis db client
    * @param  {string} zset         - zset key
    * @param  {number|string} start - lower boundary
@@ -230,7 +251,7 @@ class Util {
 
   /**
    * Get elements from zset in range by score.
-   * If limit exeeded, returns last limit elements
+   * If limit exceeded, returns last limit elements
    * @param  {object} db           - redis db client
    * @param  {string} zset         - zset key
    * @param  {number|string} start - lower boundary
@@ -266,7 +287,7 @@ class Util {
 
   /**
    * Get models by Util.zscore results
-   * If limit exeeded, returns last limit models
+   * If limit exceeded, returns last limit models
    * @param  {object} db         - redis db client
    * @param  {string} namespace  - namespace to read models
    * @param  {string} zset       - zset key

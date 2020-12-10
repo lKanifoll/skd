@@ -145,6 +145,15 @@ class BasicModelImpl {
   }
 
   /**
+   * Exist test model by id
+   * @param  {string|number} id - user login
+   * @return {Promise<boolean>}       exist or not exist id for current model
+   */
+  static async exists(id) {
+    return await Util.exist(this.DB, `${this.DB_NAMESPACE}${id}`, this, this.MODEL_DESCRIPTION)
+  }
+
+  /**
    * Find model by keys
    * @param  {string} foreignNamespace
    * @param  {array<string|number>} keys

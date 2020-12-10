@@ -171,6 +171,15 @@ class StaffModel {
   }
 
   /**
+   * Exist test model by id
+   * @param  {string|number} id - user login
+   * @return {Promise<boolean>}       exist or not exist id for current model
+   */
+  static async exists(uuid) {
+    return await Util.exist(db, `staff:${uuid}`, StaffModel, 'employee')
+  }
+
+  /**
    * Search for staff by SNS
    * @param {Object} options                         - search parameters
    * @param {string} options.surname                 - employee surname prefix
