@@ -1,3 +1,12 @@
+.directory-column {
+    display: flex;
+    margin: 0 -5px;
+    &>div {
+        flex-grow: 1;
+        padding: 0 5px;
+    }
+}
+
 .card-directory {
     height: 696px;
 
@@ -7,32 +16,18 @@
         padding-top: 0; padding-bottom: 0;
         cursor: default;
         .directory-title {
-            position: relative;
             display: block;
             height: 3.375rem;
             padding-top: .934rem;
             padding-bottom: .934rem;
-            overflow: hidden;
             margin-right: .75rem;
             flex-grow: 1;
             font-size: 1.25rem;
             font-weight: 500;
             line-height: 1.2;
-            &.long-title:after {
-                content: '...';
-                display: block;
-                position: absolute;
-                top: .834rem;
-                right: 0;
-                background: linear-gradient(to left, rgba(247,247,247,1), rgba(247,247,247,.5));
-                padding-left: 15px;
-            }
-            span {
-                position: absolute;
-                left: 0;
-                transition-property: left;
-                transition-duration: 1s;
-                white-space: nowrap;
+
+            &.info-oversize:after {
+                background: linear-gradient(to left, rgba(247,247,247,1) 50%, rgba(247,247,247,0));
             }
         }
         .buttons {
@@ -60,6 +55,89 @@
                 width: 100%;
                 height: 100%;
             }
+        }
+    }
+}
+
+.info-oversize {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    &.def {
+        width: 100%; height: 100%;
+        font-size: inherit; font-weight: inherit; line-height: 100%;
+        flex-grow: 1;
+    }
+    &:after {
+        content: '...';
+        position: absolute;
+        display: inline-flex;
+        align-items: center;
+        top: 0; right: 0; bottom: 0;
+        background: linear-gradient(to left, rgba(255,255,255,1) 50%, rgba(255,255,255,0));
+        padding-left: 15px; padding-right: inherit;
+        color: inherit;
+        filter: opacity(100%);
+        transition-property: filter;
+        transition-duration: .5s;
+    }
+    &:hover:after, &:focus:after {
+        filter: opacity(0%);
+    }
+    & > span {
+        position: absolute;
+        padding-left: inherit; padding-right: inherit;
+    }
+    &.slide {
+        & > span {
+            left: 0;
+            transition-property: left;
+            transition-duration: 1s;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+    }
+    &.expans {
+        overflow: visible!important;
+        &.show {
+            overflow: visible;
+            & > span {
+                padding: inherit;
+                box-shadow: 0 0 5px rgba(0,0,0,.25);
+                z-index: 100;
+                // overflow: hidden;
+                &:after {
+                    content: '';
+                    position: absolute;
+                    right: 0; bottom: 0; left: 0;
+                    padding-bottom: inherit;
+                    padding-top: inherit;
+                    background: linear-gradient(to top, white 30%, rgba(255, 255, 255, 0));
+                }
+            }
+        }
+        &.showing {
+            & > span {
+                top: 0; right: auto; bottom: auto; left: auto;
+                overflow: visible;
+            }
+        }
+        & > span {
+            left: 0; top: 0; bottom: 0; right: 0;
+            transition-property: top, right, bottom, left, width;
+            transition-duration: 1s;
+            display: flex;
+            align-items: start;
+            background-color: inherit;
+            white-space: break-spaces;
+            word-break: break-word;
+            overflow: hidden;
+            padding-top: inherit;
+        }
+        &:not([class="show"]) span:hover {
+            left: -1px; top: -1px; bottom: -1px; right: -1px;
+            box-shadow: 0 0 5px rgba(0,0,0,.15);
+            z-index: 110;
         }
     }
 }
