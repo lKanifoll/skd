@@ -33,13 +33,13 @@ export default class SkdDirectories {
       ]),
 
       // Existing directories cards
-      m('.card-columns', [
-        this.dirs_.map((_dir, idx) => m(`#id_dir_${idx}`, { key: `dir_${idx}` }, this.createDirView(idx))),
-        m(DirectoryEdit, {
+      m('.row', [
+        this.dirs_.map((_dir, idx) => m(`.col-lg-6.col-xl-4#id_dir_${idx}`, { key: `dir_${idx}` }, this.createDirView(idx))),
+        m('.col-lg-6.col-xl-4', m(DirectoryEdit, {
           dir: this.newDir_,
           dirs: this.dirs_,
           on_save_cb: () => this.createNewDir()
-        })
+        }))
       ]),
 
       m('br')
@@ -112,27 +112,34 @@ export default class SkdDirectories {
 
   createDirView(idx) {
     const dir = this.dirs_[idx]
+    const longTitle = dir.name.length > 33
     if (!dir) { return null }
     return m('.card.card-directory.mb-4.shadow', [
       m('.card-header', [
         m('.directory-title', {
-          class: dir.name.length > 33 ? 'long-title' : '',
+          class: longTitle ? 'info-oversize slide' : '',
           onmouseover: (e) => {
             let toLeft = 0
-            if (e.target.children[0] !== undefined) {
-              toLeft = e.target.offsetWidth - 30 >= e.target.children[0].offsetWidth ? 0 : e.target.offsetWidth - e.target.children[0].offsetWidth - 30
-              e.target.children[0].style = `left: ${toLeft}px`
-            } else {
+            let elem
+            if (longTitle) {
+              if (e.target.children[0] !== undefined) {
+                elem = e.target.children[0]
+              } else {
+                elem = e.target
+              }
               toLeft = e.target.parentElement.offsetWidth - 30 >= e.target.offsetWidth ? 0 : e.target.parentElement.offsetWidth - e.target.offsetWidth - 30
-              e.target.style = `left: ${toLeft}px`
+              elem.style.left = `${toLeft}px`
+              elem.style.transitionDuration = `${(Number.parseInt(dir.name.length, 10) - 33) / 8}s`
             }
             e.preventDefault()
           },
           onmouseout: (e) => {
-            if (e.target.children[0] !== undefined) {
-              e.target.children[0].style = 'left: 0'
-            } else {
-              e.target.style = 'left: 0'
+            if (longTitle) {
+              if (e.target.children[0] !== undefined) {
+                e.target.children[0].style.left = '0px'
+              } else {
+                e.target.style.left = '0px'
+              }
             }
             e.preventDefault()
           }
