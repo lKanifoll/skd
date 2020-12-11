@@ -14,5 +14,6 @@ if redis.call('exists', key) == 0 then return nil end
 
 local oldController = redis.call('hget', key, 'controller')
 redis.call('lrem', 'biometry_all', 1, uuid)
+redis.call('del', key)
 
 return 'ok'
