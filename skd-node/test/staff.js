@@ -52,8 +52,7 @@ const testBiometry = {
 
 const testGetBiometry = {
   user_uuid: testEmployee.uuid,
-  biometry_uuid: testBiometry.uuid,
-  req_id: genUuid()
+  biometry_uuid: testBiometry.uuid
 }
 
 const testEmployee2 = {

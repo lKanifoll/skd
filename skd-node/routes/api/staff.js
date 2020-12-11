@@ -14,6 +14,7 @@ const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 const config = require('config')
 const replicator = require(path.join(__dirname, '../../util/replicator'))
 const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
+const { v1: genUuid } = require('uuid')
 
 const router = express.Router()
 const blockMap = {}
@@ -163,8 +164,8 @@ router.post('/', (req, res) => {
   })
 })
 
-function biometryRequestIsBlocked(res, testTemplate, log) {
-  if (blockMap[testTemplate]) {
+function biometryRequestIsBlocked(res, biometry_uuid, log) {
+  if (blockMap[biometry_uuid]) {
     const warningMsg = 'Biometry request is already in progress, skipping new request'
     log.warning(warningMsg)
     res.status(401).json({ success: false, message: warningMsg })
@@ -194,77 +195,83 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, req_id, log) {
     configurator.removeHandler(req_id)
   }, 60 * 1000)
 
-  configurator.addHandler(req_id, reply => {
-    configurator.removeHandler(req_id)
-    clearTimeout(timer)
-
+  configurator.addHandler(req_id, async reply => {
     if (!reply.allow_user_action_with_reader) {
+      configurator.removeHandler(req_id)
+      clearTimeout(timer)
       log.info('Разрешение на считывание биометрической информации пользователя не получено')
-      return
-    }
-
-    log.info('Разрешение на считывание биометрической информации пользователя получено')
-
-    const nextTimer = setTimeout(() => {
-      configurator.removeHandler(req_id)
-    }, 60 * 1000)
-
-    configurator.addHandler(req_id, reply => {
-      configurator.removeHandler(req_id)
-      clearTimeout(nextTimer)
-
-      delete blockMap[userBiometryMap[req_id]]
-      delete userBiometryMap[req_id]
-
-      const db = dbManager.createConnection(config.redis_main, log)
-      db.exists(`token:${reply.user_uuid}:bio`, async (err, result) => {
-        if (err) { log.error(`sendRequestAllowForGetBiometry -> db.exists -> error: ${err.message}`) }
-
-        let scriptPath
-        if (result) {
-          scriptPath = 'staff/update-bio.lua'
-        } else {
-          scriptPath = 'staff/create-bio.lua'
-        }
-
-        await new Promise((resolve, reject) => {
-          const sha = LuaLoader.getScriptSha(scriptPath)
-          if (sha) {
-            db.evalsha(sha, 1, reply.user_uuid, reply.data, (err, res) => {
-              if (err) {
-                reject(new Error(`Error ${scriptPath} script staff bio ${reply.user_uuid}: ${err}`));
-                return
-              }
-              db.quit()
-              if (res) {
-                if (res === 'ok') {
-                  replicator.replicate(`${scriptPath}`, [reply.user_uuid], [reply.data])
-                    .catch(err => log.error(`Error sending '${scriptPath}' script command for replication: ${err.message}`))
-                  resolve()
-                } else {
-                  reject(new RequestError(400, res[1]))
-                }
-              } else {
-                reject(new RequestError(500, `Employee ${reply.user_uuid} undefined error`))
-              }
-            })
-          } else {
-            db.quit()
-            reject(new Error(`'${scriptPath}' script is not present in db`))
-          }
-        })
-
-        log.debug('Successfully write biometry convolution')
-      })
 
       Notifier.notify(Notifier.INFO, 'Биометрическая информация пользователя получена', Notifier.SERVICE, 'REST API сервис')
 
       sseEmitter.sendMessage('SEND BIOMETRY CONVOLUTION', JSON.stringify({
-        data: reply.data,
         user_uuid: reply.user_uuid,
-        biometry_uuid: reply.biometry_uuid
+        biometry_uuid: reply.biometry_uuid,
+        success: false
       }))
+      return
+    } else if (reply.allow_user_action_with_reader && !reply.contain_biometry_convolution) {
+      return
+    }
+
+    configurator.removeHandler(req_id)
+    clearTimeout(timer)
+
+    log.info('Разрешение на считывание биометрической информации пользователя получено')
+
+    delete blockMap[userBiometryMap[req_id]]
+    delete userBiometryMap[req_id]
+
+    const db = dbManager.createConnection(config.redis_main, log)
+
+    const scriptPath = await new Promise((resolve, reject) => {
+      db.exists(`token:${reply.user_uuid}:bio`, (err, result) => {
+        if (err) {
+          const errorText = `sendRequestAllowForGetBiometry -> db.exists -> error: ${err.message}`
+          log.error(errorText)
+          db.quit()
+          reject(new Error(errorText))
+        }
+        resolve(result)
+      })
+    }) ? 'staff/update-bio.lua' : 'staff/create-bio.lua'
+
+    await new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha(scriptPath)
+      if (sha) {
+        db.evalsha(sha, 1, reply.user_uuid, reply.data, (err, res) => {
+          if (err) {
+            db.quit()
+            reject(new Error(`Error ${scriptPath} script staff bio ${reply.user_uuid}: ${err}`));
+            return
+          }
+          db.quit()
+          if (res) {
+            if (res === 'ok') {
+              replicator.replicate(`${scriptPath}`, [reply.user_uuid], [reply.data])
+                .catch(err => log.error(`Error sending '${scriptPath}' script command for replication: ${err.message}`))
+              resolve()
+            } else {
+              reject(new RequestError(400, res[1]))
+            }
+          } else {
+            reject(new RequestError(500, `Employee ${reply.user_uuid} undefined error`))
+          }
+        })
+      } else {
+        db.quit()
+        reject(new Error(`'${scriptPath}' script is not present in db`))
+      }
     })
+
+    log.debug('Successfully write biometry convolution')
+
+    Notifier.notify(Notifier.INFO, 'Биометрическая информация пользователя получена', Notifier.SERVICE, 'REST API сервис')
+
+    sseEmitter.sendMessage('SEND BIOMETRY CONVOLUTION', JSON.stringify({
+      user_uuid: reply.user_uuid,
+      biometry_uuid: reply.biometry_uuid,
+      success: true
+    }))
   })
 
   configurator.sendRequest({ type: 'GET BIOMETRY CONVOLUTION', biometry_uuid, user_uuid, req_id })
@@ -277,14 +284,14 @@ router.post('/biometry/', async (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.BIOMETRY_POST')
   const user_uuid = req.body.user_uuid.toLowerCase()
   const biometry_uuid = req.body.biometry_uuid.toLowerCase()
-  const req_id = req.body.req_id
+  const req_id = genUuid()
 
-  if (biometryRequestIsBlocked(res, `${user_uuid}:${biometry_uuid}`, log) ) { return }
+  if (biometryRequestIsBlocked(res, biometry_uuid, log) ) { return }
   if (!await modelByIdExists(user_uuid, StaffModel, res, log)) { return }
   if (!await modelByIdExists(biometry_uuid, BiometryModel, res, log)) { return }
 
   log.info('Запуск получения разрешения на считывание биометрической информации пользователя')
-  blockMap[userBiometryMap[req_id] = `${user_uuid}:${biometry_uuid}`] = req_id
+  blockMap[userBiometryMap[req_id] = `${biometry_uuid}`] = req_id
 
   sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, req_id, log)
 
