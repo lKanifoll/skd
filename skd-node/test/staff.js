@@ -39,6 +39,23 @@ const testEmployee = {
   car_number: '123456'
 }
 
+const testBiometry = {
+  uuid: genUuid(),
+  serial: '1111',
+  name: 'First',
+  controller: genUuid(),
+  ip: '198.100.255.255',
+  type: 'fingers',
+  identification_method: 'bio',
+  subdevice: ''
+}
+
+const testGetBiometry = {
+  user_uuid: testEmployee.uuid,
+  biometry_uuid: testBiometry.uuid,
+  req_id: genUuid()
+}
+
 const testEmployee2 = {
   uuid: genUuid(),
   name: 'Семён',
@@ -103,6 +120,13 @@ describe('staff', () => {
       })
     }))
 
+    await new Promise((resolve, reject) => {
+      db.hmset(`biometry:${testBiometry.uuid}`, testBiometry, err => {
+        if (err) { reject(new Error(`Error adding biometry ${testBiometry.uuid} to db: ${err}`)) }
+        else { resolve() }
+      })
+    })
+
     return Promise.all(promises)
   })
 
@@ -130,9 +154,21 @@ describe('staff', () => {
     })
   })
 
-
   it('should add new employee on /api/v1/staff POST', done => {
     chai.request(server).post('/api/v1/staff').send(testEmployee).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(201)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should add new biometry to staff on /api/v1/staff/biometry POST', done => {
+    chai.request(server).post('/api/v1/staff/biometry').send(testGetBiometry).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(201)

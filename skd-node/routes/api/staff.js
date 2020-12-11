@@ -288,7 +288,7 @@ router.post('/biometry/', async (req, res) => {
 
   sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, req_id, log)
 
-  res.status(200).json({ success: true })
+  res.status(201).json({ success: true })
 })
 
 /**

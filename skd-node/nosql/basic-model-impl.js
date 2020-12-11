@@ -150,7 +150,7 @@ class BasicModelImpl {
    * @return {Promise<boolean>}       exist or not exist id for current model
    */
   static async exists(id) {
-    return await Util.exist(this.DB, `${this.DB_NAMESPACE}${id}`, this, this.MODEL_DESCRIPTION)
+    return await Util.exists(this.DB, `${this.DB_NAMESPACE}${id}`, this, this.MODEL_DESCRIPTION)
   }
 
   /**

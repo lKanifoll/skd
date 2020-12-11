@@ -1,0 +1,41 @@
+post:
+  tags:
+    - staff
+  description: Add new biometry to staff
+  parameters:
+  - in: body
+    name: staff
+    description: New biometry data in staff database
+    required: true
+    schema:
+      type: object
+      required:
+        - user_uuid
+        - biometry_uuid
+        - req_id
+      properties:
+        user_uuid:
+          type: string
+          pattern: >-
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+        biometry_uuid:
+          type: string
+          pattern: >-
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+        req_id:
+          type: string
+          pattern: >-
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+  responses:
+    201:
+      description: Successfully added new biometry to staff
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

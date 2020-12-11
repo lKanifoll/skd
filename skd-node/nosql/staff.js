@@ -176,7 +176,7 @@ class StaffModel {
    * @return {Promise<boolean>}       exist or not exist id for current model
    */
   static async exists(uuid) {
-    return await Util.exist(db, `staff:${uuid}`, StaffModel, 'employee')
+    return await Util.exists(db, `staff:${uuid}`, StaffModel, 'employee')
   }
 
   /**
