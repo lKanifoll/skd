@@ -163,39 +163,33 @@ router.post('/', (req, res) => {
   })
 })
 
-/**
- * Add biometry convolution to staff
- */
-router.post('/biometry/', async (req, res) => {
-  const log = intel.getLogger('REST.API.STAFF.BIOMETRY_POST')
-  const user_uuid = req.body.user_uuid.toLowerCase()
-  const biometry_uuid = req.body.biometry_uuid.toLowerCase()
-  const req_id = req.body.req_id
-
-  if (blockMap[`${user_uuid}:${biometry_uuid}`]) {
+function biometryRequestIsBlocked(res, testTemplate, log) {
+  if (blockMap[testTemplate]) {
     const warningMsg = 'Biometry request is already in progress, skipping new request'
     log.warning(warningMsg)
     res.status(401).json({ success: false, message: warningMsg })
-    return
+    return true
   }
 
-  try {
-    const employee = await StaffModel.exists(user_uuid)
-    if (!employee) { res.status(400).json({ success: false, message: 'Employee does not exists' }); return }
+  return false
+}
 
-    const biometry = await BiometryModel.exists(biometry_uuid)
-    if (!biometry) { res.status(400).json({ success: false, message: 'Biometry does not exists' }); return }
+async function modelByIdExists(id, Model, res, log) {
+  try {
+    const model = await Model.exists(id)
+    if (!model) {
+      res.status(400).json({success: false, message: `${Model.MODEL_DESCRIPTION()} does not exists`});
+      return false
+    }
+    return true
   } catch (err) {
     log.error(`Error code: ${err.message}`)
     res.status(err.status ? err.status : 500).json({ success: false, message: err.message })
-
+    return false
   }
+}
 
-  Notifier.notify(Notifier.INFO, 'Запуск получения биометрической информации пользователя', Notifier.SERVICE, 'REST API сервис')
-  const key = `${user_uuid}:${biometry_uuid}`
-  blockMap[key] = req_id
-  userBiometryMap[req_id] = key
-
+function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, req_id, log) {
   const timer = setTimeout(() => {
     configurator.removeHandler(req_id)
   }, 60 * 1000)
@@ -204,7 +198,12 @@ router.post('/biometry/', async (req, res) => {
     configurator.removeHandler(req_id)
     clearTimeout(timer)
 
-    if (!reply.allow_user_action_with_reader) { return }
+    if (!reply.allow_user_action_with_reader) {
+      Notifier.notify(Notifier.INFO, 'Разрешение на считывание биометрической информации пользователя не получено', Notifier.SERVICE, 'REST API сервис')
+      return
+    }
+
+    Notifier.notify(Notifier.INFO, 'Разрешение на считывание биометрической информации пользователя получено', Notifier.SERVICE, 'REST API сервис')
 
     const nextTimer = setTimeout(() => {
       configurator.removeHandler(req_id)
@@ -214,15 +213,12 @@ router.post('/biometry/', async (req, res) => {
       configurator.removeHandler(req_id)
       clearTimeout(nextTimer)
 
-
       delete blockMap[userBiometryMap[req_id]]
       delete userBiometryMap[req_id]
 
       const db = dbManager.createConnection(config.redis_main, log)
       db.exists(`token:${reply.user_uuid}:bio`, async (err, result) => {
-        if (err) {
-          return res.status(500).json({success: false, message: 'Error biometry from user: ' + err.message})
-        }
+        if (err) { log.error(`sendRequestAllowForGetBiometry -> db.exists -> error: ${err.message}`) }
 
         let scriptPath
         if (result) {
@@ -258,8 +254,10 @@ router.post('/biometry/', async (req, res) => {
           }
         })
 
-        res.status(200).json({success: true, message: 'OK'})
+        log.debug('Successfully write biometry convolution')
       })
+
+      Notifier.notify(Notifier.INFO, 'Биометрическая информация пользователя получена', Notifier.SERVICE, 'REST API сервис')
 
       sseEmitter.sendMessage('SEND BIOMETRY CONVOLUTION', JSON.stringify({
         data: reply.data,
@@ -270,6 +268,26 @@ router.post('/biometry/', async (req, res) => {
   })
 
   configurator.sendRequest({ type: 'GET BIOMETRY CONVOLUTION', biometry_uuid, user_uuid, req_id })
+}
+
+/**
+ * Add biometry convolution to staff
+ */
+router.post('/biometry/', async (req, res) => {
+  const log = intel.getLogger('REST.API.STAFF.BIOMETRY_POST')
+  const user_uuid = req.body.user_uuid.toLowerCase()
+  const biometry_uuid = req.body.biometry_uuid.toLowerCase()
+  const req_id = req.body.req_id
+
+  if (biometryRequestIsBlocked(res, `${user_uuid}:${biometry_uuid}`, log) ) { return }
+  if (!await modelByIdExists(user_uuid, StaffModel, res, log)) { return }
+  if (!await modelByIdExists(biometry_uuid, BiometryModel, res, log)) { return }
+
+  Notifier.notify(Notifier.INFO, 'Запуск получения разрешения на считывание биометрической информации пользователя', Notifier.SERVICE, 'REST API сервис')
+  blockMap[userBiometryMap[req_id] = `${user_uuid}:${biometry_uuid}`] = req_id
+
+  sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, req_id, log)
+
   res.status(200).json({ success: true })
 })
 
