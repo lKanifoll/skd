@@ -199,11 +199,11 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, req_id, log) {
     clearTimeout(timer)
 
     if (!reply.allow_user_action_with_reader) {
-      Notifier.notify(Notifier.INFO, 'Разрешение на считывание биометрической информации пользователя не получено', Notifier.SERVICE, 'REST API сервис')
+      log.info('Разрешение на считывание биометрической информации пользователя не получено')
       return
     }
 
-    Notifier.notify(Notifier.INFO, 'Разрешение на считывание биометрической информации пользователя получено', Notifier.SERVICE, 'REST API сервис')
+    log.info('Разрешение на считывание биометрической информации пользователя получено')
 
     const nextTimer = setTimeout(() => {
       configurator.removeHandler(req_id)
@@ -283,7 +283,7 @@ router.post('/biometry/', async (req, res) => {
   if (!await modelByIdExists(user_uuid, StaffModel, res, log)) { return }
   if (!await modelByIdExists(biometry_uuid, BiometryModel, res, log)) { return }
 
-  Notifier.notify(Notifier.INFO, 'Запуск получения разрешения на считывание биометрической информации пользователя', Notifier.SERVICE, 'REST API сервис')
+  log.info('Запуск получения разрешения на считывание биометрической информации пользователя')
   blockMap[userBiometryMap[req_id] = `${user_uuid}:${biometry_uuid}`] = req_id
 
   sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, req_id, log)
