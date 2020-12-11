@@ -194,15 +194,6 @@ function readCardData(db, code) {
   })
 }
 
-function readApState(db, point) {
-  return new Promise((resolve, reject) => {
-    db.hget('access_point:' + point, 'state', (err, res) => {
-      if (err) { return reject(new Error(`Error reading access point ${point} state: ${err}`)) }
-      resolve(res || 'NORMAL')
-    })
-  })
-}
-
 function readUserAccessPoint(db, user) {
   return new Promise((resolve, reject) => {
     db.hget('token:' + user, 'access_point', (err, res) => {
