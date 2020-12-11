@@ -120,7 +120,7 @@ export default class DirectoryEdit {
       style: this.editForm_ ? '' : 'max-width: 540px',
       onsubmit: event => { event.preventDefault(); if (this.validate()) { this.onSave_() } }
     }, [
-      m('.card-header', m('.directory-title', m('span', this.editForm_ ? this.dir_.name : 'Создать новый справочник'))),
+      m('.card-header', m('.directory-title.info-oversize.slide', m('span', this.editForm_ ? this.dir_.name : 'Создать новый справочник'))),
       m('.card-body', [
         // Name
         m('.form-group', [

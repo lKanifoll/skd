@@ -120,23 +120,25 @@ export default class SkdDirectories {
           class: longTitle ? 'info-oversize slide' : '',
           onmouseover: (e) => {
             let toLeft = 0
+            let elem
             if (longTitle) {
               if (e.target.children[0] !== undefined) {
-                toLeft = e.target.offsetWidth - 30 >= e.target.children[0].offsetWidth ? 0 : e.target.offsetWidth - e.target.children[0].offsetWidth - 30
-                e.target.children[0].style = `left: ${toLeft}px`
+                elem = e.target.children[0]
               } else {
-                toLeft = e.target.parentElement.offsetWidth - 30 >= e.target.offsetWidth ? 0 : e.target.parentElement.offsetWidth - e.target.offsetWidth - 30
-                e.target.style = `left: ${toLeft}px`
+                elem = e.target
               }
+              toLeft = e.target.parentElement.offsetWidth - 30 >= e.target.offsetWidth ? 0 : e.target.parentElement.offsetWidth - e.target.offsetWidth - 30
+              elem.style.left = `${toLeft}px`
+              elem.style.transitionDuration = `${(Number.parseInt(dir.name.length, 10) - 33) / 8}s`
             }
             e.preventDefault()
           },
           onmouseout: (e) => {
             if (longTitle) {
               if (e.target.children[0] !== undefined) {
-                e.target.children[0].style = 'left: 0'
+                e.target.children[0].style.left = '0px'
               } else {
-                e.target.style = 'left: 0'
+                e.target.style.left = '0px'
               }
             }
             e.preventDefault()
