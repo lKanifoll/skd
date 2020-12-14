@@ -209,6 +209,14 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, req_id, log) {
   configurator.addHandler(req_id, async reply => {
     switch(reply.biometryState) {
       case 'allow':
+        Notifier.notify(Notifier.INFO, 'Получено разрешение на получение биометрии', Notifier.SERVICE, 'REST API сервис')
+
+        sseEmitter.sendMessage('send_biometry_convolution', JSON.stringify({
+          user_uuid: reply.user_uuid,
+          biometry_uuid: reply.biometry_uuid,
+          success: true,
+          message: 'Allow get biometry'
+        }))
         return
       case 'gotConvolution': {
         configurator.removeHandler(req_id)
@@ -268,7 +276,8 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, req_id, log) {
         sseEmitter.sendMessage('send_biometry_convolution', JSON.stringify({
           user_uuid: reply.user_uuid,
           biometry_uuid: reply.biometry_uuid,
-          success: true
+          success: true,
+          message: 'Got biometry'
         }))
         break
       }
