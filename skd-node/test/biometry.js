@@ -21,9 +21,9 @@ const testObj = {
   uuid: genUuid(),
   serial: '1111',
   name: 'First',
+  model: 'BioSmart 5M',
   controller: genUuid(),
   ip: '198.100.255.255',
-  type: 'fingers',
   identification_method: 'bio',
   subdevice: ''
 }
@@ -32,9 +32,9 @@ const updateObj = {
   uuid: testObj.uuid,
   serial: '1111',
   name: 'Second',
+  model: 'BioSmart 5M',
   controller: genUuid(),
   ip: '198.100.255.245',
-  type: 'fingers',
   identification_method: 'bio',
   subdevice: ''
 }
