@@ -14,5 +14,6 @@ if redis.call('exists', key) == 0 then return nil end
 
 local oldController = redis.call('hget', key, 'controller')
 redis.call('lrem', 'lpr_all', 1, uuid)
+redis.call('del', key)
 
 return 'ok'
