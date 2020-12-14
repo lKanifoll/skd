@@ -22,15 +22,6 @@ export default class LicensePlateRecognition extends BasicComponent {
         required: true
       }
     }, {
-      class: SelectInput,
-      attrs: {
-        model: this.card_,
-        model_prop: 'controller',
-        name: 'Контроллер',
-        options: [{ name: '', value: '' }],
-        required: true
-      }
-    }, {
       class: TextInput,
       attrs: {
         model: this.card_,
