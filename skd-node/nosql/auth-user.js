@@ -183,6 +183,7 @@ class AuthUserModel extends BasicModelImpl {
   /**
    * Update existing authorization user with new parameters
    * @param  {AuthUserModel.AuthParameters} data - update
+   * @param  {boolean}      skipCredentials
    * @return {Promise}      empty promise
    */
   static async updateById(data, skipCredentials = false) {
