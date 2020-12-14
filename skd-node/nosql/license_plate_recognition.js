@@ -104,6 +104,15 @@ class LicensePlateRecognitionModel extends BasicModelImpl {
    */
   static get AUDIT_NAME_PROP() { return 'audit_name' }
 
+  /**
+   * Create new LicensePlateRecognitionModel instance from LPR data
+   * @param {LicensePlateRecognitionModel.Params} data - LPR data
+   */
+  constructor(data) {
+    super(data)
+    delete this.data_.link_to_access_point_uuid
+  }
+
   onRead() {
     return new Promise((resolve, reject) => {
       db.get(`access_point_by_lpr:${this.uuid}`, (err, res) => {

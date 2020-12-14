@@ -392,9 +392,7 @@ async function getAllDevicesByThisController(db, controller) {
     })
   })
 
-  const allLPRs = (await Promise.all(promises) || []).filter(lpr => {
-    if (lpr.link_to_access_point_uuid) { return lpr }
-  })
+  const allLPRs = (await Promise.all(promises) || [])
 
   const barriersReadersWithControllerSerial = [
     'side_a_reader',
@@ -406,10 +404,19 @@ async function getAllDevicesByThisController(db, controller) {
   ]
   const resLPRs = []
   for (const lpr of allLPRs) {
+    const link_to_access_point_uuid = await new Promise((resolve, reject) => {
+      db.get(`access_point_by_lpr:${lpr.uuid}`, (err, res) => {
+        if (err) { return reject(new Error(`Error reading access point by LPR from db: ${err}`)) }
+        else { resolve(res ? res : undefined) }
+      })
+    })
+
+    if (!link_to_access_point_uuid) { continue }
+
     const accessPoint = await new Promise((resolve, reject) => {
-      db.hgetall(`access_point:${lpr.link_to_access_point_uuid}`, (err, res) => {
+      db.hgetall(`access_point:${link_to_access_point_uuid}`, (err, res) => {
         if (err) {
-          reject(new Error(`Error reading access point ${lpr.link_to_access_point_uuid} data: ${err}`));
+          reject(new Error(`Error reading access point ${link_to_access_point_uuid} data: ${err}`));
           return
         }
         resolve(res)
@@ -427,7 +434,7 @@ async function getAllDevicesByThisController(db, controller) {
 
       let deviceControllerSerial
       const uuid = currentDevice.substr(0, currentDevice.indexOf(':'))
-      multi.hgetall(`device:${uuid}`, (err, res) => {
+      multi.hget(`device:${uuid}`, 'controller',  (err, res) => {
         if (!err && res) { deviceControllerSerial = res }
       })
 
@@ -438,7 +445,7 @@ async function getAllDevicesByThisController(db, controller) {
         })
       })
 
-      if (deviceControllerSerial && deviceControllerSerial.controller === controller) {
+      if (deviceControllerSerial === controller) {
         resLPRs.push(lpr)
         break
       }
