@@ -4,8 +4,7 @@ import CardForm from '../common/card-form'
 import TextInput from '../common/controls/text-input'
 import LicensePlateRecognitionModel from '../../models/license-plate-recognition'
 import SelectInput from '../common/controls/select-input'
-import AuthService from '../../services/auth'
-import Util from '../../utils/util'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
 
 export default class LicensePlateRecognition extends BasicComponent {
   constructor() {
@@ -16,7 +15,6 @@ export default class LicensePlateRecognition extends BasicComponent {
     this.controls_ = [{
       class: TextInput,
       attrs: {
-        model: this.card_,
         model_prop: 'name',
         name: 'Имя',
         required: true
@@ -24,7 +22,6 @@ export default class LicensePlateRecognition extends BasicComponent {
     }, {
       class: TextInput,
       attrs: {
-        model: this.card_,
         model_prop: 'onvif_url',
         name: 'ONVIF URL',
         text: '',
@@ -33,7 +30,6 @@ export default class LicensePlateRecognition extends BasicComponent {
     }, {
       class: SelectInput,
       attrs: {
-        model: this.card_,
         model_prop: 'type',
         name: 'Тип',
         options: [
@@ -44,43 +40,26 @@ export default class LicensePlateRecognition extends BasicComponent {
       }
     }]
 
-    this.vpnMembers_ = []
     this.models_ = []
+    this.mPoints_ = new Map()
   }
 
   oninit() {
     LicensePlateRecognitionModel.loadAll()
       .then(models => {
         this.models_ = models
+        return AccessPointsFactory.loadAll()
       })
-      .catch(this.onError.bind(this))
-
-    this.setVpnMembers()
+      .then(points => {
+        this.mPoints_.clear()
+        points.forEach(point => this.mPoints_.set(point.uuid, point.name))
+      })
+      .catch(this.onError('Не удалось сохранить'))
   }
 
   onCreated(model) {
     this.models_.push(model)
     this.card_ = new LicensePlateRecognitionModel()
-  }
-
-  setVpnMembers() {
-    m.request({
-      method: 'GET',
-      url: '/api/v1/vpn/members',
-      headers: { Authorization: `Bearer ${AuthService.token}` },
-      extract: Util.extractor
-    })
-      .then(res => {
-        this.vpnMembers_ = res.vpn_members
-        this.vpnMembers_.sort((a, b) => (a.serial < b.serial ? -1 : 1))
-        this.controls_[1].attrs.options.push(...this.vpnMembers_.map(member => ({ name: member.serial, value: member.serial })))
-        m.redraw()
-      })
-      .catch(err => {
-        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }); return }
-        this.onError(err)
-        m.redraw()
-      })
   }
 
   componentView() {
@@ -94,9 +73,9 @@ export default class LicensePlateRecognition extends BasicComponent {
           {
             class: TextInput,
             attrs: {
+              model: { link_to_access_point_uuid: this.mPoints_.get(config.link_to_access_point_uuid) || '' },
               model_prop: 'link_to_access_point_uuid',
               name: 'Точка прохода',
-              text: config.link_to_access_point_uuid || '',
               disabled: true
             }
           }

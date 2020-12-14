@@ -147,7 +147,7 @@ class AccessTokenModel {
       this.modified_ = true
     }
 
-    const toCheck = ['access_point', 'access_profile', 'pin']
+    const toCheck = ['access_point', 'access_profile', 'pin', 'car_number', 'banned']
     this.modified_ = toCheck.some(key => this.data_[key] !== data[key])
 
     this.data_ = data
