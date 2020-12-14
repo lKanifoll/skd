@@ -25,8 +25,8 @@ class BiometryModel extends BasicModelImpl {
    * @property {String} uuid
    * @property {String} serial
    * @property {String} name
+   * @property {String} model
    * @property {String} ip
-   * @property {String} type
    * @property {String} identification_method
    * @property {String} subdevice - device_UUID:subdevAddr
    */
@@ -109,7 +109,7 @@ class BiometryModel extends BasicModelImpl {
 
   static get MODELS() {
     return [
-      { model: 'BioSmart 5M-O', description: 'Отпечатки пальцев' },
+      { model: 'BioSmart 5M', description: 'Отпечатки пальцев' },
       { model: 'BioSmart Quasar', description: 'Распознавание лиц' }
     ]
   }

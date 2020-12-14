@@ -3,8 +3,8 @@ required:
   - uuid
   - serial
   - name
+  - model
   - ip
-  - type
   - identification_method
   - subdevice
 properties:
@@ -15,12 +15,12 @@ properties:
     type: string
   name:
     type: string
+  model:
+    type: string
+    enum: [BioSmart 5M, BioSmart Quasar]
   ip:
     type: string
     pattern: ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$
-  type:
-    type: string
-    enum: [fingers, face]
   identification_method:
     type: string
     enum: [bio, card_and_bio, card_and_pin_and_bio]
