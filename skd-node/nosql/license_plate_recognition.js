@@ -23,7 +23,6 @@ class LicensePlateRecognitionModel extends BasicModelImpl {
    * @typedef LicensePlateRecognitionModel.Params
    * @type {Object}
    * @property {String} uuid
-   * @property {String} controller
    * @property {String} onvif_url
    * @property {String} type
    * @property {String} link_to_access_point_uuid

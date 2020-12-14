@@ -375,7 +375,7 @@ function getIdentificationMethod(device_uuid, access_point) {
 
 async function getAllDevicesByThisController(db, controller) {
   const devicesUUIDs = await new Promise((resolve, reject) => {
-    db.lrange(`lpr_by_controller:${controller}`, 0, -1, (err, res) => {
+    db.lrange('lpr_all', 0, -1, (err, res) => {
       if (err) {
         return reject(new Error(`Error getting pin users list: ${err}`))
       }
@@ -392,7 +392,60 @@ async function getAllDevicesByThisController(db, controller) {
     })
   })
 
-  return await Promise.all(promises) || []
+  const allLPRs = (await Promise.all(promises) || []).filter(lpr => {
+    if (lpr.link_to_access_point_uuid) { return lpr }
+  })
+
+  const barriersReadersWithControllerSerial = [
+    'side_a_reader',
+    'side_a_sensor',
+    'up_lock',
+    'side_b_sensor',
+    'side_b_reader',
+    'down_lock'
+  ]
+  const resLPRs = []
+  for (const lpr of allLPRs) {
+    const accessPoint = await new Promise((resolve, reject) => {
+      db.hgetall(`access_point:${lpr.link_to_access_point_uuid}`, (err, res) => {
+        if (err) {
+          reject(new Error(`Error reading access point ${lpr.link_to_access_point_uuid} data: ${err}`));
+          return
+        }
+        resolve(res)
+      })
+    })
+    if (!accessPoint) { continue }
+
+    for (const device of barriersReadersWithControllerSerial) {
+      const currentDevice = accessPoint[device]
+      if (!currentDevice) { continue }
+
+      const multi = db.multi()
+      multi.select(1)
+
+
+      let deviceControllerSerial
+      const uuid = currentDevice.substr(0, currentDevice.indexOf(':'))
+      multi.hgetall(`device:${uuid}`, (err, res) => {
+        if (!err && res) { deviceControllerSerial = res }
+      })
+
+      await new Promise((resolve, reject) => {
+        multi.exec(err => {
+          if (err) { return reject(new Error(`Error getting device data from db: ${err}`)) }
+          resolve()
+        })
+      })
+
+      if (deviceControllerSerial && deviceControllerSerial.controller === controller) {
+        resLPRs.push(lpr)
+        break
+      }
+    }
+  }
+
+  return resLPRs
 }
 
 function main(db, serial, log, node) {
