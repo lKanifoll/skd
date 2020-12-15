@@ -45,6 +45,7 @@ class StaffModel {
    * @property {String} second_name
    * @property {String} surname
    * @property {String} access_profile - employee access profile UUID
+   * @property {String} biometry - json of added biometrics
    * @property {Number[]} cards - array of attached cards codes ({@link module:nosql/card})
    */
 
@@ -172,8 +173,8 @@ class StaffModel {
 
   /**
    * Exist test model by id
-   * @param  {string|number} id - user login
-   * @return {Promise<boolean>}       exist or not exist id for current model
+   * @param  {string|number} uuid - user login
+   * @return {Promise<boolean>}     exist or not exist id for current model
    */
   static async exists(uuid) {
     return await Util.exists(db, `staff:${uuid}`, StaffModel, 'employee')
@@ -186,7 +187,7 @@ class StaffModel {
    * @param {string} options.name                    - employee name prefix
    * @param {number} options.page_size               - search results page size
    * @param {number} [options.cursor]                - search cursor
-   * @param {StaffModel.StaffFilter} [filter]        - search filter by staff property
+   * @param {StaffModel.StaffFilter} [options.filter]        - search filter by staff property
    * @return {Promise<StaffModel[]>}         promise with found StaffModel array or error
    */
   static async search(options) {
@@ -335,6 +336,7 @@ class StaffModel {
       delete this.data_.pin
       delete this.data_.banned
       delete this.data_.car_number
+      delete this.data_.biometry
     }
 
     Object.keys(this.data_).forEach(key => {
@@ -520,6 +522,16 @@ class StaffModel {
         reject(new Error(`'staff/delete.lua' sha1 was not found`))
       }
     })
+  }
+
+  onRead() {
+    return new Promise((resolve, reject) => {
+      db.hgetall(`token:${this.uuid}:bio`, (err, res) => {
+        if (err) { return reject(new Error(`Error reading access point by LPR from db: ${err}`)) }
+        else { this.data_.biometry = res ? res : undefined; resolve() }
+      })
+    })
+
   }
 
   /**
