@@ -284,6 +284,10 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, req_id, log) {
       default:
         configurator.removeHandler(req_id)
         clearTimeout(timer)
+
+        delete blockMap[userBiometryMap[req_id]]
+        delete userBiometryMap[req_id]
+
         log.info('Разрешение на считывание биометрической информации пользователя не получено')
 
         Notifier.notify(Notifier.INFO, 'Биометрическая информация пользователя не получена', Notifier.SERVICE, 'REST API сервис')
