@@ -64,34 +64,32 @@ export default class LicensePlateRecognition extends BasicComponent {
 
   componentView() {
     return m('.row', [
-      this.models_.map(config => {
-        const accessPointName = this.mPoints_.get(config.link_to_access_point_uuid) || ''
-
-        return m('.col-xl-6.mb-4', m(CardForm, {
-          model: config,
-          name: config.name,
-          edit_form: true,
-          controls: [
+      this.models_.map(config => m('.col-xl-6.mb-4', m(CardForm, {
+        model: config,
+        name: config.name,
+        edit_form: true,
+        controls: config.link_to_access_point_uuid
+          ? [
             ...this.controls_,
-            accessPointName
-              ? {
-                class: TextInput,
-                attrs: {
-                  model: { access_point_name: accessPointName },
-                  model_prop: 'access_point_name',
-                  name: 'Точка прохода',
-                  disabled: true
-                }
+            {
+              class: TextInput,
+              attrs: {
+                model: { link_to_access_point_uuid: this.mPoints_.get(config.link_to_access_point_uuid) || '' },
+                model_prop: 'link_to_access_point_uuid',
+                name: 'Точка прохода',
+                disabled: true
               }
-              : null
-          ],
-          deleteDialog: {
-            header: 'Удалить устройство?',
-            redirect: this.componentPath_
-          },
-          on_deleted: () => { this.models_ = this.models_.filter(item => item.data_.uuid !== config.data_.uuid) }
-        }))
-      }),
+            }
+          ]
+          : [...this.controls_],
+        deleteDialog: {
+          header: 'Удалить устройство?',
+          redirect: this.componentPath_
+        },
+        // redirect: this.componentPath_,
+        // dialog_header: 'Удалить устройство?',
+        on_deleted: () => { this.models_ = this.models_.filter(item => item.data_.uuid !== config.data_.uuid) }
+      }))),
       m('.col-xl-6.mb-4', m(CardForm, {
         model: this.card_,
         name: this.card_.name,
