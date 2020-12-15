@@ -75,7 +75,9 @@ async function unsubscribeFromPullPointEvents(log, pullAddress) {
     const xml = await request(pullAddress, xmlToUnsubscribe)
     if (parser.validate(xml) !== true) {
       log.warn(`Bad ONVIF unsubscribe message: ${xml}, skipping...`)
+      return
     }
+    log.info(`Successfully unsubscribed from ${pullAddress}`)
   } catch (err) {
     log.error(`Error in unsubscribeFromPullPointEvents -> ${err}`)
   }
@@ -122,7 +124,9 @@ async function renewSubscriptionToPullPointEvents(log, pullAddress) {
     const xml = await request(pullAddress, xmlToRenew)
     if (parser.validate(xml) !== true) {
       log.warn(`Bad ONVIF Renew message: ${xml}, skipping...`)
+      return
     }
+    log.info(`Successfully renew subscription to ${pullAddress}`)
   } catch (err) {
     log.error(`Error in renewSubscriptionToPullPointEvents -> ${err}`)
   }
@@ -169,6 +173,7 @@ async function subscribeToPullPointEvents(log, node, device, db) {
       log.warn(`Bad ONVIF CreatePullPointSubscriptionRequest message: ${xml}, skipping...`)
       return
     }
+    log.info(`Successfully subscription to ${onvif_url}`)
   } catch (err) {
     log.error(`Error in subscribeToPullPointEvents -> ${err}`)
     return
@@ -350,10 +355,10 @@ async function getCarNumbers(address, log, node, device, db) {
           user_uuid: await getUserUuidByCarNumber(car_number, db)
         }
         const msg = { payload: event }
-        log.verbose(`Got new onvif event ${event.type} from ${address}`)
+        log.debug(`Got new onvif event ${event.type} from ${address}`)
         node.send(msg)
       } else {
-        log.verbose('pull message response is empty')
+        log.info('pull message response is empty')
       }
     }
   } catch (err) {
@@ -370,7 +375,7 @@ function getIdentificationMethod(device_uuid, access_point) {
 
 async function getAllDevicesByThisController(db, controller) {
   const devicesUUIDs = await new Promise((resolve, reject) => {
-    db.lrange(`lpr_by_controller:${controller}`, 0, -1, (err, res) => {
+    db.lrange('lpr_all', 0, -1, (err, res) => {
       if (err) {
         return reject(new Error(`Error getting pin users list: ${err}`))
       }
@@ -387,11 +392,72 @@ async function getAllDevicesByThisController(db, controller) {
     })
   })
 
-  return await Promise.all(promises) || []
+  const allLPRs = (await Promise.all(promises) || [])
+
+  const barriersReadersWithControllerSerial = [
+    'side_a_reader',
+    'side_a_sensor',
+    'up_lock',
+    'side_b_sensor',
+    'side_b_reader',
+    'down_lock'
+  ]
+  const resLPRs = []
+  for (const lpr of allLPRs) {
+    const link_to_access_point_uuid = await new Promise((resolve, reject) => {
+      db.get(`access_point_by_lpr:${lpr.uuid}`, (err, res) => {
+        if (err) { return reject(new Error(`Error reading access point by LPR from db: ${err}`)) }
+        else { resolve(res ? res : undefined) }
+      })
+    })
+
+    if (!link_to_access_point_uuid) { continue }
+
+    const accessPoint = await new Promise((resolve, reject) => {
+      db.hgetall(`access_point:${link_to_access_point_uuid}`, (err, res) => {
+        if (err) {
+          reject(new Error(`Error reading access point ${link_to_access_point_uuid} data: ${err}`));
+          return
+        }
+        resolve(res)
+      })
+    })
+    if (!accessPoint) { continue }
+
+    for (const device of barriersReadersWithControllerSerial) {
+      const currentDevice = accessPoint[device]
+      if (!currentDevice) { continue }
+
+      const multi = db.multi()
+      multi.select(1)
+
+
+      let deviceControllerSerial
+      const uuid = currentDevice.substr(0, currentDevice.indexOf(':'))
+      multi.hget(`device:${uuid}`, 'controller',  (err, res) => {
+        if (!err && res) { deviceControllerSerial = res }
+      })
+
+      await new Promise((resolve, reject) => {
+        multi.exec(err => {
+          if (err) { return reject(new Error(`Error getting device data from db: ${err}`)) }
+          resolve()
+        })
+      })
+
+      if (deviceControllerSerial === controller) {
+        resLPRs.push(lpr)
+        break
+      }
+    }
+  }
+
+  return resLPRs
 }
 
 function main(db, serial, log, node) {
   getAllDevicesByThisController(db, serial).then(devices => {
+    log.info(`Onvif connect to ${devices.length} LPRs`)
     const devicesUrls = {}
     nodeDevices = []
     subscribePullAddresses = {}
@@ -448,6 +514,7 @@ function onvifListener(RED) {
             case 'CREATE':
             case 'MODIFY_DATA':
             case 'DELETE':
+              log.info(`Onvif LPR ${event.reason} event`)
               unsubscribeFromAllPullPointEvents(log)
               main(mainDb_, config.serial, log, node)
               break

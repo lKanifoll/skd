@@ -58,7 +58,7 @@ export default class AccessProfileList {
       }
     })
 
-    const maxIdx = counts.reduce((max, count, i, arr) => count > (arr[max] ? i : max, 0))
+    const maxIdx = counts.reduce((max, count, i, arr) => (count > arr[max] ? i : max), 0)
     const mainSchedule = keys[maxIdx]
     if (mainSchedule === '') {
       return { name: 'Доступ круглосуточно', count: counts[maxIdx] }
