@@ -119,6 +119,7 @@ class StaffModel {
   static async readAll() {
     const staff = await Util.listModels(db, 'staff_all', 'staff:', StaffModel, 'employee')
     await Promise.all(staff.map(employee => employee.readAccessToken().then(() => employee.readImageHash())))
+    await Promise.all(staff.map(employee => employee.onRead()))
     return staff
   }
 
@@ -130,6 +131,7 @@ class StaffModel {
   static async readAllBanned() {
     const staff = await Util.listModels(db, 'staff_banned_all', 'staff:', StaffModel, 'employee')
     await Promise.all(staff.map(employee => employee.readAccessToken().then(() => employee.readImageHash())))
+    await Promise.all(staff.map(employee => employee.onRead()))
     return staff
   }
 
@@ -141,6 +143,7 @@ class StaffModel {
   static async readList(staff) {
     const models = await Util.readModels(db, staff.map(uuid => `staff:${uuid}`), StaffModel, 'employee')
     await Promise.all(models.map(employee => employee.readAccessToken().then(() => employee.readImageHash())))
+    await Promise.all(models.map(employee => employee.onRead()))
     return models
   }
 
@@ -153,6 +156,7 @@ class StaffModel {
   static async readPage(id, size) {
     const staff = await Util.readModelsPage(db, id, size, StaffModel.LIST_KEY, 'staff:', StaffModel, 'staff')
     await Promise.all(staff.map(employee => employee.readAccessToken().then(() => employee.readImageHash())))
+    await Promise.all(staff.map(employee => employee.onRead()))
     return staff
   }
 
@@ -165,6 +169,7 @@ class StaffModel {
     const employee = await Util.readModel(db, `staff:${uuid}`, StaffModel, 'employee')
     if (employee) {
       await (employee.readAccessToken().then(() => employee.readImageHash()))
+      await employee.onRead()
       return employee
     } else {
       return null
@@ -286,8 +291,9 @@ class StaffModel {
     const read = await Util.readModels(db, staff, StaffModel, 'employee')
 
     const promises = read.map(employee => {
-      return employee.readAccessToken().then(() => employee.readImageHash()).then(() => { return employee })
+      return employee.readAccessToken().then(() => employee.readImageHash()).then(() =>  employee.onRead()).then(() => { return employee })
     })
+
     return Promise.all(promises)
   }
 
@@ -527,11 +533,10 @@ class StaffModel {
   onRead() {
     return new Promise((resolve, reject) => {
       db.hgetall(`token:${this.uuid}:bio`, (err, res) => {
-        if (err) { return reject(new Error(`Error reading access point by LPR from db: ${err}`)) }
-        else { this.data_.biometry = res ? res : undefined; resolve() }
+        if (err) { return reject(new Error(`Error reading Biometry from db: ${err}`)) }
+        else { this.data_.biometry = res ? res : ''; resolve() }
       })
     })
-
   }
 
   /**
