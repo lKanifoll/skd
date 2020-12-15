@@ -1,4 +1,4 @@
-// import VpnMember from '../../../models/vpn-members'
+import VpnMember from '../../../models/vpn-members'
 import DoubleSelectInput from './double-select-input'
 
 class SelectByController extends DoubleSelectInput {
@@ -10,7 +10,7 @@ class SelectByController extends DoubleSelectInput {
   oninit(vnode) {
     super.oninit(vnode)
     const opt = this.opt_
-
+    console.log(vnode)
     if (opt.controller && opt.controller.options) {
       this.controllerOptions_ = opt.controller.options
       this.setAttrs(opt)

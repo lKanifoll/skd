@@ -32,7 +32,6 @@ class Biometry extends BasicComponent {
       {
         class: TextInput,
         attrs: {
-          model: this.newCard_,
           model_prop: 'name',
           name: 'Имя',
           required: true
@@ -41,7 +40,6 @@ class Biometry extends BasicComponent {
       {
         class: TextInput,
         attrs: {
-          model: this.newCard_,
           model_prop: 'serial',
           name: 'Серийный номер',
           required: true
@@ -50,7 +48,6 @@ class Biometry extends BasicComponent {
       {
         class: TextInput,
         attrs: {
-          model: this.newCard_,
           model_prop: 'ip',
           name: 'IP адрес',
           placeholder: 'формат 255.255.255.255',
@@ -61,15 +58,26 @@ class Biometry extends BasicComponent {
           }
         }
       },
+      //   class: SelectInput,
+      //   attrs: {
+      //     model_prop: 'type',
+      //     name: 'Тип',
+      //     options: [
+      //       { name: 'Отпечатки пальцев', value: 'fingers' },
+      //       { name: 'Лицо', value: 'face' }
+      //     ],
+      //     required: true
+      //   }
+      // },
+      // {
       {
         class: SelectInput,
         attrs: {
-          model: this.newCard_,
-          model_prop: 'type',
-          name: 'Тип',
+          model_prop: 'model',
+          name: 'Модель',
           options: [
-            { name: 'Отпечатки пальцев', value: 'fingers' },
-            { name: 'Лицо', value: 'face' }
+            { name: 'BioSmart 5M', value: 'BioSmart 5M' },
+            { name: 'BioSmart Quasar', value: 'BioSmart Quasar' }
           ],
           required: true
         }
@@ -77,7 +85,6 @@ class Biometry extends BasicComponent {
       {
         class: SelectInput,
         attrs: {
-          model: this.newCard_,
           model_prop: 'identification_method',
           name: 'Способ идентификации',
           options: [

@@ -34,7 +34,7 @@ class DoubleSelectInput extends BasicControl {
           error_text: secondSelect.error_text,
         })
         : null,
-      opt.show_spinner ? m('.spinner-border.text-secondary.mx-4.position-absolute', { style: { left: '50%' } }) : null
+      opt.show_spinner ? m('.spinner-border.text-secondary.mx-4.position-absolute', { style: { left: '45%' } }) : null
     ])
   }
 }

@@ -30,7 +30,7 @@ class BiometryModel extends BasicModel {
       name: '',
       serial: '',
       ip: '',
-      type: '',
+      model: '',
       identification_method: '',
       subdevice: ''
     }
@@ -43,7 +43,7 @@ class BiometryModel extends BasicModel {
   set ip(value) { this.data_.ip = value }
 
   /** @type {string} */
-  set type(value) { this.data_.type = value }
+  set model(value) { this.data_.model = value }
 
   /** @type {string} */
   set identification_method(value) { this.data_.identification_method = value }
@@ -77,7 +77,7 @@ class BiometryModel extends BasicModel {
   get ip() { return this.data_.ip }
 
   /** @type {string} */
-  get type() { return this.data_.type }
+  get model() { return this.data_.model }
 
   /** @type {string} */
   get identification_method() { return this.data_.identification_method }
