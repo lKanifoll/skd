@@ -68,18 +68,20 @@ export default class LicensePlateRecognition extends BasicComponent {
         model: config,
         name: config.name,
         edit_form: true,
-        controls: [
-          ...this.controls_,
-          {
-            class: TextInput,
-            attrs: {
-              model: { link_to_access_point_uuid: this.mPoints_.get(config.link_to_access_point_uuid) || '' },
-              model_prop: 'link_to_access_point_uuid',
-              name: 'Точка прохода',
-              disabled: true
+        controls: config.link_to_access_point_uuid
+          ? [
+            ...this.controls_,
+            {
+              class: TextInput,
+              attrs: {
+                model: { link_to_access_point_uuid: this.mPoints_.get(config.link_to_access_point_uuid) || '' },
+                model_prop: 'link_to_access_point_uuid',
+                name: 'Точка прохода',
+                disabled: true
+              }
             }
-          }
-        ],
+          ]
+          : [...this.controls_],
         deleteDialog: {
           header: 'Удалить устройство?',
           redirect: this.componentPath_
