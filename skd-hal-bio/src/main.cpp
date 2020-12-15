@@ -6,10 +6,10 @@
  * @since
  */
 //-------------------------------------------------------------------------------------------------
-#include "vendors/biosmart.hpp"
 #include "hw_enumerator.hpp"
+#include "redis_client.hpp"
 #include "runtime/task_config.h"
-
+#include "vendors/biosmart.hpp"
 
 #include <devicesdk.h>
 #include <proxe_cdefs.h>
@@ -33,8 +33,50 @@ int main(int argc, char** argv)
   RootEntry::Instance()->PrintAboutInfo();
   RootEntry::Instance()->ApplyInputArgs();
 
-  Biosmart::_5M terminal("172.16.30.27", 20002, 32447);
-  //Biosmart::_Quasar terminal("172.16.29.37", 20002, 600058);
+  std::list<std::unique_ptr<Biosmart::Terminal>> terminals;
+
+  if (1)
+  {
+    Redis::Client rcli;
+    rcli.SELECT(0);
+
+    rcli.LRANGE("biometry_all", 0, -1, [&](const std::string& biometryUuid) {
+      std::string serial;
+      std::string ip;
+      std::string port = "20002";
+      std::string type;
+
+      rcli.HGETALL("biometry:" + biometryUuid, [&](const std::string& key, const std::string& val) {
+        if (key == "serial")
+          serial = val;
+        if (key == "ip")
+          ip = val;
+        if (key == "port")
+          port = val;
+        if (key == "type")
+          type = val;
+        return false;
+      });
+
+      try
+      {
+        auto iPort = std::stoll(port);
+        auto iSerial = std::stoll(serial);
+
+        terminals.push_back(std::make_unique<Biosmart::_5M>(ip, iPort, iSerial));
+      }
+      catch (std::exception& e)
+      {
+        ;
+      }
+
+      return false;
+    });
+  }
+
+  printf("terminals = %d\n", terminals.size());
+
+  // Biosmart::_Quasar terminal("172.16.29.37", 20002, 600058);
 
   while (RootEntry::Instance()->TaskOn())
   {

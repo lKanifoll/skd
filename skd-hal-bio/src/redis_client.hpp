@@ -113,7 +113,7 @@ public:
     }
   }
 
-  template <typename __Fn> void KEYS(const std::string& pattern, __Fn fn)
+  void KEYS(const std::string& pattern, auto fn)
   {
     redisReply* rReply = nullptr;
     try
@@ -140,7 +140,7 @@ public:
     }
   }
 
-  template <typename __Fn> void HGETALL(const std::string& key, __Fn fn)
+  void HGETALL(const std::string& key, auto fn)
   {
     redisReply* rReply = nullptr;
     try
@@ -168,7 +168,7 @@ public:
     }
   }
 
-  template <typename __Fn> void LRANGE(const std::string& key, int start, int stop, __Fn fn)
+  void LRANGE(const std::string& key, int start, int stop, auto fn)
   {
     redisReply* rReply = nullptr;
     try

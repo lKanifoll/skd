@@ -6,7 +6,10 @@
  * @since
  */
 //-------------------------------------------------------------------------------------------------
-#include "runtime/task_config.h"
+#pragma once
+
+//-------------------------------------------------------------------------------------------------
+#include "bio_common.h"
 
 #include <devicesdk.h>
 #include <proxe_cdefs.h>
@@ -445,137 +448,7 @@ private:
     }
   }
 
-  void BackgroundProcess()
-  {
-    while (BackgroundThreadRun)
-    {
-      std::this_thread::sleep_for(std::chrono::seconds(1));
-
-      try
-      {
-        int res;
-        Handle handle;
-        HDevice hdev(handle, DeviceType(), Serial);
-        hdev.Connect(Host);
-
-        auto version = hdev.GetFirmwareVersion();
-        if (!version.empty())
-          Message(ml::info, "Version: %s\n", version.c_str());
-
-        auto net = hdev.GetNetworkConfig();
-        if (!net.empty())
-          Message(ml::info, "Net config: %s %d %s %s %s\n", net.Addr.c_str(), net.Port, net.Mask.c_str(),
-                  net.Gate.c_str(), net.Mac.c_str());
-
-        hdev.SyncTime();
-
-        auto sysparams = hdev.GetSystemParamaters();
-        if (!sysparams.empty())
-        {
-          for (const auto& x : sysparams)
-          {
-            Message(ml::debug, "sys param: %d %d\n", x.first, x.second);
-          }
-        }
-
-        hdev.SetSystemParamaters({{0, 0}});
-
-        auto diagnostics = hdev.GetDiagnostics();
-        if (!diagnostics.empty())
-        {
-          for (const auto& x : diagnostics)
-          {
-            Message(ml::debug, "diagnostic value: %d %d\n", x.first, x.second);
-          }
-        }
-
-        auto ioconfig = hdev.GetIoConfig();
-        if (!ioconfig.empty())
-        {
-          for (const auto& x : ioconfig)
-          {
-            Message(ml::debug, "io config: %d %d %d %d %d %d\n", x.device, x.out, x.event, x.start_value, x.period,
-                    x.count);
-          }
-        }
-
-        auto logs = hdev.GetLogs();
-        if (!logs.empty())
-        {
-          for (const auto& x : logs)
-          {
-            Message(ml::debug, "log: %d %d %d\n", x.serial, x.user, x.event);
-          }
-        }
-
-        auto logcache = hdev.GetLogCache();
-        if (!logcache.empty())
-        {
-          for (const auto& x : logcache)
-          {
-            Message(ml::debug, "log cache: %d %d %d\n", x.serial, x.user, x.event);
-          }
-        }
-
-        std::this_thread::sleep_for(std::chrono::seconds(1));
-
-        auto card = hdev.ScanCard();
-        Message(ml::info, "Scanned card code [%s]\n", card.c_str());
-
-        std::this_thread::sleep_for(std::chrono::seconds(1));
-
-        std::list<Biosmart::HDevice::UserTemplate> biometrics;
-
-        while (true)
-        {
-          auto bio = hdev.ScanBiometric();
-          if (bio.empty())
-          {
-            break;
-          }
-          else
-          {
-            Message(ml::info, "Scanned biometric templates (%s, %d, %d)\n", bio.empty() ? "empty" : "full",
-                    bio.FingerId, bio.Quality);
-            biometrics.push_back(bio);
-          }
-        }
-
-        Message(ml::info, "Scanned %d biometric templates\n", biometrics.size());
-
-        std::this_thread::sleep_for(std::chrono::seconds(1));
-
-        Biosmart::HDevice::UserData user1;
-        user1.uid = 999;
-        user1.name("name");
-        user1.surname("surname");
-        user1.card = std::stol(card.c_str());
-        res = hdev.AddUser(user1, biometrics);
-        if (res)
-          Message(ml::error, "Failed to add user %d (err = %d)\n", user1.uid, res);
-
-        // hdev.OpenRelay();
-        // std::this_thread::sleep_for(std::chrono::seconds(1));
-        // hdev.CloseRelay();
-
-        Message(ml::info, "Configuration is complete\n");
-
-        std::this_thread::sleep_for(std::chrono::seconds(30));
-
-        res = hdev.RemoveUser(999);
-        if (res)
-          Message(ml::error, "Failed to remove user %d\n", 999);
-        else
-          Message(ml::debug, "User %d removed\n", 999);
-
-        std::this_thread::sleep_for(std::chrono::seconds(30));
-      }
-      catch (std::exception& e)
-      {
-        Message(ml::error, "Biosmart thread exception: %s\n", e.what());
-      }
-    }
-  }
+  void BackgroundProcess();
 
 private:
   std::thread BackgroundThread;
@@ -584,6 +457,9 @@ private:
   const std::string Host;
   const uint16_t Port;
   const uint32_t Serial;
+
+private:
+  __disallow_copy_and_move(Terminal);
 };
 
 class _5M : public Terminal
