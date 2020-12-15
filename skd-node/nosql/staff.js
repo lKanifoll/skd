@@ -334,6 +334,8 @@ class StaffModel {
         this.data_[key] = Number.parseInt(this.data_[key], 10)
       }
     })
+
+    this.data_.second_name = this.data_.second_name || ''
   }
 
   /**

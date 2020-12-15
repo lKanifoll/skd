@@ -10,7 +10,7 @@ properties:
   name:
     type: string
     minLength: 1
-    pattern: '^(?!(?:uuid|cards|access_point|access_profile|terra))[\s\S]+'
+    pattern: '^(?!(?:uuid|cards|access_point|access_profile|terra|car_number|banned))[\s\S]+'
   display_name:
     type: string
     minLength: 1

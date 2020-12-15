@@ -2,6 +2,8 @@
 @import '_mixin_media';
 @import '_mixin_text';
 @import '_mixin_component';
+@import '_skd-directories';
+@import '_list-group';
 
 .dropdown.multifunc {
 
@@ -142,8 +144,6 @@
     .list-group-item:last-child {
       border-bottom: none;
     }
-    .list-group-item + .list-group-item:last-child {
-    }
   }
 }
 
@@ -163,6 +163,17 @@
     .list-group {
       max-height: calc(100vh - 200px);
     }
+  }
+  & th {
+    @include media((
+      font-size: (all: .85rem, md: 1rem)
+    ))
+  }
+  & th, & td {
+    @include media((
+      padding-left: (all: .35rem, md: .75rem),
+      padding-right: (all: .35rem, md: .75rem),
+    ));
   }
 }
 
@@ -211,7 +222,6 @@
 }
 
 .table-grid {
-  .row {}
   .cell {
     margin: 0 -1px -1px;
     border: 1px solid #a0a0a0;

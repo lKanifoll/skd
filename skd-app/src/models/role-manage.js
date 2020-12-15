@@ -219,7 +219,7 @@ const roleMenu = {
       ]
     },
   ],
-  operator: [
+  user: [
     {
       path: 'home-page',
       name: '',

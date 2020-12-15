@@ -489,7 +489,8 @@ module.exports = function(RED) {
         .catch(err => {
           delete msg.payload.pin
           delete msg.payload.access_point_pin
-          delete msg.payload.access_point.pin_code
+          if (msg && msg.payload && msg.payload.access_point) { delete msg.payload.access_point.pin_code }
+
           const message = `Error creating access request from ${JSON.stringify(msg.payload)}: ${err.message}`
           log.error(message)
           node.error(message)

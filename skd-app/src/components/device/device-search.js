@@ -310,18 +310,18 @@ export default class DeviceSearch {
   }
 
   createBaudRateSelect(id) {
-    return m('.form-inline', [
+    return [
       // Start
-      m('select.custom-select.mr-2', {
+      m('.col-md-6.col-xl-auto.my-2', m('select.custom-select.mr-2', {
         value: this[`startBaud${id}_`],
         oninput: event => { this[`startBaud${id}_`] = Number.parseInt(event.target.value, 10) }
-      }, bauds.map(baud => m('option', { value: baud, selected: this[`startBaud${id}_`] === baud }, `С ${baud}`))),
+      }, bauds.map(baud => m('option', { value: baud, selected: this[`startBaud${id}_`] === baud }, `С ${baud}`)))),
       // Stop
-      m('select.custom-select', {
+      m('.col-md-6.col-xl-auto.my-2', m('select.custom-select', {
         value: this[`stopBaud${id}_`],
         oninput: event => { this[`stopBaud${id}_`] = Number.parseInt(event.target.value, 10) }
-      }, bauds.map(baud => m('option', { value: baud, selected: this[`stopBaud${id}_`] === baud }, `По ${baud}`)))
-    ])
+      }, bauds.map(baud => m('option', { value: baud, selected: this[`stopBaud${id}_`] === baud }, `По ${baud}`))))
+    ]
   }
 
   createInterfaceForm(id) {
@@ -329,7 +329,7 @@ export default class DeviceSearch {
     const flag = `useIf${id}_`
 
     return m('.form-row.align-items.center', [
-      m('.col-auto.my-2', [
+      m('.col-md-4.col-xl-auto.my-2', [
         m('.custom-control.custom-checkbox.my-1', [
           m('input.custom-control-input', {
             id,
@@ -341,9 +341,9 @@ export default class DeviceSearch {
           m('label.custom-control-label', { for: id }, `Интерфейс ${id}`)
         ])
       ]),
-      m('.col-auto.my-2', this.createAddrSelect(iface, 'start_addr', 'Начальный адрес', this.search_ || !this[flag])),
-      m('.col-auto.my-2', this.createAddrSelect(iface, 'stop_addr', 'Конечный адрес', this.search_ || !this[flag])),
-      m('.col-auto.my-2', this.createBaudRateSelect(id))
+      m('.col-md-4.col-xl-auto.my-2', this.createAddrSelect(iface, 'start_addr', 'Начальный адрес', this.search_ || !this[flag])),
+      m('.col-md-4.col-xl-auto.my-2', this.createAddrSelect(iface, 'stop_addr', 'Конечный адрес', this.search_ || !this[flag])),
+      this.createBaudRateSelect(id)
     ])
   }
 
@@ -532,7 +532,7 @@ export default class DeviceSearch {
                     added
                       ? m('td.align-middle', addedDsc)
                       : m('td.align-middle.text-center', m('button.btn.btn-outline-success.btn-sm', {
-                        disabled: added || this.search_,
+                        disabled: added,
                         onclick: e => { e.stopPropagation(); this.onAddDevice(device) }
                       }, m('i.fa.fa-plus')))
                   ])

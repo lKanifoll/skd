@@ -24,8 +24,7 @@ class LicensePlateRecognitionModel extends BasicModel {
 
     this.data_ = data || {
       uuid: genUuid(),
-      name: 'New Device',
-      controller: '',
+      name: '',
       onvif_url: '',
       type: 'RVI'
     }
@@ -37,9 +36,6 @@ class LicensePlateRecognitionModel extends BasicModel {
 
   /** @type {string} */
   get name() { return this.data_.name }
-
-  /** @type {string} */
-  get controller() { return this.data_.controller }
 
   /** @type {string} */
   get onvif_url() { return this.data_.onvif_url }
@@ -54,9 +50,6 @@ class LicensePlateRecognitionModel extends BasicModel {
 
   /** @type {string} */
   set name(value) { this.data_.name = value }
-
-  /** @type {string} */
-  set controller(value) { this.data_.controller = value }
 
   /** @type {string} */
   set onvif_url(value) { this.data_.onvif_url = value }
