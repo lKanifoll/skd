@@ -185,6 +185,19 @@ class DeviceModel extends BasicModel {
     })
   }
 
+  static loadByUuid(uuid) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/devices/${uuid}`,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(device => resolve(new DeviceModel(device)))
+        .catch(err => reject(err))
+    })
+  }
+
   /**
    * Find device on controller by address
    * @param  {string} controller - controller serial

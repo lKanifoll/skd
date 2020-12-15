@@ -1,7 +1,25 @@
+/**
+ * Biometry model module
+ * @module models/biometry
+ * @see BiometryModel
+ */
+
 import { v1 as genUuid } from 'uuid'
 import BasicModel from './basic-model'
+import Validations from '../utils/validations'
+
+/**
+ * @class BiometryModel represents biometry
+ * @extends BasicModel
+ * @alias BiometryModel
+ */
 
 class BiometryModel extends BasicModel {
+  /**
+   * Model API base path
+   * @readonly
+   * @type {String}
+   */
   static get API_PATH() { return '/api/v1/biometry' }
 
   constructor(data) {
@@ -10,34 +28,71 @@ class BiometryModel extends BasicModel {
     this.data_ = data || {
       uuid: genUuid(),
       name: '',
+      serial: '',
       ip: '',
       type: '',
       identification_method: '',
-      subdevice: '',
+      subdevice: ''
     }
   }
 
+  /** @type {string} */
   set name(value) { this.data_.name = value }
 
+  /** @type {string} */
   set ip(value) { this.data_.ip = value }
 
+  /** @type {string} */
   set type(value) { this.data_.type = value }
 
+  /** @type {string} */
   set identification_method(value) { this.data_.identification_method = value }
 
+  /** @type {string} */
   set subdevice(value) { this.data_.subdevice = value }
 
+  /** @type {string} */
+  set serial(value) { this.data_.serial = value }
+
+  /** @type {string} */
+  set controller(value) {
+    if (!value) {
+      this.data_.subdevice = ''
+      // // delete this.data_.controller
+      // this.data_.controller = ''
+      this.controller_ = ''
+    } else {
+      this.controller_ = value
+      // this.data_.controller = value
+    }
+  }
+
+  /** @type {string} */
   get uuid() { return this.data_.uuid }
 
+  /** @type {string} */
   get name() { return this.data_.name }
 
+  /** @type {string} */
   get ip() { return this.data_.ip }
 
+  /** @type {string} */
   get type() { return this.data_.type }
 
+  /** @type {string} */
   get identification_method() { return this.data_.identification_method }
 
+  /** @type {string} */
   get subdevice() { return this.data_.subdevice }
+
+  /** @type {string} */
+  get serial() { return this.data_.serial }
+
+  /** @type {string} */
+  get controller() { return this.controller_ }
+
+  /** @type {boolean} */
+  get valid() { return Validations.ip(this.data_.ip) }
 }
 
 export default BiometryModel
