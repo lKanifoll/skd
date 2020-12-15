@@ -19,6 +19,7 @@
 #include <array>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <type_traits>
@@ -41,20 +42,23 @@ int main(int argc, char** argv)
     rcli.SELECT(0);
 
     rcli.LRANGE("biometry_all", 0, -1, [&](const std::string& biometryUuid) {
+      std::string uuid;
       std::string serial;
       std::string ip;
       std::string port = "20002";
-      std::string type;
+      std::string model;
 
       rcli.HGETALL("biometry:" + biometryUuid, [&](const std::string& key, const std::string& val) {
+        if (key == "uuid")
+          uuid = val;
         if (key == "serial")
           serial = val;
         if (key == "ip")
           ip = val;
         if (key == "port")
           port = val;
-        if (key == "type")
-          type = val;
+        if (key == "model")
+          model = val;
         return false;
       });
 
@@ -63,18 +67,24 @@ int main(int argc, char** argv)
         auto iPort = std::stoll(port);
         auto iSerial = std::stoll(serial);
 
-        terminals.push_back(std::make_unique<Biosmart::_5M>(ip, iPort, iSerial));
+        if (uuid.empty())
+          throw std::invalid_argument("Bad uuid");
+
+        if (model == "BioSmart 5M")
+          terminals.push_back(std::make_unique<Biosmart::_5M>(uuid, ip, iPort, iSerial));
+        if (model == "BioSmart Quasar")
+          terminals.push_back(std::make_unique<Biosmart::_Quasar>(uuid, ip, iPort, iSerial));
       }
       catch (std::exception& e)
       {
-        ;
+        Message(ml::error, "Exception %s\n", e.what());
       }
 
       return false;
     });
   }
 
-  printf("terminals = %d\n", terminals.size());
+  printf("terminals = %zu\n", terminals.size());
 
   // Biosmart::_Quasar terminal("172.16.29.37", 20002, 600058);
 

@@ -308,6 +308,20 @@ struct HDevice
       FingerId = _finger_id;
     }
 
+    UserTemplate(const std::string& _data, size_t _size, int _finger_id = 0, bool base64 = false)
+    {
+      if (base64)
+      {
+        auto res = Bio::decode64(_data);
+        Data.assign(res.begin(), res.end());
+      }
+      else 
+      {
+        Data.assign(_data.begin(), _data.end());
+      }
+      FingerId = _finger_id;
+    }
+
     DSDK_USER_TEMPLATE c_data() const
     {
       DSDK_USER_TEMPLATE out;
@@ -320,6 +334,11 @@ struct HDevice
     bool empty()
     {
       return Data.empty();
+    }
+
+    std::string to_base64()
+    {
+      return Bio::encode64({Data.begin(), Data.end()});
     }
 
     int FingerId = 0;
@@ -415,8 +434,9 @@ private:
 class Terminal
 {
 public:
-  Terminal(const std::string host, uint16_t port, uint32_t serial)
-    : Host(host)
+  Terminal(const std::string uuid, const std::string host, uint16_t port, uint32_t serial)
+    : Uuid(uuid)
+    , Host(host)
     , Port(port)
     , Serial(serial)
   {
@@ -429,6 +449,7 @@ public:
   }
 
   virtual DSDKTypes DeviceType() = 0;
+  virtual std::string DeviceTypeStr() = 0;
 
 private:
   void StartBackgroundThread()
@@ -454,6 +475,7 @@ private:
   std::thread BackgroundThread;
   int BackgroundThreadRun = 0;
 
+  const std::string Uuid;
   const std::string Host;
   const uint16_t Port;
   const uint32_t Serial;
@@ -471,6 +493,11 @@ public:
   {
     return DSDK_Type_Biosmart_5M;
   }
+
+  virtual std::string DeviceTypeStr() override
+  {
+    return "Biosmart 5M";
+  }
 };
 
 class _Quasar : public Terminal
@@ -481,6 +508,11 @@ public:
   virtual DSDKTypes DeviceType() override
   {
     return DSDK_Type_Biosmart_Quasar;
+  }
+
+  virtual std::string DeviceTypeStr() override
+  {
+    return "Biosmart Quasar";
   }
 };
 

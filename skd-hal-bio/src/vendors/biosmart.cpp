@@ -8,8 +8,11 @@
 //-------------------------------------------------------------------------------------------------
 #include "biosmart.hpp"
 
+#include "mqtt_client.hpp"
 #include "redis_client.hpp"
 #include "runtime/task_config.h"
+
+#include <list>
 
 #include <cstring>
 #include <ctime>
@@ -19,6 +22,46 @@ namespace Biosmart
 
 void Terminal::BackgroundProcess()
 {
+  std::list<std::pair<std::string, Json::Value>> inputMessages;
+  std::mutex inputMessagesMutex;
+
+  Redis::Client rcli("127.0.0.1" /*"172.16.28.139"*/);
+
+  Mqtt::Client mqtt{"Biosmart:" + Uuid, true};
+  std::string ConfigSetTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
+  std::string ConfigReplyTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/reply";
+
+  auto MqttSubscribes = [&]() {
+    mqtt.subscribe(nullptr, ConfigSetTopic.c_str());
+    ;
+  };
+
+  auto MqttOnMessageCallback = [&](const std::string& topic, const Json::Value& message) {
+    Message(ml::trace, ">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
+    if (topic == ConfigSetTopic)
+    {
+      try
+      {
+        std::string type = message["type"].asString();
+        if (type == "GET BIOMETRY CONVOLUTION")
+        {
+          if (message["biometry_uuid"].asString() == Uuid)
+          {
+            std::lock_guard<std::mutex> lk(inputMessagesMutex);
+            inputMessages.push_back({topic, message});
+          }
+        }
+      }
+      catch (std::exception& e)
+      {
+        Message(ml::error, "Error: %s\n", e.what());
+      }
+    }
+  };
+
+  mqtt.OnMessageCallback = std::bind(MqttOnMessageCallback, std::placeholders::_1, std::placeholders::_2);
+  mqtt.OnConnectCallback = MqttSubscribes;
+
   while (BackgroundThreadRun)
   {
     std::this_thread::sleep_for(std::chrono::seconds(1));
@@ -130,12 +173,13 @@ void Terminal::BackgroundProcess()
       // std::this_thread::sleep_for(std::chrono::seconds(1));
       // hdev.CloseRelay();
 
-      if (1)
+      if (0)
       {
+        hdev.Init();
+
         auto gtcStart = Bio::GetTickCountMs();
 
         std::list<Biosmart::HDevice::UserData> biosmartUsers;
-        Redis::Client rcli("172.16.28.139");
         rcli.SELECT(0);
 
         rcli.LRANGE("staff_all", 0, -1, [&](const std::string& userUuid) {
@@ -154,7 +198,7 @@ void Terminal::BackgroundProcess()
           if (staffName.empty() || staffSurname.empty())
             return false;
 
-          Message(ml::error, "name %s, surname %s\n", staffName.c_str(), staffSurname.c_str());
+          Message(ml::debug, "name %s, surname %s\n", staffName.c_str(), staffSurname.c_str());
 
           biosmartUser.name(staffName);
           biosmartUser.surname(staffSurname);
@@ -212,73 +256,7 @@ void Terminal::BackgroundProcess()
                 gtcStop - gtcStart2);
       }
 
-      if (0)
-      {
-        int usersCnt = 0;
-        auto gtcStart = Bio::GetTickCountMs();
-
-        Redis::Client rcli("172.16.28.139");
-        rcli.SELECT(0);
-
-        rcli.LRANGE("cards_all", 0, -1, [&](const std::string& cardUuid) {
-          std::string userUuid;
-          std::string cardCode;
-          rcli.HGETALL("card:" + cardUuid, [&](const std::string& key, const std::string& val) {
-            if (key == "code")
-              cardCode = val;
-            if (key == "user_uuid")
-              userUuid = val;
-            return cardCode.size() && userUuid.size();
-          });
-
-          std::string staffName;
-          std::string staffSurname;
-
-          if (cardCode.size() && userUuid.size())
-          {
-            rcli.HGETALL("staff:" + userUuid, [&](const std::string& key, const std::string& val) {
-              if (key == "name")
-                staffName = val;
-              if (key == "surname")
-                staffSurname = val;
-              return staffName.size() && staffSurname.size();
-            });
-          }
-
-          if (cardCode.size() && staffName.size() && staffSurname.size())
-          {
-            unsigned long long ui64code = std::stoull(cardCode);
-            if (ui64code == 0 || ui64code > 0xFFFFFFFF)
-            {
-              Message(ml::error, "Invalid card code %s\n", cardCode.c_str());
-              return false;
-            }
-
-            Biosmart::HDevice::UserData user1;
-            user1.uid = ui64code;
-            user1.card = ui64code;
-            user1.name(staffName);
-            user1.surname(staffSurname);
-            res = hdev.AddUser(user1);
-            if (res)
-            {
-              Message(ml::error, "Failed to add user %d (err = %d)\n", user1.uid, res);
-            }
-            else
-            {
-              usersCnt++;
-              Message(ml::debug, "Added user %s %s (%s)\n", staffName.c_str(), staffSurname.c_str(), cardCode.c_str());
-            }
-          }
-
-          return false;
-        });
-
-        auto gtcStop = Bio::GetTickCountMs();
-        Message(ml::info, "User count %d, time = %d sec\n", usersCnt, gtcStop - gtcStart);
-      }
-
-      Message(ml::info, "Configuration is complete\n");
+      Message(ml::info, "Configuration is complete [%s]\n", Uuid.c_str());
 
       /*std::this_thread::sleep_for(std::chrono::seconds(30));
 
@@ -288,11 +266,101 @@ void Terminal::BackgroundProcess()
       else
         Message(ml::debug, "User %d removed\n", 999);*/
 
-      std::this_thread::sleep_for(std::chrono::seconds(99999));
+      while (BackgroundThreadRun)
+      {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+        try
+        {
+          if (inputMessages.size())
+          {
+            decltype(inputMessages)::value_type msg;
+            {
+              std::lock_guard<std::mutex> lk(inputMessagesMutex);
+              msg = inputMessages.front();
+              inputMessages.pop_front();
+            }
+            const auto& topic = msg.first;
+            const auto& message = msg.second;
+            if (message["type"].asString() == "GET BIOMETRY CONVOLUTION")
+            {
+              Message(ml::debug, "GET BIOMETRY CONVOLUTION\n");
+
+              auto sendReply = [&](const std::string& status, const std::string& data = "") {
+                Json::Value newEvent;
+                newEvent["type"] = message["type"];
+                newEvent["req_id"] = message["req_id"];
+                newEvent["user_uuid"] = message["user_uuid"];
+                newEvent["biometry_uuid"] = message["biometry_uuid"];
+                newEvent["biometryState"] = status;
+
+                if (data.size())
+                  newEvent["data"] = data;
+
+                const std::string NewMqttEvent = newEvent.toStyledString();
+                Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+                mqtt.publish(nullptr, ConfigReplyTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+              };
+
+              sendReply("allow");
+
+              auto bio = hdev.ScanBiometric();
+
+              if (bio.empty())
+              {
+                sendReply("ERROR");
+                Message(ml::info, "Biometric templates does not scanned (%s, %d, %d)\n", bio.empty() ? "empty" : "full",
+                        bio.FingerId, bio.Quality);
+              }
+              else
+              {
+                Message(ml::info, "Scanned biometric templates (%s, %d, %d)\n", bio.empty() ? "empty" : "full",
+                        bio.FingerId, bio.Quality);
+
+                std::string userUuid = message["user_uuid"].asString();
+                std::string model = DeviceTypeStr();
+                std::string configuration;
+
+                rcli.SELECT(0);
+                rcli.HGETALL("staff:" + userUuid + ":bio", [&](const std::string& key, const std::string& val) {
+                  if (key == model)
+                    configuration = val;
+                  return false;
+                });
+
+
+                Json::Value jsonConfiguration;
+                if (configuration.size())
+                {
+                  Json::Reader().parse(configuration, jsonConfiguration);
+                }
+                else
+                {
+                  jsonConfiguration = Json::Value(Json::arrayValue);
+                }
+
+                Json::Value elem;
+                elem["data"] = bio.to_base64();
+                elem["model"] = DeviceTypeStr();
+                elem["finger_id"] = bio.FingerId;
+
+                jsonConfiguration.append(elem);
+
+                sendReply("gotConvolution", jsonConfiguration.toStyledString());
+              }
+            }
+          }
+        }
+        catch (std::exception& e)
+        {
+          Message(ml::error, "Biosmart command cycle exception: %s\n", e.what());
+        }
+      }
     }
     catch (std::exception& e)
     {
       Message(ml::error, "Biosmart thread exception: %s\n", e.what());
+      std::this_thread::sleep_for(std::chrono::seconds(5));
     }
   }
 }
