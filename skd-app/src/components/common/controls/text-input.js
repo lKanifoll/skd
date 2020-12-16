@@ -13,9 +13,10 @@ class TextInput extends BasicControl {
    * @type {object}
    * @property {string} name       - Имя поля, необязательный параметр
    * @property {string} type       - Тип поля, необязательный параметр
-   * @property {boolean} required  - обязательное ли поле
+   * @property {boolean} required  - Обязательное ли поле
    * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
-   * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимое значение
+   * @property {string} placeholder  - Подсказка
+   * @property {object} model      - Экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимое значение
    * @property {string} model_prop - Имя свойства model
    * @property {string} css_class  - css class to apply on top wrapper div
    */
@@ -45,7 +46,6 @@ class TextInput extends BasicControl {
         }
       }
 
-      // let value = event.target.value
       if (this.opt_.max_length) { if (value.length > this.opt_.max_length) { value = value.slice(0, this.opt_.max_length - 1); return } }
 
       this.opt_.model[this.opt_.model_prop] = value
@@ -69,7 +69,8 @@ class TextInput extends BasicControl {
         class: this.isInputValid(value) ? '' : 'is-invalid',
         type: this.opt_.type ? this.opt_.type : 'text',
         value,
-        disabled: this.opt_.disabled,
+        placeholder: this.opt_.placeholder,
+        disabled: !!this.opt_.disabled,
         required: this.opt_.required,
         oninput: event => this.onInput(event)
       }), // input
