@@ -58,12 +58,9 @@ class BiometryModel extends BasicModel {
   set controller(value) {
     if (!value) {
       this.data_.subdevice = ''
-      // // delete this.data_.controller
-      // this.data_.controller = ''
       this.controller_ = ''
     } else {
       this.controller_ = value
-      // this.data_.controller = value
     }
   }
 

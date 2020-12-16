@@ -58,18 +58,6 @@ class Biometry extends BasicComponent {
           }
         }
       },
-      //   class: SelectInput,
-      //   attrs: {
-      //     model_prop: 'type',
-      //     name: 'Тип',
-      //     options: [
-      //       { name: 'Отпечатки пальцев', value: 'fingers' },
-      //       { name: 'Лицо', value: 'face' }
-      //     ],
-      //     required: true
-      //   }
-      // },
-      // {
       {
         class: SelectInput,
         attrs: {

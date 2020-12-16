@@ -27,7 +27,6 @@ export default class BasicControl {
   }
 
   view(vnode) {
-    // this.oninit(vnode)
     this.init(vnode)
     return m('.input-group', { class: this.opt_.css_class }, [
       this.inputView(),
