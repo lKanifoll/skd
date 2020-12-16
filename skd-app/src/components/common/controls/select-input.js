@@ -42,16 +42,27 @@ class SelectInput extends BasicControl {
 
     return [
       this.opt_.name ? m('.input-group-prepend', m('span.input-group-text', this.opt_.name)) : null,
-      m('select.custom-select', {
-        value: modelValue,
-        disabled: this.opt_.disabled,
-        required: this.opt_.required,
-        onchange: this.onChange.bind(this)
-      }, this.opt_.options.map((option, idx) => m('option', {
-        key: idx,
-        value: option.value,
-        selected: option.value === modelValue
-      }, option.name)))
+
+      m(
+        `select.custom-select${this.opt_.error_text ? '.is-invalid' : ''}`,
+        {
+          value: modelValue,
+          disabled: !!this.opt_.disabled,
+          required: this.opt_.required,
+          onchange: this.onChange.bind(this)
+        },
+        this.opt_.options.map((option, idx) => m(
+          'option',
+          {
+            key: idx,
+            value: option.value,
+            selected: option.value === modelValue
+          },
+          option.name
+        ))
+      ),
+
+      this.opt_.error_text ? m('.invalid-feedback', this.opt_.error_text) : null
     ]
   }
 }
