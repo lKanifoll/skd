@@ -322,7 +322,7 @@ void Terminal::BackgroundProcess()
                 std::string configuration;
 
                 rcli.SELECT(0);
-                rcli.HGETALL("staff:" + userUuid + ":bio", [&](const std::string& key, const std::string& val) {
+                rcli.HGETALL("token:bio:" + userUuid, [&](const std::string& key, const std::string& val) {
                   if (key == model)
                     configuration = val;
                   return false;
@@ -345,7 +345,7 @@ void Terminal::BackgroundProcess()
 
                 jsonConfiguration.append(elem);
 
-                sendReply("gotConvolution", jsonConfiguration.toStyledString());
+                sendReply("gotConvolution", Json::FastWriter().write(jsonConfiguration));
               }
             }
           }

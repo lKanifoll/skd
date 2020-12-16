@@ -496,7 +496,7 @@ public:
 
   virtual std::string DeviceTypeStr() override
   {
-    return "Biosmart 5M";
+    return "BioSmart 5M";
   }
 };
 
@@ -512,7 +512,7 @@ public:
 
   virtual std::string DeviceTypeStr() override
   {
-    return "Biosmart Quasar";
+    return "BioSmart Quasar";
   }
 };
 
