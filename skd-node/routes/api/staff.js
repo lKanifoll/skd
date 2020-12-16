@@ -4,6 +4,7 @@ const path = require('path')
 const validator = require('validator')
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
 const BiometryModel = require(path.join(__dirname, '../../nosql/biometry'))
+const StaffBioModel = require(path.join(__dirname, '../../nosql/image'))
 const ImageModel = require(path.join(__dirname, '../../nosql/image'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
@@ -190,7 +191,7 @@ async function modelByIdExists(id, Model, res, log) {
   }
 }
 
-function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, req_id, log) {
+function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model, req_id, log) {
   const timer = setTimeout(() => {
     configurator.removeHandler(req_id)
     delete blockMap[userBiometryMap[req_id]]
@@ -229,7 +230,7 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, req_id, log) {
 
         const db = dbManager.createConnection(config.redis_main, log)
 
-        const scriptPath = await new Promise((resolve, reject) => {
+        const staffBioExists = await new Promise((resolve, reject) => {
           db.exists(`token:${reply.user_uuid}:bio`, (err, result) => {
             if (err) {
               const errorText = `sendRequestAllowForGetBiometry -> db.exists -> error: ${err.message}`
@@ -239,12 +240,26 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, req_id, log) {
             }
             resolve(result)
           })
-        }) ? 'staff/update-bio.lua' : 'staff/create-bio.lua'
+        })
+
+        const scriptPath = staffBioExists ? 'staff-bio/update.lua' : 'staff-bio/create.lua'
+
+        const rev_id = staffBioExists ? await new Promise((resolve, reject) => {
+          db.hget(`token:${reply.user_uuid}:bio`, 'rev_id', (err, result) => {
+            if (err) {
+              const errorText = `sendRequestAllowForGetBiometry -> db.hget -> error: ${err.message}`
+              log.error(errorText)
+              db.quit()
+              reject(new Error(errorText))
+            }
+            resolve(result)
+          })
+        }) : 0
 
         await new Promise((resolve, reject) => {
           const sha = LuaLoader.getScriptSha(scriptPath)
           if (sha) {
-            db.evalsha(sha, 1, reply.user_uuid, reply.data, (err, res) => {
+            db.evalsha(sha, 3, reply.user_uuid, biometry_model, rev_id, reply.data, (err, res) => {
               if (err) {
                 db.quit()
                 reject(new Error(`Error ${scriptPath} script staff bio ${reply.user_uuid}: ${err}`));
@@ -312,6 +327,18 @@ router.post('/biometry/', async (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.BIOMETRY_POST')
   const user_uuid = req.body.user_uuid.toLowerCase()
   const biometry_uuid = req.body.biometry_uuid.toLowerCase()
+  const biometry_model = await new Promise((resolve, reject) => {
+    const db = dbManager.createConnection(config.redis_main, log)
+    db.hget(`${BiometryModel.DB_NAMESPACE}:${biometry_uuid}`, 'model', (err, res) => {
+      if (err) {
+        db.quit()
+        reject(new Error(`Error reading biometry model from db: ${err}`)) }
+      else {
+        db.quit()
+        resolve(res)
+      }
+    })
+  })
   const req_id = genUuid()
 
   if (biometryRequestIsBlocked(res, biometry_uuid, log) ) { return }
@@ -321,7 +348,7 @@ router.post('/biometry/', async (req, res) => {
   log.info('Запуск получения разрешения на считывание биометрической информации пользователя')
   blockMap[userBiometryMap[req_id] = `${biometry_uuid}`] = req_id
 
-  sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, req_id, log)
+  sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model, req_id, log)
 
   res.status(201).json({ success: true })
 })
@@ -437,7 +464,7 @@ router.put('/:uuid', (req, res) => {
 router.delete('/:uuid', (req, res) => {
   const log = intel.getLogger(`REST.API.STAFF.DELETE.${req.params.uuid}`)
 
-  log.debug(`Deleting emplyee ${req.params.uuid}`)
+  log.debug(`Deleting employee ${req.params.uuid}`)
   const uuid = req.params.uuid.toLowerCase()
   if (!validator.isUUID(uuid)) {
     log.error(`Error deleting employee: "${req.params.uuid}" is not valid UUID!`)
@@ -450,8 +477,11 @@ router.delete('/:uuid', (req, res) => {
     .then(found => {
       if (!found) { throw new RequestError(404, `Employee ${req.params.uuid} does not exists`) }
       employee = found
-      // eslint-disable-next-line promise/no-nesting
-      return ImageModel.deleteById(uuid).catch(err => {
+      StaffBioModel.deleteById(uuid).then(() => {
+        return ImageModel.deleteById(uuid).catch(err => {
+          if (err.status !== 404) { throw err }
+        })
+      }).catch(err => {
         if (err.status !== 404) { throw err }
       })
     })

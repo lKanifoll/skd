@@ -60,6 +60,5 @@ end
 
 redis.call('lrem', 'staff_all', 1, uuid)
 redis.call('del', staffKey, tokenKey, tokenKey..':apb')
-redis.call('del', 'token:'..uuid..':bio')
 
 return 'ok'

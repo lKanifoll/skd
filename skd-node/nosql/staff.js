@@ -45,7 +45,7 @@ class StaffModel {
    * @property {String} second_name
    * @property {String} surname
    * @property {String} access_profile - employee access profile UUID
-   * @property {String[]} biometry - array of added biometrics keys
+   * @property {String} biometry - JSON of added biometrics keys
    * @property {Number[]} cards - array of attached cards codes ({@link module:nosql/card})
    */
 
@@ -530,7 +530,7 @@ class StaffModel {
       return new Promise((resolve, reject) => {
         db.hgetall(`token:${this.uuid}:bio`, (err, res) => {
           if (err) { return reject(new Error(`Error reading Biometry from db: ${err}`)) }
-          else { this.data_.biometry = res ? Object.keys(res) : []; resolve() }
+          else { this.data_.biometry = res ? JSON.stringify(Object.keys(res)) : ''; resolve() }
         })
       })
     })
