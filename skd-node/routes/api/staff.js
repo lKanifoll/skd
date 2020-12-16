@@ -226,6 +226,7 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model
         delete userBiometryMap[req_id]
 
         const staffBioExists = await StaffBioModel.exists(reply.user_uuid)
+        log.debug(`biometry model from router.post('/biometry/') in function = ${biometry_model}`)
 
         if (staffBioExists) {
           const model = StaffBioModel.findById(reply.user_uuid)
@@ -291,6 +292,7 @@ router.post('/biometry/', async (req, res) => {
       }
     })
   })
+  log.debug(`biometry model from router.post('/biometry/') = ${biometry_model}`)
   const req_id = genUuid()
 
   if (biometryRequestIsBlocked(res, biometry_uuid, log) ) { return }
