@@ -5,14 +5,13 @@ const validator = require('validator')
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
 const BiometryModel = require(path.join(__dirname, '../../nosql/biometry'))
 const ImageModel = require(path.join(__dirname, '../../nosql/image'))
+const StaffBioModel = require(path.join(__dirname, '../../nosql/staff-bio'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 const configurator = require(path.join(__dirname, '../../util/configurator'))
 const Notifier = require(path.join(__dirname, '../../util/notifier'))
-const LuaLoader = require(path.join(__dirname, '../../util/lua-loader'))
 const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 const config = require('config')
-const replicator = require(path.join(__dirname, '../../util/replicator'))
 const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
 const { v1: genUuid } = require('uuid')
 
@@ -241,47 +240,13 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model
           })
         })
 
-        const scriptPath = staffBioExists ? 'staff-bio/update.lua' : 'staff-bio/create.lua'
+        const implStaffBio = new StaffBioModel({ uuid: reply.user_uuid, biometry_model: reply.data })
 
-        const rev_id = staffBioExists ? await new Promise((resolve, reject) => {
-          db.hget(`token:bio:${reply.user_uuid}`, 'rev_id', (err, result) => {
-            if (err) {
-              const errorText = `sendRequestAllowForGetBiometry -> db.hget -> error: ${err.message}`
-              log.error(errorText)
-              db.quit()
-              reject(new Error(errorText))
-            }
-            resolve(result)
-          })
-        }) : 0
-
-        await new Promise((resolve, reject) => {
-          const sha = LuaLoader.getScriptSha(scriptPath)
-          if (sha) {
-            db.evalsha(sha, 3, reply.user_uuid, biometry_model, rev_id, reply.data, (err, res) => {
-              if (err) {
-                db.quit()
-                reject(new Error(`Error ${scriptPath} script staff bio ${reply.user_uuid}: ${err}`));
-                return
-              }
-              db.quit()
-              if (res) {
-                if (res === 'ok') {
-                  replicator.replicate(`${scriptPath}`, [reply.user_uuid], [reply.data])
-                    .catch(err => log.error(`Error sending '${scriptPath}' script command for replication: ${err.message}`))
-                  resolve()
-                } else {
-                  reject(new RequestError(400, res[1]))
-                }
-              } else {
-                reject(new RequestError(500, `Employee ${reply.user_uuid} undefined error`))
-              }
-            })
-          } else {
-            db.quit()
-            reject(new Error(`'${scriptPath}' script is not present in db`))
-          }
-        })
+        if (staffBioExists) {
+          await implStaffBio.update(implStaffBio.json())
+        } else {
+          await implStaffBio.create()
+        }
 
         log.debug('Successfully write biometry convolution')
 
