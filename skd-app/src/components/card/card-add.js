@@ -165,7 +165,7 @@ class CardAdd {
             readonly: !manual,
             oninput: event => {
               const value = event.target.value.replace(/^0+/, '')
-              card.code = value
+              card.code = value.replaceAll(/[^0-9]/g, '')
               if (manual && this.newCards_.find(item => item.code === value)) {
                 event.target.classList.add('is-invalid')
               } else {
