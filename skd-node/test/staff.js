@@ -36,7 +36,8 @@ const testEmployee = {
   access_point: '',
   cards: ['111111', '222222', '333333'],
   image_hash: '',
-  car_number: '123456'
+  car_number: '123456',
+  biometry: ''
 }
 
 const testBiometry = {
@@ -66,7 +67,8 @@ const testEmployee2 = {
   access_point: '',
   cards: [],
   image_hash: '',
-  car_number: '123456'
+  car_number: '123456',
+  biometry: ''
 }
 
 const modifiedEmployee = {
@@ -79,7 +81,8 @@ const modifiedEmployee = {
   access_profile: genUuid(),
   access_point: testEmployee.access_point,
   cards: ['111111', '999999'],
-  image_hash: ''
+  image_hash: '',
+  biometry: ''
 }
 
 // Get dynamic staff parameters
@@ -93,10 +96,6 @@ Object.keys(props).forEach(key => {
     testEmployee[key] = 123
     testEmployee2[key] = 123
     modifiedEmployee[key] = 321
-  } else {
-    if (!(key in testEmployee)) { testEmployee[key] = 'test_string' }
-    if (!(key in testEmployee2)) { testEmployee2[key] = 'test_string' }
-    modifiedEmployee[key] = 'updated_test_string'
   }
 })
 testEmployee.pin = '1233'
