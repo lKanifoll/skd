@@ -282,7 +282,7 @@ router.post('/biometry/', async (req, res) => {
   const biometry_uuid = req.body.biometry_uuid.toLowerCase()
   const biometry_model = await new Promise((resolve, reject) => {
     const db = dbManager.createConnection(config.redis_main, log)
-    db.hget(`${BiometryModel.DB_NAMESPACE}:${biometry_uuid}`, 'model', (err, res) => {
+    db.hget(`${BiometryModel.DB_NAMESPACE}${biometry_uuid}`, 'model', (err, res) => {
       if (err) {
         db.quit()
         reject(new Error(`Error reading biometry model from db: ${err}`)) }
