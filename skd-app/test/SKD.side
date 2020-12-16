@@ -1,0 +1,632 @@
+{
+  "id": "e7e3b4cc-46d5-4b89-8df0-44dd11ff71ad",
+  "version": "2.0",
+  "name": "SKD",
+  "url": "https://localhost:5000",
+  "tests": [{
+    "id": "355c89dd-9d97-4bbc-a1b6-a9dec45fb46d",
+    "name": "Добавление сотрудника",
+    "commands": [{
+      "id": "ba0aaa33-29f8-4a21-8640-64fb891b0d11",
+      "comment": "",
+      "command": "open",
+      "target": "/",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "33fbc410-2516-477b-bac1-8b86bf8bf553",
+      "comment": "",
+      "command": "setWindowSize",
+      "target": "1233x705",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "171a9498-b9b3-4758-9ba9-f2d9433a6b22",
+      "comment": "",
+      "command": "runScript",
+      "target": "window.scrollTo(0,0)",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "c6703b6b-1869-46f9-8b1d-8867a79d8bf1",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Персонал",
+      "targets": [
+        ["linkText=Персонал", "linkText"],
+        ["css=.nav-item:nth-child(1) > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Персонал')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/staff')]", "xpath:href"],
+        ["xpath=//li/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Персонал')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "793e7c43-0f19-4fb2-85c9-7e30ccbd90b4",
+      "comment": "",
+      "command": "mouseOver",
+      "target": "linkText=Персонал",
+      "targets": [
+        ["linkText=Персонал", "linkText"],
+        ["css=.active > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Персонал')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/staff')]", "xpath:href"],
+        ["xpath=//li/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Персонал')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "59ad3c06-d9de-4bcb-a1c1-8470e3cbb713",
+      "comment": "",
+      "command": "mouseOut",
+      "target": "linkText=Персонал",
+      "targets": [
+        ["linkText=Персонал", "linkText"],
+        ["css=.active > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Персонал')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/staff')]", "xpath:href"],
+        ["xpath=//li/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Персонал')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "0be9dbec-0274-4bb8-a1e9-ffa47db45152",
+      "comment": "",
+      "command": "mouseOver",
+      "target": "linkText=Поиск",
+      "targets": [
+        ["linkText=Поиск", "linkText"],
+        ["css=.text-dark", "css:finder"],
+        ["xpath=//a[contains(text(),'Поиск')]", "xpath:link"],
+        ["xpath=//a[contains(@href, '#!/staff/search')]", "xpath:href"],
+        ["xpath=//div/div/div/ul/li/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Поиск')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "13f58ba3-c675-48b2-9003-e2ae0dab5955",
+      "comment": "",
+      "command": "click",
+      "target": "css=.fa-plus",
+      "targets": [
+        ["css=.fa-plus", "css:finder"],
+        ["xpath=//div/div/button/i", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "d22e94d0-e174-4085-8f89-145217e6187a",
+      "comment": "",
+      "command": "mouseOver",
+      "target": "css=.fa-plus",
+      "targets": [
+        ["css=.fa-plus", "css:finder"],
+        ["xpath=//div/div/button/i", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "6468ddc9-c368-4791-be3b-2359a2e35459",
+      "comment": "",
+      "command": "click",
+      "target": "id=input_surname",
+      "targets": [
+        ["id=input_surname", "id"],
+        ["css=#input_surname", "css:finder"],
+        ["xpath=//input[@id='input_surname']", "xpath:attributes"],
+        ["xpath=//div[2]/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "6a3a88ca-d703-47b3-a044-a4387ef2fb3d",
+      "comment": "",
+      "command": "type",
+      "target": "id=input_surname",
+      "targets": [
+        ["id=input_surname", "id"],
+        ["css=#input_surname", "css:finder"],
+        ["xpath=//input[@id='input_surname']", "xpath:attributes"],
+        ["xpath=//div[2]/div/input", "xpath:position"]
+      ],
+      "value": "Тестов"
+    }, {
+      "id": "c8de2a39-a7f7-4d89-bdba-3639d6e1e97c",
+      "comment": "",
+      "command": "type",
+      "target": "id=input_name",
+      "targets": [
+        ["id=input_name", "id"],
+        ["css=#input_name", "css:finder"],
+        ["xpath=//input[@id='input_name']", "xpath:attributes"],
+        ["xpath=//div[2]/div[2]/input", "xpath:position"]
+      ],
+      "value": "Тест"
+    }, {
+      "id": "425764c6-49ef-4cb7-a8fb-bb2c55d083d6",
+      "comment": "",
+      "command": "click",
+      "target": "id=create_employee_btn",
+      "targets": [
+        ["id=create_employee_btn", "id"],
+        ["css=#create_employee_btn", "css:finder"],
+        ["xpath=//i[@id='create_employee_btn']", "xpath:attributes"],
+        ["xpath=//form/div/button/i", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "8f8d65fa-3991-460b-ab50-4b3e0af88b8c",
+      "comment": "",
+      "command": "mouseOver",
+      "target": "css=.btn:nth-child(2)",
+      "targets": [
+        ["css=.btn:nth-child(2)", "css:finder"],
+        ["xpath=(//button[@type='submit'])[2]", "xpath:attributes"],
+        ["xpath=//form/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "35d0c672-e968-43fc-91bb-1d016dc1d547",
+      "comment": "",
+      "command": "waitForElementPresent",
+      "target": "css=#save_employee_btn > #save_employee_btn",
+      "targets": [
+        ["css=#save_employee_btn > #save_employee_btn", "css:finder"],
+        ["xpath=//i[@id='save_employee_btn']", "xpath:attributes"],
+        ["xpath=//button[@id='save_employee_btn']/i", "xpath:idRelative"],
+        ["xpath=//form/div/button/i", "xpath:position"]
+      ],
+      "value": "30000"
+    }]
+  }, {
+    "id": "2954d4eb-8610-4f6d-95a9-7afd72cdd526",
+    "name": "Редактирование сотрудника",
+    "commands": [{
+      "id": "6391bf1e-d7e4-4e2d-9bbe-d5b9570445c4",
+      "comment": "",
+      "command": "open",
+      "target": "/",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "70901ba5-3948-4568-b7f0-3dd86c83cd92",
+      "comment": "",
+      "command": "setWindowSize",
+      "target": "1233x705",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "bfb0edf6-cecd-47eb-b080-dac52a3be9eb",
+      "comment": "",
+      "command": "runScript",
+      "target": "window.scrollTo(0,0)",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "5983bf10-e1ae-4eb0-8b81-c091606bd699",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Персонал",
+      "targets": [
+        ["linkText=Персонал", "linkText"],
+        ["css=.nav-item:nth-child(1) > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Персонал')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/staff')]", "xpath:href"],
+        ["xpath=//li/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Персонал')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "4452f064-387c-493d-bd44-2225ba1e5a48",
+      "comment": "",
+      "command": "mouseOver",
+      "target": "linkText=Персонал",
+      "targets": [
+        ["linkText=Персонал", "linkText"],
+        ["css=.active > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Персонал')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/staff')]", "xpath:href"],
+        ["xpath=//li/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Персонал')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "ed0d11a7-9445-4d84-9b5f-8891c863f135",
+      "comment": "",
+      "command": "mouseOut",
+      "target": "linkText=Персонал",
+      "targets": [
+        ["linkText=Персонал", "linkText"],
+        ["css=.active > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Персонал')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/staff')]", "xpath:href"],
+        ["xpath=//li/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Персонал')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "bc8a077d-aec2-4554-8e2b-08ab4769e5dc",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-success:nth-child(1)",
+      "targets": [
+        ["css=.btn-outline-success:nth-child(1)", "css:finder"],
+        ["xpath=(//button[@type='button'])[3]", "xpath:attributes"],
+        ["xpath=//div[3]/div/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "941efd3c-ae39-43cc-842c-341bffd6b6e6",
+      "comment": "",
+      "command": "click",
+      "target": "id=input_surname",
+      "targets": [
+        ["id=input_surname", "id"],
+        ["css=#input_surname", "css:finder"],
+        ["xpath=//input[@id='input_surname']", "xpath:attributes"],
+        ["xpath=//div[2]/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "2d94f39b-0e92-432f-9e8f-19beb488f868",
+      "comment": "",
+      "command": "type",
+      "target": "id=input_surname",
+      "targets": [
+        ["id=input_surname", "id"],
+        ["css=#input_surname", "css:finder"],
+        ["xpath=//input[@id='input_surname']", "xpath:attributes"],
+        ["xpath=//div[2]/div/input", "xpath:position"]
+      ],
+      "value": "Тестовый"
+    }, {
+      "id": "697567cd-f5f6-4a00-9f1c-d460d8da10b7",
+      "comment": "",
+      "command": "type",
+      "target": "id=input_name",
+      "targets": [
+        ["id=input_name", "id"],
+        ["css=#input_name", "css:finder"],
+        ["xpath=//input[@id='input_name']", "xpath:attributes"],
+        ["xpath=//div[2]/div[2]/input", "xpath:position"]
+      ],
+      "value": "Тест"
+    }, {
+      "id": "bd02b071-026c-421a-ba48-94727dcffd2f",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn:nth-child(2)",
+      "targets": [
+        ["css=.btn:nth-child(2)", "css:finder"],
+        ["xpath=(//button[@type='submit'])[2]", "xpath:attributes"],
+        ["xpath=//form/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "e7811a05-e409-4d99-ae8e-141df289c4ec",
+      "comment": "",
+      "command": "mouseOver",
+      "target": "css=.btn:nth-child(2)",
+      "targets": [
+        ["css=.btn:nth-child(2)", "css:finder"],
+        ["xpath=(//button[@type='submit'])[2]", "xpath:attributes"],
+        ["xpath=//form/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "b3e1ec02-0003-4217-826b-5396b5e76046",
+      "comment": "",
+      "command": "click",
+      "target": "id=input_surname",
+      "targets": [
+        ["id=input_surname", "id"],
+        ["css=#input_surname", "css:finder"],
+        ["xpath=//input[@id='input_surname']", "xpath:attributes"],
+        ["xpath=//div[2]/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "bb4fb9b9-df6e-439d-8ebc-359be01099dc",
+      "comment": "",
+      "command": "type",
+      "target": "id=input_surname",
+      "targets": [
+        ["id=input_surname", "id"],
+        ["css=#input_surname", "css:finder"],
+        ["xpath=//input[@id='input_surname']", "xpath:attributes"],
+        ["xpath=//div[2]/div/input", "xpath:position"]
+      ],
+      "value": "Тестовский"
+    }, {
+      "id": "c1818814-782d-470e-8c65-18931e2815db",
+      "comment": "",
+      "command": "click",
+      "target": "id=input_name",
+      "targets": [
+        ["id=input_name", "id"],
+        ["css=#input_name", "css:finder"],
+        ["xpath=//input[@id='input_name']", "xpath:attributes"],
+        ["xpath=//div[2]/div[2]/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "1ddaa59c-b795-40bc-ba2e-69f44bf26000",
+      "comment": "",
+      "command": "type",
+      "target": "id=input_name",
+      "targets": [
+        ["id=input_name", "id"],
+        ["css=#input_name", "css:finder"],
+        ["xpath=//input[@id='input_name']", "xpath:attributes"],
+        ["xpath=//div[2]/div[2]/input", "xpath:position"]
+      ],
+      "value": "Тестер"
+    }, {
+      "id": "09934f6d-33db-4502-ab05-213fa0bb54f4",
+      "comment": "",
+      "command": "click",
+      "target": "css=#save_employee_btn > #save_employee_btn",
+      "targets": [
+        ["css=#save_employee_btn > #save_employee_btn", "css:finder"],
+        ["xpath=//i[@id='save_employee_btn']", "xpath:attributes"],
+        ["xpath=//button[@id='save_employee_btn']/i", "xpath:idRelative"],
+        ["xpath=//form/div/button/i", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "3b2c2581-15bb-4a0e-b138-dae1d9f337d3",
+      "comment": "",
+      "command": "waitForElementPresent",
+      "target": "id=operation_success",
+      "targets": [],
+      "value": "30000"
+    }]
+  }, {
+    "id": "e202bbd3-4633-4ea1-8719-4bd4100a725d",
+    "name": "Удаление сотрудника",
+    "commands": [{
+      "id": "c9d49848-668a-4b8e-86e2-a464f8b54d82",
+      "comment": "",
+      "command": "open",
+      "target": "/",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "b21f0af9-73b1-4a4c-baa9-6eff3612eb96",
+      "comment": "",
+      "command": "setWindowSize",
+      "target": "1233x705",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "778c3d9a-ebcc-4f3b-b984-c8cb1fdf29ae",
+      "comment": "",
+      "command": "runScript",
+      "target": "window.scrollTo(0,0)",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "3530f250-55c5-4089-8307-d66d23766b3e",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Персонал",
+      "targets": [
+        ["linkText=Персонал", "linkText"],
+        ["css=.nav-item:nth-child(1) > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Персонал')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/staff')]", "xpath:href"],
+        ["xpath=//li/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Персонал')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "75ee887d-bc75-4439-9fd9-ba93fd3ddcbb",
+      "comment": "",
+      "command": "mouseOver",
+      "target": "linkText=Персонал",
+      "targets": [
+        ["linkText=Персонал", "linkText"],
+        ["css=.active > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Персонал')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/staff')]", "xpath:href"],
+        ["xpath=//li/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Персонал')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "3ae53738-6d1a-4054-9eec-b77122af8b02",
+      "comment": "",
+      "command": "mouseOut",
+      "target": "linkText=Персонал",
+      "targets": [
+        ["linkText=Персонал", "linkText"],
+        ["css=.active > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Персонал')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/staff')]", "xpath:href"],
+        ["xpath=//li/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Персонал')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "6534465f-f485-4498-bddd-eb19f2ff212c",
+      "comment": "",
+      "command": "mouseOver",
+      "target": "linkText=Поиск",
+      "targets": [
+        ["linkText=Поиск", "linkText"],
+        ["css=.text-dark", "css:finder"],
+        ["xpath=//a[contains(text(),'Поиск')]", "xpath:link"],
+        ["xpath=//a[contains(@href, '#!/staff/search')]", "xpath:href"],
+        ["xpath=//div/div/div/ul/li/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Поиск')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "7973c57c-0301-4d17-b61e-6543685c71cd",
+      "comment": "",
+      "command": "mouseOut",
+      "target": "linkText=Поиск",
+      "targets": [
+        ["linkText=Поиск", "linkText"],
+        ["css=.text-dark", "css:finder"],
+        ["xpath=//a[contains(text(),'Поиск')]", "xpath:link"],
+        ["xpath=//a[contains(@href, '#!/staff/search')]", "xpath:href"],
+        ["xpath=//div/div/div/ul/li/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Поиск')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "1db0608b-d1e4-49e8-a8b5-2ada55d42a1f",
+      "comment": "",
+      "command": "click",
+      "target": "css=.fa-plus",
+      "targets": [
+        ["css=.fa-plus", "css:finder"],
+        ["xpath=//div/div/button/i", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "f34ef35f-0615-4078-a7c3-8ddf747286be",
+      "comment": "",
+      "command": "click",
+      "target": "id=input_surname",
+      "targets": [
+        ["id=input_surname", "id"],
+        ["css=#input_surname", "css:finder"],
+        ["xpath=//input[@id='input_surname']", "xpath:attributes"],
+        ["xpath=//div[2]/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "635d66ca-cabe-4f4a-a221-8adf90985a7f",
+      "comment": "",
+      "command": "type",
+      "target": "id=input_surname",
+      "targets": [
+        ["id=input_surname", "id"],
+        ["css=#input_surname", "css:finder"],
+        ["xpath=//input[@id='input_surname']", "xpath:attributes"],
+        ["xpath=//div[2]/div/input", "xpath:position"]
+      ],
+      "value": "Удали"
+    }, {
+      "id": "696a8d63-b052-40ba-ab86-1e2f8390d754",
+      "comment": "",
+      "command": "type",
+      "target": "id=input_name",
+      "targets": [
+        ["id=input_name", "id"],
+        ["css=#input_name", "css:finder"],
+        ["xpath=//input[@id='input_name']", "xpath:attributes"],
+        ["xpath=//div[2]/div[2]/input", "xpath:position"]
+      ],
+      "value": "Меня"
+    }, {
+      "id": "c972f582-1907-41d9-9b05-cd86e19418c5",
+      "comment": "",
+      "command": "type",
+      "target": "id=input_second_name",
+      "targets": [
+        ["id=input_second_name", "id"],
+        ["css=#input_second_name", "css:finder"],
+        ["xpath=//input[@id='input_second_name']", "xpath:attributes"],
+        ["xpath=//div[3]/input", "xpath:position"]
+      ],
+      "value": "Пожалуйста"
+    }, {
+      "id": "762ebace-517f-4abe-b9bb-9d37efd483b2",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn:nth-child(2)",
+      "targets": [
+        ["css=.btn:nth-child(2)", "css:finder"],
+        ["xpath=(//button[@type='submit'])[2]", "xpath:attributes"],
+        ["xpath=//form/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "a440c03a-f2bb-4419-8858-6a66a7f9e4eb",
+      "comment": "",
+      "command": "mouseOver",
+      "target": "css=.btn:nth-child(2)",
+      "targets": [
+        ["css=.btn:nth-child(2)", "css:finder"],
+        ["xpath=(//button[@type='submit'])[2]", "xpath:attributes"],
+        ["xpath=//form/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "7e441ded-8a70-46e7-9d18-9f52b5f88d0d",
+      "comment": "",
+      "command": "click",
+      "target": "css=.fa-trash-alt",
+      "targets": [
+        ["css=.fa-trash-alt", "css:finder"],
+        ["xpath=//button[@id='delete_employee_btn']/i", "xpath:idRelative"],
+        ["xpath=//button[2]/i", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "97684bdc-7e16-491d-8ab5-4b44d1dd0609",
+      "comment": "",
+      "command": "mouseOver",
+      "target": "css=.fa-trash-alt",
+      "targets": [
+        ["css=.fa-trash-alt", "css:finder"],
+        ["xpath=//button[@id='delete_employee_btn']/i", "xpath:idRelative"],
+        ["xpath=//button[2]/i", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "41e8c4d3-221e-40ac-8675-bbb18727b124",
+      "comment": "",
+      "command": "mouseOut",
+      "target": "css=.fa-trash-alt",
+      "targets": [
+        ["css=.fa-trash-alt", "css:finder"],
+        ["xpath=//button[@id='delete_employee_btn']/i", "xpath:idRelative"],
+        ["xpath=//button[2]/i", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "83d6d64e-93fa-4be3-994a-92677e235a7e",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-danger:nth-child(2)",
+      "targets": [
+        ["css=.btn-outline-danger:nth-child(2)", "css:finder"],
+        ["xpath=(//button[@type='button'])[9]", "xpath:attributes"],
+        ["xpath=//div[@id='deleteDialog']/div/div/div[2]/button[2]", "xpath:idRelative"],
+        ["xpath=//div[2]/button[2]", "xpath:position"],
+        ["xpath=//button[contains(.,'Да')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "52655684-67f4-455f-aa4f-c98703248c7e",
+      "comment": "",
+      "command": "waitForElementPresent",
+      "target": "xpath=//skd_view",
+      "targets": [
+        ["css=.col-md-10", "css:finder"],
+        ["xpath=//div/div[2]", "xpath:position"]
+      ],
+      "value": "30000"
+    }]
+  }],
+  "suites": [{
+    "id": "40aef1b5-0ca5-46b6-9092-3885a5cbb3d1",
+    "name": "Простые операции",
+    "persistSession": false,
+    "parallel": false,
+    "timeout": 300,
+    "tests": ["355c89dd-9d97-4bbc-a1b6-a9dec45fb46d", "2954d4eb-8610-4f6d-95a9-7afd72cdd526", "e202bbd3-4633-4ea1-8719-4bd4100a725d"]
+  }],
+  "urls": ["https://localhost:5000/"],
+  "plugins": []
+}

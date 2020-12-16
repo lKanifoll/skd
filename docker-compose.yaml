@@ -37,6 +37,8 @@ services:
       context: .
       dockerfile: ./skd-executor/Dockerfile-compose
     image: ra/skd-executor
+    ports:
+      - "9800:8000"
     networks:
       - skd-net
     depends_on:

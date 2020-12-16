@@ -92,7 +92,7 @@ module.exports = function(RED) {
             node.send([msg, {
               payload: {
                 type: 'WARN',
-                reason: `Точка прохода будет переведена переведена в режим "${description}" картой ${event.card_code} через ${timeout} сек.`,
+                reason: `Точка прохода "${event.access_point.name}" будет переведена переведена в режим "${description}" картой ${event.card_code} через ${timeout} сек.`,
                 source: card.user_uuid,
                 source_type: 'STAFF'
               }
@@ -105,7 +105,7 @@ module.exports = function(RED) {
           node.send([null, {
             payload: {
               type: 'WARN',
-              reason: `Точка прохода переведена в режим "${description}" картой ${event.card_code}`,
+              reason: `Точка прохода "${event.access_point.name}" переведена в режим "${description}" картой ${event.card_code}`,
               source: card.user_uuid,
               source_type: 'STAFF'
             }

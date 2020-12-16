@@ -23,7 +23,6 @@ class LicensePlateRecognitionModel extends BasicModelImpl {
    * @typedef LicensePlateRecognitionModel.Params
    * @type {Object}
    * @property {String} uuid
-   * @property {String} controller
    * @property {String} onvif_url
    * @property {String} type
    * @property {String} link_to_access_point_uuid
@@ -104,6 +103,15 @@ class LicensePlateRecognitionModel extends BasicModelImpl {
    * @readonly
    */
   static get AUDIT_NAME_PROP() { return 'audit_name' }
+
+  /**
+   * Create new LicensePlateRecognitionModel instance from LPR data
+   * @param {LicensePlateRecognitionModel.Params} data - LPR data
+   */
+  constructor(data) {
+    super(data)
+    delete this.data_.link_to_access_point_uuid
+  }
 
   onRead() {
     return new Promise((resolve, reject) => {
