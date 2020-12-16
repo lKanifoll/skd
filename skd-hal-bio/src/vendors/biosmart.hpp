@@ -315,7 +315,7 @@ struct HDevice
         auto res = Bio::decode64(_data);
         Data.assign(res.begin(), res.end());
       }
-      else 
+      else
       {
         Data.assign(_data.begin(), _data.end());
       }

@@ -328,7 +328,6 @@ void Terminal::BackgroundProcess()
                   return false;
                 });
 
-
                 Json::Value jsonConfiguration;
                 if (configuration.size())
                 {
