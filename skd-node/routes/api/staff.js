@@ -197,11 +197,11 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model
 
     Notifier.notify(Notifier.INFO, 'Биометрическая информация пользователя не получена', Notifier.SERVICE, 'REST API сервис')
 
-    sseEmitter.sendMessage('send_biometry_convolution', JSON.stringify({
+    sseEmitter.sendMessage('staff_biometry', JSON.stringify({
       user_uuid: user_uuid,
       biometry_uuid: biometry_uuid,
-      success: false,
-      message: 'Timeout expired'
+      status: 'ERROR',
+      error: 'Вышел таймаут'
     }))
   }, 60 * 1000)
 
@@ -210,11 +210,10 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model
       case 'allow':
         Notifier.notify(Notifier.INFO, 'Получено разрешение на получение биометрии', Notifier.SERVICE, 'REST API сервис')
 
-        sseEmitter.sendMessage('send_biometry_convolution', JSON.stringify({
+        sseEmitter.sendMessage('staff_biometry', JSON.stringify({
           user_uuid: reply.user_uuid,
           biometry_uuid: reply.biometry_uuid,
-          success: true,
-          message: 'Allow get biometry'
+          status: 'READER READY'
         }))
         return
       case 'gotConvolution': {
@@ -226,37 +225,26 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model
         delete blockMap[userBiometryMap[req_id]]
         delete userBiometryMap[req_id]
 
-        const db = dbManager.createConnection(config.redis_main, log)
-
-        const staffBioExists = await new Promise((resolve, reject) => {
-          db.exists(`token:bio:${reply.user_uuid}`, (err, result) => {
-            if (err) {
-              const errorText = `sendRequestAllowForGetBiometry -> db.exists -> error: ${err.message}`
-              log.error(errorText)
-              db.quit()
-              reject(new Error(errorText))
-            }
-            resolve(result)
-          })
-        })
-
-        const implStaffBio = new StaffBioModel({ uuid: reply.user_uuid, biometry_model: reply.data })
+        const staffBioExists = await StaffBioModel.exists(reply.user_uuid)
 
         if (staffBioExists) {
-          await implStaffBio.update(implStaffBio.json())
+          const model = StaffBioModel.findById(reply.user_uuid)
+          model.data_[biometry_model] = reply.data
+          await model.update(model.json())
         } else {
-          await implStaffBio.create()
+          const model = new StaffBioModel({uuid: reply.user_uuid})
+          model.data_[biometry_model] = reply.data
+          await model.create()
         }
 
         log.debug('Successfully write biometry convolution')
 
         Notifier.notify(Notifier.INFO, 'Биометрическая информация пользователя получена', Notifier.SERVICE, 'REST API сервис')
 
-        sseEmitter.sendMessage('send_biometry_convolution', JSON.stringify({
+        sseEmitter.sendMessage('staff_biometry', JSON.stringify({
           user_uuid: reply.user_uuid,
           biometry_uuid: reply.biometry_uuid,
-          success: true,
-          message: 'Got biometry'
+          status: 'GOT BIOMETRY DATA'
         }))
         break
       }
@@ -271,11 +259,11 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model
 
         Notifier.notify(Notifier.INFO, 'Биометрическая информация пользователя не получена', Notifier.SERVICE, 'REST API сервис')
 
-        sseEmitter.sendMessage('send_biometry_convolution', JSON.stringify({
+        sseEmitter.sendMessage('staff_biometry', JSON.stringify({
           user_uuid: reply.user_uuid,
           biometry_uuid: reply.biometry_uuid,
-          success: false,
-          message: 'Not allow from HAL'
+          status: 'ERROR',
+          error: 'Ошибка считывателя'
         }))
         break
     }
