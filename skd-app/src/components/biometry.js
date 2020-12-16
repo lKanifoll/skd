@@ -9,7 +9,7 @@ import Validations from '../utils/validations'
 import CardForm from './common/card-form'
 import TextInput from './common/controls/text-input'
 import SelectInput from './common/controls/select-input'
-import SelectByController from './common/controls/select-by-controller'
+import DoubleSelectInput from './common/controls/double-select-input'
 
 class Biometry extends BasicComponent {
   constructor() {
@@ -168,6 +168,36 @@ class Biometry extends BasicComponent {
     })
   }
 
+  getDoubleSelect(cardState) {
+    return {
+      class: DoubleSelectInput,
+      attrs: {
+        name: 'Считыватель',
+        show_spinner: cardState.showSpinner,
+        firstSelect: {
+          model: cardState.model,
+          model_prop: 'controller',
+          options: this.controllerOptions_,
+          onchange: biometryModel => {
+            if (biometryModel.controller) {
+              cardState.showSpinner = true
+              this.getSubdeviceOptions(biometryModel.controller).then(res => {
+                cardState.subdevicesOptions = res
+                cardState.showSpinner = false
+              })
+            }
+          },
+          error_text: cardState.errorText
+        },
+        secondSelect: {
+          model: cardState.model,
+          model_prop: 'subdevice',
+          options: cardState.subdevicesOptions,
+        }
+      }
+    }
+  }
+
   onCreated() {
     this.newCardState_.order = this.cardsOrder_.length
     this.cardsState_[this.newCardState_.model.uuid] = { ...this.newCardState_ }
@@ -201,30 +231,7 @@ class Biometry extends BasicComponent {
             edit_form: true,
             controls: [
               ...this.controls_,
-              {
-                class: SelectByController,
-                attrs: {
-                  model,
-                  model_prop: 'subdevice',
-                  name: 'Считыватель',
-                  show_spinner: cardState.showSpinner,
-                  options: cardState.subdevicesOptions,
-                  controller: {
-                    onchange: biometryModel => {
-                      if (biometryModel.controller) {
-                        cardState.showSpinner = true
-                        this.getSubdeviceOptions(biometryModel.controller).then(res => {
-                          cardState.subdevicesOptions = res
-                          cardState.showSpinner = false
-                        })
-                      }
-                    },
-                    options: this.controllerOptions_,
-                    error_text: cardState.error_text
-                  },
-                  // show_spinner: true
-                }
-              }
+              this.getDoubleSelect(cardState)
             ],
             deleteDialog: {
               header: 'Удалить биометрию?',
@@ -243,28 +250,7 @@ class Biometry extends BasicComponent {
           edit_form: false,
           controls: [
             ...this.controls_,
-            {
-              class: SelectByController,
-              attrs: {
-                model: this.newCardState_.model,
-                model_prop: 'subdevice',
-                name: 'Считыватель',
-                show_spinner: this.newCardState_.showSpinner,
-                options: this.newCardState_.subdevicesOptions,
-                controller: {
-                  onchange: biometryModel => {
-                    if (biometryModel.controller) {
-                      this.newCardState_.showSpinner = true
-                      this.getSubdeviceOptions(biometryModel.controller).then(res => {
-                        this.newCardState_.subdevicesOptions = res
-                        this.newCardState_.showSpinner = false
-                      })
-                    }
-                  },
-                  options: this.controllerOptions_
-                }
-              }
-            }
+            this.getDoubleSelect(this.newCardState_)
           ],
           on_created: this.onCreated.bind(this),
         })
