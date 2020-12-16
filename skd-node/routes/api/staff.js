@@ -208,7 +208,7 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model
   configurator.addHandler(req_id, async reply => {
     switch(reply.biometryState) {
       case 'allow':
-        Notifier.notify(Notifier.INFO, 'Получено разрешение на получение биометрии', Notifier.SERVICE, 'REST API сервис')
+        log.debug('biometryState = allow ')
 
         sseEmitter.sendMessage('staff_biometry', JSON.stringify({
           user_uuid: reply.user_uuid,
@@ -220,7 +220,7 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model
         configurator.removeHandler(req_id)
         clearTimeout(timer)
 
-        log.info('Разрешение на считывание биометрической информации пользователя получено')
+        log.debug('biometryState = gotConvolution ')
 
         delete blockMap[userBiometryMap[req_id]]
         delete userBiometryMap[req_id]
@@ -229,13 +229,17 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model
         log.debug(`biometry model from router.post('/biometry/') in function = ${biometry_model}`)
 
         if (staffBioExists) {
+          log.debug('-> await update')
           const model = StaffBioModel.findById(reply.user_uuid)
           model.data_[biometry_model] = reply.data
           await model.update(model.json())
+          log.debug('-> complete update')
         } else {
+          log.debug('-> await create')
           const model = new StaffBioModel({uuid: reply.user_uuid})
           model.data_[biometry_model] = reply.data
           await model.create()
+          log.debug('-> complete create')
         }
 
         log.debug('Successfully write biometry convolution')
