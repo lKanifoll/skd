@@ -231,7 +231,9 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model
         if (staffBioExists) {
           log.debug('-> await update')
           const model = StaffBioModel.findById(reply.user_uuid)
+          log.debug(`-> get StaffBioModel ${JSON.stringify(model)}`)
           model.data_[biometry_model] = reply.data
+          log.debug(`-> add to StaffBioModel reply.data ${JSON.stringify(model.json())}`)
           await model.update(model.json())
           log.debug('-> complete update')
         } else {
