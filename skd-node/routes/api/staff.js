@@ -292,7 +292,7 @@ router.post('/biometry/', async (req, res) => {
       }
     })
   })
-  log.debug(`biometry model from router.post('/biometry/') = ${biometry_model}`)
+  log.debug(`biometry model from router.post('/biometry (${biometry_uuid})/') = ${biometry_model}`)
   const req_id = genUuid()
 
   if (biometryRequestIsBlocked(res, biometry_uuid, log) ) { return }
