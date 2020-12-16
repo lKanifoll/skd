@@ -34,6 +34,6 @@ else
 end
 
 redis.call('del', tokenKey)
-redis.call('hmset', tokenKey, KEYS[2], ARGV[1], 'rev_id', new_rev_id)
+redis.call('hmset', tokenKey, 'uuid', KEYS[1], 'model', KEYS[2], 'data', ARGV[1], 'rev_id', new_rev_id)
 
 return 'ok'

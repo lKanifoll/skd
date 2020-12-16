@@ -4,7 +4,6 @@ const path = require('path')
 const validator = require('validator')
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
 const BiometryModel = require(path.join(__dirname, '../../nosql/biometry'))
-const StaffBioModel = require(path.join(__dirname, '../../nosql/image'))
 const ImageModel = require(path.join(__dirname, '../../nosql/image'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
@@ -477,11 +476,8 @@ router.delete('/:uuid', (req, res) => {
     .then(found => {
       if (!found) { throw new RequestError(404, `Employee ${req.params.uuid} does not exists`) }
       employee = found
-      StaffBioModel.deleteById(uuid).then(() => {
-        return ImageModel.deleteById(uuid).catch(err => {
-          if (err.status !== 404) { throw err }
-        })
-      }).catch(err => {
+
+      return ImageModel.deleteById(uuid).catch(err => {
         if (err.status !== 404) { throw err }
       })
     })
