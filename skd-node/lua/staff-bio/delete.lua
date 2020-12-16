@@ -8,6 +8,6 @@
 
 local uuid = KEYS[1]
 
-redis.call('del', 'token:'..uuid..':bio')
+redis.call('del', 'token:bio:'..uuid)
 
 return 'ok'

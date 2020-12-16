@@ -9,9 +9,7 @@ const intel = require('intel')
 const path = require('path')
 const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
 const dbManager = require(path.join(__dirname, '../util/redis-manager'))
-const replicator = require(path.join(__dirname, '../util/replicator'))
-const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
-const RequestError = require(path.join(__dirname, '../util/request-error'))
+const Util = require(path.join(__dirname, './util'))
 
 const log = intel.getLogger('REST.MODEL.STAFF_BIO')
 const db = dbManager.createConnection(redis_main, log)
@@ -25,13 +23,7 @@ class StaffBioModel extends BasicModelImpl {
   /**
    * @typedef StaffBioModel.Params
    * @type {Object}
-   * @property {String} uuid
-   * @property {String} serial
-   * @property {String} name
-   * @property {String} model
-   * @property {String} ip
-   * @property {String} identification_method
-   * @property {String} subdevice - device_UUID:subdevAddr
+   * @property {String} model - JSON string data
    */
 
   /**
@@ -52,14 +44,14 @@ class StaffBioModel extends BasicModelImpl {
    * Models list key in db
    * @type {string}
    */
-  static get LIST_KEY() { return 'staff_bio_all' }
+  static get LIST_KEY() { return 'staff_all' }
 
   /**
    * Models keys namespace in db
    * @type {string}
    * @readonly
    */
-  static get DB_NAMESPACE() { return 'staff_bio:' }
+  static get DB_NAMESPACE() { return 'token:bio:' }
 
   /**
    * Model description
@@ -110,33 +102,18 @@ class StaffBioModel extends BasicModelImpl {
    */
   static get AUDIT_NAME_PROP() { return 'audit_name' }
 
-  /**
-   * Delete model from db
-   * @return {Promise} empty promise
-   */
-  static deleteById(uuid, skipReplica = false) {
-    return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha(StaffBioModel.DELETE_SCRIPT)
-      if (sha) {
-        StaffBioModel.DB.evalsha(sha, 1, uuid, (err, res) => {
-          if (err) { reject(new Error(`Error deleting ${StaffBioModel.MODEL_DESCRIPTION} ${uuid}: ${err}`)); return }
-          if (!res) { reject(new RequestError(404, `${StaffBioModel.MODEL_DESCRIPTION} ${uuid} does not exist`)) }
-
-          if (!skipReplica) {
-            replicator.replicate(StaffBioModel.DELETE_SCRIPT, [uuid], [])
-              .catch(err => StaffBioModel.LOG.error(`Error replicating "${uuid}" with ${StaffBioModel.MODEL_DESCRIPTION}: ${err.message}`))
-          }
-          resolve()
-        })
-      } else {
-        reject(new Error(`${StaffBioModel.MODEL_DESCRIPTION} sha1 was not found`))
-      }
-    })
-  }
-
   /** @type {String} */
   get audit_name() {
     return `Биометрия персонала ${super.uuid}`;
+  }
+
+  /**
+   * Read list of images
+   * @param  {string[]} ids - images UUIDs list
+   * @return {StaffBioModel[]}       promise with read models array
+   */
+  static async readList(ids) {
+    return (await Util.readModels(db, ids.map(uuid => `${StaffBioModel.DB_NAMESPACE}:${uuid}`), StaffBioModel, StaffBioModel.MODEL_DESCRIPTION)).filter(model => model !== null)
   }
 }
 

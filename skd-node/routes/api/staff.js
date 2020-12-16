@@ -231,7 +231,7 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model
         const db = dbManager.createConnection(config.redis_main, log)
 
         const staffBioExists = await new Promise((resolve, reject) => {
-          db.exists(`token:${reply.user_uuid}:bio`, (err, result) => {
+          db.exists(`token:bio:${reply.user_uuid}`, (err, result) => {
             if (err) {
               const errorText = `sendRequestAllowForGetBiometry -> db.exists -> error: ${err.message}`
               log.error(errorText)
@@ -245,7 +245,7 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model
         const scriptPath = staffBioExists ? 'staff-bio/update.lua' : 'staff-bio/create.lua'
 
         const rev_id = staffBioExists ? await new Promise((resolve, reject) => {
-          db.hget(`token:${reply.user_uuid}:bio`, 'rev_id', (err, result) => {
+          db.hget(`token:bio:${reply.user_uuid}`, 'rev_id', (err, result) => {
             if (err) {
               const errorText = `sendRequestAllowForGetBiometry -> db.hget -> error: ${err.message}`
               log.error(errorText)

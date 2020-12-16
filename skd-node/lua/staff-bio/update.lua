@@ -12,7 +12,7 @@
 -- error and description otherwise
 --------------------------------------------------------------------------------
 
-local tokenKey = 'token:'..KEYS[1]..':bio'
+local tokenKey = 'token:bio:'..KEYS[1]
 
 redis.call('select', 0)
 

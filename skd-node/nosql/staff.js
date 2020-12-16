@@ -528,7 +528,7 @@ class StaffModel {
   onRead() {
     return this.readAccessToken().then(() => this.readImageHash()).then(() => {
       return new Promise((resolve, reject) => {
-        db.hgetall(`token:${this.uuid}:bio`, (err, res) => {
+        db.hgetall(`token:bio:${this.uuid}`, (err, res) => {
           if (err) { return reject(new Error(`Error reading Biometry from db: ${err}`)) }
           else { this.data_.biometry = res ? JSON.stringify(Object.keys(res)) : ''; resolve() }
         })

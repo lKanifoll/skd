@@ -175,7 +175,7 @@ class BasicModelImpl {
       this.DB.hget(this.DB_NAMESPACE + id, 'rev_id', (err, res) => {
         if (err) { return reject(new Error(`Error getting revision id: ${err}`)) }
         if (res === null) { return resolve(0) }
-        let revision = Number.parseInt(res, 0)
+        let revision = Number.parseInt(res, 10)
         if (Number.isNaN(revision)) { revision = 0 }
         resolve(revision)
       })

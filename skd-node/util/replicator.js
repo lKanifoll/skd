@@ -32,7 +32,6 @@ const apUpdateTopic = '/' + config.serial + config.access_point_state_topic
 const vpnMembers = [config.serial]
 let vpnMembersHash = ''
 let ImageModel = null
-let StaffBioModel = null
 
 function createVpnMembersHash() {
   const hash = crypto.createHash('sha256')
@@ -99,11 +98,9 @@ class Replicator extends EventEmitter {
 
   /**
    * Initialize replicator instance
-   * @param  {StaffBioModel} staffBioModel - staff-bio model constructor
    * @param  {ImageModel} imageModel - image model constructor
    */
-  init(staffBioModel, imageModel) {
-    StaffBioModel = staffBioModel
+  init(imageModel) {
     ImageModel = imageModel
 
     this.add_ = LuaLoader.getScriptSha('replication-queue/add.lua')
@@ -370,15 +367,6 @@ class Replicator extends EventEmitter {
       cmd.args[0] = ImageModel.generateImagePath(cmd.keys[0])
     }
 
-    // Handle staff-bio replication
-    let staffBioReplica = false
-    let staffBioData = ''
-    if (cmd.script === 'staff-bio/create.lua' || cmd.script === 'staff-bio/update.lua') {
-      staffBioReplica = true
-      staffBioData = cmd.args[0]
-      cmd.args.length = 1
-    }
-
     // Handle vpn members replication
     const vpnAdd = cmd.script === 'vpn/add.lua'
     const vpnRemove = cmd.script === 'vpn/remove.lua'
@@ -430,16 +418,9 @@ class Replicator extends EventEmitter {
         } else if (imageReplica && res !== null) {
           const image = new ImageModel({ uuid: cmd.keys[0], path: cmd.args[0], image_data: imageData })
           image.writeImage().catch(err => log.error(`Error writing image ${cmd.keys[0]} to disk: ${err.message}`))
-        } else if(staffBioReplica && res !== null) {
-          new StaffBioModel({ uuid: cmd.keys[0], data: staffBioData })
-        } else if (cmd.script === 'staff-bio/delete.lua' && res) {
-          StaffBioModel.deleteById(cmd.keys[0], true)
         } else if (cmd.script === 'image/delete.lua' && res) {
           ImageModel.removeImageFile(res).catch(err => log.error(`Error deleting image ${res} on disk: ${err.message}`))
         } else if (cmd.script === 'staff/delete.lua') {
-          StaffBioModel.deleteById(cmd.keys[0], true).catch(err => {
-            if (err.status !== 404) { log.error(`Error deleting staff-bio ${cmd.keys[0]}, error: ${err.message}`) }
-          })
           ImageModel.deleteById(cmd.keys[0], true).catch(err => {
             if (err.status !== 404) { log.error(`Error deleting image ${cmd.keys[0]} on disk: ${err.message}`) }
           })

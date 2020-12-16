@@ -69,7 +69,6 @@ intel.config({
 // Models
 const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
 const ImageModel = require(path.join(__dirname, './nosql/image'))
-const StaffBioModel = require(path.join(__dirname, './nosql/staff-bio'))
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
 const NotificationEventModel = require(path.join(__dirname, './nosql/notification-event'))
@@ -282,7 +281,7 @@ async function startServer() {
       log.info('Loading LUA scripts')
       const loaded = await LuaLoader.loadScripts()
       Object.keys(loaded).forEach(item => log.info(`${item} -> ${loaded[item]}`))
-      replicator.init(StaffBioModel, ImageModel)
+      replicator.init(ImageModel)
     } catch (err) {
       log.critical(`Error loading LUA scripts to Redis: ${err.message}`)
     }
