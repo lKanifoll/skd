@@ -198,7 +198,7 @@ class Util {
    * Read model instance from db
    * @param  {object} db               - redis database handler
    * @param  {string} foreignNamespace - model instance key
-   * @param  {object} foreignKey       - model instance key
+   * @param  {object} foreignKeys       - model instance key
    * @param  {function} Model          - model class prototype
    * @param  {string} [name='object']  - model instance name for error message
    * @param  {object} dbNamespace      - redis common database handler
