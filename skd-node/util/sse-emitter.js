@@ -72,6 +72,10 @@ class SseEmitter {
     })
   }
 
+  sendMessage(event, data) {
+    this.clients_.forEach(client => client.write({ event, data }))
+  }
+
   close() {
     this.clients_.forEach(client => client.end())
     this.clients_ = []

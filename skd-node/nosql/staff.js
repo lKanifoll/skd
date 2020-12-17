@@ -45,6 +45,7 @@ class StaffModel {
    * @property {String} second_name
    * @property {String} surname
    * @property {String} access_profile - employee access profile UUID
+   * @property {String} biometry - JSON of added biometrics keys
    * @property {Number[]} cards - array of attached cards codes ({@link module:nosql/card})
    */
 
@@ -117,7 +118,7 @@ class StaffModel {
    */
   static async readAll() {
     const staff = await Util.listModels(db, 'staff_all', 'staff:', StaffModel, 'employee')
-    await Promise.all(staff.map(employee => employee.readAccessToken().then(() => employee.readImageHash())))
+    await Promise.all(staff.map(employee => employee.onRead()))
     return staff
   }
 
@@ -128,7 +129,7 @@ class StaffModel {
    */
   static async readAllBanned() {
     const staff = await Util.listModels(db, 'staff_banned_all', 'staff:', StaffModel, 'employee')
-    await Promise.all(staff.map(employee => employee.readAccessToken().then(() => employee.readImageHash())))
+    await Promise.all(staff.map(employee => employee.onRead()))
     return staff
   }
 
@@ -139,7 +140,7 @@ class StaffModel {
    */
   static async readList(staff) {
     const models = await Util.readModels(db, staff.map(uuid => `staff:${uuid}`), StaffModel, 'employee')
-    await Promise.all(models.map(employee => employee.readAccessToken().then(() => employee.readImageHash())))
+    await Promise.all(models.map(employee => employee.onRead()))
     return models
   }
 
@@ -151,7 +152,7 @@ class StaffModel {
    */
   static async readPage(id, size) {
     const staff = await Util.readModelsPage(db, id, size, StaffModel.LIST_KEY, 'staff:', StaffModel, 'staff')
-    await Promise.all(staff.map(employee => employee.readAccessToken().then(() => employee.readImageHash())))
+    await Promise.all(staff.map(employee => employee.onRead()))
     return staff
   }
 
@@ -163,11 +164,20 @@ class StaffModel {
   static async findById(uuid) {
     const employee = await Util.readModel(db, `staff:${uuid}`, StaffModel, 'employee')
     if (employee) {
-      await (employee.readAccessToken().then(() => employee.readImageHash()))
+      await employee.onRead()
       return employee
     } else {
       return null
     }
+  }
+
+  /**
+   * Exist test model by id
+   * @param  {string|number} uuid - user login
+   * @return {Promise<boolean>}     exist or not exist id for current model
+   */
+  static async exists(uuid) {
+    return await Util.exists(db, `staff:${uuid}`, StaffModel, 'employee')
   }
 
   /**
@@ -177,7 +187,7 @@ class StaffModel {
    * @param {string} options.name                    - employee name prefix
    * @param {number} options.page_size               - search results page size
    * @param {number} [options.cursor]                - search cursor
-   * @param {StaffModel.StaffFilter} [filter]        - search filter by staff property
+   * @param {StaffModel.StaffFilter} [options.filter]        - search filter by staff property
    * @return {Promise<StaffModel[]>}         promise with found StaffModel array or error
    */
   static async search(options) {
@@ -276,8 +286,9 @@ class StaffModel {
     const read = await Util.readModels(db, staff, StaffModel, 'employee')
 
     const promises = read.map(employee => {
-      return employee.readAccessToken().then(() => employee.readImageHash()).then(() => { return employee })
+      return employee.onRead().then(() => { return employee })
     })
+
     return Promise.all(promises)
   }
 
@@ -326,6 +337,7 @@ class StaffModel {
       delete this.data_.pin
       delete this.data_.banned
       delete this.data_.car_number
+      delete this.data_.biometry
     }
 
     Object.keys(this.data_).forEach(key => {
@@ -510,6 +522,17 @@ class StaffModel {
       } else {
         reject(new Error(`'staff/delete.lua' sha1 was not found`))
       }
+    })
+  }
+
+  onRead() {
+    return this.readAccessToken().then(() => this.readImageHash()).then(() => {
+      return new Promise((resolve, reject) => {
+        db.hgetall(`token:bio:${this.uuid}`, (err, res) => {
+          if (err) { return reject(new Error(`Error reading Biometry from db: ${err}`)) }
+          else { this.data_.biometry = res ? JSON.stringify(res) : ''; resolve() }
+        })
+      })
     })
   }
 

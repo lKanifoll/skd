@@ -139,13 +139,17 @@ client.on('message', (topic, message) => {
       const data = JSON.parse(message)
       if (data.type === 'LICENCE UPGRADED') {
         Notifier.notify(Notifier.INFO, 'Лицензия успешно обновлена', Notifier.SRC_SERVICE, 'Сервис лицензии')
-        readLicence().then(() => configurator.handleReply(data))
+        readLicence().then(() => configurator.handleReply(data)).catch(err => {
+          log.error(`Configurator LICENCE UPGRADED -> client.on(message) -> ${err}`)
+        })
       } else if (data.type === 'LICENCE UPGRADE FAILED') {
         Notifier.notify(Notifier.ALERT, 'Ошибка обновления лицензии', Notifier.SRC_SERVICE, 'Сервис лицензии')
         configurator.handleReply(data)
       } else if (data.type === 'LICENCE CURRUPTED') {
         log.error('Licence corrupted! Failing back to BASIC')
-        readLicence()
+        readLicence().catch(err => {
+          log.error(`Configurator LICENCE CURRUPTED -> client.on(message) -> ${err}`)
+        })
         Notifier.notify(Notifier.ALERT, 'Файл лицензии повреждён', Notifier.SRC_SERVICE, 'Сервис лицензии')
       }
     } catch (err) {

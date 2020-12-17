@@ -109,6 +109,7 @@ class StaffModel {
   /**
    * Search for staff matching the pattern: surname*name*second_name*
    * @param  {object} options - search parameters
+   * @param  {number} set_page_size
    * @return {Promise<StaffModel[]>}         array of found employees
    */
   static search(options, set_page_size = StaffModel.PAGE_SIZE) {
