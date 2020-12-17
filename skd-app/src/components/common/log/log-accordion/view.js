@@ -69,7 +69,7 @@ class LogAccordion extends BasicLogView {
             statistic.info ? m('.text-dark.ml-2', [this.getIcon_('info'), `(${statistic.info})`]) : null,
             statistic.warning ? m('.text-warning.ml-2', [this.getIcon_('warning'), `(${statistic.warning})`]) : null,
             statistic.error ? m('.text-danger.ml-2', [this.getIcon_('error'), `(${statistic.error})`]) : null,
-            statistic.success ? m('.text-success.ml-2', [this.getIcon_('success'), `(${statistic.success})`]) : null,
+            statistic.success ? m('.text-success.ml-2', [this.getIcon_('success'), statistic.success > 1 ? `(${statistic.success})` : null]) : null,
             this.headerMessage && m('.ml-2', [
               this.headerMessage.group ? `${this.headerMessage.group}: ` : null,
               this.headerMessage.text

@@ -89,36 +89,42 @@ export default class ControllerSystemLog {
   view() {
     return m('system_log', [
       m('#system_log_status'),
-      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-3', [
-        m('.form-inline.my-2', [
-          // Max lines
-          m('select.custom-select.mr-1', {
-            value: this.maxLines_,
-            oninput: m.withAttr('value', value => { this.maxLines_ = Number.parseInt(value, 10) })
-          }, [500, 1000, 2000, 5000, 10000].map(num => m('option', { value: num, selected: this.maxLines_ === num }, `Не более ${num} сообщений`))),
-          // Log level filter
-          m('select.custom-select.mr-1', {
-            value: this.level_,
-            oninput: m.withAttr('value', value => { this.level_ = Number.parseInt(value, 10) })
-          }, [
-            m('option', { value: 0, selected: this.level_ === 0 }, 'Все сообщения'),
-            m('option', { value: 1, selected: this.level_ === 1 }, 'Важные сообщения и ошибки'),
-            m('option', { value: 2, selected: this.level_ === 2 }, 'Ошибки и предупреждения')
+      m('.bg-light.p-3', [
+        m('.form-row', [
+          m('.col-md.col-lg-auto', [
+            m('.form-row.mb-2.mb-md-0', [
+              m('.col-10.col-lg-auto.d-md-flex', [
+                // Max lines
+                m('select.custom-select.mr-0.mr-md-1.mb-2.mb-md-0', {
+                  value: this.maxLines_,
+                  oninput: m.withAttr('value', value => { this.maxLines_ = Number.parseInt(value, 10) })
+                }, [500, 1000, 2000, 5000, 10000].map(num => m('option', { value: num, selected: this.maxLines_ === num }, `Не более ${num} сообщений`))),
+                // Log level filter
+                m('select.custom-select', {
+                  value: this.level_,
+                  oninput: m.withAttr('value', value => { this.level_ = Number.parseInt(value, 10) })
+                }, [
+                  m('option', { value: 0, selected: this.level_ === 0 }, 'Все сообщения'),
+                  m('option', { value: 1, selected: this.level_ === 1 }, 'Важные сообщения и ошибки'),
+                  m('option', { value: 2, selected: this.level_ === 2 }, 'Ошибки и предупреждения')
+                ]),
+              ]),
+              m('.col-2.col-lg-auto', [this.listening_
+                ? m('button.btn.btn-outline-danger.w-100.h-100', { onclick: () => { listener.unsubscribe('log', this.cb_); this.listening_ = false } }, m('i.fa.fa-power-off'))
+                : m('button.btn.btn-outline-success.w-100.h-100', { onclick: () => { listener.subscribe('log', this.cb_); this.listening_ = true } }, m('i.fa.fa-power-off'))])
+            ]),
           ]),
           // Control buttons
           m('a#save_log_to_file', { style: 'display: none' }),
-          this.listening_
-            ? m('button.btn.btn-outline-danger.mr-3', { onclick: () => { listener.unsubscribe('log', this.cb_); this.listening_ = false } }, m('i.fa.fa-power-off'))
-            : m('button.btn.btn-outline-success.mr-3', { onclick: () => { listener.subscribe('log', this.cb_); this.listening_ = true } }, m('i.fa.fa-power-off')),
-          m('button.btn.btn-outline-dark.mr-1', { onclick: () => { this.onSaveLog() } }, m('i.fa.fa-download')),
-          m('button.btn.btn-outline-danger', { onclick: () => { this.logs_ = [] } }, m('i.fas.fa-trash-alt'))
+          m('.col-10.col-md-auto', m('button.btn.btn-outline-dark.w-100.h-100', { onclick: () => { this.onSaveLog() } }, m('i.fa.fa-download'))),
+          m('.col-2.col-md-auto', m('button.btn.btn-outline-danger.w-100.h-100', { onclick: () => { this.logs_ = [] } }, m('i.fas.fa-trash-alt')))
         ])
       ]),
-      m('table.table.table-sm.table-hover.table-striped', [
+      m('table.table.table-sm.table-hover.table-striped.mw-100', [
         m('tbody', [
           this.logs_.map((log, idx) => m('tr', { class: log.color }, [
             m('th', this.logs_.length - idx),
-            m('td', log.message)
+            m('td', { style: 'word-break: break-all' }, log.message)
           ]))
         ])
       ]),

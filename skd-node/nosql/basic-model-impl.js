@@ -145,6 +145,15 @@ class BasicModelImpl {
   }
 
   /**
+   * Exist test model by id
+   * @param  {string|number} id - user login
+   * @return {Promise<boolean>}       exist or not exist id for current model
+   */
+  static async exists(id) {
+    return await Util.exists(this.DB, `${this.DB_NAMESPACE}${id}`, this, this.MODEL_DESCRIPTION)
+  }
+
+  /**
    * Find model by keys
    * @param  {string} foreignNamespace
    * @param  {array<string|number>} keys
@@ -166,7 +175,7 @@ class BasicModelImpl {
       this.DB.hget(this.DB_NAMESPACE + id, 'rev_id', (err, res) => {
         if (err) { return reject(new Error(`Error getting revision id: ${err}`)) }
         if (res === null) { return resolve(0) }
-        let revision = Number.parseInt(res, 0)
+        let revision = Number.parseInt(res, 10)
         if (Number.isNaN(revision)) { revision = 0 }
         resolve(revision)
       })

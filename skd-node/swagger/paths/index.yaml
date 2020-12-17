@@ -1,6 +1,8 @@
 # Staff
 /staff:
   $ref: './staff/staff.yaml'
+/staff/biometry:
+  $ref: './staff/staff-biometry.yaml'
 /staff/banned:
   $ref: './staff/staff_banned.yaml'
 /staff/ban/{uuid}:
@@ -256,8 +258,8 @@
 /license_plate_recognition/{id}:
   $ref: './license_plate_recognition/license_plate_recognition-id.yaml'
 /biometry:
-  $ref: './biometry.yaml'
+  $ref: './biometry/biometry.yaml'
 /biometry/{id}:
-  $ref: './biometry-id.yaml'
+  $ref: './biometry/biometry-id.yaml'
 /biometry/models:
-  $ref: './biometry-models.yaml'
+  $ref: './biometry/biometry-models.yaml'
