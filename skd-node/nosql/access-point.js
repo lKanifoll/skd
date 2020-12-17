@@ -56,7 +56,7 @@ const EXT_PARAMS = [
   { name: 'external_access_confirmation_timeout_sec', type: 'integer', default_value: 3, description: 'Максимальное время ожидания подтверждения прохода внешней системой, сек.' },
   { name: 'confirm_access_after_external_timeout', type: 'boolean', default_value: false, description: 'Разрешать доступ после истечения времени ожидания внешнего подтверждения' },
   { name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 500, description: 'Время ожидания перед блокировкой турникета, мс.' },
-  { name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description: 'Разрешать проход с подтверждением при недостаточном уровне привелегий' }
+  { name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий' }
 ]
 
 const STATE_DSC = {
@@ -359,7 +359,7 @@ class AccessPointModel {
             if (res === 'ok') {
               // Generate notification on state changed
               if (this.data_.state !== data.state) {
-                Notifier.notify(Notifier.WARN, `Точка прохода переведена в режим "${STATE_DSC[data.state]}"`, Notifier.SRC_SERVICE, 'REST API сервер')
+                Notifier.notify(Notifier.WARN, `Точка прохода "${data.name}" переведена в режим "${STATE_DSC[data.state]}"`, Notifier.SRC_SERVICE, 'REST API сервер')
               }
               this.data_ = data
               replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr])

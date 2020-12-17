@@ -96,7 +96,7 @@ export default class CardForm extends BasicComponent {
         ]), // card-header
         m('.card-body', [
           m(`#${this.componentName_}_status`),
-          this.controls_.map(control => m('.mb-1', m(control.class, { ...control.attrs, model: this.model_ })))
+          this.controls_.map(control => m('.mb-1', m(control.class, { ...control.attrs, model: control.attrs.model || this.model_ })))
         ])
       ]), // card
 
