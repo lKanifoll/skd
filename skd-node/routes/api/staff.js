@@ -226,22 +226,15 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model
         delete userBiometryMap[req_id]
 
         const staffBioExists = await StaffBioModel.exists(reply.user_uuid)
-        log.debug(`biometry model from router.post('/biometry/') in function = ${biometry_model}`)
 
         if (staffBioExists) {
-          log.debug('-> await update')
           const model = await StaffBioModel.findById(reply.user_uuid)
-          log.debug(`-> get StaffBioModel ${JSON.stringify(model)}`)
           model.data_[biometry_model] = reply.data
-          log.debug(`-> add to StaffBioModel reply.data ${JSON.stringify(model.json())}`)
           await model.update(model.json())
-          log.debug('-> complete update')
         } else {
-          log.debug('-> await create')
           const model = new StaffBioModel({uuid: reply.user_uuid})
           model.data_[biometry_model] = reply.data
           await model.create()
-          log.debug('-> complete create')
         }
 
         log.debug('Successfully write biometry convolution')
@@ -298,7 +291,7 @@ router.post('/biometry/', async (req, res) => {
       }
     })
   })
-  log.debug(`biometry model from router.post('/biometry (${biometry_uuid})/') = ${biometry_model}`)
+
   const req_id = genUuid()
 
   if (biometryRequestIsBlocked(res, biometry_uuid, log) ) { return }
@@ -308,6 +301,7 @@ router.post('/biometry/', async (req, res) => {
   log.info('Запуск получения разрешения на считывание биометрической информации пользователя')
   blockMap[userBiometryMap[req_id] = `${biometry_uuid}`] = req_id
 
+  log.debug(`Data of sendRequestAllowForGetBiometry: req_id:${req_id}`)
   sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model, req_id, log)
 
   res.status(201).json({ success: true })
