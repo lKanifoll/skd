@@ -1,15 +1,15 @@
 import m from 'mithril'
 
-import BasicComponent from './common/basic-component'
-import BiometryModel from '../models/biometry'
-import VpnMember from '../models/vpn-members'
-import DeviceModel from '../models/device'
-import Validations from '../utils/validations'
+import BasicComponent from '../common/basic-component'
+import BiometryModel from '../../models/biometry'
+import VpnMember from '../../models/vpn-members'
+import DeviceModel from '../../models/device'
+import Validations from '../../utils/validations'
 
-import CardForm from './common/card-form'
-import TextInput from './common/controls/text-input'
-import SelectInput from './common/controls/select-input'
-import DoubleSelectInput from './common/controls/double-select-input'
+import CardForm from '../common/card-form'
+import TextInput from '../common/controls/text-input'
+import SelectInput from '../common/controls/select-input'
+import DoubleSelectInput from '../common/controls/double-select-input'
 
 class Biometry extends BasicComponent {
   constructor() {
@@ -136,24 +136,21 @@ class Biometry extends BasicComponent {
   }
 
   getSubdeviceOptions(controllerSerial) {
-    return new Promise((res, rej) => {
-      const options = [this.emptyOption_]
-      DeviceModel.loadByController(controllerSerial)
-        .then(devices => {
-          if (controllerSerial) {
-            devices.forEach(device => {
-              options.push(...device.subdevices
-                .filter(subdevice => subdevice.type === 'reader')
-                .map(subdevice => ({
-                  name: `Устройство ${device.name}: Считыватель ${subdevice.name} (${subdevice.address})`,
-                  value: `${device.uuid}: ${subdevice.address}`
-                })))
-            })
-          }
-          res(options)
-        })
-        .catch(err => rej(err))
-    })
+    const options = [this.emptyOption_]
+    return DeviceModel.loadByController(controllerSerial)
+      .then(devices => {
+        if (controllerSerial) {
+          devices.forEach(device => {
+            options.push(...device.subdevices
+              .filter(subdevice => subdevice.type === 'reader')
+              .map(subdevice => ({
+                name: `Устройство ${device.name}: Считыватель ${subdevice.name} (${subdevice.address})`,
+                value: `${device.uuid}: ${subdevice.address}`
+              })))
+          })
+        }
+        return options
+      })
   }
 
   getDoubleSelect(cardState) {
@@ -169,10 +166,12 @@ class Biometry extends BasicComponent {
           onchange: biometryModel => {
             if (biometryModel.controller) {
               cardState.showSpinner = true
-              this.getSubdeviceOptions(biometryModel.controller).then(res => {
-                cardState.subdevicesOptions = res
-                cardState.showSpinner = false
-              })
+              this.getSubdeviceOptions(biometryModel.controller)
+                .then(res => {
+                  cardState.subdevicesOptions = res
+                  cardState.showSpinner = false
+                })
+                .catch(err => err)
             }
           },
           error_text: cardState.errorText
