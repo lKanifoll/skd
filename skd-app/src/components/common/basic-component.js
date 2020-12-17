@@ -15,6 +15,8 @@ export default class BasicComponent {
     if (element) { m.mount(element, this.status_) }
   }
 
+  onupdate() {}
+
   onremove() {
     const element = document.getElementById(`${this.componentName_}_status`)
     if (element) { m.mount(element, null) }

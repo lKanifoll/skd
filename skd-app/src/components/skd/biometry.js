@@ -1,15 +1,15 @@
 import m from 'mithril'
 
-import BasicComponent from './common/basic-component'
-import BiometryModel from '../models/biometry'
-import VpnMember from '../models/vpn-members'
-import DeviceModel from '../models/device'
-import Validations from '../utils/validations'
+import BasicComponent from '../common/basic-component'
+import BiometryModel from '../../models/biometry'
+import VpnMember from '../../models/vpn-members'
+import DeviceModel from '../../models/device'
+import Validations from '../../utils/validations'
 
-import CardForm from './common/card-form'
-import TextInput from './common/controls/text-input'
-import SelectInput from './common/controls/select-input'
-import DoubleSelectInput from './common/controls/double-select-input'
+import CardForm from '../common/card-form'
+import TextInput from '../common/controls/text-input'
+import SelectInput from '../common/controls/select-input'
+import DoubleSelectInput from '../common/controls/double-select-input'
 
 class Biometry extends BasicComponent {
   constructor() {

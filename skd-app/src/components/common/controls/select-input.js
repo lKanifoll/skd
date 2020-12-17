@@ -13,11 +13,12 @@ class SelectInput extends BasicControl {
    * @type {object}
    * @property {string} name       - Имя поля, необязательный параметр
    * @property {array} options     - опции, доступные для выбора. Каждая опция представляет собой объект со свойствами value - значением, и name - отображаемым именем
-   * @property {boolean} required  - обязательное ли поле
+   * @property {boolean} required  - обязательное ли поле, по умолчанию false
    * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
    * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается выбранная опция
    * @property {string} model_prop - Имя свойства model, в которое будет записана выбранная опция
    * @property {string} css_class  - css class to apply on top wrapper div
+   * @property {string} value_type  - если integer, то вернет число, необязательный параметр
    */
 
   constructor() {

@@ -10,6 +10,8 @@ class DoubleSelectInput extends BasicControl {
     const firstModelValue = firstSelect.model[firstSelect.model_prop]
     const secondModelValue = secondSelect.model[secondSelect.model_prop]
 
+    const isManualHidden = typeof secondSelect.hidden === 'boolean'
+
     return m('.d-inline-flex.w-100', [
       m(SelectInput, {
         name: opt.name,
@@ -20,9 +22,10 @@ class DoubleSelectInput extends BasicControl {
         onchange: firstSelect.onchange,
         disabled: opt.show_spinner || firstSelect.disabled,
         required: firstSelect.required,
-        error_text: firstSelect.error_text
+        error_text: firstSelect.error_text,
+        value_type: firstSelect.value_type
       }),
-      firstModelValue
+      (isManualHidden && !secondSelect.hidden && !!firstModelValue) || (!isManualHidden && !!firstModelValue)
         ? m(SelectInput, {
           value: secondModelValue,
           options: secondSelect.options,
@@ -32,6 +35,7 @@ class DoubleSelectInput extends BasicControl {
           disabled: opt.show_spinner || secondSelect.disabled,
           required: secondSelect.required,
           error_text: secondSelect.error_text,
+          value_type: secondSelect.value_type
         })
         : null,
       opt.show_spinner ? m('.spinner-border.text-secondary.mx-4.position-absolute', { style: { left: '45%' } }) : null
