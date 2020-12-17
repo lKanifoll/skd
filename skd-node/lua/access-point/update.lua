@@ -163,16 +163,16 @@ redis.call('select', 0)
 
 if params.type == 'barrier' then
   local old = redis.call('hmget', key, 'side_a_lpr', 'side_b_lpr')
-  if params.side_a_lpr and params.side_a_lpr ~= old[1] then
-    if old[1] then
-      redis.call('del', 'access_point_by_lpr:'..old[1])
-    end
+  if old[1] then
+    redis.call('del', 'access_point_by_lpr:'..old[1])
+  end
+  if old[2] then
+    redis.call('del', 'access_point_by_lpr:'..old[2])
+  end
+  if params.side_a_lpr then
     redis.call('set', 'access_point_by_lpr:'..params.side_a_lpr, uuid)
   end
-  if params.side_b_lpr and params.side_b_lpr ~= old[2] then
-    if old[2] then
-      redis.call('del', 'access_point_by_lpr:'..old[2])
-    end
+  if params.side_b_lpr then
     redis.call('set', 'access_point_by_lpr:'..params.side_b_lpr, uuid)
   end
 end
