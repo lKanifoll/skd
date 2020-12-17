@@ -161,7 +161,7 @@ public:
                    [&ms1Address, &ms1Baudrate](const std::string& key, const std::string& val) {
                      if ("ms1_address" == key)
                        ms1Address = std::stol(val);
-                     if ("ms1_baudrate" == key)
+                     if ("ms1_baud_rate" == key)
                        ms1Baudrate = std::stol(val);
                      return false;
                    });
