@@ -70,9 +70,7 @@ export default class Login {
       : AuthService.authenticate(this.login_, this.password_)
 
     promise
-      .then(() => {
-        m.route.set(this.redirect_)
-      })
+      .then(() => m.route.set(this.redirect_))
       .catch(err => {
         if (err.status === 401) {
           this.status_.error = 'Неверное имя пользователя или пароль'
