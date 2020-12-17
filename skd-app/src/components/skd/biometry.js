@@ -136,24 +136,22 @@ class Biometry extends BasicComponent {
   }
 
   getSubdeviceOptions(controllerSerial) {
-    return new Promise((res, rej) => {
-      const options = [this.emptyOption_]
-      DeviceModel.loadByController(controllerSerial)
-        .then(devices => {
-          if (controllerSerial) {
-            devices.forEach(device => {
-              options.push(...device.subdevices
-                .filter(subdevice => subdevice.type === 'reader')
-                .map(subdevice => ({
-                  name: `Устройство ${device.name}: Считыватель ${subdevice.name} (${subdevice.address})`,
-                  value: `${device.uuid}: ${subdevice.address}`
-                })))
-            })
-          }
-          res(options)
-        })
-        .catch(err => rej(err))
-    })
+    const options = [this.emptyOption_]
+    return DeviceModel.loadByController(controllerSerial)
+      .then(devices => {
+        if (controllerSerial) {
+          devices.forEach(device => {
+            options.push(...device.subdevices
+              .filter(subdevice => subdevice.type === 'reader')
+              .map(subdevice => ({
+                name: `Устройство ${device.name}: Считыватель ${subdevice.name} (${subdevice.address})`,
+                value: `${device.uuid}: ${subdevice.address}`
+              })))
+          })
+        }
+        return options
+      })
+      .catch(err => err)
   }
 
   getDoubleSelect(cardState) {
