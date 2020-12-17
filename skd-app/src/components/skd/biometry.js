@@ -151,7 +151,6 @@ class Biometry extends BasicComponent {
         }
         return options
       })
-      .catch(err => err)
   }
 
   getDoubleSelect(cardState) {
@@ -167,10 +166,12 @@ class Biometry extends BasicComponent {
           onchange: biometryModel => {
             if (biometryModel.controller) {
               cardState.showSpinner = true
-              this.getSubdeviceOptions(biometryModel.controller).then(res => {
-                cardState.subdevicesOptions = res
-                cardState.showSpinner = false
-              })
+              this.getSubdeviceOptions(biometryModel.controller)
+                .then(res => {
+                  cardState.subdevicesOptions = res
+                  cardState.showSpinner = false
+                })
+                .catch(err => err)
             }
           },
           error_text: cardState.errorText
