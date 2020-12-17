@@ -115,6 +115,32 @@ class CardModel extends BasicModel {
   }
 
   /**
+   * Get decimal code
+   * @param  {string} data - import code data
+   * @param  {string} format - import code data format
+   * @return {string} card code
+   */
+  static get10Code(data, format) {
+    if (typeof data !== 'string' || data === '') return null
+    switch (format) {
+      case '10':
+        return String(BigInt(data))
+      case '16':
+      {
+        const prefix = data.slice(0, 2).toLowerCase()
+        return String(BigInt(`${prefix === '0x' ? '' : '0x'}${data}`))
+      }
+      case 'perco':
+      {
+        const nums = data.split('/')
+        const res = BigInt(nums[0]) * BigInt(65536) + BigInt(nums[1])
+        return String(res)
+      }
+      default: return null
+    }
+  }
+
+  /**
    * Create new card model instance
    * @param {CardModel.CardParameters} [data = undefined] - card parameters
    */

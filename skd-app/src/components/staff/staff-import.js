@@ -2,7 +2,6 @@ import m from 'mithril'
 import { v1 as genUuid } from 'uuid'
 import Papa from 'papaparse'
 import { DateTime } from 'luxon'
-import validator from 'validator'
 import StaffPropertyModel from '../../models/staff-property'
 import StaffModel from '../../models/staff'
 import DirectoryModel from '../../models/directory'
@@ -19,6 +18,7 @@ import TableExporter from '../common/table-exporter'
 import Util from '../../utils/util'
 import TextInput from '../common/controls/text-input'
 import AuthService from '../../services/auth'
+import DoubleSelectInput from '../common/controls/double-select-input'
 
 const WIDTH = 320
 const HEIGHT = 240
@@ -251,6 +251,7 @@ export default class StaffImport {
     })
     this.exceptionRows_ = []
     this.showWarningLog = false
+    this.cardCodeFormat_ = '10'
     this.onLeave_ = event => {
       if (this.loading_ || this.importing_) {
         const msg = 'Процесс импорта ещё не закончен, вы уверены, что хотите уйти?'
@@ -804,21 +805,23 @@ export default class StaffImport {
 
     const ret = []
     for (const code of cards) {
-      if (!validator.isNumeric(code)) { continue }
+      const formattedCode = CardModel.get10Code(code, this.cardCodeFormat_)
+
       try {
-        await CardModel.load(code)
-        ret.push(code)
+        await CardModel.load(formattedCode)
+        ret.push(formattedCode)
       } catch (err) {
         if (err.status === 404) {
           if (this.createCards_) {
             const card = new CardModel({
-              code,
+              // code,
+              code: formattedCode,
               privilege: 1,
               comment: `Создана при импорте персонала ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`,
               expire: DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
             })
             await card.create()
-            ret.push(code)
+            ret.push(formattedCode)
           }
         } else { throw err }
       }
@@ -1128,17 +1131,25 @@ export default class StaffImport {
       ]),
 
       // Cards
-      m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Карты')),
-        m('select.custom-select', {
-          value: this.cardsMapping_,
-          disabled: this.loading_ || this.importing_,
-          oninput: event => { this.cardsMapping_ = Number.parseInt(event.target.value, 10) }
-        }, [
-          m('option', { value: -1, selected: this.cardsMapping_ === -1 }),
-          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.cardsMapping_ === idx }, `${col} (поле ${idx + 1})`))
-        ])
-      ]),
+      m('.mb-1', m(DoubleSelectInput, {
+        name: 'Карты',
+        firstSelect: {
+          model: this,
+          model_prop: 'cardsMapping_',
+          options: [{ name: '', value: -1 }, ...this.importCols_.map((col, i) => ({ name: `${col} (поле ${i + 1})`, value: i }))],
+          value_type: 'integer'
+        },
+        secondSelect: {
+          model: this,
+          model_prop: 'cardCodeFormat_',
+          hidden: this.cardsMapping_ === -1,
+          options: [
+            { name: 'Десятеричный формат', value: '10' },
+            { name: 'Шестнадцатеричный формат', value: '16' },
+            { name: 'Формат Perco', value: 'perco' },
+          ]
+        }
+      })),
 
       // Car number
       m('.input-group.mb-1', [
