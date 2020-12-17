@@ -201,7 +201,7 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model
       user_uuid: user_uuid,
       biometry_uuid: biometry_uuid,
       status: 'ERROR',
-      error: 'Вышел таймаут'
+      error: 'Превышено время ожидания'
     }))
   }, 60 * 1000)
 
