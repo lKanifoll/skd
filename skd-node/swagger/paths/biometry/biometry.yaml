@@ -8,11 +8,11 @@ get:
       schema:
         type: array
         items:
-          $ref: '../definitions/biometry.yaml'
+          $ref: '../../definitions/biometry.yaml'
     500:
       description: Something went wrong. It seems there is a bug on server
       schema:
-        $ref: '../definitions/status.yaml'
+        $ref: '../../definitions/status.yaml'
 
 post:
   tags:
@@ -23,14 +23,14 @@ post:
     name: params
     required: true
     schema:
-      $ref: '../definitions/biometry.yaml'
+      $ref: '../../definitions/biometry.yaml'
   responses:
     200:
       description: Successfully post biometry
       schema:
-        $ref: '../definitions/status.yaml'
+        $ref: '../../definitions/status.yaml'
     500:
       description: Something went wrong. It seems there is a bug on server
       schema:
-        $ref: '../definitions/status.yaml'
+        $ref: '../../definitions/status.yaml'
 

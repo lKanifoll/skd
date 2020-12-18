@@ -38,6 +38,10 @@ const staffInternal = [
     type: 'boolean',
     required: false
   }, {
+    name: 'biometry',
+    type: 'string',
+    required: false
+  }, {
     name: 'car_number',
     type: 'string',
     display_name: 'Автомобиль',

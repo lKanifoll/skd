@@ -8,6 +8,7 @@ const AccessPointModel = require(path.join(__dirname, './access-point'))
 const AccessProfileModel = require(path.join(__dirname, './access-profile'))
 const StaffPropertyModel = require(path.join(__dirname, './staff-property'))
 const ImageModel = require(path.join(__dirname, './image'))
+const StaffBioModel = require(path.join(__dirname, './staff-bio'))
 const StaffModel = require(path.join(__dirname, './staff'))
 const AuditEvent = require(path.join(__dirname, './audit-event'))
 const AccessEvent = require(path.join(__dirname, './access-event'))
@@ -24,13 +25,13 @@ const R3IntegrationModel = require(path.join(__dirname, './r3-integration'))
 const models = [
   CardModel, DirectoryModel, AuthUserModel, DeviceModel,
   ScheduleModel, AccessPointModel, AccessProfileModel, StaffPropertyModel,
-  StaffModel, ImageModel, UserNotificationModel, AccessPointsAutomationModel,
+  StaffModel, ImageModel, StaffBioModel, UserNotificationModel, AccessPointsAutomationModel,
   TtExportConfigModel, TtReportConfigModel, TmpAccessModel, LicensePlateRecognition,
   Biometry, R3IntegrationModel
 ]
 
 const eventsModels = [AuditEvent, AccessEvent, NotificationEvent]
-const staffModels = [CardModel, DirectoryModel, StaffPropertyModel, StaffModel, ImageModel]
+const staffModels = [CardModel, DirectoryModel, StaffPropertyModel, StaffModel, ImageModel, StaffBioModel]
 const devicesModels = [DeviceModel, AccessPointModel, AccessPointsAutomationModel, TmpAccessModel, UserNotificationModel]
 const skdConfigModels = [
   AuthUserModel, ScheduleModel, AccessProfileModel,
