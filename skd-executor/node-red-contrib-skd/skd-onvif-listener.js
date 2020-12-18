@@ -437,7 +437,7 @@ async function getAllDevicesByThisController(db, controller) {
       multi.hget(`device:${uuid}`, 'controller',  (err, res) => {
         if (!err && res) { deviceControllerSerial = res }
       })
-
+      multi.select(0)
       await new Promise((resolve, reject) => {
         multi.exec(err => {
           if (err) { return reject(new Error(`Error getting device data from db: ${err}`)) }
