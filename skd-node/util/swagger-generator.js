@@ -49,9 +49,6 @@ const staffInternal = [
         },
         models: {
           type: 'array',
-          items: {
-            type: 'object'
-          }
         }
       }
     }
