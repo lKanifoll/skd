@@ -23,6 +23,7 @@ class StaffBioModel extends BasicModelImpl {
    * @typedef StaffBioModel.Params
    * @type {Object}
    * @property {String} uuid - link to user uuid
+   * @property {String} card_code - biometry card code
    */
 
   /**
@@ -103,7 +104,7 @@ class StaffBioModel extends BasicModelImpl {
 
   /** @type {String} */
   get audit_name() {
-    return `Биометрия персонала ${super.uuid}`;
+    return `Биометрия персонала ${super.uuid}`
   }
 }
 
