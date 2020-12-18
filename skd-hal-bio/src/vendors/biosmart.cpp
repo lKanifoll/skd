@@ -25,7 +25,7 @@ void Terminal::BackgroundProcess()
   std::list<std::pair<std::string, Json::Value>> inputMessages;
   std::mutex inputMessagesMutex;
 
-  Redis::Client rcli("127.0.0.1" /*"172.16.28.139"*/);
+  Redis::Client rcli;
 
   Mqtt::Client mqtt{"Biosmart:" + Uuid, true};
   std::string ConfigSetTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
@@ -43,7 +43,7 @@ void Terminal::BackgroundProcess()
       try
       {
         std::string type = message["type"].asString();
-        if (type == "GET BIOMETRY CONVOLUTION")
+        if ((type == "GET BIOMETRY CONVOLUTION") || (type == "RECONFIGURE BIOMETRY TERMINAL"))
         {
           if (message["biometry_uuid"].asString() == Uuid)
           {
@@ -85,186 +85,17 @@ void Terminal::BackgroundProcess()
       hdev.SyncTime();
 
       auto sysparams = hdev.GetSystemParamaters();
-      if (!sysparams.empty())
+      /*if (!sysparams.empty())
       {
         for (const auto& x : sysparams)
         {
           Message(ml::debug, "sys param: %d %d\n", x.first, x.second);
         }
-      }
+      }*/
 
       hdev.SetSystemParamaters({{0, 0}});
 
-      auto diagnostics = hdev.GetDiagnostics();
-      if (!diagnostics.empty())
-      {
-        for (const auto& x : diagnostics)
-        {
-          Message(ml::debug, "diagnostic value: %d %d\n", x.first, x.second);
-        }
-      }
-
-      auto ioconfig = hdev.GetIoConfig();
-      if (!ioconfig.empty())
-      {
-        for (const auto& x : ioconfig)
-        {
-          Message(ml::debug, "io config: %d %d %d %d %d %d\n", x.device, x.out, x.event, x.start_value, x.period,
-                  x.count);
-        }
-      }
-
-      auto logs = hdev.GetLogs();
-      if (!logs.empty())
-      {
-        for (const auto& x : logs)
-        {
-          Message(ml::debug, "log: %d %d %d\n", x.serial, x.user, x.event);
-        }
-      }
-
-      auto logcache = hdev.GetLogCache();
-      if (!logcache.empty())
-      {
-        for (const auto& x : logcache)
-        {
-          Message(ml::debug, "log cache: %d %d %d\n", x.serial, x.user, x.event);
-        }
-      }
-
-      std::this_thread::sleep_for(std::chrono::seconds(1));
-
-      /*auto card = hdev.ScanCard();
-      Message(ml::info, "Scanned card code [%s]\n", card.c_str());
-
-      std::this_thread::sleep_for(std::chrono::seconds(1));
-
-      std::list<Biosmart::HDevice::UserTemplate> biometrics;
-
-      while (true)
-      {
-        auto bio = hdev.ScanBiometric();
-        if (bio.empty())
-        {
-          break;
-        }
-        else
-        {
-          Message(ml::info, "Scanned biometric templates (%s, %d, %d)\n", bio.empty() ? "empty" : "full",
-                  bio.FingerId, bio.Quality);
-          biometrics.push_back(bio);
-        }
-      }
-
-      Message(ml::info, "Scanned %d biometric templates\n", biometrics.size());
-
-      std::this_thread::sleep_for(std::chrono::seconds(1));
-
-      Biosmart::HDevice::UserData user1;
-      user1.uid = 999;
-      user1.name("name");
-      user1.surname("surname");
-      user1.card = std::stol(card.c_str());
-      res = hdev.AddUser(user1, biometrics);
-      if (res)
-        Message(ml::error, "Failed to add user %d (err = %d)\n", user1.uid, res);*/
-
-      // hdev.OpenRelay();
-      // std::this_thread::sleep_for(std::chrono::seconds(1));
-      // hdev.CloseRelay();
-
-      if (0)
-      {
-        hdev.Init();
-
-        auto gtcStart = Bio::GetTickCountMs();
-
-        std::list<Biosmart::HDevice::UserData> biosmartUsers;
-        rcli.SELECT(0);
-
-        rcli.LRANGE("staff_all", 0, -1, [&](const std::string& userUuid) {
-          Biosmart::HDevice::UserData biosmartUser;
-          std::string staffName;
-          std::string staffSurname;
-
-          rcli.HGETALL("staff:" + userUuid, [&](const std::string& key, const std::string& val) {
-            if (key == "name")
-              staffName = val;
-            if (key == "surname")
-              staffSurname = val;
-            return staffName.size() && staffSurname.size();
-          });
-
-          if (staffName.empty() || staffSurname.empty())
-            return false;
-
-          Message(ml::debug, "name %s, surname %s\n", staffName.c_str(), staffSurname.c_str());
-
-          biosmartUser.name(staffName);
-          biosmartUser.surname(staffSurname);
-          std::list<std::string> cardCodes;
-
-          rcli.HGETALL("token:" + userUuid, [&](const std::string& key, const std::string& val) {
-            if ("card:" == key.substr(0, 5))
-              cardCodes.emplace_back(val);
-            return false;
-          });
-
-          if (cardCodes.empty())
-            return false;
-
-          auto CardCodeToBiosmartFormat = [](const std::string& code) -> uint32_t {
-            try
-            {
-              unsigned long long ui64code = std::stoull(code);
-              if (ui64code > 0xFFFFFFFF)
-                throw std::runtime_error("Invalid card code");
-              return ui64code;
-            }
-            catch (std::exception&)
-            {
-            }
-            return 0;
-          };
-
-          for (const auto& code : cardCodes)
-          {
-            uint32_t biosmartCardCode = CardCodeToBiosmartFormat(code);
-            if (0 == biosmartCardCode)
-            {
-              Message(ml::error, "Invalid card code %s\n", code.c_str());
-              continue;
-            }
-
-            biosmartUser.uid = biosmartCardCode;
-            biosmartUser.card = biosmartCardCode;
-            biosmartUsers.emplace_back(biosmartUser);
-          }
-
-          return false;
-        });
-
-        auto gtcStart2 = Bio::GetTickCountMs();
-
-        for (const auto& user : biosmartUsers)
-        {
-          res = hdev.AddUser(user);
-        }
-
-        auto gtcStop = Bio::GetTickCountMs();
-        Message(ml::info, "User count %d, time1 = %d sec, time2 = %d sec\n", biosmartUsers.size(), gtcStart2 - gtcStart,
-                gtcStop - gtcStart2);
-      }
-
       Message(ml::info, "Configuration is complete [%s]\n", Uuid.c_str());
-
-      /*std::this_thread::sleep_for(std::chrono::seconds(30));
-
-      res = hdev.RemoveUser(999);
-      if (res)
-        Message(ml::error, "Failed to remove user %d\n", 999);
-      else
-        Message(ml::debug, "User %d removed\n", 999);*/
 
       while (BackgroundThreadRun)
       {
@@ -282,6 +113,7 @@ void Terminal::BackgroundProcess()
             }
             const auto& topic = msg.first;
             const auto& message = msg.second;
+
             if (message["type"].asString() == "GET BIOMETRY CONVOLUTION")
             {
               Message(ml::debug, "GET BIOMETRY CONVOLUTION\n");
@@ -328,25 +160,146 @@ void Terminal::BackgroundProcess()
                   return false;
                 });
 
-                Json::Value jsonConfiguration;
+                Json::Value jsonConfiguration = Json::Value(Json::arrayValue);
+                Json::Value jsonConfigurationNew = Json::Value(Json::arrayValue);
+
                 if (configuration.size())
                 {
                   Json::Reader().parse(configuration, jsonConfiguration);
-                }
-                else
-                {
-                  jsonConfiguration = Json::Value(Json::arrayValue);
                 }
 
                 Json::Value elem;
                 elem["data"] = bio.to_base64();
                 elem["model"] = DeviceTypeStr();
                 elem["finger_id"] = bio.FingerId;
+                jsonConfigurationNew.append(elem);
 
-                jsonConfiguration.append(elem);
+                size_t bioTemplatesCnt = 1;
+                const size_t maxBioTemplates = 10;
+                for (const auto& x : jsonConfiguration)
+                {
+                  jsonConfigurationNew.append(x);
+                  if (++bioTemplatesCnt >= maxBioTemplates)
+                    break;
+                }
 
-                sendReply("gotConvolution", Json::FastWriter().write(jsonConfiguration));
+                sendReply("gotConvolution", Json::FastWriter().write(jsonConfigurationNew));
               }
+            }
+            else if (message["type"].asString() == "RECONFIGURE BIOMETRY TERMINAL")
+            {
+              Message(ml::debug, "RECONFIGURE BIOMETRY TERMINAL\n");
+
+              rcli.SELECT(0);
+              auto numberOfUsers = rcli.LLEN("staff_all");
+              std::list<Biosmart::HDevice::UserData> biosmartUsers;
+              std::mutex biosmartUsersMutex;
+
+              // Asynchronously making the user list
+              bool makeUserListInProgress = true;
+              std::thread makeUserList([&] {
+                rcli.LRANGE("staff_all", 0, -1, [&](const std::string& userUuid) {
+                  Biosmart::HDevice::UserData biosmartUser;
+                  std::string staffName;
+                  std::string staffSurname;
+
+                  rcli.HGETALL("staff:" + userUuid, [&](const std::string& key, const std::string& val) {
+                    if (key == "name")
+                      staffName = val;
+                    if (key == "surname")
+                      staffSurname = val;
+                    return staffName.size() && staffSurname.size();
+                  });
+
+                  if (staffName.empty() || staffSurname.empty())
+                    return false;
+
+                  Message(ml::info, "User %s %s is founded\n", staffName.c_str(), staffSurname.c_str());
+
+                  biosmartUser.name(staffName);
+                  biosmartUser.surname(staffSurname);
+                  std::list<std::string> cardCodes;
+
+                  rcli.HGETALL("token:" + userUuid, [&](const std::string& key, const std::string& val) {
+                    if ("card:" == key.substr(0, 5))
+                      cardCodes.emplace_back(val);
+                    return false;
+                  });
+
+                  if (cardCodes.empty())
+                    return false;
+
+                  auto CardCodeToBiosmartFormat = [](const std::string& code) -> uint32_t {
+                    try
+                    {
+                      unsigned long long ui64code = std::stoull(code);
+                      if (ui64code > 0xFFFFFFFF)
+                        throw std::runtime_error("Invalid card code");
+                      return ui64code;
+                    }
+                    catch (std::exception&)
+                    {
+                    }
+                    return 0;
+                  };
+
+                  for (const auto& code : cardCodes)
+                  {
+                    uint32_t biosmartCardCode = CardCodeToBiosmartFormat(code);
+                    if (0 == biosmartCardCode)
+                    {
+                      Message(ml::error, "Invalid card code %s\n", code.c_str());
+                      continue;
+                    }
+
+                    biosmartUser.uid = biosmartCardCode;
+                    biosmartUser.card = biosmartCardCode;
+                    biosmartUsers.emplace_back(biosmartUser);
+
+                    Message(ml::info, "User %s %s is marked\n", DSDK_USER_DATA(biosmartUser).name,
+                            DSDK_USER_DATA(biosmartUser).surname);
+                  }
+
+                  return false;
+                });
+                makeUserListInProgress = false;
+              });
+
+              bool init = false;
+              while (makeUserListInProgress || !biosmartUsers.empty())
+              {
+                if (!biosmartUsers.empty())
+                {
+                  if (!init)
+                  {
+                    hdev.Init();
+                    init = true;
+                  }
+
+                  std::lock_guard<std::mutex> lk(biosmartUsersMutex);
+                  const auto& user = biosmartUsers.front();
+
+                  if (0 != hdev.AddUser(user))
+                  {
+                    Message(ml::warning, "User %s %s was not added\n", DSDK_USER_DATA(user).name,
+                            DSDK_USER_DATA(user).surname);
+                  }
+                  else
+                  {
+                    Message(ml::info, "User %s %s is added\n", DSDK_USER_DATA(user).name, DSDK_USER_DATA(user).surname);
+                  }
+
+                  biosmartUsers.pop_front();
+                }
+                else
+                {
+                  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                }
+              }
+
+              makeUserList.join();
+
+              Message(ml::info, "Reconfiguration is complete [%s]\n", Uuid.c_str());
             }
           }
         }

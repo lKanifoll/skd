@@ -69,27 +69,27 @@ struct HDevice
     return _Hdev;
   }
 
-  int Connect(const std::string ip, uint16_t port = 20002, uint16_t timeout_s = 10)
+  int Connect(const std::string ip, uint16_t port = 20002, uint16_t timeout_s = 10) const
   {
     return dsdk_connect(_Handle, _Hdev, ip.c_str(), port, timeout_s);
   }
 
-  int Disconnect()
+  int Disconnect() const
   {
     return dsdk_disconnect(_Handle, _Hdev);
   }
 
-  int Init()
+  int Init() const
   {
     return dsdk_init_device(_Handle, _Hdev);
   }
 
-  int Reset()
+  int Reset() const
   {
     return dsdk_reset_device(_Handle, _Hdev);
   }
 
-  std::string GetFirmwareVersion()
+  std::string GetFirmwareVersion() const
   {
     char version[DSDK_MAX_FIRMWARE_NAME_SIZE];
     int res = dsdk_get_firmware_version(_Handle, _Hdev, version);
@@ -108,7 +108,7 @@ struct HDevice
       return Addr.empty() && !Port && Mask.empty() && Gate.empty() && Mac.empty();
     }
   };
-  NetworkConfig GetNetworkConfig()
+  NetworkConfig GetNetworkConfig() const
   {
     NetworkConfig out;
 
@@ -131,7 +131,7 @@ struct HDevice
     return out;
   }
 
-  int SetNetworkConfig(const NetworkConfig& conf)
+  int SetNetworkConfig(const NetworkConfig& conf) const
   {
     return dsdk_set_network_config_full(_Handle, _Hdev, conf.Addr.size() ? conf.Addr.c_str() : nullptr, conf.Port,
                                         conf.Mask.size() ? conf.Mask.c_str() : nullptr,
@@ -139,7 +139,7 @@ struct HDevice
                                         conf.Mac.size() ? conf.Mac.c_str() : nullptr);
   }
 
-  int SyncTime()
+  int SyncTime() const
   {
     DSDK_DATETIME dtm = {};
 
@@ -158,7 +158,7 @@ struct HDevice
 
   using SYS_PARAM_ID = decltype(DSDK_SYS_PARAMETER::id);
   using SYS_PARAM_VALUE = decltype(DSDK_SYS_PARAMETER::value);
-  std::map<SYS_PARAM_ID, SYS_PARAM_VALUE> GetSystemParamaters()
+  std::map<SYS_PARAM_ID, SYS_PARAM_VALUE> GetSystemParamaters() const
   {
     std::vector<DSDK_SYS_PARAMETER> prms(DSDK_MAX_PARAMETES_COUNT);
     int count;
@@ -176,7 +176,7 @@ struct HDevice
     return out;
   }
 
-  int SetSystemParamaters(std::map<SYS_PARAM_ID, SYS_PARAM_VALUE> values)
+  int SetSystemParamaters(std::map<SYS_PARAM_ID, SYS_PARAM_VALUE> values) const
   {
     int count = values.size();
     std::vector<DSDK_SYS_PARAMETER> prms(count);
@@ -192,7 +192,7 @@ struct HDevice
     return dsdk_set_system_parameters(_Handle, _Hdev, reinterpret_cast<DSDK_SYS_PARAMETER*>(prms.data()), count);
   }
 
-  std::map<SYS_PARAM_ID, SYS_PARAM_VALUE> GetDiagnostics()
+  std::map<SYS_PARAM_ID, SYS_PARAM_VALUE> GetDiagnostics() const
   {
     std::vector<DSDK_SYS_PARAMETER> prms(DSDK_MAX_PARAMETES_COUNT);
     int count;
@@ -210,7 +210,7 @@ struct HDevice
     return out;
   }
 
-  std::list<DSDK_IO_EVENT> GetIoConfig()
+  std::list<DSDK_IO_EVENT> GetIoConfig() const
   {
     std::vector<DSDK_IO_EVENT> evts(DSDK_MAX_IO_EVENT_COUNT);
     int count;
@@ -227,7 +227,7 @@ struct HDevice
     return out;
   }
 
-  int SetIoConfig(std::list<DSDK_IO_EVENT> values)
+  int SetIoConfig(std::list<DSDK_IO_EVENT> values) const
   {
     int count = values.size();
     std::vector<DSDK_IO_EVENT> prms(count);
@@ -242,12 +242,12 @@ struct HDevice
     return dsdk_set_io_config(_Handle, _Hdev, reinterpret_cast<DSDK_IO_EVENT*>(prms.data()), count);
   }
 
-  int UpdateFirmware(const void* data, size_t size)
+  int UpdateFirmware(const void* data, size_t size) const
   {
     return dsdk_update_firmware(_Handle, _Hdev, data, size);
   }
 
-  std::list<DSDK_LOG_RECORD> GetLogs(size_t maxcount = 10)
+  std::list<DSDK_LOG_RECORD> GetLogs(size_t maxcount = 10) const
   {
     std::vector<DSDK_LOG_RECORD> logs(maxcount);
     int count;
@@ -264,7 +264,7 @@ struct HDevice
     return out;
   }
 
-  std::list<DSDK_LOG_RECORD> GetLogCache(size_t maxcount = 10)
+  std::list<DSDK_LOG_RECORD> GetLogCache(size_t maxcount = 10) const
   {
     std::vector<DSDK_LOG_RECORD> logs(maxcount);
     int count;
@@ -331,12 +331,12 @@ struct HDevice
       return out;
     }
 
-    bool empty()
+    bool empty() const
     {
       return Data.empty();
     }
 
-    std::string to_base64()
+    std::string to_base64() const
     {
       return Bio::encode64({Data.begin(), Data.end()});
     }
@@ -347,7 +347,7 @@ struct HDevice
   private:
     mutable std::vector<uint8_t> Data;
   };
-  int AddUser(const UserData& userData, const std::list<UserTemplate>& userTemplates = {})
+  int AddUser(const UserData& userData, const std::list<UserTemplate>& userTemplates = {}) const
   {
     DSDK_USER_DATA cUserData = userData;
     cUserData.template_count = userTemplates.size();
@@ -363,7 +363,7 @@ struct HDevice
     return dsdk_add_user(_Handle, _Hdev, &cUserData, cUserTemplates.size(), cUserTemplates.data());
   }
 
-  int RemoveUser(uint32_t uid)
+  int RemoveUser(uint32_t uid) const
   {
     DSDK_USER_DATA cUserData = {};
     cUserData.uid = uid;
@@ -371,7 +371,7 @@ struct HDevice
     return dsdk_remove_user(_Handle, _Hdev, &cUserData);
   }
 
-  int BlockUser(uint32_t uid)
+  int BlockUser(uint32_t uid) const
   {
     DSDK_USER_DATA cUserData = {};
     cUserData.uid = uid;
@@ -379,7 +379,7 @@ struct HDevice
     return dsdk_block_user(_Handle, _Hdev, &cUserData);
   }
 
-  int UnblockUser(uint32_t uid)
+  int UnblockUser(uint32_t uid) const
   {
     DSDK_USER_DATA cUserData = {};
     cUserData.uid = uid;
@@ -387,17 +387,17 @@ struct HDevice
     return dsdk_unblock_user(_Handle, _Hdev, &cUserData);
   }
 
-  int OpenRelay()
+  int OpenRelay() const
   {
     return dsdk_open_relay(_Handle, _Hdev);
   }
 
-  int CloseRelay()
+  int CloseRelay() const
   {
     return dsdk_open_relay(_Handle, _Hdev);
   }
 
-  std::string ScanCard()
+  std::string ScanCard() const
   {
     uint32_t card;
     int res = dsdk_scan_card(_Handle, _Hdev, &card);
@@ -407,7 +407,7 @@ struct HDevice
     return std::to_string(card);
   }
 
-  UserTemplate ScanBiometric()
+  UserTemplate ScanBiometric() const
   {
     uint8_t* cUserTemplate = nullptr;
     size_t sizeofcUserTemplate = 0;

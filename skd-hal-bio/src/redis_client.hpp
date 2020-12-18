@@ -220,6 +220,31 @@ public:
     return out;
   }
 
+  long long LLEN(const std::string& key)
+  {
+    long long out = 0;
+    redisReply* rReply = nullptr;
+    try
+    {
+      if (!(rReply = reinterpret_cast<redisReply*>(redisCommand(Context, "LLEN %s", key.c_str()))))
+        throw std::runtime_error("can't execute redis command: " + std::string(strerror(errno)));
+      if (REDIS_REPLY_ERROR == rReply->type)
+        throw std::runtime_error(rReply->str);
+
+      out = rReply->integer;
+
+      freeReplyObject(rReply);
+    }
+    catch (std::exception& e)
+    {
+      if (rReply)
+        freeReplyObject(rReply);
+      throw;
+    }
+
+    return out;
+  }
+
 protected:
   void ClientRelease()
   {
