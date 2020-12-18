@@ -39,8 +39,22 @@ const staffInternal = [
     required: false
   }, {
     name: 'biometry',
-    type: 'string',
-    required: false
+    type: 'object',
+    required: false,
+    schema: {
+      required: [ 'user_uuid', 'biometry_uuid' ],
+      properties: {
+        card_code: {
+          type: 'string'
+        },
+        models: {
+          type: 'array',
+          items: {
+            type: 'object'
+          }
+        }
+      }
+    }
   }, {
     name: 'car_number',
     type: 'string',
