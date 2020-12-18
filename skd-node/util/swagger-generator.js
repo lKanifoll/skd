@@ -45,7 +45,8 @@ const staffInternal = [
       required: [ 'user_uuid', 'biometry_uuid' ],
       properties: {
         card_code: {
-          type: 'string'
+          type: 'string',
+          pattern: '^[1-9]\d*$'
         },
         models: {
           type: 'array',
