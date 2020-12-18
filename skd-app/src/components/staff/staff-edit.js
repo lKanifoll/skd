@@ -16,6 +16,7 @@ import CardModel from '../../models/card'
 import DropdownInput from '../dropdown-input'
 import Validations from '../../utils/validations'
 import TextInput from '../common/controls/text-input'
+import listener from '../../services/sse-listener'
 
 export default class Employee {
   constructor() {
@@ -35,10 +36,15 @@ export default class Employee {
 
     this.saving_ = false
     this.operationSuccess_ = false
+    this.onSSE_ = data => {
+      console.log('!!!', data)
+    }
   }
 
   oncreate() {
     m.mount(document.getElementById('staff_edit_status_container'), this.status_)
+
+    listener.subscribe('staff_biometry', this.onSSE_)
 
     // Load employee
     const uuid = m.route.param('uuid')
@@ -101,6 +107,7 @@ export default class Employee {
 
   onremove() {
     m.mount(document.getElementById('photo_picker_container'), null)
+    listener.unsubscribe('staff_biometry', this.onSSE_)
   }
 
   setupProperties() {
