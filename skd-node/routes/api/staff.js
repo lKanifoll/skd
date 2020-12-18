@@ -470,4 +470,31 @@ router.delete('/:uuid', (req, res) => {
     })
 })
 
+/**
+ * Delete full biometry from staff
+ */
+router.delete('/:user_uuid/biometry', (req, res) => {
+  const user_uuid = req.params.user_uuid.toLowerCase()
+
+  StaffBioModel.deleteById(user_uuid).then(() => {
+  res.status(200).json({ success: true, message: 'OK' })
+  }).catch(err => {
+    res.status(500).json({ success: false, message: err.message })
+  })
+})
+
+/**
+ * Delete specified biometry from staff
+ */
+router.delete('/:user_uuid/biometry/:specify_param', (req, res) => {
+  const user_uuid = req.params.user_uuid.toLowerCase()
+  const specify_param = req.params.specify_param
+
+  StaffBioModel.deleteSpecifyBio(user_uuid, specify_param).then(() => {
+    res.status(200).json({ success: true, message: 'OK' })
+  }).catch(err => {
+    res.status(500).json({ success: false, message: err.message })
+  })
+})
+
 module.exports = router
