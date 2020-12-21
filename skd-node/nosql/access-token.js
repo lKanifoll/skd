@@ -59,6 +59,15 @@ class AccessTokenModel {
     return Util.readModel(db, `token:${uuid}`, AccessTokenModel, 'access token')
   }
 
+  static async checkHasCard(user_uuid, card_code) {
+    return new Promise((resolve, reject) => {
+      db.hget(`token:${user_uuid}`, `card:${card_code}`, (err, res) => {
+        if (err) { reject(new Error(`Error check card from user ${user_uuid} to db: ${err}`)) }
+        else { resolve(res) }
+      })
+    })
+  }
+
   static carNumberFormatter(carNumber) {
     if (!carNumber) { return undefined }
 

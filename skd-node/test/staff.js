@@ -37,7 +37,7 @@ const testEmployee = {
   cards: ['111111', '222222', '333333'],
   image_hash: '',
   car_number: '123456',
-  biometry: ''
+  biometry: {}
 }
 
 const testBiometry = {
@@ -68,7 +68,7 @@ const testEmployee2 = {
   cards: [],
   image_hash: '',
   car_number: '123456',
-  biometry: ''
+  biometry: {}
 }
 
 const modifiedEmployee = {
@@ -82,7 +82,7 @@ const modifiedEmployee = {
   access_point: testEmployee.access_point,
   cards: ['111111', '999999'],
   image_hash: '',
-  biometry: ''
+  biometry: {}
 }
 
 // Get dynamic staff parameters
@@ -169,7 +169,7 @@ describe('staff', () => {
     chai.request(server).post('/api/v1/staff/biometry').send(testGetBiometry).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
-      res.should.have.status(201)
+      res.should.have.status(200)
       res.should.json
       res.body.should.be.a('object')
       res.body.should.have.property('success')
@@ -374,6 +374,32 @@ describe('staff', () => {
       res.body.should.be.a('object')
       res.body.should.have.property('count')
       res.body.count.should.equal(2)
+      done()
+    })
+  })
+
+  it('should delete employee on /api/v1/staff/<user_uuid>/biometry/<biometry_model> DELETE', done => {
+    chai.request(server).delete(`/api/v1/staff/${testEmployee.uuid}/biometry/BioSmart 5M`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should delete employee on /api/v1/staff/<user_uuid>/biometry DELETE', done => {
+    chai.request(server).delete(`/api/v1/staff/${testEmployee.uuid}/biometry`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
       done()
     })
   })
