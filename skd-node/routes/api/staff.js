@@ -486,11 +486,11 @@ router.delete('/:user_uuid/biometry', (req, res) => {
 /**
  * Delete specified biometry from staff
  */
-router.delete('/:user_uuid/biometry/:specify_param', (req, res) => {
+router.delete('/:user_uuid/biometry/:biometry_model ', (req, res) => {
   const user_uuid = req.params.user_uuid.toLowerCase()
-  const specify_param = req.params.specify_param
+  const biometry_model  = req.params.biometry_model
 
-  StaffBioModel.deleteSpecifyBio(user_uuid, specify_param).then(() => {
+  StaffBioModel.deleteSpecifyBio(user_uuid, biometry_model ).then(() => {
     res.status(200).json({ success: true, message: 'OK' })
   }).catch(err => {
     res.status(500).json({ success: false, message: err.message })

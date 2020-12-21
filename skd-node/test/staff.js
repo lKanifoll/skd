@@ -378,7 +378,7 @@ describe('staff', () => {
     })
   })
 
-  it('should delete employee on /api/v1/staff/<user_uuid>/biometry/<specify_param> DELETE', done => {
+  it('should delete employee on /api/v1/staff/<user_uuid>/biometry/<biometry_model > DELETE', done => {
     chai.request(server).delete(`/api/v1/staff/${testEmployee.uuid}/biometry/BioSmart 5M`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
