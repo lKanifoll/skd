@@ -301,7 +301,7 @@ export default class Employee {
       return m('.input-group.mb-2', { key: prop.id }, [
         m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
         m(DropdownInput, {
-          input_id: prop.name,
+          input_id: prop.id,
           values: dir.values,
           required: prop.required,
           placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
