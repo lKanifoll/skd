@@ -102,6 +102,19 @@ class StaffBioModel extends BasicModelImpl {
    */
   static get AUDIT_NAME_PROP() { return 'audit_name' }
 
+  /**
+   *
+   * @param {string} user_uuid
+   * @param {string} biometry_model
+   */
+  static async deleteSpecifyBio(user_uuid, biometry_model) {
+    const model = await StaffBioModel.findById(user_uuid)
+    if (model && model.data_) {
+      delete model.data_[biometry_model]
+      await model.update(model.json())
+    }
+  }
+
   /** @type {String} */
   get audit_name() {
     return `Биометрия персонала ${super.uuid}`
