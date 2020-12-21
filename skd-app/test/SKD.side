@@ -2,7 +2,7 @@
   "id": "e7e3b4cc-46d5-4b89-8df0-44dd11ff71ad",
   "version": "2.0",
   "name": "SKD",
-  "url": "https://localhost:5000",
+  "url": "https://localhost:5000/",
   "tests": [{
     "id": "355c89dd-9d97-4bbc-a1b6-a9dec45fb46d",
     "name": "Добавление сотрудника",
@@ -17,7 +17,7 @@
       "id": "33fbc410-2516-477b-bac1-8b86bf8bf553",
       "comment": "",
       "command": "setWindowSize",
-      "target": "1233x705",
+      "target": "1280x705",
       "targets": [],
       "value": ""
     }, {
@@ -192,7 +192,7 @@
       "id": "70901ba5-3948-4568-b7f0-3dd86c83cd92",
       "comment": "",
       "command": "setWindowSize",
-      "target": "1233x705",
+      "target": "1280x705",
       "targets": [],
       "value": ""
     }, {
@@ -398,7 +398,7 @@
       "id": "b21f0af9-73b1-4a4c-baa9-6eff3612eb96",
       "comment": "",
       "command": "setWindowSize",
-      "target": "1233x705",
+      "target": "1280x705",
       "targets": [],
       "value": ""
     }, {
@@ -618,6 +618,486 @@
       ],
       "value": "30000"
     }]
+  }, {
+    "id": "856195f3-dd52-448b-bfaf-8187be86a6da",
+    "name": "Редактирование карты - многоразовая реверс доп привилегии",
+    "commands": [{
+      "id": "2a7869e8-3885-432f-b3c9-13d3d8bf1045",
+      "comment": "",
+      "command": "open",
+      "target": "https://172.16.29.57:5000/#!/",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "76058827-fdce-40fa-b908-e5cffe4ebfbf",
+      "comment": "",
+      "command": "setWindowSize",
+      "target": "1280x705",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "73b600d7-f4a6-484c-9ece-a00563c21558",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Карты",
+      "targets": [
+        ["linkText=Карты", "linkText"],
+        ["css=.nav-item:nth-child(2) > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Карты')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li[2]/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/cards')]", "xpath:href"],
+        ["xpath=//li[2]/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Карты')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "b91ec7ce-04f9-4ef3-97d4-128227b157c1",
+      "comment": "",
+      "command": "mouseOver",
+      "target": "linkText=Карты",
+      "targets": [
+        ["linkText=Карты", "linkText"],
+        ["css=.active > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Карты')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li[2]/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/cards')]", "xpath:href"],
+        ["xpath=//li[2]/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Карты')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "1b0b13b0-e34c-474b-b386-8764404e7fbc",
+      "comment": "",
+      "command": "mouseOut",
+      "target": "linkText=Карты",
+      "targets": [
+        ["linkText=Карты", "linkText"],
+        ["css=.active > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Карты')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li[2]/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/cards')]", "xpath:href"],
+        ["xpath=//li[2]/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Карты')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "a06983f8-1f89-4192-90ad-22274326074f",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=100001",
+      "targets": [
+        ["linkText=100001", "linkText"],
+        ["css=tr:nth-child(2) a", "css:finder"],
+        ["xpath=//a[contains(text(),'100001')]", "xpath:link"],
+        ["xpath=//a[contains(@href, '#!/card/100001')]", "xpath:href"],
+        ["xpath=//td[3]/a", "xpath:position"],
+        ["xpath=//a[contains(.,'100001')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "77278fc9-eee8-419e-8d1a-fdce66d1d622",
+      "comment": "",
+      "command": "click",
+      "target": "css=.custom-control:nth-child(1) > .custom-control-label",
+      "targets": [
+        ["css=.custom-control:nth-child(1) > .custom-control-label", "css:finder"],
+        ["xpath=//label", "xpath:position"],
+        ["xpath=//label[contains(.,'Установка режима точек прохода (кроме постановки/снятия режима охраны)')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "fe3a7f86-3fcc-452b-9853-8aa48517cb31",
+      "comment": "",
+      "command": "click",
+      "target": "css=.custom-control:nth-child(2) > .custom-control-label",
+      "targets": [
+        ["css=.custom-control:nth-child(2) > .custom-control-label", "css:finder"],
+        ["xpath=//div[2]/label", "xpath:position"],
+        ["xpath=//label[contains(.,'Постановка точки прохода на охрану')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "f0b56fba-c28a-48c6-a047-0618a52b7b1c",
+      "comment": "",
+      "command": "click",
+      "target": "css=.custom-control:nth-child(3) > .custom-control-label",
+      "targets": [
+        ["css=.custom-control:nth-child(3) > .custom-control-label", "css:finder"],
+        ["xpath=//div[3]/label", "xpath:position"],
+        ["xpath=//label[contains(.,'Снятие точки прохода с охраны')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "49f5c1db-12b3-4708-aeca-262ff36b0299",
+      "comment": "",
+      "command": "click",
+      "target": "css=.custom-control:nth-child(4) > .custom-control-label",
+      "targets": [
+        ["css=.custom-control:nth-child(4) > .custom-control-label", "css:finder"],
+        ["xpath=//div[4]/label", "xpath:position"],
+        ["xpath=//label[contains(.,'Запуск автоматизации')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "eb10c90f-a5f0-4199-85e9-1bef68133133",
+      "comment": "",
+      "command": "click",
+      "target": "css=.custom-control:nth-child(5) > .custom-control-label",
+      "targets": [
+        ["css=.custom-control:nth-child(5) > .custom-control-label", "css:finder"],
+        ["xpath=//div[5]/label", "xpath:position"],
+        ["xpath=//label[contains(.,'Подтверждение прохода')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "2f3a9216-3fc9-4f67-866d-49615d2b0d6d",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-dark",
+      "targets": [
+        ["css=.btn-outline-dark", "css:finder"],
+        ["xpath=//button[@type='submit']", "xpath:attributes"],
+        ["xpath=//form/div/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "e05f0d39-4de5-40e3-aa29-f7dd7f657257",
+      "comment": "",
+      "command": "waitForElementPresent",
+      "target": "id=operation_success",
+      "targets": [
+        ["css=#save_employee_btn > #save_employee_btn", "css:finder"],
+        ["xpath=//i[@id='save_employee_btn']", "xpath:attributes"],
+        ["xpath=//button[@id='save_employee_btn']/i", "xpath:idRelative"],
+        ["xpath=//form/div/button/i", "xpath:position"]
+      ],
+      "value": "30000"
+    }]
+  }, {
+    "id": "513bd9b2-a4e7-45c4-bad6-db1b19985265",
+    "name": "Добавление карты - разовая без доп привилегий",
+    "commands": [{
+      "id": "aeba5f50-99c0-4620-90cb-84969ebe538b",
+      "comment": "",
+      "command": "open",
+      "target": "https://172.16.29.57:5000/#!/",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "32e30f3b-9d18-46df-89fb-7e69a6ee61c8",
+      "comment": "",
+      "command": "setWindowSize",
+      "target": "1280x705",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "af2b211f-6edd-4846-83fb-a7e4479ada2d",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Карты",
+      "targets": [
+        ["linkText=Карты", "linkText"],
+        ["css=.nav-item:nth-child(2) > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Карты')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li[2]/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/cards')]", "xpath:href"],
+        ["xpath=//li[2]/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Карты')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "0f57bba3-38af-4fe5-a733-1bf93bbd54a9",
+      "comment": "",
+      "command": "mouseOver",
+      "target": "linkText=Карты",
+      "targets": [
+        ["linkText=Карты", "linkText"],
+        ["css=.active > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Карты')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li[2]/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/cards')]", "xpath:href"],
+        ["xpath=//li[2]/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Карты')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "d415111d-0b0c-4207-95dc-40658da4081f",
+      "comment": "",
+      "command": "mouseOut",
+      "target": "linkText=Карты",
+      "targets": [
+        ["linkText=Карты", "linkText"],
+        ["css=.active > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Карты')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li[2]/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/cards')]", "xpath:href"],
+        ["xpath=//li[2]/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Карты')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "ec220036-9af1-4669-8bea-123669903aa5",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Добавление",
+      "targets": [
+        ["linkText=Добавление", "linkText"],
+        ["css=.border-right:nth-child(2) > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Добавление')]", "xpath:link"],
+        ["xpath=//a[contains(@href, '#!/cards/add')]", "xpath:href"],
+        ["xpath=//div/div/ul/li[2]/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Добавление')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "cb7e8d69-2bb4-4ac3-97da-72cb6c14da19",
+      "comment": "",
+      "command": "click",
+      "target": "id=card_code_manual_card",
+      "targets": [
+        ["id=card_code_manual_card", "id"],
+        ["css=#card_code_manual_card", "css:finder"],
+        ["xpath=//input[@id='card_code_manual_card']", "xpath:attributes"],
+        ["xpath=//form[@id='add_card_form_manual_card']/div/div/input", "xpath:idRelative"],
+        ["xpath=//div[3]/div/form/div/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "9767cfe9-44ff-4644-9c47-b2df5983180d",
+      "comment": "",
+      "command": "type",
+      "target": "id=card_code_manual_card",
+      "targets": [
+        ["id=card_code_manual_card", "id"],
+        ["css=#card_code_manual_card", "css:finder"],
+        ["xpath=//input[@id='card_code_manual_card']", "xpath:attributes"],
+        ["xpath=//form[@id='add_card_form_manual_card']/div/div/input", "xpath:idRelative"],
+        ["xpath=//div[3]/div/form/div/div/input", "xpath:position"]
+      ],
+      "value": "100003"
+    }, {
+      "id": "48492150-e4b7-40a0-9020-30d02d93cc90",
+      "comment": "",
+      "command": "click",
+      "target": "id=card_disposable_manual_card",
+      "targets": [
+        ["id=card_disposable_manual_card", "id"],
+        ["css=#card_disposable_manual_card", "css:finder"],
+        ["xpath=//select[@id='card_disposable_manual_card']", "xpath:attributes"],
+        ["xpath=//form[@id='add_card_form_manual_card']/div/div[3]/select", "xpath:idRelative"],
+        ["xpath=//div/div[3]/select", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "4685fc1e-7e03-4a34-b167-fdb45b58fcb9",
+      "comment": "",
+      "command": "select",
+      "target": "id=card_disposable_manual_card",
+      "targets": [],
+      "value": "label=Разовая"
+    }, {
+      "id": "75cad0ea-7318-4d17-90c6-04e9aed0e972",
+      "comment": "",
+      "command": "click",
+      "target": "id=card_disposable_manual_card",
+      "targets": [
+        ["id=card_disposable_manual_card", "id"],
+        ["css=#card_disposable_manual_card", "css:finder"],
+        ["xpath=//select[@id='card_disposable_manual_card']", "xpath:attributes"],
+        ["xpath=//form[@id='add_card_form_manual_card']/div/div[3]/select", "xpath:idRelative"],
+        ["xpath=//div/div[3]/select", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "61e97594-94a1-4903-bdab-5b76e9e59d15",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-success:nth-child(7)",
+      "targets": [
+        ["css=.btn-outline-success:nth-child(7)", "css:finder"],
+        ["xpath=(//button[@type='submit'])[2]", "xpath:attributes"],
+        ["xpath=//form[@id='add_card_form_manual_card']/div/button", "xpath:idRelative"],
+        ["xpath=//form/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "710dd1da-d3e4-4898-8210-670e576b7cd5",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn:nth-child(7)",
+      "targets": [
+        ["css=.btn:nth-child(7)", "css:finder"],
+        ["xpath=(//button[@type='submit'])[2]", "xpath:attributes"],
+        ["xpath=//form[@id='add_card_form_manual_card']/div/button", "xpath:idRelative"],
+        ["xpath=//form/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "2fc97ceb-0106-4b19-97e2-1928ddc0fc17",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-dark",
+      "targets": [
+        ["css=.btn-outline-dark", "css:finder"],
+        ["xpath=(//button[@type='button'])[3]", "xpath:attributes"],
+        ["xpath=//div[@id='card_add_component']/div[2]/div/div/form/button", "xpath:idRelative"],
+        ["xpath=//form/button", "xpath:position"],
+        ["xpath=//button[contains(.,'Сохранить добавленные карты в систему')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "d025c30e-1ef2-4426-9be3-91e2a4d1bb61",
+      "comment": "",
+      "command": "waitForElementPresent",
+      "target": "css=.alert.alert-dismissable.fade.show.alert-success",
+      "targets": [
+        ["css=#save_employee_btn > #save_employee_btn", "css:finder"],
+        ["xpath=//i[@id='save_employee_btn']", "xpath:attributes"],
+        ["xpath=//button[@id='save_employee_btn']/i", "xpath:idRelative"],
+        ["xpath=//form/div/button/i", "xpath:position"]
+      ],
+      "value": "30000"
+    }]
+  }, {
+    "id": "f593ee2d-7b61-4ac5-a3cd-d835327ab900",
+    "name": "Добавление карты  - многоразовая без доп привилегий_",
+    "commands": [{
+      "id": "c343daa5-5d08-4cc1-9fb8-5de1a7390229",
+      "comment": "",
+      "command": "open",
+      "target": "https://172.16.29.57:5000/#!/",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "97126658-4710-4d58-bbe1-958249afe6ac",
+      "comment": "",
+      "command": "setWindowSize",
+      "target": "1280x705",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "96ddb0e6-d260-4be6-b6cc-7ad901c3e495",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Карты",
+      "targets": [
+        ["linkText=Карты", "linkText"],
+        ["css=.nav-item:nth-child(2) > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Карты')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li[2]/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/cards')]", "xpath:href"],
+        ["xpath=//li[2]/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Карты')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "b215bd7c-c942-45e2-9592-6bfaf6a99780",
+      "comment": "",
+      "command": "mouseOver",
+      "target": "linkText=Карты",
+      "targets": [
+        ["linkText=Карты", "linkText"],
+        ["css=.active > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Карты')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li[2]/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/cards')]", "xpath:href"],
+        ["xpath=//li[2]/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Карты')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "be93f82a-0c7e-4df0-9a8c-d2ad37fe0ff8",
+      "comment": "",
+      "command": "mouseOut",
+      "target": "linkText=Карты",
+      "targets": [
+        ["linkText=Карты", "linkText"],
+        ["css=.active > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Карты')]", "xpath:link"],
+        ["xpath=//div[@id='navbarContent']/ul/li[2]/a", "xpath:idRelative"],
+        ["xpath=//a[contains(@href, '#!/cards')]", "xpath:href"],
+        ["xpath=//li[2]/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Карты')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "6325a313-3554-48fd-9b39-65a6cf638598",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Добавление",
+      "targets": [
+        ["linkText=Добавление", "linkText"],
+        ["css=.border-right:nth-child(2) > .nav-link", "css:finder"],
+        ["xpath=//a[contains(text(),'Добавление')]", "xpath:link"],
+        ["xpath=//a[contains(@href, '#!/cards/add')]", "xpath:href"],
+        ["xpath=//div/div/ul/li[2]/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Добавление')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "e237d183-9f08-4098-a8ec-985ff712018e",
+      "comment": "",
+      "command": "click",
+      "target": "id=card_code_manual_card",
+      "targets": [
+        ["id=card_code_manual_card", "id"],
+        ["css=#card_code_manual_card", "css:finder"],
+        ["xpath=//input[@id='card_code_manual_card']", "xpath:attributes"],
+        ["xpath=//form[@id='add_card_form_manual_card']/div/div/input", "xpath:idRelative"],
+        ["xpath=//div[3]/div/form/div/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "f247cdc4-ed30-4bb4-8210-281fb97306c1",
+      "comment": "",
+      "command": "type",
+      "target": "id=card_code_manual_card",
+      "targets": [
+        ["id=card_code_manual_card", "id"],
+        ["css=#card_code_manual_card", "css:finder"],
+        ["xpath=//input[@id='card_code_manual_card']", "xpath:attributes"],
+        ["xpath=//form[@id='add_card_form_manual_card']/div/div/input", "xpath:idRelative"],
+        ["xpath=//div[3]/div/form/div/div/input", "xpath:position"]
+      ],
+      "value": "100005"
+    }, {
+      "id": "3b0b4ce0-8bc0-40d3-b7a4-a1cf06d85167",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn:nth-child(7)",
+      "targets": [
+        ["css=.btn:nth-child(7)", "css:finder"],
+        ["xpath=(//button[@type='submit'])[2]", "xpath:attributes"],
+        ["xpath=//form[@id='add_card_form_manual_card']/div/button", "xpath:idRelative"],
+        ["xpath=//form/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "7fd5205a-daea-46bd-90b1-9085e75edf95",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-dark",
+      "targets": [
+        ["css=.btn-outline-dark", "css:finder"],
+        ["xpath=(//button[@type='button'])[3]", "xpath:attributes"],
+        ["xpath=//div[@id='card_add_component']/div[2]/div/div/form/button", "xpath:idRelative"],
+        ["xpath=//form/button", "xpath:position"],
+        ["xpath=//button[contains(.,'Сохранить добавленные карты в систему')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "16b05241-7e89-471d-aa91-7365e2fb96eb",
+      "comment": "",
+      "command": "waitForElementPresent",
+      "target": "css=.alert.alert-dismissable.fade.show.alert-success",
+      "targets": [
+        ["css=#save_employee_btn > #save_employee_btn", "css:finder"],
+        ["xpath=//i[@id='save_employee_btn']", "xpath:attributes"],
+        ["xpath=//button[@id='save_employee_btn']/i", "xpath:idRelative"],
+        ["xpath=//form/div/button/i", "xpath:position"]
+      ],
+      "value": "30000"
+    }]
   }],
   "suites": [{
     "id": "40aef1b5-0ca5-46b6-9092-3885a5cbb3d1",
@@ -627,6 +1107,6 @@
     "timeout": 300,
     "tests": ["355c89dd-9d97-4bbc-a1b6-a9dec45fb46d", "2954d4eb-8610-4f6d-95a9-7afd72cdd526", "e202bbd3-4633-4ea1-8719-4bd4100a725d"]
   }],
-  "urls": ["https://localhost:5000/"],
+  "urls": ["https://localhost:5000/", "https://172.16.29.57:5000/#!/"],
   "plugins": []
 }

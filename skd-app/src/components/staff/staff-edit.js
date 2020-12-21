@@ -358,7 +358,7 @@ export default class Employee {
       ]
     }
 
-    return m('button.btn.btn-outline-success', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus#create_employee_btn'))
+    return m('button.btn.btn-outline-success#create_employee_btn', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus'))
   }
 
   onSubmit() {
@@ -462,6 +462,7 @@ export default class Employee {
         m('.mb-4', [
           m(TextInput, {
             name: 'Номер автомобиля',
+            css_id: 'car_number',
             model: this.employee_,
             model_prop: 'car_number',
             validation: {
