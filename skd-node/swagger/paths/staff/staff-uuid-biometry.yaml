@@ -1,7 +1,7 @@
 delete:
   tags:
     - staff
-  description: Delete full biometry from staff
+  description: Delete full or part of biometry from staff
   parameters:
     - in: path
       name: user_uuid

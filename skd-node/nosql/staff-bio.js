@@ -107,10 +107,10 @@ class StaffBioModel extends BasicModelImpl {
    * @param {string} user_uuid
    * @param {string} biometry_model
    */
-  static async deleteSpecifyBio(user_uuid, biometry_model ) {
+  static async deleteSpecifyBio(user_uuid, biometry_model) {
     const model = await StaffBioModel.findById(user_uuid)
     if (model && model.data_) {
-      delete model.data_[biometry_model ]
+      delete model.data_[biometry_model]
       await model.update(model.json())
     }
   }
