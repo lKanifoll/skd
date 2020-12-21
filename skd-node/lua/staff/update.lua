@@ -81,7 +81,7 @@ for i, v in ipairs(cjson.decode(ARGV[1])) do
   end
   redis.call('hdel', tokenKey, id)
   if redis.call('exists', 'token:bio:'..uuid) ~= 0 and
-    redis.call('hget', 'token:bio:'..uuid, 'card_code') == id then
+    redis.call('hget', 'token:bio:'..uuid, 'card_code') == v then
     redis.call('hdel', 'token:bio:'..uuid, 'card_code')
   end
 end

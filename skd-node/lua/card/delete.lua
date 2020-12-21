@@ -26,7 +26,8 @@ if uuid ~= nil and uuid ~= '' then
     local name = redis.call('hmget', 'staff:'..uuid, 'surname', 'name', 'second_name')
     name = name[1]..' '..name[2]..' '..name[3]
   end
-  if redis.call('exists', 'token:bio:'..uuid) ~= 0 then
+  if redis.call('exists', 'token:bio:'..uuid) ~= 0 and
+    redis.call('hget', 'token:bio:'..uuid, 'card_code') == KEYS[1] then
     redis.call('hdel', 'token:bio:'..uuid, 'card_code')
   end
 end
