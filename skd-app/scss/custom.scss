@@ -24,6 +24,12 @@
 
 }
 
+.label-xxl {
+  @include media((
+    width: (all: 100%, xxl: auto)
+  ));
+}
+
 .input-group {
   & > div:not(:first-child) {
     & > .custom-select, & > .form-control {
@@ -167,14 +173,26 @@
   & th {
     @include media((
       font-size: (all: .85rem, md: 1rem)
-    ))
-  }
-  & th, & td {
-    @include media((
-      padding-left: (all: .35rem, md: .75rem),
-      padding-right: (all: .35rem, md: .75rem),
     ));
   }
+  &.table-device-search {
+    text-align: center;
+
+    & tbody tr:hover {
+      @include hover() {
+        color: $table-hover-color;
+        background-color: $table-hover-bg;
+      }
+    }
+
+    & thead th, & tbody td {
+      @include media((
+        padding-left: (all: .35rem, md: .75rem),
+        padding-right: (all: .35rem, md: .75rem),
+      ));
+    }
+  }
+
 }
 
 .clock {
