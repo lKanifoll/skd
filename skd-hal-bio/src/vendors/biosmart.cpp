@@ -43,7 +43,8 @@ void Terminal::BackgroundProcess()
       try
       {
         std::string type = message["type"].asString();
-        if ((type == "GET BIOMETRY CONVOLUTION") || (type == "RECONFIGURE BIOMETRY TERMINAL"))
+        if ((type == "GET BIOMETRY CONVOLUTION") || (type == "INIT BIOMETRY TERMINAL (USERS & CARDS)") ||
+            (type == "INIT BIOMETRY TERMINAL"))
         {
           if (message["biometry_uuid"].asString() == Uuid)
           {
@@ -144,6 +145,11 @@ void Terminal::BackgroundProcess()
                 Message(ml::info, "Biometric templates does not scanned (%s, %d, %d)\n", bio.empty() ? "empty" : "full",
                         bio.FingerId, bio.Quality);
               }
+              else if (bio.Quality < 85)
+              {
+                sendReply("ERROR");
+                Message(ml::info, "Biometric template quality too low (%d)\n", bio.Quality);
+              }
               else
               {
                 Message(ml::info, "Scanned biometric templates (%s, %d, %d)\n", bio.empty() ? "empty" : "full",
@@ -186,12 +192,38 @@ void Terminal::BackgroundProcess()
                 sendReply("gotConvolution", Json::FastWriter().write(jsonConfigurationNew));
               }
             }
-            else if (message["type"].asString() == "RECONFIGURE BIOMETRY TERMINAL")
+            else if (message["type"].asString() == "INIT BIOMETRY TERMINAL (USERS & CARDS)")
             {
-              Message(ml::debug, "RECONFIGURE BIOMETRY TERMINAL\n");
+              Message(ml::debug, "INIT BIOMETRY TERMINAL (USERS & CARDS)\n");
 
               rcli.SELECT(0);
-              auto numberOfUsers = rcli.LLEN("staff_all");
+              const size_t numberOfUsers = rcli.LLEN("staff_all");
+              size_t numberOfProcessedUsers = 0;
+              size_t numberOfSelectedUsers = 0;
+              size_t numberOfAddedUsers = 0;
+
+              auto progressIndicator = [&]() {
+                float progress = 0;
+                if (numberOfUsers > numberOfProcessedUsers)
+                {
+                  progress += 50 * (1.0 - ((float)numberOfUsers - numberOfProcessedUsers) / numberOfUsers);
+                }
+                else
+                {
+                  progress += 50;
+                  if (numberOfSelectedUsers > numberOfAddedUsers)
+                  {
+                    progress +=
+                        50 * (1.0 - ((float)numberOfSelectedUsers - numberOfAddedUsers) / numberOfSelectedUsers);
+                  }
+                  else
+                  {
+                    progress += 50;
+                  }
+                }
+                return static_cast<size_t>(progress + 0.5);
+              };
+
               std::list<Biosmart::HDevice::UserData> biosmartUsers;
               std::mutex biosmartUsersMutex;
 
@@ -199,6 +231,7 @@ void Terminal::BackgroundProcess()
               bool makeUserListInProgress = true;
               std::thread makeUserList([&] {
                 rcli.LRANGE("staff_all", 0, -1, [&](const std::string& userUuid) {
+                  numberOfProcessedUsers++;
                   Biosmart::HDevice::UserData biosmartUser;
                   std::string staffName;
                   std::string staffSurname;
@@ -214,7 +247,8 @@ void Terminal::BackgroundProcess()
                   if (staffName.empty() || staffSurname.empty())
                     return false;
 
-                  Message(ml::info, "User %s %s is founded\n", staffName.c_str(), staffSurname.c_str());
+                  Message(ml::info, "[%03u%%] User %s %s is founded\n", progressIndicator(), staffName.c_str(),
+                          staffSurname.c_str());
 
                   biosmartUser.name(staffName);
                   biosmartUser.surname(staffSurname);
@@ -237,8 +271,9 @@ void Terminal::BackgroundProcess()
                         throw std::runtime_error("Invalid card code");
                       return ui64code;
                     }
-                    catch (std::exception&)
+                    catch (std::exception& e)
                     {
+                      Message(ml::error, "Error: %s\n", e.what());
                     }
                     return 0;
                   };
@@ -256,8 +291,9 @@ void Terminal::BackgroundProcess()
                     biosmartUser.card = biosmartCardCode;
                     biosmartUsers.emplace_back(biosmartUser);
 
-                    Message(ml::info, "User %s %s is marked\n", DSDK_USER_DATA(biosmartUser).name,
-                            DSDK_USER_DATA(biosmartUser).surname);
+                    Message(ml::info, "[%03u%%] User %s %s is selected\n", progressIndicator(),
+                            DSDK_USER_DATA(biosmartUser).name, DSDK_USER_DATA(biosmartUser).surname);
+                    numberOfSelectedUsers++;
                   }
 
                   return false;
@@ -286,10 +322,188 @@ void Terminal::BackgroundProcess()
                   }
                   else
                   {
-                    Message(ml::info, "User %s %s is added\n", DSDK_USER_DATA(user).name, DSDK_USER_DATA(user).surname);
+                    Message(ml::info, "[%03u%%] User %s %s is added\n", progressIndicator(), DSDK_USER_DATA(user).name,
+                            DSDK_USER_DATA(user).surname);
                   }
 
                   biosmartUsers.pop_front();
+                  numberOfAddedUsers++;
+                }
+                else
+                {
+                  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                }
+              }
+
+              makeUserList.join();
+
+              Message(ml::info, "Reconfiguration is complete [%s]\n", Uuid.c_str());
+            }
+            else if (message["type"].asString() == "INIT BIOMETRY TERMINAL")
+            {
+              Message(ml::debug, "INIT BIOMETRY TERMINAL\n");
+
+              rcli.SELECT(0);
+              const size_t numberOfUsers = rcli.LLEN("staff_all");
+              size_t numberOfProcessedUsers = 0;
+              size_t numberOfSelectedUsers = 0;
+              size_t numberOfAddedUsers = 0;
+
+              auto progressIndicator = [&]() {
+                float progress = 0;
+                if (numberOfUsers > numberOfProcessedUsers)
+                {
+                  progress += 50 * (1.0 - ((float)numberOfUsers - numberOfProcessedUsers) / numberOfUsers);
+                }
+                else
+                {
+                  progress += 50;
+                  if (numberOfSelectedUsers > numberOfAddedUsers)
+                  {
+                    progress +=
+                        50 * (1.0 - ((float)numberOfSelectedUsers - numberOfAddedUsers) / numberOfSelectedUsers);
+                  }
+                  else
+                  {
+                    progress += 50;
+                  }
+                }
+                return static_cast<size_t>(progress + 0.5);
+              };
+
+              std::list<std::pair<Biosmart::HDevice::UserData, std::list<Biosmart::HDevice::UserTemplate>>>
+                  biosmartUsers;
+              std::mutex biosmartUsersMutex;
+
+              // Asynchronously making the user list
+              bool makeUserListInProgress = true;
+              std::thread makeUserList([&] {
+                rcli.LRANGE("staff_all", 0, -1, [&](const std::string& userUuid) {
+                  try
+                  {
+                    numberOfProcessedUsers++;
+                    Biosmart::HDevice::UserData biosmartUser;
+                    std::string staffName;
+                    std::string staffSurname;
+
+                    rcli.HGETALL("staff:" + userUuid, [&](const std::string& key, const std::string& val) {
+                      if (key == "name")
+                        staffName = val;
+                      if (key == "surname")
+                        staffSurname = val;
+                      return staffName.size() && staffSurname.size();
+                    });
+
+                    if (staffName.empty() || staffSurname.empty())
+                      return false;
+
+                    Message(ml::info, "[%03u%%] User %s %s is founded\n", progressIndicator(), staffName.c_str(),
+                            staffSurname.c_str());
+
+                    biosmartUser.name(staffName);
+                    biosmartUser.surname(staffSurname);
+                    std::string cardCode;
+                    std::string configuration;
+
+                    rcli.HGETALL("token:bio:" + userUuid, [&](const std::string& key, const std::string& val) {
+                      if (key == "card_code")
+                        cardCode = val;
+                      if (key == DeviceTypeStr())
+                        configuration = val;
+                      return false;
+                    });
+
+                    if (cardCode.empty() || configuration.empty())
+                      return false;
+
+                    std::list<Biosmart::HDevice::UserTemplate> biometrics;
+
+                    {
+                      Json::Value jsonConfiguration = Json::Value(Json::arrayValue);
+                      Json::Reader().parse(configuration, jsonConfiguration);
+
+                      for (const auto& x : jsonConfiguration)
+                      {
+                        const auto& data = x["data"].asString();
+                        const auto& finger_id = x["finger_id"].asInt();
+                        Biosmart::HDevice::UserTemplate userTemplate(data, data.size(), finger_id, true);
+                        biometrics.push_back(userTemplate);
+                      }
+                    }
+
+                    if (biometrics.empty())
+                      return false;
+
+                    auto CardCodeToBiosmartFormat = [](const std::string& code) -> uint32_t {
+                      try
+                      {
+                        unsigned long long ui64code = std::stoull(code);
+                        if (ui64code > 0xFFFFFFFF)
+                          throw std::runtime_error("Invalid card code");
+                        return ui64code;
+                      }
+                      catch (std::exception& e)
+                      {
+                        Message(ml::error, "Error: %s\n", e.what());
+                      }
+                      return 0;
+                    };
+
+                    {
+                      uint32_t biosmartCardCode = CardCodeToBiosmartFormat(cardCode);
+                      if (0 == biosmartCardCode)
+                      {
+                        Message(ml::error, "Invalid card code %s\n", cardCode.c_str());
+                        return false;
+                      }
+
+                      biosmartUser.uid = biosmartCardCode;
+                      biosmartUser.card = biosmartCardCode;
+                      biosmartUsers.emplace_back(biosmartUser, biometrics);
+
+                      Message(ml::info, "[%03u%%] User %s %s is selected\n", progressIndicator(),
+                              DSDK_USER_DATA(biosmartUser).name, DSDK_USER_DATA(biosmartUser).surname);
+                      numberOfSelectedUsers++;
+                    }
+                  }
+                  catch (std::exception& e)
+                  {
+                    Message(ml::error, "Error: %s\n", e.what());
+                  }
+
+                  return false;
+                });
+                makeUserListInProgress = false;
+              });
+
+              bool init = false;
+              while (makeUserListInProgress || !biosmartUsers.empty())
+              {
+                if (!biosmartUsers.empty())
+                {
+                  if (!init)
+                  {
+                    hdev.Init();
+                    init = true;
+                  }
+
+                  std::lock_guard<std::mutex> lk(biosmartUsersMutex);
+                  const auto& user = biosmartUsers.front().first;
+                  const auto& biometrics = biosmartUsers.front().second;
+
+                  if (0 != hdev.AddUser(user, biometrics))
+                  {
+                    Message(ml::warning, "User %s %s was not added\n", DSDK_USER_DATA(user).name,
+                            DSDK_USER_DATA(user).surname);
+                  }
+                  else
+                  {
+                    Message(ml::info, "[%03u%%] User %s %s is added\n", progressIndicator(), DSDK_USER_DATA(user).name,
+                            DSDK_USER_DATA(user).surname);
+                  }
+
+                  biosmartUsers.pop_front();
+                  numberOfAddedUsers++;
                 }
                 else
                 {

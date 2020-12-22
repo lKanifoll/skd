@@ -220,6 +220,31 @@ public:
     return out;
   }
 
+  std::string HGET(const std::string& var, const std::string& key)
+  {
+    std::string out;
+    redisReply* rReply = nullptr;
+    try
+    {
+      if (!(rReply = reinterpret_cast<redisReply*>(redisCommand(Context, "HGET %s %s", var.c_str(), key.c_str()))))
+        throw std::runtime_error("can't execute redis command: " + std::string(strerror(errno)));
+      if (REDIS_REPLY_ERROR == rReply->type)
+        throw std::runtime_error(rReply->str);
+
+      out = std::string(rReply->str, rReply->len);
+
+      freeReplyObject(rReply);
+    }
+    catch (std::exception& e)
+    {
+      if (rReply)
+        freeReplyObject(rReply);
+      throw;
+    }
+
+    return out;
+  }
+
   long long LLEN(const std::string& key)
   {
     long long out = 0;
