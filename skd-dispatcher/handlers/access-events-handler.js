@@ -492,7 +492,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         reply.detach_card = event.detach_card
 
         // Handle access multiplicity
-        if (accessPoint.access_multiplicity > 1) {
+        if (accessPoint.access_multiplicity > 1 && ret.reason !== 'ACCESS POINT') {
           let timeout = Number.parseInt(accessPoint.access_multiplicity_timeout_sec || '3')
           if (Number.isNaN(timeout) || timeout < 1) { timeout = 3 }
           timeout *= 1000
@@ -518,7 +518,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
             }
             return
           }
-        } else { // access multiplicity
+        } else { // access multiplicity end
           // Handle outer access validation hook
           if (accessPoint.external_access_confirmation === '1' && reply.reason !== 'ACCESS POINT UNBLOCKED' && event.card_privilege < accessPoint.privilege) {
             let timeout = Number.parseInt(accessPoint.external_access_confirmation_timeout_sec, 10)
