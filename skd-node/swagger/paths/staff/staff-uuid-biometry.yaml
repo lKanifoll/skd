@@ -1,0 +1,31 @@
+delete:
+  tags:
+    - staff
+  description: Delete full or part of biometry from staff
+  parameters:
+    - in: path
+      name: user_uuid
+      type: string
+      required: true
+      pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+    - in: path
+      name: biometry_model
+      type: string
+      enum: [BioSmart 5M, BioSmart Quasar]
+  responses:
+    200:
+      description: Successfully deleted emplyee
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified employee does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
