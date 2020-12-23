@@ -286,6 +286,21 @@ class StaffModel {
     this.data_[name] = value
   }
 
+  postBiometry(biometryUuid, cardCode) {
+    return new Promise((resolve, reject) => m.request({
+      method: 'POST',
+      url: '/api/v1/staff/biometry',
+      data: {
+        user_uuid: this.data_.uuid,
+        biometry_uuid: biometryUuid,
+        card_code: cardCode
+      },
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }).then(() => resolve())
+      .catch(err => reject(err)))
+  }
+
   /**
    * Check if employee has specified property
    * @param  {string}  name - property name

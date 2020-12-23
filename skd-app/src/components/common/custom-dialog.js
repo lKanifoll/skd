@@ -22,10 +22,10 @@ class CustomDialog {
    * @property {function} cancelCb              - callback функция, вызываемая при нажатии на кнопку "Отмена".
    * @property {string} confirmRedirect         - путь (без префикса), куда перейти после выполнения confirmCb. Если не задан, останется на странице.
    * @property {string} cancelRedirect          - путь (без префикса), куда перейти после выполнения cancelCb (клик по кнопке "Отмена" или крестику). Если не задан, останется на странице.
-   * @property {boolean} [showConfirmBtn=true]  - показать ли кнопку "Принять".
-   * @property {boolean} [showCancelBtn=true]   - показать ли кнопку "Отмена".
-   * @property {boolean} [showCancelCross=true] - показать ли крестик в header.
-   * @property {boolean} [showFooter=true]      - показать ли footer.
+   * @property {boolean} [showConfirmBtn=true]  - показывать ли кнопку "Принять".
+   * @property {boolean} [showCancelBtn=true]   - показывать ли кнопку "Отмена".
+   * @property {boolean} [showCancelCross=true] - показывать ли крестик в header.
+   * @property {boolean} [showFooter=true]      - показывать ли footer.
    */
   constructor() {
     this.id_ = genUuid()
@@ -36,9 +36,6 @@ class CustomDialog {
   }
 
   oninit(vnode) {
-    // this.header_ = vnode.attrs.header
-    // this.body_ = vnode.attrs.body
-    // this.footer_ = vnode.attrs.footer
     this.confirmCb_ = vnode.attrs.confirmCb || (() => {})
     this.cancelCb_ = vnode.attrs.cancelCb || (() => {})
     this.confirmRedirect_ = vnode.attrs.confirmRedirect
