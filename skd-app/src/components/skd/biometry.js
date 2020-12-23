@@ -255,58 +255,60 @@ class Biometry extends BasicComponent {
   }
 
   componentView() {
-    return m('.row', [
+    return [
+      m('.row', m('.col-xl-6.mb-4',
       // Update button
-      m('button.btn.btn-outline-dark.mt-2', {
-        type: 'button',
-        disabled: !this.updateFile_ || this.updateStatus_ !== 'STOPPED' || !Object.keys(this.selectedDevices_).length,
-        onclick: () => this.startUpdate()
-      }, [
-        this.updateStatus_ !== 'STOPPED'
-          ? m('.d-flex.align-items-center', [
-            m('.spinner-grow'),
-            m('span.ml-2', 'Обновление запущено')
-          ])
-          : 'Обновить данные биометрии'
-      ]),
+        m('button.btn.btn-outline-dark.mt-2', {
+          type: 'button',
+          disabled: !this.updateFile_ || this.updateStatus_ !== 'STOPPED' || !Object.keys(this.selectedDevices_).length,
+          onclick: () => this.startUpdate()
+        }, [
+          this.updateStatus_ !== 'STOPPED'
+            ? m('.d-flex.align-items-center', [
+              m('.spinner-grow'),
+              m('span.ml-2', 'Обновление запущено')
+            ])
+            : 'Обновление баз данных пользователей на биометрических считывателях'
+        ]))),
+      m('.row', [
+        this.cardsOrder_.map(cardUuid => {
+          const cardState = this.cardsState_[cardUuid]
+          const model = cardState.model
 
-      this.cardsOrder_.map(cardUuid => {
-        const cardState = this.cardsState_[cardUuid]
-        const model = cardState.model
+          return m(
+            '.col-xl-6.mb-4',
+            m(CardForm, {
+              model,
+              name: model.name,
+              edit_form: true,
+              controls: [
+                ...this.controls_,
+                this.getDoubleSelect(cardState)
+              ],
+              deleteDialog: {
+                header: 'Удалить биометрию?',
+                redirect: this.componentPath_
+              },
+              on_deleted: this.onDeleted.bind(this, cardState)
+            })
+          )
+        }),
 
-        return m(
+        m(
           '.col-xl-6.mb-4',
           m(CardForm, {
-            model,
-            name: model.name,
-            edit_form: true,
+            model: this.newCardState_.model,
+            name: this.newCardState_.model.name,
+            edit_form: false,
             controls: [
               ...this.controls_,
-              this.getDoubleSelect(cardState)
+              this.getDoubleSelect(this.newCardState_)
             ],
-            deleteDialog: {
-              header: 'Удалить биометрию?',
-              redirect: this.componentPath_
-            },
-            on_deleted: this.onDeleted.bind(this, cardState)
+            on_created: this.onCreated.bind(this),
           })
-        )
-      }),
-
-      m(
-        '.col-xl-6.mb-4',
-        m(CardForm, {
-          model: this.newCardState_.model,
-          name: this.newCardState_.model.name,
-          edit_form: false,
-          controls: [
-            ...this.controls_,
-            this.getDoubleSelect(this.newCardState_)
-          ],
-          on_created: this.onCreated.bind(this),
-        })
-      ),
-    ])
+        ),
+      ])
+    ]
   }
 }
 
