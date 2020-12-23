@@ -35,7 +35,7 @@ post:
       schema:
         $ref: '../../definitions/status.yaml'
     409:
-      description: OSDP update already in progress
+      description: Biometry update already in progress
       schema:
         $ref: '../../definitions/status.yaml'
     500:
