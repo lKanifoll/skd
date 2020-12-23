@@ -10,16 +10,19 @@ import CardForm from '../common/card-form'
 import TextInput from '../common/controls/text-input'
 import SelectInput from '../common/controls/select-input'
 import DoubleSelectInput from '../common/controls/double-select-input'
+import InfoModel from '../../models/info'
+import AuthService from '../../services/auth'
+import Util from '../../utils/util'
 
 class Biometry extends BasicComponent {
   constructor() {
     super()
     this.componentName_ = 'biometry'
     this.componentPath_ = '/skd/biometry'
-
+    this.updateStatus_ = 'STARTED'
     this.emptyOption_ = { name: '', value: '' }
     this.controllerOptions_ = [{ name: 'выберите контроллер', value: '' }]
-
+    this.info_ = null
     this.cardsOrder_ = []
     this.cardsState_ = {}
     this.newCardState_ = {
@@ -131,8 +134,55 @@ class Biometry extends BasicComponent {
             }
           })
         }
+        return InfoModel.load()
+      })
+      .then(info => {
+        this.info_ = info
+        this.checkStatus()
+        this.timer_ = setInterval(() => { this.checkStatus() }, 2000)
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.connError_ = false
+        this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
       })
       .catch(this.onError.bind(this))
+  }
+
+  checkStatus() {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/biometry_update',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .then(res => {
+        if (this.connError_) { this.status_.success = 'Связь восстановлена'; this.connError_ = false }
+
+        this.updateStatus_ = res.status // TODO
+        res.devices.forEach(dev => {
+          this.devicesStats_[dev.device_addr] = {
+            progress: dev.progress,
+            stage: dev.stage,
+            error_status: dev.error_status
+          }
+        })
+        if (res.status !== 'STARTED') {
+          Object.keys(this.devicesStats_).forEach(address => {
+            const stat = this.devicesStats_[address]
+            if (!stat.error_status) {
+              stat.progress = 100
+              stat.stage = 'Обновление завершено'
+            }
+          })
+        }
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.connError_ = !err.status
+        this.status_.error = `Ошибка получения статуса обновления: ${err.message}`
+      })
   }
 
   getSubdeviceOptions(controllerSerial) {
@@ -206,6 +256,20 @@ class Biometry extends BasicComponent {
 
   componentView() {
     return m('.row', [
+      // Update button
+      m('button.btn.btn-outline-dark.mt-2', {
+        type: 'button',
+        disabled: !this.updateFile_ || this.updateStatus_ !== 'STOPPED' || !Object.keys(this.selectedDevices_).length,
+        onclick: () => this.startUpdate()
+      }, [
+        this.updateStatus_ !== 'STOPPED'
+          ? m('.d-flex.align-items-center', [
+            m('.spinner-grow'),
+            m('span.ml-2', 'Обновление запущено')
+          ])
+          : 'Обновить данные биометрии'
+      ]),
+
       this.cardsOrder_.map(cardUuid => {
         const cardState = this.cardsState_[cardUuid]
         const model = cardState.model
