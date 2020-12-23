@@ -88,8 +88,16 @@ async function getBackupData(models, res, currentPack = 0) {
         continue
       }
 
-      const startIndex = startObject - currentObject > 0 ? currentObject = startObject - currentObject : 0
-      for (let j=startIndex; j<curLength; j++) {
+      let startIndex = 0;
+      if (currentObject < startObject) {
+        startIndex = startObject - currentObject
+        currentObject = startObject
+      }
+
+      const reminderObjects = MAX_OBJECTS_IN_PACK - pushedObjects + startIndex
+      const commonLength = reminderObjects < curLength ? reminderObjects : curLength
+
+      for (let j=startIndex; j<commonLength; j++) {
         let models
         try {
           models = await currentModel.readList([modelIDs[j]])
@@ -101,10 +109,7 @@ async function getBackupData(models, res, currentPack = 0) {
         for (let g=0; g<tempModels.length; g++) {
           commonData[key].push(tempModels[g])
           pushedObjects++
-
-          if (pushedObjects >= MAX_OBJECTS_IN_PACK) {
-            return commonData
-          }
+          currentObject++
         }
       }
     }
