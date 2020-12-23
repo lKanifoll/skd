@@ -1,0 +1,44 @@
+get:
+  tags:
+    - biometry
+  description: Get biometry device update status
+  responses:
+    200:
+      description: Returned biometry device update status
+      schema:
+        type: object
+        required:
+          - status
+        properties:
+          status:
+            type: string
+            enum: [STARTED, STOPPED]
+
+post:
+  tags:
+    - biometry
+  consumes:
+    - multipart/form-data
+  parameters:
+    - name: devices
+      in: formData
+      type: string
+      required: true
+  description: Start biometry device firmware update
+  responses:
+    200:
+      description: Update successfully started
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    409:
+      description: OSDP update already in progress
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'

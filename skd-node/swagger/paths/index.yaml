@@ -271,3 +271,5 @@
   $ref: './biometry/biometry-id.yaml'
 /biometry/models:
   $ref: './biometry/biometry-models.yaml'
+/biometry_update:
+  $ref: './biometry/biometry_update.yaml'
