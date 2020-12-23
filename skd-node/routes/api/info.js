@@ -18,6 +18,22 @@ router.get('/', async (_req, res) => {
   log.debug(`Current time zone: ${zone.name}`)
 
   try {
+    /**
+     * @typedef ServerInfo
+     * @type {object}
+     * @property {string} licence
+     * @property {number} disk_total
+     * @property {string} serial
+     * @property {string} current_date_time_string
+     * @property {number} memory_usage
+     * @property {number} disk_usage
+     * @property {number} memory_total
+     * @property {number} current_time
+     * @property {number} cpu_load
+     * @property {number} uptime
+     */
+
+    /** @type {ServerInfo} */
     const ret = {
       serial: config.serial,
       current_time: Date.now(),
