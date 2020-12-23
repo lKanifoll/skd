@@ -91,21 +91,11 @@ router.post('/', (req, res) => {
     return res.status(400).json({ success: false, message: '"devices" parameter not set' })
   }
 
-  let devices
-  try {
-    devices = JSON.parse(req.body.devices)
-    if (!Array.isArray(devices) || devices.length === 0) {
-      return res.status(400).json({ success: false, message: '"devices" array is not valid or empty' })
-    }
-  } catch (err) {
-    return res.status(400).json({ success: false, message: '"devices" parameters is not a valid JSON array' })
-  }
-
   log.info(`Starting biometry devices data base "${req.body.devices}" update`)
   status = 'STARTED'
   Notifier.notify(Notifier.INFO, `Начато обновление баз данных биометрических устройств: ${req.body.devices}`, Notifier.SERVICE, 'REST API сервис')
 
-  devices.forEach(address => {
+  /*devices.forEach(address => {
     const stat = devicesStats[address]
     if (stat) {
       stat.progress = 0
@@ -113,12 +103,11 @@ router.post('/', (req, res) => {
       stat.status = 'STARTED'
       delete stat.error_status
     }
-  })
+  })*/
 
   try {
     const message = {
-      type: 'START',
-      devices
+      type: 'START'
     }
     client.publish(cmdTopic, JSON.stringify(message), { qos: 2 })
   } catch (err) {
