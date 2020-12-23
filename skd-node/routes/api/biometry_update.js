@@ -28,9 +28,9 @@ client.on('message', (_topic, message) => {
     const event = JSON.parse(message)
     if (event.type !== 'STATUS') { return }
 
-    if ('device_addr' in event) {
+    if ('device_uuid' in event) {
       if (status !== 'STOPPED') {
-        devicesStats[event.device_addr] = {
+        devicesStats[event.device_uuid] = {
           status: event.status,
           progress: event.progress,
           stage: event.stage,
@@ -61,10 +61,10 @@ client.on('message', (_topic, message) => {
 router.get('/', (_req, res) => {
   client.publish(cmdTopic, JSON.stringify({ type: 'STATUS' }), { qos: 2 })
   res.status(200).json({
-    status, devices: Object.keys(devicesStats).map(addr => {
-      const stat = devicesStats[addr]
+    status, devices: Object.keys(devicesStats).map(uuid => {
+      const stat = devicesStats[uuid]
       const ret = {
-        device_addr: addr,
+        device_uuid: uuid,
         progress: stat.progress,
         stage: stat.stage,
         status: stat.status
