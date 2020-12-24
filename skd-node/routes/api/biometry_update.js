@@ -86,11 +86,6 @@ router.post('/', (req, res) => {
     return
   }
 
-  if (!req.body.devices) {
-    log.error(`Error starting update: no devices specified`)
-    return res.status(400).json({ success: false, message: '"devices" parameter not set' })
-  }
-
   let devices
   try {
     if (req.body.devices) {

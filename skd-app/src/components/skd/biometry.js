@@ -25,6 +25,7 @@ class Biometry extends BasicComponent {
     this.info_ = null
     this.cardsOrder_ = []
     this.cardsState_ = {}
+    this.selectedDevices_ = null
     this.newCardState_ = {
       model: new BiometryModel(),
       subdevicesOptions: [this.emptyOption_]
@@ -161,15 +162,15 @@ class Biometry extends BasicComponent {
 
         this.updateStatus_ = res.status // TODO
         res.devices.forEach(dev => {
-          this.devicesStats_[dev.device_addr] = {
+          this.devicesStats_[dev.device_uuid] = {
             progress: dev.progress,
             stage: dev.stage,
             error_status: dev.error_status
           }
         })
-        if (res.status !== 'STARTED') {
-          Object.keys(this.devicesStats_).forEach(address => {
-            const stat = this.devicesStats_[address]
+        if (res.status !== 'STARTED' && this.devicesStats_) {
+          Object.keys(this.devicesStats_).forEach(uuid => {
+            const stat = this.devicesStats_[uuid]
             if (!stat.error_status) {
               stat.progress = 100
               stat.stage = 'Обновление завершено'
@@ -254,13 +255,47 @@ class Biometry extends BasicComponent {
     })
   }
 
+  startUpdate() {
+    if (this.selectedDevices_) {
+      Object.keys(this.selectedDevices_).forEach(uuid => {
+        this.devicesStats_[uuid] = { progress: 0, stage: '' }
+      })
+    }
+
+    const data = new FormData()
+    if (this.selectedDevices_) {
+      data.append('devices', JSON.stringify(Object.keys(this.selectedDevices_)))
+    }
+    m.request({
+      method: 'POST',
+      url: '/api/v1/biometry_update',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor,
+      data
+    })
+      .then(() => {
+        this.updateStatus_ = 'STARTED'
+        if (this.selectedDevices_) {
+          Object.keys(this.selectedDevices_).forEach(uuid => {
+            this.devicesStats_[uuid] = { progress: 0, stage: 'Обновление загружено' }
+          })
+        }
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.connError_ = false
+        this.status_.error = `Не удалось начать обновление: ${err.message}`
+        this.updateStatus_ = 'STOPPED'
+      })
+  }
+
   componentView() {
     return [
       m('.row', m('.col-xl-6.mb-4',
       // Update button
         m('button.btn.btn-outline-dark.mt-2', {
           type: 'button',
-          disabled: !this.updateFile_ || this.updateStatus_ !== 'STOPPED' || !Object.keys(this.selectedDevices_).length,
+          disabled: this.updateStatus_ !== 'STOPPED',
           onclick: () => this.startUpdate()
         }, [
           this.updateStatus_ !== 'STOPPED'
