@@ -174,6 +174,10 @@ class Replicator extends EventEmitter {
     this.emit('devicesListChanged')
   }
 
+  onBiometryUpdate() {
+    this.emit('biometryListUpdated')
+  }
+
   /**
    * When devices need update
    */
