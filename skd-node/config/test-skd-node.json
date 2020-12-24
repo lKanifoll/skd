@@ -72,6 +72,8 @@
   "firmware_update_events": "/test/firmware_update/events",
   "osdp_update_cmd": "/test/osdp_update/commands",
   "osdp_update_events": "/test/osdp_update/events",
+  "biometry_update_cmd": "/test/biometry_update/commands",
+  "biometry_update_events": "/test/biometry_update/events",
   "vpn_cmd": "/test/vpn/commands",
   "vpn_events": "/test/vpn/events",
   "vpn_members_update": "/test/vpn/members/update",
