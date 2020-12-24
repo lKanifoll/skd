@@ -508,7 +508,7 @@ router.delete('/:user_uuid/biometry', (req, res) => {
 /**
  * Delete specified biometry from staff
  */
-router.delete('/:user_uuid/biometry/:biometry_model ', (req, res) => {
+router.delete('/:user_uuid/biometry/:biometry_model', (req, res) => {
   const user_uuid = req.params.user_uuid.toLowerCase()
   const biometry_model  = req.params.biometry_model
 
